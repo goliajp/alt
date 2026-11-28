@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the session rows of the retention test say when they were used and confirmed
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/retention.rs
