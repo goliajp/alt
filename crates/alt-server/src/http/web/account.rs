@@ -96,6 +96,10 @@ pub(super) fn run(
             let ended = store.revoke_other_browser_sessions(credential, origin)?;
             Ok(Output::Json(json!({"revoked":ended.to_string()})))
         }
+        AccountRoute::Profile(account) => {
+            let shown = store.profile(credential, &account)?;
+            Ok(Output::Json(json!({"account":shown})))
+        }
         AccountRoute::UnverifiedEmails => output(store.unverified_emails(by)?),
         AccountRoute::VerifyEmail(account) => {
             let input: Address = alt_json::from_slice(raw)?;

@@ -22,6 +22,8 @@ pub enum AccountRoute {
     UnverifiedEmails,
     /// an administrator verifies an address of the account of this id
     VerifyEmail(String),
+    /// what the account of this id or login name shows of itself
+    Profile(String),
 }
 impl AccountRoute {
     /// whether a password is checked or hashed for the request
@@ -54,6 +56,17 @@ pub(super) fn parse(method: &str, parts: &[&str]) -> Result<Option<AccountRoute>
                 return Err(Error::Precondition("account id"));
             }
             VerifyEmail((*account).into())
+        }
+        ("GET", ["accounts", account]) => {
+            let name = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit();
+            if account.len() > 64
+                || !account
+                    .bytes()
+                    .all(|byte| name(byte) || b"-_".contains(&byte))
+            {
+                return Err(Error::Precondition("account name or id"));
+            }
+            Profile((*account).into())
         }
         _ => return Ok(None),
     }))
