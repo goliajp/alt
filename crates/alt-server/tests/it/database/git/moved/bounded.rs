@@ -26,10 +26,23 @@ pub(super) fn receive(url: &str, token: &str, body: &[u8]) -> (u16, String) {
     (response.status(), response.into_string().unwrap())
 }
 
-/// What moves the live segments of the repository between two looks at
-/// them: two of them change places. Nothing is taken out of them, which
-/// would have the server look for what to remove, and wait for the row too.
-const MOVE: &str = "UPDATE alt_pack_segments SET sequence=(SELECT sum(sequence) FROM alt_pack_segments WHERE repository='repository' AND segment_id=ANY($1))-sequence WHERE repository='repository' AND segment_id=ANY($1)";
+/// Moves the live segments of the repository between two looks at them: the
+/// two of `moved` change places, the first going out of the way before the
+/// other takes its place, as no two live segments have one sequence. Nothing
+/// is taken out of them, which would have the server look for what to remove,
+/// and wait for the row too.
+fn change_places(holding: &mut alt_pg::Transaction<'_>, moved: &[String]) {
+    const AT: &str =
+        "SELECT sequence FROM alt_pack_segments WHERE repository='repository' AND segment_id=$1";
+    const TO: &str =
+        "UPDATE alt_pack_segments SET sequence=$2 WHERE repository='repository' AND segment_id=$1";
+    let (first, second) = (&moved[0], &moved[1]);
+    let one: i64 = holding.query_one(AT, &[first]).unwrap().get(0);
+    let other: i64 = holding.query_one(AT, &[second]).unwrap().get(0);
+    for (id, to) in [(first, one + other), (second, one), (first, other)] {
+        assert_eq!(holding.execute(TO, &[id, &to]).unwrap(), 1);
+    }
+}
 
 /// The live segments move every time a large push comes to its publication:
 /// a transaction that holds the row of the repository while the push waits
@@ -81,7 +94,7 @@ fn a_push_the_segments_move_under_each_time_is_published_by_the_fourth_time_it_c
             holding.query_one(HELD, &[]).unwrap();
             held.send(()).unwrap();
             if told.recv() == Ok(true) {
-                assert_eq!(holding.execute(MOVE, &[&moved]).unwrap(), 2);
+                change_places(&mut holding, &moved);
             }
             holding.commit().unwrap();
         });
