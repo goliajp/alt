@@ -5,6 +5,7 @@ use super::*;
 use alt_browser_auth::PublicOrigin;
 use alt_server_store::{Account, AccountKind, AccountState, Authority, NewAccount};
 
+mod address_rows;
 mod at_once;
 mod constraints;
 mod digest_keys;
