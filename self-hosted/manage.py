@@ -264,7 +264,7 @@ def main():
         email_key(args)
     elif args.command == 'start':
         start(args.directory.resolve(strict=True))
-        print(json.dumps({'started': True, 'network': network_of(args.directory.resolve(strict=True))[2]}))
+        print(json.dumps({'started': True, 'network': NETWORK['network_of'](args.directory.resolve(strict=True))[2]}))
     else:
         arguments = args.arguments[1:] if args.arguments[:1] == ['--'] else args.arguments
         if not arguments:
