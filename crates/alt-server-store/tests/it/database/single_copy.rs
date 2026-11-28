@@ -4,7 +4,7 @@ use super::*;
 use std::io::Read;
 
 /// a commit on main whose tree holds one file with these bytes
-fn commit_with_file(request: &str, raw: &[u8], parent: Option<ObjectId>) -> Payload {
+pub(super) fn commit_with_file(request: &str, raw: &[u8], parent: Option<ObjectId>) -> Payload {
     let blob = ObjectId::hash_object(HashAlgo::Sha1, ObjectKind::Blob, raw);
     let mut tree_bytes = b"100644 file\0".to_vec();
     tree_bytes.extend_from_slice(blob.as_bytes());
@@ -29,7 +29,7 @@ fn commit_with_file(request: &str, raw: &[u8], parent: Option<ObjectId>) -> Payl
     payload.publication.content_manifest = payload.manifest.id(limits()).unwrap();
     payload
 }
-fn git_entry(kind: ContentKind, oid: ObjectId, bytes: &[u8]) -> ContentEntry {
+pub(super) fn git_entry(kind: ContentKind, oid: ObjectId, bytes: &[u8]) -> ContentEntry {
     let digest = alt_hash::blake3::hash(bytes).to_hex().to_string();
     ContentEntry {
         kind,
@@ -457,5 +457,5 @@ fn a_segment_that_does_not_read_back_fails_the_publication_and_keeps_the_uploade
 }
 
 mod baseline;
-mod migrate;
+pub(super) mod migrate;
 mod shared;

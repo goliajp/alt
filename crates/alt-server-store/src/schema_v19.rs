@@ -31,7 +31,7 @@ pub(crate) fn settle(
     written: &mut Vec<PathBuf>,
 ) -> Result<()> {
     let repositories = tx.query(
-        "SELECT id,recovery_epoch,transaction_sequence FROM alt_repositories ORDER BY id",
+        "SELECT id,recovery_epoch FROM alt_repositories ORDER BY id",
         &[],
     )?;
     for row in repositories {
@@ -40,8 +40,7 @@ pub(crate) fn settle(
             repository_instance_id: row.get(0),
             recovery_epoch: unsigned(row.get(1))?,
         };
-        let sequence = unsigned(row.get(2))?.max(1);
-        if let Err(error) = settle_repository(tx, bytes, &scope, sequence, written) {
+        if let Err(error) = settle_repository(tx, bytes, &scope, written) {
             alt_server_telemetry::BackgroundLog::current().failed(
                 "schema 19 migration",
                 &scope.repository_instance_id,
@@ -76,7 +75,6 @@ fn settle_repository(
     tx: &mut Transaction<'_>,
     bytes: &ByteStore,
     scope: &Scope,
-    sequence: u64,
     written: &mut Vec<PathBuf>,
 ) -> Result<()> {
     let repository = scope.repository_instance_id.as_str();
@@ -126,6 +124,13 @@ fn settle_repository(
         }
         let segment = segment.finish()?;
         written.push(segment.path.clone());
+        // a transaction of the repository, as a publication is: no segment that
+        // is there has its sequence, and the next publication is read behind it
+        let counted = tx.query_one(
+            "UPDATE alt_repositories SET transaction_sequence=transaction_sequence+1 WHERE id=$1 RETURNING transaction_sequence",
+            &[&repository],
+        )?;
+        let sequence = unsigned(counted.get(0))?;
         insert_segment(
             tx,
             repository,
