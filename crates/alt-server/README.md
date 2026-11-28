@@ -425,9 +425,9 @@ to another origin.
 
 The workbench uses HttpOnly, host-only sessions and exact Origin plus CSRF checks
 for mutations. Passwords are not Git HTTPS credentials. Users can inspect their
-active sessions and revoke other sessions from Settings; signing out revokes the
-current session. Disabling an account or resetting its password revokes its
-existing credentials, including CLI/agent tokens. Changes are recorded in the
+signed-in devices and sign them out from Settings; signing out revokes the
+current session. Disabling an account, or an administrator resetting its
+password, revokes its existing credentials, including CLI/agent tokens. Changes are recorded in the
 instance audit. The explicit administrative reset command, with the password
 on standard input:
 
@@ -448,6 +448,81 @@ alt-server --config server.json recover-local-administrator owner \
 Recovery re-enables that account, advances its account generation, revokes its old
 credentials, and records the reason under `local-operator`. It never creates a
 Cloud login or claims another account by matching an email address.
+
+#### Settings of an account
+
+A signed-in account manages itself in the workbench. Each page has an address
+that does not change and can be linked to and bookmarked:
+
+| Address | Page |
+|---|---|
+| `/#settings/account` | id, login name, display name, kind, state; change the display name and the login name |
+| `/#settings/password` | change the password; `/.well-known/change-password` redirects here |
+| `/#settings/emails` | the addresses of the account and their marks |
+| `/#settings/sessions` | signed-in devices; sign one out, or all others |
+| `/#settings/tokens` | terminal credentials and agent credentials, with revocation |
+| `/#settings/accounts` | super administrators: accounts, their states, addresses waiting for verification |
+| `/#settings/instance` | super administrators: instance status and operation history |
+
+`/#settings` is the account page. The pages call these endpoints, all under the
+session cookie, and with the origin and CSRF checks where they change something:
+
+| Endpoint | What it does |
+|---|---|
+| `GET /web/account` | the account, until when its identity counts as confirmed, and the ways to confirm it |
+| `POST /web/account/display-name` `{display_name}` | change the display name |
+| `POST /web/account/login-name` `{login_name}` | change the login name (confirmed) |
+| `POST /web/account/confirm` `{method:"password",password}` | confirm identity |
+| `POST /web/account/password` `{current_password?,new_password}` | change the password |
+| `GET /web/account/emails` | every address of the account, with its marks |
+| `POST /web/account/emails` `{email}` | add an address, unverified (confirmed) |
+| `POST /web/account/emails/remove` `{email,release}` | remove an address (confirmed) |
+| `POST /web/account/emails/primary` `{email}` | make a verified address the primary one (confirmed) |
+| `POST /web/account/emails/public` `{email}` | show a verified address publicly, or none with `null` (confirmed) |
+| `POST /web/account/emails/attributes` `{email,attributes}` | whether commits by the address count as the account's (confirmed) |
+| `GET /web/sessions`, `POST /web/sessions/{id}/revoke` | list devices; sign one out (another than the asking one: confirmed) |
+| `POST /web/sessions/revoke-others` | sign out every other device (confirmed) |
+| `GET /web/users`, `POST /web/users`, `POST /web/users/{id}/state` `{state}` | super administrators: list accounts with their primary address, make one, set `active`, `read_only` or `disabled` |
+| `GET /web/users/unverified-emails`, `POST /web/users/{id}/emails/verify` `{email}` | super administrators: addresses that wait, and marking one verified |
+
+An address is never part of a path: it is in the body of the request.
+
+**Confirming identity.** What whoever took over an open session could not undo
+is done only within 15 minutes of the session proving to be its account: the
+endpoints marked "confirmed" above, and approving a terminal login, which makes
+a credential. Signing in is such a proof. Later the endpoint answers `428`, the
+workbench asks for the password and repeats the request. A wrong password is
+answered `403`, and the attempts are counted with the sign-in attempts of the
+account. `GET /web/account` lists the ways to confirm in `confirmation`, the one
+to offer first at the front; a password is the only one now, and the `method`
+field of the request is where another is named once accounts have one.
+
+**Password.** A password is changed with the current one, or without it inside
+the 15 minutes. Every other session of the account ends at once and the one
+that made the change stays. Tokens are not revoked: each was issued for a use
+of its own with an expiry of its own, is listed and revoked on the tokens page,
+and a client holding one would otherwise stop working for no reason it could
+tell. (An administrator's `account-password-reset` and the operator's recovery
+do revoke everything: they are for an account someone else may have got into.)
+The forms carry the `autocomplete` values password managers go by: `username`
+and `current-password` on the sign-in and confirmation forms, and `username`,
+`current-password` and `new-password` on the change form.
+
+**Login name.** A new login name follows the rules of a new account: its form,
+the reserved names, and that no other identity of the instance goes by the
+text. The earlier name stays with the account: nobody else is given it, it does
+not sign in, and the account can take it back.
+
+**Addresses.** An address an account adds is unverified. This instance sends no
+mail, so the page says that it waits for an administrator: a super
+administrator sees it under `/#settings/accounts` and marks it verified, and
+the `email.verified` fact names the administrator who did. The primary address
+cannot be removed. Removing a verified address ends what it counted for in the
+attribution history and keeps it from every other account, unless the account
+releases it with the removal. An address that is not the public one of its
+account is returned only by `GET /web/account/emails` to the account itself and
+by the two super-administrator lists; no other response, error, log line, audit
+entry or fact has one.
 
 Repository and task pages expose published content only. Review pages separately
 show original provenance and the current policy decision; approval binds the
