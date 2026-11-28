@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: an account that only reads takes none of what it began a step further, and the attempts of a sign-in are counted where they are
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/accounts/attempts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/reads_only.rs
+touched: crates/alt-server-store/tests/it/database/accounts/sign_in.rs
