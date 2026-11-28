@@ -201,6 +201,44 @@ its deltas make, an object again each time it has to be made again, and may be
 128 times `limits.total_bytes`. The commits of one pack may name two parents for
 each of its entries and 65,536 beside (`commit parents` beyond that).
 
+A push that is refused publishes nothing, and Git shows what it was refused for
+beside each of its refs. Four of these tell a push that is not taken for itself
+from one the server did not take, and the server writes the last two to its log
+(JSON lines on standard error, the event of a line in `fields.event`):
+
+- `publication rejected; inspect current refs and policy`: the push is not one
+  the repository takes as its refs and its policy are, a ref at an object
+  neither the push nor the repository has for one. Nothing is logged beyond the
+  request.
+- `the repository was held by other work for as long as a push waits; push
+  again`: another push, a merge of segments or a sweep held the row of the
+  repository for `http.database_statement_timeout_ms`, or the database made the
+  publication give way to another transaction (SQLSTATE `55P03`, `40P01`,
+  `40001`). Nothing is wrong with what is stored, and nothing is logged beyond
+  the request. Where pushes are told this time after time, look for what holds
+  the row that long.
+- `the server did not keep what this push wrote; push again`: the file of the
+  segment the push wrote was not there when the push came to be published. The
+  same push writes it anew. The log has a line of level `WARN` with the event
+  `segment.gone` and the fields `repository`, `segment` and `trace_id`. A line
+  that comes again tells that something removes the files of pushes under way,
+  such as a sweep another process runs while pushes take longer than the age it
+  leaves files alone at.
+- `server storage failure; tell the administrator of the server`: the file
+  system, the database, or a segment of the repository that does not give back
+  what it holds. Pushing again finds the same until that is mended. The log has
+  a line of level `ERROR` with the event `storage.failed` and the fields
+  `repository`, `error` and `trace_id`, and `segment` where the failure was
+  found in one segment. `error` begins `storage I/O:` for the file system and
+  `database:` for the database, with its SQLSTATE; anything else is what
+  reading a segment ended in, for which `scrub` reads the repository through.
+
+`trace_id` is that of the `response.ended` line of the request. A statement of
+the server waits for a lock for `http.database_statement_timeout_ms` and may
+run for a second longer than that: one the database ends for its own time
+(SQLSTATE `57014`) waited for nothing, so it is told as a failure of the
+server, not as a repository held by other work.
+
 Enable the configured origin and create a local browser account explicitly:
 
 ```sh
