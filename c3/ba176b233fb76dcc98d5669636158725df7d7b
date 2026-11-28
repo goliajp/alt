@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: a push refused for the server's storage is logged whatever it failed with
+author-type: human
+author: doracawl
+touched: crates/alt-server-telemetry/src/failures.rs
+touched: crates/alt-server-telemetry/src/lib.rs
+touched: crates/alt-server/src/git_packs.rs
+touched: crates/alt-server/tests/it/database/git/fsck_anew.rs
+touched: crates/alt-server/tests/it/database/git/moved.rs
+touched: crates/alt-server/tests/it/database/git/moved/unread.rs
+touched: crates/alt-server/tests/it/database/operator/unread.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed.rs
