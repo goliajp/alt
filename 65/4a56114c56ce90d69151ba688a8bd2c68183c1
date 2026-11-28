@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: give git what a test may count on as the file of its user, under what a repository sets
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/wire_test_server/pack_dir.rs
+touched: crates/alt-testutil/src/apart.rs
