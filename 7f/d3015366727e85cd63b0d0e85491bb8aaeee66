@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: the first files of the repository fixture are staged by a function of their own
+author-type: human
+author: doracawl
+touched: crates/alt-testutil/src/lib.rs
