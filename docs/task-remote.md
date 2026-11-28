@@ -12,6 +12,12 @@ An existing operator-issued token can still be supplied through
 `ALT_SERVER_TOKEN`; setting both variables is refused. The token does not enter
 the remote URL, saved binding, publication package or Git export.
 
+While `ALT_SERVER_CREDENTIAL` names that file, a commit that is refused because
+the repository names no author also says what your account shows at the server:
+its display name and its public address, as the two `alt config` commands to
+copy. An account that shows no address is offered its name alone. Nothing is
+written to the configuration for you.
+
 ```sh
 alt task remote connect origin --url https://alt.example.test \
   --repository repository --receipt-key "$RECEIPT_PUBLIC_KEY" --json

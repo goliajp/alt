@@ -356,10 +356,13 @@ password is told that the password is wrong, not to try again later. The
 server logs `sign_in.held`, without the account, each time it fails a sign-in
 this way.
 
-An address that is not the public one of its account is told only by
-`account-show --private-emails`. No other command, no response of the server,
-no line of the log, no entry of the instance audit and no fact of an account
-has one: the facts name an address by a digest, and name an account by its id
+An address that is not the public one of its account is told by
+`account-show --private-emails` to the operator, by `GET /web/account/emails`
+to the account itself, and by the two lists of `/web/users` to super
+administrators; a commit page tells the account and super administrators what
+a commit object says. No other command, no other response of the server, no
+line of the log, no entry of the instance audit and no fact of an account has
+one: the facts name an address by a digest, and name an account by its id
 alone, never by a login name. A backup has every address, in the database dump
 that is encrypted to the recipient of the backup; its manifest and what
 `backup` and `restore` print have none.
@@ -379,11 +382,15 @@ in the encrypted archive, and `restore` writes it to the `email_key_file` of
 the target configuration, which must name one and whose file must be absent; a
 backup without an email key is restored to a configuration that names none.
 
-Where the email key file is gone, put it back from a backup: every backup has
-it. Until then the instance is opened and served as before: `health`,
+Where the email key file is gone, put it back from a backup: every backup
+made while the file was there has it. `backup` prints `"email_key": true` for a
+backup that holds the key. One made while the file is gone holds none: it
+succeeds, prints `"email_key": false`, and says so in a line on standard error.
+Until the file is back the instance is opened and served as before: `health`,
 `account-list`, `account-show`, `account-state`, `recover-local-token`,
-`recover-local-administrator`, `backup` (which is then taken without an email
-key) and sign-in need no digest and go on. Whatever changes the addresses of
+`recover-local-administrator`, `backup` and sign-in need no digest and go on.
+Commit pages do not: they would show what accounts do not show, and are
+refused until the key is there. Whatever changes the addresses of
 an account is refused and says what to do. Where no backup has the key, it is
 lost for good, and the instance is told so:
 
@@ -401,7 +408,9 @@ facts are left that name an address no account has any more
 then on: an address that was removed from an account is no longer kept from
 other accounts, and a commit by such an address is no longer counted as that
 account's. Run again, the command changes nothing. A key that was marked lost
-makes no digest again, even if its file is found.
+makes no digest again, even if its file is found. Then restart the service: it
+reads the key file once, when it starts, and until it is restarted it refuses
+every change of an address with the keys it read before.
 
 `account-state` makes an account `active`, `read_only` or `disabled`. A
 read-only account keeps what it may read and changes nothing: it begins no
@@ -483,7 +492,8 @@ session cookie, and with the origin and CSRF checks where they change something:
 | `GET /web/sessions`, `POST /web/sessions/{id}/revoke` | list devices; sign one out (another than the asking one: confirmed) |
 | `POST /web/sessions/revoke-others` | sign out every other device (confirmed) |
 | `GET /web/users`, `POST /web/users`, `POST /web/users/{id}/state` `{state}` | super administrators: list accounts with their primary address, make one, set `active`, `read_only` or `disabled` |
-| `GET /web/users/unverified-emails`, `POST /web/users/{id}/emails/verify` `{email}` | super administrators: addresses that wait, and marking one verified |
+| `GET /web/users/unverified-emails?after=`, `POST /web/users/{id}/emails/verify` `{email}` | super administrators: a page of the addresses that wait (`items`, and `next` to ask the following page after), and marking one verified |
+| `GET /web/accounts/{login name or id}` | what an account shows of itself; see "Commits and accounts" |
 
 An address is never part of a path: it is in the body of the request.
 
@@ -492,13 +502,17 @@ is done only within 15 minutes of the session proving to be its account: the
 endpoints marked "confirmed" above, and approving a terminal login, which makes
 a credential. Signing in is such a proof. Later the endpoint answers `428`, the
 workbench asks for the password and repeats the request. A wrong password is
-answered `403`, and the attempts are counted with the sign-in attempts of the
-account. `GET /web/account` lists the ways to confirm in `confirmation`, the one
+answered `403`. The attempts are counted for the account and the address the
+session asks from, ten a minute, apart from the sign-in attempts: no count of
+the sign-ins is read or written, so nobody who is not signed in to an account
+keeps it from confirming by guessing at its login. Past the number the answer
+is `409` with `Retry-After`; whoever is told is signed in to the account. `GET /web/account` lists the ways to confirm in `confirmation`, the one
 to offer first at the front; a password is the only one now, and the `method`
 field of the request is where another is named once accounts have one.
 
 **Password.** A password is changed with the current one, or without it inside
-the 15 minutes. Every other session of the account ends at once and the one
+the 15 minutes, five times an hour at most either way: the sixth is answered
+`409` with `Retry-After`. Every other session of the account ends at once and the one
 that made the change stays. Tokens are not revoked: each was issued for a use
 of its own with an expiry of its own, is listed and revoked on the tokens page,
 and a client holding one would otherwise stop working for no reason it could
@@ -511,9 +525,14 @@ and `current-password` on the sign-in and confirmation forms, and `username`,
 **Login name.** A new login name follows the rules of a new account: its form,
 the reserved names, and that no other identity of the instance goes by the
 text. The earlier name stays with the account: nobody else is given it, it does
-not sign in, and the account can take it back.
+not sign in, and the account can take it back. Because every name an account
+had is its own for good, an account takes another name twice in 30 days at
+most; the third time is answered `409` with `Retry-After`, the seconds until it
+may. Each time a name is taken or given up is a row of `alt_name_events`, which
+is only added to: who went by a name at a time is read there.
 
-**Addresses.** An address an account adds is unverified. This instance sends no
+**Addresses.** An address an account adds is unverified, and five of one
+account wait at once: a sixth is refused until one is verified or removed. This instance sends no
 mail, so the page says that it waits for an administrator: a super
 administrator sees it under `/#settings/accounts` and marks it verified, and
 the `email.verified` fact names the administrator who did. The primary address
@@ -523,6 +542,94 @@ releases it with the removal. An address that is not the public one of its
 account is returned only by `GET /web/account/emails` to the account itself and
 by the two super-administrator lists; no other response, error, log line, audit
 entry or fact has one.
+
+#### Commits and accounts
+
+The commit list (`GET /web/repositories/{repository}/commits`) and the page of
+one commit (`GET /web/repositories/{repository}/commits/{id}`) show who a
+commit is by through one function. `author` and `committer` are each
+
+```json
+{"name": "…", "email": "… or null", "at": "seconds",
+ "account": {"id": "acct_…", "login_name": "…", "disabled": false},
+ "written": {"name": "…", "email": "…"}}
+```
+
+Where the address of the line counted as an account when the line was signed,
+`name` is the display name of the account, `email` its public address (null
+where it shows none), and `account` leads to its page. Nothing in the response
+is what the object says then, neither the address nor the name, except
+`written`, which is there only for the account itself and for super
+administrators. Where the address counts as no account, `name` and `email` are
+what the object has, and `account` is null.
+
+Which account an address counted as is read from the attribution history
+(`alt_email_attribution_events`), by the time of the line:
+
+- within a period in which an account had the address verified and counting:
+  that account; before the first such period of the address: the account of
+  that period, since an address is verified after the commits it signed;
+- after the account removed the address, or switched "counts for commits" off:
+  no account, until an account has it again. What was signed before stays the
+  account's. An address that was released and verified by another account
+  counts as that one from then on;
+- a disabled account is still whose its commits are, shown by its names and
+  without its public address;
+- an address is compared in lower case; one with a character outside ASCII
+  is no account's, and neither is one digested only with a key that was marked
+  lost.
+
+Attribution changes what is shown, and no object. A clone has every commit
+with the name and the address it was written with: taking an address out of a
+history takes rewriting the history. For the same reason the workbench does
+not hand out a commit object as a download (`409`); trees and files are
+downloaded as before.
+
+An account has a page at `/#account/<login name>` (`/#account/<account id>`
+leads to the same page), from `GET /web/accounts/{login name or id}`: its login
+name, display name, kind and public address, and whether it is disabled; no
+address it does not show. A name the account gave up leads to it. An account
+that is not there is `{"account": null}`. Whoever is signed in may ask; nobody
+else is told anything, as with every other page of the workbench.
+
+**Rules for pushes.** A ref policy (`branch-policy`) may set two rules, both
+off unless set:
+
+```json
+[{"refs": {"Namespace": "refs/"}, "allow_force": true, "allow_delete": true,
+  "require_review": false,
+  "committer_is_pusher": true, "no_private_addresses": true}]
+```
+
+- `committer_is_pusher`: every commit the push brings is committed with a
+  verified address of the account that pushes, public or not. A token of an
+  actor without an account has none.
+- `no_private_addresses`: no commit the push brings has as its author or
+  committer address, and no annotated tag as its tagger address, a verified
+  address that any account of the instance holds and does not show.
+
+A push is held to a rule where a ref it creates or moves is under a policy
+that sets it; what is checked is every commit and tag in the pack of the push.
+A refused push changes no ref. Git shows the object and the rule, and no
+address:
+
+```
+remote: error: object 3f…: its committer address is not a verified address of the account that pushes (rule committer_is_pusher)
+ ! [remote rejected] main -> main (a commit is refused by a rule of this repository)
+```
+
+A publication over the native protocol is held to the same rules and is
+rejected with the same sentence. Whoever may push to a repository that sets
+`no_private_addresses` can find out by pushing whether an address is a private
+address of some account, not whose: that is what the rule refuses.
+
+**What a client is offered to commit as.** `GET /v1/identity`, with a token,
+answers `{"identity": {"login_name", "name", "email"}}`: the display name and
+the public address of the account of the token (`email` null where it shows
+none; `identity` null for an actor without an account). `alt` asks it where a
+commit is refused because nobody is named and `ALT_SERVER_CREDENTIAL` names the
+credential file of `alt auth login`, and adds the two `alt config` commands to
+the refusal. It writes no configuration.
 
 Repository and task pages expose published content only. Review pages separately
 show original provenance and the current policy decision; approval binds the
