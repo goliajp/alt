@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a stored fixture is written anew where recording is asked for
+author-type: human
+author: doracawl
+touched: crates/alt-json-testkit/src/fixtures.rs
