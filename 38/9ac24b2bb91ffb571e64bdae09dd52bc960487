@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: feat
+summary: a commit or a tag is refused for a signed line git fsck refuses, where a push brings it
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-git-fsck/Cargo.toml
+touched: crates/alt-git-fsck/src/lib.rs
+touched: crates/alt-git-fsck/src/signed.rs
+touched: crates/alt-git-fsck/tests/it/main.rs
+touched: crates/alt-git-fsck/tests/it/signed_git_interop.rs
+touched: crates/alt-pack-segment/src/ingest.rs
+touched: crates/alt-pack-segment/src/ingested.rs
+touched: crates/alt-pack-segment/src/told.rs
+touched: crates/alt-pack-segment/src/unsafe_names.rs
+touched: crates/alt-repository-service/src/object.rs
+touched: crates/alt-repository-service/src/verify.rs
+touched: crates/alt-repository-service/tests/it/fsck.rs
+touched: crates/alt-server/tests/it/database/git/fsck.rs
+touched: crates/alt-server/tests/it/database/git/fsck/signed.rs
