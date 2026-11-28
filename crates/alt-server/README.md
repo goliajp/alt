@@ -343,7 +343,7 @@ by its login name or by any verified address, in whatever case it is typed.
 
 Sign-in attempts are counted twice. What is told to whoever attempts is the
 count for the text that was typed and the address it comes from: past ten a
-minute from one address the answer is 429 with `Retry-After`, whether or not
+minute from one address the answer is 409 with `Retry-After`, whether or not
 the text names an account. The attempts on one account, by its login name and
 every address of it together, are counted as well and told to nobody: past the
 same numbers an attempt is answered exactly like a wrong password, with a 401,
