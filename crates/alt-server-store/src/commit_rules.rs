@@ -12,6 +12,7 @@ use alt_git_codec::{Ident, ObjectId};
 use alt_pack_segment::{Kind, Oid, SegmentSet};
 use alt_remote_protocol::RefUpdate;
 use alt_repository_service::RefPolicy;
+use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const COMMITTER: &str = "its committer address is not a verified address of the account that pushes (rule committer_is_pusher)";
@@ -91,11 +92,14 @@ fn asked(
             .reached_anew(&tips, &bases, &mut steps)
             .map_err(unread)?;
         for oid in anew {
-            if !read.contains_key(&oid) {
-                let (kind, data) = set.read(&oid).map_err(unread)?;
-                read.insert(oid, signed(kind, oid, &data));
-            }
-            let Some(signed) = &read[&oid] else {
+            let signed = match read.entry(oid) {
+                Entry::Occupied(known) => known.into_mut(),
+                Entry::Vacant(unknown) => {
+                    let (kind, data) = set.read(&oid).map_err(unread)?;
+                    unknown.insert(signed(kind, oid, &data))
+                }
+            };
+            let Some(signed) = signed else {
                 continue;
             };
             let lists = [

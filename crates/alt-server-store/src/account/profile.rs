@@ -35,7 +35,9 @@ impl Store {
                 if id.len() == 32 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) => {
             }
             Some(_) => return Err(crate::Error::Precondition("account id")),
-            None => drop(login_name(reference)?),
+            None => {
+                login_name(reference)?;
+            }
         }
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
