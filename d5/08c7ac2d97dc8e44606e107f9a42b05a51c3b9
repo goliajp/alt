@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: the scripts a bundle is managed with read no name that nothing defines
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
+touched: scripts/package-internal.py
+touched: scripts/test-gate.py
+touched: scripts/test-package-images.py
+touched: scripts/test-package-manage.py
+touched: scripts/test-package.py
