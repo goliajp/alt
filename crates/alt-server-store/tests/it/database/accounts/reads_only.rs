@@ -25,11 +25,18 @@ fn an_account_that_only_reads_is_shown_a_repository_it_does_not_push_to() {
                 .is_ok(),
         )
     };
+    // what the workbench says of the repository: whether records are published to it
+    let publishes = |f: &mut Fixture| {
+        let listed = f.store.workbench_repositories(&credential, "", 10);
+        listed.unwrap().items[0].can_publish
+    };
     assert_eq!(pushes(&mut f), (true, true));
+    assert!(publishes(&mut f));
     (f.store)
         .set_account_state(OPERATOR, "alice", AccountState::ReadOnly)
         .unwrap();
     assert_eq!(pushes(&mut f), (false, false));
+    assert!(!publishes(&mut f));
     assert!(!begins(&mut f, &credential, &alice.id, "while-reading"));
     (f.store)
         .set_account_state(OPERATOR, "alice", AccountState::Active)
