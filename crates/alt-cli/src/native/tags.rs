@@ -3,6 +3,56 @@
 use super::*;
 use crate::machine::Failure;
 
+/// Whether `byte` is of the class `[:name:]` names; `None` where there
+/// is no class of that name.
+fn of_class(name: &[u8], byte: u8) -> Option<bool> {
+    Some(match name {
+        b"alnum" => byte.is_ascii_alphanumeric(),
+        b"alpha" => byte.is_ascii_alphabetic(),
+        b"blank" => matches!(byte, b' ' | b'\t'),
+        b"cntrl" => byte.is_ascii_control(),
+        b"digit" => byte.is_ascii_digit(),
+        b"graph" => byte.is_ascii_graphic(),
+        b"lower" => byte.is_ascii_lowercase(),
+        b"print" => byte.is_ascii_graphic() || byte == b' ',
+        b"punct" => byte.is_ascii_punctuation(),
+        b"space" => byte.is_ascii_whitespace() || byte == 0x0b,
+        b"upper" => byte.is_ascii_uppercase(),
+        b"xdigit" => byte.is_ascii_hexdigit(),
+        _ => return None,
+    })
+}
+
+/// Reads the set `pattern` goes on with after a `[`: whether `byte` is
+/// in it, and the pattern after its `]`. A `]` that comes first is of the
+/// set, `a-z` is a range and `[:alpha:]` a class. `None` where the set
+/// has no end or names a class there is none of.
+fn in_set(pattern: &[u8], byte: u8) -> Option<(bool, &[u8])> {
+    let (negated, mut rest) = match pattern.split_first() {
+        Some((b'!' | b'^', rest)) => (true, rest),
+        _ => (false, pattern),
+    };
+    let (mut has, mut first) = (false, true);
+    loop {
+        let (c, after) = rest.split_first()?;
+        if *c == b']' && !first {
+            return Some((has != negated, after));
+        }
+        first = false;
+        if let Some(class) = after.strip_prefix(b":").filter(|_| *c == b'[') {
+            let end = class.windows(2).position(|pair| pair == b":]")?;
+            has |= of_class(&class[..end], byte)?;
+            rest = &class[end + 2..];
+        } else if after.len() >= 2 && after[0] == b'-' && after[1] != b']' {
+            has |= (*c..=after[1]).contains(&byte);
+            rest = &after[2..];
+        } else {
+            has |= *c == byte;
+            rest = after;
+        }
+    }
+}
+
 /// Whether `text` is what the shell pattern `pattern` matches: `*` for
 /// any run of bytes, a slash among them, `?` for one byte, `[...]` for
 /// one of a set.
@@ -12,33 +62,11 @@ pub(super) fn glob(pattern: &[u8], text: &[u8]) -> bool {
         (Some((b'*', rest)), _) => (0..=text.len()).any(|skip| glob(rest, &text[skip..])),
         (Some(_), None) => false,
         (Some((b'?', rest)), Some((_, after))) => glob(rest, after),
-        (Some((b'[', rest)), Some((byte, after))) => {
-            let Some(end) = rest
-                .iter()
-                .skip(1)
-                .position(|b| *b == b']')
-                .map(|at| at + 1)
-            else {
-                return *byte == b'[' && glob(rest, after);
-            };
-            let (set, rest) = (&rest[..end], &rest[end + 1..]);
-            let (negated, set) = match set.split_first() {
-                Some((b'!' | b'^', set)) => (true, set),
-                _ => (false, set),
-            };
-            let mut has = false;
-            let mut at = 0;
-            while at < set.len() {
-                if at + 2 < set.len() && set[at + 1] == b'-' {
-                    has |= (set[at]..=set[at + 2]).contains(byte);
-                    at += 3;
-                } else {
-                    has |= set[at] == *byte;
-                    at += 1;
-                }
-            }
-            has != negated && glob(rest, after)
-        }
+        (Some((b'[', rest)), Some((byte, after))) => match in_set(rest, *byte) {
+            Some((has, rest)) => has && glob(rest, after),
+            // a set without an end is a `[` and what follows it
+            None => *byte == b'[' && glob(rest, after),
+        },
         (Some((b'\\', rest)), Some((byte, after))) => {
             rest.first() == Some(byte) && glob(&rest[1..], after)
         }
@@ -230,6 +258,12 @@ mod tests {
             ("v[!a]", "v1"),
             ("a\\*", "a*"),
             ("", ""),
+            ("v[[:digit:]]*", "v10"),
+            ("[[:alpha:]]nn", "ann"),
+            ("[[:upper:][:digit:]_]x", "1x"),
+            ("[]a]", "]"),
+            ("[a-]", "-"),
+            ("[x", "[x"),
         ];
         for (pattern, text) in yes {
             assert!(
@@ -244,6 +278,9 @@ mod tests {
             ("v[!1]", "v1"),
             ("a\\*", "ab"),
             ("", "a"),
+            ("v[[:alpha:]]", "v1"),
+            ("[![:digit:]]", "7"),
+            ("[[:nosuch:]]", "a"),
         ];
         for (pattern, text) in no {
             assert!(
