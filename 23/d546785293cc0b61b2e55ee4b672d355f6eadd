@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: merge beside changes that are not committed where it writes none of their files, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge.rs
+touched: crates/alt-cli/src/native/merge/local.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/native/said.rs
+touched: crates/alt-cli/src/native/switch.rs
+touched: crates/alt-cli/src/native/switch/carried.rs
+touched: crates/alt-cli/tests/it/conflict_untracked.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/merge_local.rs
