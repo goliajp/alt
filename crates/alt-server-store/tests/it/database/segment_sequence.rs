@@ -75,6 +75,11 @@ fn plain(blob: &[u8]) -> Vec<u8> {
 /// The segment of a pack of one entry, verified behind `behind`: the blob
 /// `made` as a delta, by its id, of the blob `base`, which the pack lacks.
 fn thin(base: &[u8], made: &[u8], behind: &[&Arc<Segment>]) -> Vec<u8> {
+    thin_with(&[], base, made, behind)
+}
+
+/// [`thin`] with the blobs `whole` in the pack before the delta, each whole.
+fn thin_with(whole: &[&[u8]], base: &[u8], made: &[u8], behind: &[&Arc<Segment>]) -> Vec<u8> {
     // both sizes, what the two begin with copied, the rest of `made` after it
     let shared = base.iter().zip(made).take_while(|(a, b)| a == b).count();
     let rest = &made[shared..];
@@ -84,11 +89,17 @@ fn thin(base: &[u8], made: &[u8], behind: &[&Arc<Segment>]) -> Vec<u8> {
     script.extend_from_slice(rest);
     let mut pack = b"PACK".to_vec();
     pack.extend_from_slice(&2u32.to_be_bytes());
-    pack.extend_from_slice(&1u32.to_be_bytes());
+    pack.extend_from_slice(&(whole.len() as u32 + 1).to_be_bytes());
+    let deflated = |data: &[u8]| alt_deflate::compress(data, 6, alt_deflate::Format::Zlib);
+    for blob in whole {
+        assert!((16..2048).contains(&blob.len()));
+        pack.extend_from_slice(&[0xb0 | (blob.len() as u8 & 15), (blob.len() >> 4) as u8]);
+        pack.extend(deflated(blob));
+    }
     assert!((16..2048).contains(&script.len()));
     pack.extend_from_slice(&[0xf0 | (script.len() as u8 & 15), (script.len() >> 4) as u8]);
     pack.extend_from_slice(blob_id(base).as_bytes());
-    pack.extend(alt_deflate::compress(&script, 6, alt_deflate::Format::Zlib));
+    pack.extend(deflated(&script));
     let trailer = alt_hash::sha1(&pack);
     pack.extend_from_slice(&trailer);
     let behind = SegmentSet::new(behind.iter().map(|segment| Arc::clone(segment)).collect());

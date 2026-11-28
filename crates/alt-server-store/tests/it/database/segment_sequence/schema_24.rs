@@ -138,6 +138,34 @@ fn segments_of_one_sequence_are_parted_in_the_order_of_what_they_are_made_of() {
     }
 }
 
+/// Three live segments at one sequence. The first by its id is made of an
+/// object both others hold, and the last of one only the first has: the first
+/// is read behind one of the two that hold what it is made of, not behind both.
+#[test]
+#[ignore = "requires isolated PostgreSQL via scripts/with-test-postgres.sh"]
+fn a_segment_is_read_behind_one_of_those_that_hold_what_it_is_made_of() {
+    let mut f = Fixture::new();
+    as_schema_23(&f);
+    let (held, first, last) = (
+        b"what two of three segments hold ".as_slice(),
+        b"what two of three segments hold and the first is made of ".as_slice(),
+        b"what two of three segments hold and the first is made of, and the last ".as_slice(),
+    );
+    let whole = planted(&f, "repository", &id("8"), 1, &plain(held));
+    let made = thin(held, first, &[&whole]);
+    let of_whole = planted(&f, "repository", &id("1"), 1, &made);
+    let made = thin_with(&[held], first, last, &[&whole, &of_whole]);
+    planted(&f, "repository", &id("f"), 1, &made);
+    assert_eq!(read(&mut f, "repository", last), None);
+
+    migrate(&mut f, 23).unwrap();
+    let after = [(id("8"), 1), (id("1"), 2), (id("f"), 3)];
+    assert_eq!(live(&f, "repository"), (after.into(), 3));
+    for blob in [held, first, last] {
+        assert_eq!(read(&mut f, "repository", blob).unwrap(), blob);
+    }
+}
+
 /// A repository that has counted to less than the sequence of a live segment,
 /// which no two of its segments share: its segments are as they were, and it
 /// has counted to that sequence, so that the publications after the upgrade

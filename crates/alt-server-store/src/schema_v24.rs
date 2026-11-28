@@ -87,31 +87,34 @@ fn separate_repository(
 }
 
 /// The live segments of one sequence, which come in the order of their ids, in an
-/// order each is read in: behind those of them that hold what a delta of it is
-/// made of and no segment of `older`, which are read before them all, has.
+/// order each is read in: for every object a delta of it is made of that no
+/// segment of `older`, which are read before them all, has, behind one of them
+/// that holds it.
 fn read_order<'a>(of_one: &'a [Live], older: &SegmentSet) -> Result<Vec<&'a Live>> {
+    // for each of them, the others that hold each such object
     let mut behind = Vec::with_capacity(of_one.len());
     for (at, live) in of_one.iter().enumerate() {
         let bases =
             outside_bases(&live.segment).map_err(|_| Error::Integrity("pack segment index"))?;
-        let mut others = Vec::new();
+        let mut held_by = Vec::new();
         for base in bases.iter().filter(|base| !older.locate_any(base)) {
             let holds =
                 |(other, held): &(usize, &Live)| *other != at && held.segment.find(base).is_some();
-            others.extend(
-                of_one
-                    .iter()
-                    .enumerate()
-                    .filter(holds)
-                    .map(|(other, _)| other),
-            );
+            let others = of_one.iter().enumerate().filter(holds);
+            let others: Vec<usize> = others.map(|(other, _)| other).collect();
+            if !others.is_empty() {
+                held_by.push(others);
+            }
         }
-        behind.push(others);
+        behind.push(held_by);
     }
     let mut left: Vec<usize> = (0..of_one.len()).collect();
     let mut order = Vec::with_capacity(of_one.len());
     while !left.is_empty() {
-        let read = |at: &usize| behind[*at].iter().all(|other| !left.contains(other));
+        let read = |at: &usize| {
+            let placed = |others: &Vec<usize>| others.iter().any(|other| !left.contains(other));
+            behind[*at].iter().all(placed)
+        };
         let next = left.iter().position(read).ok_or(Error::Integrity(
             "live pack segments of one sequence are made of each other",
         ))?;
