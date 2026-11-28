@@ -235,25 +235,37 @@ mod imp {
                 std::thread::sleep(Duration::from_millis(20));
             }
         }
-        spawn_daemon(alt_dir)?;
+        // a daemon cannot listen at a path longer than a socket address holds
+        if sock.as_os_str().len() >= SOCKET_PATH_MAX {
+            return None;
+        }
+        let mut child = spawn_daemon(alt_dir)?;
         // it listens before it writes its meta: the request waits for both
         let deadline = Instant::now() + Duration::from_secs(5);
         let mut stream = None;
         loop {
+            // looked at first: a daemon that is gone answers no more
+            let gone = !matches!(child.try_wait(), Ok(None));
             stream = stream.or_else(|| UnixStream::connect(sock).ok());
             if stream.is_some() && daemon_meta::read(alt_dir) == Daemon::Ours {
                 return stream;
             }
-            if Instant::now() >= deadline {
+            // one that could not start is not waited for
+            if gone || Instant::now() >= deadline {
                 return None;
             }
             std::thread::sleep(Duration::from_millis(2));
         }
     }
 
+    /// The bytes the path of a socket has room for in its address, the
+    /// byte that ends it among them.
+    const SOCKET_PATH_MAX: usize = if cfg!(target_os = "linux") { 108 } else { 104 };
+
     /// Spawns `altd <alt-dir>` detached as a background daemon. `altd` sits next
     /// to the running `alt` binary. `None` if it can't be located or spawned.
-    fn spawn_daemon(alt_dir: &Path) -> Option<()> {
+    /// The child is kept to tell whether it still runs.
+    fn spawn_daemon(alt_dir: &Path) -> Option<std::process::Child> {
         let altd = std::env::current_exe().ok()?.with_file_name("altd");
         Command::new(altd)
             .arg(alt_dir)
@@ -262,6 +274,5 @@ mod imp {
             .stderr(Stdio::null())
             .spawn()
             .ok()
-            .map(|_child| ())
     }
 }

@@ -101,6 +101,7 @@ mod conflict_untracked;
 mod crash_fixture;
 mod credential_helper;
 mod cwd_paths;
+mod daemon_absent;
 mod daemon_client;
 mod daemon_home;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
