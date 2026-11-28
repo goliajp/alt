@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: docs
+summary: list the plumbing commands, and record their help, bindings and transcripts
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/for_each_ref.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/show.rs
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/src/sequence_args.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/cli/commits-branches-tags.txt
+touched: crates/alt-cli/tests/fixtures/cli/empty-repository.txt
+touched: crates/alt-cli/tests/fixtures/cli/flow-workspaces.txt
+touched: crates/alt-cli/tests/fixtures/cli/usage-errors.txt
+touched: crates/alt-cli/tests/it/log_format.rs
+touched: crates/alt-cli/tests/it/merge_said.rs
+touched: crates/alt-cli/tests/it/readers/commands.rs
+touched: crates/alt-cli/tests/it/twin.rs
