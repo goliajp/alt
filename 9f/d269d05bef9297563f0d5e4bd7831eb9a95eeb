@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: a pack whose base a stored segment does not give back is refused for the server's storage, not for itself
+author-type: human
+author: doracawl
+touched: crates/alt-pack-segment/src/descend.rs
+touched: crates/alt-pack-segment/src/ingest.rs
+touched: crates/alt-pack-segment/src/lib.rs
+touched: crates/alt-pack-segment/src/ordered.rs
+touched: crates/alt-pack-segment/src/set.rs
+touched: crates/alt-pack-segment/src/settled.rs
+touched: crates/alt-pack-segment/src/unsafe_names.rs
+touched: crates/alt-pack-segment/src/wanted.rs
+touched: crates/alt-pack-segment/tests/it/main.rs
+touched: crates/alt-pack-segment/tests/it/stored.rs
+touched: crates/alt-server/src/git_packs.rs
+touched: crates/alt-server/tests/it/database/git/moved/unread.rs
