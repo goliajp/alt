@@ -5,7 +5,7 @@ use super::segment;
 use super::waiting::{BYTES, delta, header, id, object, zlib};
 use alt_pack_segment::{
     DELTA_BYTES, ENTRY_BYTES, Error, Limits, Memory, SegmentSet, ingest, ingest_holding,
-    ingest_while_waited_for,
+    ingest_while_waited_for, outside_bases,
 };
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -70,6 +70,21 @@ fn a_delta_of_an_object_that_many_deltas_make_is_resolved_once() {
             assert!(ingested.contains(&id(&object(layer))));
         }
     }
+}
+
+/// The segment of a thin pack tells the object its deltas are made of that the
+/// pack does not carry, and the segment of a pack that carries it tells none.
+#[test]
+fn a_segment_tells_what_its_deltas_are_made_of_outside_its_pack() {
+    let none = SegmentSet::default();
+    let work = alt_os::temp::tempdir().unwrap();
+    let whole = segment(work.path(), "whole.seg", &pack(false), &none);
+    assert_eq!(outside_bases(&whole).unwrap(), Vec::<[u8; 20]>::new());
+    let earlier = SegmentSet::new(vec![segment(work.path(), "base.seg", &base(), &none)]);
+    let thin = segment(work.path(), "thin.seg", &pack(true), &earlier);
+    let mut bases = outside_bases(&thin).unwrap();
+    bases.dedup();
+    assert_eq!(bases, [id(&object(0))]);
 }
 
 /// What is known of each entry and told of each delta is taken out of the memory

@@ -11,7 +11,7 @@
 //! inflated and hashed again, so a merge can only publish what verifies.
 
 use crate::{
-    Error, Kind, Limits, OidMap, Record, Segment, SegmentSet,
+    Error, Kind, Limits, Oid, OidMap, Record, Segment, SegmentSet,
     format::Delta,
     ingest,
     scan::{self, Form},
@@ -156,14 +156,7 @@ fn copy(
 /// lies deeper in `now` than it did. A merge of segments under another keeps one
 /// record of an object they held several times, and it may be the deeper one.
 pub fn stands_on(above: &Segment, was: &SegmentSet, now: &SegmentSet) -> Result<bool, Error> {
-    for index in 0..above.len() {
-        let record = above.record(index)?;
-        if record.delta != Delta::Outside {
-            continue;
-        }
-        let Form::Reference(base) = scan::header(above.entry(&record)?, 0)?.0 else {
-            return Err(Error::Corrupt("record and entry disagree"));
-        };
+    for base in outside_bases(above)? {
         let depth =
             |set: &SegmentSet| Ok::<_, Error>(set.base_record(&base)?.map(|base| base.depth));
         match (depth(was)?, depth(now)?) {
@@ -174,6 +167,23 @@ pub fn stands_on(above: &Segment, was: &SegmentSet, now: &SegmentSet) -> Result<
         }
     }
     Ok(true)
+}
+
+/// The objects the deltas of `segment` are made of that its own pack does not
+/// carry, one for each such delta: it is read behind segments that hold them.
+pub fn outside_bases(segment: &Segment) -> Result<Vec<Oid>, Error> {
+    let mut bases = Vec::new();
+    for index in 0..segment.len() {
+        let record = segment.record(index)?;
+        if record.delta != Delta::Outside {
+            continue;
+        }
+        let Form::Reference(base) = scan::header(segment.entry(&record)?, 0)?.0 else {
+            return Err(Error::Corrupt("record and entry disagree"));
+        };
+        bases.push(base);
+    }
+    Ok(bases)
 }
 
 fn write_whole(pack: &mut Vec<u8>, kind: Kind, data: &[u8]) {
