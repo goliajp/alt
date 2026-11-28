@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: match the classes of characters in the patterns of tag -l and ls-remote
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tags.rs
+touched: crates/alt-cli/tests/it/tag_git.rs
