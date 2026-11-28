@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: refactor
+summary: the operator module and the browser tests are parted into files of the lines a file has
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/operator.rs
+touched: crates/alt-server/src/operator/begun.rs
+touched: crates/alt-server/src/operator/files.rs
+touched: crates/alt-server/src/operator/provision.rs
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/links.rs
+touched: crates/alt-server/tests/it/database/browser/published.rs
