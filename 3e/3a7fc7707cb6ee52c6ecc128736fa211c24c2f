@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: a statement the database ends for its own time is a failure of the server, told apart from a wait for a lock
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/git_packs/told.rs
+touched: crates/alt-server/src/http.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed/database.rs
