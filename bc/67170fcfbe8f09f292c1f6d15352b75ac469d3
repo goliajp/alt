@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: the path of the share links of the package registry is a reserved name
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/schema-accounts.sql
+touched: crates/alt-server-store/src/schema-v25.sql
+touched: crates/alt-server-store/tests/it/database/accounts/constraints.rs
+touched: crates/alt-server-store/tests/it/database/accounts/made.rs
+touched: crates/alt-server-store/tests/it/database/single_copy/baseline.rs
