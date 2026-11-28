@@ -139,3 +139,55 @@ fn an_account_that_only_reads_hands_an_agent_no_more_than_reading() {
     let agent = (f.store.authenticate(&asked('1', true).access_token)).unwrap();
     assert!(f.store.pack_view(&agent, "repository").unwrap().writable);
 }
+
+#[test]
+#[ignore = "requires isolated PostgreSQL and real password hashing"]
+fn what_an_account_began_while_it_could_goes_no_further_once_it_only_reads() {
+    let mut f = Fixture::new();
+    let alice = made(&mut f, "alice");
+    (f.store)
+        .set_grants(&f.credential, "repository", "alice", true, true, &grants())
+        .unwrap();
+    let (_, credential) = token(&mut f, "alice", false);
+    let mut payload = Payload::new("begun-before", None);
+    payload.publication.key.actor_id = alice.id.clone();
+    let key = payload.publication.key.clone();
+    (f.store)
+        .begin(
+            &credential,
+            &payload.publication,
+            &payload.manifest,
+            3_600_000,
+        )
+        .unwrap();
+    let register = |f: &mut Fixture, index: usize| {
+        let entry = &payload.manifest.entries[index];
+        let proof = (f.store.bytes())
+            .put(
+                &key.scope,
+                &entry.blake3,
+                entry.bytes,
+                limits().object_bytes,
+                &mut Cursor::new(&payload.contents[index]),
+            )
+            .unwrap();
+        f.store.register_content(&credential, &key, entry, &proof)
+    };
+    register(&mut f, 0).unwrap();
+    (f.store)
+        .set_account_state(OPERATOR, "alice", AccountState::ReadOnly)
+        .unwrap();
+    // it is told what became of its request, and adds nothing to it
+    assert!(f.store.query(&credential, &key).is_ok());
+    assert!(register(&mut f, 1).is_err());
+    assert!(
+        f.store
+            .acquire_publication(&credential, &key, 30_000, 1000)
+            .is_err()
+    );
+    (f.store)
+        .set_account_state(OPERATOR, "alice", AccountState::Active)
+        .unwrap();
+    register(&mut f, 1).unwrap();
+    payload.publish(&mut f.store, &credential);
+}

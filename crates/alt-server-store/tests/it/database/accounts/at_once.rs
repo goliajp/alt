@@ -60,3 +60,35 @@ fn two_transactions_at_once_leave_an_account_one_primary_address() {
         "waited, what the second was told, verified and primary addresses left"
     );
 }
+
+/// A request in flight holds the row of the instance shared until it is done.
+/// A change of the addresses of an account takes that row shared as well, and
+/// the account alone for itself: it does not wait for the request to end.
+#[test]
+#[ignore = "requires isolated PostgreSQL and real password hashing"]
+fn a_change_of_addresses_waits_for_no_request_of_anyone_else() {
+    let mut f = Fixture::new();
+    made(&mut f, "alice");
+    let mut request = f.client();
+    request
+        .batch_execute("BEGIN; SELECT 1 FROM alt_instance WHERE singleton FOR SHARE")
+        .unwrap();
+    let mut store = f.reopen();
+    store.email_keys(Some(crate::database::email_keys()));
+    let (tell, told) = std::sync::mpsc::channel();
+    let changing = std::thread::spawn(move || {
+        let added = store.add_account_email(OPERATOR, "alice", "a@example.com", true);
+        tell.send(()).unwrap();
+        added.map(|account| account.id)
+    });
+    let mut watching = f.client();
+    let mut waited = false;
+    while !waited && told.try_recv().is_err() {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        let waits = "SELECT EXISTS(SELECT 1 FROM pg_locks l JOIN pg_stat_activity a ON a.pid=l.pid WHERE a.datname=current_database() AND NOT l.granted)";
+        waited = watching.query_one(waits, &[]).unwrap().get(0);
+    }
+    request.batch_execute("COMMIT").unwrap();
+    let added = changing.join().unwrap();
+    assert!(!waited && added.is_ok(), "waited: {waited}, {added:?}");
+}
