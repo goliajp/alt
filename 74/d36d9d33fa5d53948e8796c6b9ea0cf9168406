@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: the parts of an author, committer or tagger line
+author-type: human
+author: doracawl
+touched: crates/alt-git-codec/src/ident.rs
+touched: crates/alt-git-codec/src/lib.rs
