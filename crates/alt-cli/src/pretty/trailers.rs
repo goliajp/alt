@@ -156,48 +156,50 @@ pub(super) fn write(out: &mut Vec<u8>, message: &[u8], options: &Options) {
         }
     }
     let from = out.len();
-    let trim = |text: &[u8]| trimmed(text).to_vec();
     for item in items.iter().filter(|item| !item.starts_with(b"#")) {
-        let key = separator(item).filter(|at| *at >= 1 && !is_space(item[0]));
-        if let Some(at) = key {
-            let (key, value) = (trim(&item[..at]), trim(&item[at + 1..]));
-            let asked = |asked: &Vec<u8>| asked.eq_ignore_ascii_case(&key);
-            if !options.keys.is_empty() && !options.keys.iter().any(asked) {
-                continue;
-            }
-            let value = if options.unfold {
-                unfolded(&value)
-            } else {
-                value
-            };
-            if let Some(separator) = options.separator.as_ref().filter(|_| out.len() != from) {
-                out.extend_from_slice(separator);
-            }
-            if !options.value_only {
-                out.extend_from_slice(&key);
-            }
-            if !options.key_only && !options.value_only {
-                match &options.key_value_separator {
-                    Some(between) => out.extend_from_slice(between),
-                    None => out.extend_from_slice(b": "),
-                }
-            }
-            if !options.key_only {
-                out.extend_from_slice(&value);
-            }
-            if options.separator.is_none() {
-                out.push(b'\n');
-            }
-        } else if !options.only {
-            if let Some(separator) = options.separator.as_ref().filter(|_| out.len() != from) {
-                out.extend_from_slice(separator);
-            }
+        laid(out, item, options, from);
+    }
+}
+
+/// Adds one line of the trailers, with the lines it goes on in, to `out`
+/// as `options` lay it out; `from` is where the trailers start there.
+fn laid(out: &mut Vec<u8>, item: &[u8], options: &Options, from: usize) {
+    let trim = |text: &[u8]| trimmed(text).to_vec();
+    let between = options.separator.as_ref().filter(|_| out.len() != from);
+    let Some(at) = separator(item).filter(|at| *at >= 1 && !is_space(item[0])) else {
+        // no trailer: shown with them unless only trailers are asked for
+        if !options.only {
+            out.extend_from_slice(between.map_or(&[][..], |between| between));
             out.extend_from_slice(item.strip_suffix(b"\n").unwrap_or(item));
             match options.separator {
                 Some(_) => out.truncate(kept_len(out, is_space)),
                 None => out.push(b'\n'),
             }
         }
+        return;
+    };
+    let (key, value) = (trim(&item[..at]), trim(&item[at + 1..]));
+    let asked = |asked: &Vec<u8>| asked.eq_ignore_ascii_case(&key);
+    if !options.keys.is_empty() && !options.keys.iter().any(asked) {
+        return;
+    }
+    let value = if options.unfold {
+        unfolded(&value)
+    } else {
+        value
+    };
+    out.extend_from_slice(between.map_or(&[][..], |between| between));
+    if !options.value_only {
+        out.extend_from_slice(&key);
+    }
+    if !options.key_only && !options.value_only {
+        out.extend_from_slice(options.key_value_separator.as_deref().unwrap_or(b": "));
+    }
+    if !options.key_only {
+        out.extend_from_slice(&value);
+    }
+    if options.separator.is_none() {
+        out.push(b'\n');
     }
 }
 

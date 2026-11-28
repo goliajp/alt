@@ -74,6 +74,21 @@ pub(super) fn glob(pattern: &[u8], text: &[u8]) -> bool {
     }
 }
 
+/// The JSON listing of `tags`, each with what it points at.
+fn tags_json(tags: &[(String, Option<String>)], out: &mut impl Write) -> Res<()> {
+    use crate::json::Json;
+    let entry = |(name, oid): &(String, Option<String>)| {
+        let oid = oid.as_ref().map_or(Json::Null, Json::str);
+        Json::Object(vec![("name", Json::str(name)), ("oid", oid)])
+    };
+    let doc = Json::Object(vec![
+        ("schema_version", Json::Num(1)),
+        ("tags", Json::Array(tags.iter().map(entry).collect())),
+    ]);
+    doc.write(out)?;
+    Ok(out.write_all(b"\n")?)
+}
+
 impl NativeRepo<'_> {
     /// `alt tag [-d <name>] [<name> [<rev>]] [-a] [-m <msg>] [--json]`,
     /// and `alt tag -l [<pattern>...]`.
@@ -136,29 +151,7 @@ impl NativeRepo<'_> {
         }
         tags.sort_by(|a, b| a.0.cmp(&b.0));
         if json {
-            use crate::json::Json;
-            let arr: Vec<Json> = tags
-                .iter()
-                .map(|(name, oid)| {
-                    Json::Object(vec![
-                        ("name", Json::str(name)),
-                        (
-                            "oid",
-                            match oid {
-                                Some(o) => Json::str(o),
-                                None => Json::Null,
-                            },
-                        ),
-                    ])
-                })
-                .collect();
-            let doc = Json::Object(vec![
-                ("schema_version", Json::Num(1)),
-                ("tags", Json::Array(arr)),
-            ]);
-            doc.write(out)?;
-            out.write_all(b"\n")?;
-            return Ok(());
+            return tags_json(&tags, out);
         }
         for (name, _) in &tags {
             writeln!(out, "{name}")?;

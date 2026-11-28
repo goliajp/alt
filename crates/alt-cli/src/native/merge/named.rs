@@ -83,7 +83,31 @@ impl NativeRepo<'_> {
                 "error: {word}: expected commit type, but the object dereferences to {kind} type\n"
             )));
         }
-        let (label, mut note) = (word.to_owned(), None);
+        let label = word.to_owned();
+        let (title, note) = self.merge_title(&repo, (word, &spec), named, commit)?;
+        Ok(Brought {
+            commit,
+            label,
+            title,
+            note,
+            said: None,
+        })
+    }
+}
+
+impl NativeRepo<'_> {
+    /// How the message of a merge of `word` begins, as git names what is
+    /// merged: a branch, a tag, a branch of a remote, an earlier part of
+    /// a branch or a commit. With it the message of an annotated tag.
+    /// `word` resolved as `spec` to the object `named`, of `commit`.
+    fn merge_title(
+        &self,
+        repo: &alt_repo::Repository,
+        (word, spec): (&str, &str),
+        named: ObjectId,
+        commit: ObjectId,
+    ) -> Res<(String, Option<String>)> {
+        let mut note = None;
         let full = repo.full_name(&spec)?;
         let title = match full.as_deref() {
             Some(left) if word.starts_with("@{-") => {
@@ -112,13 +136,7 @@ impl NativeRepo<'_> {
                 _ => format!("Merge commit '{word}'"),
             },
         };
-        Ok(Brought {
-            commit,
-            label,
-            title,
-            note,
-            said: None,
-        })
+        Ok((title, note))
     }
 }
 

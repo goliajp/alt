@@ -214,37 +214,36 @@ impl<'a> Parsed<'a> {
             [b'G', b'?', ..] => (2, out.push(b'N')).0,
             [b'G', b'T', ..] => (2, out.extend_from_slice(b"undefined")).0,
             [b'G', b'G' | b'S' | b'K' | b'F' | b'P', ..] => 2,
-            _ if placeholder.starts_with(b"(trailers") => {
-                let rest = &placeholder[b"(trailers".len()..];
-                match options::trailers(rest) {
-                    Some((options, taken)) => {
-                        trailers::write(out, from_subject(self.message), &options);
-                        b"(trailers".len() + taken
-                    }
-                    None => 0,
-                }
-            }
-            _ if placeholder.starts_with(b"(decorate") => {
-                let rest = &placeholder[b"(decorate".len()..];
-                match options::decorations(rest) {
-                    Some((words, taken)) => {
-                        around.names()?.write(out, shown.oid, &words);
-                        b"(decorate".len() + taken
-                    }
-                    None => 0,
-                }
-            }
-            _ if placeholder.starts_with(b"(describe") => {
-                let rest = &placeholder[b"(describe".len()..];
-                match options::describe(rest) {
-                    Some((options, taken)) => {
-                        out.extend_from_slice(around.described(shown.oid, &options)?.as_bytes());
-                        b"(describe".len() + taken
-                    }
-                    None => 0,
-                }
-            }
+            [b'(', ..] => self.in_parentheses(out, placeholder)?,
             _ => 0,
         })
+    }
+
+    /// A placeholder with its name and its options in parentheses.
+    fn in_parentheses(&self, out: &mut Vec<u8>, placeholder: &[u8]) -> Res<usize> {
+        let (shown, around) = (self.shown, self.shown.around);
+        let taken = |name: &[u8], options: usize| name.len() + options;
+        if let Some(rest) = placeholder.strip_prefix(b"(trailers") {
+            let Some((options, read)) = options::trailers(rest) else {
+                return Ok(0);
+            };
+            trailers::write(out, from_subject(self.message), &options);
+            return Ok(taken(b"(trailers", read));
+        }
+        if let Some(rest) = placeholder.strip_prefix(b"(decorate") {
+            let Some((words, read)) = options::decorations(rest) else {
+                return Ok(0);
+            };
+            around.names()?.write(out, shown.oid, &words);
+            return Ok(taken(b"(decorate", read));
+        }
+        if let Some(rest) = placeholder.strip_prefix(b"(describe") {
+            let Some((options, read)) = options::describe(rest) else {
+                return Ok(0);
+            };
+            out.extend_from_slice(around.described(shown.oid, &options)?.as_bytes());
+            return Ok(taken(b"(describe", read));
+        }
+        Ok(0)
     }
 }

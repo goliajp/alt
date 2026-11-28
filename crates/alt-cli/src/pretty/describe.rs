@@ -132,24 +132,14 @@ impl Walk<'_> {
     }
 }
 
-/// What `git describe` says of `commit`; `None` where no tag leads to it.
-pub(super) fn describe(
-    repo: &Repository,
-    commit: ObjectId,
+/// The tags met on the way down from the commit `walk` starts at, each
+/// with the commits met that it does not lead to, the nearest first; the
+/// walk stops where no tag met later could be nearer.
+fn candidates<'n>(
+    walk: &mut Walk,
+    names: &'n HashMap<ObjectId, Name>,
     options: &Options,
-    short: &dyn Fn(&ObjectId) -> Res<String>,
-) -> Res<Option<String>> {
-    let names = names(repo, options)?;
-    if let Some(name) = names.get(&commit).filter(|n| options.tags || n.annotated) {
-        return Ok(Some(name.short.clone()));
-    }
-    let mut walk = Walk {
-        repo,
-        list: vec![commit],
-        read: HashMap::new(),
-        flags: HashMap::from([(commit, 1)]),
-    };
-    walk.date(commit)?;
+) -> Res<Vec<Candidate<'n>>> {
     let mut found: Vec<Candidate> = Vec::new();
     let (mut seen, mut annotated, mut gave_up_on) = (0, 0, None);
     while !walk.list.is_empty() {
@@ -184,14 +174,33 @@ pub(super) fn describe(
         }
         walk.follow(c)?;
     }
-    if found.is_empty() {
-        return Ok(None);
-    }
+    walk.list.splice(0..0, gave_up_on);
     found.sort_by_key(|t| t.depth);
-    if let Some(c) = gave_up_on {
-        walk.list.insert(0, c);
+    Ok(found)
+}
+
+/// What `git describe` says of `commit`; `None` where no tag leads to it.
+pub(super) fn describe(
+    repo: &Repository,
+    commit: ObjectId,
+    options: &Options,
+    short: &dyn Fn(&ObjectId) -> Res<String>,
+) -> Res<Option<String>> {
+    let names = names(repo, options)?;
+    if let Some(name) = names.get(&commit).filter(|n| options.tags || n.annotated) {
+        return Ok(Some(name.short.clone()));
     }
-    let best = &mut found[0];
+    let mut walk = Walk {
+        repo,
+        list: vec![commit],
+        read: HashMap::new(),
+        flags: HashMap::from([(commit, 1)]),
+    };
+    walk.date(commit)?;
+    let mut found = candidates(&mut walk, &names, options)?;
+    let Some(best) = found.first_mut() else {
+        return Ok(None);
+    };
     // the commits left that the best tag does not lead to are of its depth
     while !walk.list.is_empty() {
         let c = walk.list.remove(0);

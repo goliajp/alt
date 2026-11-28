@@ -59,6 +59,27 @@ fn wrapped(out: &mut Vec<u8>, text: &[u8], set: Wrap) {
     }
 }
 
+/// What a line break in the text comes to before the byte `next`: a
+/// blank line stays one, the line ends before what is no letter or
+/// digit, and else the break is a space. Whether the line ends.
+fn line_ends(out: &mut Vec<u8>, next: u8) -> bool {
+    match next {
+        b'\n' => out.push(b'\n'),
+        _ if next.is_ascii_alphanumeric() => out.push(b' '),
+        _ => {}
+    }
+    !next.is_ascii_alphanumeric()
+}
+
+/// The columns and the bytes of the character `text` starts with, every
+/// byte one of them unless `utf8`; `None` where it is no character.
+fn glyph(text: &[u8], utf8: bool) -> Option<(i64, usize)> {
+    match utf8 {
+        true => first_width(text).map(|(columns, len)| (i64::from(columns), len)),
+        false => Some((1, 1)),
+    }
+}
+
 /// [`wrapped`] with the columns counted by character where `utf8`;
 /// `false` where a character is found that is none.
 fn wrapped_as(out: &mut Vec<u8>, text: &[u8], set: Wrap, utf8: bool) -> bool {
@@ -70,15 +91,14 @@ fn wrapped_as(out: &mut Vec<u8>, text: &[u8], set: Wrap, utf8: bool) -> bool {
         at += escape_len(&text[at.min(text.len())..]);
         let c = byte(at);
         if c != 0 && !is_space(c) {
-            match (utf8, first_width(&text[at..])) {
-                (false, _) => (w, at) = (w + 1, at + 1),
-                (true, Some((columns, len))) => (w, at) = (w + i64::from(columns), at + len),
-                (true, None) => return false,
-            }
+            let Some((columns, len)) = glyph(&text[at..], utf8) else {
+                return false;
+            };
+            (w, at) = (w + columns, at + len);
             continue;
         }
-        let mut broken = None;
-        if w <= set.width as i64 || space.is_none() {
+        let mut broken = w > set.width as i64 && space.is_some();
+        if !broken {
             if c == 0 && at == bol {
                 return true;
             }
@@ -96,30 +116,19 @@ fn wrapped_as(out: &mut Vec<u8>, text: &[u8], set: Wrap, utf8: bool) -> bool {
             if c == b'\t' {
                 w |= 0x07;
             } else if c == b'\n' {
-                let next = byte(at + 1);
                 space = Some(at + 1);
-                if next == b'\n' {
-                    out.push(b'\n');
-                    broken = space;
-                } else if !next.is_ascii_alphanumeric() {
-                    broken = space;
-                } else {
-                    out.push(b' ');
-                }
-            }
-            if broken.is_none() {
-                w += 1;
-                at += 1;
-                continue;
+                broken = line_ends(out, byte(at + 1));
             }
         }
+        if !broken {
+            (w, at) = (w + 1, at + 1);
+            continue;
+        }
         // a new line, from after the white space it is broken at
-        let at_space = broken.or(space).unwrap_or(at);
+        let from = space.unwrap_or(at);
         out.push(b'\n');
-        let skip = usize::from(is_space(byte(at_space)));
-        at = at_space + skip;
-        bol = at;
-        space = None;
+        at = from + usize::from(is_space(byte(from)));
+        (bol, space) = (at, None);
         (w, indent) = (set.indent2 as i64, set.indent2);
     }
 }

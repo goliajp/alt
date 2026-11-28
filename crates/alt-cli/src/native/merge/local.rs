@@ -42,6 +42,21 @@ pub(super) fn resolved(old: &[WorkEntry], resolved: &[Resolved]) -> Written {
     writes.map(|r| (r.path.clone(), file(r))).collect()
 }
 
+/// Refuses, as git does, a merge that needs a commit while anything is
+/// staged: the paths on one line.
+fn refuse_staged(staged: &[alt_worktree::Staged]) -> Res<()> {
+    if staged.is_empty() {
+        return Ok(());
+    }
+    let paths: Vec<String> = staged.iter().map(|s| s.path.to_string()).collect();
+    let said = format!(
+        "error: Your local changes to the following files would be overwritten by \
+         merge:\n  {}\n{FAILED}",
+        paths.join(" ")
+    );
+    Err(said::refused(&said, 2))
+}
+
 impl NativeRepo<'_> {
     /// Refuses a merge while one before it waits for its commit, in
     /// git's words.
@@ -68,15 +83,7 @@ impl NativeRepo<'_> {
     pub(super) fn ensure_merge_keeps(&self, written: Written) -> Res<()> {
         let words = &switch::MERGE;
         let state = self.tree_state(alt_worktree::Untracked::No)?;
-        if !state.staged.is_empty() {
-            let staged: Vec<String> = state.staged.iter().map(|s| s.path.to_string()).collect();
-            let said = format!(
-                "error: Your local changes to the following files would be overwritten by \
-                 merge:\n  {}\n{FAILED}",
-                staged.join(" ")
-            );
-            return Err(said::refused(&said, 2));
-        }
+        refuse_staged(&state.staged)?;
         // what a submodule has checked out is nothing a merge writes over
         let changed = state.delta.changed.iter().filter(|w| w.mode != 0o160000);
         let dirty: HashSet<&BString> = changed.map(|w| &w.path).collect();

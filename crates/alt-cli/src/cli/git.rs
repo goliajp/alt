@@ -41,39 +41,7 @@ pub fn run_git<W: Write>(repo: &Repository, cmd: &Command, at: &Place, out: &mut
         Command::MergeBase(args) => args.run(out, repo, at)?,
         Command::SymbolicRef(args) => args.run(out, repo, at)?,
         Command::ForEachRef(args) => args.run(out, repo, at)?,
-        Command::CatFile(args) => {
-            if args.exists {
-                let named = named_if_any(repo.rev_parse(&at_head(&args.object)))?;
-                let named = named.ok_or_else(|| {
-                    let said = match args.object.split_once(':') {
-                        Some((rev, path))
-                            if matches!(repo.rev_parse(&at_head(rev)), Ok(Some(_))) =>
-                        {
-                            format!("path '{path}' does not exist in '{rev}'")
-                        }
-                        _ => format!("Not a valid object name {}", args.object),
-                    };
-                    crate::git_settings::fatal(said)
-                })?;
-                return match repo.read_object(&named)? {
-                    Some(_) => Ok(()),
-                    None => Err(crate::merge_base::no()),
-                };
-            }
-            let oid = resolve(repo, &at_head(&args.object))?;
-            let obj = repo
-                .read_object(&oid)?
-                .ok_or_else(|| format!("object {oid} not found"))?;
-            if args.show_type {
-                writeln!(out, "{}", obj.kind)?;
-            } else if args.show_size {
-                writeln!(out, "{}", obj.data.len())?;
-            } else if args.pretty {
-                pretty_print(out, repo, &oid, &obj)?;
-            } else {
-                return Err("one of -t, -s, -p or -e is required".into());
-            }
-        }
+        Command::CatFile(args) => cat_file(repo, args, at, out)?,
         Command::Log(args) => {
             let args = args.clone().told_apart(repo, at)?;
             let named = args.named().to_owned();
@@ -114,6 +82,41 @@ pub fn run_git<W: Write>(repo: &Repository, cmd: &Command, at: &Place, out: &mut
             )?;
         }
         _ => return Err("not a git-layer command".into()),
+    }
+    Ok(())
+}
+
+/// `alt cat-file`: the kind, the size or the content of an object, or
+/// with `-e` whether it is there, which the status tells.
+fn cat_file<W: Write>(repo: &Repository, args: &CatFileArgs, at: &Place, out: &mut W) -> Res<()> {
+    if args.exists {
+        let named = named_if_any(repo.rev_parse(&at.at_head(&args.object)))?;
+        let named = named.ok_or_else(|| {
+            let said = match args.object.split_once(':') {
+                Some((rev, path)) if matches!(repo.rev_parse(&at.at_head(rev)), Ok(Some(_))) => {
+                    format!("path '{path}' does not exist in '{rev}'")
+                }
+                _ => format!("Not a valid object name {}", args.object),
+            };
+            crate::git_settings::fatal(said)
+        })?;
+        return match repo.read_object(&named)? {
+            Some(_) => Ok(()),
+            None => Err(crate::merge_base::no()),
+        };
+    }
+    let oid = resolve(repo, &at.at_head(&args.object))?;
+    let obj = repo
+        .read_object(&oid)?
+        .ok_or_else(|| format!("object {oid} not found"))?;
+    if args.show_type {
+        writeln!(out, "{}", obj.kind)?;
+    } else if args.show_size {
+        writeln!(out, "{}", obj.data.len())?;
+    } else if args.pretty {
+        pretty_print(out, repo, &oid, &obj)?;
+    } else {
+        return Err("one of -t, -s, -p or -e is required".into());
     }
     Ok(())
 }

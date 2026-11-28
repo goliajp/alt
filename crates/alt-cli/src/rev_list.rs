@@ -184,39 +184,53 @@ impl RevList {
         let around = Around::of(repo, at, Source::Untold).without_notes();
         let mut converted = Vec::new();
         for (oid, data) in &commits {
-            let mut line = Vec::new();
-            match &layout {
-                Some(Layout::Oneline) => {
-                    let payload = crate::log_format::reencode(data, &mut converted);
-                    crate::log_format::write_oneline(&mut line, &oid.to_string(), &payload)?;
-                }
-                Some(Layout::User(format)) => {
-                    let payload = crate::log_format::reencode(data, &mut converted);
-                    let shown = Shown {
-                        oid,
-                        payload: &payload,
-                        encoding: crate::pretty::encoding_of(data),
-                        around: &around,
-                    };
-                    writeln!(line, "commit {oid}")?;
-                    format.expand(&mut line, &shown)?;
-                    if !format.is_empty() {
-                        line.push(b'\n');
-                    }
-                }
-                Some(Layout::Raw) => return Err("rev-list does not lay commits out raw".into()),
-                None => {
-                    write!(line, "{oid}")?;
-                    if self.parents {
-                        for parent in Commit::parse(data)?.parents() {
-                            write!(line, " {parent}")?;
-                        }
-                    }
-                    line.push(b'\n');
-                }
-            }
+            let line = self.line(oid, data, layout.as_ref(), &around, &mut converted)?;
             out.write_all(&line)?;
         }
         Ok(())
+    }
+
+    /// One commit as it is listed: its id, with its parents where they
+    /// are asked for, or after `commit <id>` what the layout makes of it.
+    fn line(
+        &self,
+        oid: &ObjectId,
+        data: &[u8],
+        layout: Option<&Layout>,
+        around: &Around,
+        converted: &mut Vec<u8>,
+    ) -> Res<Vec<u8>> {
+        let mut line = Vec::new();
+        match layout {
+            Some(Layout::Oneline) => {
+                let payload = crate::log_format::reencode(data, converted);
+                crate::log_format::write_oneline(&mut line, &oid.to_string(), &payload)?;
+            }
+            Some(Layout::User(format)) => {
+                let payload = crate::log_format::reencode(data, converted);
+                let shown = Shown {
+                    oid,
+                    payload: &payload,
+                    encoding: crate::pretty::encoding_of(data),
+                    around,
+                };
+                writeln!(line, "commit {oid}")?;
+                format.expand(&mut line, &shown)?;
+                if !format.is_empty() {
+                    line.push(b'\n');
+                }
+            }
+            Some(Layout::Raw) => return Err("rev-list does not lay commits out raw".into()),
+            None => {
+                write!(line, "{oid}")?;
+                if self.parents {
+                    for parent in Commit::parse(data)?.parents() {
+                        write!(line, " {parent}")?;
+                    }
+                }
+                line.push(b'\n');
+            }
+        }
+        Ok(line)
     }
 }

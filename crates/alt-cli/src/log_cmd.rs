@@ -3,15 +3,15 @@ use std::io::Write;
 use alt_git_codec::ObjectId;
 use alt_repo::Repository;
 
-use crate::log_format::{reencode, write_oneline, write_raw};
-use crate::log_names::Listing;
+use crate::log_format::write_oneline;
 use crate::log_range::Selection;
 use crate::native::pathspec::Place;
-use crate::pretty::{Around, Layout, Shown, Source};
 use crate::rev_or_path::{Tells, Words};
 
 mod show;
+mod written;
 pub use show::Show;
+use written::Written;
 
 #[derive(alt_args::Args, Clone)]
 pub struct LogArgs {
@@ -206,106 +206,10 @@ pub fn run(
     if args.json {
         return crate::log_json::run_json(out, repo, commits);
     }
-    // only the one-line log shows the message a note has for a commit
-    let mut notes = None;
-    let mut first = true;
-    let mut converted = Vec::new();
-    // one for the whole log, made by the first patch: a log without
-    // patches reads neither the config nor the size of the store
-    let mut style = None;
-    let pretty = if args.oneline {
-        "oneline"
-    } else {
-        &args.pretty
-    };
-    let layout = Layout::of(pretty, args.format.as_deref())?;
-    let source = match crate::log_range::sides(named) {
-        Some((_, _, true)) => Source::Several,
-        Some((_, right, false)) => Source::Named(right.to_owned()),
-        None => Source::Named(named.to_owned()),
-    };
-    let around = Around::of(repo, at, source);
-    let listing = match args.name_only || args.name_status {
-        true => Some(Listing::of(repo, args.name_status, args.merges())?),
-        false => None,
-    };
+    let mut written = Written::new(repo, &args, at, named)?;
     for item in commits {
         let (oid, data) = item?;
-        let payload = reencode(&data, &mut converted);
-        let names = match &listing {
-            Some(listing) => crate::log_names::of(repo, &oid, listing)?,
-            None => Default::default(),
-        };
-        // a blank line sets the files apart from all but a one-line header
-        let mut apart = true;
-        match &layout {
-            // raw shows the stored object as is
-            Layout::Raw => write_raw(out, &oid, &payload, &mut first)?,
-            Layout::Oneline => {
-                let notes = match &notes {
-                    Some(notes) => notes,
-                    None => notes.insert(crate::meta::Notes::of(repo)?),
-                };
-                let note = crate::meta::Notes::message(notes, repo, oid)?;
-                args.write_line(out, repo, &oid, note, &payload)?;
-                apart = false;
-            }
-            Layout::User(format) => {
-                if format.separates && !std::mem::take(&mut first) {
-                    out.write_all(b"\n")?;
-                }
-                first = false;
-                let shown = Shown {
-                    oid: &oid,
-                    payload: &payload,
-                    encoding: crate::pretty::encoding_of(&data),
-                    around: &around,
-                };
-                let mut line = Vec::new();
-                format.expand(&mut line, &shown)?;
-                out.write_all(&line)?;
-                // one newline ends the commit or sets its files apart
-                apart = !format.is_empty() && !format.separates;
-                if apart || (format.separates && (names.part || args.patch)) {
-                    out.write_all(b"\n")?;
-                }
-            }
-        }
-        if names.part {
-            if apart {
-                out.write_all(b"\n")?;
-            }
-            out.write_all(&names.lines)?;
-        }
-        if args.patch {
-            let one_line = matches!(layout, Layout::Oneline);
-            write_patch(out, repo, &args, &oid, (&at.head, one_line), &mut style)?;
-        }
+        written.commit(out, &oid, &data)?;
     }
-    Ok(())
-}
-
-/// One commit's patch, after its header; makes `style` if no patch has yet.
-fn write_patch<'r>(
-    out: &mut impl Write,
-    repo: &'r Repository,
-    args: &LogArgs,
-    oid: &ObjectId,
-    (head, one_line): (&str, bool),
-    style: &mut Option<crate::file_header::Style<'r>>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    // as in git, a blank line sets a patch apart from every header
-    // but the one-line one, and a combined diff from any header
-    use crate::patch::Section;
-    let mut patch = Vec::new();
-    let style = match &*style {
-        Some(style) => style,
-        None => style.insert(crate::patch::style(repo, head)?),
-    };
-    let shown = crate::patch::write_commit(&mut patch, repo, oid, args.combined, style)?;
-    if shown == Section::Combined || (shown == Section::Patch && !one_line) {
-        out.write_all(b"\n")?;
-    }
-    out.write_all(&patch)?;
     Ok(())
 }

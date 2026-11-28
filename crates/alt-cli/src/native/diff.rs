@@ -25,6 +25,70 @@ pub use between::{DiffRequest, Summary};
 use listed::Listed;
 use worktree::Worktree;
 
+/// What `diff --json` says of a binary file beside its hunks, each
+/// `null` for a file of text: how much of it the two sides share by
+/// chunks, so that nobody has to dump the bytes to tell; a perceptual
+/// hint for a kind that is recognised (PNG today); and which named part
+/// changed. All three came after the first schema and add to it.
+fn binary_fields(binary: bool, old: &[u8], new: &[u8]) -> [crate::json::Json; 3] {
+    use crate::json::Json;
+    match binary {
+        true => [
+            binary_chunk_diff_json(old, new),
+            perceptual_diff_json(old, new),
+            part_aware_diff_json(old, new),
+        ],
+        false => [Json::Null, Json::Null, Json::Null],
+    }
+}
+
+/// Where a renamed file was, for `diff --json`; nothing for a file
+/// that kept its path.
+fn renamed_fields(ch: &Pair<'_>) -> Vec<(&'static str, crate::json::Json)> {
+    use crate::json::Json;
+    let mut fields = Vec::new();
+    if ch.old_path != ch.new_path {
+        fields.push(("old_path", Json::str(ch.old_path)));
+        if std::str::from_utf8(ch.old_path).is_err() {
+            let hex = crate::machine::hex(ch.old_path);
+            fields.push(("old_path_bytes", Json::str(hex)));
+        }
+    }
+    fields
+}
+
+/// How alike the two files of a rename are, for `diff --json`.
+fn similarity_field(ch: &Pair<'_>) -> Option<(&'static str, crate::json::Json)> {
+    use crate::json::Json;
+    let similarity = ch
+        .similarity
+        .map_or(Json::Null, |s| Json::Num(i64::from(s)));
+    (ch.old_path != ch.new_path).then_some(("similarity", similarity))
+}
+
+/// How a file changed and what each side has of it, for `diff --json`.
+fn sides_fields(ch: &Pair<'_>) -> [(&'static str, crate::json::Json); 5] {
+    use crate::json::Json;
+    let status = match (ch.old, ch.new) {
+        (None, _) => "added",
+        (_, None) => "deleted",
+        _ if ch.old_path != ch.new_path => "renamed",
+        _ => "modified",
+    };
+    let oid = |w: Option<&WorkEntry>| w.map_or(Json::Null, |w| Json::str(w.oid.to_string()));
+    let mode = |w: Option<&WorkEntry>| match w {
+        Some(w) => Json::str(format!("{:06o}", w.mode)),
+        None => Json::Null,
+    };
+    [
+        ("status", Json::str(status)),
+        ("old_oid", oid(ch.old)),
+        ("new_oid", oid(ch.new)),
+        ("old_mode", mode(ch.old)),
+        ("new_mode", mode(ch.new)),
+    ]
+}
+
 impl NativeRepo<'_> {
     /// `alt diff`: a git-style unified diff of the two sides `what` asks
     /// for, at the paths it names. With `json`, emits the structured
@@ -155,13 +219,6 @@ impl NativeRepo<'_> {
         use crate::json::Json;
         let old_bytes = self.side_bytes(ch.old, None)?;
         let new_bytes = self.side_bytes(ch.new, disk)?;
-        let renamed = ch.old_path != ch.new_path;
-        let status = match (ch.old, ch.new) {
-            (None, _) => "added",
-            (_, None) => "deleted",
-            _ if renamed => "renamed",
-            _ => "modified",
-        };
         let regular = |w: &&WorkEntry| w.mode & 0o170000 == 0o100000;
         let paths = [
             ch.old.filter(regular).map(|_| ch.old_path.as_bytes()),
@@ -176,60 +233,17 @@ impl NativeRepo<'_> {
                 .map(hunk_json)
                 .collect()
         };
-        // binary files get a structured chunk-diff summary so
-        // an agent can answer "how much of this binary is genuinely
-        // shared" via the same `--json` surface it uses for text — without
-        // the dump-the-bytes blow-up. Text files leave the field null;
-        // adding (not replacing) keeps the v1 schema backward-compatible.
-        let chunk_diff_field = if binary {
-            binary_chunk_diff_json(&old_bytes, &new_bytes)
-        } else {
-            Json::Null
-        };
-        // perceptual-style hint for recognised binary kinds
-        // (PNG today). Mirrors the human view's "perceptual diff: …"
-        // line; `null` for non-image / unknown / text. Additive — v1
-        // schema stays backward-compatible.
-        let perceptual_diff_field = if binary {
-            perceptual_diff_json(&old_bytes, &new_bytes)
-        } else {
-            Json::Null
-        };
-        // structured part-aware breakdown so an
-        // agent answers "which named chunk changed" without
-        // re-parsing the binary. `null` when neither side is a
-        // recognised kind (PNG today).
-        let part_diff_field = if binary {
-            part_aware_diff_json(&old_bytes, &new_bytes)
-        } else {
-            Json::Null
-        };
+        let [chunk_diff_field, perceptual_diff_field, part_diff_field] =
+            binary_fields(binary, &old_bytes, &new_bytes);
         let ast_diff_field = if semantic && !binary {
             ast_diff_json(ch.new_path.as_bytes(), &old_bytes, &new_bytes)
         } else {
             Json::Null
         };
-        let id = |w: &WorkEntry| Json::str(w.oid.to_string());
-        let oid = |w: Option<&WorkEntry>| w.map_or(Json::Null, id);
-        let mode = |w: Option<&WorkEntry>| match w {
-            Some(w) => Json::str(format!("{:06o}", w.mode)),
-            None => Json::Null,
-        };
         let mut fields = crate::json::path(ch.new_path);
-        // a renamed file says where it was and how alike the two are
-        if renamed {
-            fields.push(("old_path", Json::str(ch.old_path)));
-        }
-        if renamed && std::str::from_utf8(ch.old_path).is_err() {
-            let hex = crate::machine::hex(ch.old_path);
-            fields.push(("old_path_bytes", Json::str(hex)));
-        }
+        fields.extend(renamed_fields(ch));
+        fields.extend(sides_fields(ch));
         fields.extend([
-            ("status", Json::str(status)),
-            ("old_oid", oid(ch.old)),
-            ("new_oid", oid(ch.new)),
-            ("old_mode", mode(ch.old)),
-            ("new_mode", mode(ch.new)),
             ("binary", Json::Bool(binary)),
             ("hunks", Json::Array(hunks)),
             ("chunk_diff", chunk_diff_field),
@@ -237,12 +251,7 @@ impl NativeRepo<'_> {
             ("part_diff", part_diff_field),
             ("ast_diff", ast_diff_field),
         ]);
-        if renamed {
-            let similarity = ch
-                .similarity
-                .map_or(Json::Null, |s| Json::Num(i64::from(s)));
-            fields.push(("similarity", similarity));
-        }
+        fields.extend(similarity_field(ch));
         Ok(Json::Object(fields))
     }
 

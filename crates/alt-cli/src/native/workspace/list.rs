@@ -22,17 +22,13 @@ impl NativeRepo<'_> {
             rows.push((name, path, current, branch, commit));
         }
         if porcelain {
+            let none = "0".repeat(self.store.algo()?.hex_len());
             for (_, path, _, branch, commit) in &rows {
-                writeln!(out, "worktree {}", path.display())?;
-                match commit {
-                    Some(commit) => writeln!(out, "HEAD {commit}")?,
-                    None => writeln!(out, "HEAD {}", "0".repeat(self.store.algo()?.hex_len()))?,
-                }
-                match branch {
-                    Some(branch) => writeln!(out, "branch {branch}")?,
-                    None => writeln!(out, "detached")?,
-                }
-                writeln!(out)?;
+                let commit = commit.map_or(none.clone(), |commit| commit.to_string());
+                let branch = branch.as_ref().map(|branch| format!("branch {branch}"));
+                let branch = branch.unwrap_or("detached".to_owned());
+                let path = path.display();
+                writeln!(out, "worktree {path}\nHEAD {commit}\n{branch}\n")?;
             }
             return Ok(());
         }

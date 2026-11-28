@@ -91,27 +91,7 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
         | Command::Revert { .. }
         | Command::CherryPick { .. }
         | Command::Merge { .. } => return run_sequence(repo, cmd, out),
-        Command::Flow { op, json } => match op {
-            FlowOp::Init => repo.flow_init(*json, out)?,
-            FlowOp::Feature {
-                op: FlowTopicOp::Start { name },
-            } => repo.flow_feature_start(name, *json, out)?,
-            FlowOp::Feature {
-                op: FlowTopicOp::Finish(finish),
-            } => repo.flow_feature_finish(finish, *json, out)?,
-            FlowOp::Release {
-                op: FlowTopicOp::Start { name },
-            } => repo.flow_release_start(name, *json, out)?,
-            FlowOp::Release {
-                op: FlowTopicOp::Finish(finish),
-            } => repo.flow_release_finish(finish, *json, out)?,
-            FlowOp::Hotfix {
-                op: FlowTopicOp::Start { name },
-            } => repo.flow_hotfix_start(name, *json, out)?,
-            FlowOp::Hotfix {
-                op: FlowTopicOp::Finish(finish),
-            } => repo.flow_hotfix_finish(finish, *json, out)?,
-        },
+        Command::Flow { op, json } => flow(repo, op, *json, out)?,
         Command::Undo { json } => repo.undo(*json, out)?,
         Command::Operation { op, json } => match op {
             OperationOp::Pending => repo.operation_pending(*json, out)?,
@@ -172,6 +152,31 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
         _ => return worktree::run(repo, cmd, out),
     }
     Ok(0)
+}
+
+/// Runs a flow command.
+fn flow<W: Write>(repo: &mut NativeRepo, op: &FlowOp, json: bool, out: &mut W) -> Res<()> {
+    match op {
+        FlowOp::Init => repo.flow_init(json, out),
+        FlowOp::Feature {
+            op: FlowTopicOp::Start { name },
+        } => repo.flow_feature_start(name, json, out),
+        FlowOp::Feature {
+            op: FlowTopicOp::Finish(finish),
+        } => repo.flow_feature_finish(finish, json, out),
+        FlowOp::Release {
+            op: FlowTopicOp::Start { name },
+        } => repo.flow_release_start(name, json, out),
+        FlowOp::Release {
+            op: FlowTopicOp::Finish(finish),
+        } => repo.flow_release_finish(finish, json, out),
+        FlowOp::Hotfix {
+            op: FlowTopicOp::Start { name },
+        } => repo.flow_hotfix_start(name, json, out),
+        FlowOp::Hotfix {
+            op: FlowTopicOp::Finish(finish),
+        } => repo.flow_hotfix_finish(finish, json, out),
+    }
 }
 
 /// Runs a command that goes through commits one by one and may stop in

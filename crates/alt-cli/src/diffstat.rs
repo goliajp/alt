@@ -196,14 +196,20 @@ pub(crate) fn render(files: &[FileStat]) -> Vec<u8> {
         out.extend_from_slice(told.as_bytes());
         out.push(b'\n');
     }
-    let plural = |count: usize| if count == 1 { "" } else { "s" };
     let changed = |file: &&FileStat| !matches!(file.change, Change::Unmerged);
-    let count = files.iter().filter(changed).count();
-    // only paths in conflict: git has no more to say of them
+    out.extend_from_slice(
+        totals(files.iter().filter(changed).count(), inserted, deleted).as_bytes(),
+    );
+    out
+}
+
+/// The last line of a summary: how many files changed and by how many
+/// lines. Nothing but the count where only paths in conflict are listed.
+fn totals(count: usize, inserted: usize, deleted: usize) -> String {
     if count == 0 {
-        out.extend_from_slice(b" 0 files changed\n");
-        return out;
+        return " 0 files changed\n".to_owned();
     }
+    let plural = |count: usize| if count == 1 { "" } else { "s" };
     let mut totals = format!(" {count} file{} changed", plural(count));
     if inserted > 0 || deleted == 0 {
         totals += &format!(", {inserted} insertion{}(+)", plural(inserted));
@@ -211,9 +217,7 @@ pub(crate) fn render(files: &[FileStat]) -> Vec<u8> {
     if deleted > 0 || inserted == 0 {
         totals += &format!(", {deleted} deletion{}(-)", plural(deleted));
     }
-    out.extend_from_slice(totals.as_bytes());
-    out.push(b'\n');
-    out
+    totals + "\n"
 }
 
 #[cfg(test)]

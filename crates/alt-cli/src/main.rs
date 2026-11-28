@@ -20,7 +20,6 @@ use alt_cli::execution::{Execution, submit};
 use alt_cli::machine::{self, Failure};
 use alt_cli::native::pathspec::Place;
 use alt_cli::native::{self, Identity};
-use alt_repo::Repository;
 use std::ffi::OsString;
 use std::io::Write;
 
@@ -228,19 +227,7 @@ fn attempt(mut args: Vec<OsString>, mut parsed: machine::Parsed) -> Response {
             } => return alt_cli::ci_cmd::ci_validate(&cwd, paths, *json, &mut out),
             command => {
                 let named = execution.parsed.cli.workspace.as_deref();
-                let tz = std::env::var("TZ").ok();
-                let (repo, at) = match native::resolve_workspace(&cwd, named) {
-                    Ok((dir, coord)) => (
-                        Repository::open_alt(dir, Some(coord.root().to_owned()))?,
-                        Place::at(coord, tz),
-                    ),
-                    Err(error) if named.is_some() => return Err(error),
-                    Err(_) => {
-                        let repo = native::discover_owned(&cwd)?;
-                        let at = Place::in_git(&repo, &cwd, tz)?;
-                        (repo, at)
-                    }
-                };
+                let (repo, at) = Place::opened(&cwd, named, std::env::var("TZ").ok())?;
                 let repo = native::view_for(repo, command);
                 cli::run_git(&repo, command, &at, &mut out)?;
                 if !execution.writing {

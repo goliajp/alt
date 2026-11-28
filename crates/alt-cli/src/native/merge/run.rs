@@ -33,23 +33,9 @@ impl NativeRepo<'_> {
         let into = cur.strip_prefix("refs/heads/").unwrap_or(&cur).to_owned();
         let plan = self.plan_merge(ours, &brought, ff)?;
         let old = index_entries(&self.index()?);
-        let landing = match &plan {
-            Plan::UpToDate => {
-                self.report_merge(json, out, "up_to_date", None, &[], "Already up to date.")?;
-                return Ok(false);
-            }
-            Plan::FastForward(commit) => {
-                let (head, target) = (self.commit_entries(ours)?, self.commit_entries(*commit)?);
-                self.carry(&head, &target, &old, &switch::MERGE)?.0
-            }
-            Plan::Theirs(entries) => {
-                self.ensure_merge_keeps(local::written(&old, entries))?;
-                entries.clone()
-            }
-            Plan::Resolved(resolved) => {
-                self.ensure_merge_keeps(local::resolved(&old, resolved))?;
-                Vec::new()
-            }
+        let Some(landing) = self.landing(&plan, ours, &old)? else {
+            self.report_merge(json, out, "up_to_date", None, &[], "Already up to date.")?;
+            return Ok(false);
         };
         match self.conclude_merge(plan, ours, &brought, &into)? {
             MergeOutcome::UpToDate => unreachable!("answered above"),
@@ -73,6 +59,33 @@ impl NativeRepo<'_> {
             }
         }
         Ok(false)
+    }
+
+    /// The index a fast-forward of `plan` leaves, with what is staged
+    /// kept; nothing of that for a merge that makes a commit or stops,
+    /// and `None` where there is nothing to merge. Refused where what is
+    /// not committed would be written over.
+    fn landing(
+        &self,
+        plan: &Plan,
+        ours: ObjectId,
+        old: &[WorkEntry],
+    ) -> Res<Option<Vec<WorkEntry>>> {
+        Ok(Some(match plan {
+            Plan::UpToDate => return Ok(None),
+            Plan::FastForward(commit) => {
+                let (head, target) = (self.commit_entries(ours)?, self.commit_entries(*commit)?);
+                self.carry(&head, &target, old, &switch::MERGE)?.0
+            }
+            Plan::Theirs(entries) => {
+                self.ensure_merge_keeps(local::written(old, entries))?;
+                Vec::new()
+            }
+            Plan::Resolved(resolved) => {
+                self.ensure_merge_keeps(local::resolved(old, resolved))?;
+                Vec::new()
+            }
+        }))
     }
 
     /// What a merge says that stopped in conflict at paths of `resolved`.
