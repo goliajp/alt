@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take only two hex digits for a byte in a for-each-ref format
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/for_each_ref.rs
+touched: crates/alt-cli/tests/it/for_each_ref.rs
