@@ -13,6 +13,18 @@ pub(super) fn fresh(store: &Store, repository: &str) -> Result<(String, std::pat
     Ok((id, path))
 }
 
+/// The key of a publication of a push to the repository of `view`. Git has no
+/// request id of the client: this one is the server's, made anew each time.
+fn key(view: &PackView) -> RequestKey {
+    let mut nonce = [0u8; 24];
+    alt_os::random::fill(&mut nonce);
+    RequestKey {
+        scope: view.scope.clone(),
+        actor_id: view.actor_id.clone(),
+        request_id: format!("git-{}", hex(&nonce)),
+    }
+}
+
 /// A push while it is published, and what is kept of it from one attempt to
 /// the next.
 pub(super) struct Push<'a> {
@@ -96,6 +108,24 @@ impl Push<'_> {
         Ok(refs)
     }
 
+    /// Fails where the pack, once it is verified, brings anew behind the
+    /// segments `behind` what a push is refused for. `set` is those with the
+    /// segment of the pack, whose id is `new` where it has one.
+    fn refused_anew(
+        &self,
+        (ids, before): (&[String], &SegmentSet),
+        (new, set): (Option<&str>, &SegmentSet),
+    ) -> Result<()> {
+        let Some(ingested) = &self.verified else {
+            return Ok(());
+        };
+        let mut ids = ids.to_vec();
+        ids.extend(new.map(str::to_owned));
+        let of = (self.view.scope.repository_instance_id.as_str(), &ids[..]);
+        alt_pack_segment::refused_anew(ingested, (before, set), self.limits.walk_steps)
+            .map_err(|error| stored_error(of, error))
+    }
+
     /// The segment of the pack behind the segments `behind`, written, and the
     /// publication of the updates with it. The pack is verified the first time
     /// and told anew behind other segments after that: what its entries make
@@ -106,8 +136,6 @@ impl Push<'_> {
         behind: (&[String], &SegmentSet),
     ) -> Result<Made> {
         let (view, limits, pack) = (self.view, self.limits, self.pack);
-        let mut nonce = [0u8; 24];
-        alt_os::random::fill(&mut nonce);
         let mut segments = behind.1.segments().to_vec();
         let mut stored = None;
         let mut writing = None;
@@ -186,20 +214,10 @@ impl Push<'_> {
             }
         }
         let set = SegmentSet::new(segments);
-        if let Some(ingested) = &self.verified {
-            let (before, steps) = (behind.1, limits.walk_steps);
-            let mut ids = behind.0.to_vec();
-            ids.extend(stored.as_ref().map(|stored| stored.0.id.clone()));
-            let of = (view.scope.repository_instance_id.as_str(), &ids[..]);
-            alt_pack_segment::refused_anew(ingested, (before, &set), steps)
-                .map_err(|error| stored_error(of, error))?;
-        }
+        let new = stored.as_ref().map(|stored| stored.0.id.as_str());
+        self.refused_anew(behind, (new, &set))?;
         let refs = self.updates(&set)?;
-        let key = RequestKey {
-            scope: view.scope.clone(),
-            actor_id: view.actor_id.clone(),
-            request_id: format!("git-{}", hex(&nonce)),
-        };
+        let key = key(view);
         let manifest = Manifest {
             protocol_version: VERSION,
             object_format: ObjectFormat::Sha1,
