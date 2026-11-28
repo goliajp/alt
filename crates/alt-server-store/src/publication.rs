@@ -4,6 +4,7 @@ mod fence;
 mod pack;
 mod reached;
 mod refs;
+mod rejected;
 mod settled;
 mod source;
 
@@ -321,24 +322,8 @@ impl Store {
         // a lease of the service that is over is no fault of the request: it
         // stays ready, as it does where the lease ends while this runs
         crate::cloud::service(&mut tx, &self.spec)?;
-        let reject = |tx: &mut Transaction<'_>, code, message: String| -> Result<()> {
-            use alt_remote_protocol::{Failure, Retry};
-            let result = RequestState::Rejected {
-                digest: row.get("digest"),
-                failure: Failure {
-                    code,
-                    message,
-                    request: Some(work.key.clone()),
-                    retry: Retry::NewIntent,
-                },
-            };
-            finish(
-                tx,
-                &work.key,
-                "rejected",
-                &Jsonb::from(&result)?,
-                unsigned(row.get("reserved_bytes"))?,
-            )
+        let reject = |tx: &mut Transaction<'_>, code, message: String| {
+            rejected::recorded(tx, work, &row, code, message)
         };
         let materialized = match packed {
             Packed::Ready(segment) => segment.as_ref(),

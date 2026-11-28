@@ -5,6 +5,7 @@
 mod fsck;
 mod graph;
 mod object;
+mod policy;
 mod publication;
 mod verify;
 

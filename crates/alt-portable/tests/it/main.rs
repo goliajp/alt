@@ -606,14 +606,10 @@ fn source_signed_manifest_with_false_chunk_claims_is_rejected() {
 #[test]
 fn protection_and_path_grants_are_bound_as_history_and_validated() {
     let (mut catalog, _) = fixture();
-    catalog.protections.push(alt_repository_service::RefPolicy {
-        refs: authorization::RefSelector::Namespace("refs/heads/".into()),
-        allow_force: false,
-        allow_delete: false,
-        require_review: true,
-        committer_is_pusher: false,
-        no_private_addresses: false,
-    });
+    let heads = authorization::RefSelector::Namespace("refs/heads/".into());
+    let mut protection = alt_repository_service::RefPolicy::over(heads);
+    protection.require_review = true;
+    catalog.protections.push(protection);
     catalog.identities[0].ref_grants.push(authorization::Grant {
         refs: authorization::RefSelector::Exact("refs/heads/main".into()),
         create: false,

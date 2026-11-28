@@ -16,31 +16,8 @@ pub struct Authorization {
     pub grants: Vec<Grant>,
     pub publish_records: bool,
 }
+pub use crate::policy::RefPolicy;
 pub use alt_remote_protocol::authorization::{Grant, RefSelector};
-#[derive(Clone, Debug, alt_json::ToJson, alt_json::FromJson)]
-#[json(deny_unknown_fields)]
-pub struct RefPolicy {
-    pub refs: RefSelector,
-    pub allow_force: bool,
-    pub allow_delete: bool,
-    pub require_review: bool,
-    /// every commit a push to these refs brings is committed with a verified
-    /// address of the account that pushes
-    #[json(default, skip_serializing_if = "is_off")]
-    pub committer_is_pusher: bool,
-    /// no commit or tag a push to these refs brings is signed with an address
-    /// an account holds and does not show
-    #[json(default, skip_serializing_if = "is_off")]
-    pub no_private_addresses: bool,
-}
-fn is_off(rule: &bool) -> bool {
-    !rule
-}
-impl RefPolicy {
-    pub fn validate(&self) -> Result<()> {
-        Ok(self.refs.validate()?)
-    }
-}
 
 /// Read under the repository's transaction lock. Review approvals are populated
 /// only by current task/evidence validation bound to the exact publication digest.

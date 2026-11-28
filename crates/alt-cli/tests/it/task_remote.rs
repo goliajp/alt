@@ -2,6 +2,7 @@
 mod adopt;
 mod base;
 mod browser;
+mod calls;
 mod changes;
 mod people;
 mod served;
@@ -17,6 +18,7 @@ use alt_repository_service::{Grant, RefSelector};
 use alt_server::{HttpOptions, StoreFactory};
 use alt_server_store::{ByteStore, Credential, InstanceSpec, Store};
 use browser::{browser_json, browser_login};
+use calls::{connect, git, ok, preview, run, string, value};
 use served::{future, limits};
 pub(crate) use server::Server;
 use std::{
@@ -26,93 +28,6 @@ use std::{
     sync::atomic::{AtomicUsize, Ordering},
     time::Duration,
 };
-
-fn run(root: &Path, token: &str, args: &[&str]) -> Output {
-    crate::alt_command()
-        .current_dir(root)
-        .args(args)
-        .env("ALT_NO_DAEMON", "1")
-        .env("ALT_SERVER_TOKEN", token)
-        .env("USER", "remote-test")
-        .env("GIT_AUTHOR_NAME", "remote-test")
-        .env("GIT_AUTHOR_EMAIL", "remote@test")
-        .env_remove("ALT_PROTECTED_OVERRIDE")
-        .output()
-        .unwrap()
-}
-fn ok(root: &Path, token: &str, args: &[&str]) -> Output {
-    let output = run(root, token, args);
-    assert!(
-        output.status.success(),
-        "{args:?}: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    output
-}
-fn value(root: &Path, token: &str, args: &[&str]) -> Value {
-    alt_json::from_slice(&ok(root, token, args).stdout).unwrap()
-}
-fn git(root: &Path, token: &str, args: &[&str]) -> Vec<u8> {
-    let output = Command::new("git")
-        .current_dir(root)
-        .args(["-c", "protocol.version=2"])
-        .args(args)
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_COUNT", "1")
-        .env("GIT_CONFIG_KEY_0", "http.extraHeader")
-        .env(
-            "GIT_CONFIG_VALUE_0",
-            format!("Authorization: Bearer {token}"),
-        )
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "git {args:?}: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    output.stdout
-}
-fn connect(root: &Path, server: &Server, token: &str, name: &str) {
-    value(
-        root,
-        token,
-        &[
-            "task",
-            "remote",
-            "connect",
-            name,
-            "--url",
-            &server.url,
-            "--repository",
-            "repository",
-            "--receipt-key",
-            &server.receipt_key(),
-            "--allow-loopback-http",
-            "--json",
-        ],
-    );
-}
-fn preview(root: &Path, token: &str, name: &str, plan: &Value, path: &Path) -> Value {
-    std::fs::write(path, alt_json::to_vec(plan).unwrap()).unwrap();
-    value(
-        root,
-        token,
-        &[
-            "task",
-            "remote",
-            "preview",
-            name,
-            "--plan",
-            path.to_str().unwrap(),
-            "--json",
-        ],
-    )
-}
-fn string<'a>(v: &'a Value, key: &str) -> &'a str {
-    v[key].as_str().unwrap()
-}
 
 #[test]
 #[ignore = "requires isolated PostgreSQL, loopback HTTP, real Git and disk-backed runner; exercised by closing gate"]

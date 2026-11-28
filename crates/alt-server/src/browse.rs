@@ -1,9 +1,11 @@
 mod history;
 mod reached;
 mod signed;
+mod text;
 #[cfg(test)]
 use history::CommitSummary;
 pub use history::{commit, history};
+use text::{display, hex};
 
 use crate::web_route::Within;
 use alt_git_codec::{Commit, HashAlgo, ObjectId, ObjectKind, Tag, Tree};
@@ -116,9 +118,6 @@ struct TreeEntry {
     kind: &'static str,
     bytes: Option<u64>,
 }
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
 fn path_bytes(value: &str) -> Result<Vec<u8>> {
     if value.len() > 8192
         || !value.len().is_multiple_of(2)
@@ -144,30 +143,6 @@ fn path_bytes(value: &str) -> Result<Vec<u8>> {
         return Err(Error::Precondition("tree path component"));
     }
     Ok(path)
-}
-fn display(bytes: &[u8]) -> String {
-    if let Ok(text) = std::str::from_utf8(bytes) {
-        text.chars()
-            .flat_map(|c| {
-                if c.is_control() || c == '\\' {
-                    c.escape_default().collect::<Vec<_>>()
-                } else {
-                    vec![c]
-                }
-            })
-            .collect()
-    } else {
-        bytes
-            .iter()
-            .map(|b| {
-                if (32..127).contains(b) && *b != b'\\' {
-                    char::from(*b).to_string()
-                } else {
-                    format!("\\x{b:02x}")
-                }
-            })
-            .collect()
-    }
 }
 /// A page of `tree`, which is at `raw_path`: up to `limit` entries from the one
 /// at `after` on, and where the next page begins when there is one. Each entry

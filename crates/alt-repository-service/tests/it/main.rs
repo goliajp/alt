@@ -308,12 +308,8 @@ fn protected_ref_approval_is_bound_to_exact_digest() {
     let graph = objects.graph(&[commit]).unwrap();
     let (mut p, mut s, a) = setup(None, Some(commit));
     s.policies.push(RefPolicy {
-        refs: RefSelector::Exact("refs/heads/main".into()),
-        allow_force: false,
-        allow_delete: false,
         require_review: true,
-        committer_is_pusher: false,
-        no_private_addresses: false,
+        ..RefPolicy::over(RefSelector::Exact("refs/heads/main".into()))
     });
     assert!(!accepts(&p, &s, &a, &graph));
     s.approved_publications
@@ -393,12 +389,8 @@ fn malformed_policy_and_shared_traversal_budget_fail_closed() {
     let graph = objects.graph(&[next]).unwrap();
     assert!(accepts(&p, &s, &a, &graph));
     s.policies.push(RefPolicy {
-        refs: RefSelector::Namespace("refs/heads".into()),
-        allow_force: false,
-        allow_delete: false,
         require_review: true,
-        committer_is_pusher: false,
-        no_private_addresses: false,
+        ..RefPolicy::over(RefSelector::Namespace("refs/heads".into()))
     });
     assert!(!accepts(&p, &s, &a, &graph));
 }
