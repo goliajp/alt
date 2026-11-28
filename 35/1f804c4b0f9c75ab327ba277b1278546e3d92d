@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: a verified pack that has no base behind other segments is refused for the server's storage
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/git_packs/made.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed.rs
