@@ -215,10 +215,11 @@ pub fn written_line_as_serde<T: ToJson + serde::Serialize>(value: &T) -> String 
 }
 
 /// Compares `text` with the stored file `path`. With `ALT_JSON_RECORD` set,
-/// writes the file instead.
+/// writes the file instead, and fails: a run that records has compared nothing.
 pub fn assert_stored(path: &str, text: &str) {
     if std::env::var_os("ALT_JSON_RECORD").is_some() {
         std::fs::write(path, text).unwrap();
+        panic!("{path} was recorded and not compared: run again without ALT_JSON_RECORD");
     }
     let stored = std::fs::read_to_string(path).unwrap();
     for (number, (old, new)) in stored.lines().zip(text.lines()).enumerate() {
