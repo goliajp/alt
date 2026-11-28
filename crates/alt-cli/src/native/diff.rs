@@ -61,7 +61,7 @@ impl NativeRepo<'_> {
         }
         if let Some(summary) = what.summary {
             let pairs = self.pairs(&changes, cached)?;
-            return self.summarize(&pairs, disk, summary, &style, out);
+            return self.summarize(&pairs, disk, (summary, what.filter), &style, out);
         }
         let mut buf = Vec::new();
         for pair in self.pairs(&changes, cached)? {

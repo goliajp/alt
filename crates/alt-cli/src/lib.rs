@@ -33,6 +33,7 @@ pub mod diagnostics;
 mod diffstat;
 pub mod directory;
 pub mod flow_args;
+pub mod for_each_ref;
 pub mod fsck;
 pub mod group_commit;
 pub mod hardening;

@@ -121,7 +121,13 @@ pub enum WorkspaceOp {
         branch: Option<String>,
     },
     /// List the workspaces
-    List,
+    List {
+        /// As `git worktree list --porcelain` lists working trees: for
+        /// each a line `worktree <path>`, `HEAD <commit>` and `branch
+        /// <ref>`, then an empty line; the repository's own tree first
+        #[arg(long, conflicts_with = "json")]
+        porcelain: bool,
+    },
     /// Remove a workspace (its HEAD ref and control dir; files are kept)
     Remove {
         /// Workspace name

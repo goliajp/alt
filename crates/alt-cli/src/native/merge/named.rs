@@ -13,6 +13,8 @@ pub(in crate::native) struct Brought {
     /// the message of the annotated tag that was named, which the
     /// message of the merge commit carries
     pub note: Option<String>,
+    /// the message given for the merge commit, in place of all of that
+    pub said: Option<String>,
 }
 
 impl Brought {
@@ -23,6 +25,7 @@ impl Brought {
             label: name.to_owned(),
             title: format!("Merge branch '{name}'"),
             note: None,
+            said: None,
         }
     }
 
@@ -114,6 +117,7 @@ impl NativeRepo<'_> {
             label,
             title,
             note,
+            said: None,
         })
     }
 }
@@ -147,6 +151,9 @@ impl NativeRepo<'_> {
         ours: ObjectId,
         into: &str,
     ) -> Res<String> {
+        if let Some(said) = &brought.said {
+            return Ok(format!("{}\n", said.trim_end_matches('\n')));
+        }
         let settings = self.settings()?;
         let mut patterns: Vec<&[u8]> = vec![b"main", b"master"];
         let set = settings.get_all("merge", None, "suppressdest");

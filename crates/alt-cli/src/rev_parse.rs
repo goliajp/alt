@@ -9,6 +9,8 @@ use crate::native::pathspec::Place;
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
+mod places;
+
 #[derive(alt_args::Args)]
 pub struct RevParse {
     /// Revisions to resolve: an id, a ref, `HEAD~2`, `HEAD^2`,
@@ -19,13 +21,23 @@ pub struct RevParse {
     /// Print the root of the working tree
     #[arg(long = "show-toplevel")]
     pub show_toplevel: bool,
-    /// Print the directory the repository is kept in: `.alt` from the
-    /// root of its tree, else in full
+    /// Print the directory this working tree is kept in, `.alt` from the
+    /// root of the tree and else in full: that of the repository, or in
+    /// a workspace its own directory under `.alt/workspaces`
     #[arg(long = "git-dir", id = "show_git_dir")]
     pub git_dir: bool,
-    /// Print the directory the repository is kept in, in full
+    /// Print the directory this working tree is kept in, in full
     #[arg(long = "absolute-git-dir")]
     pub absolute_git_dir: bool,
+    /// Print the directory the repository is kept in, the one every
+    /// workspace shares: from where the command runs, and in full from
+    /// a workspace
+    #[arg(long = "git-common-dir")]
+    pub git_common_dir: bool,
+    /// Print the directories asked for in full (`absolute`) or from
+    /// where the command runs (`relative`)
+    #[arg(long = "path-format", value_name = "FORMAT", value_parser = ["absolute", "relative"], hint = none)]
+    pub path_format: Option<String>,
     /// Print where the command runs, from the root of the tree
     #[arg(long = "show-prefix")]
     pub show_prefix: bool,
@@ -144,32 +156,6 @@ fn full_name(repo: &Repository, at: &Place, spec: &str) -> Res<Option<String>> {
 }
 
 impl RevParse {
-    /// The lines about where the repository is.
-    fn places(&self, out: &mut impl Write, repo: &Repository, at: &Place) -> Res<()> {
-        if self.show_toplevel {
-            writeln!(out, "{}", at.root.display())?;
-        }
-        let kept = repo.git_dir();
-        if self.git_dir {
-            let here = at.prefix.is_empty() && kept.parent() == Some(at.root.as_path());
-            match (here, kept.file_name()) {
-                (true, Some(name)) => writeln!(out, "{}", name.to_string_lossy())?,
-                _ => writeln!(out, "{}", kept.display())?,
-            }
-        }
-        if self.absolute_git_dir {
-            writeln!(out, "{}", kept.display())?;
-        }
-        if self.show_prefix {
-            let slash = if at.prefix.is_empty() { "" } else { "/" };
-            writeln!(out, "{}{slash}", at.prefix)?;
-        }
-        if self.is_inside_work_tree {
-            writeln!(out, "true")?;
-        }
-        Ok(())
-    }
-
     /// The object `spec` names.
     fn resolve(&self, repo: &Repository, at: &Place, spec: &str) -> Res<ObjectId> {
         if let Some(oid) = staged(repo, at, spec)? {
@@ -254,7 +240,11 @@ impl RevParse {
             return Err(single());
         }
         for spec in &self.rev {
-            self.print(out, repo, at, spec)?;
+            // what names nothing is printed as it is before git gives up
+            if let Err(error) = self.print(out, repo, at, spec) {
+                writeln!(out, "{spec}")?;
+                return Err(error);
+            }
         }
         Ok(())
     }

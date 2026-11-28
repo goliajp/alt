@@ -64,6 +64,8 @@ pub enum Command {
     RevList(crate::rev_list::RevList),
     /// Find the best common ancestors of commits, or tell whether one leads to another
     MergeBase(crate::merge_base::MergeBase),
+    /// List the refs, each laid out by a format
+    ForEachRef(crate::for_each_ref::ForEachRef),
     /// Print the branch a symbolic ref names
     SymbolicRef(crate::symbolic_ref::SymbolicRef),
     /// Show commit logs

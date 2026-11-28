@@ -153,7 +153,7 @@ fn native_mutates(cmd: &Command) -> bool {
                 ..
             })
             | Command::Workspace {
-                op: WorkspaceOp::List,
+                op: WorkspaceOp::List { .. },
                 ..
             }
             | Command::Remote {

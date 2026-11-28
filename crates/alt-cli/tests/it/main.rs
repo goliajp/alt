@@ -302,10 +302,14 @@ mod sequence_resumed;
 mod stack_overflow;
 mod value_hints;
 
+mod for_each_ref;
 mod harness;
 mod log_format;
 mod merge_base;
+mod merge_said;
+mod places;
 mod rev_list;
 mod status_porcelain;
+mod tag_git;
 mod twin;
 pub use harness::*;

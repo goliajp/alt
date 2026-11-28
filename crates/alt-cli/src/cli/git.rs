@@ -22,6 +22,10 @@ pub struct CatFileArgs {
     /// pretty-print object's content
     #[arg(short = 'p', group = "op")]
     pretty: bool,
+    /// print nothing: end with status 0 where the object is there, and
+    /// with 1 where it is not
+    #[arg(short = 'e', group = "op")]
+    exists: bool,
     #[arg(hint = "rev")]
     object: String,
 }
@@ -36,7 +40,27 @@ pub fn run_git<W: Write>(repo: &Repository, cmd: &Command, at: &Place, out: &mut
         Command::RevList(args) => args.run(out, repo, at)?,
         Command::MergeBase(args) => args.run(out, repo, at)?,
         Command::SymbolicRef(args) => args.run(out, repo, at)?,
+        Command::ForEachRef(args) => args.run(out, repo, at)?,
         Command::CatFile(args) => {
+            if args.exists {
+                // what cannot be followed to an object names none either
+                let named = repo.rev_parse(&at_head(&args.object)).ok().flatten();
+                let named = named.ok_or_else(|| {
+                    let said = match args.object.split_once(':') {
+                        Some((rev, path))
+                            if matches!(repo.rev_parse(&at_head(rev)), Ok(Some(_))) =>
+                        {
+                            format!("path '{path}' does not exist in '{rev}'")
+                        }
+                        _ => format!("Not a valid object name {}", args.object),
+                    };
+                    crate::git_settings::fatal(said)
+                })?;
+                return match repo.read_object(&named)? {
+                    Some(_) => Ok(()),
+                    None => Err(crate::merge_base::no()),
+                };
+            }
             let oid = resolve(repo, &at_head(&args.object))?;
             let obj = repo
                 .read_object(&oid)?
@@ -48,7 +72,7 @@ pub fn run_git<W: Write>(repo: &Repository, cmd: &Command, at: &Place, out: &mut
             } else if args.pretty {
                 pretty_print(out, repo, &oid, &obj)?;
             } else {
-                return Err("one of -t, -s or -p is required".into());
+                return Err("one of -t, -s, -p or -e is required".into());
             }
         }
         Command::Log(args) => {

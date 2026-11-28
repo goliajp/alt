@@ -21,6 +21,8 @@ pub struct DiffRequest<'a> {
     pub semantic: bool,
     /// a summary in place of the patch
     pub summary: Option<Summary>,
+    /// the letters of `--diff-filter`: which files a summary of names lists
+    pub filter: Option<&'a str>,
 }
 
 /// What a diff prints in place of the patch.

@@ -10,16 +10,17 @@ impl NativeRepo<'_> {
     /// branch is strictly behind and `ff` lets it; otherwise writes a
     /// two-parent merge commit (clean) or leaves conflict markers + unmerged
     /// index entries and makes no commit (conflicting). A clean working tree
-    /// is required.
+    /// is required. A merge commit carries `message` where there is one.
     pub fn merge(
         &mut self,
-        branch_name: &str,
+        (branch_name, message): (&str, Option<&str>),
         ff: FastForward,
         json: bool,
         out: &mut impl Write,
     ) -> Res<bool> {
         self.ensure_topic_branch_or_unborn("merge")?;
-        let brought = self.brought(branch_name)?;
+        let mut brought = self.brought(branch_name)?;
+        brought.said = message.map(str::to_owned);
         let theirs = brought.commit;
         let cur = self.head_branch()?;
         let ours = self

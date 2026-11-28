@@ -27,7 +27,8 @@ pub(super) fn merge<W: Write>(repo: &mut NativeRepo, args: &Merge, out: &mut W) 
         Some(ff) => ff,
         None => repo.configured_ff()?,
     };
-    Ok(u8::from(repo.merge(branch, ff, args.json, out)?))
+    let said = (branch, args.message.as_deref());
+    Ok(u8::from(repo.merge(said, ff, args.json, out)?))
 }
 
 /// git exits 1 when a cherry-pick stops in conflict

@@ -3,6 +3,7 @@
 
 use super::*;
 
+mod list;
 mod rules;
 
 pub(super) use rules::{check_workspace_name, one_workspace_per_branch, parse_workspace_marker};
@@ -271,31 +272,6 @@ impl NativeRepo<'_> {
             crate::json::emit(out, vec![("removed", Json::str(name))])?;
         } else {
             writeln!(out, "Removed workspace '{name}'")?;
-        }
-        Ok(())
-    }
-
-    /// `alt workspace list`: the workspaces, human or JSON.
-    pub fn workspace_list(&self, json: bool, out: &mut impl Write) -> Res<()> {
-        let list = self.list_workspaces()?;
-        if json {
-            use crate::json::Json;
-            let arr = list
-                .iter()
-                .map(|(name, path, current)| {
-                    Json::Object(vec![
-                        ("name", Json::str(name)),
-                        ("path", Json::str(path.to_string_lossy().as_bytes())),
-                        ("current", Json::Bool(*current)),
-                    ])
-                })
-                .collect();
-            crate::json::emit(out, vec![("workspaces", Json::Array(arr))])?;
-        } else {
-            for (name, path, current) in &list {
-                let mark = if *current { "* " } else { "  " };
-                writeln!(out, "{mark}{name}\t{}", path.display())?;
-            }
         }
         Ok(())
     }

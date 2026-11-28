@@ -39,8 +39,8 @@ fn tag_create_lightweight_at_head_then_list() {
     let tmp = alt_os::temp::tempdir().unwrap();
     let head = setup(tmp.path());
 
-    let create = ok(alt(tmp.path(), &["tag", "v1.0"]));
-    assert!(create.contains(&head), "got: {create}");
+    // as for git, a tag is made without a word
+    assert_eq!(ok(alt(tmp.path(), &["tag", "v1.0"])), "");
 
     let list = ok(alt(tmp.path(), &["tag"]));
     assert!(list.lines().any(|l| l == "v1.0"), "got: {list}");
@@ -103,7 +103,7 @@ fn annotated_tag_writes_a_tag_object_pointing_at_the_commit() {
     let head = setup(tmp.path());
 
     let out = ok(alt(tmp.path(), &["tag", "-a", "v1.0", "-m", "release one"]));
-    assert!(out.contains("annotated tag 'v1.0'"), "got: {out}",);
+    assert_eq!(out, "");
 
     // rev-parse should resolve to the tag-object oid, NOT the commit oid.
     let tag_oid = ok(alt(tmp.path(), &["rev-parse", "v1.0"]))

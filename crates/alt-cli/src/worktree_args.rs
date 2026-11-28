@@ -44,17 +44,9 @@ pub struct Status {
     /// Emit a stable JSON object instead of the human-readable view
     #[arg(long)]
     pub json: bool,
-    /// One line for each path: two letters for how it stands in the
-    /// index and in the files, then its name from the root of the tree,
-    /// as git's porcelain format has it; `v1` is the one version there is
-    #[arg(
-        long,
-        value_name = "VERSION",
-        default_missing_value = "v1",
-        value_parser = ["v1", "1"],
-        conflicts_with = "json",
-        hint = none,
-    )]
+    /// One line for each path, as git's porcelain format `v1` has it: two
+    /// letters for the index and the files, then its name from the root
+    #[arg(long, value_name = "VERSION", default_missing_value = "v1", value_parser = ["v1", "1"], conflicts_with = "json", hint = none)]
     pub porcelain: Option<String>,
 }
 
@@ -271,6 +263,11 @@ pub struct Diff {
     /// Print how many lines changed in each file, and in all
     #[arg(long, conflicts_with = "json")]
     pub stat: bool,
+    /// With `--name-only` or `--name-status`, only the files whose letter
+    /// is among LETTERS (`A`dded, `D`eleted, `M`odified, `R`enamed,
+    /// `T`ype changed, `U`nmerged), or none of those in small letters
+    #[arg(long = "diff-filter", value_name = "LETTERS", hint = none)]
+    pub diff_filter: Option<String>,
 }
 
 impl Diff {
@@ -292,6 +289,7 @@ impl Diff {
             json: self.json,
             semantic: self.semantic,
             summary,
+            filter: self.diff_filter.as_deref(),
         }
     }
 }

@@ -68,7 +68,7 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
             tag.delete.clone(),
             tag.annotate,
             (!tag.message.is_empty()).then(|| tag.message.join("\n\n")),
-            tag.json,
+            (tag.patterns().as_deref(), tag.json),
             out,
         )?,
         Command::Diff(args) => repo.diff(&args.request(), out)?,
@@ -125,7 +125,7 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
             WorkspaceOp::Add { name, path, branch } => {
                 repo.workspace_add(name, path, branch.as_deref(), *json, out)?
             }
-            WorkspaceOp::List => repo.workspace_list(*json, out)?,
+            WorkspaceOp::List { porcelain } => repo.workspace_list(*porcelain, *json, out)?,
             WorkspaceOp::Remove { name } => repo.workspace_remove(name, *json, out)?,
         },
         Command::Remote { op, json } => match op {

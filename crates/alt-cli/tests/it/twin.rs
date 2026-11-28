@@ -70,3 +70,31 @@ pub fn history() -> Pair {
     pair.commit_all_at("feat: fifth", 1_700_000_009);
     pair
 }
+
+/// A second working tree on `side` beside each of the pair: a workspace
+/// `wt` of the alt repository and a worktree of the git one.
+pub fn second_tree(pair: &Pair) -> (std::path::PathBuf, std::path::PathBuf) {
+    let beside = |root: &std::path::Path| {
+        let mut name = root.file_name().unwrap().to_owned();
+        name.push(".wt");
+        root.with_file_name(name)
+    };
+    let (a, g) = (beside(&pair.alt), beside(&pair.git));
+    let add = ["workspace", "add", "wt", a.to_str().unwrap(), "side"];
+    ok(crate::like_git::alt(&pair.alt, &add));
+    let add = ["worktree", "add", "-q", g.to_str().unwrap(), "side"];
+    ok(crate::like_git::git(&pair.git, &add));
+    (a, g)
+}
+
+/// What a command said of where things are, with the names that differ
+/// between the two kinds of repository made one: the directory of the
+/// pair, `.git` for `.alt`, and git's name for the second tree.
+pub fn placed(pair: &Pair, said: &str) -> String {
+    let root = |path: &std::path::Path| path.to_str().unwrap().to_owned();
+    said.replace(&root(&pair.alt), "<repo>")
+        .replace(&root(&pair.git), "<repo>")
+        .replace(".alt/workspaces/wt", ".git/worktrees/git.wt")
+        .replace(".alt", ".git")
+        .replace("../alt", "../git")
+}
