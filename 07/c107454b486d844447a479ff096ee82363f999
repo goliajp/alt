@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: the time of a thread in the regex tests is read through alt-os
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-regex/Cargo.toml
+touched: crates/alt-regex/tests/it/main.rs
