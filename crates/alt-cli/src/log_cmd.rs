@@ -182,7 +182,8 @@ impl LogArgs {
             first_parent: self.first_parent,
             keep: &|_, _| true,
         };
-        let selected = Selection::of(repo, self.rev(), named)?.commits(&wanted)?;
+        let selection = Selection::of(repo, self.rev(), named, self.first_parent)?;
+        let selected = selection.commits(&wanted)?;
         Ok(Box::new(selected.into_iter().map(Ok)))
     }
 }

@@ -2,9 +2,10 @@
 //! the other.
 
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashSet};
+use std::collections::BinaryHeap;
 
 use alt_git_codec::ObjectId;
+use alt_hash::IdSet;
 
 use super::{Graph, Res};
 
@@ -16,9 +17,9 @@ const SLOP: u32 = 5;
 #[derive(Default)]
 struct Waiting {
     queue: BinaryHeap<(i64, Reverse<u64>, ObjectId)>,
-    queued: HashSet<ObjectId>,
-    seen: HashSet<ObjectId>,
-    left_out: HashSet<ObjectId>,
+    queued: IdSet<ObjectId>,
+    seen: IdSet<ObjectId>,
+    left_out: IdSet<ObjectId>,
     order: u64,
     /// those queued that are not left out
     kept: usize,
@@ -54,12 +55,15 @@ impl Waiting {
     }
 }
 
-/// The commits reachable from one of `include` and from none of `exclude`.
+/// The commits reachable from one of `include` and from none of `exclude`;
+/// with `first_parent`, reachable by the first parent of each commit
+/// alone, as git follows what it lists.
 pub(crate) fn limited(
     graph: &mut Graph,
     include: &[ObjectId],
     exclude: &[ObjectId],
-) -> Res<HashSet<ObjectId>> {
+    first_parent: bool,
+) -> Res<IdSet<ObjectId>> {
     let mut waiting = Waiting::default();
     waiting.left_out.extend(exclude.iter().copied());
     for &start in include.iter().chain(exclude) {
@@ -69,7 +73,8 @@ pub(crate) fn limited(
     while let Some((date, oid)) = waiting.pop() {
         let parents = graph.node(oid)?.parents.clone();
         if !waiting.left_out.contains(&oid) {
-            for parent in parents {
+            let followed = if first_parent { 1 } else { parents.len() };
+            for parent in parents.into_iter().take(followed) {
                 waiting.push(graph, parent)?;
             }
             (last, slop) = (date, SLOP);

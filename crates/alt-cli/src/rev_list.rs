@@ -152,9 +152,10 @@ impl RevList {
             if (self.merges && parents < 2) || (self.no_merges && parents > 1) {
                 return false;
             }
-            let message = data.find(b"\n\n").map_or(&[][..], |at| &data[at + 2..]);
+            // the message is looked for only where a pattern asks for it
+            let message = || data.find(b"\n\n").map_or(&[][..], |at| &data[at + 2..]);
             patterns.is_empty()
-                || patterns.iter().any(|pattern| pattern.is_match(message)) != self.invert_grep
+                || patterns.iter().any(|pattern| pattern.is_match(message())) != self.invert_grep
         };
         let mut paths = Vec::new();
         for path in &self.paths {
@@ -166,7 +167,7 @@ impl RevList {
             first_parent: self.first_parent,
             keep: &keep,
         };
-        let selection = Selection::between(repo, starts, &left_out)?;
+        let selection = Selection::between(repo, starts, &left_out, self.first_parent)?;
         if self.count {
             return Ok(writeln!(out, "{}", selection.count(&wanted)?)?);
         }

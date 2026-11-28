@@ -4,9 +4,10 @@
 //! one. What the two sides do not share is all that is read.
 
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::BinaryHeap;
 
 use alt_git_codec::ObjectId;
+use alt_hash::IdMap;
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
@@ -20,10 +21,18 @@ const STALE: u8 = 4;
 const RESULT: u8 = 8;
 const QUEUED: u8 = 16;
 
+/// What is known of a commit: its parents and date once it is read, and
+/// its marks.
+#[derive(Default)]
+struct Painted {
+    parents: Vec<ObjectId>,
+    date: i64,
+    marks: u8,
+}
+
 struct Paint<'a, 'r> {
     read: &'a mut Read<'r>,
-    known: HashMap<ObjectId, (Vec<ObjectId>, i64)>,
-    marks: HashMap<ObjectId, u8>,
+    commits: IdMap<ObjectId, Painted>,
     queue: BinaryHeap<(i64, Reverse<u64>, ObjectId)>,
     order: u64,
     /// how many of the commits queued are not stale
@@ -31,58 +40,68 @@ struct Paint<'a, 'r> {
 }
 
 impl Paint<'_, '_> {
-    fn date(&mut self, commit: ObjectId) -> Res<i64> {
-        if !self.known.contains_key(&commit) {
-            let read = (self.read)(&commit)?;
-            self.known.insert(commit, read);
-        }
-        Ok(self.known[&commit].1)
+    fn marks(&self, commit: &ObjectId) -> u8 {
+        self.commits.get(commit).map_or(0, |known| known.marks)
     }
 
     /// Adds `marks` to those of `commit`, which is gone through, or gone
     /// through once more, where that gives it a mark it had not.
     fn mark(&mut self, commit: ObjectId, marks: u8) -> Res<()> {
-        let had = self.marks.get(&commit).copied().unwrap_or(0);
+        let known = match self.commits.get_mut(&commit) {
+            Some(known) => known,
+            None => {
+                let (parents, date) = (self.read)(&commit)?;
+                let read = Painted {
+                    parents,
+                    date,
+                    marks: 0,
+                };
+                self.commits.entry(commit).or_insert(read)
+            }
+        };
+        let had = known.marks;
         if had & marks == marks {
             return Ok(());
         }
         let now = had | marks;
+        known.marks = now | QUEUED;
         if had & QUEUED == 0 {
             self.order += 1;
-            let date = self.date(commit)?;
-            self.queue.push((date, Reverse(self.order), commit));
+            self.queue.push((known.date, Reverse(self.order), commit));
             self.fresh += usize::from(now & STALE == 0);
         } else if had & STALE == 0 && now & STALE != 0 {
             self.fresh -= 1;
         }
-        self.marks.insert(commit, now | QUEUED);
         Ok(())
     }
 
     /// Goes through the commits until all that is left is stale, or
-    /// until `done` says so of the marks so far; the common ancestors met.
-    fn run(&mut self, done: &dyn Fn(&HashMap<ObjectId, u8>) -> bool) -> Res<Vec<ObjectId>> {
+    /// until `done` says so of the commits so far; the common ancestors met.
+    fn run(&mut self, done: &dyn Fn(&Self) -> bool) -> Res<Vec<ObjectId>> {
         let mut results = Vec::new();
-        while self.fresh > 0 && !done(&self.marks) {
+        while self.fresh > 0 && !done(self) {
             let Some((_, _, commit)) = self.queue.pop() else {
                 break;
             };
-            let marks = self.marks[&commit] & !QUEUED;
+            let known = self.commits.get_mut(&commit).expect("queued once read");
+            let marks = known.marks & !QUEUED;
             self.fresh -= usize::from(marks & STALE == 0);
             let mut passed = marks & (ONE | OTHER | STALE);
+            known.marks = marks;
             if passed == ONE | OTHER {
                 if marks & RESULT == 0 {
                     results.push(commit);
                 }
-                self.marks.insert(commit, marks | RESULT);
+                known.marks = marks | RESULT;
                 // what a common ancestor leads back to is no best one
                 passed |= STALE;
-            } else {
-                self.marks.insert(commit, marks);
             }
-            for parent in self.known[&commit].0.clone() {
-                self.mark(parent, passed)?;
+            // taken out while the parents are marked, and put back
+            let parents = std::mem::take(&mut known.parents);
+            for parent in &parents {
+                self.mark(*parent, passed)?;
             }
+            self.commits.get_mut(&commit).expect("still there").parents = parents;
         }
         Ok(results)
     }
@@ -95,8 +114,7 @@ fn paint<'a, 'r>(
 ) -> Res<Paint<'a, 'r>> {
     let mut paint = Paint {
         read,
-        known: HashMap::new(),
-        marks: HashMap::new(),
+        commits: IdMap::default(),
         queue: BinaryHeap::new(),
         order: 0,
         fresh: 0,
@@ -119,7 +137,7 @@ pub(crate) fn merge_bases(
 ) -> Res<Vec<ObjectId>> {
     let mut painted = paint(read, ones, others)?;
     let found = painted.run(&|_| false)?;
-    let stale = |commit: &ObjectId| painted.marks[commit] & STALE != 0;
+    let stale = |commit: &ObjectId| painted.marks(commit) & STALE != 0;
     let mut bases: Vec<ObjectId> = found.into_iter().filter(|c| !stale(c)).collect();
     if bases.len() < 2 {
         return Ok(bases);
@@ -136,7 +154,7 @@ pub(crate) fn merge_bases(
         let others: Vec<ObjectId> = rest.iter().map(|other| bases[*other]).collect();
         let mut painted = paint(read, &[bases[at]], &others)?;
         painted.run(&|_| false)?;
-        let marks = |commit: &ObjectId| painted.marks.get(commit).copied().unwrap_or(0);
+        let marks = |commit: &ObjectId| painted.marks(commit);
         if marks(&bases[at]) & OTHER != 0 {
             redundant[at] = true;
         }
@@ -157,13 +175,14 @@ pub(crate) fn is_ancestor(read: &mut Read, old: ObjectId, new: ObjectId) -> Res<
         return Ok(true);
     }
     let mut painted = paint(read, &[old], &[new])?;
-    let reached = |marks: &HashMap<ObjectId, u8>| marks[&old] & OTHER != 0;
-    painted.run(&reached)?;
-    Ok(painted.marks[&old] & OTHER != 0)
+    painted.run(&|so_far| so_far.marks(&old) & OTHER != 0)?;
+    Ok(painted.marks(&old) & OTHER != 0)
 }
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+
     use super::*;
 
     /// A history by number: each commit with its parents and its date.

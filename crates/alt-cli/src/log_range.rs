@@ -14,9 +14,10 @@
 //! parent is followed.
 
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap, HashSet};
+use std::collections::BinaryHeap;
 
 use alt_git_codec::{Commit, ObjectId, ObjectKind, Tree};
+use alt_hash::{IdMap, IdSet};
 use alt_repo::Repository;
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
@@ -36,14 +37,14 @@ struct Node {
 /// The commits a walk has read, each once.
 pub(crate) struct Graph<'r> {
     repo: &'r Repository,
-    nodes: HashMap<ObjectId, Node>,
+    nodes: IdMap<ObjectId, Node>,
 }
 
 impl<'r> Graph<'r> {
     pub(crate) fn new(repo: &'r Repository) -> Self {
         Graph {
             repo,
-            nodes: HashMap::new(),
+            nodes: IdMap::default(),
         }
     }
 
@@ -95,7 +96,7 @@ pub(crate) struct Selection<'r> {
     /// the commits it starts from
     starts: Vec<ObjectId>,
     /// the commits a range leaves; every commit where there is no range
-    within: Option<HashSet<ObjectId>>,
+    within: Option<IdSet<ObjectId>>,
     /// the commits read to work the range out, which are not read again
     graph: Graph<'r>,
 }
@@ -115,7 +116,12 @@ pub(crate) fn sides(spec: &str) -> Option<(&str, &str, bool)> {
 impl<'r> Selection<'r> {
     /// What `spec` selects: one revision and all that leads to it, `A..B`
     /// or `A...B`. `named` is how the revision was given, for an error.
-    pub(crate) fn of(repo: &'r Repository, spec: &str, named: &str) -> Res<Selection<'r>> {
+    pub(crate) fn of(
+        repo: &'r Repository,
+        spec: &str,
+        named: &str,
+        first_parent: bool,
+    ) -> Res<Selection<'r>> {
         let resolve = |rev: &str| -> Res<ObjectId> {
             let found = repo.rev_parse(rev)?;
             let oid = found.ok_or_else(|| {
@@ -134,10 +140,10 @@ impl<'r> Selection<'r> {
             });
         };
         let (left, right) = (resolve(left)?, resolve(right)?);
-        let mut within = limited(&mut graph, &[right], &[left])?;
+        let mut within = limited(&mut graph, &[right], &[left], first_parent)?;
         let mut starts = vec![right];
         if both {
-            within.extend(limited(&mut graph, &[left], &[right])?);
+            within.extend(limited(&mut graph, &[left], &[right], first_parent)?);
             starts.insert(0, left);
         }
         Ok(Selection {
@@ -152,11 +158,12 @@ impl<'r> Selection<'r> {
         repo: &'r Repository,
         starts: Vec<ObjectId>,
         left_out: &[ObjectId],
+        first_parent: bool,
     ) -> Res<Selection<'r>> {
         let mut graph = Graph::new(repo);
         let within = match left_out {
             [] => None,
-            _ => Some(limited(&mut graph, &starts, left_out)?),
+            _ => Some(limited(&mut graph, &starts, left_out, first_parent)?),
         };
         Ok(Selection {
             starts,
@@ -189,7 +196,7 @@ impl<'r> Selection<'r> {
         let within = self.within.as_ref();
         let allowed = |oid: &ObjectId| within.is_none_or(|set| set.contains(oid));
         let mut queue: BinaryHeap<(i64, Reverse<u64>, ObjectId)> = BinaryHeap::new();
-        let (mut seen, mut order) = (HashSet::new(), 0u64);
+        let (mut seen, mut order) = (IdSet::default(), 0u64);
         for start in self.starts.iter().filter(|oid| allowed(oid)) {
             if seen.insert(*start) {
                 order += 1;
@@ -202,21 +209,29 @@ impl<'r> Selection<'r> {
         {
             // the object is handed on: nothing asks for it once more
             let node = graph.taken(oid)?;
-            let (show_it, follow) = match paths.is_empty() {
-                true => (true, node.parents.clone()),
-                false => changes(graph, &node, paths)?,
+            // every parent is followed unless the paths say which
+            let (show_it, narrowed) = match paths.is_empty() {
+                true => (true, None),
+                false => {
+                    let (show_it, follow) = changes(graph, &node, paths)?;
+                    (show_it, Some(follow))
+                }
             };
+            let follow = narrowed.as_deref().unwrap_or(&node.parents);
+            let followed = if wanted.first_parent { 1 } else { usize::MAX };
+            for parent in follow
+                .iter()
+                .take(followed)
+                .filter(|parent| allowed(parent))
+            {
+                if seen.insert(*parent) {
+                    order += 1;
+                    queue.push((graph.node(*parent)?.date, Reverse(order), *parent));
+                }
+            }
             if show_it && (wanted.keep)(&node.data, node.parents.len()) {
                 show(oid, node.data);
                 left -= 1;
-            }
-            let followed = if wanted.first_parent { 1 } else { usize::MAX };
-            let follow = follow.into_iter().take(followed);
-            for parent in follow.filter(|parent| allowed(parent)) {
-                if seen.insert(parent) {
-                    order += 1;
-                    queue.push((graph.node(parent)?.date, Reverse(order), parent));
-                }
             }
         }
         Ok(())
