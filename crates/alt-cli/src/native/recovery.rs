@@ -4,12 +4,14 @@
 use super::*;
 
 mod as_read;
+mod context;
 mod held;
 mod index;
 mod left;
 mod prepared;
 mod undo;
 mod whole;
+pub(super) use context::{RefContext, RefEffects};
 pub use prepared::{export_git, prepared_blobs};
 pub(super) use whole::{FromFile, TornIndex, note_stored};
 pub(super) use {as_read::AsRead, index::ABANDON, left::sync_left};
@@ -22,31 +24,6 @@ pub(super) const COMPLETE: u8 = 0x31;
 pub(super) struct WorkspaceIdentity {
     pub name: String,
     pub instance: String,
-}
-
-/// Recovery semantics are written by the operation, never inferred from an
-/// actor label or from the absence of a checkout in historical records.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, alt_json::ToJson, alt_json::FromJson)]
-#[json(rename_all = "snake_case")]
-pub(super) enum RefEffects {
-    #[default]
-    Unknown,
-    RefsOnly,
-    Checkout,
-}
-
-#[derive(alt_json::ToJson, alt_json::FromJson)]
-#[json(deny_unknown_fields)]
-pub(super) struct RefContext {
-    pub version: u32,
-    #[json(default)]
-    pub effects: RefEffects,
-    pub workspace: WorkspaceIdentity,
-    pub inverse_of: Option<String>,
-    #[json(default)]
-    pub checkout: Option<checkout_recovery::CheckoutIntent>,
-    #[json(default)]
-    pub request_id: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, alt_json::ToJson, alt_json::FromJson)]

@@ -79,10 +79,7 @@ impl NativeRepo<'_> {
     /// Refuses to put elsewhere, or to rename, a branch the flow model
     /// protects, as a commit made on it directly is refused.
     pub(in crate::native) fn ensure_may_move(&self, name: &str) -> Res<()> {
-        let model = self.flow_model();
-        let flow = format!("refs/heads/{}", model.develop);
-        let protected = name == model.main || name == model.develop;
-        if self.id.protected_override || !protected || self.store.refs.get(&flow).is_none() {
+        if !self.protects(name)? || self.passes_protection() {
             return Ok(());
         }
         let said = format!(

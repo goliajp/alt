@@ -97,6 +97,7 @@ impl NativeRepo<'_> {
             inverse_of: self.inverse_of.clone(),
             checkout: self.checkout_intent.clone(),
             request_id: self.request_id.map(|id| crate::machine::hex(&id)),
+            protected_override: self.passed_protection.get(),
         })?)
     }
 

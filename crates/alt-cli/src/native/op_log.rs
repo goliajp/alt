@@ -43,22 +43,7 @@ pub(super) fn render_op_log_json(
             ("verb", Json::str(&verb)),
             ("ref_changes", ref_changes),
         ];
-        if let Some(tx) = parse_ref_tx_or_none(&op.payload)?
-            && let Some(context) = tx.context
-        {
-            let context: recovery::RefContext = alt_json::from_slice(&context)?;
-            fields.push((
-                "workspace",
-                Json::Object(vec![
-                    ("name", Json::str(context.workspace.name)),
-                    ("instance", Json::str(context.workspace.instance)),
-                ]),
-            ));
-            fields.push((
-                "inverse_of",
-                context.inverse_of.map(Json::str).unwrap_or(Json::Null),
-            ));
-        }
+        fields.extend(context_fields(op)?);
         if op.payload.first() == Some(&task::TASK_OPERATION) {
             let operation: task::TaskOperation =
                 recovery::decode(&op.payload, task::TASK_OPERATION)?;
@@ -143,6 +128,75 @@ pub(super) fn render_op_log_json(
     ]);
     doc.write(out)?;
     out.write_all(b"\n")?;
+    Ok(())
+}
+
+/// What the ref transaction `op` is says of itself, where it is one
+/// that says anything.
+fn context_of(op: &alt_oplog::Op) -> Res<Option<recovery::RefContext>> {
+    let Some(context) = parse_ref_tx_or_none(&op.payload)?.and_then(|tx| tx.context) else {
+        return Ok(None);
+    };
+    Ok(Some(alt_json::from_slice(&context)?))
+}
+
+/// What `op` says of itself as fields of its entry: the workspace, the
+/// op it takes back, and that the caller's override let it past the
+/// protection of a flow branch, where it did.
+fn context_fields(op: &alt_oplog::Op) -> Res<Vec<(&'static str, crate::json::Json)>> {
+    use crate::json::Json;
+    let Some(context) = context_of(op)? else {
+        return Ok(Vec::new());
+    };
+    let workspace = Json::Object(vec![
+        ("name", Json::str(context.workspace.name)),
+        ("instance", Json::str(context.workspace.instance)),
+    ]);
+    let inverse_of = context.inverse_of.map(Json::str).unwrap_or(Json::Null);
+    let mut fields = vec![("workspace", workspace), ("inverse_of", inverse_of)];
+    if context.protected_override {
+        fields.push(("protected_override", Json::Bool(true)));
+    }
+    Ok(fields)
+}
+
+/// The op log for a reader: a line an op, the ref changes of each after
+/// it. An op the caller's override let past the protection of a flow
+/// branch says so.
+pub(super) fn render_op_log(
+    out: &mut impl Write,
+    ops: &[&alt_oplog::Op],
+    verdicts: &std::collections::HashMap<OpId, SigVerdict>,
+) -> Res<()> {
+    for op in ops {
+        let (principal, verb) = Principal::parse_actor(&op.actor);
+        let kind_str = match principal.kind {
+            PrincipalKind::Human => "human",
+            PrincipalKind::Agent => "agent",
+        };
+        let session = principal.session.as_deref().unwrap_or("-");
+        let sig_tag = match verdicts.get(&op.id) {
+            Some(SigVerdict::Ok { principal }) => format!(" sig=signed-ok:{principal}"),
+            Some(SigVerdict::Unsigned) => " sig=unsigned".to_owned(),
+            Some(SigVerdict::Bad { principal }) => format!(" sig=bad-sig:{principal}"),
+            Some(SigVerdict::Untrusted { principal }) => format!(" sig=untrusted:{principal}"),
+            None => String::new(),
+        };
+        let passed = context_of(op)?.is_some_and(|context| context.protected_override);
+        let passed = if passed { " protected-override" } else { "" };
+        writeln!(
+            out,
+            "{ts} {kind_str}:{id} session={session} verb={verb}{sig_tag}{passed}",
+            ts = op.timestamp_ms,
+            id = principal.id,
+        )?;
+        if let Some(tx) = parse_ref_tx_or_none(&op.payload)? {
+            for c in &tx.changes {
+                let (old, new) = (render_target(&c.old), render_target(&c.new));
+                writeln!(out, "  ref {}: {old} -> {new}", c.name)?;
+            }
+        }
+    }
     Ok(())
 }
 

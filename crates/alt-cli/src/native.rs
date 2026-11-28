@@ -64,6 +64,7 @@ mod push_signed;
 use op_log::render_op_log_json;
 pub mod notes;
 mod object_format;
+mod protected;
 use merge::Resolved;
 mod reading;
 mod ref_checkout;
@@ -575,6 +576,9 @@ pub struct NativeRepo<'a> {
     step: std::cell::RefCell<Option<in_progress::Tracked>>,
     /// whether names that differ in case are one name in the working tree
     folded: std::cell::OnceCell<bool>,
+    /// whether the caller's override let this command past the
+    /// protection of a flow branch
+    passed_protection: std::cell::Cell<bool>,
 }
 
 impl<'a> NativeRepo<'a> {
@@ -606,6 +610,7 @@ impl<'a> NativeRepo<'a> {
             torn: recovery::TornIndex::default(),
             step: std::cell::RefCell::default(),
             folded: std::cell::OnceCell::new(),
+            passed_protection: std::cell::Cell::new(false),
         }
     }
 
@@ -706,84 +711,6 @@ impl<'a> NativeRepo<'a> {
             return Ok(None);
         }
         Ok(Some(self.is_ancestor(old, new)?))
-    }
-
-    /// Refuse `verb` on a protected branch (`main` / `develop` from the
-    /// flow model). Topic branches (`feature/<x>`, `release/<x>`,
-    /// `hotfix/<x>`) pass through; so does an unborn HEAD (the very
-    /// first commit before any flow exists, or a brand-new init that
-    /// hasn't run `alt flow init` yet).
-    ///
-    /// This is the central piece of alt's "one collaboration model"
-    /// stance — AI agents and humans both should never have to choose
-    /// between competing workflows. `git-flow` is *the* model: code
-    /// goes through topic branches, never directly into `main` or
-    /// `develop`. The escape hatch is `ALT_PROTECTED_OVERRIDE=1` for
-    /// the few legitimate emergencies (recovery, in-tree tooling
-    /// work, etc.); the env var is deliberately not a CLI flag so it
-    /// doesn't end up in a help-page menu that AIs might be tempted
-    /// to wander into.
-    /// The git-flow model for this repository: its production branch is
-    /// whichever of `master` / `main` exists (see `BranchModel::for_repo`).
-    fn flow_model(&self) -> alt_flow::BranchModel {
-        alt_flow::BranchModel::for_repo(|b| {
-            self.store_refs_get(&format!("refs/heads/{b}")).is_some()
-        })
-    }
-
-    fn ensure_topic_branch_or_unborn(&self, verb: &str) -> Res<()> {
-        if self.id.protected_override {
-            return Ok(());
-        }
-        let model = self.flow_model();
-        let head_ref = self.head_branch()?;
-        let short = match head_ref.strip_prefix("refs/heads/") {
-            Some(s) => s,
-            None => return Ok(()), // detached / non-branch HEAD: let the lower layers complain
-        };
-        let protected = short == model.main || short == model.develop;
-        if !protected {
-            return Ok(());
-        }
-        // Only enforce once flow has been initialised — gauged by the
-        // presence of `refs/heads/develop`. A fresh `alt init` repo
-        // with just `main` is pre-flow territory; the user might be
-        // doing the initial setup commits before deciding on a
-        // workflow. Once `alt flow init` lands, both branches become
-        // protected and the topic-branch contract kicks in.
-        let develop_ref = format!("refs/heads/{}", model.develop);
-        if self.store.refs.resolve(&develop_ref)?.is_none() {
-            return Ok(());
-        }
-        // The branch we're on must also exist as a ref — an unborn
-        // protected branch (rare; would mean flow init ran but
-        // pointed HEAD elsewhere) stays accessible for the first
-        // commit.
-        if self.store.refs.resolve(&head_ref)?.is_none() {
-            return Ok(());
-        }
-        let (prefix, flow_kind) = if short == model.main {
-            (&model.hotfix_prefix, "hotfix")
-        } else {
-            (&model.feature_prefix, "feature")
-        };
-        Err(crate::machine::Failure::refusal(
-            "precondition_failed",
-            format!(
-                "refusing to {verb} directly on protected branch '{short}'.\n\
-             alt's collaboration model is git-flow; topic branches are how work merges \
-             back. To carry your staged changes onto a topic branch right now:\n\
-             \n\
-             \x20 alt switch -c {prefix}<name>\n\
-             \n\
-             Or formally via flow (requires a clean index first):\n\
-             \x20 alt flow {flow_kind} start <name>\n\
-             \n\
-             (override with ALT_PROTECTED_OVERRIDE=1 only for emergency recovery — \
-             not for normal work.)"
-            ),
-        )
-        .into())
     }
 
     /// Reject a ref change that would be a non-fast-forward (or branch
@@ -1692,42 +1619,7 @@ impl<'a> NativeRepo<'a> {
         if json {
             return render_op_log_json(out, &entries, &verdicts);
         }
-        for op in &entries {
-            let (principal, verb) = Principal::parse_actor(&op.actor);
-            let kind_str = match principal.kind {
-                PrincipalKind::Human => "human",
-                PrincipalKind::Agent => "agent",
-            };
-            let session = principal.session.as_deref().unwrap_or("-");
-            let sig_tag = match verdicts.get(&op.id) {
-                Some(SigVerdict::Ok { principal }) => format!(" sig=signed-ok:{principal}"),
-                Some(SigVerdict::Unsigned) => " sig=unsigned".to_owned(),
-                Some(SigVerdict::Bad { principal }) => format!(" sig=bad-sig:{principal}"),
-                Some(SigVerdict::Untrusted { principal }) => {
-                    format!(" sig=untrusted:{principal}")
-                }
-                None => String::new(),
-            };
-            writeln!(
-                out,
-                "{ts} {kind_str}:{id} session={sess} verb={verb}{sig_tag}",
-                ts = op.timestamp_ms,
-                id = principal.id,
-                sess = session,
-            )?;
-            if let Some(tx) = parse_ref_tx_or_none(&op.payload)? {
-                for c in &tx.changes {
-                    writeln!(
-                        out,
-                        "  ref {name}: {old} -> {new}",
-                        name = c.name,
-                        old = render_target(&c.old),
-                        new = render_target(&c.new),
-                    )?;
-                }
-            }
-        }
-        Ok(())
+        op_log::render_op_log(out, &entries, &verdicts)
     }
 
     /// `alt verify`: for each `commits` oid (or each commit
