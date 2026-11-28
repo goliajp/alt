@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: a sign-in refused for the number there were is answered 409
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
