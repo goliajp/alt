@@ -290,10 +290,11 @@ account is made of it.
 
 A login name is 1 to 39 lower-case letters, digits and hyphens, with no hyphen
 at either end. A name that was ever taken is not given to another account, and
-the names in `alt_reserved_names` (`admin`, `owner`, `root`, `api`, the first
-segments of the routes of the server and of the pages of the package registry,
-such as `explore`, `search`, `share` and `v2`, and the like) are given only by this
-command with `--reserved-name`. The list holds back names that are taken from
+the names in `alt_reserved_names` are given only by this command with
+`--reserved-name`: every fixed segment of a path the server answers, at
+whatever depth (`web`, `v1`, `git`, `commits`, `tree`, `emails`, …), the first
+segments of the pages of the package registry (`explore`, `search`, `share`,
+`v2`, …), and what reads as the instance itself (`admin`, `owner`, `root`, …). The list holds back names that are taken from
 now on: an account that has one of them already keeps it.
 
 `--kind` is `human` (the default), `service` or `agent`. An agent account stands
@@ -488,7 +489,7 @@ session cookie, and with the origin and CSRF checks where they change something:
 | `POST /web/account/emails/remove` `{email,release}` | remove an address (confirmed) |
 | `POST /web/account/emails/primary` `{email}` | make a verified address the primary one (confirmed) |
 | `POST /web/account/emails/public` `{email}` | show a verified address publicly, or none with `null` (confirmed) |
-| `POST /web/account/emails/attributes` `{email,attributes}` | whether commits by the address count as the account's (confirmed) |
+| `POST /web/account/emails/attributes-commits` `{email,attributes_commits}` | switch whether commits signed with the address count as the account's (confirmed) |
 | `GET /web/sessions`, `POST /web/sessions/{id}/revoke` | list devices; sign one out (another than the asking one: confirmed) |
 | `POST /web/sessions/revoke-others` | sign out every other device (confirmed) |
 | `GET /web/users`, `POST /web/users`, `POST /web/users/{id}/state` `{state}` | super administrators: list accounts with their primary address, make one, set `active`, `read_only` or `disabled` |
@@ -529,7 +530,9 @@ not sign in, and the account can take it back. Because every name an account
 had is its own for good, an account takes another name twice in 30 days at
 most; the third time is answered `409` with `Retry-After`, the seconds until it
 may. Each time a name is taken or given up is a row of `alt_name_events`, which
-is only added to: who went by a name at a time is read there.
+is only added to and has the name and the id of its holder in it: who went by
+a name at a time is read there. The rows of `alt_names` are derived from
+these facts and can be emptied and made of them again.
 
 **Addresses.** An address an account adds is unverified, and five of one
 account wait at once: a sixth is refused until one is verified or removed. This instance sends no
@@ -543,6 +546,17 @@ account is returned only by `GET /web/account/emails` to the account itself and
 by the two super-administrator lists; no other response, error, log line, audit
 entry or fact has one.
 
+Each verified address has a switch, "counts for commits" (`attributes_commits`,
+on unless switched off), and the page says what it means. On: a commit signed
+with the address is shown as the account, which is also how anyone who can push
+a commit to a repository they can read learns that the address belongs to the
+account, public or not (see "Commits and accounts"). Off: commits signed from
+then on are not shown as the account's; while the account holds the address
+and does not show it, the address is still left out of those commits for
+everyone else. Each switch is a fact of the address for good, so an address is
+switched four times in 24 hours at most; the fifth is answered `409` with
+`Retry-After`.
+
 #### Commits and accounts
 
 The commit list (`GET /web/repositories/{repository}/commits`) and the page of
@@ -550,8 +564,9 @@ one commit (`GET /web/repositories/{repository}/commits/{id}`) show who a
 commit is by through one function. `author` and `committer` are each
 
 ```json
-{"name": "…", "email": "… or null", "at": "seconds",
- "account": {"id": "acct_…", "login_name": "…", "disabled": false},
+{"name": "…", "email": "… or null", "at": "seconds or null",
+ "email_withheld": true,
+ "account": {"id": "acct_…", "login_name": "… or null", "disabled": false},
  "written": {"name": "…", "email": "…"}}
 ```
 
@@ -561,7 +576,23 @@ where it shows none), and `account` leads to its page. Nothing in the response
 is what the object says then, neither the address nor the name, except
 `written`, which is there only for the account itself and for super
 administrators. Where the address counts as no account, `name` and `email` are
-what the object has, and `account` is null.
+what the object has, and `account` is null. One case apart: an address that
+counts as no account and that some account holds verified and does not show
+now is not handed out either. `name` is what the object has, `email` is null,
+`email_withheld` is true (the field is absent everywhere else), and `account`
+is null: neither the address nor whose it is is told. The account itself and
+super administrators are shown such a line as the object has it. This holds
+whether or not the address counts for commits and whenever the line was
+signed; once the account removes the address, it is no address of the account
+and is shown as the object has it.
+
+The `author` and `committer` lines are read as Git reads them, so that the
+page and `git log` name the same person: the last line of the headers that
+begins with `author ` or `committer `; the name up to the first `<`, the
+address between that `<` and the first `>` after it, with no blanks removed;
+the time after the last `>`, counted only where digits are followed by a zone
+that begins with `+` or `-` and a digit. A line that does not say when has
+`at` null and is asked about as one signed before anyone had its address.
 
 Which account an address counted as is read from the attribution history
 (`alt_email_attribution_events`), by the time of the line:
@@ -574,23 +605,53 @@ Which account an address counted as is read from the attribution history
   account's. An address that was released and verified by another account
   counts as that one from then on;
 - a disabled account is still whose its commits are, shown by its names and
-  without its public address;
+  without its public address. So is an account that goes by no login name any
+  more: `login_name` is null and its page is asked for by its id;
 - an address is compared in lower case; one with a character outside ASCII
   is no account's, and neither is one digested only with a key that was marked
   lost.
 
-Attribution changes what is shown, and no object. A clone has every commit
-with the name and the address it was written with: taking an address out of a
-history takes rewriting the history. For the same reason the workbench does
-not hand out a commit object as a download (`409`); trees and files are
-downloaded as before.
+What attribution tells of an address. A verified address counts for commits
+whether the account shows it or not, and the time in a commit is whatever its
+writer put there. So an account that may push to any repository it can read
+can write a commit with an address it guesses as the author, push it, and
+open the commit list: where the address counts for an account the line is
+shown as that account, with a link to its page, and otherwise as written.
+That answers "is this address a verified address of an account here, and of
+which one" for public and private addresses alike, as often as it is asked,
+with no rule set on the repository. It is how verified addresses work on other
+forges too, and it is what switching "counts for commits" off for an address
+stops: the address then counts for no commit signed from then on, and a guess
+at it is answered as an address of nobody is, except that it is left out
+(`email_withheld`), which says that some account holds it and not which.
+
+Attribution changes what is shown, and no object. What hiding an address on
+the pages does not hide:
+
+- A clone has every commit with the name and the address it was written with,
+  and so does whoever may read the repository through Git or the `/v1/` content
+  endpoints, and every mirror the repository is pushed to. Taking an address
+  out of a history takes rewriting the history. For the same reason the
+  workbench does not hand out a commit object as a download (`409`); trees and
+  files are downloaded as before.
+- The id of a commit is the hash of its bytes, addresses included. The pages
+  show the id, the tree, the parents, the time and the whole message; what is
+  missing of the object is the name, the address and the zone of two lines. A
+  guess at those is checked against the id without asking the server: hiding
+  the address keeps it from being read off a page, and not from being
+  confirmed by someone who already suspects it.
+- The message of a commit is shown as it is written. A trailer in it
+  (`Signed-off-by:`, `Co-authored-by:`) with an address shows that address to
+  everyone who is shown the commit.
 
 An account has a page at `/#account/<login name>` (`/#account/<account id>`
 leads to the same page), from `GET /web/accounts/{login name or id}`: its login
 name, display name, kind and public address, and whether it is disabled; no
 address it does not show. A name the account gave up leads to it. An account
-that is not there is `{"account": null}`. Whoever is signed in may ask; nobody
-else is told anything, as with every other page of the workbench.
+that is not there is `{"account": null}`; what is neither a login name nor an
+account id by its form, `acct_` followed by anything but 32 hexadecimal digits
+included, is answered `409`. Whoever is signed in may ask; nobody else is told
+anything, as with every other page of the workbench.
 
 **Rules for pushes.** A ref policy (`branch-policy`) may set two rules, both
 off unless set:
@@ -601,17 +662,27 @@ off unless set:
   "committer_is_pusher": true, "no_private_addresses": true}]
 ```
 
-- `committer_is_pusher`: every commit the push brings is committed with a
-  verified address of the account that pushes, public or not. A token of an
-  actor without an account has none.
-- `no_private_addresses`: no commit the push brings has as its author or
-  committer address, and no annotated tag as its tagger address, a verified
+- `committer_is_pusher`: every commit the refs come to reach is committed
+  with a verified address of the account that pushes, public or not. A token
+  of an actor without an account has none.
+- `no_private_addresses`: no commit the refs come to reach has as its author
+  or committer address, and no annotated tag as its tagger address, a verified
   address that any account of the instance holds and does not show.
 
-A push is held to a rule where a ref it creates or moves is under a policy
-that sets it; what is checked is every commit and tag in the pack of the push.
-A refused push changes no ref. Git shows the object and the rule, and no
-address:
+A rule of a policy is asked about what the refs under that policy come to
+reach by the update and did not reach before it: every commit reachable from
+the new value of a ref the update creates or moves under the policy, and not
+from any ref under the same policy as it was before the update, and every
+annotated tag such a ref comes to name. It does not matter which push brought
+the objects: a commit pushed first to a ref no rule holds is asked about when
+a ref under the rule is moved to it, although that push carries no object.
+What the refs under a policy reached before is not asked about again, so the
+first push after a rule is set on a repository with a history is held to what
+it adds, and the history as it was stays. A deleted ref comes to reach
+nothing. The commits are found by the commit graph the segments keep, without
+reading the history that was already reached; the walk is bounded by the
+`walk_steps` limit of the instance. A refused push changes no ref. Git shows
+the object and the rule, and no address:
 
 ```
 remote: error: object 3f…: its committer address is not a verified address of the account that pushes (rule committer_is_pusher)
@@ -621,15 +692,39 @@ remote: error: object 3f…: its committer address is not a verified address of 
 A publication over the native protocol is held to the same rules and is
 rejected with the same sentence. Whoever may push to a repository that sets
 `no_private_addresses` can find out by pushing whether an address is a private
-address of some account, not whose: that is what the rule refuses.
+address of some account: that is what the rule refuses. The refusal does not
+say whose; the commit pages do, to anyone who may push to a repository they
+can read, wherever the address counts for commits (see "What attribution tells
+of an address" above). The rule is not counted or slowed for that reason: the
+pages answer more, to the same people.
+
+Both rules read the address of a line as Git reads the line (see above), and
+a commit or a tag a push brings is refused where one of these lines is not as
+Git writes one, with what `git fsck` says of it: `missingEmail`, `badName`,
+`badEmail`, `missingNameBeforeEmail`, `missingSpaceBeforeEmail`,
+`missingSpaceBeforeDate`, `badDate`, `badDateOverflow`, `zeroPaddedDate`,
+`badTimezone`, `nulInHeader` and `multipleAuthors`, all of which Git counts as
+errors, and a second `committer` or `tagger` line, which Git takes and which
+each tool then reads its own way. So a line with two addresses in angle
+brackets, which different tools would read as two different people, does not
+enter a repository by a push. As with the names of trees, this holds for the
+objects a push brings: what a repository already holds is kept and read as
+Git reads it.
 
 **What a client is offered to commit as.** `GET /v1/identity`, with a token,
 answers `{"identity": {"login_name", "name", "email"}}`: the display name and
 the public address of the account of the token (`email` null where it shows
-none; `identity` null for an actor without an account). `alt` asks it where a
-commit is refused because nobody is named and `ALT_SERVER_CREDENTIAL` names the
-credential file of `alt auth login`, and adds the two `alt config` commands to
-the refusal. It writes no configuration.
+none, `login_name` null where it goes by none any more; `identity` null for an
+actor without an account). `alt` asks it where a commit is refused because
+nobody is named, with the credential of a server the repository is connected
+to: `alt auth login` notes, in `credentials.json` under `$XDG_CONFIG_HOME/alt`
+(or `~/.config/alt`), the credential file of the last login at each server by
+its origin, and a repository names its servers under `alt task remote
+connect`. `ALT_SERVER_CREDENTIAL`, where set, names the credential file
+instead. `alt` then adds the two `alt config` commands to the refusal. It
+waits two seconds for the answer at most; where there is no such credential,
+no account, or no answer in time, the refusal is what it is without it. It
+writes no configuration.
 
 Repository and task pages expose published content only. Review pages separately
 show original provenance and the current policy decision; approval binds the
