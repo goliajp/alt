@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a tag of what names nothing in git's words, a branch without a commit among it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tags.rs
+touched: crates/alt-cli/tests/it/tag_git.rs
