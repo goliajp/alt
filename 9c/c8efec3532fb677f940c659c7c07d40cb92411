@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: take any number of patterns in tag -l
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/sequence_args.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/tag_git.rs
