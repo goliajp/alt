@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: a stored segment a push could not read is logged with its repository, its id and the error
+author-type: human
+author: doracawl
+touched: crates/alt-server-telemetry/src/failures.rs
+touched: crates/alt-server-telemetry/src/lib.rs
+touched: crates/alt-server/src/git.rs
+touched: crates/alt-server/src/git_packs.rs
+touched: crates/alt-server/src/git_packs/made.rs
+touched: crates/alt-server/tests/it/database/git.rs
+touched: crates/alt-server/tests/it/database/git/moved.rs
+touched: crates/alt-server/tests/it/database/operator/unread.rs
+touched: crates/alt-server/tests/it/database/operator/unread/pushed.rs
