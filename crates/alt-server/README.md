@@ -421,10 +421,10 @@ operation's isolated scratch directory until investigation finishes, then
 remove that exact directory. Do not expose scratch or backup directories through
 the web server.
 
-This release upgrades from schema 18, 19, 20, 21 and 22, and backs up and restores
-schema 18 to 22 and the current schema 23. A backup of an instance that is not yet
-upgraded requires its schema explicitly, `--schema 18`, `--schema 19`,
-`--schema 20`, `--schema 21` or `--schema 22`. Stop
+This release upgrades from schema 18, 19, 20, 21, 22 and 23, and backs up and
+restores schema 18 to 23 and the current schema 24. A backup of an instance that
+is not yet upgraded requires its schema explicitly, `--schema 18` to
+`--schema 23`. Stop
 the old service, save and verify its backup, then upgrade, naming the schema the
 instance is at:
 
@@ -542,6 +542,27 @@ From schema 20 the transaction removes the foreign key from a ref to its
 repository. The database checked it once for every ref a push created, while a
 ref is only ever written under the lock of its repository's row and no
 repository is removed. No row changes.
+
+From schema 23 the transaction holds, by a unique index, that no two live pack
+segments of a repository have one sequence. The segments of a repository are
+read in the order of their sequences, and a delta is made of what the segments
+before its own hold. An instance that was upgraded from schema 18 may have two
+live segments at one sequence: that upgrade gave the segment it wrote the
+sequence of the last transaction of the repository. Where a repository has
+such segments, each is given a sequence of its own before the index is built:
+they stay in the order they were read in, by sequence and then by id, unless
+one of them is made of another that came after it, which then goes before it;
+a segment that moves takes the next sequence, the segments after it move on as
+far as makes room, and the repository counts its transactions up to the last
+sequence given. The files of the segments are read for this and none is
+written. A repository whose live segments each have a sequence is not touched.
+Where the count of a repository moves, a portable export of it that was
+captured before the upgrade and not yet frozen is refused by
+`alt portable freeze-source` with `source changed; capture a new portable
+export`: capture it again. Receipts,
+audit records and outbox events are not written or changed, so a repository
+may have counted a transaction that has none of them, as it does after a
+change link was recorded.
 
 From schema 22 the transaction adds two indexes, over what the manifests of
 committed requests and of archived publications name: the native content route

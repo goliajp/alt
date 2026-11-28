@@ -78,7 +78,8 @@ fn settle_repository(
     written: &mut Vec<PathBuf>,
 ) -> Result<()> {
     let repository = scope.repository_instance_id.as_str();
-    let mut segments = live_segments(tx, bytes, repository)?;
+    let live = live_segments(tx, bytes, repository)?;
+    let mut segments = SegmentSet::new(live.into_iter().map(|live| live.segment).collect());
     // published Git objects the content store holds: what a permanent pin retains
     let objects = tx
         .query(
@@ -244,19 +245,28 @@ fn other_uses(tx: &mut Transaction<'_>, repository: &str) -> Result<BTreeSet<Str
     Ok(kept)
 }
 
-/// The live segments of a repository, opened inside the migration transaction.
-fn live_segments(
+/// A live segment of a repository as a migration reads it.
+pub(crate) struct Live {
+    pub(crate) id: String,
+    pub(crate) sequence: u64,
+    pub(crate) segment: Arc<Segment>,
+}
+
+/// The live segments of a repository in the order they are read in, opened
+/// inside the migration transaction.
+pub(crate) fn live_segments(
     tx: &mut Transaction<'_>,
     bytes: &ByteStore,
     repository: &str,
-) -> Result<SegmentSet> {
+) -> Result<Vec<Live>> {
     let rows = tx.query(
-        "SELECT segment_id,inline FROM alt_pack_segments WHERE repository=$1 AND state='live' ORDER BY sequence",
+        "SELECT segment_id,inline,sequence FROM alt_pack_segments WHERE repository=$1 AND state='live' ORDER BY sequence,segment_id",
         &[&repository],
     )?;
     let mut segments = Vec::with_capacity(rows.len());
     for row in rows {
-        let path = segment_file(bytes.root(), repository, &row.get::<_, String>(0))?;
+        let id: String = row.get(0);
+        let path = segment_file(bytes.root(), repository, &id)?;
         // the file of an unsettled segment was never flushed; the row is the truth
         if let Some(inline) = row.get::<_, Option<Vec<u8>>>(1) {
             std::fs::create_dir_all(path.parent().expect("segment directory"))?;
@@ -264,9 +274,13 @@ fn live_segments(
             std::fs::write(&staging, &inline)?;
             std::fs::rename(&staging, &path)?;
         }
-        segments.push(Arc::new(
-            Segment::open(&path).map_err(|_| Error::Integrity("pack segment unavailable"))?,
-        ));
+        let segment =
+            Segment::open(&path).map_err(|_| Error::Integrity("pack segment unavailable"))?;
+        segments.push(Live {
+            id,
+            sequence: unsigned(row.get(2))?,
+            segment: Arc::new(segment),
+        });
     }
-    Ok(SegmentSet::new(segments))
+    Ok(segments)
 }

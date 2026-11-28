@@ -2,9 +2,9 @@
 //! to 21 instance is upgraded to it.
 use super::*;
 
-/// what `alt_schema` records at schema 22, whether the database was created at it
+/// what `alt_schema` records at schema 24, whether the database was created at it
 /// or upgraded to it one version at a time
-const VERSIONS: [&str; 23] = [
+const VERSIONS: [&str; 24] = [
     "6fa2abb89f611058a11cc72fbedf380dd8816c0f844dda01728c79a21e156ac1",
     "750350f4b0563ebe41747e9442d2c19d2c6be694329038bed05fdef5594075c4",
     "fcd1d00af55a371805edbc5ab1bc95b81e2248c632efd78c0bda56919a64cb9f",
@@ -28,9 +28,10 @@ const VERSIONS: [&str; 23] = [
     "31c6f773004402658ce42f9955ed1cdb41184db9e3ce88c7169041ad56a2f3eb",
     "d3d649d6969168ef5e94e28c276a3af0676ba0a6d623af84d93e47fb86a81e3a",
     "0b648e56fcd2b0ad97ed03e96187509faf2a15024598812db6f35627b0ee2ea6",
+    "3c4c8d357c0adeb51e311d5350fd8d919b575c6cc0ccbc958e5f83b81773a093",
 ];
 /// the file a new database is created from; a change to it is a new schema version
-const BASELINE: &str = "c8d993d207dea97d4e92fd9591260aa023288a166cb2468f85b046e5fbe1f4d0";
+const BASELINE: &str = "06e52123d43e074c7b58bb7081d89586c6765da38fe4876dbe0f974d01160d18";
 
 #[test]
 #[ignore = "requires isolated PostgreSQL via scripts/with-test-postgres.sh"]
@@ -58,7 +59,7 @@ fn a_new_database_records_every_version_and_is_held_to_each() {
         .collect();
     assert_eq!(recorded, expected);
     // a version the baseline replaced is checked like the current one
-    for version in [1, 9, 17, 19, 20, 21, 22, 23] {
+    for version in [1, 9, 17, 19, 20, 21, 22, 23, 24] {
         f.client()
             .execute(
                 "UPDATE alt_schema SET checksum='altered' WHERE version=$1",
@@ -95,7 +96,7 @@ fn an_instance_older_than_schema_18_is_refused_and_left_as_it_is() {
     f.client()
         .batch_execute("DELETE FROM alt_schema WHERE version>17")
         .unwrap();
-    for from in [0, 1, 16, 17, 23, 24] {
+    for from in [0, 1, 16, 17, 24, 25] {
         assert!(
             matches!(
                 migrate(from),
@@ -107,7 +108,7 @@ fn an_instance_older_than_schema_18_is_refused_and_left_as_it_is() {
         );
     }
     // nor does naming it a supported schema get it upgraded
-    for from in [18, 19, 20, 21, 22] {
+    for from in [18, 19, 20, 21, 22, 23] {
         assert!(matches!(
             migrate(from),
             Err(alt_server_store::Error::Precondition(
@@ -130,5 +131,6 @@ fn an_instance_older_than_schema_18_is_refused_and_left_as_it_is() {
     assert!(alt_server_store::check_backup_schema(21).is_ok());
     assert!(alt_server_store::check_backup_schema(22).is_ok());
     assert!(alt_server_store::check_backup_schema(23).is_ok());
-    assert!(alt_server_store::check_backup_schema(24).is_err());
+    assert!(alt_server_store::check_backup_schema(24).is_ok());
+    assert!(alt_server_store::check_backup_schema(25).is_err());
 }

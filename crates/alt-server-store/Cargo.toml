@@ -28,6 +28,7 @@ alt-json-serde.workspace = true
 alt-pg.workspace = true
 
 [dev-dependencies]
+alt-deflate.workspace = true
 alt-json-testkit.workspace = true
 alt-input.workspace = true
 alt-delivery.workspace = true

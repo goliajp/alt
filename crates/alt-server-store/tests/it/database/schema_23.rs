@@ -6,6 +6,7 @@ use super::*;
 
 /// makes the database the schema 22 one it stands in for; harmless on one that is
 pub(super) fn as_schema_22(f: &Fixture) {
+    super::segment_sequence::as_schema_23(f);
     f.client()
         .batch_execute(
             "DELETE FROM alt_schema WHERE version=23;

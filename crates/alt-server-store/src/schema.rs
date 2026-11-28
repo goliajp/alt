@@ -15,12 +15,14 @@ const VERSION_21: &str = include_str!("schema-v21.sql");
 const VERSION_22: &str = include_str!("schema-v22.sql");
 /// what takes schema 22 to 23: indexes alone
 const VERSION_23: &str = include_str!("schema-v23.sql");
+/// what takes schema 23 to 24, after the data step in `schema_v24`
+const VERSION_24: &str = include_str!("schema-v24.sql");
 
 /// The oldest schema this release reads: it upgrades an instance of that schema,
 /// and takes and restores backups from it on.
 pub const OLDEST_SCHEMA: u32 = 18;
-pub const UNSUPPORTED_SOURCE_SCHEMA: &str = "unsupported source schema: this release upgrades from schema 18, 19, 20, 21 and 22 only; upgrade an older instance to schema 18 with the last release that carries those migrations first";
-const UNSUPPORTED_BACKUP_SCHEMA: &str = "unsupported schema: this release backs up and restores schema 18, 19, 20, 21, 22 and 23 only; restore or upgrade an older instance to schema 18 with the last release that carries those migrations first";
+pub const UNSUPPORTED_SOURCE_SCHEMA: &str = "unsupported source schema: this release upgrades from schema 18, 19, 20, 21, 22 and 23 only; upgrade an older instance to schema 18 with the last release that carries those migrations first";
+const UNSUPPORTED_BACKUP_SCHEMA: &str = "unsupported schema: this release backs up and restores schema 18, 19, 20, 21, 22, 23 and 24 only; restore or upgrade an older instance to schema 18 with the last release that carries those migrations first";
 /// The publication documents are stored with lz4 compression, which a PostgreSQL
 /// server has only when it was built with it. Without it the first large document
 /// would fail to be written.
@@ -64,7 +66,9 @@ const HISTORY: [&str; 18] = [
 /// what `alt_schema` holds for each version up to the current one
 fn checksums() -> Vec<String> {
     let mut all: Vec<String> = HISTORY.iter().map(|checksum| (*checksum).into()).collect();
-    for version in [VERSION_19, VERSION_20, VERSION_21, VERSION_22, VERSION_23] {
+    for version in [
+        VERSION_19, VERSION_20, VERSION_21, VERSION_22, VERSION_23, VERSION_24,
+    ] {
         all.push(
             alt_hash::blake3::hash(version.as_bytes())
                 .to_hex()
@@ -138,7 +142,7 @@ impl Store {
     /// validated; historical checksums, request identities and immutable content
     /// stay as they are. Runtime open never migrates silently.
     ///
-    /// The sources are schema 18 to 22, and every version between the source and
+    /// The sources are schema 18 to 23, and every version between the source and
     /// the current one is applied in turn. From 18 the published Git objects that
     /// version kept in the content store move into pack segments; see `schema_v19`.
     /// From 19 the stored state of committed requests and their outbox events give
@@ -147,7 +151,9 @@ impl Store {
     /// moment they ended, from which what is over is kept for a time: a revoked
     /// credential is given it here, and a request by the server as it runs; see
     /// `earlier_requests`. From 22 the manifests of committed requests and of
-    /// archived publications are indexed for what they name.
+    /// archived publications are indexed for what they name. From 23 each live
+    /// pack segment of a repository has a sequence of its own, which an index
+    /// holds from then on; see `schema_v24`.
     pub fn migrate(
         mut client: Client,
         bytes: ByteStore,
@@ -194,8 +200,13 @@ impl Store {
                 tx.batch_execute(VERSION_22)?;
                 record(tx.raw_mut(), 22, &checksums()[21])?;
             }
-            tx.batch_execute(VERSION_23)?;
-            record(tx.raw_mut(), 23, &checksums()[22])?;
+            if from <= 22 {
+                tx.batch_execute(VERSION_23)?;
+                record(tx.raw_mut(), 23, &checksums()[22])?;
+            }
+            crate::schema_v24::separate(&mut tx, &bytes)?;
+            tx.batch_execute(VERSION_24)?;
+            record(tx.raw_mut(), 24, &checksums()[23])?;
             tx.execute("UPDATE alt_requests SET fence=fence+1,worker_lease_until=0 WHERE state IN ('receiving','ready')", &[])?;
             let generation = spec
                 .runtime_generation
