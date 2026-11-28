@@ -53,6 +53,11 @@ fn an_account_row_is_held_to_its_id_its_kind_and_what_it_stands_under() {
         )
     };
     let fresh = id(9);
+    let session = |account: &str, device: &str| {
+        format!(
+            "INSERT INTO alt_web_sessions(token_digest,account,account_generation,expires_at,created_at,device,last_used_at,confirmed_at) SELECT token_digest,'{account}',1,1,1,{device},1,1 FROM alt_credentials LIMIT 1"
+        )
+    };
     held(
         &f,
         &[
@@ -177,14 +182,19 @@ fn an_account_row_is_held_to_its_id_its_kind_and_what_it_stands_under() {
                 "alt_account_passwords_account_fkey",
                 format!("INSERT INTO alt_account_passwords VALUES('{fresh}','h',1)"),
             ),
+            ("alt_web_sessions_account_fkey", session(&fresh, "NULL")),
+            ("alt_web_sessions_device_check", session(&a, "''")),
             (
-                "alt_web_sessions_account_fkey",
-                format!(
-                    "INSERT INTO alt_web_sessions(token_digest,account,account_generation,expires_at,created_at) SELECT token_digest,'{fresh}',1,1,1 FROM alt_credentials LIMIT 1"
-                ),
+                "alt_web_sessions_device_check",
+                session(&a, &format!("'{}'", "d".repeat(257))),
             ),
         ],
     );
+    let named = format!(
+        "{}; DELETE FROM alt_web_sessions",
+        session(&a, "'a browser'")
+    );
+    f.client().batch_execute(&named).unwrap();
     // what the rows may be: an agent under a person or under an organization, a
     // managed account of an organization, and one account merged into another
     let allowed = format!(
