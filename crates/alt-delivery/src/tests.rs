@@ -1,5 +1,5 @@
 use super::*;
-use std::{path::PathBuf, process::Command};
+use std::path::PathBuf;
 fn git_path() -> PathBuf {
     std::env::split_paths(&std::env::var_os("PATH").unwrap())
         .map(|p| p.join("git"))
@@ -9,7 +9,7 @@ fn git_path() -> PathBuf {
         .unwrap()
 }
 fn git(root: &Path, args: &[&str]) -> Vec<u8> {
-    let output = Command::new(git_path())
+    let output = alt_testutil::git_at(git_path())
         .current_dir(root)
         .args(args)
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -274,7 +274,7 @@ fn execution_intake_rejects_gitlinks_lfs_and_non_utf8_tree_names() {
                 use std::os::unix::ffi::OsStrExt;
                 let blob =
                     String::from_utf8(git(&source, &["rev-parse", "HEAD:readme.txt"])).unwrap();
-                let output = Command::new(git_path())
+                let output = alt_testutil::git_at(git_path())
                     .current_dir(&source)
                     .args([
                         "update-index",

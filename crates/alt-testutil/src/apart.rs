@@ -57,7 +57,12 @@ fn settings() -> &'static PathBuf {
 /// `git`, apart, with the [`SETTINGS`] a test may count on as the file of
 /// its user: a test that names another file, or none, has what it names.
 pub fn git_command() -> Command {
-    let mut git = Command::new("git");
+    git_at("git")
+}
+
+/// [`git_command`] for the git at `program`.
+pub fn git_at(program: impl AsRef<std::ffi::OsStr>) -> Command {
+    let mut git = Command::new(program);
     over(&mut git);
     git
 }

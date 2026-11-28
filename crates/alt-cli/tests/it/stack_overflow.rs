@@ -6,13 +6,12 @@
 
 use std::fs;
 use std::os::unix::process::ExitStatusExt;
-use std::process::Command;
 
 use super::unconfirmed::{alt, ok};
 
 /// `alt status` in `dir`, with the stack limit `ulimit` sets when given.
 fn status(dir: &std::path::Path, ulimit: &str) -> std::process::Output {
-    Command::new("sh")
+    crate::apart_command("sh")
         .arg("-c")
         .arg(format!("{ulimit} exec \"$ALT\" status"))
         .env("ALT", env!("CARGO_BIN_EXE_alt"))

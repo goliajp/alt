@@ -29,7 +29,7 @@ pub fn fixture(name: &str) -> PathBuf {
 pub fn zsh(cwd: &Path) -> Command {
     let alt = Path::new(env!("CARGO_BIN_EXE_alt"));
     let path = std::env::var("PATH").unwrap();
-    let mut zsh = Command::new("zsh");
+    let mut zsh = crate::apart_command("zsh");
     zsh.arg("-f")
         .current_dir(cwd)
         .env(

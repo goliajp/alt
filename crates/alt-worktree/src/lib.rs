@@ -389,7 +389,7 @@ mod tests {
             symlink("a.txt", root.join("link")).unwrap();
         }
 
-        let scan = scan_worktree(root, HashAlgo::Sha1).unwrap();
+        let scan = scan_worktree(root, HashAlgo::Sha1, &[]).unwrap();
         let by_path: std::collections::HashMap<_, _> =
             scan.iter().map(|e| (e.path.to_string(), e)).collect();
         assert!(!by_path.contains_key(".alt/junk"), "control dir skipped");
@@ -425,7 +425,7 @@ mod tests {
         std::fs::write(sub.join(".git").join("HEAD"), b"ref: refs/heads/x\n").unwrap();
         std::fs::write(sub.join("inner.txt"), b"should be invisible").unwrap();
 
-        let scan = scan_worktree(root, HashAlgo::Sha1).unwrap();
+        let scan = scan_worktree(root, HashAlgo::Sha1, &[]).unwrap();
         let paths: Vec<_> = scan.iter().map(|e| e.path.to_string()).collect();
         assert_eq!(paths, vec!["top.txt".to_owned()]);
     }

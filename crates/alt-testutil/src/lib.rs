@@ -8,7 +8,7 @@ use std::path::Path;
 use alt_git_codec::{LooseStore, ObjectId, RawObject};
 
 mod apart;
-pub use apart::{apart, empty_home, git_command};
+pub use apart::{apart, empty_home, git_at, git_command};
 
 pub fn git(repo: &Path, args: &[&str]) -> String {
     let out = crate::git_command()

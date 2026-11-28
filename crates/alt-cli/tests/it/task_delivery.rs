@@ -1,7 +1,7 @@
 use alt_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
-    process::{Command, Output},
+    process::Output,
 };
 fn run(root: &Path, args: &[&str]) -> Output {
     crate::alt_command()
@@ -155,7 +155,7 @@ fn git_path() -> PathBuf {
         .unwrap()
 }
 fn git(root: &Path, args: &[&str]) -> Vec<u8> {
-    let output = Command::new(git_path())
+    let output = alt_testutil::git_at(git_path())
         .current_dir(root)
         .args(args)
         .env("GIT_CONFIG_NOSYSTEM", "1")

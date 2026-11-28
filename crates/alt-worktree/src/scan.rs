@@ -10,18 +10,18 @@ use alt_git_index::Index;
 
 use crate::{WorkEntry, WorktreeError, ignore};
 
-/// Reads every tracked file in the working tree under `root` (skipping the
-/// `.alt`/`.git` control dirs), hashing each to its blob id. Symlinks are
-/// hashed by their target text (mode 120000), executables get mode 100755.
-/// Returns entries sorted by path. **For status / diff on a real
-/// monorepo, prefer [`scan_worktree_with_index`]** — it skips the read+hash
-/// when the file's stat matches the index entry (git's classic stat
-/// cache), turning a 50k-file scan from seconds into milliseconds when
-/// nothing changed.
-pub fn scan_worktree(root: &Path, algo: HashAlgo) -> Result<Vec<WorkEntry>, WorktreeError> {
+/// Reads every file in the working tree under `root` (skipping the
+/// `.alt`/`.git` control dirs), hashing each to its blob id: a symlink by
+/// its target text (mode 120000), an executable with mode 100755. Sorted
+/// by path. `excludes` are the ignore files outside the working tree.
+/// [`scan_worktree_with_index`] reads no file whose stat the index has.
+pub fn scan_worktree(
+    root: &Path,
+    algo: HashAlgo,
+    excludes: &[&Path],
+) -> Result<Vec<WorkEntry>, WorktreeError> {
     let mut out = Vec::new();
-    let user = ignore::default_excludes_file();
-    let mut stack = ignore::IgnoreStack::of_files(user.as_deref().as_slice())?;
+    let mut stack = ignore::IgnoreStack::of_files(excludes)?;
     let tracked = Tracked::default();
     let ctx = ScanCtx {
         root,
