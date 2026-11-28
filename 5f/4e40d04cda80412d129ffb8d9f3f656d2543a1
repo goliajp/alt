@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: the upgrade notes say what a push is refused for from this version on
+author-type: human
+author: doracawl
+touched: self-hosted/README.md
