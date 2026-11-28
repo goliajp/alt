@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: an account that cannot act is given no recovery token, and nothing of it is revoked for one
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/kept_out.rs
