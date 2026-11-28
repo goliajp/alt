@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: an account is locked so that a fact about it can still be written, and two that verify one address no longer end each other
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account.rs
+touched: crates/alt-server-store/src/account/named.rs
+touched: crates/alt-server-store/src/browser/login.rs
+touched: crates/alt-server-store/tests/it/database/accounts/at_once.rs
