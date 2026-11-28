@@ -182,28 +182,7 @@ impl Store {
             )?;
             crate::store::instance(&mut tx, &spec, &signing_key)?;
             tx.batch_execute("LOCK TABLE alt_repositories,alt_requests IN ACCESS EXCLUSIVE MODE")?;
-            if from == 18 {
-                tx.batch_execute(VERSION_19)?;
-                record(tx.raw_mut(), 19, &checksums()[18])?;
-                crate::schema_v19::settle(&mut tx, &bytes, &spec.installation_id, &mut written)?;
-            }
-            if from <= 19 {
-                tx.batch_execute(VERSION_20)?;
-                record(tx.raw_mut(), 20, &checksums()[19])?;
-                crate::schema_v20::shorten(&mut tx)?;
-            }
-            if from <= 20 {
-                tx.batch_execute(VERSION_21)?;
-                record(tx.raw_mut(), 21, &checksums()[20])?;
-            }
-            if from <= 21 {
-                tx.batch_execute(VERSION_22)?;
-                record(tx.raw_mut(), 22, &checksums()[21])?;
-            }
-            if from <= 22 {
-                tx.batch_execute(VERSION_23)?;
-                record(tx.raw_mut(), 23, &checksums()[22])?;
-            }
+            earlier(&mut tx, &bytes, &spec, from, &mut written)?;
             crate::schema_v24::separate(&mut tx, &bytes)?;
             tx.batch_execute(VERSION_24)?;
             record(tx.raw_mut(), 24, &checksums()[23])?;
@@ -232,4 +211,39 @@ impl Store {
         }
         Self::open(client, bytes, spec, signing_key, limits)
     }
+}
+
+/// The steps of the versions from `from` to 23, which only an instance older
+/// than that goes through. Segment files the data step of 19 writes are put
+/// in `written`.
+fn earlier(
+    tx: &mut crate::database::Transaction<'_>,
+    bytes: &ByteStore,
+    spec: &InstanceSpec,
+    from: u32,
+    written: &mut Vec<std::path::PathBuf>,
+) -> Result<()> {
+    if from == 18 {
+        tx.batch_execute(VERSION_19)?;
+        record(tx.raw_mut(), 19, &checksums()[18])?;
+        crate::schema_v19::settle(tx, bytes, &spec.installation_id, written)?;
+    }
+    if from <= 19 {
+        tx.batch_execute(VERSION_20)?;
+        record(tx.raw_mut(), 20, &checksums()[19])?;
+        crate::schema_v20::shorten(tx)?;
+    }
+    if from <= 20 {
+        tx.batch_execute(VERSION_21)?;
+        record(tx.raw_mut(), 21, &checksums()[20])?;
+    }
+    if from <= 21 {
+        tx.batch_execute(VERSION_22)?;
+        record(tx.raw_mut(), 22, &checksums()[21])?;
+    }
+    if from <= 22 {
+        tx.batch_execute(VERSION_23)?;
+        record(tx.raw_mut(), 23, &checksums()[22])?;
+    }
+    Ok(())
 }

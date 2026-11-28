@@ -125,25 +125,7 @@ fn settle_repository(
         }
         let segment = segment.finish()?;
         written.push(segment.path.clone());
-        // a transaction of the repository, as a publication is: no segment that
-        // is there has its sequence, and the next publication is read behind it
-        let counted = tx.query_one(
-            "UPDATE alt_repositories SET transaction_sequence=transaction_sequence+1 WHERE id=$1 RETURNING transaction_sequence",
-            &[&repository],
-        )?;
-        let sequence = unsigned(counted.get(0))?;
-        insert_segment(
-            tx,
-            repository,
-            sequence,
-            &NewSegment {
-                id: &segment.id,
-                objects: segment.objects,
-                bytes: segment.bytes,
-                flags: segment.flags,
-                inline: segment.inline.as_deref(),
-            },
-        )?;
+        insert_counted(tx, repository, &segment)?;
         let mut all = segments.segments().to_vec();
         all.push(segment.segment);
         segments = SegmentSet::new(all);
@@ -180,6 +162,28 @@ fn settle_repository(
         &[&repository],
     )?;
     Ok(())
+}
+
+/// Makes `segment` live as a transaction of the repository, as a publication
+/// is: no segment that is there has its sequence, and the next publication is
+/// read behind it.
+fn insert_counted(
+    tx: &mut Transaction<'_>,
+    repository: &str,
+    segment: &crate::packs::Materialized,
+) -> Result<()> {
+    let counted = tx.query_one(
+        "UPDATE alt_repositories SET transaction_sequence=transaction_sequence+1 WHERE id=$1 RETURNING transaction_sequence",
+        &[&repository],
+    )?;
+    let new = NewSegment {
+        id: &segment.id,
+        objects: segment.objects,
+        bytes: segment.bytes,
+        flags: segment.flags,
+        inline: segment.inline.as_deref(),
+    };
+    insert_segment(tx, repository, unsigned(counted.get(0))?, &new)
 }
 
 /// Content digests the content store has to keep whatever Git object shares their
