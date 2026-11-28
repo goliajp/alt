@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: the schema 24 step writes out a segment its row still holds
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
