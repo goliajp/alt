@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: the earlier schema steps and the counted segment of schema 19 are functions of their own
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/schema.rs
+touched: crates/alt-server-store/src/schema_v19.rs
