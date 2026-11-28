@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: whose a commit is where its address is withheld, as the store tells each caller
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/accounts/attributed.rs
