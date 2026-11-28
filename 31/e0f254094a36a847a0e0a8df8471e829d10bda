@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: a segment a pack is verified behind that the system fails to read is logged with the error of the system
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/packs.rs
+touched: crates/alt-server-store/src/packs/opened.rs
+touched: crates/alt-server/src/git_packs.rs
