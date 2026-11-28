@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: docs
+summary: commits and accounts, the rules for pushes, and what the third review asked of the guides
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: docs/task-remote.md
+touched: self-hosted/README.md
