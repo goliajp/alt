@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: the workbench says that an address is not public, and what counting for commits shows of an account
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote/people.rs
+touched: workbench/scripts/people-acceptance.mjs
+touched: workbench/src/api.ts
+touched: workbench/src/people-copy.ts
+touched: workbench/src/people.tsx
+touched: workbench/src/settings-copy.ts
+touched: workbench/src/settings-emails.tsx
+touched: workbench/src/settings-guard.test.ts
