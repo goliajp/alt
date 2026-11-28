@@ -82,7 +82,7 @@ def build(args):
                 raise ValueError('saved image identity differs from built image')
             image['config_digest'] = identity['config_digest']
     files = {'images.tar': sha(output / 'images.tar')}
-    for name in ['compose.yaml', 'Caddyfile', 'manage.py', 'image_identity.py', 'dependencies.json']:
+    for name in ['compose.yaml', 'Caddyfile', 'manage.py', 'image_identity.py', 'edge_network.py', 'dependencies.json']:
         shutil.copyfile(ROOT / 'self-hosted' / name, output / name)
         files[name] = sha(output / name)
     for name, source in DOCUMENTS.items():
@@ -96,7 +96,7 @@ def build(args):
         files[name] = sha(output / name)
     if SOURCE['inputs']() != before:
         raise ValueError('source changed during bundle creation; no completion manifest published')
-    manifest = {'format': 3, 'product': 'alt-server', 'architecture': args.architecture,
+    manifest = {'format': 4, 'product': 'alt-server', 'architecture': args.architecture,
                 'source_digest': digest, 'build_id': build_id, 'native_build_info_checked': runtime_checked,
                 **named, 'images': images, 'files': files}
     # The completion manifest is last; a half-written directory is not a bundle.

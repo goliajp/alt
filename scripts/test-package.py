@@ -237,6 +237,8 @@ class ServerBundleTests(unittest.TestCase):
             files |= {"docs/task-remote.md", "docs/change-links.md"}
         if version >= 3:
             files.add("image_identity.py")
+        if version >= 4:
+            files.add("edge_network.py")
         hashes = {}
         for name in files:
             path = root / name
@@ -254,7 +256,7 @@ class ServerBundleTests(unittest.TestCase):
         return root
 
     def test_all_formats_verify_and_new_document_tampering_is_refused(self):
-        for version in [1, 2, 3]:
+        for version in [1, 2, 3, 4]:
             root = self.make_bundle(version)
             self.assertEqual(self.manager["bundle"](root)["format"], version)
         root = self.root / "2"
@@ -277,6 +279,15 @@ class ServerBundleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "regular directory"):
             self.manager["bundle"](root)
 
+
+    def test_the_newest_format_requires_the_network_helper_the_manager_loads(self):
+        root = self.make_bundle(4)
+        path = root / "bundle.json"
+        manifest = json.loads(path.read_text())
+        del manifest["files"]["edge_network.py"]
+        path.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, "file set"):
+            self.manager["bundle"](root)
 
     def test_new_format_requires_portable_identity_helper_and_distinct_roles(self):
         root = self.make_bundle(3)
