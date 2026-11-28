@@ -2,7 +2,9 @@
 //! one who pushes is sent to whoever runs the server, who finds the reason in
 //! its log.
 use super::*;
-use crate::database::git::moved::{HELD, commit, creating, creating_at, entry, id as hash, tree};
+use crate::database::git::moved::{
+    HELD, commit, creating, creating_at, entry, id as hash, of, tree,
+};
 
 const TOLD: &str = "server storage failure; tell the administrator of the server";
 
@@ -212,4 +214,32 @@ fn a_push_that_finds_a_live_segment_without_its_file_is_logged_with_the_segment(
     assert_eq!(failed["segment"], lost.as_str(), "{failed}");
     let error = failed["error"].as_str().unwrap();
     assert!(error.starts_with("io: "), "{failed}");
+}
+
+/// The segment a pushed delta is made of is live when the pack is verified and
+/// no more when it comes to be published: told anew behind the segments there
+/// are then, the pack has no base, which is nothing of the push.
+#[test]
+#[ignore = "requires isolated PostgreSQL and a real server process; reads the log the server writes"]
+fn a_push_whose_base_is_in_no_segment_by_the_time_it_is_published_is_logged() {
+    let (db, token) = instance();
+    let server = patient(&db);
+    let (first, first_id, entries) = one_file();
+    let report = push(&server, &token, &creating("one", &first_id, &entries));
+    assert!(report.contains("ok refs/heads/one"), "{report}");
+    let file = hash(ObjectKind::Blob, b"x\n");
+    let second = tree(&[("100644", b"a", file), ("100644", b"b", file)]);
+    let made = [of(&first_id, first.len(), &second)];
+    let body = creating("two", &hash(ObjectKind::Tree, &second), &made);
+    let report = push_while((&db, &server), &token, &body, |holding| {
+        assert_eq!(holding.execute(FORGOTTEN, &[]).unwrap(), 1);
+    });
+    assert!(
+        report.contains(&format!("ng refs/heads/two {TOLD}")),
+        "{report}"
+    );
+    let failed = failure(server);
+    let error = format!("delta base {first_id} is not available");
+    assert_eq!(failed["error"], error, "{failed}");
+    assert!(failed["segment"].is_null(), "{failed}");
 }

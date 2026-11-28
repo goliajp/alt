@@ -112,16 +112,18 @@ impl Push<'_> {
         let mut stored = None;
         let mut writing = None;
         if !pack.is_empty() {
-            let told =
-                |error| verifying_error((&view.scope.repository_instance_id, behind.0), error);
+            let of = (view.scope.repository_instance_id.as_str(), behind.0);
             let ingested = match &mut self.verified {
                 Some(verified) => {
+                    // it was verified: what it lacks behind these is theirs to give
+                    let told = |error| stored_error(of, error);
                     verified.behind(behind.1).map_err(told)?;
                     verified
                 }
                 none => {
                     let decode = alt_server_telemetry::Phase::Decode;
                     let (room, led) = (self.room, self.led.as_deref());
+                    let told = |error| verifying_error(of, error);
                     let verified = alt_server_store::telemetry::observe(decode, || {
                         crate::git::verified(pack, behind.1, limits, room, led).map_err(told)
                     })?;
