@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: the paths of the package registry pages are reserved names
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/schema-accounts.sql
+touched: crates/alt-server-store/src/schema-v25.sql
+touched: crates/alt-server-store/tests/it/database/accounts/constraints.rs
+touched: crates/alt-server-store/tests/it/database/accounts/made.rs
+touched: crates/alt-server-store/tests/it/database/single_copy/baseline.rs
+touched: crates/alt-server/README.md
