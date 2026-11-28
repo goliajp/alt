@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: a push refused for what the server stores is told so, not sent to refs and policy
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/git_packs.rs
+touched: crates/alt-server/src/git_packs/made.rs
+touched: crates/alt-server/tests/it/database/git/moved.rs
+touched: crates/alt-server/tests/it/database/git/moved/unread.rs
