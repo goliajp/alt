@@ -79,7 +79,10 @@ fn push_while(
 /// The one failure of what is stored that the log of `server` tells of, once
 /// it is stopped: of the repository, and of the one request that found it.
 fn failure(server: ObservedServer) -> Value {
-    Log::of(server).one("storage.failed")["fields"].clone()
+    let log = Log::of(server);
+    let failed = log.one("storage.failed");
+    assert_eq!(failed["level"], "ERROR", "{failed}");
+    failed["fields"].clone()
 }
 
 /// a tree of one file, with the entries of a pack that brings both
