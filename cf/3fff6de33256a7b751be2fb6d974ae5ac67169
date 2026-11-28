@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: the functions of the zone library are named by their types
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/zone/windows.rs
