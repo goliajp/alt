@@ -1,5 +1,7 @@
 //! The addresses of an account. The facts name an address by its digest alone.
-use super::{Account, Actor, Authority, Doer, doer, email_address, email_digest, record, resolve};
+use super::{
+    Account, Actor, Authority, Doer, doer, email_address, email_digest, find, locked, record,
+};
 use crate::browser::audit_details;
 use crate::database::Transaction;
 use crate::store::{instance, integer, now};
@@ -102,20 +104,36 @@ pub(crate) fn unverified_over(tx: &mut Transaction<'_>, before: i64, limit: i64)
 }
 
 impl Store {
-    /// what every change of the addresses of an account begins with
+    /// What every change of the addresses of an account begins with. It locks
+    /// that account and not the instance: the requests of everyone else go on.
+    /// The account is locked before the credential of whoever asks is checked,
+    /// together with the account of that credential: checked first, the
+    /// credential would hold its own account shared, and two changes of each
+    /// other's accounts, or two of one's own, would wait for each other.
     fn email_change(
         &mut self,
         by: Authority<'_>,
         reference: &str,
     ) -> Result<(Transaction<'_>, Doer, String)> {
         let mut tx = self.client.transaction()?;
-        tx.query_one(
-            "SELECT singleton FROM alt_instance WHERE singleton FOR UPDATE",
-            &[],
-        )?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
+        let id = find(&mut tx, reference)?;
+        let own = match by {
+            Authority::Administrator(credential) => tx.query_opt(
+                "SELECT a.id FROM alt_credentials c JOIN alt_accounts a ON a.actor_id=c.actor_id WHERE c.token_digest=$1",
+                &[&credential.digest],
+            )?,
+            Authority::Operator => None,
+        };
+        let own: Option<String> = own.map(|row| row.get(0));
+        locked(
+            &mut tx,
+            &[Some(id.as_str()), own.as_deref()]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>(),
+        )?;
         let doer = doer(&mut tx, &self.spec, by)?;
-        let id = resolve(&mut tx, reference)?;
         let open = "SELECT merged_into IS NULL AND closed_at IS NULL FROM alt_accounts WHERE id=$1";
         if !tx.query_one(open, &[&id])?.get::<_, bool>(0) {
             return Err(Error::Precondition("account is merged or closed"));

@@ -5,12 +5,16 @@ use super::*;
 use alt_browser_auth::PublicOrigin;
 use alt_server_store::{Account, AccountKind, AccountState, Authority, NewAccount};
 
+mod at_once;
 mod constraints;
 mod emails;
+mod fact_tables;
 mod made;
 pub(super) mod schema_25;
 mod sign_in;
 mod states;
+mod told_by;
+mod unverified;
 
 const PASSWORD: &str = "a password of an account under test";
 const OPERATOR: Authority<'static> = Authority::Operator;

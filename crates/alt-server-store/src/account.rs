@@ -189,6 +189,31 @@ pub(crate) fn resolve(tx: &mut Transaction<'_>, reference: &str) -> Result<Strin
     Ok(found.ok_or(Error::Precondition("unknown account"))?.get(0))
 }
 
+/// The id of the account `reference` names, by its id or by the login name it
+/// has now, without a lock on it.
+pub(crate) fn find(tx: &mut Transaction<'_>, reference: &str) -> Result<String> {
+    let found = if reference.starts_with("acct_") {
+        tx.query_opt("SELECT id FROM alt_accounts WHERE id=$1", &[&reference])?
+    } else {
+        tx.query_opt(
+            "SELECT account FROM alt_names WHERE name=$1 AND retired_at IS NULL AND account IS NOT NULL",
+            &[&reference],
+        )?
+    };
+    Ok(found.ok_or(Error::Precondition("unknown account"))?.get(0))
+}
+
+/// Locks accounts in the order of their ids, whatever order they are named
+/// in: two changes that each need the same two take them the same way round.
+pub(crate) fn locked(tx: &mut Transaction<'_>, accounts: &[&str]) -> Result<()> {
+    let accounts: Vec<String> = accounts.iter().map(|id| (*id).to_owned()).collect();
+    tx.query(
+        "SELECT id FROM alt_accounts WHERE id=ANY($1) ORDER BY id FOR UPDATE",
+        &[&accounts],
+    )?;
+    Ok(())
+}
+
 /// revokes every credential issued to the actor id of `account`
 pub(crate) fn revoke_credentials(tx: &mut Transaction<'_>, account: &str) -> Result<()> {
     tx.execute(

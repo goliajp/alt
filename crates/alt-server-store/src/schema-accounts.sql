@@ -90,14 +90,29 @@ CREATE UNIQUE INDEX alt_account_emails_primary ON alt_account_emails(account) WH
 CREATE UNIQUE INDEX alt_account_emails_public ON alt_account_emails(account) WHERE is_public;
 -- An account with a verified address has exactly one primary address, and one
 -- without has none; held when the transaction commits, so that the primary can
--- pass from one address to another within it.
+-- pass from one address to another within it. The addresses are counted with
+-- the account locked: whoever else changes them at the same time waits here,
+-- and then counts what the first one committed. That is so in a transaction
+-- that reads what is committed as it goes, and any other is refused.
 CREATE FUNCTION alt_account_emails_primary() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   subject text;
   verified bigint;
   main bigint;
 BEGIN
-  FOREACH subject IN ARRAY CASE TG_OP WHEN 'INSERT' THEN ARRAY[NEW.account] WHEN 'DELETE' THEN ARRAY[OLD.account] ELSE ARRAY[OLD.account, NEW.account] END LOOP
+  -- an address nobody verified is not counted, and a change of what an address shows changes no count
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.verified_at IS NULL THEN RETURN NULL; END IF;
+  ELSIF TG_OP = 'DELETE' THEN
+    IF OLD.verified_at IS NULL THEN RETURN NULL; END IF;
+  ELSIF OLD.account = NEW.account AND (OLD.verified_at IS NULL) = (NEW.verified_at IS NULL) AND OLD.is_primary = NEW.is_primary THEN
+    RETURN NULL;
+  END IF;
+  IF current_setting('transaction_isolation') <> 'read committed' THEN
+    RAISE EXCEPTION 'the addresses of an account are changed at read committed, not at %', current_setting('transaction_isolation') USING ERRCODE = '0A000', CONSTRAINT = 'alt_account_emails_read_committed';
+  END IF;
+  FOR subject IN SELECT DISTINCT moved FROM unnest(CASE TG_OP WHEN 'INSERT' THEN ARRAY[NEW.account] WHEN 'DELETE' THEN ARRAY[OLD.account] ELSE ARRAY[OLD.account, NEW.account] END) moved ORDER BY moved LOOP
+    PERFORM 1 FROM alt_accounts WHERE id = subject FOR NO KEY UPDATE;
     SELECT count(*) FILTER (WHERE verified_at IS NOT NULL), count(*) FILTER (WHERE is_primary) INTO verified, main FROM alt_account_emails WHERE account = subject;
     IF (verified > 0) <> (main = 1) THEN
       RAISE EXCEPTION 'account % has % verified and % primary addresses', subject, verified, main USING ERRCODE = '23514', CONSTRAINT = 'alt_account_emails_one_primary';
