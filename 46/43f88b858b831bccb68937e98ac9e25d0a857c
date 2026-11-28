@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: a private address that counts as nobody's is withheld, and an account is shown without a login name too
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/signature/shown.rs
+touched: crates/alt-remote-protocol/src/http.rs
+touched: crates/alt-server-store/src/account.rs
+touched: crates/alt-server-store/src/account/attributed.rs
+touched: crates/alt-server-store/src/account/profile.rs
+touched: crates/alt-server-store/src/account/standing.rs
+touched: crates/alt-server-store/tests/it/database/accounts/profile.rs
+touched: crates/alt-server/src/browse/json_tests.rs
+touched: crates/alt-server/src/browse/signed.rs
+touched: crates/alt-server/tests/fixtures/json/browse-responses.txt
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/withheld.rs
