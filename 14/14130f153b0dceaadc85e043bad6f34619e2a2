@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: fill %s, %b and %B of a format from the commit itself, not from the message a note has for it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/pretty.rs
+touched: crates/alt-cli/src/rev_list.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/log_format.rs
