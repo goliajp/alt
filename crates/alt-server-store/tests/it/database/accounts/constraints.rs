@@ -290,6 +290,14 @@ fn an_address_is_of_one_account_and_an_account_with_a_verified_one_has_one_prima
         ",1,true",
     );
     f.client().batch_execute(&first).unwrap();
+    // every character of ASCII that is no letter in upper case and no @ is taken before the @
+    let marks = "!#$%&*+/=?^_`{|}~-[]0.z@a-1.xn--bcher-kva.example";
+    assert_eq!(alt_server_store::email_address(marks).unwrap(), marks);
+    let odd = format!(
+        "{}; DELETE FROM alt_account_emails WHERE email='{marks}'",
+        email(marks, &digest('4'), &b, "", "")
+    );
+    f.client().batch_execute(&odd).unwrap();
     let mut expected: Vec<(&str, String)> = Vec::new();
     let long = format!("{}@example.com", "a".repeat(243));
     for refused in [
@@ -300,6 +308,13 @@ fn an_address_is_of_one_account_and_an_account_with_a_verified_one_has_one_prima
         "a@",
         "a@b@c",
         "a b@example.com",
+        "a\u{7f}@example.com",
+        "\u{e9}@example.com",
+        "a\u{200b}@example.com",
+        "\u{ff41}@example.com",
+        "a@b\u{fc}cher.example",
+        "a@example.com.",
+        "a@a_b.example",
         &long,
     ] {
         expected.push((

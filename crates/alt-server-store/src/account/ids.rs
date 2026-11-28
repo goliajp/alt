@@ -68,17 +68,29 @@ pub(crate) fn unused(name: &str, taken: &mut std::collections::BTreeSet<String>)
     candidate
 }
 
-/// An address as it is held and compared: its ASCII letters in lower case.
+/// what a refusal of an address says: whoever typed it has to write it another way
+pub const EMAIL_RULE: &str = "email address: only ASCII is taken, a name and a domain around one @; write an internationalized domain in its xn-- form";
+
+/// An address as it is held and compared: ASCII alone, its letters in lower
+/// case. Without a rule that makes one form of every other way a letter and a
+/// domain are written, two forms of one mailbox would be two addresses, and two
+/// accounts could each verify it: so only the one form that needs no such rule
+/// is taken.
 pub fn email_address(value: &str) -> Result<String> {
-    let refused = Error::Precondition("email address");
+    let refused = Error::Precondition(EMAIL_RULE);
     let Some((local, domain)) = value.split_once('@') else {
         return Err(refused);
     };
+    let label = |label: &str| {
+        !label.is_empty()
+            && !label.starts_with('-')
+            && !label.ends_with('-')
+            && (label.bytes()).all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+    };
     if value.len() > 254
         || local.is_empty()
-        || domain.is_empty()
-        || domain.contains('@')
-        || value.chars().any(|c| c.is_whitespace() || c.is_control())
+        || !(local.bytes()).all(|byte| byte.is_ascii_graphic())
+        || !domain.split('.').all(label)
     {
         return Err(refused);
     }
@@ -143,12 +155,17 @@ mod tests {
     }
 
     #[test]
-    fn an_address_is_held_with_its_ascii_letters_in_lower_case() {
-        assert_eq!(
-            email_address("A.B+c@Example.COM").unwrap(),
-            "a.b+c@example.com"
-        );
-        assert_eq!(email_address("É@example.com").unwrap(), "É@example.com");
+    fn an_address_is_ascii_alone_and_held_with_its_letters_in_lower_case() {
+        for (given, held) in [
+            ("A.B+c@Example.COM", "a.b+c@example.com"),
+            ("a@xn--bcher-kva.example", "a@xn--bcher-kva.example"),
+            (
+                "!#$%&'*+/=?^_`{|}~-[]@a-1.example",
+                "!#$%&'*+/=?^_`{|}~-[]@a-1.example",
+            ),
+        ] {
+            assert_eq!(email_address(given).unwrap(), held);
+        }
         let long = format!("{}@example.com", "a".repeat(243));
         for refused in [
             "",
@@ -159,10 +176,29 @@ mod tests {
             "a b@example.com",
             "a@exa\tmple.com",
             "a\u{0}@example.com",
+            "a\u{7f}@example.com",
             &long,
+            // a letter outside ASCII, the same letter as two code points, a full-width one
+            "\u{c9}@example.com",
+            "e\u{301}@example.com",
+            "\u{ff41}@example.com",
+            // a space of no width
+            "a\u{200b}@example.com",
+            // a domain as it is read, not as it is sent
+            "a@b\u{fc}cher.example",
+            "a@example.com.",
+            "a@.example.com",
+            "a@-a.example",
+            "a@a_b.example",
+            "a@[192.0.2.1]",
         ] {
-            assert!(email_address(refused).is_err(), "{refused:?}");
+            assert_eq!(
+                email_address(refused).unwrap_err().to_string(),
+                format!("precondition failed: {EMAIL_RULE}"),
+                "{refused:?}"
+            );
         }
+        assert!(EMAIL_RULE.contains("only ASCII") && EMAIL_RULE.contains("xn--"));
     }
 
     #[test]

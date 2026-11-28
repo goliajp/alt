@@ -88,8 +88,15 @@ fn the_first_verified_address_is_the_primary_one_and_the_marks_move_between_veri
     );
     assert_eq!(
         refused(store.add_account_email(OPERATOR, "alice", "not an address", false)),
-        "email address"
+        alt_server_store::EMAIL_RULE
     );
+    // an address is written one way: what is not ASCII is refused, not folded
+    for other in ["\u{c9}lise@example.com", "alice@b\u{fc}cher.example"] {
+        assert_eq!(
+            refused(store.add_account_email(OPERATOR, "alice", other, false)),
+            alt_server_store::EMAIL_RULE
+        );
+    }
     assert_eq!(
         addresses(&f, &alice.id),
         [

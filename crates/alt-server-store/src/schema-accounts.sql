@@ -64,9 +64,11 @@ INSERT INTO alt_reserved_names(name) VALUES
   ('system'),('team'),('teams'),('token'),('tokens'),('undefined'),('user'),('users'),('v1'),('v2'),('web'),
   ('webmaster'),('well-known'),('www');
 -- An address is held in lower case and by one account of the instance. Its digest
--- is what the facts name it by.
+-- is what the facts name it by. It is ASCII alone, and its domain letters,
+-- digits, hyphens and dots, so that one mailbox is written one way: the rule
+-- names the characters it takes and asks nothing of the locale of the database.
 CREATE TABLE alt_account_emails (
-  email text PRIMARY KEY CHECK (length(email) <= 254 AND email !~ '[A-Z]' AND email ~ '^[^@[:space:][:cntrl:]]+@[^@[:space:][:cntrl:]]+$'),
+  email text PRIMARY KEY CHECK (length(email) <= 254 AND email COLLATE "C" ~ '^[!-?\[-~]+@[a-z0-9]([a-z0-9.-]*[a-z0-9])?$'),
   email_digest text NOT NULL UNIQUE CHECK (email_digest ~ '^[0-9a-f]{64}$'),
   account text NOT NULL REFERENCES alt_accounts(id),
   added_at bigint NOT NULL,

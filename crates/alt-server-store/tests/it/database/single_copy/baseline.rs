@@ -29,12 +29,12 @@ const VERSIONS: [&str; 25] = [
     "d3d649d6969168ef5e94e28c276a3af0676ba0a6d623af84d93e47fb86a81e3a",
     "0b648e56fcd2b0ad97ed03e96187509faf2a15024598812db6f35627b0ee2ea6",
     "3c4c8d357c0adeb51e311d5350fd8d919b575c6cc0ccbc958e5f83b81773a093",
-    "a368dd816d4bc63da1594a31ea3ee94624aa68ded7ca137aba13996edc4c17bb",
+    "a9c4834e8efa659b7d63203b7d5eb31364111dafe533d82b993cd47a4c4f0ad1",
 ];
 /// the files a new database is created from; a change to either is a new schema version
 const BASELINE: [&str; 2] = [
     "003d27d892c451211e02d8275c37e3488641f141c88252e4109e093fb37eae9a",
-    "28521bd9e2638d8fd9619306aa33059f4891cc9eb54fd69fbfc32c59677723fe",
+    "98ebaa93bfad906c09511710367ec0c48030c7548b4e9ffd474c697f4e110ea2",
 ];
 
 #[test]

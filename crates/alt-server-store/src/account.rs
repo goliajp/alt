@@ -13,7 +13,7 @@ mod emails;
 mod ids;
 mod read;
 pub use create::NewAccount;
-pub use ids::{email_address, login_name};
+pub use ids::{EMAIL_RULE, email_address, login_name};
 pub(crate) use ids::{email_digest, migrated_name, new_id, unused};
 pub use read::{Account, AccountDetail, AccountEmail};
 pub(crate) use read::{SELECT_ACCOUNT, account_of};
