@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the helpers of the schema 18 tests keep the lines they had
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/single_copy/migrate.rs
