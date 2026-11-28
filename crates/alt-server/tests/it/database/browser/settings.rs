@@ -54,7 +54,7 @@ pub(super) const OWN: [(&str, &str); 12] = [
     ("POST", "/web/account/emails/remove"),
     ("POST", "/web/account/emails/primary"),
     ("POST", "/web/account/emails/public"),
-    ("POST", "/web/account/emails/attributes"),
+    ("POST", "/web/account/emails/attributes-commits"),
     ("POST", "/web/sessions/revoke-others"),
 ];
 
@@ -114,8 +114,8 @@ fn the_settings_are_asked_signed_in_and_what_cannot_be_undone_after_a_proof() {
         ),
         ("/web/account/emails/public", json!({"email":null})),
         (
-            "/web/account/emails/attributes",
-            json!({"email":"shown@example.com","attributes":false}),
+            "/web/account/emails/attributes-commits",
+            json!({"email":"shown@example.com","attributes_commits":false}),
         ),
         ("/web/sessions/revoke-others", json!({})),
     ] {

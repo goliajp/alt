@@ -1,8 +1,8 @@
 //! What the account of a session asks about itself, and what an administrator
 //! asks about the accounts of the instance.
 use super::input::{
-    Address, AddressAttributes, Confirmation, DisplayName, Empty, LoginName, NewPassword, NewUser,
-    PublicAddress, RemovedAddress, UserState,
+    Address, AddressAttributesCommits, Confirmation, DisplayName, Empty, LoginName, NewPassword,
+    NewUser, PublicAddress, RemovedAddress, UserState,
 };
 use super::*;
 use crate::web_route::AccountRoute;
@@ -85,10 +85,10 @@ pub(super) fn run(
             store.set_own_public_email(credential, origin, input.email.as_deref())?;
             output(store.own_emails(credential, origin)?)
         }
-        AccountRoute::EmailAttributes => {
-            let input: AddressAttributes = alt_json::from_slice(raw)?;
-            let (email, attributes) = (&input.email, input.attributes);
-            store.set_own_email_attributes(credential, origin, email, attributes)?;
+        AccountRoute::EmailAttributesCommits => {
+            let input: AddressAttributesCommits = alt_json::from_slice(raw)?;
+            let (email, attributes) = (&input.email, input.attributes_commits);
+            store.set_own_email_attributes_commits(credential, origin, email, attributes)?;
             output(store.own_emails(credential, origin)?)
         }
         AccountRoute::RevokeOtherSessions => {

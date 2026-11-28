@@ -88,9 +88,9 @@ pub(super) struct PublicAddress {
 
 #[derive(alt_json::FromJson)]
 #[json(deny_unknown_fields)]
-pub(super) struct AddressAttributes {
+pub(super) struct AddressAttributesCommits {
     pub(super) email: String,
-    pub(super) attributes: bool,
+    pub(super) attributes_commits: bool,
 }
 
 #[cfg(test)]
@@ -114,6 +114,6 @@ mod json_tests {
         verify_reader::<Address>(dir, "web-Address");
         verify_reader::<RemovedAddress>(dir, "web-RemovedAddress");
         verify_reader::<PublicAddress>(dir, "web-PublicAddress");
-        verify_reader::<AddressAttributes>(dir, "web-AddressAttributes");
+        verify_reader::<AddressAttributesCommits>(dir, "web-AddressAttributesCommits");
     }
 }

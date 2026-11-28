@@ -96,7 +96,7 @@ fn digested_anew(
     time: i64,
 ) -> Result<Vec<String>> {
     let rows = tx.query(
-        "SELECT account,email,email_digest,verified_at IS NOT NULL AND attributes FROM alt_account_emails WHERE digest_key=$1 ORDER BY account,email FOR UPDATE",
+        "SELECT account,email,email_digest,verified_at IS NOT NULL AND attributes_commits FROM alt_account_emails WHERE digest_key=$1 ORDER BY account,email FOR UPDATE",
         &[&lost],
     )?;
     for row in &rows {

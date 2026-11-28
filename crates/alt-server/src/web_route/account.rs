@@ -16,7 +16,7 @@ pub enum AccountRoute {
     RemoveEmail,
     PrimaryEmail,
     PublicEmail,
-    EmailAttributes,
+    EmailAttributesCommits,
     RevokeOtherSessions,
     /// a page of the addresses that wait for an administrator to verify them, after a cursor
     UnverifiedEmails(String),
@@ -46,7 +46,7 @@ pub(super) fn parse(method: &str, parts: &[&str]) -> Result<Option<AccountRoute>
         ("POST", ["account", "emails", "remove"]) => RemoveEmail,
         ("POST", ["account", "emails", "primary"]) => PrimaryEmail,
         ("POST", ["account", "emails", "public"]) => PublicEmail,
-        ("POST", ["account", "emails", "attributes"]) => EmailAttributes,
+        ("POST", ["account", "emails", "attributes-commits"]) => EmailAttributesCommits,
         ("POST", ["sessions", "revoke-others"]) => RevokeOtherSessions,
         ("GET", ["users", "unverified-emails"]) => UnverifiedEmails(String::new()),
         ("POST", ["users", account, "emails", "verify"]) => {

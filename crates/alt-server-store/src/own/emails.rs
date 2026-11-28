@@ -46,18 +46,18 @@ impl Store {
     }
     /// Whether a commit by this verified address counts as the account's from
     /// now on. The fact tables say from when until when it did.
-    pub fn set_own_email_attributes(
+    pub fn set_own_email_attributes_commits(
         &mut self,
         credential: &Credential,
         origin: &PublicOrigin,
         email: &str,
-        attributes: bool,
+        attributes_commits: bool,
     ) -> Result<Account> {
         let email = email_address(email)?;
         let (mut tx, doer, id, _) = self.email_change(Changing::Own(credential, origin))?;
         let row = tx.query_opt(
-            "UPDATE alt_account_emails SET attributes=$3 WHERE account=$1 AND email=$2 AND attributes<>$3 RETURNING email_digest,digest_key,verified_at IS NOT NULL",
-            &[&id, &email, &attributes],
+            "UPDATE alt_account_emails SET attributes_commits=$3 WHERE account=$1 AND email=$2 AND attributes_commits<>$3 RETURNING email_digest,digest_key,verified_at IS NOT NULL",
+            &[&id, &email, &attributes_commits],
         )?;
         let Some(row) = row else {
             let there = "SELECT 1 FROM alt_account_emails WHERE account=$1 AND email=$2";
@@ -68,21 +68,22 @@ impl Store {
         let of = Digest(row.get(1), row.get(0));
         // an address nobody verified never counted, whatever it is marked
         if row.get(2) {
-            let event = if attributes { "began" } else { "ended" };
+            let event = if attributes_commits { "began" } else { "ended" };
             attribution(&mut tx, &of, &id, event)?;
         }
-        let details = alt_json::json!({"email":of.1,"key":of.0,"attributes":attributes});
+        let details =
+            alt_json::json!({"email":of.1,"key":of.0,"attributes_commits":attributes_commits});
         record(
             &mut tx,
             &id,
-            "email.attributes_changed",
+            "email.attributes_commits_changed",
             &doer.fact,
             details.clone(),
         )?;
         audit_details(
             &mut tx,
             &doer.audit,
-            "account.email_attributes",
+            "account.email_attributes_commits",
             &id,
             &Jsonb(details),
         )?;

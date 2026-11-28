@@ -23,7 +23,7 @@ fn marks(shown: &[alt_server_store::AccountEmail]) -> Vec<String> {
                 email.verified_at_unix_ms.is_some(),
                 email.primary,
                 email.public,
-                email.attributes
+                email.attributes_commits
             )
         })
         .collect()
@@ -56,7 +56,7 @@ fn an_account_adds_marks_and_removes_its_addresses_itself_after_a_proof() {
         "a@example.com"
     )));
     assert!(unconfirmed(f.store.set_own_public_email(&own, &o, None)));
-    assert!(unconfirmed(f.store.set_own_email_attributes(
+    assert!(unconfirmed(f.store.set_own_email_attributes_commits(
         &own,
         &o,
         "a@example.com",
@@ -106,12 +106,12 @@ fn an_account_adds_marks_and_removes_its_addresses_itself_after_a_proof() {
     // whether a commit by an address counts is switched, and the facts say from when until when
     for attributes in [false, false, true] {
         (f.store)
-            .set_own_email_attributes(&own, &o, "c@example.com", attributes)
+            .set_own_email_attributes_commits(&own, &o, "c@example.com", attributes)
             .unwrap();
     }
     assert_eq!(attributed(&f, "c@example.com"), ["began", "ended", "began"]);
     (f.store)
-        .set_own_email_attributes(&own, &o, "c@example.com", false)
+        .set_own_email_attributes_commits(&own, &o, "c@example.com", false)
         .unwrap();
 
     // The primary address stays. Another goes, and is kept from everyone else

@@ -65,7 +65,7 @@ fn account_emails(rng: &mut Rng) -> Vec<AccountEmail> {
         verified_at_unix_ms: any(rng),
         primary: any(rng),
         public: any(rng),
-        attributes: any(rng),
+        attributes_commits: any(rng),
     };
     (0..rng.below(3)).map(|_| email(rng)).collect()
 }

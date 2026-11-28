@@ -105,8 +105,8 @@ CREATE TABLE alt_account_emails (
   verified_at bigint,
   is_primary boolean NOT NULL DEFAULT false,
   is_public boolean NOT NULL DEFAULT false,
-  -- a commit by this address counts as the account's
-  attributes boolean NOT NULL DEFAULT true,
+  -- a switch: while it is on, a commit signed with this address counts as the account's
+  attributes_commits boolean NOT NULL DEFAULT true,
   PRIMARY KEY(account, email),
   CONSTRAINT alt_account_emails_primary_verified CHECK (NOT is_primary OR verified_at IS NOT NULL),
   CONSTRAINT alt_account_emails_public_verified CHECK (NOT is_public OR verified_at IS NOT NULL)

@@ -21,11 +21,11 @@ export function EmailsPage({ t, log, guard }: PageProps) {
       {resource.value.length === 0 && <p className="message">{t.empty}</p>}
       {resource.value.map(email => <div className="resource-row email-row" key={email.email} data-email={email.email}>
         <strong>{email.email}</strong>
-        <span className="email-marks">{email.verified_at_unix_ms === null ? <Badge tone="warning">{t.emailUnverified}</Badge> : <Badge tone="success">{t.emailVerified}</Badge>}{email.primary && <Badge tone="accent">{t.emailPrimary}</Badge>}{email.public && <Badge tone="info">{t.emailPublic}</Badge>}{email.verified_at_unix_ms !== null && <Badge>{email.attributes ? t.emailAttributes : t.emailNoAttributes}</Badge>}</span>
+        <span className="email-marks">{email.verified_at_unix_ms === null ? <Badge tone="warning">{t.emailUnverified}</Badge> : <Badge tone="success">{t.emailVerified}</Badge>}{email.primary && <Badge tone="accent">{t.emailPrimary}</Badge>}{email.public && <Badge tone="info">{t.emailPublic}</Badge>}{email.verified_at_unix_ms !== null && <Badge>{email.attributes_commits ? t.emailAttributes : t.emailNoAttributes}</Badge>}</span>
         <span className="email-actions">
           {email.verified_at_unix_ms !== null && !email.primary && <Button small disabled={busy} onClick={() => void change('/web/account/emails/primary', { email: email.email })}>{t.emailMakePrimary}</Button>}
           {email.verified_at_unix_ms !== null && <Button small disabled={busy} onClick={() => void change('/web/account/emails/public', { email: email.public ? null : email.email })}>{email.public ? t.emailHide : t.emailMakePublic}</Button>}
-          {email.verified_at_unix_ms !== null && <Button small disabled={busy} onClick={() => void change('/web/account/emails/attributes', { email: email.email, attributes: !email.attributes })}>{email.attributes ? t.emailStopCounting : t.emailCount}</Button>}
+          {email.verified_at_unix_ms !== null && <Button small disabled={busy} onClick={() => void change('/web/account/emails/attributes-commits', { email: email.email, attributes_commits: !email.attributes_commits })}>{email.attributes_commits ? t.emailStopCounting : t.emailCount}</Button>}
           {!email.primary && <Button small variant="danger" disabled={busy} onClick={() => { setRelease(false); setRemoving(email); }}>{t.emailRemove}</Button>}
         </span>
       </div>)}

@@ -39,7 +39,7 @@ pub(crate) fn verified(
     }
     let time = integer(now(tx)?)?;
     let row = tx.query_opt(
-        "UPDATE alt_account_emails SET verified_at=$3 WHERE email=$1 AND account=$2 AND verified_at IS NULL RETURNING attributes,digest_key,email_digest",
+        "UPDATE alt_account_emails SET verified_at=$3 WHERE email=$1 AND account=$2 AND verified_at IS NULL RETURNING attributes_commits,digest_key,email_digest",
         &[&email, &account, &time],
     )?;
     let row = row.ok_or(Error::Precondition("no unverified address of this account"))?;

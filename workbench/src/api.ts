@@ -126,7 +126,7 @@ export type InstanceStatus = {
 
 export type Account = User & { parent: string | null; password_login: boolean; public_email: string | null; created_at_unix_ms: string };
 export type OwnAccount = { account: Account; confirmed_until_unix_ms: string; confirmation: string[] };
-export type AccountEmail = { email: string; verified_at_unix_ms: string | null; primary: boolean; public: boolean; attributes: boolean };
+export type AccountEmail = { email: string; verified_at_unix_ms: string | null; primary: boolean; public: boolean; attributes_commits: boolean };
 export type AdministeredAccount = User & { primary_email: string | null; public_email: string | null };
 /** what an administrator is shown of the addresses that wait: a page of them */
 export type UnverifiedEmail = { account: string; login_name: string; display_name: string; email: string; added_at_unix_ms: string };

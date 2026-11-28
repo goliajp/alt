@@ -64,8 +64,8 @@ fn an_address_that_is_not_public_is_told_to_its_account_and_to_an_administrator_
         ("/web/account/emails/primary", json!({"email":private})),
         ("/web/account/emails/public", json!({"email":private})),
         (
-            "/web/account/emails/attributes",
-            json!({"email":private,"attributes":false}),
+            "/web/account/emails/attributes-commits",
+            json!({"email":private,"attributes_commits":false}),
         ),
     ] {
         let hers = post(&server, path, &mallory, body.clone());

@@ -28,7 +28,7 @@ pub struct AccountEmail {
     pub verified_at_unix_ms: Option<String>,
     pub primary: bool,
     pub public: bool,
-    pub attributes: bool,
+    pub attributes_commits: bool,
 }
 #[derive(Clone, Debug, alt_json::ToJson)]
 pub struct AccountDetail {
@@ -66,7 +66,7 @@ pub(crate) fn current(tx: &mut Transaction<'_>, id: &str) -> Result<Account> {
 /// every address of the account `id`, in the order they were added
 pub(crate) fn emails_of(tx: &mut Transaction<'_>, id: &str) -> Result<Vec<AccountEmail>> {
     let rows = tx.query(
-        "SELECT email,verified_at,is_primary,is_public,attributes FROM alt_account_emails WHERE account=$1 ORDER BY added_at,email",
+        "SELECT email,verified_at,is_primary,is_public,attributes_commits FROM alt_account_emails WHERE account=$1 ORDER BY added_at,email",
         &[&id],
     )?;
     let email = |row: &alt_pg::Row| {
@@ -77,7 +77,7 @@ pub(crate) fn emails_of(tx: &mut Transaction<'_>, id: &str) -> Result<Vec<Accoun
                 .transpose()?,
             primary: row.get(2),
             public: row.get(3),
-            attributes: row.get(4),
+            attributes_commits: row.get(4),
         })
     };
     rows.iter().map(email).collect()

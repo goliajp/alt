@@ -199,7 +199,7 @@ fn an_address_that_is_not_public_is_told_only_where_it_is_asked_for_by_an_admini
                     e.verified_at_unix_ms.is_some(),
                     e.primary,
                     e.public,
-                    e.attributes,
+                    e.attributes_commits,
                 )
             })
             .collect();

@@ -89,12 +89,12 @@ fn a_commit_is_of_the_account_that_had_its_address_when_it_was_signed() {
     let o = origin();
     proved(&mut f, &own, PASSWORD);
     (f.store)
-        .set_own_email_attributes(&own, &o, "b@example.com", false)
+        .set_own_email_attributes_commits(&own, &o, "b@example.com", false)
         .unwrap();
     let asked = [("b@example.com", then), ("b@example.com", now(&f) + DAY)];
     assert_eq!(whose(&mut f, &by, &asked), some(&["alice", ""]));
     (f.store)
-        .set_own_email_attributes(&own, &o, "b@example.com", true)
+        .set_own_email_attributes_commits(&own, &o, "b@example.com", true)
         .unwrap();
     // the facts are in milliseconds, and a commit of this second is before the one that follows
     let asked = [("b@example.com", then), ("b@example.com", now(&f) + 1)];
