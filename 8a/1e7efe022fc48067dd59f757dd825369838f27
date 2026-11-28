@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: a transaction that changes accounts or their addresses reads what is committed, whatever the database would have it do
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account/change.rs
+touched: crates/alt-server-store/src/account/create.rs
+touched: crates/alt-server-store/src/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/emails.rs
