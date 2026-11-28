@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: docs
+summary: what attribution tells of an address, what the pages do not hide, and the rules as they are asked
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: docs/task-remote.md
