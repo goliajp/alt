@@ -16,6 +16,7 @@ mod emails;
 mod name;
 mod password;
 mod sessions;
+pub use emails::{SWITCHED_WITHIN_MS, SWITCHES};
 pub use sessions::ActiveBrowserSession;
 
 /// how long after a session proved to be its account it is not asked again

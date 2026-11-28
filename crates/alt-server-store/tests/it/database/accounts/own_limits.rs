@@ -116,3 +116,47 @@ fn an_account_changes_its_own_password_five_times_an_hour_whether_or_not_it_is_a
         .change_own_password(&own, &origin(), None, NEXT)
         .unwrap();
 }
+
+#[test]
+#[ignore = "requires isolated PostgreSQL and real password hashing"]
+fn an_account_switches_whether_an_address_counts_four_times_a_day_and_each_address_by_itself() {
+    let mut f = Fixture::new();
+    f.store.enable_browser(&f.credential, &origin()).unwrap();
+    let alice = made(&mut f, "alice");
+    for address in ["a@example.com", "b@example.com"] {
+        (f.store)
+            .add_account_email(OPERATOR, "alice", address, true)
+            .unwrap();
+    }
+    let own = session(&mut f, "alice");
+    super::own::proved(&mut f, &own, PASSWORD);
+    let o = origin();
+    let switch = |f: &mut Fixture, address: &str, counts: bool| {
+        (f.store).set_own_email_attributes_commits(&own, &o, address, counts)
+    };
+    // off and on twice: four switches; asked for what it is already is none
+    for counts in [false, false, true, false, true, true] {
+        switch(&mut f, "a@example.com", counts).unwrap();
+    }
+    let fifth = switch(&mut f, "a@example.com", false);
+    let day = alt_server_store::SWITCHED_WITHIN_MS as u64;
+    assert_eq!(day, 86_400_000);
+    assert!(matches!(fifth, Err(Error::Attempts(left)) if left > day - 60_000 && left <= day));
+    // nothing was written by what was refused, and what it is already is still no switch
+    let periods = "SELECT string_agg(event,',' ORDER BY sequence) FROM alt_email_attribution_events WHERE email_digest=(SELECT email_digest FROM alt_account_emails WHERE email='a@example.com')";
+    assert_eq!(texts(&f, periods), ["began,ended,began,ended,began"]);
+    switch(&mut f, "a@example.com", true).unwrap();
+    // the other address has switches of its own
+    switch(&mut f, "b@example.com", false).unwrap();
+    // a day after the first of the four she may again
+    let aged = format!(
+        "ALTER TABLE alt_account_events DISABLE TRIGGER alt_account_events_append_only; UPDATE alt_account_events SET occurred_at=occurred_at-86400000 WHERE sequence=(SELECT min(sequence) FROM alt_account_events WHERE account='{}' AND event='email.attributes_commits_changed'); ALTER TABLE alt_account_events ENABLE TRIGGER alt_account_events_append_only",
+        alice.id
+    );
+    f.client().batch_execute(&aged).unwrap();
+    switch(&mut f, "a@example.com", false).unwrap();
+    assert!(matches!(
+        switch(&mut f, "a@example.com", true),
+        Err(Error::Attempts(_))
+    ));
+}

@@ -8,6 +8,10 @@ use crate::browser::audit_details;
 use crate::{Credential, Error, Jsonb, Result, Store};
 use alt_browser_auth::PublicOrigin;
 
+/// how often an account switches whether one address counts for it within [`SWITCHED_WITHIN_MS`]
+pub const SWITCHES: i64 = 4;
+pub const SWITCHED_WITHIN_MS: i64 = 24 * 60 * 60 * 1000;
+
 impl Store {
     /// every address of the account of the session, with what each is marked
     pub fn own_emails(
@@ -45,7 +49,10 @@ impl Store {
         self.public_email_set(Changing::Own(credential, origin), email)
     }
     /// Whether a commit by this verified address counts as the account's from
-    /// now on. The fact tables say from when until when it did.
+    /// now on. The fact tables say from when until when it did: every time it
+    /// is switched is a fact of the address for good, read with every page
+    /// that shows a commit by it, and so an address is switched
+    /// [`SWITCHES`] times in a day and no more.
     pub fn set_own_email_attributes_commits(
         &mut self,
         credential: &Credential,
@@ -54,7 +61,7 @@ impl Store {
         attributes_commits: bool,
     ) -> Result<Account> {
         let email = email_address(email)?;
-        let (mut tx, doer, id, _) = self.email_change(Changing::Own(credential, origin))?;
+        let (mut tx, doer, id, keys) = self.email_change(Changing::Own(credential, origin))?;
         let row = tx.query_opt(
             "UPDATE alt_account_emails SET attributes_commits=$3 WHERE account=$1 AND email=$2 AND attributes_commits<>$3 RETURNING email_digest,digest_key,verified_at IS NOT NULL",
             &[&id, &email, &attributes_commits],
@@ -66,6 +73,17 @@ impl Store {
             return crate::account::current(&mut tx, &id);
         };
         let of = Digest(row.get(1), row.get(0));
+        // under whatever key the facts of earlier switches named the address
+        let earlier = tx.query_opt(
+            "SELECT occurred_at FROM alt_account_events WHERE account=$1 AND event='email.attributes_commits_changed' AND details->>'email'=ANY($2) ORDER BY sequence DESC OFFSET $3 LIMIT 1",
+            &[&id, &keys.digests(&email).1, &(SWITCHES - 1)],
+        )?;
+        let time = crate::store::integer(crate::store::now(&mut tx)?)?;
+        if let Some(left) = earlier.map(|row| row.get::<_, i64>(0) + SWITCHED_WITHIN_MS - time)
+            && left > 0
+        {
+            return Err(Error::Attempts(left as u64));
+        }
         // an address nobody verified never counted, whatever it is marked
         if row.get(2) {
             let event = if attributes_commits { "began" } else { "ended" };

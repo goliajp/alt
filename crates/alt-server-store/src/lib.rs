@@ -220,7 +220,7 @@ pub use account::*;
 mod accounts;
 pub mod commit_rules;
 mod own;
-pub use own::{ActiveBrowserSession, CONFIRMED_MS, OwnAccount};
+pub use own::{ActiveBrowserSession, CONFIRMED_MS, OwnAccount, SWITCHED_WITHIN_MS, SWITCHES};
 mod maintenance;
 pub use maintenance::*;
 
