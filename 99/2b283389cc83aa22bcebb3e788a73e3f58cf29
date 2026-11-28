@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a failure of what is stored is logged as an error
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/operator/unread/failed.rs
