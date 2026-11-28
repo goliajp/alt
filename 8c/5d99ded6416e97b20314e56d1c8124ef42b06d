@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: run the command at once where no daemon can start
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/tests/it/daemon_absent.rs
+touched: crates/alt-cli/tests/it/main.rs
