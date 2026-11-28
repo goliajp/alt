@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: refactor
+summary: two tests that made their files longer than files are kept are in files of their own
+author-type: human
+author: doracawl
+touched: crates/alt-pack-segment/tests/it/anew.rs
+touched: crates/alt-pack-segment/tests/it/main.rs
+touched: crates/alt-pack-segment/tests/it/reach.rs
+touched: crates/alt-pack-segment/tests/it/reach/anew.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/attributed.rs
+touched: crates/alt-server-store/tests/it/database/accounts/withheld.rs
