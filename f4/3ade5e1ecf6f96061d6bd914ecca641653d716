@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: what an account shows of itself to whoever is signed in
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account.rs
+touched: crates/alt-server-store/src/account/profile.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/profile.rs
