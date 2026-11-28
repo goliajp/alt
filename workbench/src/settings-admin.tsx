@@ -9,7 +9,6 @@ import { Heading, Paged } from './views';
 
 export function AccountsPage({ session, t, log }: PageProps) {
   const [revision, refresh] = useState(0), [busy, setBusy] = useState(false), [failure, setFailure] = useState('');
-  const waiting = useResource<UnverifiedEmail[]>('/web/users/unverified-emails', revision);
   const change = async (path: string, body: Record<string, unknown>) => {
     setBusy(true); setFailure('');
     try { await api.request(path, body); refresh(value => value + 1); log(t.saved); return true; }
@@ -25,12 +24,8 @@ export function AccountsPage({ session, t, log }: PageProps) {
         <option value="active">{t.stateActive}</option><option value="read_only">{t.stateReadOnly}</option><option value="disabled">{t.stateDisabled}</option>
       </NativeSelect>
     </div>}/>
-    <h2>{t.accountsUnverified}</h2>
-    {waiting.error ? <Failure error={waiting.error} t={t} retry={() => refresh(value => value + 1)}/> : !waiting.value ? <Loading t={t}/> : <div className="resource-list" data-list="unverified">
-      {waiting.value.length === 0 && <p className="message">{t.accountsNoneWaiting}</p>}
-      {waiting.value.map(item => <div className="resource-row" key={`${item.account}:${item.email}`} data-email={item.email}><strong>{item.email}</strong><span>{item.display_name} · {item.login_name}</span><time>{new Date(Number(item.added_at_unix_ms)).toLocaleString()}</time>
-        <Button small disabled={busy} onClick={() => void change(`/web/users/${encodeURIComponent(item.account)}/emails/verify`, { email: item.email })}>{t.accountsMarkVerified}</Button></div>)}
-    </div>}
+    <div data-list="unverified"><Paged<UnverifiedEmail> key={`waiting-${revision}`} path="/web/users/unverified-emails" title={t.accountsUnverified} t={t} empty={t.accountsNoneWaiting} row={item => <div className="resource-row" key={`${item.account}:${item.email}`} data-email={item.email}><strong>{item.email}</strong><span>{item.display_name} · {item.login_name}</span><time>{new Date(Number(item.added_at_unix_ms)).toLocaleString()}</time>
+      <Button small disabled={busy} onClick={() => void change(`/web/users/${encodeURIComponent(item.account)}/emails/verify`, { email: item.email })}>{t.accountsMarkVerified}</Button></div>}/></div>
     <h2>{t.createUser}</h2><form className="user-form" data-form="create-user" onSubmit={async event => {
       event.preventDefault(); const form = event.currentTarget, fields = new FormData(form);
       if (await change('/web/users', { login_name: fields.get('login'), display_name: fields.get('display'), password: fields.get('password'), administrator: fields.get('administrator') === 'on' })) form.reset();

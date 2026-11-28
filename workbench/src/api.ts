@@ -40,8 +40,11 @@ export type RecordDetail = {
   publication: { actor_id: string; request_id: string; digest: string; sequence: string };
 };
 export class ApiError extends Error {
-  /** `detail` is what the server said the request was refused for, where it said. */
-  constructor(readonly status: number, readonly code: string, readonly uncertain: boolean, readonly detail = '') {
+  /**
+   * `detail` is what the server said the request was refused for, where it said;
+   * `retryAfter` the seconds after which it said the request may be made again, where it said so.
+   */
+  constructor(readonly status: number, readonly code: string, readonly uncertain: boolean, readonly detail = '', readonly retryAfter: number | null = null) {
     super(code);
   }
 }
@@ -100,7 +103,8 @@ export class Api {
     if (!response.ok) {
       const code = typeof value === 'object' && value !== null && 'code' in value && typeof value.code === 'string' ? value.code : 'request';
       const detail = typeof value === 'object' && value !== null && 'message' in value && typeof value.message === 'string' ? value.message : '';
-      throw new ApiError(response.status, code, writing && (response.status >= 500 || code === 'outcome_unknown'), detail);
+      const after = Number(response.headers.get('Retry-After') ?? '');
+      throw new ApiError(response.status, code, writing && (response.status >= 500 || code === 'outcome_unknown'), detail, response.headers.has('Retry-After') && Number.isFinite(after) ? after : null);
     }
     return value as T;
   }
@@ -124,5 +128,6 @@ export type Account = User & { parent: string | null; password_login: boolean; p
 export type OwnAccount = { account: Account; confirmed_until_unix_ms: string; confirmation: string[] };
 export type AccountEmail = { email: string; verified_at_unix_ms: string | null; primary: boolean; public: boolean; attributes: boolean };
 export type AdministeredAccount = User & { primary_email: string | null; public_email: string | null };
+/** what an administrator is shown of the addresses that wait: a page of them */
 export type UnverifiedEmail = { account: string; login_name: string; display_name: string; email: string; added_at_unix_ms: string };
 export type BrowserSession = { id: string; device: string | null; created_at_unix_ms: string; last_used_at_unix_ms: string | null; expires_at_unix_ms: string; current: boolean };

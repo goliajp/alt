@@ -22,7 +22,9 @@ export const settingsEn = {
   refusedDisplayName: 'A display name is 1 to 256 characters.', refusedPassword: 'A password is at least 12 characters.', refusedNoPassword: 'This account does not sign in with a password.',
   refusedEmailThere: 'This address is already on your account.', refusedEmailPrimary: 'The primary address stays. Make another address primary first.', refusedEmailUnknown: 'Your account has no such address.', refusedEmailUnverified: 'Only a verified address can be marked.',
   refusedEmailElsewhere: 'This address is verified by another account.', refusedEmailHeld: 'This address is held by the account it was removed from.', refusedReadOnly: 'This account is read only and changes nothing of itself.', refusedNoKey: 'This instance cannot take email addresses yet. Ask its operator.',
-  refusedLastAdministrator: 'The last active super administrator stays one.', refusedOwnState: 'You cannot disable your own account.', tooManyAttempts: 'Too many attempts. Try again in a minute.',
+  refusedLastAdministrator: 'The last active super administrator stays one.', refusedOwnState: 'You cannot disable your own account.', tooManyAttempts: 'Too many attempts.', tryAgainMinutes: 'Try again in {n} min.', tryAgainHours: 'Try again in {n} h.', tryAgainDays: 'Try again in {n} days.',
+  renamedOften: 'A login name is changed twice in 30 days at most.', passwordChangedOften: 'A password is changed five times an hour at most.',
+  refusedEmailWaiting: 'Five addresses of your account wait to be verified. Remove one, or wait until one is verified.', refusedClosed: 'This account is closed or was merged into another.', refusedUnknownAccount: 'There is no such account.',
 } as const;
 type Copy = { [K in keyof typeof settingsEn]: string };
 export const settingsZh: Copy = {
@@ -49,7 +51,9 @@ export const settingsZh: Copy = {
   refusedDisplayName: '显示名是 1 到 256 个字符', refusedPassword: '密码至少 12 个字符', refusedNoPassword: '这个账户不用密码登录',
   refusedEmailThere: '这个邮箱已经在你的账户上', refusedEmailPrimary: '主邮箱不能移除，请先把另一个邮箱设为主邮箱', refusedEmailUnknown: '你的账户没有这个邮箱', refusedEmailUnverified: '只有已验证的邮箱可以这样标记',
   refusedEmailElsewhere: '这个邮箱已被另一个账户验证', refusedEmailHeld: '这个邮箱仍由移除它的账户保留', refusedReadOnly: '这个账户是只读的，不能修改自己', refusedNoKey: '这个实例还不能添加邮箱，请联系运维',
-  refusedLastAdministrator: '最后一个可用的超级管理员不能被停用或设为只读', refusedOwnState: '不能停用自己的账户', tooManyAttempts: '尝试次数过多，请一分钟后再试',
+  refusedLastAdministrator: '最后一个可用的超级管理员不能被停用或设为只读', refusedOwnState: '不能停用自己的账户', tooManyAttempts: '尝试次数过多', tryAgainMinutes: '请 {n} 分钟后再试', tryAgainHours: '请 {n} 小时后再试', tryAgainDays: '请 {n} 天后再试',
+  renamedOften: '登录名 30 天内最多改 2 次', passwordChangedOften: '密码每小时最多改 5 次',
+  refusedEmailWaiting: '你的账户已有 5 个邮箱在等待验证，请先移除一个或等其中一个验证通过', refusedClosed: '这个账户已注销或已合并到另一个账户', refusedUnknownAccount: '没有这个账户',
 };
 export const settingsJa: Copy = {
   settingsAccount: 'アカウント', settingsPassword: 'パスワード', settingsEmails: 'メールアドレス', settingsSessions: 'ログイン中のデバイス', settingsTokens: 'トークン', settingsAccounts: 'アカウント管理', settingsInstance: 'インスタンス',
@@ -75,5 +79,7 @@ export const settingsJa: Copy = {
   refusedDisplayName: '表示名は 1〜256 文字です', refusedPassword: 'パスワードは 12 文字以上です', refusedNoPassword: 'このアカウントはパスワードでログインしません',
   refusedEmailThere: 'このアドレスは既にアカウントに追加されています', refusedEmailPrimary: 'メインのアドレスは削除できません。先に別のアドレスをメインにしてください', refusedEmailUnknown: 'このアドレスはアカウントにありません', refusedEmailUnverified: '確認済みのアドレスのみ設定できます',
   refusedEmailElsewhere: 'このアドレスは別のアカウントで確認済みです', refusedEmailHeld: 'このアドレスは削除元のアカウントが保持しています', refusedReadOnly: 'このアカウントは読み取り専用のため変更できません', refusedNoKey: 'このインスタンスではまだメールアドレスを追加できません。運用担当者に連絡してください',
-  refusedLastAdministrator: '最後の有効なスーパー管理者は無効化や読み取り専用にできません', refusedOwnState: '自分のアカウントは無効にできません', tooManyAttempts: '試行回数が多すぎます。1 分後にもう一度お試しください',
+  refusedLastAdministrator: '最後の有効なスーパー管理者は無効化や読み取り専用にできません', refusedOwnState: '自分のアカウントは無効にできません', tooManyAttempts: '試行回数が多すぎます', tryAgainMinutes: '{n} 分後にもう一度お試しください', tryAgainHours: '{n} 時間後にもう一度お試しください', tryAgainDays: '{n} 日後にもう一度お試しください',
+  renamedOften: 'ログイン名の変更は 30 日間に 2 回までです', passwordChangedOften: 'パスワードの変更は 1 時間に 5 回までです',
+  refusedEmailWaiting: '確認待ちのメールアドレスが 5 件あります。1 件削除するか、確認されるまでお待ちください', refusedClosed: 'このアカウントは閉鎖されたか、別のアカウントに統合されました', refusedUnknownAccount: 'このアカウントはありません',
 };

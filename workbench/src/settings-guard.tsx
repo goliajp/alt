@@ -24,15 +24,31 @@ const refusals: Record<string, keyof Text> = {
   'this account only reads: it changes nothing of itself': 'refusedReadOnly',
   'the last active administrator account stays one': 'refusedLastAdministrator',
   'cannot disable the active administrator': 'refusedOwnState',
+  'five addresses of this account wait to be verified: no more is added until one is verified or removed': 'refusedEmailWaiting',
+  'account is merged or closed': 'refusedClosed',
+  'unknown account': 'refusedUnknownAccount',
 };
-/** What a refused change of an account says, in the language of the page. */
-export function settingsError(error: unknown, t: Text) {
+const generic = 'The request precondition is not satisfied; inspect its current state';
+/** After how long a request may be made again, in the largest unit that says it. */
+export function retryIn(seconds: number, t: Text) {
+  const [text, count] = seconds < 3600 ? [t.tryAgainMinutes, Math.max(1, Math.ceil(seconds / 60))] : seconds < 172800 ? [t.tryAgainHours, Math.ceil(seconds / 3600)] : [t.tryAgainDays, Math.ceil(seconds / 86400)];
+  return text.replace('{n}', String(count));
+}
+/**
+ * What a refused change of an account says, in the language of the page. One
+ * that was refused for how often it was made says so only where the server
+ * said when it may be made again; `often` is what to say of it where the
+ * change is not an attempt at a password.
+ */
+export function settingsError(error: unknown, t: Text, often?: string) {
   if (error instanceof ApiError && !error.uncertain && error.status === 409) {
+    if (error.retryAfter !== null) return `${often ?? t.tooManyAttempts} ${retryIn(error.retryAfter, t)}`;
     if (error.detail.startsWith('email address:')) return t.emailRule;
     if (error.detail.startsWith('this instance has no email key') || error.detail.startsWith('the email key file')) return t.refusedNoKey;
     const known = refusals[error.detail];
     if (known) return t[known];
-    if (error.detail === 'The request precondition is not satisfied; inspect its current state') return t.tooManyAttempts;
+    // a reason this page has no words for is said as the server said it
+    if (error.detail && error.detail !== generic) return error.detail;
   }
   return errorText(error, t);
 }

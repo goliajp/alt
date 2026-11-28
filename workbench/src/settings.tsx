@@ -37,10 +37,10 @@ export function SettingsView({ page, session, t, log, refreshSession }: { page: 
 function AccountPage({ t, log, guard, refreshSession }: PageProps) {
   const [revision, refresh] = useState(0), [busy, setBusy] = useState(false), [failure, setFailure] = useState('');
   const resource = useResource<OwnAccount>('/web/account', revision);
-  const change = async (form: HTMLFormElement, path: string, body: Record<string, unknown>) => {
+  const change = async (form: HTMLFormElement, path: string, body: Record<string, unknown>, often?: string) => {
     setBusy(true); setFailure('');
     try { await guard.run(() => api.request(path, body)); form.reset(); refresh(value => value + 1); refreshSession(); log(t.saved); }
-    catch (error) { if (!(error instanceof ApiError) || error.status !== 428) setFailure(settingsError(error, t)); }
+    catch (error) { if (!(error instanceof ApiError) || error.status !== 428) setFailure(settingsError(error, t, often)); }
     finally { setBusy(false); }
   };
   const kinds = { human: t.kindHuman, agent: t.kindAgent, service: t.kindService, managed: t.kindManaged } as Record<string, string>;
@@ -60,7 +60,7 @@ function AccountPage({ t, log, guard, refreshSession }: PageProps) {
       <Button type="submit" busy={busy}>{t.save}</Button>
     </form>
     <h2>{t.changeLoginName}</h2><p>{t.loginNameHint}</p>
-    <form className="settings-form" data-form="login-name" onSubmit={event => { event.preventDefault(); void change(event.currentTarget, '/web/account/login-name', { login_name: new FormData(event.currentTarget).get('login_name') }); }}>
+    <form className="settings-form" data-form="login-name" onSubmit={event => { event.preventDefault(); void change(event.currentTarget, '/web/account/login-name', { login_name: new FormData(event.currentTarget).get('login_name') }, t.renamedOften); }}>
       <Field label={t.newLoginName}><Input name="login_name" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={39} pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?" required/></Field>
       <Button type="submit" busy={busy}>{t.save}</Button>
     </form>
@@ -77,7 +77,7 @@ function PasswordPage({ session, t, log }: PageProps) {
       if (fields.get('new-password') !== fields.get('repeat-password')) { setFailure(t.passwordMismatch); return; }
       setBusy(true);
       try { await api.request('/web/account/password', { current_password: fields.get('current-password'), new_password: fields.get('new-password') }); form.reset(); setDone(true); log(t.passwordChanged); }
-      catch (error) { setFailure(error instanceof ApiError && error.status === 403 ? t.wrongPassword : settingsError(error, t)); }
+      catch (error) { setFailure(error instanceof ApiError && error.status === 403 ? t.wrongPassword : settingsError(error, t, t.passwordChangedOften)); }
       finally { setBusy(false); }
     }}>
       <input type="text" name="username" autoComplete="username" value={session.user.login_name} readOnly hidden/>
