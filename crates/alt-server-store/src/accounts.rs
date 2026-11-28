@@ -218,6 +218,7 @@ impl Store {
         }
         let hash = password_hash(password).map_err(|_| Error::Precondition("password policy"))?;
         let mut tx = self.client.transaction()?;
+        crate::account::committed(&mut tx)?;
         tx.query_one(
             "SELECT singleton FROM alt_instance WHERE singleton FOR UPDATE",
             &[],
@@ -255,6 +256,7 @@ impl Store {
         }
         let hash = password_hash(password).map_err(|_| Error::Precondition("password policy"))?;
         let mut tx = self.client.transaction()?;
+        crate::account::committed(&mut tx)?;
         tx.query_one(
             "SELECT singleton FROM alt_instance WHERE singleton FOR UPDATE",
             &[],

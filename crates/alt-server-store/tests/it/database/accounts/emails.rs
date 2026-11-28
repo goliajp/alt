@@ -219,3 +219,37 @@ fn an_address_that_is_not_public_is_told_only_where_it_is_asked_for_by_an_admini
         Err(alt_server_store::Error::Unauthorized)
     ));
 }
+
+/// The addresses of an account are counted by a transaction that reads what
+/// is committed as it goes. A store says so itself for every change of them:
+/// what the database or its role would have a transaction do is not asked.
+#[test]
+#[ignore = "requires isolated PostgreSQL and real password hashing"]
+fn the_addresses_of_an_account_are_changed_whatever_the_database_would_have_a_transaction_be() {
+    let f = Fixture::new();
+    let mut client = f.client();
+    client
+        .batch_execute("SET default_transaction_isolation='repeatable read'")
+        .unwrap();
+    let mut store = Store::open(
+        client,
+        ByteStore::open(&f.root.path().join("bytes")).unwrap(),
+        f.spec.clone(),
+        SigningKey::from_bytes(&f.signing_seed),
+        limits(),
+    )
+    .unwrap();
+    store.email_keys(Some(crate::database::email_keys()));
+    store.create_account(OPERATOR, &person("alice")).unwrap();
+    for address in ["a@example.com", "b@example.com"] {
+        (store.add_account_email(OPERATOR, "alice", address, true)).unwrap();
+    }
+    let alice = store.set_primary_email(OPERATOR, "alice", "b@example.com");
+    assert_eq!(alice.unwrap().login_name, "alice");
+    (store.set_account_state(OPERATOR, "alice", AccountState::ReadOnly)).unwrap();
+    (store.reset_local_password(&f.credential, "alice", "another password of alice")).unwrap();
+    assert_eq!(
+        texts(&f, "SELECT email FROM alt_account_emails WHERE is_primary"),
+        ["b@example.com"]
+    );
+}

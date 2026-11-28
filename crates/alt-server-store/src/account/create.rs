@@ -87,6 +87,7 @@ impl Store {
             })
             .transpose()?;
         let mut tx = self.client.transaction()?;
+        super::committed(&mut tx)?;
         tx.query_one(
             "SELECT singleton FROM alt_instance WHERE singleton FOR UPDATE",
             &[],

@@ -34,6 +34,7 @@ impl Store {
         parent: Option<&str>,
     ) -> Result<Account> {
         let mut tx = self.client.transaction()?;
+        super::committed(&mut tx)?;
         tx.query_one(
             "SELECT singleton FROM alt_instance WHERE singleton FOR UPDATE",
             &[],
@@ -113,6 +114,7 @@ impl Store {
         state: AccountState,
     ) -> Result<Account> {
         let mut tx = self.client.transaction()?;
+        super::committed(&mut tx)?;
         // Revocation updates both accounts and credentials. The instance barrier
         // is taken before either: requests hold its shared lock before theirs, so
         // no inverse order can deadlock an active request against revocation.
