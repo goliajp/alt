@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: feat
+summary: the settings of an account in the workbench, each page at an address of its own, with a real-browser acceptance
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote.rs
+touched: crates/alt-cli/tests/it/task_remote/server.rs
+touched: crates/alt-cli/tests/it/task_remote/settings.rs
+touched: workbench/scripts/settings-acceptance.mjs
+touched: workbench/src/App.tsx
+touched: workbench/src/api.ts
+touched: workbench/src/device.tsx
+touched: workbench/src/documents.test.ts
+touched: workbench/src/documents.ts
+touched: workbench/src/i18n.ts
+touched: workbench/src/settings-admin.tsx
+touched: workbench/src/settings-copy.ts
+touched: workbench/src/settings-emails.tsx
+touched: workbench/src/settings-guard.tsx
+touched: workbench/src/settings-sessions.tsx
+touched: workbench/src/settings.tsx
+touched: workbench/src/style.css
+touched: workbench/src/views.tsx
