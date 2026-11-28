@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: fix
+summary: one text names one identity: a login name is no text another actor goes by, and a text that is two is refused with both
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account.rs
+touched: crates/alt-server-store/src/account/create.rs
+touched: crates/alt-server-store/src/account/ids.rs
+touched: crates/alt-server-store/src/account/named.rs
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server-store/src/schema_v25.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/one_text.rs
+touched: crates/alt-server-store/tests/it/database/accounts/schema_25_names.rs
+touched: crates/alt-server/src/accounts.rs
+touched: crates/alt-server/src/action.rs
+touched: crates/alt-server/src/administered.rs
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/src/main.rs
+touched: crates/alt-server/src/operator/error.rs
+touched: crates/alt-server/tests/it/database/operator/accounts.rs
+touched: crates/alt-server/tests/it/database/operator/accounts/named.rs
