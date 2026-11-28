@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell an object that cannot be read from a name that is of none in cat-file -e
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/tests/it/places.rs
