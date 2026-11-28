@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: the workbench says too many attempts only where the server says when to try again
+author-type: human
+author: doracawl
+touched: workbench/src/api.ts
+touched: workbench/src/settings-admin.tsx
+touched: workbench/src/settings-copy.ts
+touched: workbench/src/settings-guard.tsx
+touched: workbench/src/settings.tsx
