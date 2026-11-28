@@ -35,6 +35,8 @@ const field = async (scope, name) => {
   return `${await input.getAttribute('type') ?? 'text'}/${await input.getAttribute('autocomplete')}`;
 };
 const turn = async (page, name) => { await page.goto(`${origin}/#settings/${name}`); await page.locator(`.settings-page[data-page=${name}]`).waitFor(); };
+// a list is taken away while it is asked for anew: what it then has is waited for, not read at once
+const rows = (page, selector, count) => page.waitForFunction(([selector, count]) => document.querySelectorAll(selector).length === count, [selector, count]);
 const row = (page, email) => page.locator(`.email-row[data-email="${email}"]`);
 let page;
 try {
@@ -85,8 +87,8 @@ try {
     const removal = page.getByRole('dialog');
     await removal.locator('input[name=release]').check();
     await removal.getByRole('button', { name: 'Remove', exact: true }).click();
-    await row(page, 'first@example.com').waitFor({ state: 'detached' });
-    check('an address is removed and released', await page.locator('.email-row').count() === 2);
+    await rows(page, '.email-row', 2);
+    check('an address is removed and released', await row(page, 'first@example.com').count() === 0);
     for (const locale of ['en', 'zh', 'ja']) {
       await page.locator('.preferences select').nth(0).selectOption(locale);
       for (const mode of ['light', 'dark']) {
@@ -111,10 +113,10 @@ try {
     await page.locator('.session-row').nth(1).waitFor();
     check('each signed-in device is listed with what it is', await page.locator('.session-row').count() === 2 && (await page.locator('.session-row[data-current=false]').innerText()).includes('A phone of the acceptance') && await page.locator('.session-row[data-current=true] button').isDisabled());
     await page.getByRole('button', { name: 'Sign out all other devices', exact: true }).click();
-    await page.locator('.session-row[data-current=false]').waitFor({ state: 'detached' });
+    await rows(page, '.session-row', 1);
     await phone.page.reload();
     await phone.page.locator('input[name=login]').waitFor();
-    check('the other device is signed out at once', await page.locator('.session-row').count() === 1);
+    check('the other device is signed out at once', await page.locator('.session-row[data-current=false]').count() === 0);
     await phone.context.close();
 
     await turn(page, 'tokens');
