@@ -283,15 +283,15 @@ password, and then nothing is read. `managed` accounts belong to an
 organization, and this version has no organizations: none can be made.
 
 ```sh
-alt-server --config server.json account-email-add doracawl --verified < address
-alt-server --config server.json account-email-verify doracawl < address
-alt-server --config server.json account-email-primary doracawl < address
-alt-server --config server.json account-email-public doracawl < address
-alt-server --config server.json account-email-public doracawl --none
+alt-server --config server.json account-email-add example-user --verified < address
+alt-server --config server.json account-email-verify example-user < address
+alt-server --config server.json account-email-primary example-user < address
+alt-server --config server.json account-email-public example-user < address
+alt-server --config server.json account-email-public example-user --none
 alt-server --config server.json account-kind owner service
-alt-server --config server.json account-state doracawl read_only
+alt-server --config server.json account-state example-user read_only
 alt-server --config server.json account-list
-alt-server --config server.json account-show doracawl --private-emails
+alt-server --config server.json account-show example-user --private-emails
 ```
 
 An address is read from standard input like a password, so that it is in no

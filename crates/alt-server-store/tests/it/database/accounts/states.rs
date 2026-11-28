@@ -38,28 +38,28 @@ fn an_account_that_only_reads_keeps_what_it_may_read_and_changes_nothing() {
         ..person("other")
     };
     f.store.create_account(OPERATOR, &other).unwrap();
-    let dora = NewAccount {
+    let alice = NewAccount {
         administrator: true,
-        ..person("dora")
+        ..person("alice")
     };
-    let dora = f.store.create_account(OPERATOR, &dora).unwrap();
+    let alice = f.store.create_account(OPERATOR, &alice).unwrap();
     (f.store
-        .set_grants(&f.credential, "repository", "dora", true, true, &grants()))
+        .set_grants(&f.credential, "repository", "alice", true, true, &grants()))
     .unwrap();
-    let (_, credential) = token(&mut f, "dora", true);
-    assert!(begins(&mut f, &credential, &dora.id, "while-active"));
+    let (_, credential) = token(&mut f, "alice", true);
+    assert!(begins(&mut f, &credential, &alice.id, "while-active"));
     assert!(f.store.instance_status(&credential).is_ok());
 
     let reading = f
         .store
-        .set_account_state(OPERATOR, "dora", AccountState::ReadOnly)
+        .set_account_state(OPERATOR, "alice", AccountState::ReadOnly)
         .unwrap();
     assert_eq!(
         (reading.state.as_str(), reading.generation),
         ("read_only", 2)
     );
     assert!(f.store.repository_info(&credential, "repository").is_ok());
-    assert!(!begins(&mut f, &credential, &dora.id, "while-reading"));
+    assert!(!begins(&mut f, &credential, &alice.id, "while-reading"));
     assert!(f.store.instance_status(&credential).is_err());
     assert!(
         f.store
@@ -68,17 +68,17 @@ fn an_account_that_only_reads_keeps_what_it_may_read_and_changes_nothing() {
     );
     // it still signs in, and what it signed in with before is over
     f.store.enable_browser(&f.credential, &origin()).unwrap();
-    assert!(signed_in(&mut f, "dora", PASSWORD).is_some());
+    assert!(signed_in(&mut f, "alice", PASSWORD).is_some());
 
     let active = f
         .store
-        .set_account_state(OPERATOR, &dora.id, AccountState::Active)
+        .set_account_state(OPERATOR, &alice.id, AccountState::Active)
         .unwrap();
     assert_eq!((active.state.as_str(), active.generation), ("active", 3));
-    assert!(begins(&mut f, &credential, &dora.id, "active-again"));
+    assert!(begins(&mut f, &credential, &alice.id, "active-again"));
     assert!(f.store.instance_status(&credential).is_ok());
     assert_eq!(
-        events(&f, &dora.id),
+        events(&f, &alice.id),
         [
             "account.created by local-operator",
             "account.state_changed by local-operator",
@@ -91,17 +91,17 @@ fn an_account_that_only_reads_keeps_what_it_may_read_and_changes_nothing() {
 #[ignore = "requires isolated PostgreSQL and real password hashing"]
 fn a_disabled_account_has_no_token_and_no_session_left_and_gets_none() {
     let mut f = Fixture::new();
-    let dora = made(&mut f, "dora");
+    let alice = made(&mut f, "alice");
     f.store.enable_browser(&f.credential, &origin()).unwrap();
-    let (issued, _) = token(&mut f, &dora.id, false);
-    let session = signed_in(&mut f, "dora", PASSWORD).unwrap();
+    let (issued, _) = token(&mut f, &alice.id, false);
+    let session = signed_in(&mut f, "alice", PASSWORD).unwrap();
     let by = Authority::Administrator(&f.credential);
     f.store
-        .set_account_state(by, "dora", AccountState::Disabled)
+        .set_account_state(by, "alice", AccountState::Disabled)
         .unwrap();
     assert!(f.store.authenticate(&issued).is_err());
     assert!(f.store.authenticate(&session.token).is_err());
-    assert!(signed_in(&mut f, "dora", PASSWORD).is_none());
+    assert!(signed_in(&mut f, "alice", PASSWORD).is_none());
     // a token issued to it while it is disabled is of no use either
     let human = Attribution {
         kind: ActorKind::Human,
@@ -111,16 +111,16 @@ fn a_disabled_account_has_no_token_and_no_session_left_and_gets_none() {
     };
     let later = (f
         .store
-        .issue_local_token(&f.credential, "dora", &human, future(), false))
+        .issue_local_token(&f.credential, "alice", &human, future(), false))
     .unwrap();
     assert!(f.store.authenticate(&later).is_err());
     f.store
-        .set_account_state(OPERATOR, "dora", AccountState::Active)
+        .set_account_state(OPERATOR, "alice", AccountState::Active)
         .unwrap();
     assert!(f.store.authenticate(&issued).is_err() && f.store.authenticate(&later).is_err());
-    assert!(signed_in(&mut f, "dora", PASSWORD).is_some());
+    assert!(signed_in(&mut f, "alice", PASSWORD).is_some());
     assert_eq!(
-        events(&f, &dora.id)[1..],
+        events(&f, &alice.id)[1..],
         [
             "account.state_changed by owner",
             "account.state_changed by local-operator",
@@ -188,22 +188,22 @@ fn the_last_administrator_that_can_act_stays_one() {
 #[ignore = "requires isolated PostgreSQL and real password hashing"]
 fn a_new_password_ends_what_the_account_was_signed_in_with() {
     let mut f = Fixture::new();
-    let dora = NewAccount {
+    let alice = NewAccount {
         administrator: true,
-        ..person("dora")
+        ..person("alice")
     };
-    let dora = f.store.create_account(OPERATOR, &dora).unwrap();
+    let alice = f.store.create_account(OPERATOR, &alice).unwrap();
     f.store.enable_browser(&f.credential, &origin()).unwrap();
-    let session = signed_in(&mut f, "dora", PASSWORD).unwrap();
+    let session = signed_in(&mut f, "alice", PASSWORD).unwrap();
     let changed = "another password of the account under test";
     f.store
-        .reset_local_password(&f.credential, &dora.id, changed)
+        .reset_local_password(&f.credential, &alice.id, changed)
         .unwrap();
     assert!(f.store.authenticate(&session.token).is_err());
-    assert!(signed_in(&mut f, "dora", PASSWORD).is_none());
-    assert!(signed_in(&mut f, "dora", changed).is_some());
+    assert!(signed_in(&mut f, "alice", PASSWORD).is_none());
+    assert!(signed_in(&mut f, "alice", changed).is_some());
     f.store
-        .set_account_state(OPERATOR, "dora", AccountState::Disabled)
+        .set_account_state(OPERATOR, "alice", AccountState::Disabled)
         .unwrap_err();
     assert_eq!(
         refused(
@@ -217,9 +217,9 @@ fn a_new_password_ends_what_the_account_was_signed_in_with() {
         .batch_execute("UPDATE alt_accounts SET state='disabled' WHERE administrator")
         .unwrap();
     f.store
-        .recover_local_administrator("dora", PASSWORD, "locked out")
+        .recover_local_administrator("alice", PASSWORD, "locked out")
         .unwrap();
-    let recovered = signed_in(&mut f, "dora", PASSWORD).unwrap();
+    let recovered = signed_in(&mut f, "alice", PASSWORD).unwrap();
     assert!(recovered.user.administrator && recovered.user.state == "active");
     let member = made(&mut f, "member");
     assert_eq!(
@@ -230,7 +230,7 @@ fn a_new_password_ends_what_the_account_was_signed_in_with() {
         "existing local administrator required"
     );
     assert_eq!(
-        events(&f, &dora.id),
+        events(&f, &alice.id),
         [
             "account.created by local-operator",
             "password.set by owner",

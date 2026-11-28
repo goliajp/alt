@@ -35,21 +35,21 @@ pub(super) fn disabled(f: &mut Fixture, login: &str) {
     let by = Authority::Operator;
     (f.store.set_account_state(by, login, AccountState::Disabled)).unwrap();
 }
-/// a service with the account `dora`, which has a primary address, another
+/// a service with the account `alice`, which has a primary address, another
 /// verified one and one nobody verified, and the account `gone`, disabled
 fn served(f: &mut Fixture) -> Running {
-    user(f, "dora", false);
+    user(f, "alice", false);
     user(f, "gone", false);
     let by = Authority::Operator;
     let store = &mut f.store;
     store
-        .add_account_email(by, "dora", "primary@example.com", true)
+        .add_account_email(by, "alice", "primary@example.com", true)
         .unwrap();
     store
-        .add_account_email(by, "dora", "other@example.com", true)
+        .add_account_email(by, "alice", "other@example.com", true)
         .unwrap();
     store
-        .add_account_email(by, "dora", "unverified@example.com", false)
+        .add_account_email(by, "alice", "unverified@example.com", false)
         .unwrap();
     store
         .add_account_email(by, "gone", "gone@example.com", true)
@@ -92,8 +92,8 @@ fn the_login_name_and_every_verified_address_sign_in_over_http() {
     let mut f = Fixture::new();
     let server = served(&mut f);
     for typed in [
-        "dora",
-        "DORA",
+        "alice",
+        "ALICE",
         "primary@example.com",
         "Primary@Example.COM",
         "other@example.com",
@@ -101,7 +101,7 @@ fn the_login_name_and_every_verified_address_sign_in_over_http() {
         let (status, _, body) = answer(&server, typed, PASSWORD);
         assert_eq!(status, 200, "{typed}: {body}");
         let session: Value = alt_json::from_str(&body).unwrap();
-        assert_eq!(session["user"]["login_name"], "dora");
+        assert_eq!(session["user"]["login_name"], "alice");
         // what the session tells of the account has no address in it
         assert!(!body.contains("example.com"), "{body}");
     }
@@ -130,7 +130,7 @@ fn every_refusal_of_a_sign_in_is_the_same_answer() {
     let refusals = [
         ("nobody", PASSWORD),
         ("nobody@example.com", PASSWORD),
-        ("dora", WRONG),
+        ("alice", WRONG),
         ("primary@example.com", WRONG),
         ("unverified@example.com", PASSWORD),
         ("gone", PASSWORD),

@@ -17,42 +17,42 @@ fn addresses(f: &Fixture, account: &str) -> Vec<(String, bool, bool, bool)> {
 #[ignore = "requires isolated PostgreSQL and real password hashing"]
 fn the_first_verified_address_is_the_primary_one_and_the_marks_move_between_verified_ones() {
     let mut f = Fixture::new();
-    let dora = made(&mut f, "dora");
+    let alice = made(&mut f, "alice");
     let store = &mut f.store;
     store
-        .add_account_email(OPERATOR, "dora", "Private@Example.com", false)
+        .add_account_email(OPERATOR, "alice", "Private@Example.com", false)
         .unwrap();
     assert_eq!(
-        addresses(&f, &dora.id),
+        addresses(&f, &alice.id),
         [("private@example.com".into(), false, false, false)]
     );
     let store = &mut f.store;
     // an address nobody verified is neither primary nor public
     assert_eq!(
-        refused(store.set_primary_email(OPERATOR, "dora", "private@example.com")),
+        refused(store.set_primary_email(OPERATOR, "alice", "private@example.com")),
         "no verified address of this account"
     );
     assert_eq!(
-        refused(store.set_public_email(OPERATOR, "dora", Some("private@example.com"))),
+        refused(store.set_public_email(OPERATOR, "alice", Some("private@example.com"))),
         "no verified address of this account"
     );
     store
-        .verify_account_email(OPERATOR, "dora", "PRIVATE@example.com")
+        .verify_account_email(OPERATOR, "alice", "PRIVATE@example.com")
         .unwrap();
     assert_eq!(
-        refused(store.verify_account_email(OPERATOR, "dora", "private@example.com")),
+        refused(store.verify_account_email(OPERATOR, "alice", "private@example.com")),
         "no unverified address of this account"
     );
     assert_eq!(
-        refused(store.verify_account_email(OPERATOR, "dora", "absent@example.com")),
+        refused(store.verify_account_email(OPERATOR, "alice", "absent@example.com")),
         "no unverified address of this account"
     );
     let shown = store
-        .add_account_email(OPERATOR, &dora.id, "public@example.com", true)
+        .add_account_email(OPERATOR, &alice.id, "public@example.com", true)
         .unwrap();
     assert_eq!(shown.public_email, None);
     assert_eq!(
-        addresses(&f, &dora.id),
+        addresses(&f, &alice.id),
         [
             ("private@example.com".into(), true, true, false),
             ("public@example.com".into(), true, false, false),
@@ -60,14 +60,14 @@ fn the_first_verified_address_is_the_primary_one_and_the_marks_move_between_veri
     );
     let store = &mut f.store;
     let shown = store
-        .set_public_email(OPERATOR, "dora", Some("Public@example.com"))
+        .set_public_email(OPERATOR, "alice", Some("Public@example.com"))
         .unwrap();
     assert_eq!(shown.public_email.as_deref(), Some("public@example.com"));
     store
-        .set_primary_email(OPERATOR, "dora", "public@example.com")
+        .set_primary_email(OPERATOR, "alice", "public@example.com")
         .unwrap();
     assert_eq!(
-        addresses(&f, &dora.id),
+        addresses(&f, &alice.id),
         [
             ("private@example.com".into(), true, false, false),
             ("public@example.com".into(), true, true, true),
@@ -75,30 +75,30 @@ fn the_first_verified_address_is_the_primary_one_and_the_marks_move_between_veri
     );
     let store = &mut f.store;
     store
-        .set_primary_email(OPERATOR, "dora", "private@example.com")
+        .set_primary_email(OPERATOR, "alice", "private@example.com")
         .unwrap();
     store
-        .set_public_email(OPERATOR, "dora", Some("private@example.com"))
+        .set_public_email(OPERATOR, "alice", Some("private@example.com"))
         .unwrap();
-    let hidden = store.set_public_email(OPERATOR, "dora", None).unwrap();
+    let hidden = store.set_public_email(OPERATOR, "alice", None).unwrap();
     assert_eq!(hidden.public_email, None);
     assert_eq!(
-        refused(store.set_primary_email(OPERATOR, "dora", "other@example.com")),
+        refused(store.set_primary_email(OPERATOR, "alice", "other@example.com")),
         "no verified address of this account"
     );
     assert_eq!(
-        refused(store.add_account_email(OPERATOR, "dora", "not an address", false)),
+        refused(store.add_account_email(OPERATOR, "alice", "not an address", false)),
         "email address"
     );
     assert_eq!(
-        addresses(&f, &dora.id),
+        addresses(&f, &alice.id),
         [
             ("private@example.com".into(), true, true, false),
             ("public@example.com".into(), true, false, false),
         ]
     );
     assert_eq!(
-        events(&f, &dora.id),
+        events(&f, &alice.id),
         [
             "account.created by local-operator",
             "email.added by local-operator",
@@ -124,7 +124,7 @@ fn the_first_verified_address_is_the_primary_one_and_the_marks_move_between_veri
     f.store
         .add_account_email(
             Authority::Administrator(&f.credential),
-            "dora",
+            "alice",
             "third@example.com",
             true,
         )
@@ -142,18 +142,18 @@ fn the_first_verified_address_is_the_primary_one_and_the_marks_move_between_veri
 #[ignore = "requires isolated PostgreSQL and real password hashing"]
 fn an_address_is_of_one_account_in_whatever_case_it_is_written() {
     let mut f = Fixture::new();
-    let dora = made(&mut f, "dora");
+    let alice = made(&mut f, "alice");
     let eve = made(&mut f, "eve");
     let store = &mut f.store;
     store
-        .add_account_email(OPERATOR, "dora", "dora@example.com", true)
+        .add_account_email(OPERATOR, "alice", "alice@example.com", true)
         .unwrap();
     store
-        .add_account_email(OPERATOR, "dora", "pending@example.com", false)
+        .add_account_email(OPERATOR, "alice", "pending@example.com", false)
         .unwrap();
     for taken in [
-        "dora@example.com",
-        "DORA@EXAMPLE.COM",
+        "alice@example.com",
+        "ALICE@EXAMPLE.COM",
         "Pending@example.com",
     ] {
         for verify in [false, true] {
@@ -163,7 +163,7 @@ fn an_address_is_of_one_account_in_whatever_case_it_is_written() {
             );
         }
         assert_eq!(
-            refused(store.add_account_email(OPERATOR, "dora", taken, false)),
+            refused(store.add_account_email(OPERATOR, "alice", taken, false)),
             "address already belongs to an account"
         );
     }
@@ -173,17 +173,17 @@ fn an_address_is_of_one_account_in_whatever_case_it_is_written() {
         "no unverified address of this account"
     );
     assert_eq!(
-        refused(store.set_primary_email(OPERATOR, "eve", "dora@example.com")),
+        refused(store.set_primary_email(OPERATOR, "eve", "alice@example.com")),
         "no verified address of this account"
     );
     assert_eq!(
-        refused(store.set_public_email(OPERATOR, "eve", Some("dora@example.com"))),
+        refused(store.set_public_email(OPERATOR, "eve", Some("alice@example.com"))),
         "no verified address of this account"
     );
     assert_eq!(
         texts(
             &f,
-            "SELECT count(*)::text FROM alt_account_emails WHERE account<>(SELECT account FROM alt_names WHERE name='dora')"
+            "SELECT count(*)::text FROM alt_account_emails WHERE account<>(SELECT account FROM alt_names WHERE name='alice')"
         ),
         ["0"]
     );
@@ -192,7 +192,7 @@ fn an_address_is_of_one_account_in_whatever_case_it_is_written() {
     // until that account released it: the history of whose it was is kept.
     let digest = texts(
         &f,
-        "SELECT email_digest FROM alt_account_emails WHERE email='dora@example.com'",
+        "SELECT email_digest FROM alt_account_emails WHERE email='alice@example.com'",
     )
     .remove(0);
     let history = |f: &Fixture| {
@@ -201,38 +201,38 @@ fn an_address_is_of_one_account_in_whatever_case_it_is_written() {
             "SELECT account||' '||event FROM alt_email_attribution_events ORDER BY sequence",
         )
     };
-    assert_eq!(history(&f), [format!("{} began", dora.id)]);
+    assert_eq!(history(&f), [format!("{} began", alice.id)]);
     let gone = format!(
-        "INSERT INTO alt_email_attribution_events(email_digest,account,event,occurred_at,recorded_at) VALUES('{digest}','{}','ended',2,2); UPDATE alt_account_emails SET is_primary=false WHERE email='dora@example.com'; DELETE FROM alt_account_emails WHERE email='dora@example.com'",
-        dora.id
+        "INSERT INTO alt_email_attribution_events(email_digest,account,event,occurred_at,recorded_at) VALUES('{digest}','{}','ended',2,2); UPDATE alt_account_emails SET is_primary=false WHERE email='alice@example.com'; DELETE FROM alt_account_emails WHERE email='alice@example.com'",
+        alice.id
     );
     f.client().batch_execute(&gone).unwrap();
     assert_eq!(
         refused(
             f.store
-                .add_account_email(OPERATOR, "eve", "dora@example.com", true)
+                .add_account_email(OPERATOR, "eve", "alice@example.com", true)
         ),
         "address is held by the account it was removed from"
     );
     f.store
-        .add_account_email(OPERATOR, "dora", "Dora@example.com", true)
+        .add_account_email(OPERATOR, "alice", "Alice@example.com", true)
         .unwrap();
     let gone = format!(
         "{gone}; INSERT INTO alt_email_attribution_events(email_digest,account,event,occurred_at,recorded_at) VALUES('{digest}','{}','released',3,3)",
-        dora.id
+        alice.id
     );
     f.client().batch_execute(&gone).unwrap();
     f.store
-        .add_account_email(OPERATOR, "eve", "dora@example.com", true)
+        .add_account_email(OPERATOR, "eve", "alice@example.com", true)
         .unwrap();
     assert_eq!(
         history(&f),
         [
-            format!("{} began", dora.id),
-            format!("{} ended", dora.id),
-            format!("{} began", dora.id),
-            format!("{} ended", dora.id),
-            format!("{} released", dora.id),
+            format!("{} began", alice.id),
+            format!("{} ended", alice.id),
+            format!("{} began", alice.id),
+            format!("{} ended", alice.id),
+            format!("{} released", alice.id),
             format!("{} began", eve.id),
         ]
     );
@@ -252,30 +252,30 @@ fn an_address_is_of_one_account_in_whatever_case_it_is_written() {
 #[ignore = "requires isolated PostgreSQL and real password hashing"]
 fn an_address_that_is_not_public_is_told_only_where_it_is_asked_for_by_an_administrator() {
     let mut f = Fixture::new();
-    let dora = made(&mut f, "dora");
+    let alice = made(&mut f, "alice");
     let store = &mut f.store;
     store
-        .add_account_email(OPERATOR, "dora", "private@example.com", true)
+        .add_account_email(OPERATOR, "alice", "private@example.com", true)
         .unwrap();
     store
-        .add_account_email(OPERATOR, "dora", "public@example.com", true)
+        .add_account_email(OPERATOR, "alice", "public@example.com", true)
         .unwrap();
     store
-        .add_account_email(OPERATOR, "dora", "unverified@example.com", false)
+        .add_account_email(OPERATOR, "alice", "unverified@example.com", false)
         .unwrap();
     let account = store
-        .set_public_email(OPERATOR, "dora", Some("public@example.com"))
+        .set_public_email(OPERATOR, "alice", Some("public@example.com"))
         .unwrap();
     f.store.enable_browser(&f.credential, &origin()).unwrap();
-    let session = signed_in(&mut f, "dora", PASSWORD).unwrap();
+    let session = signed_in(&mut f, "alice", PASSWORD).unwrap();
     let credential = f.store.authenticate(&session.token).unwrap();
     let by = Authority::Administrator(&f.credential);
     let told = [
         alt_json::to_string(&account).unwrap(),
         alt_json::to_string(&f.store.accounts(OPERATOR, "", 10).unwrap()).unwrap(),
         alt_json::to_string(&f.store.accounts(by, "", 10).unwrap()).unwrap(),
-        alt_json::to_string(&f.store.account(OPERATOR, "dora", false).unwrap()).unwrap(),
-        alt_json::to_string(&f.store.account(by, "dora", false).unwrap()).unwrap(),
+        alt_json::to_string(&f.store.account(OPERATOR, "alice", false).unwrap()).unwrap(),
+        alt_json::to_string(&f.store.account(by, "alice", false).unwrap()).unwrap(),
         alt_json::to_string(&f.store.local_users(&f.credential, "", 10).unwrap()).unwrap(),
         alt_json::to_string(&session.user).unwrap(),
         alt_json::to_string(&f.store.browser_session(&credential, &origin()).unwrap()).unwrap(),
@@ -293,7 +293,7 @@ fn an_address_that_is_not_public_is_told_only_where_it_is_asked_for_by_an_admini
     );
     assert!(!told[3].contains("\"emails\""));
     for by in [OPERATOR, by] {
-        let detail = f.store.account(by, "dora", true).unwrap();
+        let detail = f.store.account(by, "alice", true).unwrap();
         let emails = detail.emails.unwrap();
         let flags: Vec<_> = (emails.iter())
             .map(|e| {
@@ -318,7 +318,7 @@ fn an_address_that_is_not_public_is_told_only_where_it_is_asked_for_by_an_admini
     // the account itself, which is no administrator, is told none of them here
     let own = Authority::Administrator(&credential);
     assert!(matches!(
-        f.store.account(own, &dora.id, true),
+        f.store.account(own, &alice.id, true),
         Err(alt_server_store::Error::Unauthorized)
     ));
 }

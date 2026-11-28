@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn a_login_name_is_lower_case_letters_digits_and_inner_hyphens() {
-        for taken in ["a", "a-b", "a1", "0", "doracawl", &"a".repeat(39)] {
+        for taken in ["a", "a-b", "a1", "0", "example-user", &"a".repeat(39)] {
             assert_eq!(login_name(taken).unwrap(), taken);
         }
         let long = "a".repeat(40);

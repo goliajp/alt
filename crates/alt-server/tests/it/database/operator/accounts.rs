@@ -113,9 +113,9 @@ fn an_account_is_made_with_a_password_that_comes_on_standard_input_alone() {
     let create = [
         "account-create",
         "--login",
-        "dora",
+        "alice",
         "--display-name",
-        "Dora",
+        "Alice",
         "--administrator",
     ];
     // no argument takes a password, and none is read from the environment
@@ -165,9 +165,12 @@ fn an_account_is_made_with_a_password_that_comes_on_standard_input_alone() {
     assert_eq!(account["account"]["administrator"], true);
     assert_eq!(account["account"]["password_login"], true);
     // the password signs in, and is in nothing the instance wrote down or tells
-    assert_eq!(signed_in(&mut store, "dora", PASSWORD).unwrap().user.id, id);
+    assert_eq!(
+        signed_in(&mut store, "alice", PASSWORD).unwrap().user.id,
+        id
+    );
     let audit = db.ok(&["--credential", &admin, "audit"]);
-    let shown = db.ok(&["account-show", "dora", "--private-emails"]);
+    let shown = db.ok(&["account-show", "alice", "--private-emails"]);
     for told in [written(&db), audit.to_string(), shown.to_string()] {
         assert!(!told.contains(PASSWORD), "{told}");
     }
@@ -196,19 +199,19 @@ fn an_account_is_made_with_a_password_that_comes_on_standard_input_alone() {
 
     // another password, by an administrator and by the operator, the same way
     let changed = "another password the operator pipes in";
-    let reset = ["--credential", &admin, "account-password-reset", "dora"];
+    let reset = ["--credential", &admin, "account-password-reset", "alice"];
     failure(&db.run(&[&reset[..], &["--password-file", "/dev/null"]].concat()));
     db.ok_given(&reset, &format!("{changed}\n"));
-    assert!(signed_in(&mut store, "dora", PASSWORD).is_none());
-    assert!(signed_in(&mut store, "dora", changed).is_some());
+    assert!(signed_in(&mut store, "alice", PASSWORD).is_none());
+    assert!(signed_in(&mut store, "alice", changed).is_some());
     let recover = [
         "recover-local-administrator",
-        "dora",
+        "alice",
         "--reason",
         "an operator test",
     ];
     db.ok_given(&recover, &format!("{PASSWORD}\n"));
-    assert!(signed_in(&mut store, "dora", PASSWORD).is_some());
+    assert!(signed_in(&mut store, "alice", PASSWORD).is_some());
     assert!(!written(&db).contains(PASSWORD) && !written(&db).contains(changed));
 }
 
@@ -219,9 +222,9 @@ fn an_address_comes_on_standard_input_and_one_that_is_not_public_is_told_only_wh
     let create = [
         "account-create",
         "--login",
-        "dora",
+        "alice",
         "--display-name",
-        "Dora",
+        "Alice",
     ];
     db.ok_given(&create, &format!("{PASSWORD}\n"));
     db.ok_given(
@@ -229,7 +232,7 @@ fn an_address_comes_on_standard_input_and_one_that_is_not_public_is_told_only_wh
         &format!("{PASSWORD}\n"),
     );
     // no argument takes an address
-    failure(&db.run(&["account-email-add", "dora", "private@example.com"]));
+    failure(&db.run(&["account-email-add", "alice", "private@example.com"]));
     let mut outputs = Vec::new();
     let mut given = |args: &[&str], input: &str| {
         let told = db.ok_given(args, input);
@@ -237,18 +240,18 @@ fn an_address_comes_on_standard_input_and_one_that_is_not_public_is_told_only_wh
         told
     };
     let added = given(
-        &["account-email-add", "dora", "--verified"],
+        &["account-email-add", "alice", "--verified"],
         "Private@Example.com\n",
     );
     assert_eq!(added["account"]["public_email"], alt_json::Value::Null);
-    given(&["account-email-add", "dora"], "public@example.com\n");
-    given(&["account-email-verify", "dora"], "public@example.com\n");
-    let public = given(&["account-email-public", "dora"], "public@example.com\n");
+    given(&["account-email-add", "alice"], "public@example.com\n");
+    given(&["account-email-verify", "alice"], "public@example.com\n");
+    let public = given(&["account-email-public", "alice"], "public@example.com\n");
     assert_eq!(public["account"]["public_email"], "public@example.com");
-    given(&["account-email-primary", "dora"], "public@example.com\n");
-    given(&["account-email-primary", "dora"], "private@example.com\n");
-    given(&["account-email-add", "dora"], "unverified@example.com\n");
-    outputs.push(db.ok(&["account-show", "dora"]).to_string());
+    given(&["account-email-primary", "alice"], "public@example.com\n");
+    given(&["account-email-primary", "alice"], "private@example.com\n");
+    given(&["account-email-add", "alice"], "unverified@example.com\n");
+    outputs.push(db.ok(&["account-show", "alice"]).to_string());
     outputs.push(db.ok(&["account-list"]).to_string());
     outputs.push(db.ok(&["--credential", &admin, "audit"]).to_string());
     outputs.push(db.ok(&["--credential", &admin, "status"]).to_string());
@@ -260,7 +263,7 @@ fn an_address_comes_on_standard_input_and_one_that_is_not_public_is_told_only_wh
     }
     assert!(!written(&db).contains("example.com"));
     // only where they are asked for by name are they told
-    let shown = db.ok(&["account-show", "dora", "--private-emails"]);
+    let shown = db.ok(&["account-show", "alice", "--private-emails"]);
     let emails: Vec<_> = (shown["emails"].as_array().unwrap().iter())
         .map(|e| {
             (
@@ -280,7 +283,7 @@ fn an_address_comes_on_standard_input_and_one_that_is_not_public_is_told_only_wh
         ]
     );
     // every verified address signs in, the one nobody verified does not
-    for typed in ["dora", "Private@example.com", "PUBLIC@EXAMPLE.COM"] {
+    for typed in ["alice", "Private@example.com", "PUBLIC@EXAMPLE.COM"] {
         assert!(signed_in(&mut store, typed, PASSWORD).is_some(), "{typed}");
     }
     assert!(signed_in(&mut store, "unverified@example.com", PASSWORD).is_none());
@@ -294,14 +297,14 @@ fn an_address_comes_on_standard_input_and_one_that_is_not_public_is_told_only_wh
         assert!(!said.contains("example.com"), "{said}");
     }
     let said = failure(&db.run_given(
-        &["account-email-primary", "dora"],
+        &["account-email-primary", "alice"],
         "unverified@example.com\n",
     ));
     assert!(
         said.contains("operator action was refused: no verified address of this account"),
         "{said}"
     );
-    let hidden = db.ok(&["account-email-public", "dora", "--none"]);
+    let hidden = db.ok(&["account-email-public", "alice", "--none"]);
     assert_eq!(hidden["account"]["public_email"], alt_json::Value::Null);
 }
 
@@ -312,12 +315,12 @@ fn the_kind_and_the_state_of_an_account_are_changed_and_grants_go_to_the_account
     let create = [
         "account-create",
         "--login",
-        "dora",
+        "alice",
         "--display-name",
-        "Dora",
+        "Alice",
     ];
-    let dora = db.ok_given(&create, &format!("{PASSWORD}\n"));
-    let id = dora["account"]["id"].as_str().unwrap();
+    let alice = db.ok_given(&create, &format!("{PASSWORD}\n"));
+    let id = alice["account"]["id"].as_str().unwrap();
     let grants = db.path("grants.json");
     std::fs::write(
         &grants,
@@ -329,11 +332,11 @@ fn the_kind_and_the_state_of_an_account_are_changed_and_grants_go_to_the_account
         &admin,
         "grants",
         "repository",
-        "dora",
+        "alice",
         "--file",
         &grants,
     ]);
-    let session = signed_in(&mut store, "dora", PASSWORD).unwrap();
+    let session = signed_in(&mut store, "alice", PASSWORD).unwrap();
     let credential = store.authenticate(&session.token).unwrap();
     assert!(store.repository_info(&credential, "repository").is_ok());
     let granted: String = (Client::connect(&db.dsn).unwrap())
@@ -346,7 +349,7 @@ fn the_kind_and_the_state_of_an_account_are_changed_and_grants_go_to_the_account
     assert_eq!(granted, id);
 
     assert_eq!(
-        db.ok(&["account-state", "dora", "read_only"])["account"]["state"],
+        db.ok(&["account-state", "alice", "read_only"])["account"]["state"],
         "read_only"
     );
     assert!(store.authenticate(&session.token).is_err());
@@ -354,12 +357,12 @@ fn the_kind_and_the_state_of_an_account_are_changed_and_grants_go_to_the_account
         db.ok(&["account-state", id, "disabled"])["account"]["state"],
         "disabled"
     );
-    assert!(signed_in(&mut store, "dora", PASSWORD).is_none());
+    assert!(signed_in(&mut store, "alice", PASSWORD).is_none());
     assert_eq!(
-        db.ok(&["account-state", "dora", "active"])["account"]["state"],
+        db.ok(&["account-state", "alice", "active"])["account"]["state"],
         "active"
     );
-    let said = failure(&db.run(&["account-state", "dora", "asleep"]));
+    let said = failure(&db.run(&["account-state", "alice", "asleep"]));
     assert!(
         said.contains("operator action was refused: account state"),
         "{said}"
@@ -383,9 +386,9 @@ fn the_kind_and_the_state_of_an_account_are_changed_and_grants_go_to_the_account
     ];
     let said = failure(&db.run(&helper));
     assert!(said.contains("name its parent"), "{said}");
-    let made = db.ok(&[&helper[..], &["--parent", "dora"]].concat());
+    let made = db.ok(&[&helper[..], &["--parent", "alice"]].concat());
     assert_eq!(made["account"]["parent"], id);
-    let said = failure(&db.run(&["account-kind", "dora", "service"]));
+    let said = failure(&db.run(&["account-kind", "alice", "service"]));
     assert!(
         said.contains("agent accounts stand under this account"),
         "{said}"
@@ -395,14 +398,14 @@ fn the_kind_and_the_state_of_an_account_are_changed_and_grants_go_to_the_account
         "service"
     );
     assert_eq!(
-        db.ok(&["account-kind", "dora", "service"])["account"]["kind"],
+        db.ok(&["account-kind", "alice", "service"])["account"]["kind"],
         "service"
     );
     assert_eq!(
-        db.ok(&["account-kind", "dora", "human"])["account"]["kind"],
+        db.ok(&["account-kind", "alice", "human"])["account"]["kind"],
         "human"
     );
-    let said = failure(&db.run(&["account-kind", "dora", "managed"]));
+    let said = failure(&db.run(&["account-kind", "alice", "managed"]));
     assert!(said.contains("managed from when it is made"), "{said}");
     let said = failure(&db.run(&["account-show", "nobody"]));
     assert!(

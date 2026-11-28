@@ -3,44 +3,44 @@
 //! that is wrong and an account that is disabled.
 use super::*;
 
-/// dora, with a primary address, another verified one and one that is not
-fn dora(f: &mut Fixture) -> Account {
+/// alice, with a primary address, another verified one and one that is not
+fn alice(f: &mut Fixture) -> Account {
     f.store.enable_browser(&f.credential, &origin()).unwrap();
-    let dora = made(f, "dora");
+    let alice = made(f, "alice");
     let store = &mut f.store;
     store
-        .add_account_email(OPERATOR, "dora", "primary@example.com", true)
+        .add_account_email(OPERATOR, "alice", "primary@example.com", true)
         .unwrap();
     store
-        .add_account_email(OPERATOR, "dora", "other@example.com", true)
+        .add_account_email(OPERATOR, "alice", "other@example.com", true)
         .unwrap();
     store
-        .add_account_email(OPERATOR, "dora", "unverified@example.com", false)
+        .add_account_email(OPERATOR, "alice", "unverified@example.com", false)
         .unwrap();
-    dora
+    alice
 }
 
 #[test]
 #[ignore = "requires isolated PostgreSQL and real password hashing"]
 fn the_login_name_and_every_verified_address_sign_in_in_whatever_case() {
     let mut f = Fixture::new();
-    let dora = dora(&mut f);
+    let alice = alice(&mut f);
     for typed in [
-        "dora",
-        "DORA",
-        "Dora",
+        "alice",
+        "ALICE",
+        "Alice",
         "primary@example.com",
         "Primary@Example.COM",
         "other@example.com",
         "OTHER@EXAMPLE.COM",
     ] {
         let session = signed_in(&mut f, typed, PASSWORD).unwrap_or_else(|| panic!("{typed}"));
-        assert_eq!(session.user.id, dora.id, "{typed}");
-        assert_eq!(session.user.login_name, "dora");
+        assert_eq!(session.user.id, alice.id, "{typed}");
+        assert_eq!(session.user.login_name, "alice");
         let credential = f.store.authenticate(&session.token).unwrap();
         assert_eq!(
             f.store.principal(&credential).unwrap().actor_id,
-            dora.actor_id
+            alice.actor_id
         );
         f.store.browser_logout(&credential, &origin()).unwrap();
     }
@@ -48,11 +48,11 @@ fn the_login_name_and_every_verified_address_sign_in_in_whatever_case() {
     // no address of the account
     for typed in [
         "unverified@example.com",
-        "dora@example.com",
+        "alice@example.com",
         "primary",
-        &dora.id,
-        "dora ",
-        " dora",
+        &alice.id,
+        "alice ",
+        " alice",
         "do\tra",
     ] {
         let refused = (f.store).browser_login(
@@ -65,20 +65,20 @@ fn the_login_name_and_every_verified_address_sign_in_in_whatever_case() {
         assert!(!matches!(refused, Ok(Some(_))), "{typed}");
     }
     f.store
-        .verify_account_email(OPERATOR, "dora", "unverified@example.com")
+        .verify_account_email(OPERATOR, "alice", "unverified@example.com")
         .unwrap();
     assert!(signed_in(&mut f, "Unverified@example.com", PASSWORD).is_some());
     // the name an account gave up signs nobody in
-    (f.client()).batch_execute("UPDATE alt_names SET retired_at=1 WHERE name='dora'; INSERT INTO alt_names(name,account,claimed_at) SELECT 'doracawl',account,2 FROM alt_names WHERE name='dora'").unwrap();
-    assert!(signed_in(&mut f, "dora", PASSWORD).is_none());
-    assert!(signed_in(&mut f, "doracawl", PASSWORD).is_some());
+    (f.client()).batch_execute("UPDATE alt_names SET retired_at=1 WHERE name='alice'; INSERT INTO alt_names(name,account,claimed_at) SELECT 'example-user',account,2 FROM alt_names WHERE name='alice'").unwrap();
+    assert!(signed_in(&mut f, "alice", PASSWORD).is_none());
+    assert!(signed_in(&mut f, "example-user", PASSWORD).is_some());
 }
 
 #[test]
 #[ignore = "requires isolated PostgreSQL and real password hashing"]
 fn no_account_a_wrong_password_and_a_disabled_account_get_one_answer() {
     let mut f = Fixture::new();
-    dora(&mut f);
+    alice(&mut f);
     made(&mut f, "disabled");
     f.store
         .add_account_email(OPERATOR, "disabled", "disabled@example.com", true)
@@ -97,12 +97,12 @@ fn no_account_a_wrong_password_and_a_disabled_account_get_one_answer() {
     for (typed, password) in [
         ("nobody", PASSWORD),
         ("nobody@example.com", PASSWORD),
-        ("dora", "not the password of the account"),
+        ("alice", "not the password of the account"),
         ("primary@example.com", "not the password of the account"),
         ("disabled", PASSWORD),
         ("disabled@example.com", PASSWORD),
         ("service", PASSWORD),
-        ("dora", PASSWORD),
+        ("alice", PASSWORD),
     ] {
         // admitted alike, counted alike, and each with one check of a password
         let attempt = (f.store)
@@ -113,7 +113,7 @@ fn no_account_a_wrong_password_and_a_disabled_account_get_one_answer() {
         spent.push((typed, password == PASSWORD, began.elapsed()));
         assert_eq!(
             proof.is_some(),
-            typed == "dora" && password == PASSWORD,
+            typed == "alice" && password == PASSWORD,
             "{typed}"
         );
     }
@@ -135,17 +135,17 @@ fn no_account_a_wrong_password_and_a_disabled_account_get_one_answer() {
 #[ignore = "requires isolated PostgreSQL and real password hashing"]
 fn a_session_is_not_opened_for_an_account_that_changed_after_its_password_matched() {
     let mut f = Fixture::new();
-    dora(&mut f);
+    alice(&mut f);
     let address: std::net::IpAddr = "127.0.0.1".parse().unwrap();
     let proof = |f: &mut Fixture| {
         (f.store
-            .verify_browser_password(&origin(), "dora", PASSWORD, address)
+            .verify_browser_password(&origin(), "alice", PASSWORD, address)
             .unwrap())
         .unwrap()
     };
     let matched = proof(&mut f);
     f.store
-        .set_account_state(OPERATOR, "dora", AccountState::ReadOnly)
+        .set_account_state(OPERATOR, "alice", AccountState::ReadOnly)
         .unwrap();
     assert!(
         f.store
@@ -163,7 +163,7 @@ fn a_session_is_not_opened_for_an_account_that_changed_after_its_password_matche
             .unwrap()
             .is_none()
     );
-    assert!(signed_in(&mut f, "dora", PASSWORD).is_none());
+    assert!(signed_in(&mut f, "alice", PASSWORD).is_none());
     // a service that signs in is a service in what it then does
     let service = NewAccount {
         kind: AccountKind::Service,

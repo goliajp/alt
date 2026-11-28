@@ -5,7 +5,7 @@ use super::*;
 #[ignore = "requires isolated PostgreSQL and real password hashing"]
 fn an_account_has_an_id_of_its_own_and_goes_by_it() {
     let mut f = Fixture::new();
-    let first = made(&mut f, "doracawl");
+    let first = made(&mut f, "example-user");
     let second = made(&mut f, "second");
     for account in [&first, &second] {
         assert!(account.id.starts_with("acct_") && account.id.len() == 37);
@@ -18,7 +18,7 @@ fn an_account_has_an_id_of_its_own_and_goes_by_it() {
         assert_eq!(account.public_email, None);
     }
     assert_ne!(first.id, second.id);
-    assert_eq!(first.login_name, "doracawl");
+    assert_eq!(first.login_name, "example-user");
     assert_eq!(events(&f, &first.id), ["account.created by local-operator"]);
     // what is issued to the login name or to the id is issued to the account
     let token = |f: &mut Fixture, to: &str| {
@@ -35,14 +35,20 @@ fn an_account_has_an_id_of_its_own_and_goes_by_it() {
         let credential = f.store.authenticate(&token).unwrap();
         f.store.principal(&credential).unwrap().actor_id
     };
-    assert_eq!(token(&mut f, "doracawl"), first.id);
+    assert_eq!(token(&mut f, "example-user"), first.id);
     assert_eq!(token(&mut f, &first.id), first.id);
     assert_eq!(token(&mut f, "nobody-of-that-name"), "nobody-of-that-name");
-    (f.store
-        .set_grants(&f.credential, "repository", "doracawl", true, false, &[]))
+    (f.store.set_grants(
+        &f.credential,
+        "repository",
+        "example-user",
+        true,
+        false,
+        &[],
+    ))
     .unwrap();
     (f.store
-        .set_review_grant(&f.credential, "repository", "doracawl", true))
+        .set_review_grant(&f.credential, "repository", "example-user", true))
     .unwrap();
     let granted = texts(
         &f,
@@ -66,11 +72,11 @@ fn an_account_has_an_id_of_its_own_and_goes_by_it() {
 fn a_login_name_follows_the_rule_is_not_a_reserved_one_and_is_given_once() {
     let mut f = Fixture::new();
     for name in [
-        "Dora",
+        "Alice",
         "do_ra",
         "do.ra",
-        "-dora",
-        "dora-",
+        "-alice",
+        "alice-",
         "",
         "a@example.com",
     ] {
@@ -101,23 +107,23 @@ fn a_login_name_follows_the_rule_is_not_a_reserved_one_and_is_given_once() {
         f.store.create_account(OPERATOR, &owner).unwrap().login_name,
         "owner"
     );
-    let dora = made(&mut f, "dora");
+    let alice = made(&mut f, "alice");
     assert_eq!(
-        refused(f.store.create_account(OPERATOR, &person("dora"))),
+        refused(f.store.create_account(OPERATOR, &person("alice"))),
         "login name is taken"
     );
     // a name its holder gave up is still not free
     (f.client())
-        .batch_execute("UPDATE alt_names SET retired_at=1 WHERE name='dora'")
+        .batch_execute("UPDATE alt_names SET retired_at=1 WHERE name='alice'")
         .unwrap();
     assert_eq!(
-        refused(f.store.create_account(OPERATOR, &person("dora"))),
+        refused(f.store.create_account(OPERATOR, &person("alice"))),
         "login name is taken"
     );
     assert_eq!(texts(&f, "SELECT count(*)::text FROM alt_accounts"), ["2"]);
     assert_eq!(
-        texts(&f, "SELECT account FROM alt_names WHERE name='dora'"),
-        [dora.id]
+        texts(&f, "SELECT account FROM alt_names WHERE name='alice'"),
+        [alice.id]
     );
     let short = NewAccount {
         password: Some("short"),
@@ -149,7 +155,7 @@ fn a_login_name_follows_the_rule_is_not_a_reserved_one_and_is_given_once() {
 #[ignore = "requires isolated PostgreSQL and real password hashing"]
 fn an_account_is_of_a_kind_and_only_an_agent_stands_under_a_person() {
     let mut f = Fixture::new();
-    let dora = made(&mut f, "dora");
+    let alice = made(&mut f, "alice");
     let service = NewAccount {
         kind: AccountKind::Service,
         password: None,
@@ -176,24 +182,24 @@ fn an_account_is_of_a_kind_and_only_an_agent_stands_under_a_person() {
     );
     let with_password = NewAccount {
         password: Some(PASSWORD),
-        ..agent(Some("dora"))
+        ..agent(Some("alice"))
     };
     assert!(refused(f.store.create_account(OPERATOR, &with_password)).contains("no password"));
     let administrator = NewAccount {
         administrator: true,
-        ..agent(Some("dora"))
+        ..agent(Some("alice"))
     };
     assert!(refused(f.store.create_account(OPERATOR, &administrator)).contains("no administrator"));
     let helper = f
         .store
-        .create_account(OPERATOR, &agent(Some("dora")))
+        .create_account(OPERATOR, &agent(Some("alice")))
         .unwrap();
     assert_eq!(
         (helper.kind.as_str(), helper.parent.as_deref()),
-        ("agent", Some(dora.id.as_str()))
+        ("agent", Some(alice.id.as_str()))
     );
     let under = NewAccount {
-        parent: Some("dora"),
+        parent: Some("alice"),
         ..person("under")
     };
     assert!(refused(f.store.create_account(OPERATOR, &under)).contains("only an agent"));
@@ -208,14 +214,14 @@ fn an_account_is_of_a_kind_and_only_an_agent_stands_under_a_person() {
     assert!(
         refused(
             f.store
-                .set_account_kind(OPERATOR, "dora", AccountKind::Service, None)
+                .set_account_kind(OPERATOR, "alice", AccountKind::Service, None)
         )
         .contains("stand under")
     );
     assert!(
         refused(
             f.store
-                .set_account_kind(OPERATOR, "dora", AccountKind::Managed, None)
+                .set_account_kind(OPERATOR, "alice", AccountKind::Managed, None)
         )
         .contains("managed")
     );
@@ -229,7 +235,7 @@ fn an_account_is_of_a_kind_and_only_an_agent_stands_under_a_person() {
     assert!(
         refused(
             f.store
-                .set_account_kind(OPERATOR, "backup", AccountKind::Human, Some("dora"))
+                .set_account_kind(OPERATOR, "backup", AccountKind::Human, Some("alice"))
         )
         .contains("only an agent")
     );
@@ -240,11 +246,11 @@ fn an_account_is_of_a_kind_and_only_an_agent_stands_under_a_person() {
     assert_eq!(person.kind, "human");
     let agent =
         (f.store
-            .set_account_kind(OPERATOR, &person.id, AccountKind::Agent, Some(&dora.id)))
+            .set_account_kind(OPERATOR, &person.id, AccountKind::Agent, Some(&alice.id)))
         .unwrap();
     assert_eq!(
         (agent.kind.as_str(), agent.parent.as_deref()),
-        ("agent", Some(dora.id.as_str()))
+        ("agent", Some(alice.id.as_str()))
     );
     assert!(
         refused(
@@ -275,7 +281,7 @@ fn an_account_is_of_a_kind_and_only_an_agent_stands_under_a_person() {
     assert!(
         refused(
             f.store
-                .set_account_kind(OPERATOR, "dora", AccountKind::Agent, Some("dora"))
+                .set_account_kind(OPERATOR, "alice", AccountKind::Agent, Some("alice"))
         )
         .contains("no password")
     );
