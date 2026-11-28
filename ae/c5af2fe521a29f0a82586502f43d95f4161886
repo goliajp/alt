@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: accounts are listed a page of up to a hundred at a time
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account/read.rs
+touched: crates/alt-server/src/accounts.rs
+touched: crates/alt-server/tests/it/database/operator/accounts.rs
+touched: crates/alt-server/tests/it/database/operator/accounts/listed.rs
