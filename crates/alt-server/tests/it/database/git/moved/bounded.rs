@@ -85,11 +85,12 @@ fn a_push_the_segments_move_under_each_time_is_published_by_the_fourth_time_it_c
     let big = creating("large", &id(ObjectKind::Tree, &tree), &entries);
     // one that holds the row of the repository until it is told to let go, and
     // then moves the segments, or not, before it does
+    let holders = std::cell::RefCell::new(Vec::new());
     let holder = || -> (Receiver<()>, std::sync::mpsc::Sender<bool>) {
         let (held, is_held) = channel();
         let (let_go, told) = channel::<bool>();
         let (mut client, moved) = (f.client(), moved.clone());
-        std::thread::spawn(move || {
+        let holding = std::thread::spawn(move || {
             let mut holding = client.transaction().unwrap();
             holding.query_one(HELD, &[]).unwrap();
             held.send(()).unwrap();
@@ -98,6 +99,7 @@ fn a_push_the_segments_move_under_each_time_is_published_by_the_fourth_time_it_c
             }
             holding.commit().unwrap();
         });
+        holders.borrow_mut().push(holding);
         (is_held, let_go)
     };
     let rounds = std::thread::scope(|scope| {
@@ -147,6 +149,10 @@ fn a_push_the_segments_move_under_each_time_is_published_by_the_fourth_time_it_c
         );
         rounds
     });
+    // each of them moved the segments it was told to move
+    for holding in holders.take() {
+        holding.join().unwrap();
+    }
     // Sent back three times at the most, and published the fourth time it came
     // to the row whatever was done before it. It may be published sooner: once
     // it is sent back it asks for the row anew, and the database may give it
