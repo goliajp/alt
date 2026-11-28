@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: follow first parents alone where a range is limited to them, and key the tables of a walk by the ids themselves
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/log_range/limited.rs
+touched: crates/alt-cli/src/merge_base/paint.rs
+touched: crates/alt-cli/src/rev_list.rs
