@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: the workbench shows who commits are by and the page of an account
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote.rs
+touched: crates/alt-cli/tests/it/task_remote/people.rs
+touched: workbench/scripts/acceptance.mjs
+touched: workbench/scripts/people-acceptance.mjs
+touched: workbench/src/App.tsx
+touched: workbench/src/api.ts
+touched: workbench/src/documents.test.ts
+touched: workbench/src/documents.ts
+touched: workbench/src/i18n.ts
+touched: workbench/src/people-copy.ts
+touched: workbench/src/people.tsx
+touched: workbench/src/style.css
+touched: workbench/src/views.tsx
