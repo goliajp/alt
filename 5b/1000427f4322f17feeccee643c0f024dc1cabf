@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: fix
+summary: a push rule is asked about what the refs of its policy come to reach, whichever push brought it
+author-type: human
+author: doracawl
+touched: crates/alt-pack-segment/src/anew.rs
+touched: crates/alt-pack-segment/src/lib.rs
+touched: crates/alt-pack-segment/tests/it/anew.rs
+touched: crates/alt-pack-segment/tests/it/main.rs
+touched: crates/alt-server-store/src/commit_rules.rs
+touched: crates/alt-server-store/src/pack_native.rs
+touched: crates/alt-server-store/src/packs.rs
+touched: crates/alt-server-store/src/packs/published.rs
+touched: crates/alt-server-store/src/publication.rs
+touched: crates/alt-server-store/src/publication/pack.rs
+touched: crates/alt-server-store/src/publication/rejected.rs
+touched: crates/alt-server/tests/it/database/git/commit_rules.rs
+touched: crates/alt-server/tests/it/database/git/commit_rules/reached.rs
