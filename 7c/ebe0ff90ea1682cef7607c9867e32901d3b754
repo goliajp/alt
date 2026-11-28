@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the system tar is told that the names it reads are utf-8
+author-type: human
+author: doracawl
+touched: crates/alt-tar/tests/it/system.rs
