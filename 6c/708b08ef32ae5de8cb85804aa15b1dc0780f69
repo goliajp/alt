@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a run that records a stored fixture fails, for it compared nothing
+author-type: human
+author: doracawl
+touched: crates/alt-json-testkit/src/fixtures.rs
