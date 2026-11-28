@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a pool thread that overflows ends as its system ends it
+author-type: human
+author: doracawl
+touched: crates/alt-threads/tests/it/main.rs
