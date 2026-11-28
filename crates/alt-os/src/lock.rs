@@ -11,6 +11,11 @@
 //! where any file ends. A lock of Windows keeps other handles from
 //! reading and writing the bytes it covers, and covering no byte of the
 //! file is what makes this one advisory there too.
+//!
+//! The lock the standard library takes (`File::lock`) is this very lock
+//! on Linux and macOS. On Windows it covers every byte a file can have:
+//! it and this one keep each other out, and while it is held no other
+//! handle reads or writes the file.
 
 use std::fs::File;
 use std::io;
