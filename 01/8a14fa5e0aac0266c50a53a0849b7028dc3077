@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: what begins as an account id and is none is refused as what is no login name is
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account/profile.rs
+touched: crates/alt-server-store/tests/it/database/accounts/profile.rs
+touched: crates/alt-server/tests/it/database/browser/profiles.rs
