@@ -55,13 +55,13 @@ CREATE TABLE alt_reserved_names (
 INSERT INTO alt_reserved_names(name) VALUES
   ('about'),('abuse'),('account'),('accounts'),('admin'),('administrator'),('all'),('alt'),('altd'),
   ('anonymous'),('api'),('assets'),('auth'),('cloud'),('delete'),('device'),('docs'),('edit'),
-  ('everyone'),('exporter'),('ghost'),('git'),('golia'),('healthz'),('help'),('hostmaster'),
+  ('everyone'),('explore'),('exporter'),('ghost'),('git'),('golia'),('healthz'),('help'),('hostmaster'),
   ('integration'),('internal'),('livez'),('local-operator'),('login'),('logout'),('mail'),('me'),
   ('new'),('no-reply'),('none'),('noreply'),('null'),('oauth'),('operator'),('org'),('organization'),
   ('organizations'),('orgs'),('owner'),('postmaster'),('private'),('public'),('register'),('repo'),
-  ('repos'),('repositories'),('repository'),('root'),('security'),('self'),('session'),('sessions'),
+  ('repos'),('repositories'),('repository'),('root'),('search'),('security'),('self'),('session'),('sessions'),
   ('settings'),('sign-in'),('sign-up'),('signin'),('signup'),('static'),('status'),('support'),
-  ('system'),('team'),('teams'),('token'),('tokens'),('undefined'),('user'),('users'),('v1'),('web'),
+  ('system'),('team'),('teams'),('token'),('tokens'),('undefined'),('user'),('users'),('v1'),('v2'),('web'),
   ('webmaster'),('well-known'),('www');
 -- An address is held in lower case and by one account of the instance. Its digest
 -- is what the facts name it by.

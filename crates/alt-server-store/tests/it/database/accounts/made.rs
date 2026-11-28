@@ -77,7 +77,7 @@ fn a_login_name_follows_the_rule_is_not_a_reserved_one_and_is_given_once() {
         let refusal = refused(f.store.create_account(OPERATOR, &person(name)));
         assert!(refusal.starts_with("login name: "), "{name}: {refusal}");
     }
-    for name in ["admin", "owner", "root", "api", "ghost", "alt"] {
+    for name in ["admin", "owner", "root", "explore", "search", "v2"] {
         assert_eq!(
             refused(f.store.create_account(OPERATOR, &person(name))),
             "login name is reserved"

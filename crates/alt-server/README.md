@@ -271,8 +271,10 @@ names that account; any other text is an actor of its own, without an account.
 A login name is 1 to 39 lower-case letters, digits and hyphens, with no hyphen
 at either end. A name that was ever taken is not given to another account, and
 the names in `alt_reserved_names` (`admin`, `owner`, `root`, `api`, the first
-segments of the routes of the server and the like) are given only by this
-command with `--reserved-name`.
+segments of the routes of the server and of the pages of the package registry,
+such as `explore`, `search` and `v2`, and the like) are given only by this
+command with `--reserved-name`. The list holds back names that are taken from
+now on: an account that has one of them already keeps it.
 
 `--kind` is `human` (the default), `service` or `agent`. An agent account stands
 under the account of a person, named with `--parent`, and has no password and is
@@ -656,7 +658,9 @@ letters, digits and hyphens: a name that is that already stays as it is, and in
 any other every run of other characters becomes one hyphen, hyphens at the ends
 are dropped and what is left is cut to 39 characters (`bob.smith` becomes
 `bob-smith`; where that is taken, `bob-smith-2`). `account-list` shows the
-names after the upgrade; tell the owners of the ones that changed. The password
+names after the upgrade; tell the owners of the ones that changed. A login name
+that is among the reserved ones, as `owner` is, is kept, and the upgrade does
+not fail for it. The password
 of an account is kept. The upgrade is one transaction: if it fails nothing has
 changed, and it is run again.
 

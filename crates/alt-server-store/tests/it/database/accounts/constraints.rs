@@ -251,9 +251,15 @@ fn a_name_is_of_one_holder_for_good_and_the_reserved_ones_are_listed() {
         ],
     );
     let reserved = texts(&f, "SELECT name FROM alt_reserved_names ORDER BY 1");
-    for name in [
-        "admin", "owner", "ghost", "root", "api", "alt", "web", "git", "v1", "oauth",
-    ] {
+    // the paths the pages of the package registry take are among them
+    let pages = [
+        "account", "admin", "api", "assets", "docs", "explore", "help", "login", "logout", "new",
+        "search", "session", "settings", "status", "token", "v2",
+    ];
+    for name in ["owner", "ghost", "root", "alt", "web", "git", "v1", "oauth"]
+        .iter()
+        .chain(&pages)
+    {
         assert!(reserved.iter().any(|reserved| reserved == name), "{name}");
     }
     assert!(
