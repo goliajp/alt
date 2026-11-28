@@ -85,8 +85,15 @@ fn execute(args: &Args) -> Result<Value> {
         } => {
             let manifest =
                 operator::backup::create(&config, *schema, recipient, output, *with_unread)?;
+            let email_key = manifest.has_email_key();
+            if config.email_key_file.is_some() && !email_key {
+                // the backup is whole without it, and whoever restores it has to know
+                eprintln!(
+                    "alt-server: the email key file the configuration names is not there: this backup holds no email key, and an instance restored from it finds no address by the digests it has until the key is put back"
+                );
+            }
             return Ok(
-                json!({"backup_created":true,"restored":false,"operation_id":manifest.operation_id,"output":output,"catalog":manifest.catalog,"payload":manifest.payload,"unread":manifest.unread}),
+                json!({"backup_created":true,"restored":false,"operation_id":manifest.operation_id,"output":output,"catalog":manifest.catalog,"payload":manifest.payload,"unread":manifest.unread,"email_key":email_key}),
             );
         }
         Action::Restore {

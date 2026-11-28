@@ -43,8 +43,19 @@ fn commands_that_digest_nothing_go_on_without_the_email_key_file_and_a_lost_key_
     let offsite = alt_os::temp::tempdir().unwrap();
     let (_, recipient) = encryption_key(offsite.path());
     let backup = db.path("backup");
-    let taken = db.ok(&["backup", "--recipient", &recipient, "--output", &backup]);
-    assert_eq!(taken["backup_created"], true);
+    // a backup is taken without the key: it says so where it is read and where it is watched
+    let taken = db.run(&["backup", "--recipient", &recipient, "--output", &backup]);
+    assert!(taken.status.success());
+    let warned = String::from_utf8_lossy(&taken.stderr).into_owned();
+    assert!(
+        warned.contains("this backup holds no email key"),
+        "{warned}"
+    );
+    let taken: alt_json::Value = alt_json::from_slice(&taken.stdout).unwrap();
+    assert_eq!(
+        (&taken["backup_created"], &taken["email_key"]),
+        (&alt_json::json!(true), &alt_json::json!(false))
+    );
     let manifest = std::fs::read_to_string(format!("{backup}/manifest.json")).unwrap();
     assert!(!manifest.contains("email.key"), "{manifest}");
 

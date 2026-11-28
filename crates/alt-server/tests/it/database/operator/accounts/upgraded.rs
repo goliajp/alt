@@ -178,6 +178,8 @@ fn a_backup_has_the_addresses_of_accounts_and_its_manifest_has_none() {
     let backup = source.path("backup");
     let created = source.ok(&["backup", "--recipient", &recipient, "--output", &backup]);
     assert_eq!(created["backup_created"], true);
+    // the key the addresses are digested with is in it, and the command says so
+    assert_eq!(created["email_key"], true);
     // neither what the command tells nor what of the backup can be read without
     // the identity it was encrypted to names an address
     let plain = readable(&backup);

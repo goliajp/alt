@@ -65,6 +65,12 @@ pub struct Manifest {
     #[json(default, skip_serializing_if = "Vec::is_empty")]
     pub unread: Vec<Unread>,
 }
+impl Manifest {
+    /// whether the backup holds the key the addresses of accounts are digested with
+    pub fn has_email_key(&self) -> bool {
+        self.files.contains_key(EMAIL_KEY)
+    }
+}
 #[derive(alt_json::ToJson, alt_json::FromJson)]
 #[json(deny_unknown_fields)]
 pub(crate) struct SignedManifest {
