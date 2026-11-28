@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: list nothing for rev-list with commits to leave out and none to start from
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/rev_list.rs
+touched: crates/alt-cli/tests/it/rev_list.rs
