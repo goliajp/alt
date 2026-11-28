@@ -4,7 +4,7 @@ use std::io::Write;
 use std::path::Path;
 
 use alt_git_codec::{ObjectId, ObjectKind, RawObject, Tree};
-use alt_repo::Repository;
+use alt_repo::{RepoError, Repository};
 
 use super::*;
 use crate::native::pathspec::Place;
@@ -43,8 +43,7 @@ pub fn run_git<W: Write>(repo: &Repository, cmd: &Command, at: &Place, out: &mut
         Command::ForEachRef(args) => args.run(out, repo, at)?,
         Command::CatFile(args) => {
             if args.exists {
-                // what cannot be followed to an object names none either
-                let named = repo.rev_parse(&at_head(&args.object)).ok().flatten();
+                let named = named_if_any(repo.rev_parse(&at_head(&args.object)))?;
                 let named = named.ok_or_else(|| {
                     let said = match args.object.split_once(':') {
                         Some((rev, path))
@@ -149,6 +148,18 @@ pub fn run_on_store<W: Write>(
             run_git(repo, c, &at, out)?;
             Ok(0)
         }
+    }
+}
+
+/// What a revision was found to name, a name that cannot be followed to
+/// an object naming none; a failure to read the repository stays one.
+fn named_if_any(found: Result<Option<ObjectId>, RepoError>) -> Res<Option<ObjectId>> {
+    use RepoError::*;
+    match found {
+        Ok(named) => Ok(named),
+        Err(MissingObject(_) | Format(_) | Unsupported(_) | AmbiguousShortOid { .. }) => Ok(None),
+        Err(LogShort { .. } | LogByDate(_)) => Ok(None),
+        Err(read) => Err(read.into()),
     }
 }
 

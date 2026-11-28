@@ -1,6 +1,8 @@
 //! Where `alt rev-parse` says the repository and its trees are, beside
 //! what git says in a repository with a second working tree.
 
+use std::os::unix::fs::PermissionsExt;
+
 use crate::like_git::{alt, fails, git, ok};
 use crate::twin::{history, placed, second_tree};
 
@@ -142,6 +144,29 @@ fn an_object_is_there_or_is_not_by_the_status() {
     assert_eq!(said, format!("fatal: Not a valid object name {missing}\n"));
     pair.same_failure(&["cat-file", "-e", "nosuch"], 128);
     pair.same_failure(&["cat-file", "-e", "HEAD:a^{commit}"], 128);
+}
+
+#[test]
+fn an_object_that_cannot_be_read_is_not_said_to_have_no_name() {
+    let pair = history();
+    let head = pair.same(&["rev-parse", "HEAD"]);
+    let (fan, rest) = head.trim().split_at(2);
+    // alt reads a git repository as well: the commit HEAD names is a
+    // file there, which is written over
+    let object = pair.git.join(".git/objects").join(fan).join(rest);
+    std::fs::set_permissions(&object, std::fs::Permissions::from_mode(0o644)).unwrap();
+    std::fs::write(&object, b"not an object").unwrap();
+    for spec in ["HEAD^{tree}", "HEAD:a"] {
+        let unread = alt(&pair.git, &["cat-file", "-e", spec]);
+        assert!(!unread.status.success(), "{spec}");
+        let said = String::from_utf8_lossy(&unread.stderr);
+        assert!(!said.contains("Not a valid object name"), "{said}");
+        assert!(!said.contains("does not exist in"), "{said}");
+        assert!(!said.trim().is_empty(), "{spec}");
+        assert!(!git(&pair.git, &["cat-file", "-e", spec]).status.success());
+    }
+    // the name of what is not there is still told from that
+    pair.same_failure(&["cat-file", "-e", "nosuch^{tree}"], 128);
 }
 
 #[test]
