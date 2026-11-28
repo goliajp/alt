@@ -48,6 +48,14 @@ test('the pages of a directory are turned on and back, and another directory beg
   expect(treeCursors(paging, 'c/src')).toBe(third);
   expect(treeCursors(paging, 'c/docs')).toEqual(['']);
 });
+test('an account has an address of its own by a login name or its id, and nothing else is one', () => {
+  for (const name of ['alice', 'example-user', 'a1', `acct_${'0'.repeat(32)}`]) {
+    expect(documentHash({ kind: 'account', name })).toBe(`#account/${name}`);
+    expect(documentFromHash(`#account/${name}`)).toEqual({ kind: 'account', name });
+  }
+  for (const refused of ['#account/', '#account/Alice', '#account/a@example.com', '#account/a/b', '#account/a?b', `#account/${'a'.repeat(65)}`]) expect(documentFromHash(refused)).toBeUndefined();
+  expect(documentKey({ kind: 'account', name: 'alice' })).not.toBe(documentKey({ kind: 'account', name: 'bob' }));
+});
 test('each page of the settings has an address of its own that reads back as that page', () => {
   for (const page of settingsPages) {
     expect(documentHash({ kind: 'settings', page })).toBe(`#settings/${page}`);

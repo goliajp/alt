@@ -3,6 +3,7 @@ mod adopt;
 mod base;
 mod browser;
 mod changes;
+mod people;
 mod served;
 mod server;
 mod settings;

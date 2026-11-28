@@ -28,7 +28,11 @@ export type Review = {
 };
 export type Tree = { commit: string; path: string; display_path: string; parent: string | null; entries: { name: string; path: string; display_path: string; oid: string; kind: 'tree' | 'blob' | 'symlink' | 'gitlink'; bytes: number | null }[]; next: string | null };
 export type Blob = { oid: string; bytes: string; text: string | null; truncated: boolean; download_url: string };
-export type Commit = { oid: string; parents: string[]; author: string; timestamp: string; message: string };
+/** Who signed a commit: the account its address counts as, shown as that account shows itself, or what the object has. */
+export type Signer = { name: string; email: string | null; at: string | null; account: { id: string; login_name: string; disabled: boolean } | null; written?: { name: string; email: string } };
+export type Commit = { oid: string; parents: string[]; author: Signer; committer: Signer; timestamp: string; message: string };
+export type CommitDetail = { oid: string; tree: string; parents: string[]; author: Signer; committer: Signer; message: string };
+export type Profile = { id: string; login_name: string; display_name: string; kind: string; public_email: string | null; disabled: boolean };
 export type RecordDetail = {
   fields_truncated: boolean; summary: RecordSummary; fields: { label: string; value: string }[];
   related: { kind: RecordKind; id: string; title: string }[];

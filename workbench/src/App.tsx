@@ -24,6 +24,7 @@ function title(document: Document, t: Text) {
   if (document.kind === 'record') return `${t[document.recordKind]} · ${document.id.slice(0, 8)}`;
   if (document.kind === 'review') return `${t.review} · ${document.request}`;
   if (document.kind === 'settings') return `${t.settings} · ${pageTitle(document.page, t)}`;
+  if (document.kind === 'account') return `@${document.name}`;
   if ('repository' in document) return `${document.repository} · ${t[document.kind]}`;
   return t[document.kind];
 }

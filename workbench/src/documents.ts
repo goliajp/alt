@@ -5,6 +5,7 @@ export type SettingsPage = typeof settingsPages[number];
 export type Document =
   | { kind: 'inbox' | 'repositories' }
   | { kind: 'settings'; page: SettingsPage }
+  | { kind: 'account'; name: string }
   | { kind: 'repository' | 'history' | 'tasks' | 'deliveries' | 'migration' | 'associations'; repository: string }
   | { kind: 'deliveryLinks'; repository:string; delivery:string }
   | { kind: 'tree'; repository: string; commit: string; path: string }
@@ -42,10 +43,13 @@ export function belongsTo(document: Document, repository: string) { return 'repo
 
 // The address contains only document identity. A receiver must authenticate to
 // the same installation; the server independently authorizes every read.
-export function documentHash(document: Document) { return document.kind === 'settings' ? `#settings/${document.page}` : `#document=${encodeURIComponent(JSON.stringify(document))}`; }
+/** What an account is asked for by in its address: a login name, one it had before, or its id. */
+const accountName = /^[a-z0-9_-]{1,64}$/;
+export function documentHash(document: Document) { return document.kind === 'settings' ? `#settings/${document.page}` : document.kind === 'account' ? `#account/${document.name}` : `#document=${encodeURIComponent(JSON.stringify(document))}`; }
 export function documentFromHash(hash: string): Document | undefined {
   if (hash === '#settings') return { kind: 'settings', page: 'account' };
   if (hash.startsWith('#settings/')) { const page = settingsPages.find(page => page === hash.slice(10)); return page && { kind: 'settings', page }; }
+  if (hash.startsWith('#account/')) { const name = hash.slice(9); return accountName.test(name) ? { kind: 'account', name } : undefined; }
   if (!hash.startsWith('#document=') || hash.length > 16384) return;
   let value: unknown;
   try { value = JSON.parse(decodeURIComponent(hash.slice(10))); } catch { return; }

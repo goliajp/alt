@@ -8,6 +8,7 @@ import { api, query, repoPath, type Blob, type Commit, type Page, type RecordDet
 import { treeAfter, treeBack, treeCursors, treeForward, type Document } from './documents';
 import type { Text } from './i18n';
 import { errorText, Failure, Loading, useResource } from './resource';
+import { CommitHeader, PersonView, Signed } from './people';
 
 type Props = { document: Document; session: Session; t: Text; open: (document: Document) => void; log: (message: string) => void; refreshSession: () => void };
 export function Heading({ title, refresh, t, children }: { title: string; refresh: () => void; t: Text; children?: ReactNode }) {
@@ -30,13 +31,14 @@ export function DocumentView(props: Props) {
     case 'inbox': return <Paged<RequestSummary> path="/web/inbox" t={t} title={t.inbox} empty={t.noReview} row={request=><button key={`${request.key.scope.repository_instance_id}:${request.key.actor_id}:${request.key.request_id}`} className="resource-row" onClick={()=>open({kind:'review',repository:request.key.scope.repository_instance_id,actor:request.key.actor_id,request:request.key.request_id,epoch:request.key.scope.recovery_epoch})}><strong>{request.key.scope.repository_instance_id}</strong><span>{request.key.actor_id} · {request.key.request_id}</span><span>{t.pending}</span></button>}/>;
     case 'repository': return <RepositoryView {...props} repository={document.repository}/>;
     case 'tasks': case 'deliveries': return <Paged<RecordSummary> path={repoPath(document.repository,`/records/${document.kind==='tasks'?'task':'delivery'}`)} t={t} title={t[document.kind]} row={record=><button key={record.id} className="resource-row" onClick={()=>open({kind:'record',repository:document.repository,recordKind:record.kind,id:record.id})}><strong>{record.title}</strong><span>{record.published_by}</span><time>{new Date(Number(record.published_at)).toLocaleString()}</time><code>{record.id.slice(0,12)}</code></button>}/>;
-    case 'history': return <Paged<Commit> path={repoPath(document.repository,'/commits')} t={t} title={t.firstParentHistory} row={commit=><button key={commit.oid} className="resource-row" onClick={()=>open({kind:'tree',repository:document.repository,commit:commit.oid,path:''})}><GitCommitHorizontal size={18}/><strong>{commit.message.split('\n')[0]}</strong><span>{commit.author}</span><time>{new Date(Number(commit.timestamp)*1000).toLocaleString()}</time><code>{commit.oid.slice(0,12)}</code></button>}/>;
+    case 'history': return <Paged<Commit> path={repoPath(document.repository,'/commits')} t={t} title={t.firstParentHistory} row={commit=><div key={commit.oid} className="resource-row commit-row" data-commit={commit.oid}><GitCommitHorizontal size={18}/><button className="row-open" onClick={()=>open({kind:'tree',repository:document.repository,commit:commit.oid,path:''})}><strong>{commit.message.split('\n')[0]}</strong></button><Signed signer={commit.author} t={t}/><time>{new Date(Number(commit.timestamp)*1000).toLocaleString()}</time><code>{commit.oid.slice(0,12)}</code></div>}/>;
     case 'tree': return <TreeView {...props} document={document}/>;
     case 'blob': return <BlobView {...props} document={document}/>;
     case 'record': return <RecordView {...props} document={document}/>;
     case 'review': return <ReviewView {...props} document={document}/>;
     case 'migration': return <MigrationView repository={document.repository} session={props.session} t={t} log={props.log}/>;
     case 'associations':case 'deliveryLinks':return <ChangeLinksView repository={document.repository} delivery={document.kind==='deliveryLinks'?document.delivery:undefined} session={props.session} t={t} open={open}/>;
+    case 'account': return <PersonView name={document.name} t={t}/>;
     case 'settings': return <SettingsView page={document.page} session={props.session} t={t} log={props.log} refreshSession={props.refreshSession}/>;
   }
 }
@@ -57,7 +59,7 @@ function TreeView({ document, t, open }: Props & { document: Extract<Document,{k
   const turn=(cursors:string[])=>setPaging({directory,cursors});
   const resource=useResource<Tree>(repoPath(document.repository,'/tree')+query({commit:document.commit,path:document.path,after:treeAfter(cursors)}),revision);
   return <><Heading title={resource.value?.display_path||t.files} t={t} refresh={()=>refresh(value=>value+1)}/>{resource.value?.parent!==null&&resource.value?.parent!==undefined&&<Button small onClick={()=>open({...document,path:resource.value!.parent!})}>{t.back}</Button>}
-    {resource.error?<Failure error={resource.error} t={t} retry={()=>refresh(value=>value+1)}/>:!resource.value?<Loading t={t}/>:<><code className="commit-id">{resource.value.commit}</code><div className="resource-list">{resource.value.entries.map(entry=><button key={entry.path} className="resource-row" disabled={entry.kind==='gitlink'} onClick={()=>entry.kind==='tree'?open({...document,commit:resource.value!.commit,path:entry.path}):open({kind:'blob',repository:document.repository,oid:entry.oid,path:entry.display_path,commit:resource.value!.commit,at:entry.path})}>{entry.kind==='tree'?<Folder size={16}/>:<File size={16}/>}<strong>{entry.name}</strong><span>{entry.kind}</span><span>{entry.bytes??''}</span></button>)}</div>
+    {resource.error?<Failure error={resource.error} t={t} retry={()=>refresh(value=>value+1)}/>:!resource.value?<Loading t={t}/>:<><code className="commit-id">{resource.value.commit}</code>{document.path===''&&<CommitHeader repository={document.repository} commit={resource.value.commit} t={t}/>}<div className="resource-list">{resource.value.entries.map(entry=><button key={entry.path} className="resource-row" disabled={entry.kind==='gitlink'} onClick={()=>entry.kind==='tree'?open({...document,commit:resource.value!.commit,path:entry.path}):open({kind:'blob',repository:document.repository,oid:entry.oid,path:entry.display_path,commit:resource.value!.commit,at:entry.path})}>{entry.kind==='tree'?<Folder size={16}/>:<File size={16}/>}<strong>{entry.name}</strong><span>{entry.kind}</span><span>{entry.bytes??''}</span></button>)}</div>
       {(cursors.length>1||resource.value.next)&&<div className="pagination"><Button disabled={cursors.length===1} onClick={()=>turn(treeBack(cursors))}>{t.back}</Button><Button disabled={!resource.value.next} onClick={()=>turn(treeForward(cursors,resource.value!.next!))}>{t.next}</Button></div>}</>}
   </>;
 }
