@@ -58,14 +58,14 @@ pub(super) fn execute(
             file,
         } => {
             let grant: Grants = json_file(file)?;
-            store.set_grants(
+            crate::accounts::named(store.set_grants(
                 admin,
                 repository,
                 actor,
                 grant.read,
                 grant.publish_records,
                 &grant.grants,
-            )?;
+            ))?;
             json!({"repository":repository,"actor":actor,"grants_updated":true})
         }
         Action::ReviewGrant {
@@ -73,7 +73,7 @@ pub(super) fn execute(
             actor,
             allow,
         } => {
-            store.set_review_grant(admin, repository, actor, *allow)?;
+            crate::accounts::named(store.set_review_grant(admin, repository, actor, *allow))?;
             json!({"repository":repository,"actor":actor,"can_review":allow})
         }
         Action::CollectorPolicy { repository, file } => {
@@ -108,14 +108,14 @@ pub(super) fn execute(
                     agent_session: None,
                 },
             };
-            store.issue_local_token_with_secret(
+            crate::accounts::named(store.issue_local_token_with_secret(
                 admin,
                 &operator::read_token(secret)?,
                 actor,
                 &attribution,
                 *expires_unix_ms,
                 *administrator,
-            )?;
+            ))?;
             json!({"actor":actor,"credential_registered":true,"expires_unix_ms":expires_unix_ms.to_string()})
         }
         Action::BrowserEnable => {

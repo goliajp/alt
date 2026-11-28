@@ -8,6 +8,7 @@ use alt_browser_auth::PublicOrigin;
 
 mod given;
 mod logged;
+mod named;
 mod upgraded;
 use given::failure;
 

@@ -33,11 +33,12 @@ pub(super) fn standard_input(limit: usize) -> Result<String> {
 
 const ADDRESS_BYTES: usize = 254;
 
-/// A refusal of a change of an account says what it is for: the operator has to
-/// give another name, another address or another password.
-fn named<T>(done: alt_server_store::Result<T>) -> Result<T> {
+/// A refusal of a change of an account, of a token or of a grant says what it
+/// is for: the operator has to give another name, another address or another
+/// password, or say which account or actor was meant.
+pub(super) fn named<T>(done: alt_server_store::Result<T>) -> Result<T> {
     done.map_err(|error| match error {
-        alt_server_store::Error::Precondition(why) => Error::Refused(why),
+        alt_server_store::Error::Precondition(why) => Error::Refused(why.into()),
         other => other.into(),
     })
 }

@@ -71,6 +71,8 @@ pub enum Error {
     /// in the time it had to wait
     Busy(&'static str),
     Precondition(&'static str),
+    /// what was written names two things, and which two
+    Ambiguous(String),
     /// as many sign-ins or device codes were attempted in the minute as may be;
     /// the milliseconds until the minute is over
     Attempts(u64),
@@ -94,6 +96,7 @@ impl std::fmt::Display for Error {
             Self::Limit(what) => write!(f, "storage limit exceeded: {what}"),
             Self::Busy(what) => write!(f, "busy with other requests: {what}"),
             Self::Precondition(what) => write!(f, "precondition failed: {what}"),
+            Self::Ambiguous(what) => write!(f, "ambiguous: {what}"),
             Self::Attempts(left) => {
                 write!(
                     f,
@@ -127,6 +130,7 @@ impl std::error::Error for Error {
             | Self::Limit(_)
             | Self::Busy(_)
             | Self::Precondition(_)
+            | Self::Ambiguous(_)
             | Self::Attempts(_)
             | Self::AuthorityUnavailable
             | Self::Unauthorized

@@ -111,6 +111,8 @@ impl Store {
             Some(actor) => actor,
             None => &id,
         };
+        super::name_of_one(&mut tx, name, actor)?;
+        super::actor_of_one(&mut tx, actor, name)?;
         let time = integer(now(&mut tx)?)?;
         if tx.execute(
             "INSERT INTO alt_accounts(id,actor_id,kind,parent,administrator,created_at) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(actor_id) DO NOTHING",

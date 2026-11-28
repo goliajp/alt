@@ -52,18 +52,16 @@ pub(crate) fn migrated_name(login: &str) -> String {
     }
 }
 
-/// `name`, or where that is in `taken` the first of `name-2`, `name-3`… that is
-/// not; it is put in `taken`.
-pub(crate) fn unused(name: &str, taken: &mut std::collections::BTreeSet<String>) -> String {
+/// `name`, or where that is taken the first of `name-2`, `name-3`… that is not.
+pub(crate) fn unused(name: &str, taken: impl Fn(&str) -> bool) -> String {
     let mut candidate = name.to_owned();
     let mut next = 2u32;
-    while taken.contains(&candidate) {
+    while taken(&candidate) {
         let suffix = format!("-{next}");
         let kept = &name[..name.len().min(NAME_BYTES - suffix.len())];
         candidate = format!("{}{suffix}", kept.trim_end_matches('-'));
         next += 1;
     }
-    taken.insert(candidate.clone());
     candidate
 }
 
@@ -132,14 +130,19 @@ mod tests {
 
     #[test]
     fn names_that_come_out_the_same_are_told_apart_by_a_number() {
-        let mut taken = Default::default();
-        assert_eq!(unused("a-b", &mut taken), "a-b");
-        assert_eq!(unused("a-b", &mut taken), "a-b-2");
-        assert_eq!(unused("a-b", &mut taken), "a-b-3");
-        assert_eq!(unused("a-b-2", &mut taken), "a-b-2-2");
+        let mut taken = std::collections::BTreeSet::new();
+        let mut unused = |name: &str| {
+            let free = unused(name, |name| taken.contains(name));
+            taken.insert(free.clone());
+            free
+        };
+        assert_eq!(unused("a-b"), "a-b");
+        assert_eq!(unused("a-b"), "a-b-2");
+        assert_eq!(unused("a-b"), "a-b-3");
+        assert_eq!(unused("a-b-2"), "a-b-2-2");
         let long = "a".repeat(39);
-        assert_eq!(unused(&long, &mut taken), long);
-        let second = unused(&long, &mut taken);
+        assert_eq!(unused(&long), long);
+        let second = unused(&long);
         assert_eq!(second, format!("{}-2", "a".repeat(37)));
         login_name(&second).unwrap();
     }

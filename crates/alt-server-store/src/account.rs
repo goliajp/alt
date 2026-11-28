@@ -12,6 +12,7 @@ mod create;
 mod emails;
 mod ids;
 mod keys;
+mod named;
 mod read;
 mod standing;
 pub use create::NewAccount;
@@ -20,6 +21,7 @@ pub(crate) use emails::unverified_over as unverified_emails_over;
 pub use ids::{EMAIL_RULE, email_address, login_name};
 pub(crate) use ids::{migrated_name, new_id, unused};
 pub use keys::EmailKeys;
+pub(crate) use named::{actor_of, actor_of_one, find, name_of_one, resolve};
 pub use read::{Account, AccountDetail, AccountEmail};
 pub(crate) use read::{SELECT_ACCOUNT, account_of};
 pub(crate) use standing::{of_actor, open, reads_only, standing, standing_of, takes_agents};
@@ -176,40 +178,6 @@ pub(crate) fn record(
     Ok(())
 }
 
-/// The account `reference` names, by its id or by the login name it has now,
-/// locked for the change that follows. One that is merged or closed is not
-/// changed.
-pub(crate) fn resolve(tx: &mut Transaction<'_>, reference: &str) -> Result<String> {
-    let found = if reference.starts_with("acct_") {
-        tx.query_opt(
-            "SELECT id FROM alt_accounts WHERE id=$1 FOR UPDATE",
-            &[&reference],
-        )?
-    } else {
-        tx.query_opt(
-            "SELECT a.id FROM alt_accounts a JOIN alt_names n ON n.account=a.id WHERE n.name=$1 AND n.retired_at IS NULL FOR UPDATE OF a",
-            &[&reference],
-        )?
-    };
-    let id: String = found.ok_or(Error::Precondition("unknown account"))?.get(0);
-    open(tx, &id)?;
-    Ok(id)
-}
-
-/// The id of the account `reference` names, by its id or by the login name it
-/// has now, without a lock on it.
-pub(crate) fn find(tx: &mut Transaction<'_>, reference: &str) -> Result<String> {
-    let found = if reference.starts_with("acct_") {
-        tx.query_opt("SELECT id FROM alt_accounts WHERE id=$1", &[&reference])?
-    } else {
-        tx.query_opt(
-            "SELECT account FROM alt_names WHERE name=$1 AND retired_at IS NULL AND account IS NOT NULL",
-            &[&reference],
-        )?
-    };
-    Ok(found.ok_or(Error::Precondition("unknown account"))?.get(0))
-}
-
 /// Locks accounts in the order of their ids, whatever order they are named
 /// in: two changes that each need the same two take them the same way round.
 pub(crate) fn locked(tx: &mut Transaction<'_>, accounts: &[&str]) -> Result<()> {
@@ -228,15 +196,4 @@ pub(crate) fn revoke_credentials(tx: &mut Transaction<'_>, account: &str) -> Res
         &[&account],
     )?;
     Ok(())
-}
-
-/// What a grant or a token is issued to where it is asked for `reference`: the
-/// actor id of the account of that id or login name, and where there is none
-/// the text itself, which is then what a token without an account goes by.
-pub(crate) fn actor_of(tx: &mut Transaction<'_>, reference: &str) -> Result<String> {
-    let found = tx.query_opt(
-        "SELECT a.actor_id FROM alt_accounts a WHERE a.id=$1 OR a.id=(SELECT n.account FROM alt_names n WHERE n.name=$1 AND n.retired_at IS NULL)",
-        &[&reference],
-    )?;
-    Ok(found.map_or_else(|| reference.to_owned(), |row| row.get(0)))
 }

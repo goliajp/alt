@@ -139,7 +139,7 @@ pub(crate) enum Action {
         #[arg(long)]
         quota_bytes: u64,
     },
-    /// Replace the named actor's explicit repository grants from a JSON file
+    /// Replace the grants of an account or actor (id:, name: or principal: says which) from a JSON file
     Grants {
         repository: String,
         actor: String,

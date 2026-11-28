@@ -3,31 +3,83 @@
 //! were issued to stays what the account is called on the protocol: a client has
 //! it saved beside its token, and receipts that were signed name it. The login
 //! name is the one its owner signs in with, rewritten where the rule that names
-//! now follow does not take it. A session that was open stays open.
+//! now follow does not take it, or where another actor goes by the same text:
+//! from here on one text names one of them. A session that was open stays open.
 
-use crate::account::{login_name, migrated_name, new_id, unused};
+use crate::account::{OPERATOR, login_name, migrated_name, new_id, unused};
 use crate::database::Transaction;
 use crate::store::{integer, now};
-use crate::{Jsonb, Result};
+use crate::{Error, Jsonb, Result};
+use std::collections::BTreeSet;
+
+fn texts(tx: &mut Transaction<'_>, sql: &str) -> Result<BTreeSet<String>> {
+    Ok(tx.query(sql, &[])?.iter().map(|row| row.get(0)).collect())
+}
+
+/// What the audit says the operator did, nobody with a token did: a token that
+/// was issued to the name the audit keeps for the operator ends here, and an
+/// account of that actor is not taken over.
+fn the_name_of_the_operator(tx: &mut Transaction<'_>, time: i64) -> Result<()> {
+    let account = "SELECT EXISTS(SELECT 1 FROM alt_web_accounts WHERE actor_id=$1)";
+    if tx.query_one(account, &[&OPERATOR])?.get(0) {
+        return Err(Error::Precondition(
+            "a browser account of the actor local-operator: the audit keeps that name for the operator, and no account goes by it",
+        ));
+    }
+    let revoked = tx.execute(
+        "UPDATE alt_credentials SET revoked=true,revoked_at=COALESCE(revoked_at,$2) WHERE actor_id=$1 AND NOT revoked",
+        &[&OPERATOR, &time],
+    )?;
+    if revoked > 0 {
+        let details = Jsonb(alt_json::json!({"credentials":revoked,"schema":25}));
+        crate::browser::audit_details(
+            tx,
+            OPERATOR,
+            "credential.operator_name",
+            OPERATOR,
+            &details,
+        )?;
+    }
+    Ok(())
+}
 
 /// Runs inside the migration transaction, between the two halves of the version:
 /// the new tables are there, and the old ones are not yet gone.
 pub(crate) fn accounts(tx: &mut Transaction<'_>) -> Result<()> {
     let time = integer(now(tx)?)?;
+    the_name_of_the_operator(tx, time)?;
     let rows = tx.query(
         "SELECT actor_id,login_name,display_name,password_hash,administrator,disabled,generation FROM alt_web_accounts ORDER BY actor_id COLLATE \"C\"",
         &[],
     )?;
-    // a login name the rule takes stays what it is: only the others are rewritten,
-    // around the ones that stay
-    let kept = |row: &alt_pg::Row| login_name(row.get(1)).is_ok();
-    let mut taken: std::collections::BTreeSet<String> =
+    let reserved = texts(tx, "SELECT name FROM alt_reserved_names")?;
+    // every text an account is called on the protocol, or a token or a grant was issued to
+    let actors = texts(
+        tx,
+        "SELECT actor_id FROM alt_web_accounts UNION SELECT actor_id FROM alt_credentials UNION SELECT actor_id FROM alt_grants UNION SELECT actor_id FROM alt_review_grants",
+    )?;
+    // A login name the rule takes stays what it is, unless another actor goes
+    // by it: only the others are rewritten, around the ones that stay. A name
+    // that comes out of the rewriting is not one nobody is given either.
+    let kept = |row: &alt_pg::Row| {
+        let (actor, login): (&str, &str) = (row.get(0), row.get(1));
+        login_name(login).is_ok() && (login == actor || !actors.contains(login))
+    };
+    let mut taken: BTreeSet<String> =
         (rows.iter().filter(|row| kept(row)).map(|row| row.get(1))).collect();
     for row in rows {
         let (actor, login): (String, String) = (row.get(0), row.get(1));
         let name = match kept(&row) {
             true => login.clone(),
-            false => unused(&migrated_name(&login), &mut taken),
+            false => {
+                let name = unused(&migrated_name(&login), |name| {
+                    taken.contains(name)
+                        || reserved.contains(name)
+                        || (name != actor && actors.contains(name))
+                });
+                taken.insert(name.clone());
+                name
+            }
         };
         let display_name: String = row.get(2);
         let hash: String = row.get(3);

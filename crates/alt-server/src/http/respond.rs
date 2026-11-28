@@ -204,7 +204,7 @@ fn refused(error: Error, key: Option<RequestKey>) -> Response<ResponseBody> {
             key,
             Retry::NewIntent,
         ),
-        Error::Protocol(_) | Error::Json(_) => failure(
+        Error::Protocol(_) | Error::Json(_) | Error::Ambiguous(_) => failure(
             400,
             ErrorCode::InvalidRequest,
             "Invalid request encoding or protocol fields",

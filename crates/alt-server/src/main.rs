@@ -168,12 +168,12 @@ fn execute(args: &Args) -> Result<Value> {
         reason,
     } = &args.command
     {
-        store.recover_local_token(
+        accounts::named(store.recover_local_token(
             actor,
             &operator::read_token(secret)?,
             *expires_unix_ms,
             reason,
-        )?;
+        ))?;
         return Ok(
             json!({"actor":actor,"recovered":true,"old_credentials_revoked":true,"expires_unix_ms":expires_unix_ms.to_string()}),
         );
