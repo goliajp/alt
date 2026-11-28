@@ -3,8 +3,10 @@
 //! A transport ending says nothing about a database transaction. Work may
 //! finish after its HTTP waiter disappears; both observations retain one trace.
 mod body;
+mod failures;
 mod snapshot;
 pub use body::{ObservedBody, ResponseObservation};
+pub use failures::BackgroundLog;
 use prometheus::{
     Encoder, HistogramOpts, HistogramVec, IntCounter, IntCounterVec, IntGauge, Opts, Registry,
     TextEncoder,
@@ -233,21 +235,6 @@ fn buckets() -> Vec<f64> {
     vec![
         0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0, 120.0, 600.0,
     ]
-}
-
-/// Reports failures of work that no request waits for.
-#[derive(Clone)]
-pub struct BackgroundLog(tracing::Dispatch);
-impl BackgroundLog {
-    /// captures the logging of the calling thread, for use on another
-    pub fn current() -> Self {
-        Self(tracing::dispatcher::get_default(Clone::clone))
-    }
-    pub fn failed(&self, task: &'static str, repository: &str, error: &dyn std::fmt::Display) {
-        tracing::dispatcher::with_default(&self.0, || {
-            tracing::warn!(event = "background.failed", task, repository, error = %error);
-        });
-    }
 }
 
 #[derive(Clone)]
