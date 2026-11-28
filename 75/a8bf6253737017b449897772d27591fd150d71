@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a push the database refuses a statement of is logged with the error
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/operator/unread/failed/database.rs
