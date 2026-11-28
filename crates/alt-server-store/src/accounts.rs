@@ -248,12 +248,22 @@ impl Store {
         let Ok(id) = resolve(&mut tx, account) else {
             return Err(required);
         };
-        if tx.execute(
-            "UPDATE alt_accounts SET state='active' WHERE id=$1 AND administrator",
-            &[&id],
-        )? != 1
-        {
+        let before = "SELECT state FROM alt_accounts WHERE id=$1 AND administrator";
+        let Some(before) = tx.query_opt(before, &[&id])? else {
             return Err(required);
+        };
+        let before: String = before.get(0);
+        // an account it finds unable to act can act again, and a fact says so
+        if before != "active" {
+            tx.execute("UPDATE alt_accounts SET state='active' WHERE id=$1", &[&id])?;
+            let details = alt_json::json!({"from":before,"to":"active"});
+            record(
+                &mut tx,
+                &id,
+                "account.state_changed",
+                &Actor::Operator,
+                details,
+            )?;
         }
         new_password(&mut tx, &id, &hash)?;
         let details = alt_json::json!({"by":"operator","credentials_revoked":true});

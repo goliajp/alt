@@ -24,7 +24,8 @@ fn an_administrator_is_left(tx: &mut Transaction<'_>) -> Result<()> {
 impl Store {
     /// A person's account becomes a service's or the other way round, or either
     /// becomes an agent's under `parent`. An account is managed from the moment
-    /// it is made or never.
+    /// it is made or never. What the account was signed in with and every
+    /// token issued to it end with the change: they say what kind it was.
     pub fn set_account_kind(
         &mut self,
         by: Authority<'_>,
@@ -45,6 +46,8 @@ impl Store {
             &[&id],
         )?;
         let before: String = row.get(0);
+        let under: Option<String> =
+            (tx.query_one("SELECT parent FROM alt_accounts WHERE id=$1", &[&id])?).get(0);
         if before == "managed" || kind == AccountKind::Managed {
             return Err(Error::Precondition(
                 "an account is managed from when it is made, or never",
@@ -79,10 +82,15 @@ impl Store {
                 "agent accounts stand under this account",
             ));
         }
+        // what it is already, it is not made again: no fact tells of no change
+        if before == kind.as_str() && under == parent {
+            return super::read::current(&mut tx, &id);
+        }
         tx.execute(
-            "UPDATE alt_accounts SET kind=$2,parent=$3 WHERE id=$1",
+            "UPDATE alt_accounts SET kind=$2,parent=$3,generation=generation+1 WHERE id=$1",
             &[&id, &kind.as_str(), &parent],
         )?;
+        super::revoke_credentials(&mut tx, &id)?;
         let details = alt_json::json!({"from":before,"to":kind.as_str(),"parent":parent});
         record(
             &mut tx,
@@ -117,6 +125,9 @@ impl Store {
         let id = resolve(&mut tx, reference)?;
         let before: String =
             (tx.query_one("SELECT state FROM alt_accounts WHERE id=$1", &[&id])?).get(0);
+        if before == state.as_str() {
+            return super::read::current(&mut tx, &id);
+        }
         if state != AccountState::Active && doer.fact.is_account(&id) {
             return Err(Error::Precondition(
                 "cannot disable the active administrator",

@@ -13,6 +13,7 @@ mod digest_keys;
 mod emails;
 mod fact_tables;
 mod made;
+mod no_change;
 mod one_text;
 mod reads_only;
 pub(super) mod schema_25;

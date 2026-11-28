@@ -8,9 +8,6 @@ use crate::database::Transaction;
 use crate::store::{instance, integer, now};
 use crate::{Error, Jsonb, Result, Store};
 
-/// how long an address that nobody verified stays on the account that added it
-pub const UNVERIFIED_EMAIL_MS: u64 = 7 * 24 * 60 * 60 * 1000;
-
 /// what a fact names an address by: its digest, and the key that made it
 struct Digest(i32, String);
 
@@ -98,18 +95,6 @@ fn verified(
         record(tx, account, "email.primary_changed", &doer.fact, details)?;
     }
     Ok(())
-}
-
-/// Removes up to `limit` addresses nobody verified that were added at `before`
-/// or earlier, with a fact for each: how many went.
-pub(crate) fn unverified_over(tx: &mut Transaction<'_>, before: i64, limit: i64) -> Result<u64> {
-    let time = integer(now(tx)?)?;
-    // one that is being verified right now is left to whoever verifies it
-    let gone = tx.query_one(
-        "WITH gone AS (DELETE FROM alt_account_emails WHERE (account,email) IN (SELECT account,email FROM alt_account_emails WHERE verified_at IS NULL AND added_at<=$1 ORDER BY added_at LIMIT $2 FOR UPDATE SKIP LOCKED) RETURNING account,email_digest,digest_key), told AS (INSERT INTO alt_account_events(account,event,actor_kind,details,occurred_at,recorded_at) SELECT account,'email.removed','server',jsonb_build_object('email',email_digest,'key',digest_key,'why','unverified_too_long'),$3,$3 FROM gone) SELECT count(*) FROM gone",
-        &[&before, &limit, &time],
-    )?;
-    crate::store::unsigned(gone.get(0))
 }
 
 impl Store {
@@ -215,6 +200,12 @@ impl Store {
             "UPDATE alt_account_emails SET is_primary=false WHERE account=$1 AND is_primary AND email<>$2 RETURNING email_digest,digest_key",
             &[&id, &email],
         )?;
+        // the primary address made the primary one again is no change, and no fact
+        let already =
+            "SELECT 1 FROM alt_account_emails WHERE account=$1 AND email=$2 AND is_primary";
+        if previous.is_none() && tx.query_opt(already, &[&id, &email])?.is_some() {
+            return super::read::current(&mut tx, &id);
+        }
         let now = tx.query_opt(
             "UPDATE alt_account_emails SET is_primary=true WHERE email=$1 AND account=$2 AND verified_at IS NOT NULL RETURNING email_digest,digest_key",
             &[&email, &id],
@@ -252,6 +243,12 @@ impl Store {
             "UPDATE alt_account_emails SET is_public=false WHERE account=$1 AND is_public AND email IS DISTINCT FROM $2 RETURNING email_digest,digest_key",
             &[&id, &email],
         )?;
+        // what the account shows already, or none where it shows none, is no change
+        let shown = "SELECT email FROM alt_account_emails WHERE account=$1 AND is_public";
+        let shown: Option<String> = tx.query_opt(shown, &[&id])?.map(|row| row.get(0));
+        if previous.is_none() && shown == email {
+            return super::read::current(&mut tx, &id);
+        }
         let now = match &email {
             Some(email) => {
                 let now = tx.query_opt(

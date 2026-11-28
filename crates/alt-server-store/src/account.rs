@@ -15,9 +15,8 @@ mod keys;
 mod named;
 mod read;
 mod standing;
+mod unverified;
 pub use create::NewAccount;
-pub use emails::UNVERIFIED_EMAIL_MS;
-pub(crate) use emails::unverified_over as unverified_emails_over;
 pub use ids::{EMAIL_RULE, email_address, login_name};
 pub(crate) use ids::{migrated_name, new_id, unused};
 pub use keys::EmailKeys;
@@ -25,6 +24,8 @@ pub(crate) use named::{actor_of, actor_of_one, find, name_of_one, resolve};
 pub use read::{Account, AccountDetail, AccountEmail};
 pub(crate) use read::{SELECT_ACCOUNT, account_of};
 pub(crate) use standing::{of_actor, open, reads_only, standing, standing_of, takes_agents};
+pub use unverified::UNVERIFIED_EMAIL_MS;
+pub(crate) use unverified::over as unverified_emails_over;
 
 /// What the audit of the instance names a physical operator by. No token is
 /// issued to an actor of this name, and no account is made of one: what the

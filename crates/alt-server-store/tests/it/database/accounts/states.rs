@@ -234,6 +234,7 @@ fn a_new_password_ends_what_the_account_was_signed_in_with() {
         [
             "account.created by operator",
             "password.set by owner",
+            "account.state_changed by operator",
             "password.set by operator",
         ]
     );
