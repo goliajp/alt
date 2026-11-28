@@ -12,6 +12,7 @@ mod constraints;
 mod digest_keys;
 mod emails;
 mod fact_tables;
+mod kept_out;
 mod listed;
 mod lost_key;
 mod made;

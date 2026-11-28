@@ -76,7 +76,23 @@ impl Store {
             ));
         }
         let actor = &actor_of(&mut tx, actor)?;
-        let existing: bool = tx.query_one(concat!(r#"SELECT EXISTS(SELECT 1 FROM alt_credentials WHERE actor_id=$1 AND administrator AND identity_source='self_hosted' AND attribution->>'kind'='human') OR COALESCE((SELECT a.administrator AND a.kind='human' AND "#, crate::account::standing!(), r#"<>'disabled' FROM alt_accounts a WHERE a.actor_id=$1),false)"#), &[&actor])?.get(0);
+        // An account that cannot act is given no token it could not use: its
+        // state is restored first, and until then nothing of it is revoked.
+        let standing = concat!(
+            "SELECT ",
+            crate::account::standing!(),
+            " FROM alt_accounts a WHERE a.actor_id=$1"
+        );
+        let standing: Option<String> = tx.query_opt(standing, &[&actor])?.map(|row| row.get(0));
+        if standing
+            .as_deref()
+            .is_some_and(|standing| standing != "active")
+        {
+            return Err(Error::Precondition(
+                "this account is read-only or disabled, and a token of it would do nothing: make it active first, with recover-local-administrator; nothing was revoked",
+            ));
+        }
+        let existing: bool = tx.query_one("SELECT EXISTS(SELECT 1 FROM alt_credentials WHERE actor_id=$1 AND administrator AND identity_source='self_hosted' AND attribution->>'kind'='human') OR COALESCE((SELECT a.administrator AND a.kind='human' FROM alt_accounts a WHERE a.actor_id=$1),false)", &[&actor])?.get(0);
         if !existing {
             return Err(Error::Precondition(
                 "existing local human administrator required",
