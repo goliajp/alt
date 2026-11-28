@@ -63,6 +63,26 @@ pub(crate) fn current(tx: &mut Transaction<'_>, id: &str) -> Result<Account> {
     account_of(&tx.query_one(&format!("{SELECT_ACCOUNT} WHERE a.id=$1"), &[&id])?)
 }
 
+/// every address of the account `id`, in the order they were added
+pub(crate) fn emails_of(tx: &mut Transaction<'_>, id: &str) -> Result<Vec<AccountEmail>> {
+    let rows = tx.query(
+        "SELECT email,verified_at,is_primary,is_public,attributes FROM alt_account_emails WHERE account=$1 ORDER BY added_at,email",
+        &[&id],
+    )?;
+    let email = |row: &alt_pg::Row| {
+        Ok(AccountEmail {
+            email: row.get(0),
+            verified_at_unix_ms: (row.get::<_, Option<i64>>(1))
+                .map(|at| unsigned(at).map(|at| at.to_string()))
+                .transpose()?,
+            primary: row.get(2),
+            public: row.get(3),
+            attributes: row.get(4),
+        })
+    };
+    rows.iter().map(email).collect()
+}
+
 /// what a page of accounts may be asked for with
 fn page(limit: usize, after: &str) -> Result<()> {
     if limit == 0 || limit > 100 || after.len() > 128 {
@@ -123,25 +143,9 @@ impl Store {
         doer(&mut tx, &self.spec, by)?;
         let id = find(&mut tx, reference)?;
         let account = current(&mut tx, &id)?;
-        let emails = if private_emails {
-            let rows = tx.query(
-                "SELECT email,verified_at,is_primary,is_public,attributes FROM alt_account_emails WHERE account=$1 ORDER BY added_at,email",
-                &[&id],
-            )?;
-            let email = |row: &alt_pg::Row| {
-                Ok(AccountEmail {
-                    email: row.get(0),
-                    verified_at_unix_ms: (row.get::<_, Option<i64>>(1))
-                        .map(|at| unsigned(at).map(|at| at.to_string()))
-                        .transpose()?,
-                    primary: row.get(2),
-                    public: row.get(3),
-                    attributes: row.get(4),
-                })
-            };
-            Some(rows.iter().map(email).collect::<Result<Vec<_>>>()?)
-        } else {
-            None
+        let emails = match private_emails {
+            true => Some(emails_of(&mut tx, &id)?),
+            false => None,
         };
         tx.commit()?;
         Ok(AccountDetail { account, emails })

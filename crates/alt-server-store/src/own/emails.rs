@@ -1,0 +1,148 @@
+//! The addresses of the account of a session, as the account changes them
+//! itself. One it adds is not verified: that is said by a link sent to the
+//! address, or on an instance that sends none by an administrator.
+use super::Asking;
+use crate::account::emails::{Digest, attribution};
+use crate::account::{Account, AccountEmail, Changing, email_address, record};
+use crate::browser::audit_details;
+use crate::{Credential, Error, Jsonb, Result, Store};
+use alt_browser_auth::PublicOrigin;
+
+impl Store {
+    /// every address of the account of the session, with what each is marked
+    pub fn own_emails(
+        &mut self,
+        credential: &Credential,
+        origin: &PublicOrigin,
+    ) -> Result<Vec<AccountEmail>> {
+        let (mut tx, _, id) = self.own(credential, origin, Asking::Reading)?;
+        let emails = crate::account::emails_of(&mut tx, &id)?;
+        tx.commit()?;
+        Ok(emails)
+    }
+    pub fn add_own_email(
+        &mut self,
+        credential: &Credential,
+        origin: &PublicOrigin,
+        email: &str,
+    ) -> Result<Account> {
+        self.email_added(Changing::Own(credential, origin), email, false)
+    }
+    pub fn set_own_primary_email(
+        &mut self,
+        credential: &Credential,
+        origin: &PublicOrigin,
+        email: &str,
+    ) -> Result<Account> {
+        self.primary_email_set(Changing::Own(credential, origin), email)
+    }
+    pub fn set_own_public_email(
+        &mut self,
+        credential: &Credential,
+        origin: &PublicOrigin,
+        email: Option<&str>,
+    ) -> Result<Account> {
+        self.public_email_set(Changing::Own(credential, origin), email)
+    }
+    /// Whether a commit by this verified address counts as the account's from
+    /// now on. The fact tables say from when until when it did.
+    pub fn set_own_email_attributes(
+        &mut self,
+        credential: &Credential,
+        origin: &PublicOrigin,
+        email: &str,
+        attributes: bool,
+    ) -> Result<Account> {
+        let email = email_address(email)?;
+        let (mut tx, doer, id, _) = self.email_change(Changing::Own(credential, origin))?;
+        let row = tx.query_opt(
+            "UPDATE alt_account_emails SET attributes=$3 WHERE account=$1 AND email=$2 AND attributes<>$3 RETURNING email_digest,digest_key,verified_at IS NOT NULL",
+            &[&id, &email, &attributes],
+        )?;
+        let Some(row) = row else {
+            let there = "SELECT 1 FROM alt_account_emails WHERE account=$1 AND email=$2";
+            (tx.query_opt(there, &[&id, &email])?)
+                .ok_or(Error::Precondition("no such address of this account"))?;
+            return crate::account::current(&mut tx, &id);
+        };
+        let of = Digest(row.get(1), row.get(0));
+        // an address nobody verified never counted, whatever it is marked
+        if row.get(2) {
+            let event = if attributes { "began" } else { "ended" };
+            attribution(&mut tx, &of, &id, event)?;
+        }
+        let details = alt_json::json!({"email":of.1,"key":of.0,"attributes":attributes});
+        record(
+            &mut tx,
+            &id,
+            "email.attributes_changed",
+            &doer.fact,
+            details.clone(),
+        )?;
+        audit_details(
+            &mut tx,
+            &doer.audit,
+            "account.email_attributes",
+            &id,
+            &Jsonb(details),
+        )?;
+        let account = crate::account::current(&mut tx, &id)?;
+        tx.commit().map_err(|_| Error::OutcomeUnknown)?;
+        Ok(account)
+    }
+    /// An address goes from the account; its primary one does not. What the
+    /// address counted for until now stays in the facts. It is kept from every
+    /// other account from then on, unless `release` lets it go: then whoever
+    /// verifies it next has it.
+    pub fn remove_own_email(
+        &mut self,
+        credential: &Credential,
+        origin: &PublicOrigin,
+        email: &str,
+        release: bool,
+    ) -> Result<Account> {
+        let email = email_address(email)?;
+        let (mut tx, doer, id, _) = self.email_change(Changing::Own(credential, origin))?;
+        let row = tx.query_opt(
+            "SELECT email_digest,digest_key,verified_at IS NOT NULL,is_primary,is_public FROM alt_account_emails WHERE account=$1 AND email=$2 FOR UPDATE",
+            &[&id, &email],
+        )?;
+        let row = row.ok_or(Error::Precondition("no such address of this account"))?;
+        if row.get(3) {
+            return Err(Error::Precondition(
+                "the primary address stays: make another address the primary one first",
+            ));
+        }
+        tx.execute(
+            "DELETE FROM alt_account_emails WHERE account=$1 AND email=$2",
+            &[&id, &email],
+        )?;
+        let of = Digest(row.get(1), row.get(0));
+        let verified: bool = row.get(2);
+        if verified {
+            // Its last fact says that it ended with this account, whether or
+            // not it counted until now: that is what keeps it from the others.
+            let last = "SELECT event FROM alt_email_attribution_events WHERE email_digest=$1 AND digest_key=$2 AND account=$3 ORDER BY sequence DESC LIMIT 1";
+            let last: Option<String> =
+                (tx.query_opt(last, &[&of.1, &of.0, &id])?).map(|row| row.get(0));
+            if last.as_deref() != Some("ended") {
+                attribution(&mut tx, &of, &id, "ended")?;
+            }
+            if release {
+                attribution(&mut tx, &of, &id, "released")?;
+            }
+        }
+        let details = alt_json::json!({"email":of.1,"key":of.0,"why":"removed","was_public":row.get::<_, bool>(4),"released":verified && release});
+        record(&mut tx, &id, "email.removed", &doer.fact, details.clone())?;
+        audit_details(
+            &mut tx,
+            &doer.audit,
+            "account.email_remove",
+            &id,
+            &Jsonb(details),
+        )?;
+        let account = crate::account::current(&mut tx, &id)?;
+        tx.commit().map_err(|_| Error::OutcomeUnknown)?;
+        Ok(account)
+    }
+}

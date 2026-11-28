@@ -7,9 +7,10 @@ use crate::store::{credential_row, integer, now, require_admin};
 use crate::{Credential, Error, InstanceSpec, Jsonb, Result};
 use alt_remote_protocol::DeploymentMode;
 
+mod administered;
 mod change;
 mod create;
-mod emails;
+pub(crate) mod emails;
 mod ids;
 mod keys;
 mod lost_key;
@@ -17,7 +18,10 @@ mod named;
 mod read;
 mod standing;
 mod unverified;
+mod verified;
+pub use administered::{AdministeredAccount, UnverifiedEmail};
 pub use create::NewAccount;
+pub(crate) use create::display_name;
 pub use ids::{EMAIL_RULE, email_address, login_name};
 pub(crate) use ids::{migrated_name, new_id, unused};
 pub use keys::{EmailKeyFile, EmailKeys};
@@ -26,7 +30,7 @@ pub(crate) use named::{
     actor_of, actor_of_one, find, first_actor, issued_to, name_of_one, resolve,
 };
 pub use read::{Account, AccountDetail, AccountEmail};
-pub(crate) use read::{SELECT_ACCOUNT, account_of};
+pub(crate) use read::{SELECT_ACCOUNT, account_of, current, emails_of};
 pub(crate) use standing::{of_actor, open, reads_only, standing, standing_of, takes_agents};
 pub use unverified::UNVERIFIED_EMAIL_MS;
 pub(crate) use unverified::over as unverified_emails_over;
@@ -95,6 +99,15 @@ impl AccountState {
 pub enum Authority<'a> {
     Operator,
     Administrator(&'a Credential),
+}
+
+/// whose addresses are changed, and on whose word
+#[derive(Clone, Copy)]
+pub(crate) enum Changing<'a> {
+    /// those of the account an administrator or the operator names
+    Of(Authority<'a>, &'a str),
+    /// those of the account of a browser session, by itself
+    Own(&'a Credential, &'a alt_browser_auth::PublicOrigin),
 }
 
 /// Whoever did what a fact tells of. The three are told apart in the row: an

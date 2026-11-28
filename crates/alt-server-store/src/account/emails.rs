@@ -1,7 +1,8 @@
 //! The addresses of an account. The facts name an address by its digest alone,
 //! with the number of the key the digest was made with.
+use super::verified::verified;
 use super::{
-    Account, Actor, Authority, Doer, EmailKeys, doer, email_address, find, locked, record,
+    Account, Authority, Changing, Doer, EmailKeys, doer, email_address, find, locked, record,
 };
 use crate::browser::audit_details;
 use crate::database::Transaction;
@@ -9,91 +10,20 @@ use crate::store::{instance, integer, now};
 use crate::{Error, Jsonb, Result, Store};
 
 /// what a fact names an address by: its digest, and the key that made it
-struct Digest(i32, String);
+pub(crate) struct Digest(pub(crate) i32, pub(crate) String);
 
 /// one more fact about whose commits an address counts as
-fn attribution(tx: &mut Transaction<'_>, of: &Digest, account: &str, event: &str) -> Result<()> {
+pub(crate) fn attribution(
+    tx: &mut Transaction<'_>,
+    of: &Digest,
+    account: &str,
+    event: &str,
+) -> Result<()> {
     let time = integer(now(tx)?)?;
     tx.execute(
         "INSERT INTO alt_email_attribution_events(email_digest,digest_key,account,event,occurred_at,recorded_at) VALUES($1,$2,$3,$4,$5,$5)",
         &[&of.1, &of.0, &account, &event, &time],
     )?;
-    Ok(())
-}
-
-/// The address `email` of `account` is verified from now on, on the word of
-/// `doer`: it is this account's and no other's, and what other accounts had of
-/// it, unverified, goes. The first verified address of an account is its
-/// primary one.
-fn verified(
-    tx: &mut Transaction<'_>,
-    doer: &Doer,
-    keys: &EmailKeys,
-    account: &str,
-    email: &str,
-) -> Result<()> {
-    // whoever verifies this address for another account waits here, and then
-    // finds it verified
-    let rows = tx.query(
-        "SELECT account,verified_at IS NOT NULL FROM alt_account_emails WHERE email=$1 ORDER BY account FOR UPDATE",
-        &[&email],
-    )?;
-    if (rows.iter()).any(|row| row.get::<_, bool>(1) && row.get::<_, &str>(0) != account) {
-        return Err(Error::Precondition(
-            "address is verified by another account",
-        ));
-    }
-    // An address that is on no account may still be kept for the one it was
-    // on, under whichever key it was digested then.
-    let (numbers, digests) = keys.digests(email);
-    let held = "SELECT e.account<>$3 AND e.event<>'released' FROM alt_email_attribution_events e JOIN unnest($1::integer[],$2::text[]) AS k(key,digest) ON e.digest_key=k.key AND e.email_digest=k.digest ORDER BY e.sequence DESC LIMIT 1";
-    if (tx.query_opt(held, &[&numbers, &digests, &account])?).is_some_and(|row| row.get(0)) {
-        return Err(Error::Precondition(
-            "address is held by the account it was removed from",
-        ));
-    }
-    let time = integer(now(tx)?)?;
-    let row = tx.query_opt(
-        "UPDATE alt_account_emails SET verified_at=$3 WHERE email=$1 AND account=$2 AND verified_at IS NULL RETURNING attributes,digest_key,email_digest",
-        &[&email, &account, &time],
-    )?;
-    let row = row.ok_or(Error::Precondition("no unverified address of this account"))?;
-    let of = Digest(row.get(1), row.get(2));
-    let by = if doer.operator {
-        "operator"
-    } else {
-        "administrator"
-    };
-    let details = alt_json::json!({"email":of.1,"key":of.0,"by":by});
-    record(tx, account, "email.verified", &doer.fact, details.clone())?;
-    audit_details(
-        tx,
-        &doer.audit,
-        "account.email_verify",
-        account,
-        &Jsonb(details),
-    )?;
-    if row.get(0) {
-        attribution(tx, &of, account, "began")?;
-    }
-    let others = tx.query(
-        "DELETE FROM alt_account_emails WHERE email=$1 AND account<>$2 RETURNING account,email_digest,digest_key",
-        &[&email, &account],
-    )?;
-    for other in others {
-        let details = alt_json::json!({"email":other.get::<_, String>(1),"key":other.get::<_, i32>(2),"why":"verified_elsewhere"});
-        record(tx, other.get(0), "email.removed", &Actor::Server, details)?;
-    }
-    let primary = "SELECT EXISTS(SELECT 1 FROM alt_account_emails WHERE account=$1 AND is_primary)";
-    if !tx.query_one(primary, &[&account])?.get::<_, bool>(0) {
-        tx.execute(
-            "UPDATE alt_account_emails SET is_primary=true WHERE email=$1 AND account=$2",
-            &[&email, &account],
-        )?;
-        let details =
-            alt_json::json!({"email":of.1,"key":of.0,"previous":null,"previous_key":null});
-        record(tx, account, "email.primary_changed", &doer.fact, details)?;
-    }
     Ok(())
 }
 
@@ -104,12 +34,20 @@ impl Store {
     /// together with the account of that credential: checked first, the
     /// credential would hold its own account shared, and two changes of each
     /// other's accounts, or two of one's own, would wait for each other.
-    fn email_change(
+    pub(crate) fn email_change(
         &mut self,
-        by: Authority<'_>,
-        reference: &str,
+        who: Changing<'_>,
     ) -> Result<(Transaction<'_>, Doer, String, EmailKeys)> {
         let keys = self.email_keys.keys()?.clone();
+        let (by, reference) = match who {
+            Changing::Of(by, reference) => (by, reference),
+            Changing::Own(credential, origin) => {
+                let asking = crate::own::Asking::ChangingConfirmed;
+                let (mut tx, doer, id) = self.own(credential, origin, asking)?;
+                keys.registered(&mut tx)?;
+                return Ok((tx, doer, id, keys));
+            }
+        };
         let mut tx = self.client.transaction()?;
         super::committed(&mut tx)?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
@@ -142,8 +80,16 @@ impl Store {
         email: &str,
         verify: bool,
     ) -> Result<Account> {
+        self.email_added(Changing::Of(by, reference), email, verify)
+    }
+    pub(crate) fn email_added(
+        &mut self,
+        who: Changing<'_>,
+        email: &str,
+        verify: bool,
+    ) -> Result<Account> {
         let email = email_address(email)?;
-        let (mut tx, doer, id, keys) = self.email_change(by, reference)?;
+        let (mut tx, doer, id, keys) = self.email_change(who)?;
         let (key, digest) = keys.digest(&email);
         let time = integer(now(&mut tx)?)?;
         if tx.execute(
@@ -180,7 +126,7 @@ impl Store {
         email: &str,
     ) -> Result<Account> {
         let email = email_address(email)?;
-        let (mut tx, doer, id, keys) = self.email_change(by, reference)?;
+        let (mut tx, doer, id, keys) = self.email_change(Changing::Of(by, reference))?;
         verified(&mut tx, &doer, &keys, &id, &email)?;
         let account = super::read::current(&mut tx, &id)?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)?;
@@ -193,8 +139,11 @@ impl Store {
         reference: &str,
         email: &str,
     ) -> Result<Account> {
+        self.primary_email_set(Changing::Of(by, reference), email)
+    }
+    pub(crate) fn primary_email_set(&mut self, who: Changing<'_>, email: &str) -> Result<Account> {
         let email = email_address(email)?;
-        let (mut tx, doer, id, _) = self.email_change(by, reference)?;
+        let (mut tx, doer, id, _) = self.email_change(who)?;
         let previous = tx.query_opt(
             "UPDATE alt_account_emails SET is_primary=false WHERE account=$1 AND is_primary AND email<>$2 RETURNING email_digest,digest_key",
             &[&id, &email],
@@ -236,8 +185,15 @@ impl Store {
         reference: &str,
         email: Option<&str>,
     ) -> Result<Account> {
+        self.public_email_set(Changing::Of(by, reference), email)
+    }
+    pub(crate) fn public_email_set(
+        &mut self,
+        who: Changing<'_>,
+        email: Option<&str>,
+    ) -> Result<Account> {
         let email = email.map(email_address).transpose()?;
-        let (mut tx, doer, id, _) = self.email_change(by, reference)?;
+        let (mut tx, doer, id, _) = self.email_change(who)?;
         let previous = tx.query_opt(
             "UPDATE alt_account_emails SET is_public=false WHERE account=$1 AND is_public AND email IS DISTINCT FROM $2 RETURNING email_digest,digest_key",
             &[&id, &email],

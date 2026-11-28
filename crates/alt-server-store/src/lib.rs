@@ -78,6 +78,8 @@ pub enum Error {
     Attempts(u64),
     AuthorityUnavailable,
     Unauthorized,
+    /// the session has to prove once more that it is the account before this is done
+    Unconfirmed,
     OutcomeUnknown,
 }
 
@@ -108,6 +110,7 @@ impl std::fmt::Display for Error {
                 f.write_str("current account authority is temporarily unavailable")
             }
             Self::Unauthorized => f.write_str("access denied"),
+            Self::Unconfirmed => f.write_str("confirm your identity first"),
             Self::OutcomeUnknown => {
                 f.write_str("transaction outcome unknown; query the original request")
             }
@@ -134,6 +137,7 @@ impl std::error::Error for Error {
             | Self::Attempts(_)
             | Self::AuthorityUnavailable
             | Self::Unauthorized
+            | Self::Unconfirmed
             | Self::OutcomeUnknown => None,
         }
     }
@@ -209,7 +213,8 @@ pub use change_events::*;
 mod account;
 pub use account::*;
 mod accounts;
-pub use accounts::*;
+mod own;
+pub use own::{ActiveBrowserSession, CONFIRMED_MS, OwnAccount};
 mod maintenance;
 pub use maintenance::*;
 

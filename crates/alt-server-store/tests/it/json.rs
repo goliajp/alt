@@ -149,6 +149,8 @@ fn responses_are_written_as_recorded() {
         });
         lines += &written_line(&ActiveBrowserSession {
             id: any(rng),
+            device: Some("a browser of a test".into()),
+            last_used_at_unix_ms: None,
             created_at_unix_ms: any(rng),
             expires_at_unix_ms: any(rng),
             current: any(rng),

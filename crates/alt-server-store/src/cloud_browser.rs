@@ -56,6 +56,8 @@ impl Store {
             result.push(ActiveBrowserSession {
                 current: id == credential.digest,
                 id,
+                device: None,
+                last_used_at_unix_ms: None,
                 created_at_unix_ms: unsigned(row.get(1))?.to_string(),
                 expires_at_unix_ms: unsigned(row.get(2))?.to_string(),
             });

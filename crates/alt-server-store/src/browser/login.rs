@@ -61,7 +61,24 @@ pub struct PasswordAttempt {
     held: bool,
 }
 
+impl PasswordProof {
+    pub(crate) fn of(account: String, generation: i64, hash: String) -> Self {
+        Self {
+            account,
+            generation,
+            hash,
+        }
+    }
+    /// whether the password that matched is still the one of `account`, unchanged since
+    pub(crate) fn holds(&self, account: &str, generation: i64, hash: &str) -> bool {
+        self.account == account && self.generation == generation && self.hash == hash
+    }
+}
+
 impl PasswordAttempt {
+    pub(crate) fn of(saved: Option<PasswordProof>, held: bool) -> Self {
+        Self { saved, held }
+    }
     /// One Argon2 computation, whether or not the attempt names an account, and
     /// the same answer for an unknown account as for a wrong password.
     pub fn check(self, password: &str) -> Result<Option<PasswordProof>> {

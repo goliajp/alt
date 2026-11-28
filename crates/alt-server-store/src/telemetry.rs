@@ -6,9 +6,9 @@ use alt_server_telemetry::{Actor, Id, Outcome, Phase, PhaseGuard, Trace};
 
 pub fn outcome(error: &Error) -> Outcome {
     match error {
-        Error::Unauthorized | Error::Repository(alt_repository_service::Error::Forbidden(_)) => {
-            Outcome::Denied
-        }
+        Error::Unauthorized
+        | Error::Unconfirmed
+        | Error::Repository(alt_repository_service::Error::Forbidden(_)) => Outcome::Denied,
         Error::OutcomeUnknown => Outcome::Unknown,
         Error::AuthorityUnavailable | Error::Database(_) | Error::Io(_) => Outcome::Unavailable,
         Error::Repository(alt_repository_service::Error::Precondition(_)) => Outcome::Conflict,
