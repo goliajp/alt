@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: an account is signed in to by its login name or by any verified address
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/browser/login.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/sign_in.rs
+touched: crates/alt-server/tests/it/database/browser/accounts.rs
+touched: crates/alt-server/tests/it/database/operator/accounts.rs
+touched: crates/alt-server/tests/it/database/operator/accounts/logged.rs
+touched: workbench/src/App.tsx
+touched: workbench/src/i18n.ts
