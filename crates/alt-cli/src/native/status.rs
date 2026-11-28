@@ -4,6 +4,8 @@ use alt_worktree::Untracked;
 
 use super::*;
 
+mod porcelain;
+
 impl NativeRepo<'_> {
     /// The mode named `given`, or without one what `status.showUntrackedFiles`
     /// sets, which may be a boolean as for git; `normal` when nothing does.
@@ -31,7 +33,14 @@ impl NativeRepo<'_> {
     /// `untracked` is git's `--untracked-files` mode: `no` leaves untracked
     /// files out, `normal` (the default) shows a directory with nothing
     /// tracked in it as one path ending in `/`, `all` shows every file.
-    pub fn status(&self, untracked: Option<&str>, json: bool, out: &mut impl Write) -> Res<()> {
+    ///
+    /// With `porcelain`, one line for each path in place of the long view.
+    pub fn status(
+        &self,
+        untracked: Option<&str>,
+        (json, porcelain): (bool, bool),
+        out: &mut impl Write,
+    ) -> Res<()> {
         let untracked = self.untracked_mode(untracked)?;
         let branch = self.head_branch()?;
         let state = self.tree_state(untracked)?;
@@ -45,6 +54,9 @@ impl NativeRepo<'_> {
         st.untracked.retain(|p| !unmerged.contains(p));
 
         let short = branch.strip_prefix("refs/heads/").unwrap_or(&branch);
+        if porcelain {
+            return self.status_porcelain(out, &st, &conflicts);
+        }
         if json {
             let operation = self.operation()?;
             let who = &self.id.principal;

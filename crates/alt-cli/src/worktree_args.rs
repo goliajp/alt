@@ -44,6 +44,18 @@ pub struct Status {
     /// Emit a stable JSON object instead of the human-readable view
     #[arg(long)]
     pub json: bool,
+    /// One line for each path: two letters for how it stands in the
+    /// index and in the files, then its name from the root of the tree,
+    /// as git's porcelain format has it; `v1` is the one version there is
+    #[arg(
+        long,
+        value_name = "VERSION",
+        default_missing_value = "v1",
+        value_parser = ["v1", "1"],
+        conflicts_with = "json",
+        hint = none,
+    )]
+    pub porcelain: Option<String>,
 }
 
 impl Status {

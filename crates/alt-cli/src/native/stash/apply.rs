@@ -135,7 +135,7 @@ impl NativeRepo<'_> {
         out: &mut impl Write,
     ) -> Res<bool> {
         if !said.quiet && !said.json {
-            self.status(None, false, out)?;
+            self.status(None, (false, false), out)?;
             if pop {
                 writeln!(out, "The stash entry is kept in case you need it again.")?;
             }
@@ -264,7 +264,7 @@ impl NativeRepo<'_> {
             return Ok(());
         }
         if !said.quiet {
-            self.status(None, false, out)?;
+            self.status(None, (false, false), out)?;
         }
         match dropped {
             Some((called, entry)) => self.say_dropped(called, entry, said, out),

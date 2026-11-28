@@ -306,5 +306,6 @@ mod harness;
 mod log_format;
 mod merge_base;
 mod rev_list;
+mod status_porcelain;
 mod twin;
 pub use harness::*;

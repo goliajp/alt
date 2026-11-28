@@ -7,6 +7,20 @@ use super::*;
 use crate::diffstat::{self, Change, FileStat};
 
 impl NativeRepo<'_> {
+    /// Each file staged as renamed: where HEAD has it and where the
+    /// index has it.
+    pub(in crate::native) fn staged_renames(&self) -> Res<Vec<(BString, BString)>> {
+        let staged = self.staged_changes()?;
+        let old: Vec<WorkEntry> = staged.iter().filter_map(|s| s.old.clone()).collect();
+        let new: Vec<WorkEntry> = staged.iter().filter_map(|s| s.new.clone()).collect();
+        let changes = alt_worktree::changes(&old, &new);
+        let pairs = self.pairs(&changes, true)?;
+        let renamed = pairs.iter().filter(|pair| pair.old_path != pair.new_path);
+        Ok(renamed
+            .map(|pair| (pair.old_path.clone(), pair.new_path.clone()))
+            .collect())
+    }
+
     pub(super) fn summarize(
         &self,
         pairs: &[Pair<'_>],
