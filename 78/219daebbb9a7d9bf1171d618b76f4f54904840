@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the segments of the moved push change places one step at a time
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/git/moved/bounded.rs
