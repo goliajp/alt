@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a name the zone library would take for a zone of its own making spells a rule
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/zone/windows.rs
