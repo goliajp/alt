@@ -14,7 +14,6 @@ mod merge;
 mod modes;
 mod reach;
 mod readable;
-mod stored;
 mod waiting;
 
 use alt_pack_segment::{Limits, Segment, SegmentSet, ingest};

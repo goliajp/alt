@@ -2,9 +2,9 @@
 //! itself; one made of an object they hold and do not give back is refused
 //! for the segment the read ended in.
 
-use super::readable::{Of, pack};
-use super::waiting::{id, object};
-use super::{LIMITS, segment};
+use super::super::waiting::{id, object};
+use super::super::{LIMITS, segment};
+use super::{Of, pack};
 use alt_pack_segment::{Error, Segment, SegmentSet, ingest};
 use std::{fs, path::Path, sync::Arc};
 

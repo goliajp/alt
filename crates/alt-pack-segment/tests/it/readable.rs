@@ -5,6 +5,8 @@ use super::waiting::{BYTES, delta, distance, header, id, object, zlib};
 use alt_pack_segment::{Error, Limits, Segment, SegmentSet, ingest};
 use std::{io::Write, sync::Arc};
 
+mod stored;
+
 /// what an entry makes `object(n)` of
 pub(super) enum Of {
     Nothing,
