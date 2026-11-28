@@ -100,9 +100,10 @@ fn what_tips_reach_and_bases_do_not_is_what_git_rev_list_says() {
         tags.push(named[5].clone());
         tags
     });
+    let only = |one: &String| vec![one.clone()];
     assert_eq!(
         anew(&[&second], &[&first], usize::MAX).unwrap(),
-        [second.clone()]
+        only(&second)
     );
     assert_eq!(anew(&[&second], &[&named[5]], usize::MAX).unwrap().len(), 2);
     assert_eq!(anew(&[&first], &[&second], usize::MAX).unwrap(), [""; 0]);
@@ -111,9 +112,9 @@ fn what_tips_reach_and_bases_do_not_is_what_git_rev_list_says() {
     // a history of its own beside the rest takes the ten commits of the rest
     // that are higher than it, and one or two more.
     let (top, under, apart) = (&named[10], &named[9], &named[11]);
-    assert_eq!(anew(&[top], &[under], 1).unwrap(), [top.clone()]);
+    assert_eq!(anew(&[top], &[under], 1).unwrap(), only(top));
     assert_eq!(anew(&[under], &[top], 1).unwrap(), [""; 0]);
-    assert_eq!(anew(&[apart], &[top], 12).unwrap(), [apart.clone()]);
+    assert_eq!(anew(&[apart], &[top], 12).unwrap(), only(apart));
     assert!(matches!(
         anew(&[apart], &[top], 10),
         Err(Error::Limit("commits a ref comes to reach"))

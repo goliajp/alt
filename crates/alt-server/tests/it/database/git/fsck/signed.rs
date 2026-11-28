@@ -112,4 +112,36 @@ fn a_push_is_refused_for_a_signed_line_git_fsck_refuses_only_where_it_brings_the
     );
     let main = git(&["ls-remote", &url, "refs/heads/main"]);
     assert!(main.starts_with(&second), "{main}");
+
+    // A pack that carries again what the repository holds, as Git's own
+    // client does not send it: the commit held from before is in it beside a
+    // new one, and the push is not refused for it.
+    let next = format!(
+        "tree {root_id}\nparent {second}\nauthor A <a@example.test> 1 +0000\ncommitter A <a@example.test> 4 +0000\n\nnext\n"
+    );
+    std::fs::write(work.join("next"), next).unwrap();
+    let next = git(&["hash-object", "-t", "commit", "-w", "next"]);
+    let mut packing = Command::new("git")
+        .args(["pack-objects", "--stdout", "-q", "--revs"])
+        .current_dir(work)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let whole = std::io::Write::write_all(
+        &mut packing.stdin.take().unwrap(),
+        format!("{next}\n").as_bytes(),
+    );
+    let pack = packing.wait_with_output().unwrap().stdout;
+    whole.unwrap();
+    let mut body = Vec::new();
+    let command = format!("{second} {next} refs/heads/main\0report-status\n");
+    alt_wire::pkt::write_data(&mut body, command.as_bytes()).unwrap();
+    alt_wire::pkt::write_flush(&mut body).unwrap();
+    body.extend_from_slice(&pack);
+    let (status, report) = super::super::raw_push::receive(&url, &token, &body);
+    assert_eq!(status, 200, "{report}");
+    assert!(report.contains("ok refs/heads/main"), "{report}");
+    let main = git(&["ls-remote", &url, "refs/heads/main"]);
+    assert!(main.starts_with(&next), "{main}");
 }

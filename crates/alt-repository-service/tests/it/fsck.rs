@@ -158,6 +158,21 @@ fn a_signed_line_git_fsck_refuses_is_refused_where_a_publication_brings_its_obje
     let mut new = Objects::default();
     let next = new.commit(tree, &[old]);
     assert!(verify(&new, next).is_ok());
+    // read whole, what the repository holds is read too, and is not refused;
+    // with nothing held, the same commit is brought and is
+    let beside = Beside {
+        new: &new,
+        held: &held,
+    };
+    assert!(verify_graph(&beside, HashAlgo::Sha1, &[next], graph_limits()).is_ok());
+    let mut all = Objects::default();
+    all.0.extend(held.0.clone());
+    all.0.extend(new.0.clone());
+    let refused = verify_graph(&all, HashAlgo::Sha1, &[next], graph_limits()).map(drop);
+    assert!(
+        matches!(refused, Err(Error::Integrity(said)) if said.starts_with("badDate: ")),
+        "{refused:?}"
+    );
     for (committer, why) in [
         (two, "badDate: invalid author/committer line - bad date"),
         (
