@@ -1,0 +1,144 @@
+use super::Kind;
+use crate::sys;
+use std::ffi::{CStr, CString, OsStr};
+use std::fs::File;
+use std::io;
+use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd};
+use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::OpenOptionsExt;
+use std::path::Path;
+
+const ENOENT: i32 = 2;
+const ENOTDIR: i32 = 20;
+#[cfg(target_os = "linux")]
+const ELOOP: i32 = 40;
+#[cfg(target_os = "macos")]
+const ELOOP: i32 = 62;
+
+const DT_UNKNOWN: u8 = 0;
+const DT_DIR: u8 = 4;
+const DT_REG: u8 = 8;
+const DT_LNK: u8 = 10;
+
+#[derive(Debug)]
+pub struct Dir(File);
+
+/// A directory stream, closed with its descriptor when dropped.
+struct Stream(*mut sys::DIR);
+
+impl Drop for Stream {
+    fn drop(&mut self) {
+        // SAFETY: the stream is open and owned by this value
+        unsafe { sys::closedir(self.0) };
+    }
+}
+
+impl Dir {
+    pub fn open(path: &Path) -> io::Result<Dir> {
+        let mut options = File::options();
+        options.read(true).custom_flags(sys::O_DIRECTORY);
+        options.open(path).map(Dir)
+    }
+
+    /// The directory `name` in this one opened with `flags` besides those
+    /// every directory is opened with.
+    fn open_at(&self, name: &CStr, flags: sys::c_int) -> io::Result<File> {
+        let flags = sys::O_RDONLY | sys::O_DIRECTORY | sys::O_CLOEXEC | flags;
+        // SAFETY: the descriptor is open for the duration of the borrow
+        // and the name ends in NUL
+        let fd = unsafe { sys::openat(self.0.as_raw_fd(), name.as_ptr(), flags) };
+        if fd < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        // SAFETY: the descriptor was just opened and is owned by nothing
+        Ok(unsafe { File::from_raw_fd(fd) })
+    }
+
+    pub fn open_child(&self, name: &OsStr) -> io::Result<Option<Dir>> {
+        let name = CString::new(name.as_bytes())
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "NUL in a name"))?;
+        match self.open_at(&name, sys::O_NOFOLLOW) {
+            Ok(directory) => Ok(Some(Dir(directory))),
+            // a link in the way is answered with ELOOP
+            Err(error) if matches!(error.raw_os_error(), Some(ENOENT | ENOTDIR | ELOOP)) => {
+                Ok(None)
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    /// What the entry `name` is, asked of the file system where the
+    /// directory does not tell.
+    fn kind_of(&self, name: &CStr) -> io::Result<Kind> {
+        let mut told = std::mem::MaybeUninit::<sys::stat>::uninit();
+        // SAFETY: the descriptor is open, the name ends in NUL and the
+        // call writes one structure where it succeeds
+        let failed = unsafe {
+            sys::fstatat(
+                self.0.as_raw_fd(),
+                name.as_ptr(),
+                told.as_mut_ptr(),
+                sys::AT_SYMLINK_NOFOLLOW,
+            )
+        };
+        if failed != 0 {
+            return Err(io::Error::last_os_error());
+        }
+        // SAFETY: the call succeeded and filled the structure
+        let mode = unsafe { told.assume_init() }.st_mode;
+        Ok(match mode & sys::S_IFMT {
+            sys::S_IFDIR => Kind::Dir,
+            sys::S_IFREG => Kind::File,
+            sys::S_IFLNK => Kind::Link,
+            _ => Kind::Other,
+        })
+    }
+
+    pub fn each(&self, each: &mut dyn FnMut(&OsStr, Kind)) -> io::Result<()> {
+        // a stream takes its descriptor with it and reads on from where
+        // the descriptor was read to: each walk has one of its own
+        let fresh = self.open_at(c".", 0)?.into_raw_fd();
+        // SAFETY: the descriptor is open and is the stream's from here on
+        let stream = unsafe { sys::fdopendir(fresh) };
+        if stream.is_null() {
+            let error = io::Error::last_os_error();
+            // SAFETY: the stream was not made, and the descriptor is
+            // still this function's to close
+            unsafe { sys::close(fresh) };
+            return Err(error);
+        }
+        let stream = Stream(stream);
+        loop {
+            sys::clear_errno();
+            // SAFETY: the stream is open and read by this thread alone
+            let entry = unsafe { sys::readdir(stream.0) };
+            if entry.is_null() {
+                let error = io::Error::last_os_error();
+                return match error.raw_os_error() {
+                    Some(0) => Ok(()),
+                    _ => Err(error),
+                };
+            }
+            // SAFETY: the entry is valid until the stream is read again,
+            // and its name ends in NUL
+            let (name, kind) =
+                unsafe { (CStr::from_ptr((*entry).d_name.as_ptr()), (*entry).d_type) };
+            if matches!(name.to_bytes(), b"." | b"..") {
+                continue;
+            }
+            let kind = match kind {
+                DT_DIR => Kind::Dir,
+                DT_REG => Kind::File,
+                DT_LNK => Kind::Link,
+                DT_UNKNOWN => match self.kind_of(name) {
+                    Ok(kind) => kind,
+                    // gone since it was listed
+                    Err(error) if error.raw_os_error() == Some(ENOENT) => continue,
+                    Err(error) => return Err(error),
+                },
+                _ => Kind::Other,
+            };
+            each(OsStr::from_bytes(name.to_bytes()), kind);
+        }
+    }
+}

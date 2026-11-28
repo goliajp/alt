@@ -13,14 +13,24 @@ macro_rules! tests {
     };
 }
 
+mod clock;
+mod dir;
+mod fs;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod heap;
 mod holes;
+#[cfg(unix)]
 mod layout;
+mod lock;
 mod map;
+mod path;
+mod process;
 mod random;
+#[cfg(unix)]
 mod sys;
 mod temp;
+#[cfg(windows)]
+mod windows;
 
 use std::process::{Command, Stdio};
 
@@ -36,8 +46,16 @@ fn recurse(depth: u64) -> u64 {
 }
 
 fn child(mode: &str) -> ! {
+    #[cfg(unix)]
     if mode == "setrlimit" {
         sys::setrlimit_child();
+        std::process::exit(0);
+    }
+    if let Some(mode) = mode.strip_prefix("lock-") {
+        lock::child(mode);
+    }
+    if mode == "sleep" {
+        std::thread::sleep(std::time::Duration::from_secs(60));
         std::process::exit(0);
     }
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
@@ -78,14 +96,30 @@ fn child(mode: &str) -> ! {
     std::process::exit(0)
 }
 
-fn run(mode: &str) -> (Option<i32>, String) {
+/// How a child ended.
+#[derive(Debug, PartialEq)]
+enum End {
+    /// with nothing amiss
+    Clean,
+    /// as a thread that ran out of stack and said so ends its process: by
+    /// an abort, and on Windows with the status of a stack overflow
+    Overflow,
+    /// by a fault nothing caught
+    Fault,
+    /// by an instruction that is none
+    #[cfg(unix)]
+    Illegal,
+    Other(std::process::ExitStatus),
+}
+
+fn run(mode: &str) -> (End, String) {
     finish(Command::new(std::env::current_exe().unwrap()).env(CHILD, mode))
 }
 
 /// The main thread overflowing a stack with no size limit, in an address
 /// space small enough for the stack to run into its end.
 #[cfg(target_os = "linux")]
-fn run_unlimited() -> (Option<i32>, String) {
+fn run_unlimited() -> (End, String) {
     use std::os::unix::process::CommandExt;
     unsafe extern "C" {
         fn setrlimit(resource: std::ffi::c_int, limit: *const [u64; 2]) -> std::ffi::c_int;
@@ -105,11 +139,34 @@ fn run_unlimited() -> (Option<i32>, String) {
     finish(&mut command)
 }
 
-fn finish(command: &mut Command) -> (Option<i32>, String) {
+#[cfg(unix)]
+fn end(status: std::process::ExitStatus) -> End {
     use std::os::unix::process::ExitStatusExt;
+    match status.signal() {
+        None if status.success() => End::Clean,
+        Some(6) => End::Overflow,
+        Some(11 | 10 | 7) => End::Fault,
+        Some(4) => End::Illegal,
+        _ => End::Other(status),
+    }
+}
+
+#[cfg(windows)]
+fn end(status: std::process::ExitStatus) -> End {
+    const STACK_OVERFLOW: i32 = 0xC000_00FDu32 as i32;
+    const ACCESS_VIOLATION: i32 = 0xC000_0005u32 as i32;
+    match status.code() {
+        Some(0) => End::Clean,
+        Some(STACK_OVERFLOW) => End::Overflow,
+        Some(ACCESS_VIOLATION) => End::Fault,
+        _ => End::Other(status),
+    }
+}
+
+fn finish(command: &mut Command) -> (End, String) {
     let out = command.stdin(Stdio::null()).output().unwrap();
     (
-        out.status.signal(),
+        end(out.status),
         String::from_utf8_lossy(&out.stderr).into_owned(),
     )
 }
@@ -123,12 +180,22 @@ pub extern "C" fn main(
         child(&mode);
     }
     let suites = [
+        ("clock", clock::TESTS),
+        ("dir", dir::TESTS),
+        ("fs", fs::TESTS),
         ("holes", holes::TESTS),
+        #[cfg(unix)]
         ("layout", layout::TESTS),
+        ("lock", lock::TESTS),
         ("map", map::TESTS),
+        ("path", path::TESTS),
+        ("process", process::TESTS),
         ("random", random::TESTS),
+        #[cfg(unix)]
         ("sys", sys::TESTS),
         ("temp", temp::TESTS),
+        #[cfg(windows)]
+        ("windows", windows::TESTS),
     ];
     for (module, tests) in suites {
         for (name, test) in tests {
@@ -137,55 +204,69 @@ pub extern "C" fn main(
             println!("test {module}::{name} ... ok");
         }
     }
-    let (signal, stderr) = run("overflow");
+    let (end, stderr) = run("overflow");
     assert!(
         stderr.contains("thread 'main' has overflowed its stack"),
         "no overflow report: {stderr:?}"
     );
-    assert_eq!(signal, Some(6), "an overflow ends in an abort");
+    assert_eq!(end, End::Overflow, "an overflow ends in an abort");
 
-    let (signal, stderr) = run("worker");
+    let (end, stderr) = run("worker");
     assert!(
         stderr.contains("thread 'worker' has overflowed its stack"),
         "no overflow report for a worker thread: {stderr:?}"
     );
-    assert_eq!(signal, Some(6), "an overflow ends in an abort");
+    assert_eq!(end, End::Overflow, "an overflow ends in an abort");
     // the control: a thread that was not given a signal stack just dies
-    let (signal, stderr) = run("uncovered");
-    assert!(!stderr.contains("overflowed"), "{stderr:?}");
-    assert!(
-        matches!(signal, Some(11) | Some(10) | Some(7) | Some(4)),
-        "got {signal:?}"
-    );
-    let (signal, _) = run("ended");
-    assert_eq!(signal, None, "covered threads come and go");
+    #[cfg(unix)]
+    {
+        let (end, stderr) = run("uncovered");
+        assert!(!stderr.contains("overflowed"), "{stderr:?}");
+        assert!(matches!(end, End::Fault | End::Illegal), "got {end:?}");
+    }
+    // where the handler runs on the stack of the thread itself, a thread
+    // that was not covered is reported without its name
+    #[cfg(windows)]
+    {
+        let (end, stderr) = run("uncovered");
+        assert!(
+            stderr.contains("thread '<unnamed>' has overflowed its stack"),
+            "{stderr:?}"
+        );
+        assert_eq!(end, End::Overflow);
+    }
+    let (end, _) = run("ended");
+    assert_eq!(end, End::Clean, "covered threads come and go");
 
     #[cfg(target_os = "linux")]
     {
-        let (signal, stderr) = run_unlimited();
+        let (end, stderr) = run_unlimited();
         assert!(
             stderr.contains("thread 'main' has overflowed its stack"),
             "no overflow report with an unlimited stack: {stderr:?}"
         );
-        assert_eq!(signal, Some(6));
+        assert_eq!(end, End::Overflow);
     }
 
-    let (signal, stderr) = run("wild");
+    let (end, stderr) = run("wild");
     assert!(!stderr.contains("overflowed"), "{stderr:?}");
-    assert!(
-        matches!(signal, Some(11) | Some(10) | Some(7)),
-        "an unrelated fault keeps its signal, got {signal:?}"
+    assert_eq!(end, End::Fault, "an unrelated fault keeps its signal");
+
+    // without the handler an overflow is a fault like another, which
+    // Windows tells from the others by its status and no word
+    let (end, stderr) = run("bare");
+    assert!(!stderr.contains("overflowed"), "{stderr:?}");
+    assert_eq!(
+        end,
+        if cfg!(windows) {
+            End::Overflow
+        } else {
+            End::Fault
+        }
     );
 
-    let (signal, stderr) = run("bare");
-    assert!(!stderr.contains("overflowed"), "{stderr:?}");
-    assert!(
-        matches!(signal, Some(11) | Some(10) | Some(7)),
-        "got {signal:?}"
-    );
-
-    let (signal, _) = run("quiet");
-    assert_eq!(signal, None, "installing the handler disturbs nothing");
+    let (end, _) = run("quiet");
+    assert_eq!(end, End::Clean, "installing the handler disturbs nothing");
     println!("stack overflow report: ok");
 
     #[cfg(all(target_os = "linux", target_env = "gnu"))]

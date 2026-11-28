@@ -1,10 +1,38 @@
-use alt_os::{holes::data_from, temp};
-use std::os::unix::fs::FileExt;
+use alt_os::{holes, holes::data_from, temp};
+use std::fs::File;
+
+/// A file without a name that may have holes.
+fn tempfile() -> File {
+    let file = temp::tempfile().unwrap();
+    holes::allow(&file).unwrap();
+    file
+}
+
+trait WriteAt {
+    fn write_all_at(&self, bytes: &[u8], at: u64) -> std::io::Result<()>;
+}
+
+#[cfg(windows)]
+impl WriteAt for File {
+    fn write_all_at(&self, bytes: &[u8], at: u64) -> std::io::Result<()> {
+        use std::os::windows::fs::FileExt;
+        let written = self.seek_write(bytes, at)?;
+        assert_eq!(written, bytes.len());
+        Ok(())
+    }
+}
+
+#[cfg(unix)]
+impl WriteAt for File {
+    fn write_all_at(&self, bytes: &[u8], at: u64) -> std::io::Result<()> {
+        std::os::unix::fs::FileExt::write_all_at(self, bytes, at)
+    }
+}
 
 const MIB: u64 = 1 << 20;
 
 fn a_file_without_holes_is_data_to_its_end() {
-    let file = temp::tempfile().unwrap();
+    let file = tempfile();
     assert_eq!(data_from(&file, 0).unwrap(), None);
     file.write_all_at(&[7; 10_000], 0).unwrap();
     assert_eq!(data_from(&file, 0).unwrap(), Some((0, 10_000)));
@@ -15,7 +43,7 @@ fn a_file_without_holes_is_data_to_its_end() {
 }
 
 fn a_hole_after_the_data_is_told_without_reading_it() {
-    let file = temp::tempfile().unwrap();
+    let file = tempfile();
     file.write_all_at(&[7; 10_000], 0).unwrap();
     file.set_len(10_000 + 1024 * MIB).unwrap();
     // the file system keeps whole blocks, of a size that is its own
@@ -26,7 +54,7 @@ fn a_hole_after_the_data_is_told_without_reading_it() {
 }
 
 fn data_after_a_hole_is_found_from_within_the_hole() {
-    let file = temp::tempfile().unwrap();
+    let file = tempfile();
     file.write_all_at(&[7; 10_000], 0).unwrap();
     file.write_all_at(&[8; 10_000], 256 * MIB).unwrap();
     let len = 256 * MIB + 10_000;

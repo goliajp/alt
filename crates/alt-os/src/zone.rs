@@ -5,15 +5,18 @@
 //! for another's.
 
 use std::io::Read;
-use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
 mod rule;
 mod tzif;
+#[cfg(windows)]
+mod windows;
 
 use rule::Rule;
 
+#[cfg(unix)]
 const ZONES: &str = "/usr/share/zoneinfo";
+#[cfg(unix)]
 const SYSTEM: &str = "/etc/localtime";
 const DAY: i64 = 86_400;
 
@@ -93,12 +96,38 @@ impl Zone {
     /// empty, else the file of the zone database it names, with or
     /// without a colon before the name, else the POSIX rule it spells.
     /// What names neither is UTC, as it is to the C library.
+    ///
+    /// Windows has no files of the zone database. The zone of the system
+    /// and a zone `tz` names are asked of the ICU library of the system,
+    /// which lists the changes of a zone from 1800 to 2200; a file is
+    /// read where `tz` is the whole path of one. Before Windows 10 1903
+    /// there is no such library, and both are UTC.
+    #[cfg(unix)]
     pub fn of(tz: Option<&str>) -> Self {
         Self::found(tz, Path::new(SYSTEM), Path::new(ZONES))
     }
 
+    /// As on the other systems; see there.
+    #[cfg(windows)]
+    pub fn of(tz: Option<&str>) -> Self {
+        let Some(tz) = tz else {
+            return windows::system().unwrap_or_else(Self::utc);
+        };
+        let name = tz.strip_prefix(':').unwrap_or(tz);
+        if name.is_empty() {
+            return Self::utc();
+        }
+        let file = Path::new(name)
+            .is_absolute()
+            .then(|| Self::read(Path::new(name)));
+        let named = file.flatten().or_else(|| windows::named(name));
+        let spelled = || Some(Self::ruled(rule::parse(name)?));
+        named.or_else(spelled).unwrap_or_else(Self::utc)
+    }
+
     /// [`Self::of`], with the file of the system's zone at `system` and
     /// the files of the zone database under `zones`.
+    #[cfg(any(unix, test))]
     fn found(tz: Option<&str>, system: &Path, zones: &Path) -> Self {
         let Some(tz) = tz else {
             return Self::read(system).unwrap_or_else(Self::utc);
@@ -120,8 +149,10 @@ impl Zone {
         std::fs::metadata(path).ok().filter(plain)?;
         // a pipe put there since is not waited on for its writer
         let mut open = std::fs::File::options();
-        let file = open.read(true).custom_flags(crate::sys::O_NONBLOCK);
-        let file = file.open(path).ok()?;
+        open.read(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::custom_flags(&mut open, crate::sys::O_NONBLOCK);
+        let file = open.open(path).ok()?;
         file.metadata().ok().filter(plain)?;
         let mut bytes = Vec::new();
         file.take(LONGEST + 1).read_to_end(&mut bytes).ok()?;
@@ -307,6 +338,7 @@ mod tests {
     /// A file of the first version with one kind of local time, an hour
     /// east, and `length` bytes in all: what follows the table is not
     /// looked at.
+    #[cfg(unix)]
     fn padded(length: usize) -> Vec<u8> {
         let mut bytes = b"TZif".to_vec();
         bytes.extend([0; 16]);
@@ -320,6 +352,7 @@ mod tests {
         bytes
     }
 
+    #[cfg(unix)]
     #[test]
     fn what_tz_names_is_read_only_where_it_is_a_file_of_a_length_a_zone_has() {
         let dir = crate::temp::tempdir().unwrap();
