@@ -148,6 +148,13 @@ fn told(
     network: std::net::IpAddr,
     time: i64,
 ) -> Result<()> {
+    passwords(tx, network, time)?;
+    within(tx, of_login(of, login, network).into(), time)
+}
+
+/// One more password to check, counted for where it comes from and for
+/// everybody: whatever it is checked for, the checking is what these bound.
+fn passwords(tx: &mut Transaction<'_>, network: std::net::IpAddr, time: i64) -> Result<()> {
     let [address, wider] = networks(network);
     // A single stable global row serializes admission. Stale keys are removed here.
     let rows = [
@@ -156,7 +163,7 @@ fn told(
         (key("wider", &wider.to_string()), NETWORK_ATTEMPTS),
     ];
     let mut busy = false;
-    for (index, (key, max)) in (rows.into_iter().chain(of_login(of, login, network))).enumerate() {
+    for (index, (key, max)) in rows.into_iter().enumerate() {
         let (attempts, left) = counted(tx, &key, time)?;
         busy |= index == 0 && attempts > BUSY;
         if attempts > max || (index == 1 && busy && attempts > BUSY_ATTEMPTS) {
@@ -164,6 +171,41 @@ fn told(
         }
     }
     Ok(())
+}
+
+/// one more of each of `rows`, refused past the number beside it
+fn within(tx: &mut Transaction<'_>, rows: Vec<(String, i32)>, time: i64) -> Result<()> {
+    for (key, max) in rows {
+        let (attempts, left) = counted(tx, &key, time)?;
+        if attempts > max {
+            return Err(Error::Attempts(left));
+        }
+    }
+    Ok(())
+}
+
+/// An attempt of a session to prove once more that it is `account`, counted
+/// for that account alone: from the address the session asks from, and from
+/// everywhere. No count of the sign-ins is read or written, so nobody who is
+/// not signed in to the account keeps it from proving itself by guessing at
+/// its login; and whoever is refused here is signed in to it, and is told so.
+pub(crate) fn confirmation_budget(
+    tx: &mut Transaction<'_>,
+    account: &str,
+    network: std::net::IpAddr,
+) -> Result<()> {
+    let time = integer(now(tx)?)?;
+    passwords(tx, network, time)?;
+    let [address, _] = networks(network);
+    let rows = vec![
+        (
+            key("confirm-at", &format!("{account}\n{address}")),
+            LOGIN_ATTEMPTS,
+        ),
+        (key("confirm", account), LOGIN_EVERYWHERE),
+    ];
+    within(tx, rows, time)?;
+    stale(tx, time)
 }
 
 /// The codes an address and the network around it may ask for in a minute. They

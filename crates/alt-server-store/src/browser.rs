@@ -9,7 +9,9 @@ use alt_browser_auth::PublicOrigin;
 use alt_remote_protocol::DeploymentMode;
 mod budget;
 mod login;
-pub(crate) use budget::{code_budget, login_budget, sign_in_budget, start_budget};
+pub(crate) use budget::{
+    code_budget, confirmation_budget, login_budget, sign_in_budget, start_budget,
+};
 pub use login::{PasswordAttempt, PasswordProof};
 
 #[derive(Clone, alt_json::ToJson)]

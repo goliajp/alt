@@ -180,7 +180,7 @@ fn a_login_name_is_changed_after_a_proof_and_the_one_before_stays_with_the_accou
 
 #[test]
 #[ignore = "requires isolated PostgreSQL and real password hashing"]
-fn a_session_proves_to_be_its_account_by_its_password_and_the_attempts_count_with_the_sign_ins() {
+fn a_session_proves_to_be_its_account_by_its_password_and_the_attempts_count_for_the_account() {
     let mut f = Fixture::new();
     f.store.enable_browser(&f.credential, &origin()).unwrap();
     made(&mut f, "alice");
@@ -190,7 +190,7 @@ fn a_session_proves_to_be_its_account_by_its_password_and_the_attempts_count_wit
         let admitted = (f.store).admit_confirmation(&own, &origin(), from.parse().unwrap());
         admitted.map(|attempt| attempt.check(password).unwrap())
     };
-    // ten a minute from one address, and a sign-in as her from there is one of them
+    // ten a minute from one address; a sign-in is counted apart, and is none of them
     for _ in 0..10 {
         assert!(
             attempt(&mut f, "not her password", "192.0.2.7")
@@ -208,7 +208,7 @@ fn a_session_proves_to_be_its_account_by_its_password_and_the_attempts_count_wit
         PASSWORD,
         "192.0.2.7".parse().unwrap(),
     );
-    assert!(matches!(signing_in, Err(Error::Attempts(_))));
+    assert!(signing_in.is_ok());
     assert!(unconfirmed(f.store.set_own_login_name(
         &own,
         &origin(),

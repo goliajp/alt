@@ -29,7 +29,8 @@ impl Store {
                 Some(_) => Asking::Reading,
                 None => Asking::Confirmed,
             };
-            let (tx, ..) = self.own(credential, origin, asking)?;
+            let (mut tx, _, id) = self.own(credential, origin, asking)?;
+            often(&mut tx, &id)?;
             tx.commit()?;
         }
         let hash = password_hash(new).map_err(|_| {
@@ -86,5 +87,26 @@ impl Store {
             &Jsonb(details),
         )?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)
+    }
+}
+
+/// how often an account changes its own password within [`CHANGED_WITHIN_MS`]
+pub const PASSWORD_CHANGES: i64 = 5;
+pub const CHANGED_WITHIN_MS: i64 = 60 * 60 * 1000;
+
+/// Refuses one more change where the account changed its own password
+/// [`PASSWORD_CHANGES`] times within the hour, with how long until it may:
+/// each change costs the hashing a sign-in waits for, and a session that
+/// proved itself a while ago is asked for nothing else. The facts of the
+/// account are what is counted.
+fn often(tx: &mut crate::database::Transaction<'_>, account: &str) -> Result<()> {
+    let time = integer(now(tx)?)?;
+    let earlier = tx.query_opt(
+        "SELECT occurred_at FROM alt_account_events WHERE account=$1 AND event='password.set' AND details->>'by'='self' ORDER BY sequence DESC OFFSET $2 LIMIT 1",
+        &[&account, &(PASSWORD_CHANGES - 1)],
+    )?;
+    match earlier.map(|row| row.get::<_, i64>(0) + CHANGED_WITHIN_MS - time) {
+        Some(left) if left > 0 => Err(Error::Attempts(left as u64)),
+        _ => Ok(()),
     }
 }

@@ -23,6 +23,7 @@ mod no_change;
 mod one_text;
 mod own;
 mod own_emails;
+mod own_limits;
 mod own_secrets;
 mod profile;
 mod reads_only;
