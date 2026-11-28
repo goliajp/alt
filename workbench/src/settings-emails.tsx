@@ -10,13 +10,13 @@ export function EmailsPage({ t, log, guard }: PageProps) {
   const [revision, refresh] = useState(0), [busy, setBusy] = useState(false), [failure, setFailure] = useState('');
   const [removing, setRemoving] = useState<AccountEmail | null>(null), [release, setRelease] = useState(false);
   const resource = useResource<AccountEmail[]>('/web/account/emails', revision);
-  const change = async (path: string, body: Record<string, unknown>) => {
+  const change = async (path: string, body: Record<string, unknown>, often?: string) => {
     setBusy(true); setFailure('');
     try { await guard.run(() => api.request(path, body)); refresh(value => value + 1); log(t.saved); return true; }
-    catch (error) { if (!(error instanceof ApiError) || error.status !== 428) setFailure(settingsError(error, t)); return false; }
+    catch (error) { if (!(error instanceof ApiError) || error.status !== 428) setFailure(settingsError(error, t, often)); return false; }
     finally { setBusy(false); }
   };
-  return <><h1>{t.settingsEmails}</h1><p>{t.emailUnverifiedNote}</p>
+  return <><h1>{t.settingsEmails}</h1><p>{t.emailUnverifiedNote}</p><p data-note="attributes-commits">{t.emailAttributesNote}</p>
     {resource.error ? <Failure error={resource.error} t={t} retry={() => refresh(value => value + 1)}/> : !resource.value ? <Loading t={t}/> : <div className="resource-list">
       {resource.value.length === 0 && <p className="message">{t.empty}</p>}
       {resource.value.map(email => <div className="resource-row email-row" key={email.email} data-email={email.email}>
@@ -25,7 +25,7 @@ export function EmailsPage({ t, log, guard }: PageProps) {
         <span className="email-actions">
           {email.verified_at_unix_ms !== null && !email.primary && <Button small disabled={busy} onClick={() => void change('/web/account/emails/primary', { email: email.email })}>{t.emailMakePrimary}</Button>}
           {email.verified_at_unix_ms !== null && <Button small disabled={busy} onClick={() => void change('/web/account/emails/public', { email: email.public ? null : email.email })}>{email.public ? t.emailHide : t.emailMakePublic}</Button>}
-          {email.verified_at_unix_ms !== null && <Button small disabled={busy} onClick={() => void change('/web/account/emails/attributes-commits', { email: email.email, attributes_commits: !email.attributes_commits })}>{email.attributes_commits ? t.emailStopCounting : t.emailCount}</Button>}
+          {email.verified_at_unix_ms !== null && <Button small disabled={busy} onClick={() => void change('/web/account/emails/attributes-commits', { email: email.email, attributes_commits: !email.attributes_commits }, t.emailSwitchedOften)}>{email.attributes_commits ? t.emailStopCounting : t.emailCount}</Button>}
           {!email.primary && <Button small variant="danger" disabled={busy} onClick={() => { setRelease(false); setRemoving(email); }}>{t.emailRemove}</Button>}
         </span>
       </div>)}

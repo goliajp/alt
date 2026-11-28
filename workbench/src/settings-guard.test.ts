@@ -21,6 +21,8 @@ test('a refusal says too many attempts only where the server said when to try ag
   // what was done too often that is no attempt at a password says what it was
   const renamed = new ApiError(409, 'precondition_failed', false, generic, 29 * 86400);
   expect(settingsError(renamed, t, t.renamedOften)).toBe('A login name is changed twice in 30 days at most. Try again in 29 days.');
+  const switched = new ApiError(409, 'precondition_failed', false, generic, 86400);
+  expect(settingsError(switched, t, t.emailSwitchedOften)).toBe('Whether an address counts for commits is switched four times a day at most. Try again in 24 h.');
   // the same words of the server without a time are no limit: they are not told as one
   const other = new ApiError(409, 'precondition_failed', false, generic);
   expect(settingsError(other, t)).toBe(t.conflict);

@@ -69,6 +69,21 @@ fn commits_are_shown_by_the_accounts_they_count_as_in_a_real_browser() {
         &server.token,
         &["init", "-q", "--initial-branch=main"],
     );
+    // The first commit is signed a day from now with her private address: it
+    // counts as hers while the address counts, and as nobody's once she has
+    // stopped it from counting, which the browser has her do.
+    let tree = String::from_utf8(git(work, &server.token, &["write-tree"])).unwrap();
+    let later = future() / 1000 + 86_400;
+    let first = format!(
+        "tree {}\nauthor Ada Later <private@example.com> {later} +0000\ncommitter Ada Later <private@example.com> {later} +0000\n\nlater\n",
+        tree.trim()
+    );
+    std::fs::write(work.join(".first"), first).unwrap();
+    let written = ["hash-object", "-t", "commit", "-w", ".first"];
+    let first = String::from_utf8(git(work, &server.token, &written)).unwrap();
+    std::fs::remove_file(work.join(".first")).unwrap();
+    let based = ["update-ref", "refs/heads/main", first.trim()];
+    git(work, &server.token, &based);
     for (file, name, email) in [
         ("hers", "Ada Private", "private@example.com"),
         ("strangers", "A Stranger", "stranger@example.com"),

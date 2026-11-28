@@ -8,10 +8,13 @@ import { Heading } from './views';
 /** Who signed a commit, as the service says it: every place that shows an author or a committer shows it with this. */
 export function Signed({ signer, t, detail }: { signer: Signer; t: Text; detail?: boolean }) {
   const account = signer.account;
-  return <span className="signed" data-account={account?.login_name}>
-    {account ? <a href={documentHash({ kind: 'account', name: account.login_name })} onClick={event => event.stopPropagation()}>{signer.name}</a> : <span>{signer.name}</span>}
-    {account && <span className="signed-login">@{account.login_name}</span>}
+  // an account that goes by no name any more is asked for and shown by its id
+  const named = account && (account.login_name ?? account.id);
+  return <span className="signed" data-account={named}>
+    {account ? <a href={documentHash({ kind: 'account', name: named! })} onClick={event => event.stopPropagation()}>{signer.name || named}</a> : <span>{signer.name}</span>}
+    {account?.login_name && <span className="signed-login">@{account.login_name}</span>}
     {signer.email && <span className="signed-email">{signer.email}</span>}
+    {signer.email_withheld && <span className="signed-withheld" data-withheld>{t.emailWithheld}</span>}
     {account?.disabled && <span className="signed-disabled">{t.stateDisabled}</span>}
     {detail && signer.written && <span className="signed-written" title={t.writtenNote}>{t.writtenAs}: {signer.written.name} &lt;{signer.written.email}&gt;</span>}
   </span>;
@@ -37,11 +40,11 @@ export function PersonView({ name, t }: { name: string; t: Text }) {
   const resource = useResource<{ account: Profile | null }>(`/web/accounts/${encodeURIComponent(name)}`, revision);
   const kinds = { human: t.kindHuman, agent: t.kindAgent, service: t.kindService, managed: t.kindManaged } as Record<string, string>;
   const account = resource.value?.account;
-  return <><Heading title={account?.display_name ?? name} t={t} refresh={() => refresh(value => value + 1)}/>
+  return <><Heading title={account?.display_name || name} t={t} refresh={() => refresh(value => value + 1)}/>
     {resource.error ? <Failure error={resource.error} t={t} retry={() => refresh(value => value + 1)}/> : !resource.value ? <Loading t={t}/> : !account ? <p className="message" data-person="unknown">{t.personUnknown}</p> : <>
       {account.disabled && <p className="message attention" data-person="disabled">{t.personDisabled}</p>}
-      <dl className="record-fields" data-person={account.login_name}>
-        <div><dt>{t.loginName}</dt><dd data-field="login-name">{account.login_name}</dd></div>
+      <dl className="record-fields" data-person={account.login_name ?? account.id}>
+        <div><dt>{t.loginName}</dt><dd data-field="login-name">{account.login_name ?? t.noLoginName}</dd></div>
         <div><dt>{t.displayName}</dt><dd data-field="display-name">{account.display_name}</dd></div>
         <div><dt>{t.accountKind}</dt><dd>{kinds[account.kind] ?? account.kind}</dd></div>
         <div><dt>{t.publicEmail}</dt><dd data-field="public-email">{account.public_email ?? t.noPublicEmail}</dd></div>

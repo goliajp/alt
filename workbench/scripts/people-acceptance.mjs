@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 const origin = process.env.ALT_BROWSER_ORIGIN;
 assert(origin?.startsWith('http://127.0.0.1:'));
 const password = 'a private browser acceptance password';
-const hidden = ['private@example.com', 'Ada Private'];
+const hidden = ['private@example.com', 'Ada Private', 'Ada Later'];
 const report = resolve(process.env.ALT_WORKBENCH_REPORT ?? '.tmp/workbench-people');
 await mkdir(report, { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath: process.env.ALT_CHROMIUM || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -103,6 +103,30 @@ try {
     check(`${login} is told what the object says of her commit`, (await written.innerText()).includes('Ada Private <private@example.com>') && (await page.locator('.commit-header [data-signed=author] .signed a').innerText()) === 'Ada of Example');
     await own.context.close();
   }
+
+  // She stops her private address from counting for commits. The commit signed
+  // with it after that counts as nobody's: another account is shown the name
+  // the object has, that an address is not public, and no account.
+  const ada = await opened();
+  page = ada.page;
+  await page.goto(`${origin}/#settings/emails`);
+  await signIn(page, 'ada');
+  await page.locator('[data-note=attributes-commits]').waitFor();
+  check('the page of her addresses says what counting for commits shows of her', (await page.locator('[data-note=attributes-commits]').innerText()).includes('can learn that the address is yours'));
+  const address = page.locator('.email-row[data-email="private@example.com"]');
+  await address.getByRole('button', { name: 'Stop counting for commits', exact: true }).click();
+  await address.getByText('Does not count for commits', { exact: true }).waitFor();
+  await ada.context.close();
+  const after = await opened();
+  page = after.page;
+  await page.goto(history);
+  await signIn(page, 'mallory');
+  await page.locator('.commit-row').nth(2).waitFor();
+  const later = page.locator('.commit-row').nth(2);
+  await later.locator('[data-withheld]').first().waitFor();
+  check('a commit by a private address that counts as nobody is shown without the address and without an account', (await later.innerText()).includes('Ada Later') && (await later.innerText()).includes('Email not public') && await later.locator('.signed a').count() === 0 && !shows(await told(page), ['private@example.com']));
+  check('the commits signed while the address counted are still shown as the account', (await page.locator('.commit-row').nth(1).locator('.signed').innerText()).includes('Ada of Example'));
+  await after.context.close();
 
   const anonymous = await opened();
   page = anonymous.page;
