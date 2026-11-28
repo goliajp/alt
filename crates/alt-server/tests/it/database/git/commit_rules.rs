@@ -5,6 +5,8 @@ use super::*;
 use alt_repository_service::RefPolicy;
 use alt_server_store::{AccountKind, Authority, NewAccount, commit_rules};
 
+mod reached;
+
 fn account(f: &mut Fixture, login: &str, principal: Option<&str>) {
     let new = NewAccount {
         kind: AccountKind::Human,

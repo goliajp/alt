@@ -177,8 +177,6 @@ pub(crate) struct Materialized {
     pub(crate) inline: Option<Vec<u8>>,
     pub(crate) segment: Arc<Segment>,
     pub(crate) path: PathBuf,
-    /// who signed the commits and tags it was made of
-    pub(crate) signed: Vec<crate::commit_rules::Signed>,
 }
 
 pub(crate) fn insert_segment(

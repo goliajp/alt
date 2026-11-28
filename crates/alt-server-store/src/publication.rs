@@ -254,7 +254,7 @@ impl Store {
                 graph,
                 tasks,
                 read_integrity,
-                (&packed, &ids),
+                (&packed, &ids, &live),
             );
             match (&result, packed) {
                 (Ok(_), Packed::Ready(Some(segment))) => {
@@ -282,7 +282,7 @@ impl Store {
         tasks: Option<&alt_task_service::VerifiedTaskGraph>,
         read_integrity: Result<()>,
         // what became of packing, and the live segments it was packed against
-        (packed, packed_against): (&Packed, &[(String, bool)]),
+        (packed, packed_against, live): (&Packed, &[(String, bool)], &alt_pack_segment::SegmentSet),
     ) -> Result<Receipt> {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
@@ -373,17 +373,12 @@ impl Store {
                 return Err(error.into());
             }
         };
-        // what the request brings is held to the rules of the refs it updates
-        let rules = crate::commit_rules::Rules::of(&current.policies, &work.publication.refs);
-        if let (true, Some(made)) = (rules.any(), materialized) {
-            let held = crate::commit_rules::held(&mut tx, rules, &auth.actor_id, &made.signed);
-            if let Err(error @ Error::CommitRule(..)) = held {
-                let code = alt_remote_protocol::ErrorCode::Forbidden;
-                reject(&mut tx, code, error.to_string())?;
-                tx.commit().map_err(|_| Error::OutcomeUnknown)?;
-                return Err(error);
-            }
-            held?;
+        // what the refs come to reach is held to the rules of their policies
+        let ruled = (&current, auth.actor_id.as_str(), self.limits.walk_steps);
+        let refused = rejected::by_rule(&mut tx, (work, &row), ruled, (live, materialized))?;
+        if let Some(error) = refused {
+            tx.commit().map_err(|_| Error::OutcomeUnknown)?;
+            return Err(error);
         }
         check_graph_pins(&mut tx, work, graph)?;
         crate::change_repair::claim_published_tasks(

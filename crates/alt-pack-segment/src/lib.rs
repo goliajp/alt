@@ -7,6 +7,7 @@
 //! After that the file never changes. Reads look objects up by id and trust
 //! the per-entry checksum; resends copy the stored compressed bytes.
 
+mod anew;
 mod build;
 mod carried;
 mod chosen;

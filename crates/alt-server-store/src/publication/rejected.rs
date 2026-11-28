@@ -28,3 +28,30 @@ pub(super) fn recorded(
         unsigned(row.get("reserved_bytes"))?,
     )
 }
+
+/// Holds the refs the request of `work` updates, as `actor`, to the rules of
+/// the policies of `current`: what they come to reach is read from the
+/// segments `live` and the one the request was packed into, within `steps`
+/// commits. Where a rule refuses the request it is rejected with what the
+/// rule says, which is given back for the caller to commit and tell.
+pub(super) fn by_rule(
+    tx: &mut Transaction<'_>,
+    (work, row): (&PublicationWork, &alt_pg::Row),
+    (current, actor, steps): (&alt_repository_service::RepositorySnapshot, &str, usize),
+    (live, made): (
+        &alt_pack_segment::SegmentSet,
+        Option<&crate::packs::Materialized>,
+    ),
+) -> Result<Option<Error>> {
+    let made = made.map(|made| made.segment.clone());
+    let reached =
+        alt_pack_segment::SegmentSet::new(live.segments().iter().cloned().chain(made).collect());
+    let by = (&work.publication.refs[..], actor, steps);
+    match crate::commit_rules::held_to(tx, current, by, &reached) {
+        Err(error @ Error::CommitRule(..)) => {
+            recorded(tx, work, row, ErrorCode::Forbidden, error.to_string())?;
+            Ok(Some(error))
+        }
+        held => held.map(|()| None),
+    }
+}

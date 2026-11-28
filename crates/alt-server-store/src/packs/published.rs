@@ -208,12 +208,12 @@ fn published(
     let auth = authorize_change(&mut tx, spec, credential, current)?;
     let time = now(&mut tx)?;
     let validated = validate_publication(publication, current, &auth, graph, limits, time)?;
-    let rules = crate::commit_rules::Rules::of(&current.policies, &publication.refs);
-    // the segment of the push is the last of those it is published with
-    if let (true, Some(_), Some(new)) = (rules.any(), &segment, graph.set.segments().last()) {
-        let brought = crate::commit_rules::brought(graph.set, new)?;
-        crate::commit_rules::held(&mut tx, rules, &auth.actor_id, &brought)?;
-    }
+    let by = (
+        &publication.refs[..],
+        auth.actor_id.as_str(),
+        limits.walk_steps,
+    );
+    crate::commit_rules::held_to(&mut tx, current, by, graph.set)?;
     crate::publication::replace_refs(&mut tx, repository, &validated.updates)?;
     let unreachable = publication
         .refs
