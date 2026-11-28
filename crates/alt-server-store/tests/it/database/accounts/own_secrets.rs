@@ -177,3 +177,43 @@ fn an_account_is_shown_what_it_is_signed_in_with_and_ends_the_others_after_a_pro
         1
     );
 }
+
+/// A terminal is given a credential by a session that proved to be its
+/// account a while ago at most. Refusing the terminal needs no proof.
+#[test]
+#[ignore = "requires isolated PostgreSQL and real password hashing"]
+fn a_terminal_is_approved_only_a_while_after_the_session_proved_to_be_its_account() {
+    let mut f = Fixture::new();
+    f.store.enable_browser(&f.credential, &origin()).unwrap();
+    made(&mut f, "alice");
+    let own = session(&mut f, "alice");
+    let peer = "127.0.0.1".parse().unwrap();
+    let begun = |f: &mut Fixture, device: &str, code: &str| {
+        let token = alt_browser_auth::token();
+        let digest = alt_server_store::cloud_credential_digest(&token).unwrap();
+        let device = device.repeat(64);
+        (f.store
+            .begin_device_authorization(&origin(), &device, code, &digest, peer))
+        .unwrap();
+        token
+    };
+    let (first, second) = (
+        begun(&mut f, "a", "ABCD-2345"),
+        begun(&mut f, "b", "BCDF-2345"),
+    );
+    aged(&f);
+    let decide = |f: &mut Fixture, code: &str, allow: bool, token: &str| {
+        (f.store).decide_device_authorization(&own, &origin(), code, allow, token, None)
+    };
+    assert!(unconfirmed(decide(&mut f, "ABCD-2345", true, &first)));
+    assert!(f.store.authenticate(&first).is_err());
+    assert_eq!(
+        decide(&mut f, "BCDF-2345", false, &second).unwrap().state,
+        "denied"
+    );
+    proved(&mut f, &own, PASSWORD);
+    assert_eq!(
+        decide(&mut f, "ABCD-2345", true, &first).unwrap().state,
+        "approved"
+    );
+}
