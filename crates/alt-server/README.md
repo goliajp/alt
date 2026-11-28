@@ -239,31 +239,101 @@ run for a second longer than that: one the database ends for its own time
 (SQLSTATE `57014`) waited for nothing, so it is told as a failure of the
 server, not as a repository held by other work.
 
-Enable the configured origin and create a local browser account explicitly:
+Enable the configured origin and make the first account explicitly:
 
 ```sh
 alt-server --config server.json --credential admin.token browser-enable
-alt-server --config server.json --credential admin.token user-create owner \
-  --login owner --display-name Owner --password-file owner.password --administrator
+alt-server --config server.json account-create --login owner --display-name Owner \
+  --administrator --reserved-name --principal owner < owner.password
 ```
 
-`owner.password` is a private UTF-8 file (mode 0600 or stricter); one trailing
-newline is removed. Passwords must contain 12–256 bytes. The password is never
-accepted in a URL or printed in an operator result. The browser account must
-receive separate repository grants. After enablement, removing the browser
-configuration prevents the service from starting; it cannot silently rebind
-existing sessions to another origin.
+The account commands are done by whoever has the configuration, the receipt key
+and the database of a self-hosted instance: they take no credential and are not
+available over HTTP or in Cloud mode. Each prints the account it changed.
+
+A password is read from standard input and from nowhere else: one line of 12 to
+1024 bytes, without its line end. No argument, no variable of the environment
+and no file names one, and a terminal as standard input is refused, since it
+would show what is typed. It is not printed, not in the instance audit and not
+in the log.
+
+An account has an id, `acct_` and 32 hexadecimal digits, that never changes and
+is never given to another account. Its login name, its display name and its
+addresses can change; its tokens, grants and sessions belong to the id. What the
+account is called in a token, a grant, a request and a signed receipt is its
+`actor_id`, which is the id itself. `--principal owner` is for the account of an
+actor that tokens and grants were already issued to, as the first token of an
+instance is: the account then goes by that actor, and what was issued to it is
+the account's. Where a command takes an actor (`grants`, `review-grant`,
+`token-issue`, `recover-local-token`), the id or the login name of an account
+names that account; any other text is an actor of its own, without an account.
+
+A login name is 1 to 39 lower-case letters, digits and hyphens, with no hyphen
+at either end. A name that was ever taken is not given to another account, and
+the names in `alt_reserved_names` (`admin`, `owner`, `root`, `api`, the first
+segments of the routes of the server and the like) are given only by this
+command with `--reserved-name`.
+
+`--kind` is `human` (the default), `service` or `agent`. An agent account stands
+under the account of a person, named with `--parent`, and has no password and is
+no administrator; `--no-password` makes an account that does not sign in with a
+password, and then nothing is read. `managed` accounts belong to an
+organization, and this version has no organizations: none can be made.
+
+```sh
+alt-server --config server.json account-email-add doracawl --verified < address
+alt-server --config server.json account-email-verify doracawl < address
+alt-server --config server.json account-email-primary doracawl < address
+alt-server --config server.json account-email-public doracawl < address
+alt-server --config server.json account-email-public doracawl --none
+alt-server --config server.json account-kind owner service
+alt-server --config server.json account-state doracawl read_only
+alt-server --config server.json account-list
+alt-server --config server.json account-show doracawl --private-emails
+```
+
+An address is read from standard input like a password, so that it is in no
+argument a process list shows. It is held with its ASCII letters in lower case
+and belongs to one account of the instance. `--verified`, and
+`account-email-verify` for an address added before, count it as verified on the
+word of the operator, which the facts of the account say; this is how an
+address is verified on an instance that sends no mail. The first verified
+address of an account is its primary one, and an account with a verified
+address always has exactly one primary address. The public address is the one
+the account shows to everyone; `--none` shows none. An account is signed in to
+by its login name or by any verified address, in whatever case it is typed.
+
+An address that is not the public one of its account is told only by
+`account-show --private-emails`. No other command, no response of the server,
+no line of the log, no entry of the instance audit and no fact of an account
+has one: the facts name an address by a digest keyed with the receipt key of
+the instance. A backup has every address, in the database dump that is
+encrypted to the recipient of the backup; its manifest and what `backup` and
+`restore` print have none.
+
+`account-state` makes an account `active`, `read_only` or `disabled`. A
+read-only account keeps what it may read, changes no ref and no record and
+administers nothing. A disabled account has every token and session revoked
+and signs in to nothing. Every change of state ends the sessions of the
+account. The last administrator account that can act cannot be disabled or
+made read-only.
+
+A password must contain 12 to 1024 bytes. The account must receive separate
+repository grants. After enablement, removing the browser configuration
+prevents the service from starting; it cannot silently rebind existing sessions
+to another origin.
 
 The workbench uses HttpOnly, host-only sessions and exact Origin plus CSRF checks
 for mutations. Passwords are not Git HTTPS credentials. Users can inspect their
 active sessions and revoke other sessions from Settings; signing out revokes the
 current session. Disabling an account or resetting its password revokes its
 existing credentials, including CLI/agent tokens. Changes are recorded in the
-instance audit. The explicit administrative reset command is:
+instance audit. The explicit administrative reset command, with the password
+on standard input:
 
 ```sh
-alt-server --config server.json --credential admin.token user-reset-password owner \
-  --password-file replacement.password
+alt-server --config server.json --credential admin.token account-password-reset owner \
+  < replacement.password
 ```
 
 If all administrator credentials are lost or revoked, an operator with physical
@@ -272,7 +342,7 @@ local administrator. This operation is unavailable over HTTP and in Cloud mode:
 
 ```sh
 alt-server --config server.json recover-local-administrator owner \
-  --password-file replacement.password --reason "Recovered a locked administrator"
+  --reason "Recovered a locked administrator" < replacement.password
 ```
 
 Recovery re-enables that account, advances its account generation, revokes its old
@@ -459,10 +529,10 @@ operation's isolated scratch directory until investigation finishes, then
 remove that exact directory. Do not expose scratch or backup directories through
 the web server.
 
-This release upgrades from schema 18, 19, 20, 21, 22 and 23, and backs up and
-restores schema 18 to 23 and the current schema 24. A backup of an instance that
-is not yet upgraded requires its schema explicitly, `--schema 18` to
-`--schema 23`. Stop
+This release upgrades from schema 18, 19, 20, 21, 22, 23 and 24, and backs up
+and restores schema 18 to 24 and the current schema 25. A backup of an instance
+that is not yet upgraded requires its schema explicitly, `--schema 18` to
+`--schema 24`. Stop
 the old service, save and verify its backup, then upgrade, naming the schema the
 instance is at:
 
@@ -575,6 +645,20 @@ four columns that hold these documents are compressed with lz4 for values
 written from then on; values already stored are not rewritten. The upgrade
 needs the lz4 support described above and refuses a server without it. The
 space of the shortened rows is returned by PostgreSQL's own vacuum afterwards.
+
+From schema 24 every browser account becomes an account with an id of its own.
+The actor its tokens, grants and requests were issued to stays what the account
+is called in them (`actor_id`): no credential, no grant, no request, no receipt
+and no audit record is written or changed, a token issued before the upgrade is
+good after it, and a browser session that was open stays open. The login name
+is the one the account signed in with. Login names now are 1 to 39 lower-case
+letters, digits and hyphens: a name that is that already stays as it is, and in
+any other every run of other characters becomes one hyphen, hyphens at the ends
+are dropped and what is left is cut to 39 characters (`bob.smith` becomes
+`bob-smith`; where that is taken, `bob-smith-2`). `account-list` shows the
+names after the upgrade; tell the owners of the ones that changed. The password
+of an account is kept. The upgrade is one transaction: if it fails nothing has
+changed, and it is run again.
 
 From schema 20 the transaction removes the foreign key from a ref to its
 repository. The database checked it once for every ref a push created, while a
