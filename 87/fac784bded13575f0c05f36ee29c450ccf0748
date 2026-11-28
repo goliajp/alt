@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a terminal is approved only a while after the session proved to be its account
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/accounts/own_secrets.rs
