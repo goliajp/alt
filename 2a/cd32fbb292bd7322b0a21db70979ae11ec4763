@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: a change of a password is counted again with the account held
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/own/password.rs
