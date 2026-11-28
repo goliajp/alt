@@ -8,6 +8,7 @@
 use super::Zone;
 use crate::win;
 use core::ffi::{c_char, c_void};
+use std::mem::transmute;
 use std::sync::OnceLock;
 
 const LOAD_LIBRARY_SEARCH_SYSTEM32: u32 = 0x800;
@@ -33,13 +34,20 @@ unsafe extern "system" {
 /// A calendar of the library; an error is a status above zero.
 type Calendar = *mut c_void;
 
+type OpenFn = unsafe extern "C" fn(*const u16, i32, *const c_char, i32, *mut i32) -> Calendar;
+type CloseFn = unsafe extern "C" fn(Calendar);
+type SetMillisFn = unsafe extern "C" fn(Calendar, f64, *mut i32);
+type GetFn = unsafe extern "C" fn(Calendar, i32, *mut i32) -> i32;
+type NextChangeFn = unsafe extern "C" fn(Calendar, i32, *mut f64, *mut i32) -> i8;
+type CanonicalFn = unsafe extern "C" fn(*const u16, i32, *mut u16, i32, *mut i8, *mut i32) -> i32;
+
 struct Icu {
-    open: unsafe extern "C" fn(*const u16, i32, *const c_char, i32, *mut i32) -> Calendar,
-    close: unsafe extern "C" fn(Calendar),
-    set_millis: unsafe extern "C" fn(Calendar, f64, *mut i32),
-    get: unsafe extern "C" fn(Calendar, i32, *mut i32) -> i32,
-    next_change: unsafe extern "C" fn(Calendar, i32, *mut f64, *mut i32) -> i8,
-    canonical: unsafe extern "C" fn(*const u16, i32, *mut u16, i32, *mut i8, *mut i32) -> i32,
+    open: OpenFn,
+    close: CloseFn,
+    set_millis: SetMillisFn,
+    get: GetFn,
+    next_change: NextChangeFn,
+    canonical: CanonicalFn,
 }
 
 fn icu() -> Option<&'static Icu> {
@@ -64,21 +72,19 @@ fn icu() -> Option<&'static Icu> {
             let address = unsafe { GetProcAddress(library, name.as_ptr()) };
             (!address.is_null()).then_some(address)
         };
+        let next_change = function(c"ucal_getTimeZoneTransitionDate")?;
+        let canonical = function(c"ucal_getCanonicalTimeZoneID")?;
         // SAFETY: each address is that of the function of the name, whose
-        // signature the headers of the library give as it is written in
-        // `Icu`
+        // signature the headers of the library give as its type here
+        // spells it
         unsafe {
             Some(Icu {
-                open: std::mem::transmute::<*const c_void, _>(function(c"ucal_open")?),
-                close: std::mem::transmute::<*const c_void, _>(function(c"ucal_close")?),
-                set_millis: std::mem::transmute::<*const c_void, _>(function(c"ucal_setMillis")?),
-                get: std::mem::transmute::<*const c_void, _>(function(c"ucal_get")?),
-                next_change: std::mem::transmute::<*const c_void, _>(function(
-                    c"ucal_getTimeZoneTransitionDate",
-                )?),
-                canonical: std::mem::transmute::<*const c_void, _>(function(
-                    c"ucal_getCanonicalTimeZoneID",
-                )?),
+                open: transmute::<*const c_void, OpenFn>(function(c"ucal_open")?),
+                close: transmute::<*const c_void, CloseFn>(function(c"ucal_close")?),
+                set_millis: transmute::<*const c_void, SetMillisFn>(function(c"ucal_setMillis")?),
+                get: transmute::<*const c_void, GetFn>(function(c"ucal_get")?),
+                next_change: transmute::<*const c_void, NextChangeFn>(next_change),
+                canonical: transmute::<*const c_void, CanonicalFn>(canonical),
             })
         }
     })
