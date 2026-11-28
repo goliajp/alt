@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: the constraints of the address table are in a file of their own
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/address_rows.rs
+touched: crates/alt-server-store/tests/it/database/accounts/constraints.rs
