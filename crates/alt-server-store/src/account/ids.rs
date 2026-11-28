@@ -46,7 +46,7 @@ pub(crate) fn migrated_name(login: &str) -> String {
     name.truncate(NAME_BYTES);
     let name = name.trim_end_matches('-');
     if name.is_empty() {
-        "account".into()
+        "unnamed".into()
     } else {
         name.into()
     }
@@ -117,7 +117,7 @@ mod tests {
             ("owner", "owner"),
             ("bob.smith", "bob-smith"),
             ("a@example.com", "a-example-com"),
-            ("._.", "account"),
+            ("._.", "unnamed"),
             ("-a--b_", "a-b"),
             ("x_", "x"),
         ] {

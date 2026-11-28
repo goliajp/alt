@@ -48,7 +48,6 @@ impl Running {
             bytes: ByteStore::open(&f.root.path().join("bytes")).unwrap(),
             instance: f.spec.clone(),
             signing_key,
-            email_keys: Some(email_keys()),
             limits: limits(),
             connect_timeout: Duration::from_secs(3),
             statement_timeout: Duration::from_secs(5),

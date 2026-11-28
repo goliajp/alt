@@ -202,9 +202,6 @@ impl Config {
             })
             .transpose()
     }
-    pub fn open(&self) -> Result<Store> {
-        Ok(self.factory()?.open()?)
-    }
     fn volume_identity(&self) -> Result<alt_json::Value> {
         Ok(
             alt_json::json!({"version":1,"installation_id":self.instance.installation_id,"workspace_id":self.instance.workspace_id,"deployment_mode":self.instance.deployment_mode,"receipt_key_id":alt_hash::blake3::hash(self.signing_key()?.verifying_key().as_bytes()).to_hex().to_string()}),
@@ -319,7 +316,6 @@ impl Config {
             bytes: ByteStore::open(&self.bytes_directory)?,
             instance: self.instance.clone(),
             signing_key: self.signing_key()?,
-            email_keys: self.email_keys()?,
             limits: self.limits,
             connect_timeout: Duration::from_millis(self.http.database_connect_timeout_ms),
             statement_timeout: Duration::from_millis(self.http.database_statement_timeout_ms),

@@ -92,7 +92,7 @@ pub(crate) fn named(tx: &mut Transaction<'_>, reference: &str) -> Result<Named> 
         (None, None) => return actor_without_account(tx, reference),
     };
     Err(Error::Ambiguous(format!(
-        "{reference:?} is the login name of account {} and {other}: write name:{reference} or principal:{reference}",
+        "{reference} is the login name of account {} and {other}: write name:{reference} or principal:{reference}",
         name.expect("matched").0
     )))
 }

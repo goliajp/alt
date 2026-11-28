@@ -29,7 +29,7 @@ fn a_command_goes_to_the_one_identity_its_text_names_or_says_which_two_it_could_
         db.run(&[&["--credential", &admin][..], &to].concat())
     };
     let both = format!(
-        "operator action was refused: \"alice\" is the login name of account {alice} and the actor of account {bob}: write name:alice or principal:alice"
+        "operator action was refused: alice is the login name of account {alice} and the actor of account {bob}: write name:alice or principal:alice"
     );
     let said = failure(&grant("alice"));
     assert!(said.contains(&both), "{said}");

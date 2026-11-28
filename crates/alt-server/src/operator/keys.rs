@@ -4,7 +4,7 @@
 //! without the other.
 use super::{Config, Error, Result, read_regular};
 use alt_crypto::ed25519::SigningKey;
-use alt_server_store::EmailKeys;
+use alt_server_store::{EmailKeys, Store};
 use std::path::Path;
 
 /// a key file holds every key there was, a line of 67 bytes each
@@ -16,6 +16,14 @@ impl Config {
             .try_into()
             .map_err(|_| Error::Config("receipt key must contain 32 raw bytes"))?;
         Ok(SigningKey::from_bytes(&bytes))
+    }
+    /// A store of the instance for an operator command, with the email keys the
+    /// configuration names. The stores of the HTTP service have none: nothing
+    /// it serves adds or verifies an address.
+    pub fn open(&self) -> Result<Store> {
+        let mut store = self.factory()?.open()?;
+        store.email_keys(self.email_keys()?);
+        Ok(store)
     }
     /// a path of the email key file that begins nowhere begins at `directory`
     pub(super) fn email_key_beside(&mut self, directory: &Path) {

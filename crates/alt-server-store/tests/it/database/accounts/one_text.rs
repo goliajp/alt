@@ -125,7 +125,7 @@ fn a_text_that_is_two_identities_is_refused_with_both_until_it_is_said_which() {
     );
     f.client().batch_execute(&crossed).unwrap();
     let both = format!(
-        "\"alice\" is the login name of account {} and the actor of account {}: write name:alice or principal:alice",
+        "alice is the login name of account {} and the actor of account {}: write name:alice or principal:alice",
         alice.id, bob.id
     );
     let admin = f.credential.clone();
@@ -152,7 +152,7 @@ fn a_text_that_is_two_identities_is_refused_with_both_until_it_is_said_which() {
     assert_eq!(
         ambiguous(grant(&mut f, "carol")),
         format!(
-            "\"carol\" is the login name of account {} and an actor without an account that tokens or grants were issued to: write name:carol or principal:carol",
+            "carol is the login name of account {} and an actor without an account that tokens or grants were issued to: write name:carol or principal:carol",
             carol.id
         )
     );

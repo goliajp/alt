@@ -253,7 +253,7 @@ fn accounts_with_tokens_and_grants_and_login_names_the_rule_does_not_take_are_up
             "user-2 bob-smith Bob Two human active true 1 false".to_owned(),
             "user-3 eve-example-com Eve human disabled false 4 true".to_owned(),
             format!("user-5 {} Long human active false 1 true", "x".repeat(39)),
-            "user_4 account Odd human active false 1 true".to_owned(),
+            "user_4 unnamed Odd human active false 1 true".to_owned(),
         ]
     );
     assert_eq!(
@@ -293,7 +293,7 @@ fn accounts_with_tokens_and_grants_and_login_names_the_rule_does_not_take_are_up
         "user-2"
     );
     assert!(signed_in(&mut f, "eve-example-com", PASSWORD).is_none());
-    assert!(signed_in(&mut f, "account", PASSWORD).is_some());
+    assert!(signed_in(&mut f, "unnamed", PASSWORD).is_some());
 }
 
 #[test]
