@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: the tests of stored segments are a module of the readable ones
+author-type: human
+author: doracawl
+touched: crates/alt-pack-segment/tests/it/main.rs
+touched: crates/alt-pack-segment/tests/it/readable.rs
+touched: crates/alt-pack-segment/tests/it/readable/stored.rs
+touched: crates/alt-pack-segment/tests/it/stored.rs
