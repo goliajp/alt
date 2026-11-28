@@ -17,6 +17,7 @@ impl Store {
             return Err(Error::Unauthorized);
         }
         crate::account::first_actor(&mut tx, actor)?;
+        super::tokens::not_of_an_agent(&mut tx, actor)?;
         let attribution = Attribution {
             kind: alt_remote_protocol::ActorKind::Human,
             on_behalf_of: None,
@@ -63,6 +64,7 @@ impl Store {
             return Err(Error::Unauthorized);
         }
         crate::account::first_actor(&mut tx, actor)?;
+        super::tokens::not_of_an_agent(&mut tx, actor)?;
         insert_known_token(
             &mut tx,
             token,

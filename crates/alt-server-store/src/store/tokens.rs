@@ -100,7 +100,7 @@ pub(crate) fn insert_known_token(
 /// An agent account is given what it acts with by the account it stands
 /// under, as a delegation that names both. A token issued here would say a
 /// person or a service acts, and the agent would act as one.
-fn not_of_an_agent(tx: &mut Transaction<'_>, actor: &str) -> Result<()> {
+pub(super) fn not_of_an_agent(tx: &mut Transaction<'_>, actor: &str) -> Result<()> {
     let agent = "SELECT EXISTS(SELECT 1 FROM alt_accounts WHERE actor_id=$1 AND kind='agent')";
     if tx.query_one(agent, &[&actor])?.get(0) {
         return Err(Error::Precondition(

@@ -153,7 +153,18 @@ fn the_first_token_of_an_instance_goes_to_no_text_that_names_somebody_else() {
         .unwrap();
     let secret = format!("alt1_{}", "ef".repeat(32));
     let unknown = format!("acct_{}", "0".repeat(32));
+    let agent = NewAccount {
+        kind: AccountKind::Agent,
+        parent: Some("alice"),
+        password: None,
+        ..person("alice-agent")
+    };
+    let agent = f.store.create_account(OPERATOR, &agent).unwrap();
     for (actor, why) in [
+        (
+            agent.actor_id.as_str(),
+            "an agent account is issued no token: the account it stands under delegates to it",
+        ),
         (
             "alice",
             "this text is the login name of an account: no other actor goes by it",
