@@ -4,7 +4,7 @@
 use super::*;
 use alt_server_store::EmailKeys;
 
-fn keys(lines: &[(u8, &str)]) -> EmailKeys {
+pub(super) fn keys(lines: &[(u8, &str)]) -> EmailKeys {
     let file: String = (lines.iter())
         .map(|(number, byte)| format!("{number} {}\n", byte.repeat(32)))
         .collect();
@@ -59,9 +59,11 @@ fn an_address_is_digested_with_a_key_of_its_own_and_a_later_key_finds_what_an_ea
     // a file that holds another key under the number, or lacks the key, is refused
     for wrong in [keys(&[(1, "09")]), keys(&[(2, "0a")])] {
         f.store.email_keys(Some(wrong));
-        assert_eq!(
-            refused((f.store).add_account_email(OPERATOR, "alice", "b@example.com", false)),
-            "the email key file does not hold the keys the addresses of this instance were digested with"
+        let refusal =
+            refused((f.store).add_account_email(OPERATOR, "alice", "b@example.com", false));
+        assert!(
+            refusal.starts_with("the email key file does not hold the keys the addresses of this instance were digested with: "),
+            "{refusal}"
         );
     }
     assert_eq!(

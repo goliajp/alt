@@ -47,7 +47,7 @@ pub(super) fn named<T>(done: alt_server_store::Result<T>) -> Result<T> {
 pub(super) fn execute(args: &Args, store: &mut Store) -> Result<Option<Value>> {
     let by = Authority::Operator;
     let account = match &args.command {
-        Action::AccountCreate {
+        Action::AccountCreate(action::AccountCreate {
             login,
             display_name,
             kind,
@@ -56,7 +56,7 @@ pub(super) fn execute(args: &Args, store: &mut Store) -> Result<Option<Value>> {
             no_password,
             reserved_name,
             principal,
-        } => {
+        }) => {
             let kind = named(AccountKind::parse(kind))?;
             let password = match no_password {
                 true => None,
@@ -116,6 +116,10 @@ pub(super) fn execute(args: &Args, store: &mut Store) -> Result<Option<Value>> {
         } => {
             let detail = named(store.account(by, account, *private_emails))?;
             return Ok(Some(alt_json::to_value(detail).map_err(|_| Error::Store)?));
+        }
+        Action::EmailKeyLost { number } => {
+            let told = named(store.email_key_lost(*number))?;
+            return Ok(Some(alt_json::to_value(told).map_err(|_| Error::Store)?));
         }
         Action::RecoverLocalAdministrator { account, reason } => {
             named(store.recover_local_administrator(account, &standard_input(1024)?, reason))?;

@@ -127,6 +127,7 @@ impl Server {
             connect_timeout: Duration::from_secs(3),
             statement_timeout: Duration::from_secs(10),
             gate: Default::default(),
+            email_keys: alt_server_store::EmailKeyFile::Keys(email_keys()),
         };
         let options = served::options();
         let (url, shutdown, thread) =
@@ -238,4 +239,9 @@ impl Drop for Server {
             .batch_execute(&format!("DROP DATABASE {} WITH (FORCE)", self.database))
             .unwrap();
     }
+}
+
+/// the email keys of the service under test
+fn email_keys() -> alt_server_store::EmailKeys {
+    alt_server_store::EmailKeys::parse(format!("1 {}\n", "5a".repeat(32)).as_bytes()).unwrap()
 }

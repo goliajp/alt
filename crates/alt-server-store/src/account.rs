@@ -12,6 +12,7 @@ mod create;
 mod emails;
 mod ids;
 mod keys;
+mod lost_key;
 mod named;
 mod read;
 mod standing;
@@ -19,7 +20,8 @@ mod unverified;
 pub use create::NewAccount;
 pub use ids::{EMAIL_RULE, email_address, login_name};
 pub(crate) use ids::{migrated_name, new_id, unused};
-pub use keys::EmailKeys;
+pub use keys::{EmailKeyFile, EmailKeys};
+pub use lost_key::LostEmailKey;
 pub(crate) use named::{actor_of, actor_of_one, find, name_of_one, resolve};
 pub use read::{Account, AccountDetail, AccountEmail};
 pub(crate) use read::{SELECT_ACCOUNT, account_of};
@@ -187,6 +189,15 @@ pub(crate) fn locked(tx: &mut Transaction<'_>, accounts: &[&str]) -> Result<()> 
         "SELECT id FROM alt_accounts WHERE id=ANY($1) ORDER BY id FOR UPDATE",
         &[&accounts],
     )?;
+    Ok(())
+}
+
+/// What every transaction that changes accounts or their addresses begins
+/// with: it reads what is committed as it goes, whatever the database or its
+/// role would have a transaction do. The locks these changes take say who comes
+/// first only so.
+pub(crate) fn committed(tx: &mut Transaction<'_>) -> Result<()> {
+    tx.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED", &[])?;
     Ok(())
 }
 

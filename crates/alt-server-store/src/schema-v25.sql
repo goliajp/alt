@@ -75,7 +75,11 @@ INSERT INTO alt_reserved_names(name) VALUES
 CREATE TABLE alt_email_digest_keys (
   id integer PRIMARY KEY CHECK (id > 0),
   proof text NOT NULL CHECK (proof ~ '^[0-9a-f]{64}$'),
-  registered_at bigint NOT NULL
+  registered_at bigint NOT NULL,
+  -- When the operator said the key is gone for good. The key file is held to
+  -- it no longer, and no digest is made with it again; what was digested with
+  -- it and has no address beside it is found by nothing from then on.
+  lost_at bigint
 );
 -- An address is held in lower case. Its digest is what the facts name it by.
 -- It is ASCII alone, and its domain letters, digits, hyphens and dots, so that

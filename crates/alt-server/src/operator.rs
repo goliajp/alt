@@ -320,6 +320,7 @@ impl Config {
             connect_timeout: Duration::from_millis(self.http.database_connect_timeout_ms),
             statement_timeout: Duration::from_millis(self.http.database_statement_timeout_ms),
             gate: Default::default(),
+            email_keys: self.email_key_state()?,
         })
     }
     /// Save the next configuration before the database commit. After a crash,

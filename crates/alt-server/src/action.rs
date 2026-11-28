@@ -3,6 +3,9 @@
 use alt_args::{Subcommand, ValueEnum};
 use std::path::PathBuf;
 
+mod account;
+pub(crate) use account::AccountCreate;
+
 #[derive(Subcommand)]
 pub(crate) enum Action {
     /// Restore or reconcile one frozen Cloud recovery into a new incarnation
@@ -42,6 +45,9 @@ pub(crate) enum Action {
         kind: SecretKind,
         #[arg(long)]
         output: PathBuf,
+        /// The number of an email key: above every key the instance had
+        #[arg(long, default_value_t = 1)]
+        number: u32,
     },
     /// Initialize a dedicated database and empty byte volume explicitly
     Initialize {
@@ -180,30 +186,7 @@ pub(crate) enum Action {
     /// Persist the configured origin before enabling browser traffic
     BrowserEnable,
     /// Make an account; its password is read from standard input, and nowhere else
-    AccountCreate {
-        #[arg(long)]
-        login: String,
-        #[arg(long)]
-        display_name: String,
-        /// human, agent or service
-        #[arg(long, default_value = "human")]
-        kind: String,
-        #[arg(long)]
-        administrator: bool,
-        /// The person an agent account stands under, by id or login name
-        #[arg(long)]
-        parent: Option<String>,
-        /// The account does not sign in with a password, and none is read
-        #[arg(long)]
-        no_password: bool,
-        /// Take a login name that is kept from everyone else
-        #[arg(long)]
-        reserved_name: bool,
-        /// The actor whose tokens and grants become the account's, as the one the
-        /// instance was bootstrapped with; without it the account goes by its own id
-        #[arg(long)]
-        principal: Option<String>,
-    },
+    AccountCreate(AccountCreate),
     /// Add the address read from standard input to an account, by id or login name
     AccountEmailAdd {
         account: String,
@@ -249,6 +232,11 @@ pub(crate) enum Action {
         /// Tell every address of the account, not only its public one
         #[arg(long)]
         private_emails: bool,
+    },
+    /// Tell the instance that the email key of this number is gone for good; the
+    /// key file the configuration names has a key of a higher number by then
+    EmailKeyLost {
+        number: u32,
     },
     /// Give an account the password read from standard input, as an administrator
     AccountPasswordReset {

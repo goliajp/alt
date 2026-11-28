@@ -4,7 +4,7 @@
 //! without the other.
 use super::{Config, Error, Result, read_regular};
 use alt_crypto::ed25519::SigningKey;
-use alt_server_store::{EmailKeys, Store};
+use alt_server_store::{EmailKeyFile, EmailKeys, Store};
 use std::path::Path;
 
 /// a key file holds every key there was, a line of 67 bytes each
@@ -17,13 +17,31 @@ impl Config {
             .map_err(|_| Error::Config("receipt key must contain 32 raw bytes"))?;
         Ok(SigningKey::from_bytes(&bytes))
     }
-    /// A store of the instance for an operator command, with the email keys the
-    /// configuration names. The stores of the HTTP service have none: nothing
-    /// it serves adds or verifies an address.
+    /// a store of the instance for an operator command
     pub fn open(&self) -> Result<Store> {
-        let mut store = self.factory()?.open()?;
-        store.email_keys(self.email_keys()?);
-        Ok(store)
+        Ok(self.factory()?.open()?)
+    }
+    /// What the stores of the instance have to digest addresses with. A file
+    /// the configuration names and that is not there keeps nothing from being
+    /// opened: what needs no digest goes on without it, and what needs one
+    /// says what to do. A file that is there and holds no keys is refused.
+    pub(super) fn email_key_state(&self) -> Result<EmailKeyFile> {
+        match &self.email_key_file {
+            None => Ok(EmailKeyFile::None),
+            Some(file) if file.is_absolute() && !file.try_exists().map_err(|_| Error::File)? => {
+                Ok(EmailKeyFile::Gone)
+            }
+            Some(_) => Ok((self.email_keys()?).map_or(EmailKeyFile::None, EmailKeyFile::Keys)),
+        }
+    }
+    /// The bytes of the email key file for a backup: none where the
+    /// configuration names no file, and none where the file it names is not
+    /// there, which a backup is still taken without.
+    pub(super) fn email_key_kept(&self) -> Result<Option<Vec<u8>>> {
+        match self.email_key_state()? {
+            EmailKeyFile::Keys(_) => self.email_key(),
+            _ => Ok(None),
+        }
     }
     /// a path of the email key file that begins nowhere begins at `directory`
     pub(super) fn email_key_beside(&mut self, directory: &Path) {

@@ -31,6 +31,10 @@ impl Store {
     /// The keys the addresses of accounts are digested with, until it is told
     /// none again. Without them no address is added or verified.
     pub fn email_keys(&mut self, keys: Option<crate::EmailKeys>) {
-        self.email_keys = keys;
+        self.email_keys = keys.map_or(crate::EmailKeyFile::None, crate::EmailKeyFile::Keys);
+    }
+    /// the same, for an owner that may have been named a key file that is not there
+    pub fn email_key_file(&mut self, file: crate::EmailKeyFile) {
+        self.email_keys = file;
     }
 }

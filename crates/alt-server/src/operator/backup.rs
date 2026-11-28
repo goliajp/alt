@@ -202,7 +202,7 @@ fn create_inner(
     let key = signing_key.to_bytes().to_vec();
     let told = alt_json::to_vec(config).map_err(|_| Error::File)?;
     // the email key is an entry of its own, where the instance has one
-    let email_key = config.email_key()?;
+    let email_key = config.email_key_kept()?;
     let written = [("receipt.key", Some(&key)), ("config.json", Some(&told))];
     let email_key = email_key.as_ref().map(|key| (EMAIL_KEY, Some(key)));
     for (name, content) in ([("database.dump", None)].into_iter())

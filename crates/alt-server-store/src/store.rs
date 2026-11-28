@@ -74,7 +74,7 @@ pub struct Store {
     /// what the owner of the store has it hold for as long as it is told
     pub(crate) held: Option<Box<dyn std::any::Any + Send>>,
     /// what the addresses of accounts are digested with, where the instance has it
-    pub(crate) email_keys: Option<crate::EmailKeys>,
+    pub(crate) email_keys: crate::EmailKeyFile,
 }
 impl Store {
     /// Explicit first initialization, never invoked as a fallback from open.
@@ -144,7 +144,7 @@ impl Store {
             waited: None,
             restoring: None,
             held: None,
-            email_keys: None,
+            email_keys: crate::EmailKeyFile::None,
         })
     }
     pub fn spec(&self) -> &InstanceSpec {

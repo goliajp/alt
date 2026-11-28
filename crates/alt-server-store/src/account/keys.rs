@@ -25,12 +25,12 @@ fn keyed(key: &[u8; 32], text: &[u8]) -> String {
 }
 
 impl EmailKeys {
-    /// the text of a key file with one new key in it, the first
-    pub fn generate() -> String {
+    /// the text of a key file with one new key in it, of the number `number`
+    pub fn generate(number: u32) -> String {
         let mut key = [0u8; 32];
         alt_os::random::fill(&mut key);
         let hex: String = key.iter().map(|byte| format!("{byte:02x}")).collect();
-        format!("1 {hex}\n")
+        format!("{number} {hex}\n")
     }
     pub fn parse(file: &[u8]) -> Result<Self> {
         let text = std::str::from_utf8(file).map_err(|_| REFUSED)?;
@@ -68,8 +68,9 @@ impl EmailKeys {
             .unzip()
     }
     /// Holds the file to what the instance digested with: every key the
-    /// database has a number of is in the file and is the same key. The newest
-    /// key of the file is written down where the database does not have it yet.
+    /// database has a number of, and was not told is lost, is in the file and
+    /// is the same key. The newest key of the file is written down where the
+    /// database does not have it yet; it is no key that was lost.
     pub(crate) fn registered(&self, tx: &mut Transaction<'_>) -> Result<()> {
         let (current, key) = self.keys.last_key_value().expect("a parsed file has a key");
         let time = integer(now(tx)?)?;
@@ -77,16 +78,52 @@ impl EmailKeys {
             "INSERT INTO alt_email_digest_keys(id,proof,registered_at) VALUES($1,$2,$3) ON CONFLICT(id) DO NOTHING",
             &[current, &keyed(key, PROOF), &time],
         )?;
-        for row in tx.query("SELECT id,proof FROM alt_email_digest_keys", &[])? {
-            let same = (self.keys.get(&row.get::<_, i32>(0)))
-                .is_some_and(|key| keyed(key, PROOF) == row.get::<_, String>(1));
-            if !same {
+        let known = "SELECT id,proof,lost_at IS NOT NULL FROM alt_email_digest_keys";
+        for row in tx.query(known, &[])? {
+            let (number, lost): (i32, bool) = (row.get(0), row.get(2));
+            if lost && number == *current {
                 return Err(Error::Precondition(
-                    "the email key file does not hold the keys the addresses of this instance were digested with",
+                    "the newest key of the email key file has the number of a key that was lost: give the new key a number above every key the instance had",
+                ));
+            }
+            let same = (self.keys.get(&number))
+                .is_some_and(|key| keyed(key, PROOF) == row.get::<_, String>(1));
+            if !lost && !same {
+                return Err(Error::Precondition(
+                    "the email key file does not hold the keys the addresses of this instance were digested with: put the file back from a backup, or tell the instance with email-key-lost that a key is gone for good",
                 ));
             }
         }
         Ok(())
+    }
+    /// whether the file has the key of `number` that gives `proof`
+    pub(super) fn holds(&self, number: i32, proof: &str) -> bool {
+        (self.keys.get(&number)).is_some_and(|key| keyed(key, PROOF) == proof)
+    }
+}
+
+/// What a store has of the email keys of its instance.
+#[derive(Clone, Default)]
+pub enum EmailKeyFile {
+    /// the configuration names no file: the instance adds and verifies no address
+    #[default]
+    None,
+    Keys(EmailKeys),
+    /// The configuration names a file that is not there. What needs no digest
+    /// goes on; what needs one says what to do about the file.
+    Gone,
+}
+impl EmailKeyFile {
+    pub(crate) fn keys(&self) -> Result<&EmailKeys> {
+        match self {
+            Self::Keys(keys) => Ok(keys),
+            Self::None => Err(Error::Precondition(
+                "this instance has no email key: make one and name it as email_key_file in the configuration",
+            )),
+            Self::Gone => Err(Error::Precondition(
+                "the email key file the configuration names is not there: put it back from a backup, or where it is gone for good make a key of a new number in its place and tell the instance with email-key-lost",
+            )),
+        }
     }
 }
 
@@ -96,9 +133,10 @@ mod tests {
 
     #[test]
     fn a_key_file_has_a_numbered_key_a_line_and_the_newest_makes_the_digests() {
-        let made = EmailKeys::generate();
+        let made = EmailKeys::generate(1);
         assert!(made.starts_with("1 ") && made.len() == 67 && made.ends_with('\n'));
-        assert_ne!(made, EmailKeys::generate());
+        assert_ne!(made, EmailKeys::generate(1));
+        assert!(EmailKeys::generate(12).starts_with("12 "));
         let one = format!("1 {}\n", "11".repeat(32));
         let two = format!("{one}2 {}\n", "22".repeat(32));
         let (first, both) = (

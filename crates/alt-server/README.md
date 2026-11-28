@@ -339,9 +339,22 @@ address of an account is its primary one, and an account with a verified
 address always has exactly one primary address, which the database holds also
 between two changes made at once. The public address is the one
 the account shows to everyone; `--none` shows none. An account is signed in to
-by its login name or by any verified address, in whatever case it is typed. The
-sign-ins attempted for one account are counted together, by whichever of its
-names they are attempted.
+by its login name or by any verified address, in whatever case it is typed.
+
+Sign-in attempts are counted twice. What is told to whoever attempts is the
+count for the text that was typed and the address it comes from: past ten a
+minute from one address the answer is 429 with `Retry-After`, whether or not
+the text names an account. The attempts on one account, by its login name and
+every address of it together, are counted as well and told to nobody: past the
+same numbers an attempt is answered exactly like a wrong password, with a 401,
+after its password was checked, and opens no session even where the password
+was the right one. Were that count told, ten attempts by a login name followed
+by one by an address would say whose address it is. The price is paid by the
+owner: for the minute in which someone else has used up the attempts on an
+account, its owner signing in from the same address or network with the right
+password is told that the password is wrong, not to try again later. The
+server logs `sign_in.held`, without the account, each time it fails a sign-in
+this way.
 
 An address that is not the public one of its account is told only by
 `account-show --private-emails`. No other command, no response of the server,
@@ -360,10 +373,35 @@ its key: a later key, added as another line with the next number, makes the
 digests from then on, and the earlier lines stay so that earlier digests are
 still found. An instance without an email key adds and verifies no address,
 and says so. A file that holds another key under a number the instance has
-digested with is refused. `backup` takes the email key as an entry of its own
+digested with is refused; `secret email-key --number N` makes a file whose key
+has the number `N`. `backup` takes the email key as an entry of its own
 in the encrypted archive, and `restore` writes it to the `email_key_file` of
 the target configuration, which must name one and whose file must be absent; a
 backup without an email key is restored to a configuration that names none.
+
+Where the email key file is gone, put it back from a backup: every backup has
+it. Until then the instance is opened and served as before: `health`,
+`account-list`, `account-show`, `account-state`, `recover-local-token`,
+`recover-local-administrator`, `backup` (which is then taken without an email
+key) and sign-in need no digest and go on. Whatever changes the addresses of
+an account is refused and says what to do. Where no backup has the key, it is
+lost for good, and the instance is told so:
+
+```sh
+alt-server secret email-key --output email.key --number 2   # above every number the instance had
+alt-server --config server.json email-key-lost 1
+```
+
+`email-key-lost` marks the key lost, with an `email_key.lost` record in the
+instance audit, takes the new key, and digests every address an account has
+anew with it, with an `email.digest_changed` fact that names the old and the
+new digest. It prints how many addresses that were (`addresses`) and how many
+facts are left that name an address no account has any more
+(`history_unmatched`). Those stay as they are and are found by nothing from
+then on: an address that was removed from an account is no longer kept from
+other accounts, and a commit by such an address is no longer counted as that
+account's. Run again, the command changes nothing. A key that was marked lost
+makes no digest again, even if its file is found.
 
 `account-state` makes an account `active`, `read_only` or `disabled`. A
 read-only account keeps what it may read and changes nothing: it begins no

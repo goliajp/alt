@@ -9,6 +9,7 @@ use alt_browser_auth::PublicOrigin;
 mod given;
 mod listed;
 mod logged;
+mod lost_key;
 mod named;
 mod upgraded;
 use given::failure;

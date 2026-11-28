@@ -109,10 +109,9 @@ impl Store {
         by: Authority<'_>,
         reference: &str,
     ) -> Result<(Transaction<'_>, Doer, String, EmailKeys)> {
-        let keys = self.email_keys.clone().ok_or(Error::Precondition(
-            "this instance has no email key: make one and name it as email_key_file in the configuration",
-        ))?;
+        let keys = self.email_keys.keys()?.clone();
         let mut tx = self.client.transaction()?;
+        super::committed(&mut tx)?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let id = find(&mut tx, reference)?;
         let own = match by {
