@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: what the workbench says of a refusal, by whether the server said when to try again
+author-type: human
+author: doracawl
+touched: workbench/src/settings-guard.test.ts
