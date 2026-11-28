@@ -4,7 +4,7 @@
 use crate::jsonb::JsonText;
 use crate::{
     Credential, Error, Result, Store,
-    store::{authorize, credential_row, instance, integer, now, snapshot, unsigned},
+    store::{authorize_change, credential_row, instance, integer, now, snapshot, unsigned},
 };
 use alt_git_codec::{ObjectId, ObjectKind};
 use alt_pack_segment::{Kind, Segment, SegmentSet};

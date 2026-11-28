@@ -13,6 +13,7 @@ mod emails;
 mod ids;
 mod keys;
 mod read;
+mod standing;
 pub use create::NewAccount;
 pub use emails::UNVERIFIED_EMAIL_MS;
 pub(crate) use emails::unverified_over as unverified_emails_over;
@@ -21,6 +22,7 @@ pub(crate) use ids::{migrated_name, new_id, unused};
 pub use keys::EmailKeys;
 pub use read::{Account, AccountDetail, AccountEmail};
 pub(crate) use read::{SELECT_ACCOUNT, account_of};
+pub(crate) use standing::{of_actor, open, reads_only, standing, standing_of, takes_agents};
 
 /// What the audit of the instance names a physical operator by. No token is
 /// issued to an actor of this name, and no account is made of one: what the
@@ -175,7 +177,8 @@ pub(crate) fn record(
 }
 
 /// The account `reference` names, by its id or by the login name it has now,
-/// locked for the change that follows.
+/// locked for the change that follows. One that is merged or closed is not
+/// changed.
 pub(crate) fn resolve(tx: &mut Transaction<'_>, reference: &str) -> Result<String> {
     let found = if reference.starts_with("acct_") {
         tx.query_opt(
@@ -188,7 +191,9 @@ pub(crate) fn resolve(tx: &mut Transaction<'_>, reference: &str) -> Result<Strin
             &[&reference],
         )?
     };
-    Ok(found.ok_or(Error::Precondition("unknown account"))?.get(0))
+    let id: String = found.ok_or(Error::Precondition("unknown account"))?.get(0);
+    open(tx, &id)?;
+    Ok(id)
 }
 
 /// The id of the account `reference` names, by its id or by the login name it

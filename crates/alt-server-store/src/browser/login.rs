@@ -29,7 +29,11 @@ fn identifier(value: &str) -> Result<String> {
 /// login name it has now, or by any verified address of its own. One statement
 /// either way, so that neither takes longer to answer than the other; an account
 /// that is disabled, merged or closed is not found, like one that is not there.
-const NAMED: &str = "SELECT a.id,a.generation,w.hash FROM alt_accounts a JOIN alt_account_passwords w ON w.account=a.id WHERE a.state<>'disabled' AND a.merged_into IS NULL AND a.closed_at IS NULL AND a.id IN (SELECT n.account FROM alt_names n WHERE n.name=$1 AND n.retired_at IS NULL UNION ALL SELECT e.account FROM alt_account_emails e WHERE e.email=$1 AND e.verified_at IS NOT NULL)";
+const NAMED: &str = concat!(
+    "SELECT a.id,a.generation,w.hash FROM alt_accounts a JOIN alt_account_passwords w ON w.account=a.id WHERE ",
+    crate::account::standing!(),
+    "<>'disabled' AND a.id IN (SELECT n.account FROM alt_names n WHERE n.name=$1 AND n.retired_at IS NULL UNION ALL SELECT e.account FROM alt_account_emails e WHERE e.email=$1 AND e.verified_at IS NOT NULL)"
+);
 
 /// What a browser said it is when it signed in, as a session keeps it: what
 /// of it can be shown, and no more of it than a line.
@@ -136,7 +140,11 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         binding(&mut tx, origin)?;
-        let locked = "SELECT state<>'disabled' AND merged_into IS NULL AND closed_at IS NULL AND generation=$2 FROM alt_accounts WHERE id=$1 FOR UPDATE";
+        let locked = concat!(
+            "SELECT ",
+            crate::account::standing!(),
+            "<>'disabled' AND a.generation=$2 FROM alt_accounts a WHERE a.id=$1 FOR UPDATE OF a"
+        );
         let unchanged: bool = (tx.query_one(locked, &[&account, &generation])?).get(0);
         let saved = "SELECT hash FROM alt_account_passwords WHERE account=$1";
         let saved = tx.query_opt(saved, &[&account])?;

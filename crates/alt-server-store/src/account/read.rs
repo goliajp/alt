@@ -1,7 +1,7 @@
 //! Reading accounts. An address that is not the public one of its account is
 //! given only where it is asked for by name, and only to an administrator or
 //! the operator.
-use super::{Authority, doer, resolve};
+use super::{Authority, doer, find};
 use crate::database::Transaction;
 use crate::store::{instance, integer, unsigned};
 use crate::{Error, Result, Store};
@@ -96,7 +96,7 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         doer(&mut tx, &self.spec, by)?;
-        let id = resolve(&mut tx, reference)?;
+        let id = find(&mut tx, reference)?;
         let account = current(&mut tx, &id)?;
         let emails = if private_emails {
             let rows = tx.query(

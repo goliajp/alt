@@ -34,9 +34,7 @@ pub(crate) fn require_admin(
 ) -> Result<()> {
     let row = credential_row(tx, spec, credential)?;
     // an account that only reads administers nothing
-    let reads_only =
-        "SELECT EXISTS(SELECT 1 FROM alt_accounts WHERE actor_id=$1 AND state='read_only')";
-    if !row.get::<_, bool>(5) || tx.query_one(reads_only, &[&row.get::<_, &str>(0)])?.get(0) {
+    if !row.get::<_, bool>(5) || crate::account::reads_only(tx, row.get(0))? {
         return Err(Error::Unauthorized);
     }
     Ok(())
@@ -56,6 +54,21 @@ pub(crate) fn authorize(
     )
 }
 
+/// [`authorize`] for what changes something. An account that only reads is
+/// refused here, before anything of the change is looked at or taken in.
+pub(crate) fn authorize_change(
+    tx: &mut Transaction<'_>,
+    spec: &InstanceSpec,
+    credential: &Credential,
+    snapshot: &RepositorySnapshot,
+) -> Result<Authorization> {
+    let generation = snapshot.revocation_generation;
+    match authorized(tx, spec, credential, &snapshot.scope, generation)? {
+        (_, true) => Err(Error::Unauthorized),
+        (auth, false) => Ok(auth),
+    }
+}
+
 pub(crate) fn authorize_scope(
     tx: &mut Transaction<'_>,
     spec: &InstanceSpec,
@@ -63,9 +76,26 @@ pub(crate) fn authorize_scope(
     scope: &Scope,
     revocation_generation: u64,
 ) -> Result<Authorization> {
+    Ok(authorized(tx, spec, credential, scope, revocation_generation)?.0)
+}
+
+/// what the credential may do in the repository, and whether its account only reads
+fn authorized(
+    tx: &mut Transaction<'_>,
+    spec: &InstanceSpec,
+    credential: &Credential,
+    scope: &Scope,
+    revocation_generation: u64,
+) -> Result<(Authorization, bool)> {
     let row = credential_row(tx, spec, credential)?;
     let actor: String = row.get(0);
-    let grant=tx.query_opt("SELECT can_read,publish_records,grants,EXISTS(SELECT 1 FROM alt_accounts a WHERE a.actor_id=$1 AND a.state='read_only') FROM alt_grants WHERE actor_id=$1 AND repository=$2",&[&actor,&scope.repository_instance_id])?.ok_or(Error::Unauthorized)?;
+    let granted = concat!(
+        "SELECT can_read,publish_records,grants,COALESCE(",
+        crate::account::standing_of!("$1"),
+        "='read_only',false) FROM alt_grants WHERE actor_id=$1 AND repository=$2"
+    );
+    let grant = (tx.query_opt(granted, &[&actor, &scope.repository_instance_id])?)
+        .ok_or(Error::Unauthorized)?;
     // Administrators do not get implicit access to repository contents.
     if !grant.get::<_, bool>(0) {
         return Err(Error::Unauthorized);
@@ -81,12 +111,13 @@ pub(crate) fn authorize_scope(
         publish_records: grant.get(1),
     };
     // an account that only reads keeps what it may read and changes no ref and no record
-    if grant.get(3) {
+    let reads_only: bool = grant.get(3);
+    if reads_only {
         auth.grants.clear();
         auth.publish_records = false;
     }
     crate::delegation::restrict(tx, credential, &mut auth)?;
-    Ok(auth)
+    Ok((auth, reads_only))
 }
 pub(crate) fn snapshot(
     tx: &mut Transaction<'_>,

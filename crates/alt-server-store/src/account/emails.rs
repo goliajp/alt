@@ -144,10 +144,7 @@ impl Store {
             .collect();
         locked(&mut tx, &both)?;
         let doer = doer(&mut tx, &self.spec, by)?;
-        let open = "SELECT merged_into IS NULL AND closed_at IS NULL FROM alt_accounts WHERE id=$1";
-        if !tx.query_one(open, &[&id])?.get::<_, bool>(0) {
-            return Err(Error::Precondition("account is merged or closed"));
-        }
+        super::open(&mut tx, &id)?;
         keys.registered(&mut tx)?;
         Ok((tx, doer, id, keys))
     }

@@ -12,11 +12,13 @@ mod digest_keys;
 mod emails;
 mod fact_tables;
 mod made;
+mod reads_only;
 pub(super) mod schema_25;
 mod sessions;
 mod sign_in;
 mod states;
 mod told_by;
+mod under;
 mod unverified;
 
 const PASSWORD: &str = "a password of an account under test";

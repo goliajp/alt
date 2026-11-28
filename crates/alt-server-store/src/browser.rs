@@ -238,18 +238,15 @@ impl Store {
 }
 
 /// Called by every credential read inside its authorizing transaction. Existing
-/// API tokens retain their explicit capabilities, while disabling the account
-/// or advancing a browser session's account generation takes effect immediately.
+/// API tokens retain their explicit capabilities, while disabling the account,
+/// or the account it stands under, or advancing a browser session's account
+/// generation takes effect immediately.
 pub(crate) fn check_credential(
     tx: &mut Transaction<'_>,
     credential: &Credential,
     actor: &str,
 ) -> Result<()> {
-    if let Some(row) = tx.query_opt(
-        "SELECT state='disabled' FROM alt_accounts WHERE actor_id=$1 FOR SHARE",
-        &[&actor],
-    )? && row.get::<_, bool>(0)
-    {
+    if crate::account::of_actor(tx, actor)?.as_deref() == Some("disabled") {
         return Err(Error::Unauthorized);
     }
     let time = integer(now(tx)?)?;

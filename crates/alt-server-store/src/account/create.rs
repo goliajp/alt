@@ -100,12 +100,7 @@ impl Store {
         let parent = match new.parent {
             Some(reference) => {
                 let parent = resolve(&mut tx, reference)?;
-                let able = "SELECT kind IN ('human','managed') AND state='active' AND merged_into IS NULL AND closed_at IS NULL FROM alt_accounts WHERE id=$1";
-                if !tx.query_one(able, &[&parent])?.get::<_, bool>(0) {
-                    return Err(Error::Precondition(
-                        "an agent account stands under an active account of a person",
-                    ));
-                }
+                super::takes_agents(&mut tx, &parent, None)?;
                 Some(parent)
             }
             None => None,

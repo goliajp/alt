@@ -1,7 +1,7 @@
 //! Whether an account may act: active, reading only, or disabled.
 use super::*;
 
-fn token(f: &mut Fixture, actor: &str, administrator: bool) -> (String, Credential) {
+pub(super) fn token(f: &mut Fixture, actor: &str, administrator: bool) -> (String, Credential) {
     let human = Attribution {
         kind: ActorKind::Human,
         on_behalf_of: None,
@@ -15,7 +15,7 @@ fn token(f: &mut Fixture, actor: &str, administrator: bool) -> (String, Credenti
     (token, credential)
 }
 /// whether a publication of `actor` to the repository is begun for `credential`
-fn begins(f: &mut Fixture, credential: &Credential, actor: &str, request: &str) -> bool {
+pub(super) fn begins(f: &mut Fixture, credential: &Credential, actor: &str, request: &str) -> bool {
     let mut payload = Payload::new(request, None);
     payload.publication.key.actor_id = actor.into();
     (f.store)

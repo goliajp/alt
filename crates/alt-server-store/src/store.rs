@@ -8,7 +8,9 @@ use alt_remote_protocol::{Attribution, DeploymentMode, Limits, ObjectFormat, Sco
 use alt_repository_service::{Authorization, Grant, RefPolicy, RepositorySnapshot};
 use std::collections::BTreeSet;
 mod authority;
-pub(crate) use authority::{authorize, authorize_scope, credential_row, require_admin, snapshot};
+pub(crate) use authority::{
+    authorize, authorize_change, authorize_scope, credential_row, require_admin, snapshot,
+};
 mod grants;
 mod tokens;
 use tokens::insert_token;

@@ -14,7 +14,7 @@ pub(crate) use source::PinnedSource;
 
 use crate::database::Transaction;
 use crate::requests::{active, check_key, pin_many, request_row, upload_pin};
-use crate::store::{authorize, instance, integer, now, snapshot, unsigned};
+use crate::store::{authorize_change, instance, integer, now, snapshot, unsigned};
 use crate::{ByteStore, Credential, Error, Result, Store};
 use alt_git_codec::{ObjectId, ObjectKind};
 use alt_remote_protocol::{Manifest, Publication, Receipt, RequestKey, RequestState};
@@ -87,7 +87,7 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let current = snapshot(&mut tx, &self.spec, &work.key.scope.repository_instance_id)?;
-        let auth = authorize(&mut tx, &self.spec, credential, &current)?;
+        let auth = authorize_change(&mut tx, &self.spec, credential, &current)?;
         check_key(&work.key, &current.scope, &auth.actor_id)?;
         let row = worker(&mut tx, work)?;
         crate::requests::check_request_attribution(&row, &auth)?;
@@ -114,7 +114,7 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let current = snapshot(&mut tx, &self.spec, &work.key.scope.repository_instance_id)?;
-        let auth = authorize(&mut tx, &self.spec, credential, &current)?;
+        let auth = authorize_change(&mut tx, &self.spec, credential, &current)?;
         check_key(&work.key, &current.scope, &auth.actor_id)?;
         let row = worker(&mut tx, work)?;
         crate::requests::check_request_attribution(&row, &auth)?;
@@ -171,7 +171,7 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let current = snapshot(&mut tx, &self.spec, &work.key.scope.repository_instance_id)?;
-        let auth = authorize(&mut tx, &self.spec, credential, &current)?;
+        let auth = authorize_change(&mut tx, &self.spec, credential, &current)?;
         check_key(&work.key, &current.scope, &auth.actor_id)?;
         let row = worker(&mut tx, work)?;
         crate::requests::check_request_attribution(&row, &auth)?;
@@ -286,7 +286,7 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let mut current = snapshot(&mut tx, &self.spec, &work.key.scope.repository_instance_id)?;
-        let auth = authorize(&mut tx, &self.spec, credential, &current)?;
+        let auth = authorize_change(&mut tx, &self.spec, credential, &current)?;
         check_key(&work.key, &current.scope, &auth.actor_id)?;
         let row = request_row(&mut tx, &work.key)?
             .ok_or(Error::Precondition("request not registered"))?;

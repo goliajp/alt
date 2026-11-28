@@ -76,7 +76,7 @@ impl Store {
             ));
         }
         let actor = &actor_of(&mut tx, actor)?;
-        let existing: bool = tx.query_one("SELECT EXISTS(SELECT 1 FROM alt_credentials WHERE actor_id=$1 AND administrator AND identity_source='self_hosted' AND attribution->>'kind'='human') OR EXISTS(SELECT 1 FROM alt_accounts WHERE actor_id=$1 AND administrator AND kind='human' AND state<>'disabled')", &[&actor])?.get(0);
+        let existing: bool = tx.query_one(concat!(r#"SELECT EXISTS(SELECT 1 FROM alt_credentials WHERE actor_id=$1 AND administrator AND identity_source='self_hosted' AND attribution->>'kind'='human') OR COALESCE((SELECT a.administrator AND a.kind='human' AND "#, crate::account::standing!(), r#"<>'disabled' FROM alt_accounts a WHERE a.actor_id=$1),false)"#), &[&actor])?.get(0);
         if !existing {
             return Err(Error::Precondition(
                 "existing local human administrator required",
@@ -249,7 +249,7 @@ impl Store {
             return Err(required);
         };
         if tx.execute(
-            "UPDATE alt_accounts SET state='active' WHERE id=$1 AND administrator AND merged_into IS NULL AND closed_at IS NULL",
+            "UPDATE alt_accounts SET state='active' WHERE id=$1 AND administrator",
             &[&id],
         )? != 1
         {

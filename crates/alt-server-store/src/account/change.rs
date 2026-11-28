@@ -7,7 +7,11 @@ use crate::{Error, Jsonb, Result, Store};
 
 /// An instance that has an administrator that can act keeps one.
 fn an_administrator_is_left(tx: &mut Transaction<'_>) -> Result<()> {
-    let left = "SELECT EXISTS(SELECT 1 FROM alt_accounts WHERE administrator AND state='active' AND merged_into IS NULL AND closed_at IS NULL)";
+    let left = concat!(
+        "SELECT EXISTS(SELECT 1 FROM alt_accounts a WHERE a.administrator AND ",
+        super::standing!(),
+        "='active')"
+    );
     if tx.query_one(left, &[])?.get(0) {
         Ok(())
     } else {
@@ -54,12 +58,7 @@ impl Store {
                     ));
                 }
                 let parent = resolve(&mut tx, reference)?;
-                let able = "SELECT id<>$2 AND kind IN ('human','managed') AND state='active' AND merged_into IS NULL AND closed_at IS NULL FROM alt_accounts WHERE id=$1";
-                if !tx.query_one(able, &[&parent, &id])?.get::<_, bool>(0) {
-                    return Err(Error::Precondition(
-                        "an agent account stands under an active account of a person",
-                    ));
-                }
+                super::takes_agents(&mut tx, &parent, Some(&id))?;
                 Some(parent)
             }
             (AccountKind::Agent, None) => {
@@ -123,7 +122,11 @@ impl Store {
                 "cannot disable the active administrator",
             ));
         }
-        let had = "SELECT administrator AND state='active' FROM alt_accounts WHERE id=$1";
+        let had = concat!(
+            "SELECT a.administrator AND ",
+            super::standing!(),
+            "='active' FROM alt_accounts a WHERE a.id=$1"
+        );
         let had: bool = tx.query_one(had, &[&id])?.get(0);
         tx.execute(
             "UPDATE alt_accounts SET state=$2,generation=generation+1 WHERE id=$1",

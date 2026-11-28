@@ -205,7 +205,7 @@ fn published(
     segment: Option<NewSegment<'_>>,
 ) -> Result<Receipt> {
     let repository = &publication.key.scope.repository_instance_id;
-    let auth = authorize(&mut tx, spec, credential, current)?;
+    let auth = authorize_change(&mut tx, spec, credential, current)?;
     let time = now(&mut tx)?;
     let validated = validate_publication(publication, current, &auth, graph, limits, time)?;
     crate::publication::replace_refs(&mut tx, repository, &validated.updates)?;
