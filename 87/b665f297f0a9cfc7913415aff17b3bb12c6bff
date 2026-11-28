@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: test
+summary: the accounts of the examples are named after nobody
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account/ids.rs
+touched: crates/alt-server-store/tests/it/database/accounts/emails.rs
+touched: crates/alt-server-store/tests/it/database/accounts/made.rs
+touched: crates/alt-server-store/tests/it/database/accounts/sign_in.rs
+touched: crates/alt-server-store/tests/it/database/accounts/states.rs
+touched: crates/alt-server/README.md
+touched: crates/alt-server/tests/it/database/browser/accounts.rs
+touched: crates/alt-server/tests/it/database/operator/accounts.rs
