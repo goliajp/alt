@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: what a repository holds is not refused again where a pack or a whole graph carries it
+author-type: human
+author: doracawl
+touched: crates/alt-pack-segment/tests/it/reach/anew.rs
+touched: crates/alt-repository-service/tests/it/fsck.rs
+touched: crates/alt-server/tests/it/database/git/fsck/signed.rs
