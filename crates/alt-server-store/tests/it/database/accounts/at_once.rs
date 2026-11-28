@@ -92,3 +92,66 @@ fn a_change_of_addresses_waits_for_no_request_of_anyone_else() {
     let added = changing.join().unwrap();
     assert!(!waited && added.is_ok(), "waited: {waited}, {added:?}");
 }
+
+/// Two accounts verify one address at the same moment. Whoever comes first
+/// removes what the other had of the address and writes a fact about the
+/// other's account, while the other holds its own account and waits for the
+/// address: were an account held so that no fact about it could be written,
+/// each would wait for the other and the database would end one of them.
+#[test]
+#[ignore = "requires isolated PostgreSQL and real password hashing"]
+fn two_accounts_that_verify_one_address_at_once_do_not_wait_for_each_other() {
+    let mut f = Fixture::new();
+    for login in ["alice", "bob"] {
+        made(&mut f, login);
+        (f.store)
+            .add_account_email(OPERATOR, login, "shared@example.com", false)
+            .unwrap();
+    }
+    // both are held up where they come for the rows of the address, each with its account
+    let mut holding = f.client();
+    holding
+        .batch_execute(
+            "BEGIN; SELECT 1 FROM alt_account_emails WHERE email='shared@example.com' FOR UPDATE",
+        )
+        .unwrap();
+    let mut watching = f.client();
+    let mut waiting = |count: i64| {
+        let waits = "SELECT count(DISTINCT l.pid) FROM pg_locks l JOIN pg_stat_activity a ON a.pid=l.pid WHERE a.datname=current_database() AND NOT l.granted";
+        while watching.query_one(waits, &[]).unwrap().get::<_, i64>(0) < count {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    };
+    let mut verifying = Vec::new();
+    for (count, login) in [(1, "bob"), (2, "alice")] {
+        let mut store = f.reopen();
+        store.email_keys(Some(crate::database::email_keys()));
+        verifying.push(std::thread::spawn(move || {
+            let verified = store.verify_account_email(OPERATOR, login, "shared@example.com");
+            verified.map(|account| account.login_name)
+        }));
+        waiting(count);
+    }
+    holding.batch_execute("COMMIT").unwrap();
+    let mut outcomes: Vec<String> = (verifying.into_iter())
+        .map(|verifying| match verifying.join().unwrap() {
+            Ok(login) => format!("{login} verified it"),
+            Err(alt_server_store::Error::Precondition(why)) => why.to_owned(),
+            Err(other) => format!("{other}"),
+        })
+        .collect();
+    outcomes.sort();
+    let verified = &outcomes[1];
+    assert!(
+        outcomes[0] == "address is verified by another account"
+            && (verified == "alice verified it" || verified == "bob verified it"),
+        "{outcomes:?}"
+    );
+    assert_eq!(
+        texts(
+            &f,
+            "SELECT count(*)::text FROM alt_account_emails WHERE email='shared@example.com'"
+        ),
+        ["1"]
+    );
+}

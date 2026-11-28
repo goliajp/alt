@@ -101,7 +101,7 @@ pub(crate) fn named(tx: &mut Transaction<'_>, reference: &str) -> Result<Named> 
 /// that is merged or closed is not changed.
 pub(crate) fn resolve(tx: &mut Transaction<'_>, reference: &str) -> Result<String> {
     let id = find(tx, reference)?;
-    tx.query_one("SELECT id FROM alt_accounts WHERE id=$1 FOR UPDATE", &[&id])?;
+    super::locked(tx, &[&id])?;
     open(tx, &id)?;
     Ok(id)
 }

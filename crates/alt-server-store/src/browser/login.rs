@@ -154,7 +154,7 @@ impl Store {
         let locked = concat!(
             "SELECT ",
             crate::account::standing!(),
-            "<>'disabled' AND a.generation=$2 FROM alt_accounts a WHERE a.id=$1 FOR UPDATE OF a"
+            "<>'disabled' AND a.generation=$2 FROM alt_accounts a WHERE a.id=$1 FOR NO KEY UPDATE OF a"
         );
         let unchanged: bool = (tx.query_one(locked, &[&account, &generation])?).get(0);
         let saved = "SELECT hash FROM alt_account_passwords WHERE account=$1";

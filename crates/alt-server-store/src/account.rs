@@ -183,10 +183,13 @@ pub(crate) fn record(
 
 /// Locks accounts in the order of their ids, whatever order they are named
 /// in: two changes that each need the same two take them the same way round.
+/// The lock keeps others from changing the account and nobody from writing a
+/// fact that names it: whoever changes another account may have one to write
+/// about this one, and would wait for it while this one waits for them.
 pub(crate) fn locked(tx: &mut Transaction<'_>, accounts: &[&str]) -> Result<()> {
     let accounts: Vec<String> = accounts.iter().map(|id| (*id).to_owned()).collect();
     tx.query(
-        "SELECT id FROM alt_accounts WHERE id=ANY($1) ORDER BY id FOR UPDATE",
+        "SELECT id FROM alt_accounts WHERE id=ANY($1) ORDER BY id FOR NO KEY UPDATE",
         &[&accounts],
     )?;
     Ok(())
