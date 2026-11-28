@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: apply --diff-filter to every form of a diff, and list the paths in conflict wherever a side is the index
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/diffstat.rs
+touched: crates/alt-cli/src/native/diff.rs
+touched: crates/alt-cli/src/native/diff/between.rs
+touched: crates/alt-cli/src/native/diff/listed.rs
+touched: crates/alt-cli/src/native/diff/summary.rs
+touched: crates/alt-cli/src/worktree_args.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/cli/merge-conflict.txt
+touched: crates/alt-cli/tests/it/diff_listed.rs
+touched: crates/alt-cli/tests/it/main.rs
