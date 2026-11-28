@@ -71,7 +71,15 @@ services:
     volumes:
       - ./config:/etc/alt:ro
       - ./secrets/receipt.key:/run/alt/receipt.key:ro
-      - ./secrets/email.key:/run/alt/email.key:ro
+      # Written out in full so that Docker makes nothing in its place: where
+      # the file is not there, a short mount would make a directory of that
+      # name, owned by root, and start the container with it.
+      - type: bind
+        source: ./secrets/email.key
+        target: /run/alt/email.key
+        read_only: true
+        bind:
+          create_host_path: false
       - ./secrets/database:/run/alt/database:ro
       - ./data:/var/lib/alt
       - socket:/var/run/postgresql:ro

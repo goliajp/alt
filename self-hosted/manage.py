@@ -166,6 +166,9 @@ def email_key(args):
     # upgrade is told of. One that is there is never written over.
     directory = args.directory.resolve(strict=True)
     owner = regular(directory / 'secrets/receipt.key').stat()
+    if (directory / 'secrets/email.key').is_dir():
+        # what Docker made where an earlier Compose file mounted a file that was not there
+        raise ValueError(f'{directory / "secrets/email.key"} is a directory: remove it (rmdir) and run this again')
     write(directory / 'secrets/email.key', new_email_key(), owner.st_uid, owner.st_gid)
     print(json.dumps({'created': str(directory / 'secrets/email.key'), 'kind': 'email_key'}))
 
@@ -173,7 +176,9 @@ def email_key(args):
 def compose(directory, *args, image=None, stdin=None):
     directory = directory.resolve(strict=True)
     regular(directory / '.env')
-    regular(directory / 'compose.yaml')
+    # Compose would make a directory in the place of a mounted file that is not there
+    if 'secrets/email.key' in regular(directory / 'compose.yaml').read_text() and not (directory / 'secrets/email.key').is_file():
+        raise ValueError(f'{directory / "secrets/email.key"} is not there: make it with `manage.py email-key --directory {directory}` (an installation made before accounts had addresses has none), or put it back from a backup')
     # what the environment of Compose has is taken before the file of the installation
     environment = {**os.environ, 'ALT_IMAGE': image} if image else None
     subprocess.run(['docker', 'compose', '--project-directory', str(directory), '--env-file', str(directory / '.env'), '-f', str(directory / 'compose.yaml'), *args], check=True, env=environment, stdin=stdin)
