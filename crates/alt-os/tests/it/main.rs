@@ -171,39 +171,7 @@ fn finish(command: &mut Command) -> (End, String) {
     )
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn main(
-    _argc: std::ffi::c_int,
-    _argv: *const *const std::ffi::c_char,
-) -> std::ffi::c_int {
-    if let Ok(mode) = std::env::var(CHILD) {
-        child(&mode);
-    }
-    let suites = [
-        ("clock", clock::TESTS),
-        ("dir", dir::TESTS),
-        ("fs", fs::TESTS),
-        ("holes", holes::TESTS),
-        #[cfg(unix)]
-        ("layout", layout::TESTS),
-        ("lock", lock::TESTS),
-        ("map", map::TESTS),
-        ("path", path::TESTS),
-        ("process", process::TESTS),
-        ("random", random::TESTS),
-        #[cfg(unix)]
-        ("sys", sys::TESTS),
-        ("temp", temp::TESTS),
-        #[cfg(windows)]
-        ("windows", windows::TESTS),
-    ];
-    for (module, tests) in suites {
-        for (name, test) in tests {
-            // a test that fails panics, which ends the process here
-            test();
-            println!("test {module}::{name} ... ok");
-        }
-    }
+fn an_overflow_is_reported_by_the_thread_that_is_covered() {
     let (end, stderr) = run("overflow");
     assert!(
         stderr.contains("thread 'main' has overflowed its stack"),
@@ -247,7 +215,9 @@ pub extern "C" fn main(
         );
         assert_eq!(end, End::Overflow);
     }
+}
 
+fn what_is_no_reported_overflow_ends_as_it_did() {
     let (end, stderr) = run("wild");
     assert!(!stderr.contains("overflowed"), "{stderr:?}");
     assert_eq!(end, End::Fault, "an unrelated fault keeps its signal");
@@ -267,6 +237,43 @@ pub extern "C" fn main(
 
     let (end, _) = run("quiet");
     assert_eq!(end, End::Clean, "installing the handler disturbs nothing");
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn main(
+    _argc: std::ffi::c_int,
+    _argv: *const *const std::ffi::c_char,
+) -> std::ffi::c_int {
+    if let Ok(mode) = std::env::var(CHILD) {
+        child(&mode);
+    }
+    let suites = [
+        ("clock", clock::TESTS),
+        ("dir", dir::TESTS),
+        ("fs", fs::TESTS),
+        ("holes", holes::TESTS),
+        #[cfg(unix)]
+        ("layout", layout::TESTS),
+        ("lock", lock::TESTS),
+        ("map", map::TESTS),
+        ("path", path::TESTS),
+        ("process", process::TESTS),
+        ("random", random::TESTS),
+        #[cfg(unix)]
+        ("sys", sys::TESTS),
+        ("temp", temp::TESTS),
+        #[cfg(windows)]
+        ("windows", windows::TESTS),
+    ];
+    for (module, tests) in suites {
+        for (name, test) in tests {
+            // a test that fails panics, which ends the process here
+            test();
+            println!("test {module}::{name} ... ok");
+        }
+    }
+    an_overflow_is_reported_by_the_thread_that_is_covered();
+    what_is_no_reported_overflow_ends_as_it_did();
     println!("stack overflow report: ok");
 
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
