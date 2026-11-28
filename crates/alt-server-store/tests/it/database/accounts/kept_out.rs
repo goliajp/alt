@@ -67,3 +67,46 @@ fn an_account_that_cannot_act_is_given_no_recovery_token_and_keeps_what_it_has()
     let by = Authority::Administrator(&recovered);
     assert_eq!(f.store.accounts(by, "", 10).unwrap().len(), 2);
 }
+
+#[test]
+#[ignore = "requires isolated PostgreSQL and real password hashing"]
+fn an_agent_account_is_issued_no_token_that_would_say_a_person_acts() {
+    let mut f = Fixture::new();
+    made(&mut f, "alice");
+    let helper = NewAccount {
+        kind: AccountKind::Agent,
+        parent: Some("alice"),
+        password: None,
+        ..person("helper")
+    };
+    let helper = f.store.create_account(OPERATOR, &helper).unwrap();
+    let why = "an agent account is issued no token: the account it stands under delegates to it";
+    let secret = format!("alt1_{}", "cd".repeat(32));
+    for kind in [ActorKind::Human, ActorKind::Service] {
+        for written in ["helper", helper.id.as_str()] {
+            let by = attributed(kind);
+            let issued = (f.store).issue_local_token(&f.credential, written, &by, future(), false);
+            assert_eq!(refused(issued), why);
+            let known = (f.store).issue_local_token_with_secret(
+                &f.credential,
+                &secret,
+                written,
+                &by,
+                future(),
+                false,
+            );
+            assert_eq!(refused(known), why);
+        }
+    }
+    assert_eq!(revoked(&f, &helper.id), [""; 0]);
+    // the person it stands under is issued one as before
+    (f.store)
+        .issue_local_token(
+            &f.credential,
+            "alice",
+            &attributed(ActorKind::Human),
+            future(),
+            false,
+        )
+        .unwrap();
+}

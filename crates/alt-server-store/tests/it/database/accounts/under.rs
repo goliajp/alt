@@ -30,7 +30,15 @@ fn an_agent_account_acts_as_far_as_the_person_it_stands_under_does() {
             &grants(),
         )
         .unwrap();
-    let (issued, credential) = token(&mut f, &helper.id, false);
+    // No command issues a token to an agent account. It acts by what the
+    // person delegates to it; here by a token that is made the agent's by hand.
+    let (issued, credential) = token(&mut f, "stand-in", false);
+    (f.client())
+        .execute(
+            "UPDATE alt_credentials SET actor_id=$1 WHERE actor_id='stand-in'",
+            &[&helper.id],
+        )
+        .unwrap();
     let writes = |f: &mut Fixture| {
         f.store
             .pack_view(&credential, "repository")
