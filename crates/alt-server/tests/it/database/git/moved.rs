@@ -9,7 +9,7 @@ fn id(kind: ObjectKind, data: &[u8]) -> ObjectId {
     ObjectId::hash_object(HashAlgo::Sha1, kind, data)
 }
 
-fn entry(kind: u8, before: &[u8], data: &[u8]) -> Vec<u8> {
+pub(in crate::database) fn entry(kind: u8, before: &[u8], data: &[u8]) -> Vec<u8> {
     let mut size = data.len();
     let mut entry = vec![(kind << 4) | (size as u8 & 15)];
     size >>= 4;
@@ -25,7 +25,7 @@ fn entry(kind: u8, before: &[u8], data: &[u8]) -> Vec<u8> {
 
 /// The entry of `target` as a delta of the object `base`, which has
 /// `base_bytes`: nothing of the base is copied.
-fn of(base: &ObjectId, base_bytes: usize, target: &[u8]) -> Vec<u8> {
+pub(in crate::database) fn of(base: &ObjectId, base_bytes: usize, target: &[u8]) -> Vec<u8> {
     let mut delta = Vec::new();
     for mut size in [base_bytes, target.len()] {
         while size >= 128 {

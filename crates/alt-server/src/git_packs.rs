@@ -42,14 +42,27 @@ pub(crate) fn segment_error(error: alt_pack_segment::Error) -> Error {
     }
 }
 
-/// What a read of the segments a pack was verified behind ended in, for a pack
-/// that is verified: an object they hold that is not read is nothing of the
-/// push.
-pub(crate) fn stored_error(error: alt_pack_segment::Error) -> Error {
-    match segment_error(error) {
+/// What a read of the segments `of` a repository ended in, for a pack that is
+/// verified: an object they hold that is not read is nothing of the push, and
+/// is told as [`verifying_error`] tells it.
+pub(crate) fn stored_error(of: (&str, &[String]), error: alt_pack_segment::Error) -> Error {
+    match verifying_error(of, error) {
         Error::Integrity(_) => Error::Integrity(UNREAD),
         other => other,
     }
+}
+
+/// [`segment_error`] for a pack verified behind the segments `ids` of
+/// `repository`: one of them that was not read is told to whoever runs the
+/// server, with what the read ended in, and nothing of it to the one who pushes.
+pub(crate) fn verifying_error(
+    (repository, ids): (&str, &[String]),
+    error: alt_pack_segment::Error,
+) -> Error {
+    if let alt_pack_segment::Error::Stored(at, why) = &error {
+        alt_server_telemetry::stored_unread(repository, &ids[*at], why);
+    }
+    segment_error(error)
 }
 
 /// what a push is refused with where the segments of its repository are not read

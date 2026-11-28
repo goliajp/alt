@@ -112,15 +112,18 @@ impl Push<'_> {
         let mut stored = None;
         let mut writing = None;
         if !pack.is_empty() {
+            let told =
+                |error| verifying_error((&view.scope.repository_instance_id, behind.0), error);
             let ingested = match &mut self.verified {
                 Some(verified) => {
-                    verified.behind(behind.1).map_err(segment_error)?;
+                    verified.behind(behind.1).map_err(told)?;
                     verified
                 }
                 none => {
                     let decode = alt_server_telemetry::Phase::Decode;
+                    let (room, led) = (self.room, self.led.as_deref());
                     let verified = alt_server_store::telemetry::observe(decode, || {
-                        crate::git::verified(pack, behind.1, limits, self.room, self.led.as_deref())
+                        crate::git::verified(pack, behind.1, limits, room, led).map_err(told)
                     })?;
                     none.insert(verified)
                 }
@@ -183,8 +186,11 @@ impl Push<'_> {
         let set = SegmentSet::new(segments);
         if let Some(ingested) = &self.verified {
             let (before, steps) = (behind.1, limits.walk_steps);
+            let mut ids = behind.0.to_vec();
+            ids.extend(stored.as_ref().map(|stored| stored.0.id.clone()));
+            let of = (view.scope.repository_instance_id.as_str(), &ids[..]);
             alt_pack_segment::refused_anew(ingested, (before, &set), steps)
-                .map_err(stored_error)?;
+                .map_err(|error| stored_error(of, error))?;
         }
         let refs = self.updates(&set)?;
         let key = RequestKey {

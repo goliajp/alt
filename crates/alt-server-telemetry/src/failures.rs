@@ -14,3 +14,11 @@ impl BackgroundLog {
         });
     }
 }
+
+/// Reports that a request found a pack segment the server stores unread, with
+/// what the read ended in: the one who asked is told only that it is so.
+pub fn stored_unread(repository: &str, segment: &str, error: &dyn std::fmt::Display) {
+    let trace = crate::Trace::current();
+    let trace_id = trace.as_ref().map(crate::Trace::id);
+    tracing::error!(target: "alt_server_telemetry", event = "storage.failed", trace_id, repository, segment, error = %error);
+}

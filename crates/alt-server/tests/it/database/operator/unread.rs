@@ -3,6 +3,8 @@
 use super::*;
 use alt_json::{Value, json};
 
+mod pushed;
+
 /// What a command told and how it ended.
 fn told(db: &OperatorDb, args: &[&str]) -> (Option<i32>, Value) {
     let out = db.run(args);

@@ -12,7 +12,7 @@ mod led_stored;
 mod led_unread;
 mod many_refs;
 mod merge_gone;
-mod moved;
+pub(super) mod moved;
 mod raw_push;
 mod read_moved;
 mod read_moved_found;
