@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: an agent account is given no password afterwards either
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/made.rs
