@@ -302,6 +302,8 @@ run_corpus() {
 
 run_package() {
     python3 scripts/test-package.py
+    python3 scripts/test-package-images.py
+    python3 scripts/test-package-manage.py
     python3 scripts/test-package-shell.py
 }
 
