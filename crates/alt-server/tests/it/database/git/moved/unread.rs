@@ -92,3 +92,26 @@ fn a_push_made_of_an_object_nobody_has_is_refused_for_itself() {
     let told = "ng refs/heads/two publication rejected; inspect current refs and policy";
     assert!(report.contains(told), "{report}");
 }
+
+/// The row of the repository is held for longer than a statement of the
+/// server waits: nothing is wrong with what the server stores, and the push
+/// is told to come again, which it does once the row is let go of.
+#[test]
+#[ignore = "requires isolated PostgreSQL, loopback HTTP and real Git; exercised by server acceptance and closing gate"]
+fn a_push_that_waits_out_the_row_of_its_repository_is_told_to_push_again() {
+    let f = Fixture::new();
+    let server = Running::start(&f);
+    let url = format!("{}/git/repository", server.url);
+    let none = id(ObjectKind::Tree, b"");
+    let body = creating("one", &none, &[entry(2, b"", b"")]);
+    let mut client = f.client();
+    let mut holding = client.transaction().unwrap();
+    holding.query_one(HELD, &[]).unwrap();
+    let (status, report) = bounded::receive(&url, &f.token, &body);
+    assert_eq!(status, 200, "{report}");
+    let told = "ng refs/heads/one the repository was held by other work for as long as a push waits; push again";
+    assert!(report.contains(told), "{report}");
+    holding.commit().unwrap();
+    let (_, report) = bounded::receive(&url, &f.token, &body);
+    assert!(report.contains("ok refs/heads/one"), "{report}");
+}

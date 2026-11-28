@@ -72,10 +72,22 @@ pub(super) fn refused_for(outcome: &Result<()>) -> Option<String> {
         Err(Error::Precondition(alt_server_store::LOST_UNTOLD)) => Some(
             "a ref changed since it was read, and what it led to is more than is looked through; fetch and push again".to_owned(),
         ),
+        Err(error) if waited_out(error) => {
+            Some("the repository was held by other work for as long as a push waits; push again".to_owned())
+        }
         // nothing of the push, and nothing the one who pushes can change
         Err(Error::Integrity(UNREAD) | Error::Io(_) | Error::Database(_)) => {
             Some("server storage failure; tell the administrator of the server".to_owned())
         }
         Err(_) => Some("publication rejected; inspect current refs and policy".to_owned()),
     }
+}
+
+/// Whether `error` is the database ending a statement of the push for what
+/// other transactions held: a lock it did not get in the time a statement is
+/// given, or one it was made to give way on. Nothing was published, nothing is
+/// wrong with what is stored, and the same push may be taken the next time.
+pub(super) fn waited_out(error: &Error) -> bool {
+    let waited = ["40001", "40P01", "55P03", "57014"];
+    matches!(error, Error::Database(error) if error.code().is_some_and(|code| waited.contains(&code)))
 }
