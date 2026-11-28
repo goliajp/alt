@@ -43,7 +43,7 @@ impl NativeRepo<'_> {
         }
         let repo = self.store.git_view()?;
         let onto = repo
-            .rev_parse(upstream)?
+            .rev_parse(&pathspec::at_head(&self.head_ref, upstream))?
             .ok_or_else(|| format!("rebase: bad revision '{upstream}'"))?;
         let orig = self
             .store

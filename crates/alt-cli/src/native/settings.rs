@@ -98,7 +98,7 @@ impl NativeRepo<'_> {
     /// says so itself.
     pub fn ensure_exclude_files_to_pick(&self, rev: &str) -> Res<()> {
         let repo = alt_repo::Repository::discover(&self.store.alt_dir)?;
-        match repo.rev_parse(rev)? {
+        match repo.rev_parse(&pathspec::at_head(&self.head_ref, rev))? {
             Some(_) => self.ensure_exclude_files(),
             None => Ok(()),
         }

@@ -73,15 +73,20 @@ pub fn history() -> Pair {
 /// A second working tree on `side` beside each of the pair: a workspace
 /// `wt` of the alt repository and a worktree of the git one.
 pub fn second_tree(pair: &Pair) -> (std::path::PathBuf, std::path::PathBuf) {
+    second_tree_on(pair, "side")
+}
+
+/// [`second_tree`] on `branch`.
+pub fn second_tree_on(pair: &Pair, branch: &str) -> (std::path::PathBuf, std::path::PathBuf) {
     let beside = |root: &std::path::Path| {
         let mut name = root.file_name().unwrap().to_owned();
         name.push(".wt");
         root.with_file_name(name)
     };
     let (a, g) = (beside(&pair.alt), beside(&pair.git));
-    let add = ["workspace", "add", "wt", a.to_str().unwrap(), "side"];
+    let add = ["workspace", "add", "wt", a.to_str().unwrap(), branch];
     ok(crate::like_git::alt(&pair.alt, &add));
-    let add = ["worktree", "add", "-q", g.to_str().unwrap(), "side"];
+    let add = ["worktree", "add", "-q", g.to_str().unwrap(), branch];
     ok(crate::like_git::git(&pair.git, &add));
     (a, g)
 }

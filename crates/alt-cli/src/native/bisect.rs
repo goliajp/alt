@@ -301,7 +301,7 @@ impl NativeRepo<'_> {
     pub(super) fn rev(&self, r: &str) -> Res<ObjectId> {
         let repo = self.store.git_view()?;
         Ok(repo
-            .rev_parse(r)?
+            .rev_parse(&pathspec::at_head(&self.head_ref, r))?
             .ok_or_else(|| format!("bad revision '{r}'"))?)
     }
 

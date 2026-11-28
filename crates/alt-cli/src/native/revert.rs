@@ -40,7 +40,7 @@ impl NativeRepo<'_> {
         let todo = revs
             .iter()
             .map(|r| {
-                repo.rev_parse(r)?
+                repo.rev_parse(&pathspec::at_head(&self.head_ref, r))?
                     .ok_or_else(|| format!("bad revision '{r}'").into())
             })
             .collect::<Res<Vec<ObjectId>>>()?;

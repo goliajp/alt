@@ -138,24 +138,27 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
+    /// What a new tag is of: the object `rev` names, `HEAD` being that of
+    /// this workspace, and the commit the workspace is at where none is
+    /// named.
+    fn tagged(&self, rev: Option<&str>) -> Res<ObjectId> {
+        match rev {
+            Some(spec) => self.rev(spec),
+            None => Ok(self
+                .store
+                .refs
+                .resolve(&self.head_branch()?)?
+                .ok_or("cannot tag before the first commit")?),
+        }
+    }
+
     fn create_tag(&mut self, name: &str, rev: Option<&str>) -> Res<()> {
         self.ensure_tag_name(name)?;
         let full = format!("refs/tags/{name}");
         if self.store.refs.get(&full).is_some() {
             return Err(settings::fatal(format!("tag '{name}' already exists")));
         }
-        let target = match rev {
-            Some(spec) => {
-                let repo = self.store.git_view()?;
-                repo.rev_parse(spec)?
-                    .ok_or_else(|| format!("bad revision '{spec}'"))?
-            }
-            None => self
-                .store
-                .refs
-                .resolve(&self.head_branch()?)?
-                .ok_or("cannot tag before the first commit")?,
-        };
+        let target = self.tagged(rev)?;
         self.commit_refs_only(
             "tag",
             &[RefChange {
@@ -200,18 +203,7 @@ impl NativeRepo<'_> {
         if self.store.refs.get(&full).is_some() {
             return Err(settings::fatal(format!("tag '{name}' already exists")));
         }
-        let target = match rev {
-            Some(spec) => {
-                let repo = self.store.git_view()?;
-                repo.rev_parse(spec)?
-                    .ok_or_else(|| format!("bad revision '{spec}'"))?
-            }
-            None => self
-                .store
-                .refs
-                .resolve(&self.head_branch()?)?
-                .ok_or("cannot tag before the first commit")?,
-        };
+        let target = self.tagged(rev)?;
         let tag_oid = self.store_tag(name, target, message)?;
 
         self.commit_refs_only(

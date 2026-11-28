@@ -22,7 +22,7 @@ impl NativeRepo<'_> {
         self.ensure_topic_branch_or_unborn("cherry-pick")?;
         let repo = self.store.git_view()?;
         let target_oid = repo
-            .rev_parse(rev)?
+            .rev_parse(&pathspec::at_head(&self.head_ref, rev))?
             .ok_or_else(|| settings::fatal(format!("bad revision '{rev}'")))?;
         let target_commit = repo.read_commit(&target_oid)?;
         let target_parent = target_commit
