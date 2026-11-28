@@ -36,6 +36,22 @@ pub struct ApprovalContext {
 pub struct UploadStatus {
     pub verified_chunks: Vec<String>,
 }
+/// What the account of a credential shows of itself to everyone: the name and
+/// the address to commit with where no private one is to enter a history.
+#[derive(Clone, Debug, PartialEq, Eq, alt_json::ToJson, alt_json::FromJson)]
+#[json(deny_unknown_fields)]
+pub struct PublicIdentity {
+    pub login_name: String,
+    pub name: String,
+    /// none where the account shows no address
+    pub email: Option<String>,
+}
+/// The answer to `GET /v1/identity`: none where the credential is of an actor without an account.
+#[derive(Clone, Debug, PartialEq, Eq, alt_json::ToJson, alt_json::FromJson)]
+#[json(deny_unknown_fields)]
+pub struct PublicIdentityResponse {
+    pub identity: Option<PublicIdentity>,
+}
 #[derive(Clone, Debug, alt_json::ToJson, alt_json::FromJson)]
 #[json(deny_unknown_fields)]
 pub struct PrincipalInfo {

@@ -7,6 +7,7 @@ mod people;
 mod served;
 mod server;
 mod settings;
+mod shown;
 mod unsafe_history;
 use alt_crypto::ed25519::SigningKey;
 use alt_json::{Value, json};

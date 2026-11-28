@@ -48,4 +48,22 @@ impl Store {
             }
         }))
     }
+    /// What the account `credential` acts as shows of itself, for whoever has
+    /// the credential to commit as; none where it acts as an actor without an account.
+    pub fn public_identity(
+        &mut self,
+        credential: &Credential,
+    ) -> Result<Option<alt_remote_protocol::PublicIdentity>> {
+        let mut tx = self.client.transaction()?;
+        instance(&mut tx, &self.spec, &self.signing_key)?;
+        let actor: String = credential_row(&mut tx, &self.spec, credential)?.get(0);
+        let own = "SELECT n.name,p.display_name,(SELECT m.email FROM alt_account_emails m WHERE m.account=a.id AND m.is_public) FROM alt_accounts a JOIN alt_names n ON n.account=a.id AND n.retired_at IS NULL JOIN alt_account_profiles p ON p.account=a.id WHERE a.actor_id=$1";
+        let found = tx.query_opt(own, &[&actor])?;
+        tx.commit()?;
+        Ok(found.map(|row| alt_remote_protocol::PublicIdentity {
+            login_name: row.get(0),
+            name: row.get(1),
+            email: row.get(2),
+        }))
+    }
 }

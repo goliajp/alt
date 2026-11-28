@@ -94,7 +94,7 @@ pub(super) fn category(route: &Route) -> MetricRoute {
     match route {
         Route::Health => MetricRoute::Health,
         Route::Metrics => MetricRoute::Metrics,
-        Route::Capabilities | Route::Principal => MetricRoute::Capabilities,
+        Route::Capabilities | Route::Principal | Route::Identity => MetricRoute::Capabilities,
         Route::Delegations(_)
         | Route::IssueAgent
         | Route::Delegation(_)

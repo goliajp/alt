@@ -1,7 +1,10 @@
 //! Device login has its own private journal, outside repository operation logs.
 //! Secrets are saved before instructions are shown and before success is printed.
+mod account;
 mod delegate;
 use crate::{cli::AuthOp, machine::Failure};
+use account::inspect;
+pub use account::public_identity;
 use alt_json::json;
 use alt_remote_protocol::login::{DeviceAuthorizationResponse, DeviceError, SavedCredential};
 use alt_wire_http::{
@@ -124,21 +127,6 @@ fn transport(value: &SavedCredential) -> Res<Transport> {
             allow_loopback_http: value.allow_loopback_http,
         },
     )?)
-}
-fn inspect(value: &SavedCredential) -> Res<()> {
-    let client = transport(value)?;
-    let capability = client.capabilities()?;
-    let principal = client.principal()?;
-    if capability.capabilities.installation_id != value.installation_id
-        || capability.receipt_public_key != value.receipt_public_key
-        || principal.actor_id != value.principal.actor_id
-        || principal.attribution != value.principal.attribution
-    {
-        return Err(refused(
-            "server installation or principal differs from the saved credential",
-        ));
-    }
-    Ok(())
 }
 fn summary(value: &SavedCredential, path: &Path) -> alt_json::Value {
     json!({"schema_version":1,"authenticated":true,"origin":value.origin,"installation_id":value.installation_id,"principal":value.principal,"expires_at_unix_ms":value.expires_at_unix_ms.to_string(),"credential_file":path})
