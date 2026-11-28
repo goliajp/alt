@@ -23,3 +23,13 @@ pub fn storage_failed(repository: &str, segment: Option<&str>, error: &dyn std::
     let trace_id = trace.as_ref().map(crate::Trace::id);
     tracing::error!(target: "alt_server_telemetry", event = "storage.failed", trace_id, repository, segment, error = %error);
 }
+
+/// Reports that the file of a segment a push wrote was not there when its
+/// publication came to it. The push is told to come again, which writes the
+/// file anew; that something takes the files of pushes under way is for
+/// whoever runs the server to know.
+pub fn segment_gone(repository: &str, segment: &str) {
+    let trace = crate::Trace::current();
+    let trace_id = trace.as_ref().map(crate::Trace::id);
+    tracing::warn!(target: "alt_server_telemetry", event = "segment.gone", trace_id, repository, segment);
+}

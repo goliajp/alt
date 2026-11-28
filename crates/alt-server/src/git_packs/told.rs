@@ -72,6 +72,10 @@ pub(super) fn refused_for(outcome: &Result<()>) -> Option<String> {
         Err(Error::Precondition(alt_server_store::LOST_UNTOLD)) => Some(
             "a ref changed since it was read, and what it led to is more than is looked through; fetch and push again".to_owned(),
         ),
+        // the next push writes the file anew
+        Err(Error::Integrity(alt_server_store::SEGMENT_GONE)) => {
+            Some("the server did not keep what this push wrote; push again".to_owned())
+        }
         Err(error) if waited_out(error) => {
             Some("the repository was held by other work for as long as a push waits; push again".to_owned())
         }

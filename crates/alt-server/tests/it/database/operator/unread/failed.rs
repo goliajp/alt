@@ -6,6 +6,10 @@ use crate::database::git::moved::{
     HELD, commit, creating, creating_at, entry, id as hash, of, tree,
 };
 
+mod gone;
+mod log;
+use log::Log;
+
 const TOLD: &str = "server storage failure; tell the administrator of the server";
 
 /// An instance with its repository, and the token that pushes to it.
@@ -73,23 +77,8 @@ fn push_while(
 
 /// The one failure of what is stored that the log of `server` tells of, once
 /// it is stopped: of the repository, and of the one request that found it.
-fn failure(mut server: ObservedServer) -> Value {
-    server.stop();
-    let log = std::fs::read_to_string(&server.log).unwrap();
-    let lines: Vec<Value> = (log.lines())
-        .filter_map(|line| alt_json::from_str(line).ok())
-        .collect();
-    let of = |event: &str| -> Vec<&Value> {
-        let lines = lines.iter().map(|line| &line["fields"]);
-        lines.filter(|fields| fields["event"] == event).collect()
-    };
-    let failed = of("storage.failed");
-    assert_eq!(failed.len(), 1, "{log}");
-    assert_eq!(failed[0]["repository"], "repository", "{log}");
-    let ended = of("response.ended");
-    let found = |ended: &&&Value| ended["trace_id"] == failed[0]["trace_id"];
-    assert_eq!(ended.iter().filter(found).count(), 1, "{log}");
-    failed[0].clone()
+fn failure(server: ObservedServer) -> Value {
+    Log::of(server).one("storage.failed")["fields"].clone()
 }
 
 /// a tree of one file, with the entries of a pack that brings both

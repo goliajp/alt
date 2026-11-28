@@ -166,6 +166,11 @@ impl Store {
     }
 }
 
+/// What a push is refused with where the file of the segment it wrote is not
+/// there when its publication comes to it: nothing is published, whoever runs
+/// the server was told, and the same push writes the file anew.
+pub const SEGMENT_GONE: &str = "pack segment file is gone";
+
 /// What [`Store::pack_publish_held`] is given to publish: the publication, the
 /// segments with the new one among them, and that one.
 pub type HeldPublication = (Publication, SegmentSet, Option<HeldSegment>);
@@ -217,7 +222,8 @@ fn published(
         )?;
     if let Some(segment) = &segment {
         if !segment_file(root, repository, segment.id)?.is_file() {
-            return Err(Error::Integrity("pack segment file is gone"));
+            alt_server_telemetry::segment_gone(repository, segment.id);
+            return Err(Error::Integrity(SEGMENT_GONE));
         }
         if tx.execute(
                 "UPDATE alt_repositories SET stored_bytes=stored_bytes+$2 WHERE id=$1 AND $2<=quota_bytes-stored_bytes-reserved_bytes-link_bytes",
