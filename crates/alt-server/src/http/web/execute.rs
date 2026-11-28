@@ -1,5 +1,5 @@
 //! A browser request once its body is received: session authority, then the store.
-use super::input::{DeviceDecision, Empty, NewUser, UserState};
+use super::input::{DeviceDecision, Empty};
 use super::*;
 use crate::git_response::Spill;
 use alt_json::{Value, json};
@@ -76,6 +76,11 @@ impl Call {
                     selected,
                     &mut &raw[..],
                 )?;
+                Ok((output, None))
+            }
+            WebRoute::Account(selected) => {
+                let from = (&browser.origin, peer);
+                let output = super::account::run(&mut store, &credential, from, selected, &raw)?;
                 Ok((output, None))
             }
             WebRoute::Session => {
@@ -271,31 +276,8 @@ fn execute(
             Route::Request(key, RequestAction::Approve),
             &mut &raw[..],
         ),
-        WebRoute::Users { after } => {
-            let mut items = store.local_users(credential, &after, 51)?;
-            let more = items.len() > 50;
-            items.truncate(50);
-            let next = if more {
-                items.last().map(|v| v.id.clone())
-            } else {
-                None
-            };
-            output(alt_server_store::Page { items, next })
-        }
-        WebRoute::CreateUser => {
-            let input: NewUser = alt_json::from_slice(raw)?;
-            output(store.create_local_user(
-                credential,
-                &input.login_name,
-                &input.display_name,
-                &input.password,
-                input.administrator,
-            )?)
-        }
-        WebRoute::UserState(account) => {
-            let input: UserState = alt_json::from_slice(raw)?;
-            store.disable_local_user(credential, &account, input.disabled)?;
-            output(json!({"id":account,"disabled":input.disabled}))
+        route @ (WebRoute::Users { .. } | WebRoute::CreateUser | WebRoute::UserState(_)) => {
+            super::account::administered(store, credential, route, raw)
         }
         _ => Err(Error::Precondition("browser route dispatch")),
     }

@@ -164,7 +164,7 @@ fn refused(error: Error, key: Option<RequestKey>) -> Response<ResponseBody> {
             key,
             Retry::SameRequest,
         ),
-        Error::Unauthorized => failure(
+        Error::Unauthorized | Error::Unconfirmed => failure(
             403,
             ErrorCode::Forbidden,
             "Access denied",

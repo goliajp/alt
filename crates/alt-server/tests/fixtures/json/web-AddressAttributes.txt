@@ -1,0 +1,10 @@
+A {"email":"a@example.com","attributes":true}
+R {}
+R {"email":"a@example.com"}
+R {"attributes":true}
+R {"email":"a@example.com","attributes":1}
+R {"email":"a@example.com","attributes":true,"extra":1}
+R null
+R 3.0
+R []
+R "text"

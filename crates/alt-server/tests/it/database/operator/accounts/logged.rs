@@ -38,6 +38,40 @@ fn a_sign_in_leaves_neither_its_password_nor_its_address_in_the_log() {
     };
     let password = "a private operator test password";
     assert_eq!(sign_in("owner", password), 200);
+    // signed in, the account adds an address, is refused another, and proves itself wrongly
+    let body = alt_json::json!({"login_name":"owner","password":password});
+    let opened = ureq::post(&format!("{}/web/login", server.url))
+        .set("Origin", ORIGIN)
+        .set("Content-Type", "application/json")
+        .send_bytes(&alt_json::to_vec(&body).unwrap())
+        .unwrap();
+    let cookie = opened.header("Set-Cookie").unwrap();
+    let cookie = cookie.split(';').next().unwrap().to_owned();
+    let session: alt_json::Value = alt_json::from_str(&opened.into_string().unwrap()).unwrap();
+    let asks = |path: &str, body: alt_json::Value| {
+        let sent = ureq::post(&format!("{}{path}", server.url))
+            .set("Origin", ORIGIN)
+            .set("Cookie", &cookie)
+            .set("X-Alt-CSRF", session["csrf"].as_str().unwrap())
+            .set("Content-Type", "application/json")
+            .send_bytes(&alt_json::to_vec(&body).unwrap());
+        match sent {
+            Ok(response) => response.status(),
+            Err(ureq::Error::Status(status, _)) => status,
+            Err(error) => panic!("{error}"),
+        }
+    };
+    let added = alt_json::json!({"email":"added@example.com"});
+    assert_eq!(asks("/web/account/emails", added.clone()), 200);
+    assert_eq!(asks("/web/account/emails", added), 409);
+    let unknown = alt_json::json!({"email":"unknown@example.com","release":true});
+    assert_eq!(asks("/web/account/emails/remove", unknown), 409);
+    let proof = alt_json::json!({"method":"password","password":wrong});
+    assert_eq!(asks("/web/account/confirm", proof), 403);
+    let next =
+        alt_json::json!({"current_password":password,"new_password":"a next private password"});
+    assert_eq!(asks("/web/account/password", next), 200);
+    let password = "a next private password";
     assert_eq!(sign_in("Private@Example.com", password), 200);
     assert_eq!(sign_in("private@example.com", wrong), 401);
     assert_eq!(sign_in("nobody@example.com", wrong), 401);
@@ -45,7 +79,13 @@ fn a_sign_in_leaves_neither_its_password_nor_its_address_in_the_log() {
     let mut logged = std::fs::read_to_string(&server.log).unwrap();
     logged += &std::fs::read_to_string(db.root.path().join("server-output.jsonl")).unwrap();
     assert!(logged.lines().count() > 4, "{logged}");
-    for secret in [password, wrong, "example.com", "Example.com"] {
+    for secret in [
+        password,
+        wrong,
+        "a private operator test password",
+        "example.com",
+        "Example.com",
+    ] {
         assert!(!logged.contains(secret), "{secret}: {logged}");
     }
 }

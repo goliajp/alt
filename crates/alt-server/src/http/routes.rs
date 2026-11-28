@@ -38,8 +38,8 @@ pub(super) fn router(state: Arc<App>) -> Router {
 
 /// where a password manager sends whoever it tells to change a password
 const CHANGE_PASSWORD: &str = "/.well-known/change-password";
-/// the settings of the signed-in account, as the browser bundle addresses them
-const SETTINGS: &str = "/#document=%7B%22kind%22%3A%22settings%22%7D";
+/// where the signed-in account changes its password, as the browser bundle addresses it
+const SETTINGS: &str = "/#settings/password";
 
 async fn change_password(State(state): State<Arc<App>>, request: Request) -> Reply {
     let trace = start(&state, request.method(), MetricRoute::Browser);

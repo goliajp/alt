@@ -114,13 +114,18 @@ fn the_login_name_and_every_verified_address_sign_in_over_http() {
         )
         .unwrap();
     assert_eq!((devices.get::<_, i64>(0), devices.get::<_, i64>(1)), (5, 5));
-    // the list an administrator reads has none either
+    // the list an administrator reads has the primary address of each, and no other
     user(&mut f, "chief", true);
     let (cookie, _) = login(&server, "chief");
     let (status, users) = get(&server, "/web/users", &cookie);
     assert_eq!(status, 200);
     assert_eq!(users["items"].as_array().unwrap().len(), 3);
-    assert!(!users.to_string().contains("example.com"), "{users}");
+    let listed = users.to_string();
+    assert!(listed.contains("primary@example.com") && listed.contains("gone@example.com"));
+    assert!(
+        !listed.contains("other@") && !listed.contains("unverified@"),
+        "{users}"
+    );
     assert!(
         users["items"][0]["id"]
             .as_str()
@@ -168,10 +173,7 @@ fn a_password_manager_is_sent_to_the_settings_to_change_a_password() {
     let address = format!("{}/.well-known/change-password", server.url);
     let sent = agent.get(&address).call().unwrap();
     assert_eq!(sent.status(), 303);
-    assert_eq!(
-        sent.header("Location"),
-        Some("/#document=%7B%22kind%22%3A%22settings%22%7D")
-    );
+    assert_eq!(sent.header("Location"), Some("/#settings/password"));
     for refused in [
         agent.post(&address).call(),
         agent.get(&format!("{address}?next=elsewhere")).call(),
