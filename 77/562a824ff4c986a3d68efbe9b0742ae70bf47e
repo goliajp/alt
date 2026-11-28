@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: the account a commit counts as by the address it was signed with
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account.rs
+touched: crates/alt-server-store/src/account/attributed.rs
+touched: crates/alt-server-store/src/account/standing.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/attributed.rs
