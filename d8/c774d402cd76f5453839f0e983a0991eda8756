@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the log a push that waited out its row is looked for in has the end of that push
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/operator/unread/failed/database.rs
