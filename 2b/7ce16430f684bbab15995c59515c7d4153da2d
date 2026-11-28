@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: what a refused push is told and what the server logs of it
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
