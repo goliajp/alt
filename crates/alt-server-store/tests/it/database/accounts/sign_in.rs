@@ -149,7 +149,7 @@ fn a_session_is_not_opened_for_an_account_that_changed_after_its_password_matche
         .unwrap();
     assert!(
         f.store
-            .open_browser_session(&origin(), matched, 60_000)
+            .open_browser_session(&origin(), matched, 60_000, None)
             .unwrap()
             .is_none()
     );
@@ -159,7 +159,7 @@ fn a_session_is_not_opened_for_an_account_that_changed_after_its_password_matche
         .unwrap();
     assert!(
         f.store
-            .open_browser_session(&origin(), matched, 60_000)
+            .open_browser_session(&origin(), matched, 60_000, None)
             .unwrap()
             .is_none()
     );

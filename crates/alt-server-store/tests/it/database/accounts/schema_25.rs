@@ -52,7 +52,7 @@ fn layout(f: &Fixture) -> Vec<String> {
         UNION ALL SELECT 'reserved '||name FROM alt_reserved_names
         ORDER BY 1")
 }
-fn migrated(f: &mut Fixture, from: u32) {
+pub(super) fn migrated(f: &mut Fixture, from: u32) {
     assert!(f.store.check_connection().is_err());
     super::super::schema_20::migrate(f, from).unwrap();
     f.store.check_connection().unwrap();

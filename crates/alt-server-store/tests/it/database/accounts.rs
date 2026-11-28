@@ -12,6 +12,7 @@ mod emails;
 mod fact_tables;
 mod made;
 pub(super) mod schema_25;
+mod sessions;
 mod sign_in;
 mod states;
 mod told_by;

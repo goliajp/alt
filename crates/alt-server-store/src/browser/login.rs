@@ -31,6 +31,14 @@ fn identifier(value: &str) -> Result<String> {
 /// that is disabled, merged or closed is not found, like one that is not there.
 const NAMED: &str = "SELECT a.id,a.generation,w.hash FROM alt_accounts a JOIN alt_account_passwords w ON w.account=a.id WHERE a.state<>'disabled' AND a.merged_into IS NULL AND a.closed_at IS NULL AND a.id IN (SELECT n.account FROM alt_names n WHERE n.name=$1 AND n.retired_at IS NULL UNION ALL SELECT e.account FROM alt_account_emails e WHERE e.email=$1 AND e.verified_at IS NOT NULL)";
 
+/// What a browser said it is when it signed in, as a session keeps it: what
+/// of it can be shown, and no more of it than a line.
+fn device(agent: Option<&str>) -> Option<String> {
+    let shown = |c: &char| c.is_ascii_graphic() || *c == ' ';
+    let kept: String = (agent?.chars().filter(shown).take(256)).collect();
+    Some(kept.trim().to_owned()).filter(|kept| !kept.is_empty())
+}
+
 fn session_ttl(ttl_ms: u64) -> Result<()> {
     if !(60_000..=43_200_000).contains(&ttl_ms) {
         return Err(Error::Limit("session duration"));
@@ -110,12 +118,14 @@ impl Store {
         self.admit_browser_password(origin, login, password, network)?
             .check(password)
     }
-    /// No session is opened for an account that changed after its password matched.
+    /// No session is opened for an account that changed after its password
+    /// matched. `agent` is what the browser said it is, where it said so.
     pub fn open_browser_session(
         &mut self,
         origin: &PublicOrigin,
         proof: PasswordProof,
         ttl_ms: u64,
+        agent: Option<&str>,
     ) -> Result<Option<BrowserLogin>> {
         session_ttl(ttl_ms)?;
         let PasswordProof {
@@ -169,7 +179,7 @@ impl Store {
             expires,
             row.get("administrator"),
         )?;
-        tx.execute("INSERT INTO alt_web_sessions(token_digest,account,account_generation,expires_at,created_at) VALUES($1,$2,$3,$4,$5)", &[&token_digest(&token),&account,&generation,&integer(expires)?,&integer(time)?])?;
+        tx.execute("INSERT INTO alt_web_sessions(token_digest,account,account_generation,expires_at,created_at,device,last_used_at,confirmed_at) VALUES($1,$2,$3,$4,$5,$6,$5,$5)", &[&token_digest(&token),&account,&generation,&integer(expires)?,&integer(time)?,&device(agent)])?;
         audit(&mut tx, &actor, "session.login", &actor)?;
         let account = user(&row)?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)?;
@@ -190,7 +200,7 @@ impl Store {
     ) -> Result<Option<BrowserLogin>> {
         session_ttl(ttl_ms)?;
         match self.verify_browser_password(origin, login, password, network)? {
-            Some(proof) => self.open_browser_session(origin, proof, ttl_ms),
+            Some(proof) => self.open_browser_session(origin, proof, ttl_ms, None),
             None => Ok(None),
         }
     }

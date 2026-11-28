@@ -106,6 +106,14 @@ fn the_login_name_and_every_verified_address_sign_in_over_http() {
         // what the session tells of the account has no address in it
         assert!(!body.contains("example.com"), "{body}");
     }
+    // each session keeps what the browser that signed in said it is
+    let devices = (f.client())
+        .query_one(
+            "SELECT count(*),count(*) FILTER (WHERE device LIKE 'ureq/%') FROM alt_web_sessions",
+            &[],
+        )
+        .unwrap();
+    assert_eq!((devices.get::<_, i64>(0), devices.get::<_, i64>(1)), (5, 5));
     // the list an administrator reads has none either
     user(&mut f, "chief", true);
     let (cookie, _) = login(&server, "chief");

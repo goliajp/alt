@@ -198,13 +198,16 @@ async fn handle_inner(request: Request, state: Arc<App>, peer: IpAddr) -> Respon
             Retry::Never,
         );
     }
+    let agent = (request.headers().get(header::USER_AGENT))
+        .and_then(|agent| agent.to_str().ok())
+        .map(str::to_owned);
     let body = request.into_body();
     let admitted = admission::admitted(&state, &browser, &route, &token, peer, body, writing);
     let (source, permit, password_permit, attempt) = match admitted.await {
         Ok(admitted) => admitted,
         Err(refusal) => return *refusal,
     };
-    let claim = Arc::new(login::Claim::default());
+    let claim = Arc::new(login::Claim::of(agent));
     let waiting = crate::git::Waiting::default();
     let worker = worker::Slot::new(permit, &state.workers);
     let done = worker.until_done();

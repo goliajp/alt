@@ -49,6 +49,10 @@ pub struct BrowserSession {
     pub expires_at_unix_ms: u64,
 }
 
+/// A session that is good and was last used a minute ago or longer was used
+/// now: a request in sixty writes this, and the others only find it written.
+const USED: &str = "UPDATE alt_web_sessions SET last_used_at=floor(extract(epoch FROM clock_timestamp())*1000)::bigint WHERE token_digest=(SELECT s.token_digest FROM alt_web_sessions s JOIN alt_credentials c ON c.token_digest=s.token_digest JOIN alt_accounts a ON a.id=s.account AND a.generation=s.account_generation WHERE s.token_digest=$1 AND NOT c.revoked AND s.expires_at>floor(extract(epoch FROM clock_timestamp())*1000)::bigint AND s.last_used_at<=floor(extract(epoch FROM clock_timestamp())*1000)::bigint-60000 FOR UPDATE OF s SKIP LOCKED)";
+
 fn user(row: &alt_pg::Row) -> Result<LocalUser> {
     Ok(account_of(row)?.into())
 }
@@ -166,6 +170,10 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         binding(&mut tx, origin)?;
+        // Before the credential is checked, which holds the session shared: two
+        // requests of one session would each wait for the other to let go of
+        // it. A session another request has is left to that request.
+        tx.execute(USED, &[&credential.digest])?;
         credential_row(&mut tx, &self.spec, credential)?;
         let found = format!(
             "SELECT q.*,s.expires_at FROM alt_web_sessions s JOIN ({}) q ON q.id=s.account WHERE s.token_digest=$1",

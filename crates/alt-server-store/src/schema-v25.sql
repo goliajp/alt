@@ -14,7 +14,9 @@ CREATE TABLE alt_accounts (
   kind text NOT NULL CHECK (kind IN ('human','agent','service','managed')),
   -- an agent stands under a person or under an organization, and nothing else does
   parent text REFERENCES alt_accounts(id),
-  -- the organization an agent stands under, or the one a managed account belongs to
+  -- The organization an agent stands under, or the one a managed account
+  -- belongs to. It refers to nothing yet: the table of organizations comes with
+  -- them, and this column and the one of alt_names are given their foreign keys then.
   organization text CHECK (organization ~ '^org_[0-9a-f]{32}$'),
   state text NOT NULL DEFAULT 'active' CHECK (state IN ('active','read_only','disabled')),
   administrator boolean NOT NULL DEFAULT false,
@@ -213,8 +215,16 @@ CREATE TABLE alt_account_merge_items (
 );
 CREATE TRIGGER alt_account_merge_items_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON alt_account_merge_items FOR EACH STATEMENT EXECUTE FUNCTION alt_append_only();
 ALTER TABLE alt_web_sessions ADD COLUMN account text REFERENCES alt_accounts(id);
+-- what signed in, as it named itself; none where it did not, or where the session is from before this was kept
+ALTER TABLE alt_web_sessions ADD COLUMN device text CHECK (device <> '' AND length(device) <= 256);
+-- written when a request finds it a minute old, not by every request
+ALTER TABLE alt_web_sessions ADD COLUMN last_used_at bigint;
+-- when whoever has the session last proved to be the account: at the sign-in, or since
+ALTER TABLE alt_web_sessions ADD COLUMN confirmed_at bigint;
 -- after the data step
 ALTER TABLE alt_web_sessions ALTER COLUMN account SET NOT NULL;
+ALTER TABLE alt_web_sessions ALTER COLUMN last_used_at SET NOT NULL;
+ALTER TABLE alt_web_sessions ALTER COLUMN confirmed_at SET NOT NULL;
 ALTER TABLE alt_web_sessions DROP COLUMN actor_id;
 CREATE INDEX alt_web_sessions_account ON alt_web_sessions(account, expires_at);
 DROP TABLE alt_web_accounts;

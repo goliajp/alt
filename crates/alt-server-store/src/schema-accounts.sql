@@ -11,7 +11,9 @@ CREATE TABLE alt_accounts (
   kind text NOT NULL CHECK (kind IN ('human','agent','service','managed')),
   -- an agent stands under a person or under an organization, and nothing else does
   parent text REFERENCES alt_accounts(id),
-  -- the organization an agent stands under, or the one a managed account belongs to
+  -- The organization an agent stands under, or the one a managed account
+  -- belongs to. It refers to nothing yet: the table of organizations comes with
+  -- them, and this column and the one of alt_names are given their foreign keys then.
   organization text CHECK (organization ~ '^org_[0-9a-f]{32}$'),
   state text NOT NULL DEFAULT 'active' CHECK (state IN ('active','read_only','disabled')),
   administrator boolean NOT NULL DEFAULT false,
@@ -214,6 +216,12 @@ CREATE TABLE alt_web_sessions (
   account_generation bigint NOT NULL CHECK (account_generation > 0),
   expires_at bigint NOT NULL,
   created_at bigint NOT NULL,
-  account text NOT NULL REFERENCES alt_accounts(id)
+  account text NOT NULL REFERENCES alt_accounts(id),
+  -- what signed in, as it named itself; none where it did not, or where the session is from before this was kept
+  device text CHECK (device <> '' AND length(device) <= 256),
+  -- written when a request finds it a minute old, not by every request
+  last_used_at bigint NOT NULL,
+  -- when whoever has the session last proved to be the account: at the sign-in, or since
+  confirmed_at bigint NOT NULL
 );
 CREATE INDEX alt_web_sessions_account ON alt_web_sessions(account, expires_at);

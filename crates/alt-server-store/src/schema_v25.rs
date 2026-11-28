@@ -56,7 +56,7 @@ pub(crate) fn accounts(tx: &mut Transaction<'_>) -> Result<()> {
         )?;
     }
     tx.execute(
-        "UPDATE alt_web_sessions s SET account=a.id FROM alt_accounts a WHERE a.actor_id=s.actor_id",
+        "UPDATE alt_web_sessions s SET account=a.id,last_used_at=s.created_at,confirmed_at=s.created_at FROM alt_accounts a WHERE a.actor_id=s.actor_id",
         &[],
     )?;
     Ok(())
