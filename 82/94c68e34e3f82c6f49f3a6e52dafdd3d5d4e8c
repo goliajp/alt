@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: an object a rule asks about is read once by its entry, and a name is held to its form without a value dropped
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account/profile.rs
+touched: crates/alt-server-store/src/commit_rules.rs
