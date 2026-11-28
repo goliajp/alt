@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: docs
+summary: the settings of an account, their addresses and their endpoints
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: workbench/README.md
