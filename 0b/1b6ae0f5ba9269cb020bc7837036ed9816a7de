@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: run the calls a script written for git makes on git and on alt, and a feature finish beside git merge --no-ff
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/tests/fixtures/plumbing/calls.txt
+touched: crates/alt-cli/tests/it/calls.rs
+touched: crates/alt-cli/tests/it/flow_finish_merge.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/rev_parse.rs
