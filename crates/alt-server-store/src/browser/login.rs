@@ -1,6 +1,6 @@
 //! Password sign-in in two steps, so a caller can decide between the password
 //! check, which costs one Argon2 computation, and the session write.
-use super::{BrowserLogin, audit, binding, login_budget, user};
+use super::{BrowserLogin, account_budget, audit, binding, login_budget, user};
 use crate::store::{instance, integer, now, token_digest};
 use crate::{Error, Result, Store};
 use alt_browser_auth::{PublicOrigin, password_hash, password_verify};
@@ -96,8 +96,12 @@ impl Store {
             return Err(Error::Unauthorized);
         }
         binding(&mut tx, origin)?;
-        login_budget(&mut tx, &login, network)?;
         let saved = tx.query_opt(NAMED, &[&login])?;
+        // found or not, the attempt is counted by as many statements
+        match &saved {
+            Some(saved) => account_budget(&mut tx, saved.get("id"), network)?,
+            None => login_budget(&mut tx, &login, network)?,
+        }
         tx.commit()?;
         Ok(PasswordAttempt {
             saved: saved.map(|saved| PasswordProof {

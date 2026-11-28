@@ -84,6 +84,27 @@ pub(crate) fn login_budget(
     login: &str,
     network: std::net::IpAddr,
 ) -> Result<()> {
+    attempted(tx, "login", login, network)
+}
+
+/// The same for an attempt that names an account that may sign in. It is
+/// counted for the account: its login name and every address of it are one
+/// login to guess at, and whoever guesses is held to one count for them all.
+/// An attempt that names no such account is counted for what was typed.
+pub(crate) fn account_budget(
+    tx: &mut Transaction<'_>,
+    account: &str,
+    network: std::net::IpAddr,
+) -> Result<()> {
+    attempted(tx, "account", account, network)
+}
+
+fn attempted(
+    tx: &mut Transaction<'_>,
+    of: &str,
+    login: &str,
+    network: std::net::IpAddr,
+) -> Result<()> {
     let time = integer(now(tx)?)?;
     let [address, wider] = networks(network);
     // A single stable global row serializes admission. Stale keys are removed here.
@@ -92,14 +113,14 @@ pub(crate) fn login_budget(
         (key("network", &address.to_string()), ADDRESS_ATTEMPTS),
         (key("wider", &wider.to_string()), NETWORK_ATTEMPTS),
         (
-            key("login-at", &format!("{login}\n{address}")),
+            key(&format!("{of}-at"), &format!("{login}\n{address}")),
             LOGIN_ATTEMPTS,
         ),
         (
-            key("login-in", &format!("{login}\n{wider}")),
+            key(&format!("{of}-in"), &format!("{login}\n{wider}")),
             LOGIN_NETWORK_ATTEMPTS,
         ),
-        (key("login", login), LOGIN_EVERYWHERE),
+        (key(of, login), LOGIN_EVERYWHERE),
     ];
     let mut busy = false;
     for (index, (key, max)) in rows.into_iter().enumerate() {
