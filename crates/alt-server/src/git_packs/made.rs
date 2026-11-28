@@ -184,7 +184,7 @@ impl Push<'_> {
         if let Some(ingested) = &self.verified {
             let (before, steps) = (behind.1, limits.walk_steps);
             alt_pack_segment::refused_anew(ingested, (before, &set), steps)
-                .map_err(segment_error)?;
+                .map_err(stored_error)?;
         }
         let refs = self.updates(&set)?;
         let key = RequestKey {

@@ -41,6 +41,19 @@ pub(crate) fn segment_error(error: alt_pack_segment::Error) -> Error {
     }
 }
 
+/// What a read of the segments a pack was verified behind ended in, for a pack
+/// that is verified: an object they hold that is not read is nothing of the
+/// push.
+pub(crate) fn stored_error(error: alt_pack_segment::Error) -> Error {
+    match segment_error(error) {
+        Error::Integrity(_) => Error::Integrity(UNREAD),
+        other => other,
+    }
+}
+
+/// what a push is refused with where the segments of its repository are not read
+const UNREAD: &str = "stored pack segments are not read";
+
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
@@ -238,6 +251,10 @@ fn refused_for(outcome: &Result<()>) -> Option<String> {
         Err(Error::Precondition(alt_server_store::LOST_UNTOLD)) => Some(
             "a ref changed since it was read, and what it led to is more than is looked through; fetch and push again".to_owned(),
         ),
+        // nothing of the push, and nothing the one who pushes can change
+        Err(Error::Integrity(UNREAD) | Error::Io(_) | Error::Database(_)) => {
+            Some("server storage failure; tell the administrator of the server".to_owned())
+        }
         Err(_) => Some("publication rejected; inspect current refs and policy".to_owned()),
     }
 }
