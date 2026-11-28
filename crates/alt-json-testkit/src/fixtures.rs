@@ -214,8 +214,12 @@ pub fn written_line_as_serde<T: ToJson + serde::Serialize>(value: &T) -> String 
     written_line(value)
 }
 
-/// Compares `text` with the stored file `path`.
+/// Compares `text` with the stored file `path`. With `ALT_JSON_RECORD` set,
+/// writes the file instead.
 pub fn assert_stored(path: &str, text: &str) {
+    if std::env::var_os("ALT_JSON_RECORD").is_some() {
+        std::fs::write(path, text).unwrap();
+    }
     let stored = std::fs::read_to_string(path).unwrap();
     for (number, (old, new)) in stored.lines().zip(text.lines()).enumerate() {
         assert_eq!(old, new, "{path} line {}", number + 1);
