@@ -51,8 +51,8 @@ impl PinnedSource {
             let (_, _, stream) = self
                 .segments
                 .open(&key)
-                .map_err(|_| Error::Integrity("pack segment object"))?
-                .ok_or(Error::Integrity("pack segment object"))?;
+                .map_err(|_| Error::Integrity(crate::packs::OBJECT))?
+                .ok_or(Error::Integrity(crate::packs::OBJECT))?;
             return Ok(Box::new(stream));
         }
         Ok(Box::new(self.bytes.read(
@@ -107,7 +107,7 @@ impl ObjectSource for PinnedSource {
             Ok(Some(kind)) if self.led(&key)? => Ok(Some(crate::packs::object_kind(kind))),
             Ok(_) => Ok(None),
             Err(_) => Err(alt_repository_service::Error::Integrity(
-                "pack segment record",
+                crate::packs::RECORD,
             )),
         }
     }
@@ -127,7 +127,7 @@ impl ObjectSource for PinnedSource {
                 })),
                 Ok(None) => Ok(None),
                 Err(_) => Err(alt_repository_service::Error::Integrity(
-                    "pack segment object",
+                    crate::packs::OBJECT,
                 )),
             };
         };

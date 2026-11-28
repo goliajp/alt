@@ -102,12 +102,16 @@ pub(crate) fn object_kind(kind: Kind) -> ObjectKind {
     }
 }
 
-const OBJECT: &str = "pack segment object";
-const RECORD: &str = "pack segment record";
+/// an object the segments of a repository hold is not read out of them
+pub(crate) const OBJECT: &str = "pack segment object";
+/// what a segment tells of an object it holds is not read
+pub(crate) const RECORD: &str = "pack segment record";
 const UNLISTED: &str = "commit missing from the commit graph";
 
 /// What reading a stored object out of the segments of a repository fails
-/// with: they do not give it back, which is nothing of the one who asked.
+/// with: they do not give it back, which is nothing of the one who asked. A
+/// push refused with one of these is told that the server failed, so nothing
+/// that whoever asks can bring about is told with them.
 pub const SEGMENT_READS: [&str; 3] = [OBJECT, RECORD, UNLISTED];
 
 /// The objects of a repository's segments as a graph: commits from the stored commit

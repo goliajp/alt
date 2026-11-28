@@ -59,7 +59,7 @@ impl ReadSnapshot {
         Ok(self
             .segments
             .record(&segment_key(oid)?)
-            .map_err(|_| Error::Integrity("pack segment record"))?
+            .map_err(|_| Error::Integrity(crate::packs::RECORD))?
             .map(|record| (crate::packs::object_kind(record.kind), record.size)))
     }
     fn bytes(&self, oid: ObjectId) -> Result<alt_pack_segment::ObjectStream> {
@@ -75,7 +75,7 @@ impl ReadSnapshot {
             for index in 0..segment.len() {
                 let record = segment
                     .record(index)
-                    .map_err(|_| Error::Integrity("pack segment record"))?;
+                    .map_err(|_| Error::Integrity(crate::packs::RECORD))?;
                 self.objects.insert(
                     ObjectId::from_bytes(HashAlgo::Sha1, &record.oid)
                         .map_err(|_| Error::Integrity("read object id"))?,

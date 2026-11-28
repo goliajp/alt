@@ -44,7 +44,7 @@ pub(crate) fn holds_entry(segments: &SegmentSet, entry: &ContentEntry) -> Result
     };
     Ok(segments
         .record(&key)
-        .map_err(|_| Error::Integrity("pack segment record"))?
+        .map_err(|_| Error::Integrity(crate::packs::RECORD))?
         .is_some_and(|record| {
             record.kind == kind
                 && record.size == entry.bytes
