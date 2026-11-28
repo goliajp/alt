@@ -108,7 +108,7 @@ impl NativeRepo<'_> {
         commit: ObjectId,
     ) -> Res<(String, Option<String>)> {
         let mut note = None;
-        let full = repo.full_name(&spec)?;
+        let full = repo.full_name(spec)?;
         let title = match full.as_deref() {
             Some(left) if word.starts_with("@{-") => {
                 let short = left.strip_prefix("refs/heads/").unwrap_or(left);

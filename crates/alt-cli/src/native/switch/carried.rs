@@ -83,6 +83,10 @@ fn local_changes(
     changes
 }
 
+/// The index a move of HEAD leaves, and git's list of what then differs
+/// from the commit it moved to: a letter and the path.
+pub(in crate::native) type Carried = (Vec<WorkEntry>, Vec<(char, BString)>);
+
 /// The words of a refusal to move HEAD over what is not committed: the
 /// command as git names it, and what git says to do first.
 pub(in crate::native) struct Words {
@@ -115,7 +119,7 @@ impl NativeRepo<'_> {
         target: &[WorkEntry],
         old: &[WorkEntry],
         words: &Words,
-    ) -> Res<(Vec<WorkEntry>, Vec<(char, BString)>)> {
+    ) -> Res<Carried> {
         let state = self.tree_state(alt_worktree::Untracked::No)?;
         // what a submodule has checked out is nothing a checkout writes over
         let changed = state.delta.changed.iter().filter(|w| w.mode != 0o160000);

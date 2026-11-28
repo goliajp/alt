@@ -190,9 +190,9 @@ pub(crate) fn relative(then: i64, now: i64) -> String {
     let days = (hours + 12) / 24;
     match days {
         ..14 => ago(days, "day"),
-        ..70 => ago((days + 3) / 7, "week"),
-        ..365 => ago((days + 15) / 30, "month"),
-        ..1825 => {
+        14..70 => ago((days + 3) / 7, "week"),
+        70..365 => ago((days + 15) / 30, "month"),
+        365..1825 => {
             let months = (days * 12 * 2 + 365) / (365 * 2);
             let (years, months) = (months / 12, months % 12);
             match months {

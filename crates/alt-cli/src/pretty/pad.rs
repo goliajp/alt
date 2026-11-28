@@ -192,12 +192,8 @@ impl Pad {
         }
         let start = at + 1;
         let rest = &placeholder[start..];
-        let Some(end) = rest.iter().position(|b| matches!(b, b',' | b')')) else {
-            return None;
-        };
-        let Some((width, _)) = leading_number(&rest[..end]) else {
-            return None;
-        };
+        let end = rest.iter().position(|b| matches!(b, b',' | b')'))?;
+        let (width, _) = leading_number(&rest[..end])?;
         // a width counted from the right edge needs a terminal, which
         // git takes to be 80 columns wide where there is none
         let width = match width {
@@ -210,9 +206,7 @@ impl Pad {
         let (cut, len) = match rest[end] {
             b',' => {
                 let after = &rest[end + 1..];
-                let Some(close) = after.iter().position(|b| *b == b')') else {
-                    return None;
-                };
+                let close = after.iter().position(|b| *b == b')')?;
                 let cut = match &after[..close] {
                     b"trunc" => Cut::Right,
                     b"ltrunc" => Cut::Left,
