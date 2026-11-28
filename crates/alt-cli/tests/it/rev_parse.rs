@@ -266,8 +266,9 @@ fn the_daemon_and_a_parallel_workspace_resolve_their_own_head() {
         ok(alt(&tree, &["rev-parse", ":s"])),
         ok(alt(&pair.alt, &["rev-parse", "side:s"]))
     );
+    // a workspace has a directory of its own under that of the repository
     let top = ok(alt(&tree, &["rev-parse", "--show-toplevel", "--git-dir"]));
-    let kept = pair.alt.canonicalize().unwrap().join(".alt");
+    let kept = pair.alt.canonicalize().unwrap().join(".alt/workspaces/ws");
     assert_eq!(
         top,
         format!(

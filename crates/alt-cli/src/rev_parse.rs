@@ -240,8 +240,12 @@ impl RevParse {
             return Err(single());
         }
         for spec in &self.rev {
-            // what names nothing is printed as it is before git gives up
+            // what names nothing is printed as it is before git gives
+            // up, unless a short id was asked for
             if let Err(error) = self.print(out, repo, at, spec) {
+                if self.short.is_some() {
+                    return Err(single());
+                }
                 writeln!(out, "{spec}")?;
                 return Err(error);
             }

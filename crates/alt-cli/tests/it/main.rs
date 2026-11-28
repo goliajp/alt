@@ -63,6 +63,7 @@ mod branch_moved;
 mod branch_start;
 mod branch_switch;
 mod byte_names;
+mod calls;
 mod capability_gate;
 mod casefold;
 mod casefold_asked;
@@ -303,6 +304,7 @@ mod sequence_resumed;
 mod stack_overflow;
 mod value_hints;
 
+mod flow_finish_merge;
 mod for_each_ref;
 mod harness;
 mod log_format;
