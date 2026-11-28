@@ -18,6 +18,30 @@ fn one() -> Vec<u8> {
     creating("one", &none, &[entry(2, b"", b"")])
 }
 
+/// The database refuses a statement of the publication: the error it gave is
+/// in the log, and nothing of it in what the push is told.
+#[test]
+#[ignore = "requires isolated PostgreSQL and a real server process; reads the log the server writes"]
+fn a_push_the_database_refuses_a_statement_of_is_logged_with_the_error() {
+    let (db, token) = instance();
+    let server = ObservedServer::start(&db);
+    before_a_request(&db, "RAISE EXCEPTION 'no request is taken'");
+    let report = push(&server, &token, &one());
+    assert!(
+        report.contains(&format!("ng refs/heads/one {TOLD}")),
+        "{report}"
+    );
+    assert!(!report.contains("no request is taken"), "{report}");
+    let failed = failure(server);
+    let error = failed["error"].as_str().unwrap();
+    assert!(error.starts_with("database: "), "{failed}");
+    assert!(
+        error.contains("no request is taken") && error.contains("P0001"),
+        "{failed}"
+    );
+    assert!(failed["segment"].is_null(), "{failed}");
+}
+
 /// A statement of the publication waits for no lock and runs for longer than
 /// a statement has: coming again would find the same, and the push is sent to
 /// whoever runs the server, who finds in the log that the database ended the
