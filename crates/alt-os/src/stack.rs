@@ -19,12 +19,12 @@
 
 #[cfg(unix)]
 #[path = "stack/unix.rs"]
-mod os;
+mod system;
 #[cfg(windows)]
 #[path = "stack/windows.rs"]
-mod os;
+mod system;
 
-pub use os::{cover_thread, report_overflow};
+pub use system::{cover_thread, report_overflow};
 
 /// `run`, for a new thread to start with: covered by [`cover_thread`]
 /// before anything else happens on it.
