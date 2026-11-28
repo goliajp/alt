@@ -39,10 +39,7 @@ pub fn commit(
         remaining: WORK,
     };
     let (oid, commit) = reader.commit(asked)?;
-    let lines = vec![
-        signed::line(commit.author().map(|line| &line[..])),
-        signed::line(commit.committer().map(|line| &line[..])),
-    ];
+    let lines = signed::lines(&commit).into();
     let mut shown = signed::shown(store, credential, lines)?.into_iter();
     let mut next = || shown.next().expect("two lines were asked");
     Ok(CommitDetail {
@@ -133,17 +130,13 @@ fn page(
             other => other?,
         };
         let parents = commit.parents().collect::<Vec<_>>();
-        let author = signed::line(commit.author().map(|line| &line[..]));
-        let committer = signed::line(commit.committer().map(|line| &line[..]));
+        let [author, committer] = signed::lines(&commit);
         let summary = CommitSummary {
             oid: oid.to_string(),
             parents: parents.iter().map(ToString::to_string).collect(),
             author: author.signer.clone(),
             committer: committer.signer.clone(),
-            timestamp: commit
-                .committer_date()
-                .map(|v| v.to_string())
-                .unwrap_or_default(),
+            timestamp: committer.signer.at.clone().unwrap_or_default(),
             message: String::from_utf8_lossy(commit.message()).into_owned(),
         };
         written += alt_json::to_vec(&summary)?.len();

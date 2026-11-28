@@ -8,6 +8,9 @@ use std::process::Command;
 
 use alt_git_codec::{LooseStore, ObjectId, RawObject};
 
+mod idents;
+pub use idents::{asked, commit_signed, ident_lines, tag_signed, written};
+
 pub fn git(repo: &Path, args: &[&str]) -> String {
     let out = Command::new("git")
         .arg("-C")
