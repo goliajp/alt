@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: fix
+summary: a fact names an account by its id alone and tells who did it apart
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account.rs
+touched: crates/alt-server-store/src/account/change.rs
+touched: crates/alt-server-store/src/account/create.rs
+touched: crates/alt-server-store/src/accounts.rs
+touched: crates/alt-server-store/src/schema-accounts.sql
+touched: crates/alt-server-store/src/schema-v25.sql
+touched: crates/alt-server-store/src/schema_v25.rs
+touched: crates/alt-server-store/src/store.rs
+touched: crates/alt-server-store/src/store/tokens.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/constraints.rs
+touched: crates/alt-server-store/tests/it/database/accounts/emails.rs
+touched: crates/alt-server-store/tests/it/database/accounts/made.rs
+touched: crates/alt-server-store/tests/it/database/accounts/schema_25.rs
+touched: crates/alt-server-store/tests/it/database/accounts/states.rs
+touched: crates/alt-server-store/tests/it/database/single_copy/baseline.rs
