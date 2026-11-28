@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: run a command in the directory -C names
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli.rs
+touched: crates/alt-cli/src/directory.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/directory.rs
+touched: crates/alt-cli/tests/it/harness.rs
+touched: crates/alt-cli/tests/it/main.rs
