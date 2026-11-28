@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: a recovery that changes the state of an account says so, a change of kind ends its sessions and tokens, and what is so already is no fact
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account.rs
+touched: crates/alt-server-store/src/account/change.rs
+touched: crates/alt-server-store/src/account/emails.rs
+touched: crates/alt-server-store/src/account/unverified.rs
+touched: crates/alt-server-store/src/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/no_change.rs
+touched: crates/alt-server-store/tests/it/database/accounts/states.rs
