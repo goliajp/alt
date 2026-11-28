@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: refactor
+summary: what a stored object that is not read is told with is named once in the store
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/pack_native.rs
+touched: crates/alt-server-store/src/packs.rs
+touched: crates/alt-server-store/src/portable/objects.rs
+touched: crates/alt-server-store/src/publication/source.rs
+touched: crates/alt-server-store/src/read.rs
