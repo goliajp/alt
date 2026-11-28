@@ -16,6 +16,7 @@ mod ids;
 mod keys;
 mod lost_key;
 mod named;
+mod profile;
 mod read;
 mod standing;
 mod unverified;
@@ -31,6 +32,7 @@ pub use lost_key::LostEmailKey;
 pub(crate) use named::{
     actor_of, actor_of_one, find, first_actor, issued_to, name_of_one, resolve,
 };
+pub use profile::Profile;
 pub use read::{Account, AccountDetail, AccountEmail};
 pub(crate) use read::{SELECT_ACCOUNT, account_of, current, emails_of};
 pub(crate) use standing::{gone, of_actor, open, reads_only, standing, standing_of, takes_agents};
