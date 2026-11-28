@@ -14,6 +14,7 @@ mod private_addresses;
 mod profiles;
 mod published;
 mod records_page;
+mod reserved;
 mod reviews;
 mod settings;
 mod signers;

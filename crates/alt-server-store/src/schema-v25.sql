@@ -64,21 +64,33 @@ CREATE TABLE alt_issued_actors (
   actor_id text PRIMARY KEY,
   first_at bigint NOT NULL
 );
--- names nobody is given: the first segments of routes, and what reads as the instance itself
+-- Names nobody is given: every fixed segment of a path the server answers, at
+-- whatever depth, so that a path of a name is never one of its own; the first
+-- segments the registry keeps for itself; and what reads as the instance itself.
 CREATE TABLE alt_reserved_names (
   name text PRIMARY KEY
 );
 INSERT INTO alt_reserved_names(name) VALUES
-  ('about'),('abuse'),('account'),('accounts'),('admin'),('administrator'),('all'),('alt'),('altd'),
-  ('anonymous'),('api'),('assets'),('auth'),('cloud'),('delete'),('device'),('docs'),('edit'),
-  ('everyone'),('explore'),('exporter'),('ghost'),('git'),('golia'),('healthz'),('help'),('hostmaster'),
-  ('integration'),('internal'),('livez'),('local-operator'),('login'),('logout'),('mail'),('me'),
-  ('new'),('no-reply'),('none'),('noreply'),('null'),('oauth'),('operator'),('org'),('organization'),
-  ('organizations'),('orgs'),('owner'),('postmaster'),('private'),('public'),('register'),('repo'),
-  ('repos'),('repositories'),('repository'),('root'),('search'),('security'),('self'),('session'),('sessions'),
-  ('settings'),('share'),('sign-in'),('sign-up'),('signin'),('signup'),('static'),('status'),('support'),
-  ('system'),('team'),('teams'),('token'),('tokens'),('undefined'),('user'),('users'),('v1'),('v2'),('web'),
-  ('webmaster'),('well-known'),('www');
+  ('abandon'),('about'),('abuse'),('account'),('accounts'),('activate'),('admin'),('administrator'),('after'),
+  ('all'),('alt'),('altd'),('anonymous'),('api'),('application'),('approve'),('archive'),('assemble'),
+  ('assets'),('attributes-commits'),('audit'),('auth'),('callback'),('candidate'),('capabilities'),
+  ('change-links'),('change-password'),('changes'),('channels'),('chunks'),('client-credentials'),('cloud'),
+  ('code'),('commit'),('commits'),('config'),('confirm'),('content'),('delegations'),('delete'),('delivery'),
+  ('device'),('display-name'),('docs'),('download'),('edit'),('emails'),('epochs'),('events'),('everyone'),
+  ('evidence'),('explore'),('exporter'),('exports'),('favicon'),('freeze'),('ghost'),('git'),
+  ('git-receive-pack'),('git-upload-pack'),('golia'),('health'),('healthz'),('help'),('hostmaster'),
+  ('identity'),('imports'),('inbox'),('info'),('inspect'),('instance'),('integration'),('internal'),('json'),
+  ('livez'),('local-operator'),('login'),('login-name'),('logout'),('mail'),('mappings'),('me'),('metrics'),
+  ('navigation'),('new'),('no-reply'),('none'),('noreply'),('null'),('oauth'),('objects'),('operator'),
+  ('org'),('organization'),('organizations'),('orgs'),('owner'),('password'),('path'),('portable'),
+  ('postmaster'),('prepare'),('primary'),('principal'),('private'),('public'),('publish'),('reauthorize'),
+  ('records'),('refs'),('register'),('remove'),('reopen'),('repairs'),('repo'),('repos'),('repositories'),
+  ('repository'),('requests'),('retire'),('review'),('revoke'),('revoke-others'),('root'),('route'),
+  ('runtime'),('search'),('security'),('self'),('session'),('sessions'),('settings'),('share'),('sign-in'),
+  ('sign-up'),('signin'),('signup'),('source'),('start'),('state'),('static'),('status'),('support'),
+  ('system'),('task'),('task-bindings'),('tasks'),('team'),('teams'),('text'),('token'),('tokens'),('tree'),
+  ('undefined'),('unverified-emails'),('uploads'),('user'),('users'),('v1'),('v2'),('verify'),('web'),
+  ('webmaster'),('well-known'),('withdrawals'),('www');
 -- The keys addresses are digested with, by their numbers, and what each key
 -- gives for one fixed text: a key file that holds another key under a number is
 -- told by it. No key is in the database. A digest is kept with the number of
