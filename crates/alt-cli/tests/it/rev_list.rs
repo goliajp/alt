@@ -52,6 +52,12 @@ fn commits_are_listed_in_the_order_git_lists_them() {
 #[test]
 fn a_count_and_a_limit_are_what_git_makes_of_them() {
     let pair = history();
+    // nothing to start from, with something to leave out, is nothing
+    assert_eq!(pair.same(&["rev-list", "^main"]), "");
+    assert_eq!(
+        pair.same(&["rev-list", "--count", "^main~2", "^side"]),
+        "0\n"
+    );
     assert_eq!(pair.same(&["rev-list", "--count", "main~4..main"]), "6\n");
     assert_eq!(
         pair.same(&["rev-list", "--count", "--first-parent", "main~4..main"]),

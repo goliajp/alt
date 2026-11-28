@@ -142,7 +142,8 @@ impl RevList {
 
     pub fn run(&self, out: &mut impl Write, repo: &Repository, at: &Place) -> Res<()> {
         let (starts, left_out) = self.ends(repo, at)?;
-        if starts.is_empty() && !self.all {
+        // commits to leave out and none to start from list nothing
+        if self.revs.is_empty() && !self.all {
             let usage = "rev-list needs a commit to start from";
             return Err(crate::machine::Failure::usage(usage).into());
         }
