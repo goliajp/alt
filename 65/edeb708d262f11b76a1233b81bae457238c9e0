@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: feat
+summary: lay log and show out by a format and list the files of each commit
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/show.rs
+touched: crates/alt-cli/src/log_json.rs
+touched: crates/alt-cli/src/log_names.rs
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/pretty.rs
+touched: crates/alt-cli/tests/it/log_format.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/twin.rs
