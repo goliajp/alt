@@ -9,8 +9,10 @@ impl NativeRepo<'_> {
     /// Returns whether the merge stopped in conflict. Fast-forwards when our
     /// branch is strictly behind and `ff` lets it; otherwise writes a
     /// two-parent merge commit (clean) or leaves conflict markers + unmerged
-    /// index entries and makes no commit (conflicting). A clean working tree
-    /// is required. A merge commit carries `message` where there is one.
+    /// index entries and makes no commit (conflicting). What is not
+    /// committed stays where the merge writes nothing, and refuses it
+    /// where it would write, as for git. A merge commit carries `message`
+    /// where there is one.
     pub fn merge(
         &mut self,
         (branch_name, message): (&str, Option<&str>),
@@ -19,58 +21,58 @@ impl NativeRepo<'_> {
         out: &mut impl Write,
     ) -> Res<bool> {
         self.ensure_topic_branch_or_unborn("merge")?;
+        self.ensure_merge_concluded()?;
         let mut brought = self.brought(branch_name)?;
         brought.said = message.map(str::to_owned);
-        let theirs = brought.commit;
         let cur = self.head_branch()?;
         let ours = self
             .store
             .refs
             .resolve(&cur)?
             .ok_or("cannot merge into an unborn branch")?;
-        self.ensure_clean("merge")?;
-
         let into = cur.strip_prefix("refs/heads/").unwrap_or(&cur).to_owned();
-        match self.compute_merge_of(ours, &brought, &into, ff)? {
-            MergeOutcome::UpToDate => {
+        let plan = self.plan_merge(ours, &brought, ff)?;
+        let old = index_entries(&self.index()?);
+        let landing = match &plan {
+            Plan::UpToDate => {
                 self.report_merge(json, out, "up_to_date", None, &[], "Already up to date.")?;
-                Ok(false)
+                return Ok(false);
             }
+            Plan::FastForward(commit) => {
+                let (head, target) = (self.commit_entries(ours)?, self.commit_entries(*commit)?);
+                self.carry(&head, &target, &old, &switch::MERGE)?.0
+            }
+            Plan::Theirs(entries) => {
+                self.ensure_merge_keeps(local::written(&old, entries))?;
+                entries.clone()
+            }
+            Plan::Resolved(resolved) => {
+                self.ensure_merge_keeps(local::resolved(&old, resolved))?;
+                Vec::new()
+            }
+        };
+        match self.conclude_merge(plan, ours, &brought, &into)? {
+            MergeOutcome::UpToDate => unreachable!("answered above"),
             MergeOutcome::FastForward(commit) => {
-                let target = self.commit_entries(commit)?;
-                let old = index_entries(&self.index()?);
-                self.advance_branch_checkout("merge", &cur, ours, commit, &old, &target)?;
-                self.report_merge(
-                    json,
-                    out,
-                    "fast_forward",
-                    Some(commit),
-                    &[],
-                    &format!("Fast-forward to {commit}"),
-                )?;
-                Ok(false)
+                self.advance_branch_checkout("merge", &cur, ours, commit, &old, &landing)?;
+                let said = format!("Fast-forward to {commit}");
+                self.report_merge(json, out, "fast_forward", Some(commit), &[], &said)?;
             }
             MergeOutcome::Merged { commit, entries } => {
-                let old = index_entries(&self.index()?);
                 self.advance_branch_checkout("merge", &cur, ours, commit, &old, &entries)?;
-                self.report_merge(
-                    json,
-                    out,
-                    "merged",
-                    Some(commit),
-                    &[],
-                    "Merge made by the 'ort' strategy.",
-                )?;
-                Ok(false)
+                let said = "Merge made by the 'ort' strategy.";
+                self.report_merge(json, out, "merged", Some(commit), &[], said)?;
             }
             MergeOutcome::Conflicted(resolved) => {
+                let theirs = brought.commit;
                 self.keep_merge_message(theirs, &self.merge_message(&brought, ours, &into)?)?;
                 self.start_merge(theirs)?;
                 self.write_conflicted(&resolved)?;
                 self.say_stopped(&resolved, json, out)?;
-                Ok(true)
+                return Ok(true);
             }
         }
+        Ok(false)
     }
 
     /// What a merge says that stopped in conflict at paths of `resolved`.
@@ -141,21 +143,25 @@ impl NativeRepo<'_> {
         into: &str,
         ff: FastForward,
     ) -> Res<MergeOutcome> {
+        let plan = self.plan_merge(ours, brought, ff)?;
+        self.conclude_merge(plan, ours, brought, into)
+    }
+
+    /// What merging `brought` into `ours` comes to, before any commit is
+    /// stored for it.
+    fn plan_merge(&mut self, ours: ObjectId, brought: &Brought, ff: FastForward) -> Res<Plan> {
         let (theirs, label) = (brought.commit, brought.label.as_str());
         let bases = self.merge_bases(&[ours], &[theirs])?;
         if bases == [theirs] {
-            return Ok(MergeOutcome::UpToDate);
+            return Ok(Plan::UpToDate);
         }
         if bases == [ours] {
             if ff != FastForward::Never {
-                return Ok(MergeOutcome::FastForward(theirs));
+                return Ok(Plan::FastForward(theirs));
             }
             self.ensure_signing()?;
             // the tree of a merge that could have been a fast-forward is theirs
-            let entries = self.commit_entries(theirs)?;
-            let message = self.merge_message(brought, ours, into)?;
-            let commit = self.write_merge_commit(ours, theirs, &entries, &message)?;
-            return Ok(MergeOutcome::Merged { commit, entries });
+            return Ok(Plan::Theirs(self.commit_entries(theirs)?));
         }
         if ff == FastForward::Only {
             return Err(settings::fatal(
@@ -169,14 +175,29 @@ impl NativeRepo<'_> {
         let theirs_entries = self.commit_entries(theirs)?;
         let resolved = self.merge_trees(&base_entries, &ours_entries, &theirs_entries, label)?;
         self.store.odb.flush()?;
+        Ok(Plan::Resolved(resolved))
+    }
 
-        if resolved.iter().any(|r| r.conflicted) {
-            return Ok(MergeOutcome::Conflicted(resolved));
-        }
-
-        let entries: Vec<WorkEntry> = resolved.iter().filter_map(|r| r.entry.clone()).collect();
+    /// The outcome of `plan`, with the merge commit stored where it makes
+    /// one.
+    fn conclude_merge(
+        &mut self,
+        plan: Plan,
+        ours: ObjectId,
+        brought: &Brought,
+        into: &str,
+    ) -> Res<MergeOutcome> {
+        let entries: Vec<WorkEntry> = match plan {
+            Plan::UpToDate => return Ok(MergeOutcome::UpToDate),
+            Plan::FastForward(theirs) => return Ok(MergeOutcome::FastForward(theirs)),
+            Plan::Theirs(entries) => entries,
+            Plan::Resolved(resolved) if resolved.iter().any(|r| r.conflicted) => {
+                return Ok(MergeOutcome::Conflicted(resolved));
+            }
+            Plan::Resolved(resolved) => resolved.into_iter().filter_map(|r| r.entry).collect(),
+        };
         let message = self.merge_message(brought, ours, into)?;
-        let commit = self.write_merge_commit(ours, theirs, &entries, &message)?;
+        let commit = self.write_merge_commit(ours, brought.commit, &entries, &message)?;
         Ok(MergeOutcome::Merged { commit, entries })
     }
 
@@ -216,6 +237,20 @@ pub enum FastForward {
     Never,
     /// a fast-forward, or nothing
     Only,
+}
+
+/// What a merge comes to, with nothing stored for it but the blobs of
+/// the files it merged.
+enum Plan {
+    /// `theirs` is already an ancestor of `ours`
+    UpToDate,
+    /// `ours` is an ancestor of `theirs`, which the branch advances to
+    FastForward(ObjectId),
+    /// `ours` is an ancestor of `theirs` and a merge commit is asked for:
+    /// its tree is theirs
+    Theirs(Vec<WorkEntry>),
+    /// a three-way merge, path by path
+    Resolved(Vec<Resolved>),
 }
 
 /// How a merge resolves once computed (no refs or work tree touched yet).

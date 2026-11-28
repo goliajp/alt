@@ -1,0 +1,167 @@
+//! What is not committed going along as HEAD moves from one tree to
+//! another, as git's two-way merge has it.
+
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+
+use super::super::checkout_files::apart::Coming;
+use super::super::*;
+
+/// The entry at each path of `entries`.
+fn by_path(entries: &[WorkEntry]) -> BTreeMap<&BString, &WorkEntry> {
+    entries.iter().map(|e| (&e.path, e)).collect()
+}
+
+fn same(a: Option<&WorkEntry>, b: Option<&WorkEntry>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => a.oid == b.oid && a.mode == b.mode,
+        _ => false,
+    }
+}
+
+/// The index after HEAD goes from the tree `head` to the tree `target`
+/// with what is staged in `index` kept, as git's two-way merge has it: a
+/// path the two trees agree on stays as it is staged, and one they
+/// differ on takes the target's entry where nothing is staged there and
+/// its file is not among the `dirty`. With it the paths where a change
+/// would be lost, which stay as they are staged.
+fn carried(
+    head: &[WorkEntry],
+    target: &[WorkEntry],
+    index: &[WorkEntry],
+    dirty: &HashSet<&BString>,
+) -> (Vec<WorkEntry>, Vec<BString>) {
+    let (head, target, index) = (by_path(head), by_path(target), by_path(index));
+    let paths: BTreeSet<&BString> = head
+        .keys()
+        .chain(target.keys())
+        .chain(index.keys())
+        .copied()
+        .collect();
+    let (mut kept, mut lost) = (Vec::new(), Vec::new());
+    for path in paths {
+        let (h, t, i) = (
+            head.get(path).copied(),
+            target.get(path).copied(),
+            index.get(path).copied(),
+        );
+        if same(h, t) || same(i, t) {
+            kept.extend(i.cloned());
+        } else if same(i, h) && !dirty.contains(path) {
+            kept.extend(t.cloned());
+        } else {
+            kept.extend(i.cloned());
+            lost.push(path.clone());
+        }
+    }
+    (kept, lost)
+}
+
+/// git's list of what differs from the commit switched to: a letter and
+/// the path, for each path of `index` or with a file among `dirty` or
+/// `gone` that is not as the tree `target` has it.
+fn local_changes(
+    target: &[WorkEntry],
+    index: &[WorkEntry],
+    dirty: &HashSet<&BString>,
+    gone: &HashSet<&BString>,
+) -> Vec<(char, BString)> {
+    let (target, index) = (by_path(target), by_path(index));
+    let paths: BTreeSet<&BString> = target.keys().chain(index.keys()).copied().collect();
+    let mut changes = Vec::new();
+    for path in paths {
+        let (t, i) = (target.get(path).copied(), index.get(path).copied());
+        let letter = match (t, i) {
+            (None, _) => 'A',
+            (Some(_), None) => 'D',
+            (Some(_), Some(_)) if gone.contains(path) => 'D',
+            (Some(_), Some(_)) if !same(t, i) || dirty.contains(path) => 'M',
+            _ => continue,
+        };
+        changes.push((letter, path.clone()));
+    }
+    changes
+}
+
+/// The words of a refusal to move HEAD over what is not committed: the
+/// command as git names it, and what git says to do first.
+pub(in crate::native) struct Words {
+    pub verb: &'static str,
+    pub commit_first: &'static str,
+    pub move_first: &'static str,
+}
+
+pub(super) const SWITCH: Words = Words {
+    verb: "checkout",
+    commit_first: "Please commit your changes or stash them before you switch branches.",
+    move_first: "Please move or remove them before you switch branches.",
+};
+
+pub(in crate::native) const MERGE: Words = Words {
+    verb: "merge",
+    commit_first: "Please commit your changes or stash them before you merge.",
+    move_first: "Please move or remove them before you merge.",
+};
+
+impl NativeRepo<'_> {
+    /// The index HEAD is left with as it goes from the tree `head` to
+    /// the tree `target` with `old` staged, and git's list of what then
+    /// differs from `target`. Refused in `words`, with the paths named,
+    /// where a change that is not committed or a file that is not
+    /// tracked would be written over.
+    pub(in crate::native) fn carry(
+        &self,
+        head: &[WorkEntry],
+        target: &[WorkEntry],
+        old: &[WorkEntry],
+        words: &Words,
+    ) -> Res<(Vec<WorkEntry>, Vec<(char, BString)>)> {
+        let state = self.tree_state(alt_worktree::Untracked::No)?;
+        // what a submodule has checked out is nothing a checkout writes over
+        let changed = state.delta.changed.iter().filter(|w| w.mode != 0o160000);
+        let dirty: HashSet<&BString> = changed.map(|w| &w.path).collect();
+        let gone: HashSet<&BString> = state.delta.deleted.iter().collect();
+        let (kept, lost) = carried(head, target, old, &dirty);
+        let in_the_way = self.in_the_way_of(old, &kept)?;
+        // git names both kinds before it gives up
+        let mut said = String::new();
+        if !lost.is_empty() {
+            let what = "Your local changes to the following files";
+            said += &said::overwritten(what, &lost, words.verb, words.commit_first);
+        }
+        if !in_the_way.is_empty() {
+            let what = "The following untracked working tree files";
+            said += &said::overwritten(what, &in_the_way, words.verb, words.move_first);
+        }
+        if !said.is_empty() {
+            return Err(said::refused(&format!("{said}Aborting\n"), 1));
+        }
+        let changes = local_changes(target, &kept, &dirty, &gone);
+        Ok((kept, changes))
+    }
+
+    /// The files nothing tracks that stand where `kept` has a path the
+    /// index `old` has not.
+    fn in_the_way_of(&self, old: &[WorkEntry], kept: &[WorkEntry]) -> Res<Vec<BString>> {
+        let staged = by_path(old);
+        let mut in_the_way = Vec::new();
+        let both = old.iter().map(|e| e.path.as_slice()).collect();
+        let coming = Coming::of(old, kept, &both);
+        let respelled = self.kept_apart(&coming)?;
+        let tracked =
+            |path: &[u8]| staged.contains_key(&BString::from(path)) || respelled.contains_key(path);
+        for entry in kept.iter().filter(|e| !staged.contains_key(&e.path)) {
+            // nothing is beneath a tracked file or symlink that gives way
+            let beneath_tracked = self.validate_path_among(&entry.path, &tracked)?;
+            let found = self.abs(&entry.path)?.symlink_metadata();
+            if !beneath_tracked
+                && found.is_ok_and(|m| !m.is_dir())
+                && !self.respells(&entry.path, coming.leave.iter().copied())?
+            {
+                in_the_way.push(entry.path.clone());
+            }
+        }
+        self.ensure_apart(&in_the_way, staged.keys().copied())?;
+        Ok(in_the_way)
+    }
+}

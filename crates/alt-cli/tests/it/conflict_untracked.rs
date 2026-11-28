@@ -43,7 +43,13 @@ fn refused(trees: &Trees, command: &[&str], file: &str) {
     assert_eq!(operation(trees), "null", "{command:?}");
     let said = crate::scan_daemon::output(&trees.at("direct"), command, false);
     let said = String::from_utf8_lossy(&said.stderr).into_owned();
-    let why = format!("untracked working tree file '{file}' would be overwritten");
+    // a merge says it as git does, with the files listed
+    let why = match command[0] {
+        "merge" => {
+            format!("untracked working tree files would be overwritten by merge:\n\t{file}\n")
+        }
+        _ => format!("untracked working tree file '{file}' would be overwritten"),
+    };
     assert!(said.contains(&why), "{said}");
 }
 

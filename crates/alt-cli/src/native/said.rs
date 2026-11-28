@@ -32,6 +32,18 @@ pub(crate) fn no_branch_at(name: &str) -> Box<dyn std::error::Error> {
     crate::machine::Failure::refusal("precondition_failed", said).into()
 }
 
+/// git's lines for the files at `paths` that a command it calls `verb`
+/// would write over, with `advice` on what to do first.
+pub(super) fn overwritten(what: &str, paths: &[BString], verb: &str, advice: &str) -> String {
+    let mut said = format!("error: {what} would be overwritten by {verb}:\n");
+    for path in paths {
+        said.push_str(&format!("\t{path}\n"));
+    }
+    said.push_str(advice);
+    said.push('\n');
+    said
+}
+
 /// git's refusal to write over what is not committed at `paths`, for the
 /// command it calls `verb`, with `advice` on what to do first.
 pub(super) fn would_overwrite(
@@ -40,11 +52,6 @@ pub(super) fn would_overwrite(
     verb: &str,
     advice: &str,
 ) -> Box<dyn std::error::Error> {
-    let mut said = format!("error: {what} would be overwritten by {verb}:\n");
-    for path in paths {
-        said.push_str(&format!("\t{path}\n"));
-    }
-    said.push_str(advice);
-    said.push_str("\nAborting\n");
-    refused(&said, 1)
+    let said = overwritten(what, paths, verb, advice);
+    refused(&format!("{said}Aborting\n"), 1)
 }

@@ -311,6 +311,7 @@ mod harness;
 mod log_format;
 mod ls_remote;
 mod merge_base;
+mod merge_local;
 mod merge_said;
 mod places;
 mod rev_list;

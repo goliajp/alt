@@ -3,6 +3,7 @@
 
 use super::*;
 
+mod local;
 mod named;
 mod reset;
 mod run;
