@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: a repository is not shown as one an account that only reads publishes to
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/workbench.rs
+touched: crates/alt-server-store/tests/it/database/accounts/reads_only.rs
