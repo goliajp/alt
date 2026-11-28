@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the lock of the standard library and the one of alt-os keep each other out on windows
+author-type: human
+author: doracawl
+touched: crates/alt-os/tests/it/windows.rs
