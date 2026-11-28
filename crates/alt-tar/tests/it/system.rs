@@ -81,6 +81,33 @@ fn is_gnu(program: &str) -> bool {
     String::from_utf8_lossy(&version).contains("GNU tar")
 }
 
+/// The lines of a listing. On Windows the tar that is not GNU's writes
+/// its listing as text, where a line ends in a carriage return and a
+/// line feed.
+fn lines<'a>(listing: &'a [u8], program: &str) -> Vec<&'a [u8]> {
+    let lines = listing.split(|&b| b == b'\n');
+    if cfg!(windows) && !is_gnu(program) {
+        return lines
+            .filter(|line| !line.is_empty())
+            .map(|line| line.strip_suffix(b"\r").expect("a line of text"))
+            .collect();
+    }
+    lines.collect()
+}
+
+/// Whether a listing has `path` byte for byte. On Windows a listing is
+/// written in the code page of the machine, which may not have the
+/// characters of a name outside ASCII; such a member is looked for among
+/// the files extracted alone.
+fn in_listing(path: &[u8]) -> bool {
+    !cfg!(windows) || path.is_ascii()
+}
+
+/// What has a tar that is not GNU's write names in UTF-8 in the formats
+/// that do not say how names are encoded: it writes them in the code
+/// page of the machine otherwise, which is not UTF-8 on Windows.
+const NAMES_IN_UTF8: [&str; 2] = ["--options", "hdrcharset=UTF-8"];
+
 #[test]
 fn system_tar_reads_what_the_builder_writes() {
     let members = tree();
@@ -88,8 +115,8 @@ fn system_tar_reads_what_the_builder_writes() {
     std::fs::write(scratch.0.join("archive.tar"), write(&members)).unwrap();
     for program in programs() {
         let listing = run(program, &scratch.0, &["-tf", "archive.tar"]);
-        let listed: Vec<&[u8]> = listing.split(|&b| b == b'\n').collect();
-        for (path, _) in &members {
+        let listed = lines(&listing, program);
+        for (path, _) in members.iter().filter(|(path, _)| in_listing(path)) {
             assert!(
                 listed.contains(&&path[..]),
                 "{program} did not list a member"
@@ -119,9 +146,11 @@ fn archive_reads_what_system_tar_writes() {
         .map(|(path, _)| std::str::from_utf8(path).unwrap())
         .collect();
     for program in programs() {
+        let encoding: &[&str] = if is_gnu(program) { &[] } else { &NAMES_IN_UTF8 };
         let gnu = if is_gnu(program) { "gnu" } else { "gnutar" };
         for format in [None, Some("pax"), Some(gnu)] {
-            let mut arguments = vec!["-cf", "-"];
+            let mut arguments = encoding.to_vec();
+            arguments.extend(["-cf", "-"]);
             let flag = format.map(|format| format!("--format={format}"));
             arguments.extend(flag.as_deref());
             arguments.extend(&names);
