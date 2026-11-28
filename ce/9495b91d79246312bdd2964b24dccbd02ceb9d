@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: a push whose segment file is gone before it is published is told to push again, and the server logs the segment
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/packs.rs
+touched: crates/alt-server-store/src/packs/published.rs
+touched: crates/alt-server-telemetry/src/failures.rs
+touched: crates/alt-server-telemetry/src/lib.rs
+touched: crates/alt-server/src/git_packs/told.rs
+touched: crates/alt-server/tests/it/database/git/moved.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed/gone.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed/log.rs
