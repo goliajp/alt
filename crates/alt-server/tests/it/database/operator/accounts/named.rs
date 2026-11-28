@@ -49,9 +49,9 @@ fn a_command_goes_to_the_one_identity_its_text_names_or_says_which_two_it_could_
 
     // said which, each command goes to the one that was meant
     assert!(grant("name:alice").status.success());
-    assert_eq!(granted(&mut client), [alice.clone()]);
+    assert_eq!(granted(&mut client), [alice.as_str()]);
     assert!(grant("principal:alice").status.success());
-    assert_eq!(granted(&mut client), [alice.clone(), "alice".into()]);
+    assert_eq!(granted(&mut client), [alice.as_str(), "alice"]);
     assert_eq!(
         db.ok(&["account-show", "principal:alice"])["account"]["id"],
         bob.as_str()
