@@ -15,8 +15,8 @@ use std::{path::PathBuf, sync::Arc};
 mod opened;
 mod published;
 mod still_led;
-pub use opened::SEGMENTS_UNREAD;
 pub(crate) use opened::{INLINE, opened};
+pub use opened::{SEGMENTS_UNREAD, segment_failure};
 pub use published::{HeldPublication, HeldSegment, SEGMENT_GONE};
 pub use still_led::{
     LOST_UNTOLD, LOST_WALK, Leans, PUSH_FOUND, PUSH_VERIFIED, PushVerified, REFS_MOVED, ancestor,

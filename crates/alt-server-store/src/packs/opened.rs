@@ -70,10 +70,32 @@ pub(super) fn opened_or(
 /// account for it, told to whoever runs the server: what the push is refused
 /// with tells the one who pushes only that it is nothing of the push.
 pub(super) fn unread(repository: &str, (id, error): Unopened) -> Error {
-    let error = match error {
+    alt_server_telemetry::storage_failed(repository, Some(&id), &segment_failure(&error));
+    Error::Integrity(SEGMENTS_UNREAD)
+}
+
+/// What reading a segment ended in, as whoever runs the server is told it:
+/// with the error of the system where it was one, which the error alone does
+/// not tell.
+pub fn segment_failure(error: &alt_pack_segment::Error) -> String {
+    match error {
         alt_pack_segment::Error::Io(error) => format!("io: {error}"),
         other => other.to_string(),
-    };
-    alt_server_telemetry::storage_failed(repository, Some(&id), &error);
-    Error::Integrity(SEGMENTS_UNREAD)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::segment_failure;
+    use alt_pack_segment::Error;
+
+    #[test]
+    fn a_failure_of_the_system_is_told_with_its_error() {
+        let system = std::io::Error::from_raw_os_error(5);
+        let told = format!("io: {system}");
+        assert_eq!(segment_failure(&Error::Io(system)), told);
+        assert!(told.contains("os error 5"), "{told}");
+        let corrupt = Error::Corrupt("entry checksum");
+        assert_eq!(segment_failure(&corrupt), "segment corrupt: entry checksum");
+    }
 }

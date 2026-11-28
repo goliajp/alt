@@ -69,7 +69,8 @@ pub(crate) fn verifying_error(
     error: alt_pack_segment::Error,
 ) -> Error {
     if let alt_pack_segment::Error::Stored(at, why) = &error {
-        alt_server_telemetry::storage_failed(repository, Some(&ids[*at]), why);
+        let why = alt_server_store::segment_failure(why);
+        alt_server_telemetry::storage_failed(repository, Some(&ids[*at]), &why);
     }
     segment_error(error)
 }
