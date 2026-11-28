@@ -7,6 +7,9 @@ use crate::{
 };
 use std::sync::Arc;
 
+/// a record: its segment by the place in the set, and its place there
+type Place = (usize, usize);
+
 #[derive(Clone, Default)]
 pub struct SegmentSet {
     segments: Vec<Arc<Segment>>,
@@ -181,11 +184,7 @@ impl SegmentSet {
 
     /// What the entry of a record inflates to, and where the record of what
     /// it is a delta of is, if it is one.
-    fn entry_at(
-        &self,
-        at: usize,
-        index: usize,
-    ) -> Result<(Vec<u8>, Option<(usize, usize)>), Error> {
+    fn entry_at(&self, at: usize, index: usize) -> Result<(Vec<u8>, Option<Place>), Error> {
         let segment = &self.segments[at];
         let record = segment.record(index)?;
         let entry = segment.entry(&record)?;
