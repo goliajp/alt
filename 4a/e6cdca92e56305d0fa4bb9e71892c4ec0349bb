@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: a gitdir condition is held against the git directory as git spells it on windows
+author-type: human
+author: doracawl
+touched: crates/alt-git-config/src/include.rs
