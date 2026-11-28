@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: mark in the op log what the override let past the protection of a flow branch
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/branch/moved.rs
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/src/native/op_log.rs
+touched: crates/alt-cli/src/native/protected.rs
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/recovery/context.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/protected_override.rs
