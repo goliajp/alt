@@ -263,9 +263,9 @@ pub struct Diff {
     /// Print how many lines changed in each file, and in all
     #[arg(long, conflicts_with = "json")]
     pub stat: bool,
-    /// With `--name-only` or `--name-status`, only the files whose letter
-    /// is among LETTERS (`A`dded, `D`eleted, `M`odified, `R`enamed,
-    /// `T`ype changed, `U`nmerged), or none of those in small letters
+    /// Only the files whose letter is among LETTERS (`A`dded, `D`eleted,
+    /// `M`odified, `R`enamed, `T`ype changed, `U`nmerged), or none of
+    /// those in small letters, in whatever form the diff is printed
     #[arg(long = "diff-filter", value_name = "LETTERS", hint = none)]
     pub diff_filter: Option<String>,
 }

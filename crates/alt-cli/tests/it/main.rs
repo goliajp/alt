@@ -113,6 +113,7 @@ mod damage_messages;
 mod diff;
 mod diff_between;
 mod diff_git;
+mod diff_listed;
 mod directory;
 mod edit_order;
 mod eol;

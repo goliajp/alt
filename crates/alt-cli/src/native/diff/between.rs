@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use super::listed::OfIndex;
 use super::worktree::Worktree;
 use super::*;
 use crate::rev_or_path::{Tells, Words};
@@ -45,6 +46,8 @@ pub(super) struct Sides {
     /// a file only the new side has is part of the diff: not between the
     /// index and the files, where such a file is untracked
     pub(super) added: bool,
+    /// which side is the index, where one is
+    pub(super) index: OfIndex,
 }
 
 impl NativeRepo<'_> {
@@ -57,14 +60,35 @@ impl NativeRepo<'_> {
     /// index, those of the files that differ put in their place.
     fn worktree_entries(&self) -> Res<(Vec<WorkEntry>, Worktree)> {
         let (staged, changed, disk) = self.worktree_sides()?;
-        let index = index_entries(&self.index()?);
+        let index = self.index()?;
+        let whole = index_entries(&index).into_iter();
         let mut entries: BTreeMap<BString, WorkEntry> =
-            index.into_iter().map(|e| (e.path.clone(), e)).collect();
+            whole.map(|e| (e.path.clone(), e)).collect();
         // `staged` holds the paths whose file changed or is gone
         for entry in staged {
             entries.remove(&entry.path);
         }
         entries.extend(changed.into_iter().map(|e| (e.path.clone(), e)));
+        // a path in conflict is what its file holds, where there is one
+        for entry in index.entries.iter().filter(|entry| entry.stage() != 0) {
+            entries.remove(&entry.path);
+        }
+        for entry in index.entries.iter().filter(|entry| entry.stage() != 0) {
+            let there = entry.path.to_path().map(|path| self.root.join(path));
+            if entries.contains_key(&entry.path)
+                || !there.is_ok_and(|file| file.symlink_metadata().is_ok())
+            {
+                continue;
+            }
+            let mut file = WorkEntry {
+                path: entry.path.clone(),
+                oid: entry.oid,
+                mode: entry.mode,
+            };
+            let stored = self.worktree_bytes(&file, &disk)?;
+            file.oid = ObjectId::hash_object(self.store.algo()?, ObjectKind::Blob, &stored);
+            entries.insert(file.path.clone(), file);
+        }
         Ok((entries.into_values().collect(), disk))
     }
 
@@ -94,6 +118,7 @@ impl NativeRepo<'_> {
                 new: self.commit_entries(new)?,
                 disk: None,
                 added: true,
+                index: OfIndex::No,
             })
         };
         let range = match revs {
@@ -111,6 +136,7 @@ impl NativeRepo<'_> {
                     new: side(|s| s.new),
                     disk: None,
                     added: true,
+                    index: OfIndex::New,
                 })
             }
             ([], _, false) => {
@@ -120,6 +146,7 @@ impl NativeRepo<'_> {
                     new,
                     disk: Some(disk),
                     added: false,
+                    index: OfIndex::Old,
                 })
             }
             (_, Some((left, right, false)), _) => {
@@ -138,6 +165,7 @@ impl NativeRepo<'_> {
                 new: index_entries(&self.index()?),
                 disk: None,
                 added: true,
+                index: OfIndex::New,
             }),
             ([rev], None, false) => {
                 let old = self.commit_entries(self.diff_commit(rev)?)?;
@@ -147,6 +175,7 @@ impl NativeRepo<'_> {
                     new,
                     disk: Some(disk),
                     added: true,
+                    index: OfIndex::No,
                 })
             }
             ([old, new], ..) => between(self.diff_commit(old)?, self.diff_commit(new)?),

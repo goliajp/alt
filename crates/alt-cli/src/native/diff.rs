@@ -17,10 +17,12 @@ struct Pair<'a> {
 }
 
 mod between;
+mod listed;
 mod summary;
 mod worktree;
 
 pub use between::{DiffRequest, Summary};
+use listed::Listed;
 use worktree::Worktree;
 
 impl NativeRepo<'_> {
@@ -37,223 +39,101 @@ impl NativeRepo<'_> {
         let parse = |given: &String| pathspec::Spec::parse(&self.root, &self.prefix, given);
         let specs: Vec<pathspec::Spec> = paths.iter().map(parse).collect::<Res<_>>()?;
         let given = pathspec::Named::of(&specs);
+        let asked = |path: &BString| specs.is_empty() || given.has(path);
         // a working-tree file with no index entry is untracked, not a diff
         let changes: Vec<_> = alt_worktree::changes(&sides.old, &sides.new)
             .into_iter()
             .filter(|ch| ch.old.is_some() || sides.added)
-            .filter(|ch| specs.is_empty() || given.has(ch.path))
+            .filter(|ch| asked(ch.path))
             .collect();
-        let cached = sides.added;
-
-        let settings = self.settings()?;
-        let info = self.store.alt_dir.join("git-import/info/attributes");
-        let style = Style {
-            quotepath: settings
-                .get_bool("core", None, "quotepath")
-                .transpose()?
-                .unwrap_or(true),
-            abbrev: Some(self.store.odb.abbrev()?),
-            sections: crate::funcname::Sections::new(Some(&self.root), &info, &settings)?,
-        };
+        let conflicts = self.conflicts(sides.index, &asked)?;
+        let listed = self.listed(&changes, &conflicts, sides.added, what.filter)?;
+        let style = self.diff_style()?;
         if json {
-            let pairs = self.pairs(&changes, cached)?;
-            return self.diff_json(&pairs, disk, semantic, &style.sections, out);
+            return self.diff_json(&listed, disk, semantic, &style.sections, out);
         }
         if let Some(summary) = what.summary {
-            let pairs = self.pairs(&changes, cached)?;
-            return self.summarize(&pairs, disk, (summary, what.filter), &style, out);
+            return self.summarize(&listed, disk, summary, &style, out);
         }
         let mut buf = Vec::new();
-        for pair in self.pairs(&changes, cached)? {
-            // a path that changed kind (file, symlink, submodule) is shown
-            // as a removal followed by an addition, as git does
-            let kind = |w: &WorkEntry| w.mode & 0o170000;
-            match (pair.old, pair.new) {
-                (Some(o), Some(n)) if kind(o) != kind(n) => {
-                    let removed = Pair { new: None, ..pair };
-                    let added = Pair { old: None, ..pair };
-                    self.emit_file_diff(&mut buf, &removed, disk, semantic, &style)?;
-                    self.emit_file_diff(&mut buf, &added, disk, semantic, &style)?;
+        for entry in &listed {
+            match entry {
+                Listed::Unmerged(path) => {
+                    buf.extend_from_slice(b"* Unmerged path ");
+                    buf.extend_from_slice(&style.name("", path));
+                    buf.push(b'\n');
                 }
-                _ => self.emit_file_diff(&mut buf, &pair, disk, semantic, &style)?,
+                // what a file in conflict holds is not shown as a patch
+                Listed::Ours(_) => {}
+                Listed::Changed(pair) => self.patch_of(&mut buf, pair, disk, semantic, &style)?,
             }
         }
         out.write_all(&buf)?;
         Ok(())
     }
 
-    /// The changes as the patch shows them. Where the new side can add a
-    /// file (`cached`: any diff but index to working tree), a removed file
-    /// and an added file that are one file renamed become one entry,
-    /// reported at the new path, as in git.
-    fn pairs<'c>(
+    /// How the files of a diff are named and told apart.
+    fn diff_style(&self) -> Res<Style<'_>> {
+        let settings = self.settings()?;
+        let info = self.store.alt_dir.join("git-import/info/attributes");
+        Ok(Style {
+            quotepath: settings
+                .get_bool("core", None, "quotepath")
+                .transpose()?
+                .unwrap_or(true),
+            abbrev: Some(self.store.odb.abbrev()?),
+            sections: crate::funcname::Sections::new(Some(&self.root), &info, &settings)?,
+        })
+    }
+
+    /// The patch of one file. A path that changed kind (file, symlink,
+    /// submodule) is shown as a removal followed by an addition, as git
+    /// does.
+    fn patch_of(
         &self,
-        changes: &'c [alt_worktree::Change<'c>],
-        cached: bool,
-    ) -> Res<Vec<Pair<'c>>> {
-        let plain = |ch: &'c alt_worktree::Change<'c>| Pair {
-            old_path: ch.path,
-            new_path: ch.path,
-            old: ch.old,
-            new: ch.new,
-            similarity: None,
-        };
-        if !cached {
-            return Ok(changes.iter().map(plain).collect());
-        }
-        use alt_diff::rename::File;
-        let side = |removed: bool| -> Vec<&'c alt_worktree::Change<'c>> {
-            changes
-                .iter()
-                .filter(|ch| match (ch.old, ch.new) {
-                    (Some(_), None) => removed,
-                    (None, Some(_)) => !removed,
-                    _ => false,
-                })
-                .collect()
-        };
-        let (removed, added) = (side(true), side(false));
-        let file = |ch: &&'c alt_worktree::Change<'c>| {
-            let w = ch.old.or(ch.new).expect("one side exists");
-            File {
-                path: ch.path.as_slice(),
-                id: w.oid.as_bytes(),
-                mode: w.mode,
+        buf: &mut Vec<u8>,
+        pair: &Pair<'_>,
+        disk: Option<&Worktree>,
+        semantic: bool,
+        style: &Style<'_>,
+    ) -> Res<()> {
+        let kind = |w: &WorkEntry| w.mode & 0o170000;
+        match (pair.old, pair.new) {
+            (Some(o), Some(n)) if kind(o) != kind(n) => {
+                let removed = Pair { new: None, ..*pair };
+                let added = Pair { old: None, ..*pair };
+                self.emit_file_diff(buf, &removed, disk, semantic, style)?;
+                self.emit_file_diff(buf, &added, disk, semantic, style)
             }
-        };
-        let sources: Vec<File<'_>> = removed.iter().map(file).collect();
-        let targets: Vec<File<'_>> = added.iter().map(file).collect();
-        let mut load = |source: bool, i: usize| -> Res<Vec<u8>> {
-            let ch = if source { removed[i] } else { added[i] };
-            self.blob_bytes(ch.old.or(ch.new).expect("one side exists").oid)
-        };
-        let renames = alt_diff::rename::detect(&sources, &targets, &mut load)?;
-        let mut pairs = Vec::with_capacity(changes.len());
-        for ch in changes {
-            if renames.iter().any(|r| std::ptr::eq(removed[r.src], ch)) {
-                continue;
-            }
-            let from = renames.iter().find(|r| std::ptr::eq(added[r.dst], ch));
-            pairs.push(match from {
-                Some(r) => Pair {
-                    old_path: removed[r.src].path,
-                    old: removed[r.src].old,
-                    similarity: Some(r.percent()),
-                    ..plain(ch)
-                },
-                None => plain(ch),
-            });
+            _ => self.emit_file_diff(buf, pair, disk, semantic, style),
         }
-        Ok(pairs)
     }
 
     /// Builds the `diff --json` document: `{schema_version, files:[…]}`, one
     /// entry per changed file with its oids/modes, a `binary` flag, and the
-    /// structured hunks (empty for binary files). When `semantic` is set,
+    /// structured hunks (empty for binary files), and one of status
+    /// `unmerged` per path in conflict. When `semantic` is set,
     /// each file gains an `ast_diff` object for languages we have a parser
     /// for; the field is `null` otherwise (including non-`--semantic` runs).
     fn diff_json(
         &self,
-        pairs: &[Pair<'_>],
+        listed: &[Listed<'_>],
         disk: Option<&Worktree>,
         semantic: bool,
         sections: &crate::funcname::Sections,
         out: &mut impl Write,
     ) -> Res<()> {
         use crate::json::Json;
-        let mut files = Vec::with_capacity(pairs.len());
-        for ch in pairs {
-            let old_bytes = self.side_bytes(ch.old, None)?;
-            let new_bytes = self.side_bytes(ch.new, disk)?;
-            let renamed = ch.old_path != ch.new_path;
-            let status = match (ch.old, ch.new) {
-                (None, _) => "added",
-                (_, None) => "deleted",
-                _ if renamed => "renamed",
-                _ => "modified",
-            };
-            let regular = |w: &&WorkEntry| w.mode & 0o170000 == 0o100000;
-            let paths = [
-                ch.old.filter(regular).map(|_| ch.old_path.as_bytes()),
-                ch.new.filter(regular).map(|_| ch.new_path.as_bytes()),
-            ];
-            let binary = sections.binary(paths, &old_bytes, &new_bytes)?;
-            let hunks = if binary {
-                Vec::new()
-            } else {
-                alt_diff::hunks(&old_bytes, &new_bytes, 3)
-                    .iter()
-                    .map(hunk_json)
-                    .collect()
-            };
-            // binary files get a structured chunk-diff summary so
-            // an agent can answer "how much of this binary is genuinely
-            // shared" via the same `--json` surface it uses for text — without
-            // the dump-the-bytes blow-up. Text files leave the field null;
-            // adding (not replacing) keeps the v1 schema backward-compatible.
-            let chunk_diff_field = if binary {
-                binary_chunk_diff_json(&old_bytes, &new_bytes)
-            } else {
-                Json::Null
-            };
-            // perceptual-style hint for recognised binary kinds
-            // (PNG today). Mirrors the human view's "perceptual diff: …"
-            // line; `null` for non-image / unknown / text. Additive — v1
-            // schema stays backward-compatible.
-            let perceptual_diff_field = if binary {
-                perceptual_diff_json(&old_bytes, &new_bytes)
-            } else {
-                Json::Null
-            };
-            // structured part-aware breakdown so an
-            // agent answers "which named chunk changed" without
-            // re-parsing the binary. `null` when neither side is a
-            // recognised kind (PNG today).
-            let part_diff_field = if binary {
-                part_aware_diff_json(&old_bytes, &new_bytes)
-            } else {
-                Json::Null
-            };
-            let ast_diff_field = if semantic && !binary {
-                ast_diff_json(ch.new_path.as_bytes(), &old_bytes, &new_bytes)
-            } else {
-                Json::Null
-            };
-            let id = |w: &WorkEntry| Json::str(w.oid.to_string());
-            let oid = |w: Option<&WorkEntry>| w.map_or(Json::Null, id);
-            let mode = |w: Option<&WorkEntry>| match w {
-                Some(w) => Json::str(format!("{:06o}", w.mode)),
-                None => Json::Null,
-            };
-            let mut fields = crate::json::path(ch.new_path);
-            // a renamed file says where it was and how alike the two are
-            if renamed {
-                fields.push(("old_path", Json::str(ch.old_path)));
+        let mut files = Vec::with_capacity(listed.len());
+        for entry in listed {
+            match entry {
+                Listed::Unmerged(path) => files.push(listed::unmerged_json(path)),
+                // what a file in conflict holds is not shown as a change
+                Listed::Ours(_) => {}
+                Listed::Changed(pair) => {
+                    files.push(self.file_json(pair, disk, semantic, sections)?);
+                }
             }
-            if renamed && std::str::from_utf8(ch.old_path).is_err() {
-                let hex = crate::machine::hex(ch.old_path);
-                fields.push(("old_path_bytes", Json::str(hex)));
-            }
-            fields.extend([
-                ("status", Json::str(status)),
-                ("old_oid", oid(ch.old)),
-                ("new_oid", oid(ch.new)),
-                ("old_mode", mode(ch.old)),
-                ("new_mode", mode(ch.new)),
-                ("binary", Json::Bool(binary)),
-                ("hunks", Json::Array(hunks)),
-                ("chunk_diff", chunk_diff_field),
-                ("perceptual_diff", perceptual_diff_field),
-                ("part_diff", part_diff_field),
-                ("ast_diff", ast_diff_field),
-            ]);
-            if renamed {
-                let similarity = ch
-                    .similarity
-                    .map_or(Json::Null, |s| Json::Num(i64::from(s)));
-                fields.push(("similarity", similarity));
-            }
-            files.push(Json::Object(fields));
         }
         let doc = Json::Object(vec![
             ("schema_version", Json::Num(1)),
@@ -262,6 +142,108 @@ impl NativeRepo<'_> {
         doc.write(out)?;
         out.write_all(b"\n")?;
         Ok(())
+    }
+
+    /// One changed file of the `diff --json` document.
+    fn file_json(
+        &self,
+        ch: &Pair<'_>,
+        disk: Option<&Worktree>,
+        semantic: bool,
+        sections: &crate::funcname::Sections,
+    ) -> Res<crate::json::Json> {
+        use crate::json::Json;
+        let old_bytes = self.side_bytes(ch.old, None)?;
+        let new_bytes = self.side_bytes(ch.new, disk)?;
+        let renamed = ch.old_path != ch.new_path;
+        let status = match (ch.old, ch.new) {
+            (None, _) => "added",
+            (_, None) => "deleted",
+            _ if renamed => "renamed",
+            _ => "modified",
+        };
+        let regular = |w: &&WorkEntry| w.mode & 0o170000 == 0o100000;
+        let paths = [
+            ch.old.filter(regular).map(|_| ch.old_path.as_bytes()),
+            ch.new.filter(regular).map(|_| ch.new_path.as_bytes()),
+        ];
+        let binary = sections.binary(paths, &old_bytes, &new_bytes)?;
+        let hunks = if binary {
+            Vec::new()
+        } else {
+            alt_diff::hunks(&old_bytes, &new_bytes, 3)
+                .iter()
+                .map(hunk_json)
+                .collect()
+        };
+        // binary files get a structured chunk-diff summary so
+        // an agent can answer "how much of this binary is genuinely
+        // shared" via the same `--json` surface it uses for text — without
+        // the dump-the-bytes blow-up. Text files leave the field null;
+        // adding (not replacing) keeps the v1 schema backward-compatible.
+        let chunk_diff_field = if binary {
+            binary_chunk_diff_json(&old_bytes, &new_bytes)
+        } else {
+            Json::Null
+        };
+        // perceptual-style hint for recognised binary kinds
+        // (PNG today). Mirrors the human view's "perceptual diff: …"
+        // line; `null` for non-image / unknown / text. Additive — v1
+        // schema stays backward-compatible.
+        let perceptual_diff_field = if binary {
+            perceptual_diff_json(&old_bytes, &new_bytes)
+        } else {
+            Json::Null
+        };
+        // structured part-aware breakdown so an
+        // agent answers "which named chunk changed" without
+        // re-parsing the binary. `null` when neither side is a
+        // recognised kind (PNG today).
+        let part_diff_field = if binary {
+            part_aware_diff_json(&old_bytes, &new_bytes)
+        } else {
+            Json::Null
+        };
+        let ast_diff_field = if semantic && !binary {
+            ast_diff_json(ch.new_path.as_bytes(), &old_bytes, &new_bytes)
+        } else {
+            Json::Null
+        };
+        let id = |w: &WorkEntry| Json::str(w.oid.to_string());
+        let oid = |w: Option<&WorkEntry>| w.map_or(Json::Null, id);
+        let mode = |w: Option<&WorkEntry>| match w {
+            Some(w) => Json::str(format!("{:06o}", w.mode)),
+            None => Json::Null,
+        };
+        let mut fields = crate::json::path(ch.new_path);
+        // a renamed file says where it was and how alike the two are
+        if renamed {
+            fields.push(("old_path", Json::str(ch.old_path)));
+        }
+        if renamed && std::str::from_utf8(ch.old_path).is_err() {
+            let hex = crate::machine::hex(ch.old_path);
+            fields.push(("old_path_bytes", Json::str(hex)));
+        }
+        fields.extend([
+            ("status", Json::str(status)),
+            ("old_oid", oid(ch.old)),
+            ("new_oid", oid(ch.new)),
+            ("old_mode", mode(ch.old)),
+            ("new_mode", mode(ch.new)),
+            ("binary", Json::Bool(binary)),
+            ("hunks", Json::Array(hunks)),
+            ("chunk_diff", chunk_diff_field),
+            ("perceptual_diff", perceptual_diff_field),
+            ("part_diff", part_diff_field),
+            ("ast_diff", ast_diff_field),
+        ]);
+        if renamed {
+            let similarity = ch
+                .similarity
+                .map_or(Json::Null, |s| Json::Num(i64::from(s)));
+            fields.push(("similarity", similarity));
+        }
+        Ok(Json::Object(fields))
     }
 
     /// Writes one file's `diff --git` stanza (header + hunks, or a binary

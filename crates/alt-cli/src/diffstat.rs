@@ -14,6 +14,8 @@ pub(crate) enum Change {
     Lines(usize, usize),
     /// a binary file: its size before and after
     Binary(usize, usize),
+    /// a path in conflict, which is no file that changed
+    Unmerged,
 }
 
 const WIDTH: usize = 80;
@@ -83,7 +85,7 @@ struct Widths {
 fn changed(file: &FileStat) -> usize {
     match file.change {
         Change::Lines(added, removed) => added + removed,
-        Change::Binary(..) => 0,
+        Change::Binary(..) | Change::Unmerged => 0,
     }
 }
 
@@ -96,7 +98,7 @@ impl Widths {
         let max_name = files.iter().map(|file| file.name.len()).max().unwrap_or(0);
         // "Bin 1 -> 22 bytes" where a binary file changed size
         let bin = |file: &FileStat| match file.change {
-            Change::Binary(0, 0) | Change::Lines(..) => 0,
+            Change::Binary(0, 0) | Change::Lines(..) | Change::Unmerged => 0,
             Change::Binary(old, new) => 14 + digits(old) + digits(new),
         };
         let bin_width = files.iter().map(bin).max().unwrap_or(0);
@@ -183,6 +185,7 @@ pub(crate) fn render(files: &[FileStat]) -> Vec<u8> {
         out.extend(std::iter::repeat_n(b' ', padding));
         out.extend_from_slice(b" |");
         let told = match file.change {
+            Change::Unmerged => " Unmerged".to_owned(),
             Change::Binary(0, 0) => format!(" {:>number$}", "Bin"),
             Change::Binary(old, new) => format!(" {:>number$} {old} -> {new} bytes", "Bin"),
             Change::Lines(added, removed) => {
@@ -194,7 +197,13 @@ pub(crate) fn render(files: &[FileStat]) -> Vec<u8> {
         out.push(b'\n');
     }
     let plural = |count: usize| if count == 1 { "" } else { "s" };
-    let count = files.len();
+    let changed = |file: &&FileStat| !matches!(file.change, Change::Unmerged);
+    let count = files.iter().filter(changed).count();
+    // only paths in conflict: git has no more to say of them
+    if count == 0 {
+        out.extend_from_slice(b" 0 files changed\n");
+        return out;
+    }
     let mut totals = format!(" {count} file{} changed", plural(count));
     if inserted > 0 || deleted == 0 {
         totals += &format!(", {inserted} insertion{}(+)", plural(inserted));
@@ -256,6 +265,22 @@ mod tests {
         let said = shown(&[binary, lines("t", 1, 0)]);
         let expected = " pic | Bin 0 -> 10 bytes\n t   |   1 +\n 2 files changed, 1 insertion(+)\n";
         assert_eq!(said, expected);
+    }
+
+    #[test]
+    fn a_path_in_conflict_is_listed_and_not_counted() {
+        let unmerged = |name: &str| FileStat {
+            name: name.as_bytes().to_vec(),
+            change: Change::Unmerged,
+        };
+        let said = shown(&[lines("added", 1, 0), unmerged("both"), unmerged("gone")]);
+        let expected = " added | 1 +\n both  | Unmerged\n gone  | Unmerged\n \
+                        1 file changed, 1 insertion(+)\n";
+        assert_eq!(said, expected);
+        assert_eq!(
+            shown(&[unmerged("both")]),
+            " both | Unmerged\n 0 files changed\n"
+        );
     }
 
     #[test]

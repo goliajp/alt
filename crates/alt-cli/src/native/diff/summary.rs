@@ -2,6 +2,7 @@
 //! changed, each with how it changed, or how much changed in each.
 
 use super::between::Summary;
+use super::listed::{Listed, letter};
 use super::worktree::Worktree;
 use super::*;
 use crate::diffstat::{self, Change, FileStat};
@@ -23,61 +24,39 @@ impl NativeRepo<'_> {
 
     pub(super) fn summarize(
         &self,
-        pairs: &[Pair<'_>],
+        listed: &[Listed<'_>],
         disk: Option<&Worktree>,
-        (summary, filter): (Summary, Option<&str>),
+        summary: Summary,
         style: &Style<'_>,
         out: &mut impl Write,
     ) -> Res<()> {
         if summary == Summary::Stat {
-            let mut files = Vec::with_capacity(pairs.len());
-            for pair in pairs {
-                files.push(self.file_stat(pair, disk, style)?);
+            let mut files = Vec::with_capacity(listed.len());
+            for entry in listed {
+                files.push(match entry {
+                    Listed::Unmerged(path) => FileStat {
+                        name: style.name("", path),
+                        change: Change::Unmerged,
+                    },
+                    Listed::Ours(pair) | Listed::Changed(pair) => {
+                        self.file_stat(pair, disk, style)?
+                    }
+                });
             }
             return Ok(out.write_all(&diffstat::render(&files))?);
         }
-        // against the files, a path in conflict is unmerged, and where
-        // our side has it and the file is there it is modified as well
-        let mut unmerged = std::collections::BTreeMap::new();
-        if disk.is_some() {
-            for entry in self
-                .index()?
-                .entries
-                .iter()
-                .filter(|entry| entry.stage() != 0)
-            {
-                *unmerged.entry(entry.path.clone()).or_insert(false) |= entry.stage() == 2;
-            }
-        }
-        let mut lines: Vec<(&BString, String, Option<&BString>)> = Vec::new();
-        for (path, ours) in &unmerged {
-            lines.push((path, "U".to_owned(), None));
-            let file = path.to_path().map(|path| self.root.join(path));
-            if *ours && file.is_ok_and(|file| file.symlink_metadata().is_ok()) {
-                lines.push((path, "M".to_owned(), None));
-            }
-        }
-        for pair in pairs
-            .iter()
-            .filter(|pair| !unmerged.contains_key(pair.new_path))
-        {
-            let renamed = pair.old_path != pair.new_path;
-            let kind = |w: &WorkEntry| w.mode & 0o170000;
-            let letter = match (pair.old, pair.new) {
-                (None, _) => "A".to_owned(),
-                (_, None) => "D".to_owned(),
-                _ if renamed => format!("R{:03}", pair.similarity.unwrap_or(100)),
-                (Some(old), Some(new)) if kind(old) != kind(new) => "T".to_owned(),
-                _ => "M".to_owned(),
+        for entry in listed {
+            let (path, letter, from) = match entry {
+                Listed::Unmerged(path) => (*path, "U".to_owned(), None),
+                Listed::Ours(pair) | Listed::Changed(pair) => {
+                    let renamed = pair.old_path != pair.new_path;
+                    (
+                        pair.new_path,
+                        letter(pair),
+                        renamed.then_some(pair.old_path),
+                    )
+                }
             };
-            lines.push((pair.new_path, letter, renamed.then_some(pair.old_path)));
-        }
-        // stable: an unmerged path stays before its own modification
-        lines.sort_by(|a, b| a.0.cmp(b.0));
-        for (path, letter, from) in &lines {
-            if !filter.is_none_or(|filter| kept(filter, &letter[..1])) {
-                continue;
-            }
             if summary == Summary::NameStatus {
                 write!(out, "{letter}\t")?;
                 if let Some(from) = from {
@@ -129,13 +108,4 @@ impl NativeRepo<'_> {
         let change = Change::Lines(added, removed);
         Ok(FileStat { name, change })
     }
-}
-
-/// Whether `--diff-filter=<filter>` keeps a file with the status
-/// `letter`: one of the capital letters it names where it names any,
-/// and none of the small ones.
-fn kept(filter: &str, letter: &str) -> bool {
-    let small = letter.to_ascii_lowercase();
-    let named = filter.chars().any(|c| c.is_ascii_uppercase());
-    !filter.contains(&small) && (!named || filter.contains(letter))
 }
