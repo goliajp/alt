@@ -54,6 +54,9 @@ impl Store {
             None => Asking::Confirmed,
         };
         let doer = super::doer(&mut tx, &self.spec, credential, &id, asking)?;
+        // counted again with the account held: of two changes asked for at
+        // once, each was let through above before the other was written
+        often(&mut tx, &id)?;
         if let Some(proof) = proof {
             unchanged(&mut tx, &id, proof)?;
         }
