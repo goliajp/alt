@@ -14,7 +14,10 @@ idempotent and never revive revoked tokens or change their claims.
 
 Copy [example-config.json](example-config.json) into a private instance directory.
 Choose stable installation/workspace IDs and bounds appropriate to that instance.
-Relative paths resolve against the configuration file. Supply the explicitly
+Relative paths resolve against the configuration file. A self-hosted instance
+also names the file of its email key, `"email_key_file": "email.key"`, beside
+`receipt_key_file`: the addresses of its accounts are digested with it (see the
+account commands below). Supply the explicitly
 named database environment variable with a dedicated PostgreSQL database and
 role. The current operator accepts a Unix socket or literal loopback database
 address, and listens on loopback behind an HTTPS edge.
@@ -31,6 +34,7 @@ SELECT 'lz4' = ANY(enumvals) FROM pg_settings WHERE name = 'default_toast_compre
 
 ```sh
 alt-server secret receipt-key --output receipt.key
+alt-server secret email-key --output email.key
 alt-server secret token --output admin.token
 alt-server --config server.json initialize
 alt-server --config server.json bootstrap owner \
@@ -264,15 +268,31 @@ account is called in a token, a grant, a request and a signed receipt is its
 `actor_id`, which is the id itself. `--principal owner` is for the account of an
 actor that tokens and grants were already issued to, as the first token of an
 instance is: the account then goes by that actor, and what was issued to it is
-the account's. Where a command takes an actor (`grants`, `review-grant`,
-`token-issue`, `recover-local-token`), the id or the login name of an account
-names that account; any other text is an actor of its own, without an account.
+the account's.
+
+One text names one identity. A login name is never a text another actor goes
+by: `account-create` refuses a name that is what another account is called on
+the protocol, or that tokens or grants were issued to, and `--principal`
+refuses an actor that is the login name of another account; a new actor
+without an account is refused the login name of an account, also one that was
+given up. Where a command takes an actor (`grants`, `review-grant`,
+`token-issue`, `recover-local-token`) or an account, the text is the id of an
+account, the login name an account has now, or what an actor is called on the
+protocol, whichever it is; a text that is none of them is, for the commands
+that take an actor, a new actor of its own, without an account. Write
+`id:acct_…`, `name:alice` or `principal:ci` to say which is meant. A text that
+is the login name of one account and the actor of another identity, which only
+tables written by hand hold, is refused with both named and nothing is done
+until it is written one of these ways. A text that begins like an account id
+and is none is `unknown account`, not a new actor. `local-operator` is the name
+the instance audit keeps for these commands: no token is issued to it and no
+account is made of it.
 
 A login name is 1 to 39 lower-case letters, digits and hyphens, with no hyphen
 at either end. A name that was ever taken is not given to another account, and
 the names in `alt_reserved_names` (`admin`, `owner`, `root`, `api`, the first
 segments of the routes of the server and of the pages of the package registry,
-such as `explore`, `search` and `v2`, and the like) are given only by this
+such as `explore`, `search`, `share` and `v2`, and the like) are given only by this
 command with `--reserved-name`. The list holds back names that are taken from
 now on: an account that has one of them already keeps it.
 
@@ -290,35 +310,75 @@ alt-server --config server.json account-email-public example-user < address
 alt-server --config server.json account-email-public example-user --none
 alt-server --config server.json account-kind owner service
 alt-server --config server.json account-state example-user read_only
-alt-server --config server.json account-list
+alt-server --config server.json account-list --limit 100
 alt-server --config server.json account-show example-user --private-emails
 ```
 
+`account-list` prints a page of up to `--limit` accounts (1 to 100, 50 where
+none is given) and, as `next`, what to give as `--after` for the page that
+follows, where one does.
+
 An address is read from standard input like a password, so that it is in no
-argument a process list shows. It is held with its ASCII letters in lower case
-and belongs to one account of the instance. `--verified`, and
+argument a process list shows. Only ASCII is taken: a name of printable
+characters, one `@`, and a domain of letters, digits, hyphens and dots, with an
+internationalized domain written in its `xn--` form. It is held in lower case.
+An address with a letter outside ASCII, a space or a character that is not
+shown is refused, and the refusal says so: the server has no rule yet that
+makes one form of the ways such an address is written, and without it one
+mailbox could be verified by two accounts under two spellings.
+
+An address nobody verified holds nothing: any number of accounts may add the
+same one, and none is told whether another has it. Verified, an address is of
+one account of the instance; when one account verifies it, what the others had
+of it is removed, each with a fact. An address that stays unverified is removed
+seven days after it was added. `--verified`, and
 `account-email-verify` for an address added before, count it as verified on the
 word of the operator, which the facts of the account say; this is how an
 address is verified on an instance that sends no mail. The first verified
 address of an account is its primary one, and an account with a verified
-address always has exactly one primary address. The public address is the one
+address always has exactly one primary address, which the database holds also
+between two changes made at once. The public address is the one
 the account shows to everyone; `--none` shows none. An account is signed in to
-by its login name or by any verified address, in whatever case it is typed.
+by its login name or by any verified address, in whatever case it is typed. The
+sign-ins attempted for one account are counted together, by whichever of its
+names they are attempted.
 
 An address that is not the public one of its account is told only by
 `account-show --private-emails`. No other command, no response of the server,
 no line of the log, no entry of the instance audit and no fact of an account
-has one: the facts name an address by a digest keyed with the receipt key of
-the instance. A backup has every address, in the database dump that is
-encrypted to the recipient of the backup; its manifest and what `backup` and
-`restore` print have none.
+has one: the facts name an address by a digest, and name an account by its id
+alone, never by a login name. A backup has every address, in the database dump
+that is encrypted to the recipient of the backup; its manifest and what
+`backup` and `restore` print have none.
+
+The digests are keyed with the email key of the instance, a key of its own in
+the file the configuration names as `email_key_file`; `secret email-key` makes
+one. It is not the receipt key, so that the receipt key can be replaced one day
+without the facts losing what they name. The file has a line for each key, its
+number and 64 hexadecimal digits, and each digest is kept with the number of
+its key: a later key, added as another line with the next number, makes the
+digests from then on, and the earlier lines stay so that earlier digests are
+still found. An instance without an email key adds and verifies no address,
+and says so. A file that holds another key under a number the instance has
+digested with is refused. `backup` takes the email key as an entry of its own
+in the encrypted archive, and `restore` writes it to the `email_key_file` of
+the target configuration, which must name one and whose file must be absent; a
+backup without an email key is restored to a configuration that names none.
 
 `account-state` makes an account `active`, `read_only` or `disabled`. A
-read-only account keeps what it may read, changes no ref and no record and
-administers nothing. A disabled account has every token and session revoked
-and signs in to nothing. Every change of state ends the sessions of the
-account. The last administrator account that can act cannot be disabled or
-made read-only.
+read-only account keeps what it may read and changes nothing: it begins no
+publication and uploads nothing, a push of it is refused before its body is
+taken, it decides no review, and it administers nothing. It still signs in and
+out, and an agent it hands a credential to can read and no more. A disabled
+account has every token and session revoked and signs in to nothing. Every
+change of state ends the sessions of the account. The last administrator
+account that can act cannot be disabled or made read-only. An agent account is
+no more than the account of the person it stands under: while that account is
+read-only the agent only reads, and while it is disabled the tokens of the
+agent are refused; they are not revoked, and are good again when the person is
+active again. `account-kind` ends the sessions of the account and revokes its
+tokens, which say what kind it was. A command that asks for what is so already
+changes nothing and records nothing.
 
 A password must contain 12 to 1024 bytes. The account must receive separate
 repository grants. After enablement, removing the browser configuration
@@ -501,7 +561,7 @@ immutable browser journal and explicit file reselection after a reload.
 ### Physical backup, upgrade and recovery
 
 `backup` creates a **disaster recovery backup**, including the receipt signing
-key, password hashes and credential records. It is distinct from portable
+key, the email key, password hashes and credential records. It is distinct from portable
 migration. `age` (X25519 recipient/identity) and PostgreSQL `pg_dump`/`pg_restore`
 matching the database major version must be on the operator's `PATH`. Keep the
 age private identity off the server, and retain the receipt public key from
@@ -660,9 +720,46 @@ are dropped and what is left is cut to 39 characters (`bob.smith` becomes
 `bob-smith`; where that is taken, `bob-smith-2`). `account-list` shows the
 names after the upgrade; tell the owners of the ones that changed. A login name
 that is among the reserved ones, as `owner` is, is kept, and the upgrade does
-not fail for it. The password
+not fail for it; a name that comes out of the rewriting as a reserved one is
+given a number like one that is taken (`admin.` becomes `admin-2`). The password
 of an account is kept. The upgrade is one transaction: if it fails nothing has
 changed, and it is run again.
+
+From this version one text names one identity, and the upgrade makes it so.
+Earlier, the actor of one account could be the login name of another, and a
+token could be issued to a text that was somebody's login name; `grants`,
+`review-grant`, `token-issue` and `recover-local-token` then took such a text
+as the actor. Now they take it as the account that goes by it. So that no text
+is two things after the upgrade, a login name that is what another account is
+called on the protocol, or that tokens or grants were issued to, is given a
+number as well (`ci` becomes `ci-2`), and the account signs in by that. The
+accounts whose name the upgrade changed:
+
+```sql
+SELECT a.id, a.actor_id, n.name FROM alt_account_events e
+  JOIN alt_accounts a ON a.id = e.account
+  JOIN alt_names n ON n.account = a.id AND n.retired_at IS NULL
+  WHERE e.event = 'account.migrated' AND (e.details->>'renamed')::boolean;
+```
+
+A token that was issued to the actor `local-operator`, the name the audit
+keeps for the operator, is revoked by the upgrade, with a
+`credential.operator_name` record; a browser account of that actor makes the
+upgrade fail before it changes anything.
+
+The addresses of accounts are digested with the email key (above). Make one
+before the upgrade and name it to `migrate`, which writes it into the new
+configuration:
+
+```sh
+alt-server secret email-key --output email.key
+alt-server --config server.json migrate --from-schema 24 \
+  --output-config server-next.json --email-key-file /absolute/path/to/email.key
+```
+
+Without `--email-key-file` the upgrade is the same and the new configuration
+names no key: the instance then adds no address until `email_key_file` is
+added to its configuration.
 
 From schema 20 the transaction removes the foreign key from a ref to its
 repository. The database checked it once for every ref a push created, while a
@@ -728,7 +825,8 @@ The running server removes what is over, a bounded number of rows at a time:
 
 For disaster recovery, externally stop and fence the old service first. Create
 a dedicated empty PostgreSQL database and a new config pointing to **absent**
-byte-volume and receipt-key paths. Preserve the source installation/workspace
+byte-volume, receipt-key and email-key paths (the last where the backup has an
+email key, and not named where it has none). Preserve the source installation/workspace
 and deployment mode. Select a runtime generation greater than every historical
 repository epoch and at least two greater than the backup's runtime generation.
 Keep the service isolated from clients throughout the drill.
