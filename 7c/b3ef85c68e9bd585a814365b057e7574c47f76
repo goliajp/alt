@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: an agent account is issued no token that would say a person or a service acts
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/store/tokens.rs
+touched: crates/alt-server-store/tests/it/database/accounts/kept_out.rs
+touched: crates/alt-server-store/tests/it/database/accounts/under.rs
