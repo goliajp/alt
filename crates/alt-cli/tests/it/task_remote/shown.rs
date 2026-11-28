@@ -1,14 +1,18 @@
 //! A commit nobody is named for is refused with what the account signed in to
-//! the service shows of itself, as commands to copy.
+//! the service shows of itself, as commands to copy: in a repository connected
+//! to the service, by the credential the last login there saved. Where there
+//! is nothing to offer nothing is said, and nobody waits for a service.
 use super::*;
 use alt_remote_protocol::{PrincipalInfo, login::SavedCredential};
 use alt_server_store::{AccountKind, Authority, NewAccount};
 use std::os::unix::fs::PermissionsExt;
 
-/// `alt` in `root` with nothing that names an author, and what it said
+/// `alt` in `root` with nothing that names an author, and what it said. What
+/// the user's logins saved is read beside `root`, in `config`.
 fn unnamed(root: &Path, credential: Option<&Path>, args: &[&str]) -> (bool, String) {
     let mut alt = crate::alt_command();
     alt.current_dir(root).args(args).env("ALT_NO_DAEMON", "1");
+    alt.env("XDG_CONFIG_HOME", root.parent().unwrap().join("config"));
     for named in [
         "GIT_AUTHOR_NAME",
         "GIT_AUTHOR_EMAIL",
@@ -51,12 +55,13 @@ fn a_commit_nobody_is_named_for_is_offered_what_the_account_shows_at_the_service
         .unwrap();
     }
     let temp = alt_os::temp::tempdir().unwrap();
-    let saved = |name: &str, token: &str, actor: &str| {
+    let receipt_key = server.receipt_key();
+    let saved = |name: &str, token: &str, actor: &str, origin: &str| {
         let credential = SavedCredential {
             version: 1,
-            origin: server.url.clone(),
+            origin: origin.to_owned(),
             installation_id: "installation".into(),
-            receipt_public_key: server.receipt_key(),
+            receipt_public_key: receipt_key.clone(),
             principal: PrincipalInfo {
                 actor_id: actor.into(),
                 attribution: Attribution {
@@ -76,8 +81,8 @@ fn a_commit_nobody_is_named_for_is_offered_what_the_account_shows_at_the_service
         file
     };
     let (own, bare) = (
-        saved("own.json", &server.token, "alice"),
-        saved("bare.json", &server.bob, "bob"),
+        saved("own.json", &server.token, "alice", &server.url),
+        saved("bare.json", &server.bob, "bob", &server.url),
     );
     let work = temp.path().join("work");
     std::fs::create_dir(&work).unwrap();
@@ -122,21 +127,64 @@ fn a_commit_nobody_is_named_for_is_offered_what_the_account_shows_at_the_service
     // the address she does not show is offered to nobody, and nothing was written for her
     assert!(!said.contains("private@example.com"), "{said}");
     assert!(!unnamed(&work, None, &commit).0);
-    // a credential of an actor without an account, and a file that is no credential
-    let (_, said) = unnamed(&work, Some(&bare), &commit);
+    // A credential of an actor without an account, and a file that is no
+    // credential: there is nothing to offer, and the refusal is what it was.
+    let plain = |said: &str| {
+        said.contains("alt config user.name \"Your Name\"")
+            && !said.contains("Example User")
+            && !said.contains(&server.url)
+    };
+    for nothing in [bare, temp.path().join("absent.json")] {
+        let (made, said) = unnamed(&work, Some(&nothing), &commit);
+        assert!(!made && plain(&said), "{said}");
+    }
+
+    // Without the variable: what the last login at a service saved is noted
+    // for the user by the origin of the service, and is asked with where the
+    // repository is connected to that service, and nowhere else.
+    let noted = temp.path().join("config/alt/credentials.json");
+    std::fs::create_dir_all(noted.parent().unwrap()).unwrap();
+    let note = |credential: &Path| {
+        let said = alt_json::json!({"version":1,"credentials":{server.url.as_str():credential}});
+        std::fs::write(&noted, alt_json::to_vec(&said).unwrap()).unwrap();
+    };
+    note(&own);
+    let (made, said) = unnamed(&work, None, &commit);
+    assert!(!made && plain(&said), "{said}");
+    connect(&work, &server, &server.token, "origin");
+    let (made, said) = unnamed(&work, None, &commit);
+    assert!(!made, "{said}");
     assert!(
-        said.contains("is of no account at") && !said.contains("Example User"),
+        said.contains(&format!(
+            "Your account example-user at {} shows",
+            server.url
+        )) && said.contains(
+            "\n  alt config user.name 'Example User'\n  alt config user.email 'shown@example.com'\n"
+        ),
         "{said}"
     );
-    let (made, said) = unnamed(&work, Some(&temp.path().join("absent.json")), &commit);
+    // a login that is noted and whose file is gone, and no note at all
+    note(&temp.path().join("absent.json"));
+    let (made, said) = unnamed(&work, None, &commit);
+    assert!(!made && plain(&said), "{said}");
+    std::fs::remove_file(&noted).unwrap();
+    let (made, said) = unnamed(&work, None, &commit);
+    assert!(!made && plain(&said), "{said}");
+
+    // A service that takes the connection and never answers is waited for two
+    // seconds and no longer, and nothing is said of it.
+    let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let origin = format!("http://{}", silent.local_addr().unwrap());
+    let unanswered = saved("silent.json", &server.token, "alice", &origin);
+    let asked = std::time::Instant::now();
+    let (made, said) = unnamed(&work, Some(&unanswered), &commit);
+    let waited = asked.elapsed();
+    assert!(!made && plain(&said), "{said}");
     assert!(
-        !made && said.contains("could not be read with the credential"),
-        "{said}"
+        waited >= std::time::Duration::from_secs(2) && waited < std::time::Duration::from_secs(6),
+        "{waited:?}"
     );
-    assert!(
-        said.contains("alt config user.name \"Your Name\""),
-        "{said}"
-    );
+    drop(silent);
 
     // the commands as they were offered name her, and the commit is made
     assert!(unnamed(&work, None, &["config", "user.name", "Example User"]).0);

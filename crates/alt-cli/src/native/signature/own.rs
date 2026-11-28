@@ -44,6 +44,7 @@ impl NativeRepo<'_> {
     fn signature(&self, role: Role) -> Res<Signature> {
         let applying = self.applying()?;
         let now = (now_ms() / 1000) as i64;
-        resolve(&self.id.said, role, &applying.config, now, &shown::hint)
+        let hint = || shown::hint(&self.store.alt_dir);
+        resolve(&self.id.said, role, &applying.config, now, &hint)
     }
 }

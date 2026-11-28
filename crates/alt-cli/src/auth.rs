@@ -2,9 +2,10 @@
 //! Secrets are saved before instructions are shown and before success is printed.
 mod account;
 mod delegate;
+mod saved;
 use crate::{cli::AuthOp, machine::Failure};
-use account::inspect;
-pub use account::public_identity;
+pub use account::{credential_for_origin, shown_identity};
+use account::{inspect, summary};
 use alt_json::json;
 use alt_remote_protocol::login::{DeviceAuthorizationResponse, DeviceError, SavedCredential};
 use alt_wire_http::{
@@ -108,13 +109,6 @@ pub fn read_credential(path: &Path) -> Res<SavedCredential> {
     }
     Ok(value)
 }
-pub fn credential_for_origin(path: &Path, origin: &str) -> Res<String> {
-    let value = read_credential(path)?;
-    if value.origin != origin {
-        return Err(refused("credential belongs to a different server origin"));
-    }
-    Ok(value.access_token)
-}
 fn transport(value: &SavedCredential) -> Res<Transport> {
     Ok(Transport::new(
         &value.origin,
@@ -127,9 +121,6 @@ fn transport(value: &SavedCredential) -> Res<Transport> {
             allow_loopback_http: value.allow_loopback_http,
         },
     )?)
-}
-fn summary(value: &SavedCredential, path: &Path) -> alt_json::Value {
-    json!({"schema_version":1,"authenticated":true,"origin":value.origin,"installation_id":value.installation_id,"principal":value.principal,"expires_at_unix_ms":value.expires_at_unix_ms.to_string(),"credential_file":path})
 }
 fn journal(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_os_string();
@@ -245,6 +236,7 @@ pub fn run(op: &AuthOp, out: &mut impl Write, progress: &mut impl Write) -> Res<
                 unconfirmed("revocation is unconfirmed; keep the credential file and retry logout")
             })?;
             remove_opened(credential_file,&file).map_err(|_|unconfirmed("server revocation is confirmed, but local credential-file removal is unconfirmed; retry logout"))?;
+            saved::forget(&value.origin, credential_file)?;
             json!({"schema_version":1,"revoked":true,"origin":value.origin,"credential_file_removed":credential_file})
         }
     };
@@ -401,6 +393,9 @@ fn login(
             unconfirmed("credential-file save is unconfirmed; resume the same login journal")
         })?;
     }
+    saved::remember(&value.origin, path).map_err(|_| {
+        unconfirmed("the credential is saved; where it is was not noted for the repositories connected to its server; resume the same login journal")
+    })?;
     let mut result = summary(&value, path);
     result["pending_state_removed"] = json!(clean_journal(&directory));
     Ok(result)

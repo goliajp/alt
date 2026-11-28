@@ -1,6 +1,8 @@
 use alt_remote_protocol::{ActorKind, Attribution, PrincipalInfo, login::SavedCredential};
 use std::os::unix::fs::PermissionsExt;
 
+mod refused;
+
 fn credential() -> SavedCredential {
     SavedCredential {
         version: 1,
@@ -44,37 +46,6 @@ fn auth_private_credentials_reject_links_shared_permissions_and_other_origins() 
     assert!(alt_cli::auth::read_credential(&file).is_err());
 }
 #[test]
-fn auth_is_repository_independent_and_refuses_to_overwrite_credentials() {
-    let root = alt_os::temp::tempdir().unwrap();
-    let file = root.path().join("saved.json");
-    let sentinel = b"existing private content";
-    std::fs::write(&file, sentinel).unwrap();
-    let output = crate::alt_command()
-        .current_dir(root.path())
-        .args([
-            "auth",
-            "login",
-            "--server",
-            "https://alt.example.test",
-            "--credential-file",
-        ])
-        .arg(&file)
-        .arg("--json")
-        .output()
-        .unwrap();
-    assert!(!output.status.success());
-    let error: alt_json::Value = alt_json::from_slice(&output.stderr).unwrap();
-    assert_eq!(error["error"]["kind"], "authorization_refused");
-    assert!(
-        !String::from_utf8(output.stderr)
-            .unwrap()
-            .contains("existing private content")
-    );
-    assert_eq!(std::fs::read(&file).unwrap(), sentinel);
-    assert!(!root.path().join(".alt").exists());
-}
-
-#[test]
 fn auth_resumes_after_process_death_with_issued_token_and_expired_device_request() {
     use alt_json::{Value, json};
     use std::{io::Write, process::Stdio, time::Duration};
@@ -99,6 +70,7 @@ fn auth_resumes_after_process_death_with_issued_token_and_expired_device_request
             .args(["auth", "login", "--server", &origin, "--credential-file"])
             .arg(&file)
             .args(["--allow-loopback-http", "--json"])
+            .env("XDG_CONFIG_HOME", root.path().join("config"))
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         if resume {
@@ -205,6 +177,26 @@ fn auth_resumes_after_process_death_with_issued_token_and_expired_device_request
     assert_eq!(result["pending_state_removed"], true);
     assert!(!journal.exists());
     assert!(!root.path().join(".alt").exists());
+    // where the credential is was noted for the user, by the origin of its server
+    let noted = std::fs::read(root.path().join("config/alt/credentials.json")).unwrap();
+    let noted: Value = alt_json::from_slice(&noted).unwrap();
+    let there = json!({"version":1,"credentials":{origin.as_str():file.to_str().unwrap()}});
+    assert_eq!(noted, there);
+    // a logout revokes the credential, removes its file, and takes the note with it
+    let mut logout = crate::alt_command();
+    logout.args(["auth", "logout", "--json", "--credential-file"]);
+    logout
+        .arg(&file)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    logout.env("XDG_CONFIG_HOME", root.path().join("config"));
+    let mut logout = Child(Some(logout.spawn().unwrap()));
+    reply(receive("/oauth/revoke"), json!({}));
+    assert!(logout.0.take().unwrap().wait().unwrap().success());
+    let noted = std::fs::read(root.path().join("config/alt/credentials.json")).unwrap();
+    let noted: Value = alt_json::from_slice(&noted).unwrap();
+    assert_eq!(noted, json!({"version":1,"credentials":{}}));
+    assert!(!file.exists());
 }
 
 #[test]
