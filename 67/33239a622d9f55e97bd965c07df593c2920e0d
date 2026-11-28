@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: a session keeps what signed in, when it was last used and when it was last confirmed
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/browser.rs
+touched: crates/alt-server-store/src/browser/login.rs
+touched: crates/alt-server-store/src/schema-accounts.sql
+touched: crates/alt-server-store/src/schema-v25.sql
+touched: crates/alt-server-store/src/schema_v25.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/schema_25.rs
+touched: crates/alt-server-store/tests/it/database/accounts/sessions.rs
+touched: crates/alt-server-store/tests/it/database/accounts/sign_in.rs
+touched: crates/alt-server-store/tests/it/database/single_copy/baseline.rs
+touched: crates/alt-server/src/http/web.rs
+touched: crates/alt-server/src/http/web/login.rs
+touched: crates/alt-server/tests/it/database/browser/accounts.rs
