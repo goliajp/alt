@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: refactor
+summary: split the functions that had grown past fifty lines, and bring main.rs back under three hundred
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/diffstat.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/written.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/src/native/diff.rs
+touched: crates/alt-cli/src/native/diff/between.rs
+touched: crates/alt-cli/src/native/merge/local.rs
+touched: crates/alt-cli/src/native/merge/named.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/native/pathspec.rs
+touched: crates/alt-cli/src/native/pathspec/place.rs
+touched: crates/alt-cli/src/native/tags.rs
+touched: crates/alt-cli/src/native/workspace/list.rs
+touched: crates/alt-cli/src/pretty/commit.rs
+touched: crates/alt-cli/src/pretty/describe.rs
+touched: crates/alt-cli/src/pretty/trailers.rs
+touched: crates/alt-cli/src/pretty/wrap.rs
+touched: crates/alt-cli/src/rev_list.rs
