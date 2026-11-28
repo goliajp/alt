@@ -230,6 +230,11 @@ mod tests {
         }
         assert_eq!(Zone::of(Some("JST-9")).offset_at(0), 9 * 3600);
         assert_eq!(Zone::of(Some(":<+0330>-3:30")).offset_at(0), 12_600);
+        // a name the library would make a zone of that the database does
+        // not have is the rule it spells, by which what follows the name
+        // is how far west the zone is
+        assert_eq!(Zone::of(Some("GMT+3")).offset_at(0), -3 * 3600);
+        assert_eq!(Zone::of(Some("GMT-5:30")).offset_at(0), 19_800);
     }
 
     /// `TIME_ZONE_INFORMATION`, of which the first number is read: the
