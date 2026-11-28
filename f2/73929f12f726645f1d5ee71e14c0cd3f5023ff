@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: fix
+summary: one primary address holds between two transactions, and a change of addresses locks its accounts alone
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account.rs
+touched: crates/alt-server-store/src/account/emails.rs
+touched: crates/alt-server-store/src/schema-accounts.sql
+touched: crates/alt-server-store/src/schema-v25.sql
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/at_once.rs
+touched: crates/alt-server-store/tests/it/database/accounts/constraints.rs
+touched: crates/alt-server-store/tests/it/database/accounts/emails.rs
+touched: crates/alt-server-store/tests/it/database/accounts/fact_tables.rs
+touched: crates/alt-server-store/tests/it/database/accounts/made.rs
+touched: crates/alt-server-store/tests/it/database/accounts/told_by.rs
+touched: crates/alt-server-store/tests/it/database/accounts/unverified.rs
+touched: crates/alt-server-store/tests/it/database/single_copy/baseline.rs
