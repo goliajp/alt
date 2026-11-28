@@ -133,11 +133,16 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
             RemoteOp::List => repo.remote_list(*json, out)?,
             RemoteOp::Remove { name } => repo.remote_remove(name, *json, out)?,
         },
-        Command::Fetch {
-            remote,
-            refspecs,
-            json,
-        } => repo.fetch(remote, refspecs, *json, out)?,
+        Command::Fetch(args) => repo.fetch(&args.remote, &args.refspecs, args.json, out)?,
+        Command::LsRemote(args) => {
+            let listed = crate::native::Listed {
+                heads: args.heads,
+                tags: args.tags,
+                refs_only: args.refs,
+                patterns: &args.patterns,
+            };
+            repo.ls_remote(&args.remote, &listed, out)?
+        }
         Command::Push {
             remote,
             refspecs,

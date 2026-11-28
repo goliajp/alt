@@ -306,6 +306,7 @@ mod value_hints;
 mod for_each_ref;
 mod harness;
 mod log_format;
+mod ls_remote;
 mod merge_base;
 mod merge_said;
 mod places;

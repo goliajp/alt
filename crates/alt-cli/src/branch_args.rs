@@ -58,3 +58,36 @@ pub struct Init {
     #[arg(hint = dir)]
     pub dir: Option<std::path::PathBuf>,
 }
+
+#[derive(alt_args::Args)]
+pub struct LsRemote {
+    /// The remote, by its name or its URL
+    #[arg(default_value = "origin", hint = "remote")]
+    pub remote: String,
+    /// Only the refs whose last parts a pattern matches: `main` for
+    /// `refs/heads/main`, `v*` for every tag that begins with `v`
+    #[arg(hint = none)]
+    pub patterns: Vec<String>,
+    /// Only the branches (with `--tags`, the branches and the tags)
+    #[arg(long, visible_alias = "branches")]
+    pub heads: bool,
+    /// Only the tags
+    #[arg(short = 't', long)]
+    pub tags: bool,
+    /// Neither `HEAD` nor the objects annotated tags point at
+    #[arg(long)]
+    pub refs: bool,
+}
+
+#[derive(alt_args::Args)]
+pub struct Fetch {
+    /// Remote name (defaults to `origin`)
+    #[arg(default_value = "origin", hint = "remote")]
+    pub remote: String,
+    /// Refspecs to fetch (defaults to the remote's configured refspec)
+    #[arg(hint = none)]
+    pub refspecs: Vec<String>,
+    /// Emit a structured JSON result instead of the human view
+    #[arg(long)]
+    pub json: bool,
+}

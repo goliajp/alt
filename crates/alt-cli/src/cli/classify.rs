@@ -36,7 +36,8 @@ pub fn is_native(cmd: &Command) -> bool {
             | Command::Operation { .. }
             | Command::Workspace { .. }
             | Command::Remote { .. }
-            | Command::Fetch { .. }
+            | Command::Fetch(_)
+            | Command::LsRemote(_)
             | Command::Push { .. }
             | Command::Identity { .. }
             | Command::OpLog { .. }
@@ -152,6 +153,8 @@ fn native_mutates(cmd: &Command) -> bool {
                 delete: None,
                 ..
             })
+            | Command::Tag(crate::sequence_args::Tag { list: true, .. })
+            | Command::LsRemote(_)
             | Command::Workspace {
                 op: WorkspaceOp::List { .. },
                 ..

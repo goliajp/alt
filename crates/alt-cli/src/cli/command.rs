@@ -227,17 +227,9 @@ pub enum Command {
         json: bool,
     },
     /// Fetch refs + objects from a configured remote (git smart-http v2)
-    Fetch {
-        /// Remote name (defaults to `origin`)
-        #[arg(default_value = "origin", hint = "remote")]
-        remote: String,
-        /// Refspecs to fetch (defaults to the remote's configured refspec)
-        #[arg(hint = none)]
-        refspecs: Vec<String>,
-        /// Emit a structured JSON result instead of the human view
-        #[arg(long)]
-        json: bool,
-    },
+    Fetch(crate::branch_args::Fetch),
+    /// List the refs a remote has
+    LsRemote(crate::branch_args::LsRemote),
     /// Push refs + objects to a configured remote (git smart-http v1)
     Push {
         /// Remote name (defaults to `origin`)

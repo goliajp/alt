@@ -6,7 +6,7 @@ use crate::machine::Failure;
 /// Whether `text` is what the shell pattern `pattern` matches: `*` for
 /// any run of bytes, a slash among them, `?` for one byte, `[...]` for
 /// one of a set.
-fn glob(pattern: &[u8], text: &[u8]) -> bool {
+pub(super) fn glob(pattern: &[u8], text: &[u8]) -> bool {
     match (pattern.split_first(), text.split_first()) {
         (None, _) => text.is_empty(),
         (Some((b'*', rest)), _) => (0..=text.len()).any(|skip| glob(rest, &text[skip..])),
