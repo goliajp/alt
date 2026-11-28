@@ -1,5 +1,6 @@
 //! First-parent history, a page at a time.
-use super::{READ, Reader, STRUCTURED, WORK, display};
+use super::signed::{self, Line, Signer};
+use super::{READ, Reader, STRUCTURED, WORK};
 use alt_git_codec::{Commit, ObjectId};
 use alt_server_store::{Credential, Error, Page, Result, Store};
 
@@ -7,9 +8,51 @@ use alt_server_store::{Credential, Error, Page, Result, Store};
 pub struct CommitSummary {
     pub(super) oid: String,
     pub(super) parents: Vec<String>,
-    pub(super) author: String,
+    pub(super) author: Signer,
+    pub(super) committer: Signer,
     pub(super) timestamp: String,
     pub(super) message: String,
+}
+/// one commit, as its own page shows it
+#[derive(alt_json::ToJson)]
+pub struct CommitDetail {
+    oid: String,
+    tree: String,
+    parents: Vec<String>,
+    author: Signer,
+    committer: Signer,
+    message: String,
+}
+/// The commit `asked`, or the one a tag of that id leads to, where a ref the
+/// caller reads leads to it.
+pub fn commit(
+    store: &mut Store,
+    credential: &Credential,
+    repository: &str,
+    (asked, gone): (ObjectId, Option<&std::sync::atomic::AtomicBool>),
+) -> Result<CommitDetail> {
+    super::reached::led_to(store, credential, repository, (asked, gone))?;
+    let mut reader = Reader {
+        store,
+        credential,
+        repository,
+        remaining: WORK,
+    };
+    let (oid, commit) = reader.commit(asked)?;
+    let lines = vec![
+        signed::line(commit.author().map(|line| &line[..])),
+        signed::line(commit.committer().map(|line| &line[..])),
+    ];
+    let mut shown = signed::shown(store, credential, lines)?.into_iter();
+    let mut next = || shown.next().expect("two lines were asked");
+    Ok(CommitDetail {
+        oid: oid.to_string(),
+        tree: (commit.tree().ok_or(Error::Integrity("commit tree"))?).to_string(),
+        parents: commit.parents().map(|parent| parent.to_string()).collect(),
+        author: next(),
+        committer: next(),
+        message: String::from_utf8_lossy(commit.message()).into_owned(),
+    })
 }
 /// First-parent history. The projection includes all parents so the caller can
 /// explicitly inspect other ancestry; it never hides this traversal choice.
@@ -47,7 +90,15 @@ pub fn history(
         repository,
         remaining: WORK,
     };
-    page(start, limit, STRUCTURED, |oid| reader.commit(oid))
+    let (mut page, lines) = page(start, limit, STRUCTURED, |oid| reader.commit(oid))?;
+    // whose the commits of the page are is asked once, for all of them
+    let mut shown = signed::shown(store, credential, lines)?.into_iter();
+    for item in &mut page.items {
+        if let (Some(author), Some(committer)) = (shown.next(), shown.next()) {
+            (item.author, item.committer) = (author, committer);
+        }
+    }
+    Ok(page)
 }
 
 /// The page that begins at `start`, each commit as `read` gives it. A message is
@@ -55,15 +106,18 @@ pub fn history(
 /// page ends before the commit that would take what is written of it past
 /// `bound`, and that commit begins the next. So does a commit there is nothing
 /// left to read with of what a page may read. The first commit of a page is
-/// written whatever its size, so every page goes on.
+/// written whatever its size, so every page goes on. Each commit is written as
+/// its object has it, and its two lines are given beside the page, to be asked
+/// whose they are.
 fn page(
     start: ObjectId,
     limit: usize,
     bound: usize,
     mut read: impl FnMut(ObjectId) -> Result<(ObjectId, Commit)>,
-) -> Result<Page<CommitSummary>> {
+) -> Result<(Page<CommitSummary>, Vec<Line>)> {
     let mut pending = Some(start);
     let mut items = Vec::new();
+    let mut lines = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
     let mut written = 0;
     while items.len() < limit {
@@ -79,10 +133,13 @@ fn page(
             other => other?,
         };
         let parents = commit.parents().collect::<Vec<_>>();
+        let author = signed::line(commit.author().map(|line| &line[..]));
+        let committer = signed::line(commit.committer().map(|line| &line[..]));
         let summary = CommitSummary {
             oid: oid.to_string(),
             parents: parents.iter().map(ToString::to_string).collect(),
-            author: commit.author().map(|v| display(v)).unwrap_or_default(),
+            author: author.signer.clone(),
+            committer: committer.signer.clone(),
             timestamp: commit
                 .committer_date()
                 .map(|v| v.to_string())
@@ -95,11 +152,13 @@ fn page(
         }
         pending = parents.first().copied();
         items.push(summary);
+        lines.extend([author, committer]);
     }
-    Ok(Page {
+    let page = Page {
         items,
         next: pending.map(|v| v.to_string()),
-    })
+    };
+    Ok((page, lines))
 }
 
 #[cfg(test)]
@@ -136,18 +195,19 @@ mod tests {
         };
         let written = |page: &Page<CommitSummary>| alt_json::to_vec(&page.items).unwrap().len();
         // each commit is written in a little over six thousand bytes
-        let all = page(tip, 100, usize::MAX, read).unwrap();
+        let (all, lines) = page(tip, 100, usize::MAX, read).unwrap();
+        assert_eq!(lines.len(), 10);
         assert_eq!((all.items.len(), all.next.is_none()), (5, true));
         assert!(written(&all) > 30_000);
-        let some = page(tip, 100, 13_000, read).unwrap();
+        let some = page(tip, 100, 13_000, read).unwrap().0;
         assert_eq!(some.items.len(), 2);
         assert!(written(&some) <= 13_000);
         // the next page begins with the commit that did not fit
         assert_eq!(some.next, Some(commits[2].0.to_string()));
-        let rest = page(commits[2].0, 100, 13_000, read).unwrap();
+        let rest = page(commits[2].0, 100, 13_000, read).unwrap().0;
         assert_eq!(rest.items[0].oid, commits[2].0.to_string());
         // a commit past the bound by itself is a page of its own
-        let one = page(tip, 100, 100, read).unwrap();
+        let one = page(tip, 100, 100, read).unwrap().0;
         assert_eq!(one.items.len(), 1);
         assert_eq!(one.next, Some(commits[3].0.to_string()));
 
@@ -160,7 +220,7 @@ mod tests {
             }
             read(oid)
         };
-        let short = page(tip, 100, usize::MAX, within).unwrap();
+        let short = page(tip, 100, usize::MAX, within).unwrap().0;
         assert_eq!(short.items.len(), 2);
         assert_eq!(short.next, Some(commits[2].0.to_string()));
         // a first commit that cannot be read is a page that fails

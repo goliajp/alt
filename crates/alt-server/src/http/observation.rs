@@ -78,6 +78,7 @@ pub(super) fn web(route: &WebRoute) {
         | WebRoute::Records(repository, ..)
         | WebRoute::Record(repository, ..)
         | WebRoute::History(repository, ..)
+        | WebRoute::Commit(repository, ..)
         | WebRoute::Tree(repository, ..)
         | WebRoute::Object(repository, ..)
         | WebRoute::Content(repository, ..) => trace.identity(Id::new(repository), None, None),

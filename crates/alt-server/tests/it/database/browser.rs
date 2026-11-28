@@ -13,6 +13,7 @@ mod profiles;
 mod records_page;
 mod reviews;
 mod settings;
+mod signers;
 mod tree_pages;
 mod unwaited;
 const ORIGIN: &str = "https://workbench.example.test";

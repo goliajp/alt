@@ -166,6 +166,13 @@ impl Call {
                 let asked = (oid, Some(&*gone));
                 crate::browse::shown(&mut store, &credential, &repository, asked, &within)?;
                 let found = store.open_published_object(&credential, &repository, oid)?;
+                // The bytes of a commit say who signed it as the object has it,
+                // which a page says only to some: a clone has the object.
+                if found.0 == alt_git_codec::ObjectKind::Commit {
+                    return Err(Error::Precondition(
+                        "a commit is shown by its page and held by a clone: it is not downloaded here",
+                    ));
+                }
                 // a response that waits for its turn holds no connection of the database
                 drop(store);
                 let (mut file, mut body) = (found.2, Spill::within(Some(sending)));
@@ -226,6 +233,12 @@ fn execute(
             &repository,
             (after, Some(gone)),
             40,
+        )?),
+        WebRoute::Commit(repository, commit) => output(crate::browse::commit(
+            store,
+            credential,
+            &repository,
+            (commit, Some(gone)),
         )?),
         WebRoute::Tree(repository, commit, path, after) => output(crate::browse::tree(
             store,

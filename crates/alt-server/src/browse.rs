@@ -1,8 +1,9 @@
 mod history;
 mod reached;
+mod signed;
 #[cfg(test)]
 use history::CommitSummary;
-pub use history::history;
+pub use history::{commit, history};
 
 use crate::web_route::Within;
 use alt_git_codec::{Commit, HashAlgo, ObjectId, ObjectKind, Tag, Tree};

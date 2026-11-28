@@ -53,6 +53,8 @@ pub enum WebRoute {
     Records(String, RecordKind, String),
     Record(String, RecordRoot),
     History(String, Option<ObjectId>),
+    /// one commit, as its page shows it
+    Commit(String, ObjectId),
     Tree(String, ObjectId, String, usize),
     /// an object, where it is shown, and whether it is downloaded
     Object(String, ObjectId, Within, bool),
