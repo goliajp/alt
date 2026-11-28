@@ -771,6 +771,7 @@ version = "0.1.0"
 dependencies = [
  "alt-deflate",
  "alt-git-codec",
+ "alt-os",
 ]
 
 [[package]]

@@ -2,6 +2,7 @@
 //! object kind and tree-entry mode, and walks their objects.
 
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
 use std::process::Command;
@@ -64,10 +65,15 @@ pub fn make_repo_opts(dir: &Path, object_format: &str, ref_format: &str) {
     fs::create_dir(dir.join("sub")).unwrap();
     fs::write(dir.join("sub/c.txt"), "nested\n").unwrap();
     fs::write(dir.join("exec.sh"), "#!/bin/sh\n").unwrap();
-    fs::set_permissions(dir.join("exec.sh"), fs::Permissions::from_mode(0o755)).unwrap();
-    symlink("a.txt", dir.join("link")).unwrap();
-    fs::write(dir.join("has \"quotes\".txt"), "q\n").unwrap();
-    git(dir, &["add", "."]);
+    #[cfg(unix)]
+    {
+        fs::set_permissions(dir.join("exec.sh"), fs::Permissions::from_mode(0o755)).unwrap();
+        symlink("a.txt", dir.join("link")).unwrap();
+        fs::write(dir.join("has \"quotes\".txt"), "q\n").unwrap();
+        git(dir, &["add", "."]);
+    }
+    #[cfg(windows)]
+    add_what_windows_cannot_hold(dir);
     git(dir, &["commit", "-q", "-m", "first"]);
 
     // Gitlink entry; the target id just has to be well-formed, so reuse HEAD.
@@ -100,6 +106,41 @@ pub fn make_repo_opts(dir: &Path, object_format: &str, ref_format: &str) {
         dir,
         &["tag", "-a", "v0", "-m", "annotated tag\n\nwith body"],
     );
+}
+
+/// Stages what [`make_repo`] has written and, by the index alone, the three
+/// entries a file system of Windows does not hold: an executable, a
+/// symbolic link and a name with quotes in it. The tree is the one the
+/// other systems make.
+#[cfg(windows)]
+fn add_what_windows_cannot_hold(dir: &Path) {
+    for (key, value) in [
+        // the index says what is executable and what is a link
+        ("core.filemode", "false"),
+        ("core.symlinks", "false"),
+        // a file is added with the bytes it was written with
+        ("core.autocrlf", "false"),
+        // a name the file system refuses is kept in the index
+        ("core.protectNTFS", "false"),
+    ] {
+        git(dir, &["config", key, value]);
+    }
+    // what a link holds is the path it points to
+    fs::write(dir.join("link"), "a.txt").unwrap();
+    git(dir, &["add", "."]);
+    git(dir, &["update-index", "--chmod=+x", "exec.sh"]);
+    let link = git(dir, &["rev-parse", ":link"]);
+    let as_link = format!("120000,{},link", link.trim());
+    git(dir, &["update-index", "--cacheinfo", &as_link]);
+
+    let quoted = "has \"quotes\".txt";
+    fs::write(dir.join("quoted"), "q\n").unwrap();
+    let blob = git(dir, &["hash-object", "-w", "quoted"]);
+    fs::remove_file(dir.join("quoted")).unwrap();
+    let as_file = format!("100644,{},{quoted}", blob.trim());
+    git(dir, &["update-index", "--add", "--cacheinfo", &as_file]);
+    // no file of the name is looked for, or made, in the working tree
+    git(dir, &["update-index", "--skip-worktree", quoted]);
 }
 
 /// Repacks everything into a single packfile (deltas allowed) and drops the
