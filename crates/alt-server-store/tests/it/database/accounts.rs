@@ -38,6 +38,7 @@ mod told_by;
 mod under;
 mod unverified;
 mod waiting;
+mod withheld;
 
 const PASSWORD: &str = "a password of an account under test";
 const OPERATOR: Authority<'static> = Authority::Operator;

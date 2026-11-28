@@ -6,10 +6,10 @@ use super::own::{proved, session};
 use super::*;
 use alt_server_store::{Attributed, Credential, EmailKeyFile, Whose};
 
-const DAY: i64 = 86_400;
+pub(super) const DAY: i64 = 86_400;
 
 /// the seconds since the epoch, as the database has them
-fn now(f: &Fixture) -> i64 {
+pub(super) fn now(f: &Fixture) -> i64 {
     let row = (f.client()).query_one(
         "SELECT floor(extract(epoch FROM clock_timestamp()))::bigint",
         &[],
@@ -18,7 +18,11 @@ fn now(f: &Fixture) -> i64 {
 }
 /// What each of `signed` is, asked by `by`: the login name of the account it
 /// counts as, none where it is nobody's, and [`WITHHELD`] where it is withheld.
-fn whose(f: &mut Fixture, by: &Credential, signed: &[(&str, i64)]) -> Vec<Option<String>> {
+pub(super) fn whose(
+    f: &mut Fixture,
+    by: &Credential,
+    signed: &[(&str, i64)],
+) -> Vec<Option<String>> {
     let found = f.store.attributed(by, signed).unwrap();
     assert_eq!(found.len(), signed.len());
     let told = found.into_iter().map(|whose| match whose {
@@ -29,7 +33,7 @@ fn whose(f: &mut Fixture, by: &Credential, signed: &[(&str, i64)]) -> Vec<Option
     told.collect()
 }
 /// no login name: what [`whose`] says of an address that is withheld
-const WITHHELD: &str = "(withheld)";
+pub(super) const WITHHELD: &str = "(withheld)";
 fn one(f: &mut Fixture, by: &Credential, email: &str, at: i64) -> Option<Attributed> {
     (f.store.attributed(by, &[(email, at)]).unwrap().remove(0)).account()
 }
@@ -43,7 +47,7 @@ fn fact(f: &Fixture, email: &str, account: &str, event: &str, at: i64) {
         )
         .unwrap();
 }
-fn some(names: &[&str]) -> Vec<Option<String>> {
+pub(super) fn some(names: &[&str]) -> Vec<Option<String>> {
     (names.iter())
         .map(|name| (!name.is_empty()).then(|| (*name).to_owned()))
         .collect()
@@ -239,75 +243,6 @@ fn what_an_account_is_shown_by_is_what_it_shows_now_and_what_the_object_says_is_
         f.store.attributed(&own, &[("private@example.com", at)]),
         Err(alt_server_store::Error::Unauthorized)
     ));
-}
-
-#[test]
-#[ignore = "requires isolated PostgreSQL and real password hashing"]
-fn an_address_an_account_holds_and_does_not_show_is_withheld_where_it_counts_as_nobodys() {
-    let mut f = Fixture::new();
-    f.store.enable_browser(&f.credential, &origin()).unwrap();
-    made(&mut f, "alice");
-    made(&mut f, "eve");
-    for (address, verified) in [
-        ("private@example.com", true),
-        ("shown@example.com", true),
-        ("waiting@example.com", false),
-    ] {
-        (f.store)
-            .add_account_email(OPERATOR, "alice", address, verified)
-            .unwrap();
-    }
-    (f.store)
-        .set_public_email(OPERATOR, "alice", Some("shown@example.com"))
-        .unwrap();
-    let (own, other) = (session(&mut f, "alice"), session(&mut f, "eve"));
-    let administrator = f.credential.clone();
-    let o = origin();
-    proved(&mut f, &own, PASSWORD);
-    let then = now(&f) - DAY;
-    // she stops both verified addresses from counting: what is signed from now on is nobody's
-    for address in ["private@example.com", "shown@example.com"] {
-        (f.store)
-            .set_own_email_attributes_commits(&own, &o, address, false)
-            .unwrap();
-    }
-    let later = now(&f) + DAY;
-    let asked = [
-        ("private@example.com", then),
-        ("private@example.com", later),
-        ("Private@Example.com", later),
-        ("shown@example.com", later),
-        ("waiting@example.com", later),
-        ("nobody@example.com", later),
-    ];
-    // To another account the address she holds and does not show is withheld,
-    // in whatever case it is written; the one she shows, the one nobody
-    // verified and one no account has are what the object says.
-    assert_eq!(
-        whose(&mut f, &other, &asked),
-        some(&["alice", WITHHELD, WITHHELD, "", "", ""])
-    );
-    // she herself and whoever administers the instance are told what the object says
-    let told = some(&["alice", "", "", "", "", ""]);
-    assert_eq!(whose(&mut f, &own, &asked), told);
-    assert_eq!(whose(&mut f, &administrator, &asked), told);
-    // once she shows it, it is withheld from nobody; once she shows it no more, it is again
-    (f.store)
-        .set_public_email(OPERATOR, "alice", Some("private@example.com"))
-        .unwrap();
-    assert_eq!(whose(&mut f, &other, &asked[1..2]), some(&[""]));
-    (f.store)
-        .set_public_email(OPERATOR, "alice", Some("shown@example.com"))
-        .unwrap();
-    assert_eq!(whose(&mut f, &other, &asked[1..2]), some(&[WITHHELD]));
-    // removed, it is no address of hers: what was signed since is what the object says
-    (f.store)
-        .set_own_primary_email(&own, &o, "shown@example.com")
-        .unwrap();
-    (f.store)
-        .remove_own_email(&own, &o, "private@example.com", false)
-        .unwrap();
-    assert_eq!(whose(&mut f, &other, &asked[..3]), some(&["alice", "", ""]));
 }
 
 #[test]

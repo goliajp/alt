@@ -1,7 +1,7 @@
 //! The commits and tags tips come to reach that bases did not reach, held
 //! against what `git rev-list` says of the same tips and bases.
 
-use super::{git, git_in, oid, segment, text};
+use super::super::{git, git_in, oid, segment, text};
 use alt_pack_segment::{Error, SegmentSet};
 use std::collections::BTreeSet;
 use std::fs;
