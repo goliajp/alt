@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: five addresses of an account wait at once, the list of them is paged, and who may not ask is refused before any account is looked for
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account.rs
+touched: crates/alt-server-store/src/account/administered.rs
+touched: crates/alt-server-store/src/account/emails.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/own_emails.rs
+touched: crates/alt-server-store/tests/it/database/accounts/waiting.rs
+touched: crates/alt-server/src/http/web/account.rs
+touched: crates/alt-server/src/web_route.rs
+touched: crates/alt-server/src/web_route/account.rs
+touched: crates/alt-server/tests/it/database/browser/private_addresses.rs
