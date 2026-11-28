@@ -1,5 +1,6 @@
 //! `alt log` and `alt show` with a format of the user's, beside git's.
 
+use crate::like_git::{alt, ok};
 use crate::twin::history;
 
 #[test]
@@ -129,4 +130,46 @@ fn a_commit_is_shown_by_a_format_and_by_its_files() {
         pair.same(&["show", "--no-patch", "--format=%s", "v1"]),
         "feat: lane work\n"
     );
+}
+
+#[test]
+fn a_format_reads_the_message_of_the_commit_whatever_a_note_says() {
+    let pair = history();
+    let set = ["meta", "set", "-m", "feat: fifth, said otherwise", "HEAD"];
+    ok(alt(&pair.alt, &set));
+    for format in ["%s", "[%b]", "[%B]", "%H%x1f%h%x1f%s%x1f%B%x1e"] {
+        pair.same(&["log", &format!("--format={format}")]);
+        pair.same(&["log", "-1", &format!("--pretty=format:{format}")]);
+        pair.same(&["show", "-s", &format!("--format={format}")]);
+        pair.same(&["rev-list", "-n", "2", &format!("--format={format}"), "HEAD"]);
+    }
+    assert_eq!(
+        pair.same(&["log", "-1", "--format=%B"]),
+        "feat: fifth
+
+"
+    );
+    // the log of alt's own, one line a commit, and the JSON one show the note
+    let line = ok(alt(&pair.alt, &["log", "-n", "1"]));
+    assert!(
+        line.ends_with(
+            " feat: fifth, said otherwise
+"
+        ),
+        "{line}"
+    );
+    let line = ok(alt(&pair.alt, &["log", "--oneline", "-n", "1"]));
+    assert!(
+        line.ends_with(
+            " feat: fifth, said otherwise
+"
+        ),
+        "{line}"
+    );
+    let json = ok(alt(&pair.alt, &["log", "--json", "-n", "1"]));
+    assert!(
+        json.contains(r#""note_message":"feat: fifth, said otherwise"#),
+        "{json}"
+    );
+    assert!(json.contains(r#""message":"feat: fifth\n"#), "{json}");
 }

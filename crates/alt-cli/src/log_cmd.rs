@@ -41,7 +41,9 @@ pub struct LogArgs {
     /// `%h` the id, `%T` the tree, `%P` the parents, `%an %ae %ad %at`
     /// the author, `%cn %ce %cd %ct` the committer, `%s` the subject,
     /// `%b` the body, `%B` the message, `%n` a newline, `%xNN` a byte.
-    /// The same as `--pretty=tformat:FORMAT`
+    /// The subject, the body and the message are those of the commit
+    /// itself, also where `alt meta set -m` has put another in their
+    /// place. The same as `--pretty=tformat:FORMAT`
     #[arg(long, value_name = "FORMAT", hint = none)]
     format: Option<String>,
     /// follow only the first parent of each commit
@@ -201,7 +203,8 @@ pub fn run(
     if args.json {
         return crate::log_json::run_json(out, repo, commits);
     }
-    let notes = crate::meta::Notes::of(repo)?;
+    // only the one-line log shows the message a note has for a commit
+    let mut notes = None;
     let mut first = true;
     let mut converted = Vec::new();
     // one for the whole log, made by the first patch: a log without
@@ -232,7 +235,11 @@ pub fn run(
             // raw shows the stored object as is
             Layout::Raw => write_raw(out, &oid, &payload, &mut first)?,
             Layout::Oneline => {
-                let note = crate::meta::Notes::message(&notes, repo, oid)?;
+                let notes = match &notes {
+                    Some(notes) => notes,
+                    None => notes.insert(crate::meta::Notes::of(repo)?),
+                };
+                let note = crate::meta::Notes::message(notes, repo, oid)?;
                 args.write_line(out, repo, &oid, note, &payload)?;
                 apart = false;
             }
@@ -241,11 +248,9 @@ pub fn run(
                     out.write_all(b"\n")?;
                 }
                 first = false;
-                let note = crate::meta::Notes::message(&notes, repo, oid)?;
                 let shown = Shown {
                     oid: &oid,
                     payload: &payload,
-                    note: note.as_deref(),
                     short: &short,
                 };
                 let mut line = Vec::new();

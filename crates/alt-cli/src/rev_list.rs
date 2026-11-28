@@ -198,7 +198,6 @@ impl RevList {
                     let shown = Shown {
                         oid,
                         payload: &payload,
-                        note: None,
                         short: &short,
                     };
                     writeln!(line, "commit {oid}")?;

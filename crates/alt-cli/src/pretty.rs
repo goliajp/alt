@@ -60,8 +60,6 @@ pub(crate) struct Shown<'a> {
     pub(crate) oid: &'a ObjectId,
     /// the object, its message in the encoding of the output
     pub(crate) payload: &'a [u8],
-    /// the message a note puts in place of the commit's own
-    pub(crate) note: Option<&'a str>,
     /// an id cut short
     pub(crate) short: &'a dyn Fn(&str) -> Res<String>,
 }
@@ -74,11 +72,10 @@ impl Format {
     /// The format with each placeholder filled in from `commit`. A
     /// placeholder that is not known stays as it is written, as in git.
     pub(crate) fn expand(&self, out: &mut Vec<u8>, commit: &Shown) -> Res<()> {
-        let (headers, own) = match commit.payload.find(b"\n\n") {
+        let (headers, message) = match commit.payload.find(b"\n\n") {
             Some(at) => (&commit.payload[..at], &commit.payload[at + 2..]),
             None => (commit.payload, &[][..]),
         };
-        let message = commit.note.map_or(own, str::as_bytes);
         let header = |name: &[u8]| {
             let mut lines = headers.lines();
             lines.find_map(move |line| line.strip_prefix(name)?.strip_prefix(b" "))
@@ -311,7 +308,6 @@ mod tests {
         let commit = Shown {
             oid: &oid,
             payload,
-            note: None,
             short: &|id| Ok(id[..7].to_owned()),
         };
         format.expand(&mut out, &commit).unwrap();
