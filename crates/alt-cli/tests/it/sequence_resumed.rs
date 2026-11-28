@@ -3,7 +3,7 @@
 //! git writes over it and nowhere else, and a branch the user moved
 //! since is not taken back.
 
-use std::process::{Command, Output};
+use std::process::Output;
 
 use crate::like_git::{Pair, SIGNING, alt, fails, files, heads, index, ok};
 
@@ -23,7 +23,7 @@ fn alone(pair: &Pair, args: &[&str]) -> Output {
 /// The same command in both, with an editor that changes nothing.
 fn run(pair: &Pair, args: &[&str]) -> (Output, Output) {
     let ours = alone(pair, args);
-    let theirs = Command::new("git")
+    let theirs = alt_testutil::git_command()
         .current_dir(&pair.git)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

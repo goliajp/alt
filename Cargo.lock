@@ -421,6 +421,7 @@ dependencies = [
  "alt-hash",
  "alt-inflate",
  "alt-os",
+ "alt-testutil",
  "alt-threads",
 ]
 
@@ -612,6 +613,7 @@ dependencies = [
  "alt-tar",
  "alt-task",
  "alt-task-service",
+ "alt-testutil",
  "alt-url",
  "alt-wire",
  "alt-wire-http",
@@ -770,6 +772,7 @@ version = "0.1.0"
 dependencies = [
  "alt-deflate",
  "alt-git-codec",
+ "alt-os",
 ]
 
 [[package]]
@@ -811,6 +814,7 @@ dependencies = [
  "alt-os",
  "alt-repo",
  "alt-store",
+ "alt-testutil",
  "tiny_http",
 ]
 

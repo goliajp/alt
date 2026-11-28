@@ -42,7 +42,7 @@ fn real_git_push_with_unknown_capabilities_and_unchanged_refs() {
     std::fs::write(first.join("file"), "two\n").unwrap();
     ok(&first, &f.token, &["commit", "-qam", "two"]);
     let two = text(ok(&first, &f.token, &["rev-parse", "HEAD"]));
-    let mut packing = Command::new("git")
+    let mut packing = alt_testutil::git_command()
         .args(["pack-objects", "--stdout", "-q", "--revs"])
         .current_dir(&first)
         .stdin(std::process::Stdio::piped())

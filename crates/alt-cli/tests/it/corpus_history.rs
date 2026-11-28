@@ -4,10 +4,10 @@
 //! export to a repository `git fsck --strict` accepts.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn run(bin: &str, repo: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
-    let mut c = Command::new(bin);
+    let mut c = crate::apart_command(bin);
     c.current_dir(repo)
         .env("ALT_NO_DAEMON", "1")
         .env("GIT_CONFIG_NOSYSTEM", "1")

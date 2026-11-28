@@ -7,7 +7,7 @@
 //! program writes past the mark, and what it leaves is not written over.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use super::abort::diverged;
 use super::{new_bin, ok, old_bin, run, same_reads};
@@ -19,7 +19,7 @@ fn killed(repo: &Path, args: &[&str], at: usize) {
 }
 
 pub(super) fn crashing(repo: &Path, args: &[&str], crash: &str) -> Output {
-    Command::new(new_bin())
+    crate::alt_at(new_bin())
         .current_dir(repo)
         .env("ALT_NO_DAEMON", "1")
         .env("GIT_AUTHOR_NAME", "tester")

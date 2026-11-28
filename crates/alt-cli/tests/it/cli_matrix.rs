@@ -2,12 +2,12 @@
 //! git's, hermetically (no system/global git config).
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use alt_testutil as common;
 
 fn run(bin: &str, repo: &Path, args: &[&str]) -> Output {
-    Command::new(bin)
+    crate::apart_command(bin)
         .current_dir(repo)
         .env("ALT_NO_DAEMON", "1")
         .env("GIT_CONFIG_NOSYSTEM", "1")

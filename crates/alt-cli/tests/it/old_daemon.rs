@@ -11,7 +11,7 @@
 //! The older programs are `ALT_OLD_BIN` and the `altd` beside it.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 use std::time::{Duration, Instant};
 
 use super::sync_order::{lens, log_len, log_synced, objects_synced};
@@ -27,10 +27,9 @@ fn new_altd() -> PathBuf {
 }
 
 fn run(bin: &Path, repo: &Path, args: &[&str], daemon: bool) -> Output {
-    let mut command = Command::new(bin);
+    let mut command = crate::alt_at(bin);
     command
         .current_dir(repo)
-        .envs(crate::TEST_SIGNING)
         .env("GIT_AUTHOR_NAME", "tester")
         .env("GIT_AUTHOR_EMAIL", "t@e")
         .env("USER", "tester")

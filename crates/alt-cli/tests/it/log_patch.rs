@@ -5,7 +5,7 @@
 
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()
@@ -158,7 +158,7 @@ fn log_patch_first_commit_shows_all_files_as_additions() {
 
 fn git_at(repo: &Path, date: u32, args: &[&str]) -> String {
     let stamp = format!("@{date} +0000");
-    ok(Command::new("git")
+    ok(alt_testutil::git_command()
         .arg("-C")
         .arg(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")

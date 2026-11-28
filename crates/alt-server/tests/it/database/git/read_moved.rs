@@ -100,7 +100,7 @@ fn thin(directory: &Path, new: &str, bases: &[&str]) -> Vec<u8> {
     for base in bases {
         revs += &format!("^{base}\n");
     }
-    let mut packing = Command::new("git")
+    let mut packing = alt_testutil::git_command()
         .args(["pack-objects", "--stdout", "-q", "--thin", "--revs"])
         .current_dir(directory)
         .stdin(std::process::Stdio::piped())
@@ -121,7 +121,7 @@ fn thin(directory: &Path, new: &str, bases: &[&str]) -> Vec<u8> {
 /// parents of the commits it sends hold; this one leans on what it is told.
 fn leaning(directory: &Path, commit: &str, (base, more): (&str, &[u8])) -> Vec<u8> {
     let object = |kind: &str, name: &str| -> Vec<u8> {
-        let mut shown = Command::new("git");
+        let mut shown = alt_testutil::git_command();
         shown.args(["cat-file", kind, name]).current_dir(directory);
         shown.output().unwrap().stdout
     };
@@ -152,7 +152,7 @@ fn leaning(directory: &Path, commit: &str, (base, more): (&str, &[u8])) -> Vec<u
     delta.extend_from_slice(&(base_bytes.len() as u32).to_le_bytes()[..3]);
     delta.push(more.len() as u8);
     delta.extend_from_slice(more);
-    let mut named = Command::new("git");
+    let mut named = alt_testutil::git_command();
     named
         .args(["rev-parse", &format!("{commit}^{{tree}}")])
         .current_dir(directory);

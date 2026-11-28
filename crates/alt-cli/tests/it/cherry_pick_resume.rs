@@ -49,7 +49,7 @@ pub(crate) fn by_another_author() -> Trees {
     for tree in TREES {
         let at = trees.at(tree);
         let mut commit = match tree {
-            "git" => std::process::Command::new("git"),
+            "git" => alt_testutil::git_command(),
             _ => crate::alt_command(),
         };
         commit
@@ -91,7 +91,7 @@ fn go_on(trees: &Trees) -> [bool; 3] {
         let done = output(&trees.at(tree), &["cherry-pick", "--continue"], daemon);
         done.status.success()
     };
-    let theirs = std::process::Command::new("git")
+    let theirs = alt_testutil::git_command()
         .current_dir(trees.at("git"))
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

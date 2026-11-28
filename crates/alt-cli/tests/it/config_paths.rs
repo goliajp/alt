@@ -59,7 +59,7 @@ impl Pair {
     }
 
     fn command(&self, program: &str, at: PathBuf) -> Command {
-        let mut command = Command::new(program);
+        let mut command = crate::apart_command(program);
         command
             .current_dir(at)
             .env("GIT_CONFIG_NOSYSTEM", "1")

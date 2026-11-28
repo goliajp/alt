@@ -4,14 +4,14 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 use crate::altd_server::spawn_server_with_env;
 use crate::altd_server_untrusted::repository;
 
 fn git_at(dir: &Path, time: u64, args: &[&str]) -> Output {
     let date = format!("{time} +0000");
-    Command::new("git")
+    alt_testutil::git_command()
         .current_dir(dir)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

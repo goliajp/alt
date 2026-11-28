@@ -88,7 +88,12 @@ fn sha1_agrees_with_git_object_ids() {
         .enumerate()
     {
         let data = noise(len, 11 + index as u64);
+        // no configuration of the machine or of its user is read
         let mut child = Command::new("git")
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("HOME", "/dev/null")
+            .env("XDG_CONFIG_HOME", "/dev/null")
             .args(["hash-object", "--stdin"])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

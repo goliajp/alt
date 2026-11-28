@@ -4,7 +4,7 @@
 
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 use crate::scan_daemon::{Stop, output, run, watching_daemon, write};
 
@@ -22,7 +22,7 @@ fn text(bytes: &[u8]) -> String {
 }
 
 pub(crate) fn git(at: &Path, args: &[&str]) -> Output {
-    Command::new("git")
+    alt_testutil::git_command()
         .current_dir(at)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

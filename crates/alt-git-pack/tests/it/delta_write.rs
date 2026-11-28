@@ -1,7 +1,4 @@
-use std::{
-    fs::File,
-    process::{Command, Stdio},
-};
+use std::{fs::File, process::Stdio};
 
 use alt_git_codec::{HashAlgo, ObjectId, ObjectKind};
 use alt_git_pack::{DeltaOptions, EntryKind, IndexedPack, PackWriter};
@@ -99,7 +96,7 @@ fn bounded_delta_packs_resolve_and_pass_independent_git_for_both_hashes() {
         // A fresh Git repo has neither our idx nor external bases. Git builds
         // its own index, verifies the delta chain, then resolves every byte.
         let repo = alt_os::temp::tempdir().unwrap();
-        let init = Command::new("git")
+        let init = alt_testutil::git_command()
             .arg("init")
             .arg("--bare")
             .arg(format!("--object-format={format}"))
@@ -111,7 +108,7 @@ fn bounded_delta_packs_resolve_and_pass_independent_git_for_both_hashes() {
             "{}",
             String::from_utf8_lossy(&init.stderr)
         );
-        let checked = Command::new("git")
+        let checked = alt_testutil::git_command()
             .arg("-C")
             .arg(repo.path())
             .args(["index-pack", "--strict", "--stdin"])
@@ -124,7 +121,7 @@ fn bounded_delta_packs_resolve_and_pass_independent_git_for_both_hashes() {
             String::from_utf8_lossy(&checked.stderr)
         );
         for (oid, original) in &objects {
-            let read = Command::new("git")
+            let read = alt_testutil::git_command()
                 .arg("-C")
                 .arg(repo.path())
                 .args(["cat-file", "blob", &oid.to_string()])
@@ -137,7 +134,7 @@ fn bounded_delta_packs_resolve_and_pass_independent_git_for_both_hashes() {
             );
             assert_eq!(read.stdout, *original);
         }
-        let verify = Command::new("git")
+        let verify = alt_testutil::git_command()
             .arg("-C")
             .arg(repo.path())
             .arg("verify-pack")
@@ -149,7 +146,7 @@ fn bounded_delta_packs_resolve_and_pass_independent_git_for_both_hashes() {
             "{}",
             String::from_utf8_lossy(&verify.stderr)
         );
-        let fsck = Command::new("git")
+        let fsck = alt_testutil::git_command()
             .arg("-C")
             .arg(repo.path())
             .args(["fsck", "--full", "--strict"])
@@ -261,7 +258,7 @@ fn mixed_candidate_filter_keeps_shifted_objects_for_independent_git() {
             .unwrap();
         assert!(matches!(entry.kind, EntryKind::RefDelta { .. }));
         let repo = alt_os::temp::tempdir().unwrap();
-        let init = Command::new("git")
+        let init = alt_testutil::git_command()
             .args(["init", "--bare", &format!("--object-format={format}")])
             .arg(repo.path())
             .output()
@@ -271,7 +268,7 @@ fn mixed_candidate_filter_keeps_shifted_objects_for_independent_git() {
             "{}",
             String::from_utf8_lossy(&init.stderr)
         );
-        let checked = Command::new("git")
+        let checked = alt_testutil::git_command()
             .arg("-C")
             .arg(repo.path())
             .args(["index-pack", "--strict", "--stdin"])
@@ -284,7 +281,7 @@ fn mixed_candidate_filter_keeps_shifted_objects_for_independent_git() {
             String::from_utf8_lossy(&checked.stderr)
         );
         for (oid, data) in ids.iter().zip(&inputs) {
-            let result = Command::new("git")
+            let result = alt_testutil::git_command()
                 .arg("-C")
                 .arg(repo.path())
                 .args(["cat-file", "blob", &oid.to_string()])

@@ -2,7 +2,7 @@
 //! and a commit that would change nothing is refused — both as in git.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()
@@ -16,7 +16,7 @@ fn alt(repo: &Path, args: &[&str]) -> Output {
 }
 
 fn git(repo: &Path, args: &[&str]) -> Output {
-    Command::new("git")
+    alt_testutil::git_command()
         .arg("-C")
         .arg(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")

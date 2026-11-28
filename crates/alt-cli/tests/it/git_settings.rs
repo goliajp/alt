@@ -2,12 +2,12 @@
 //! repository's own, as in git.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn at_home(tool: &str, home: &Path, repo: &Path, args: &[&str]) -> Output {
     let mut command = match tool {
         "git" => {
-            let mut git = Command::new("git");
+            let mut git = alt_testutil::git_command();
             git.arg("-C").arg(repo);
             git
         }
@@ -138,7 +138,7 @@ fn the_environment_can_turn_the_outer_configuration_off() {
             "git" => "git".into(),
             _ => std::path::PathBuf::from(env!("CARGO_BIN_EXE_alt")),
         };
-        let run = Command::new(program)
+        let run = crate::apart_command(program)
             .current_dir(repo)
             .env("HOME", home)
             .env("GIT_CONFIG_SYSTEM", home.join("system"))
@@ -293,7 +293,7 @@ impl Twin {
 
     fn run(&self, tool: &str, args: &[&str], env: Env) -> Output {
         let mut command = match tool {
-            "git" => Command::new("git"),
+            "git" => alt_testutil::git_command(),
             _ => crate::alt_command(),
         };
         command

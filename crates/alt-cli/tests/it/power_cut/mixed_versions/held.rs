@@ -53,7 +53,7 @@ int fdatasync(int fd) { count(); int (*real)(int) = dlsym(RTLD_NEXT, "fdatasync"
 /// Runs `bin` in `dir` and ends it at its sync number `at`. `None` when
 /// it made fewer syncs than that and answered.
 fn cut_short(library: &Path, bin: &Path, dir: &Path, args: &[&str], at: usize) -> Option<()> {
-    let out = Command::new(bin)
+    let out = crate::alt_at(bin)
         .current_dir(dir)
         .env("ALT_NO_DAEMON", "1")
         .env("GIT_AUTHOR_NAME", "tester")
@@ -103,7 +103,7 @@ fn a_removal_waits_for_the_lock_of_its_workspace_and_for_that_of_the_object_stor
             let listed = run(&new, dir, &["fsck", "--drop-lost"]);
             assert_eq!(listed.status.code(), Some(1), "{}", text(&listed.stderr));
         }
-        let mut removal = Command::new(&new)
+        let mut removal = crate::alt_at(&new)
             .current_dir(dir)
             .env("ALT_NO_DAEMON", "1")
             .args(TAKE_OUT)

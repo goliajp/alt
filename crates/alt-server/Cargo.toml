@@ -47,6 +47,7 @@ alt-tar.workspace = true
 tokio-util = {version="0.7",features=["io"]}
 
 [dev-dependencies]
+alt-testutil.workspace = true
 alt-json-testkit.workspace = true
 alt-command-protocol.workspace = true
 alt-deflate.workspace = true

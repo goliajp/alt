@@ -2,7 +2,7 @@
 //! same steps with the same editor scripts.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn alt_env(repo: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
     let mut c = crate::alt_command();
@@ -19,7 +19,7 @@ fn alt_env(repo: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
 }
 
 fn git_env(repo: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
-    let mut c = Command::new("git");
+    let mut c = alt_testutil::git_command();
     c.arg("-C")
         .arg(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")

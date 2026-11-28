@@ -36,7 +36,7 @@ pub fn alt_daemon(repo: &Path, args: &[&str]) -> Output {
 }
 
 pub fn git(repo: &Path, args: &[&str]) -> Output {
-    Command::new("git")
+    alt_testutil::git_command()
         .current_dir(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -55,7 +55,10 @@ pub fn git(repo: &Path, args: &[&str]) -> Output {
 
 /// The version of the git the tests run beside, as major and minor.
 pub fn git_version() -> (u32, u32) {
-    let said = ok(Command::new("git").arg("--version").output().unwrap());
+    let said = ok(alt_testutil::git_command()
+        .arg("--version")
+        .output()
+        .unwrap());
     let mut parts = said.trim_start_matches("git version ").split('.');
     let mut next = || parts.next().unwrap().trim().parse().unwrap();
     (next(), next())
@@ -154,7 +157,7 @@ impl Pair {
             .output()
             .unwrap();
         ok(committed);
-        let committed = Command::new("git")
+        let committed = alt_testutil::git_command()
             .current_dir(&self.git)
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -178,7 +181,7 @@ impl Pair {
             .output()
             .unwrap();
         ok(merged);
-        let merged = Command::new("git")
+        let merged = alt_testutil::git_command()
             .current_dir(&self.git)
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -244,7 +247,7 @@ pub fn index(repo: &Path) -> String {
 
 pub fn index_at(repo: &Path, index: &Path) -> String {
     let out = export(repo);
-    let listed = Command::new("git")
+    let listed = alt_testutil::git_command()
         .current_dir(out.path().join("exported"))
         .env("GIT_INDEX_FILE", index)
         .args(["ls-files", "-s"])

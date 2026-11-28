@@ -99,7 +99,7 @@ impl Bench {
         let dir = alt_os::temp::tempdir().unwrap();
         let git = dir.path().join("git");
         std::fs::create_dir(&git).unwrap();
-        let made = std::process::Command::new("git")
+        let made = alt_testutil::git_command()
             .current_dir(&git)
             .args(["init", "-q"])
             .status();
@@ -129,7 +129,7 @@ impl Bench {
 
     pub(crate) fn shape(&self) -> Shape {
         let repo = self.repo();
-        let listed = std::process::Command::new("git")
+        let listed = alt_testutil::git_command()
             .current_dir(self.dir.path().join("git"))
             .env("GIT_INDEX_FILE", repo.join(".alt/index"))
             .args(["ls-files", "-s"])

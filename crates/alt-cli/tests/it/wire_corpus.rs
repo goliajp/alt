@@ -17,7 +17,7 @@
 //! --ignored wire_corpus::`.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 use alt_git_codec::ObjectId;
 use alt_odb::NativeOdb;
@@ -46,7 +46,7 @@ fn ok(label: &str, o: Output) -> String {
 }
 
 fn git(repo: &Path, args: &[&str]) -> String {
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .current_dir(repo)
         .args(args)
         .output()
@@ -99,7 +99,7 @@ fn branch_reachable_oids(repo: &Path) -> Vec<ObjectId> {
 /// resolve (some corpus fixtures have no branches / no commits at all,
 /// e.g. `gitflow-loose` is shaped that way deliberately).
 fn try_head(repo: &Path) -> Option<String> {
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .current_dir(repo)
         .args(["rev-parse", "--verify", "HEAD"])
         .output()

@@ -3,7 +3,6 @@
 
 use std::io::{Read, Write};
 use std::net::TcpStream;
-use std::process::Command;
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
@@ -16,7 +15,7 @@ pub(crate) fn listed(url: &str) -> Option<String> {
     let (done, waited) = channel();
     let url = url.to_owned();
     std::thread::spawn(move || {
-        let out = Command::new("git")
+        let out = alt_testutil::git_command()
             .args(["ls-remote", &url])
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")

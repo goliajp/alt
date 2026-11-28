@@ -4,7 +4,7 @@
 
 use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use crate::altd_server::spawn_server_with_env;
 use crate::altd_server_shallow::{done, git, history};
@@ -20,7 +20,7 @@ fn pkt(line: &str) -> Vec<u8> {
 fn theirs(mirror: &Path, lines: &[u8]) -> Vec<u8> {
     let mut body = [pkt("command=fetch\n"), b"0001".to_vec(), lines.to_vec()].concat();
     body.extend([pkt("done\n"), b"0000".to_vec()].concat());
-    let mut git = Command::new("git")
+    let mut git = alt_testutil::git_command()
         .args(["upload-pack", "--stateless-rpc"])
         .arg(mirror)
         .env("GIT_PROTOCOL", "version=2")

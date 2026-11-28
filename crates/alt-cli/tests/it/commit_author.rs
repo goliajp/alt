@@ -2,8 +2,6 @@
 //! name and address are, and a text that is no `Name <email>` names the
 //! author git's `log --all` finds by it.
 
-use std::process::Command;
-
 use crate::like_git::{Pair, alt, git, ok};
 use crate::of_late;
 
@@ -25,7 +23,7 @@ fn commit_by(pair: &Pair, file: &str, author: &str, time: u64) {
     let author = format!("--author={author}");
     let mut ours = crate::alt_command();
     ours.env("ALT_NO_DAEMON", "1").current_dir(&pair.alt);
-    let mut theirs = Command::new("git");
+    let mut theirs = alt_testutil::git_command();
     theirs
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -127,7 +125,7 @@ fn commit_in(pair: &Pair, locale: &str, text: &str) -> [std::process::Output; 2]
     let named = format!("--author={text}");
     let mut ours = crate::alt_command();
     ours.env("ALT_NO_DAEMON", "1").current_dir(&pair.alt);
-    let mut theirs = Command::new("git");
+    let mut theirs = alt_testutil::git_command();
     theirs
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

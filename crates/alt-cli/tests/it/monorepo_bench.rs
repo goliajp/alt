@@ -114,7 +114,7 @@ fn setup(corpus: &Path) -> Workspaces {
     // git side: copy the corpus's .git, then `git reset --hard main`
     // materialises the working tree out of it.
     cp_git_dir(corpus, &git_work);
-    let st = Command::new("git")
+    let st = alt_testutil::git_command()
         .current_dir(&git_work)
         .args(["reset", "--hard", "main", "-q"])
         .status()

@@ -2,8 +2,6 @@
 //! are written and `odb.lock` is in its hand, its ref transaction is not
 //! in the log yet. The fetch is served what the refs name, none of which
 //! is an object of that push, and does not wait for it.
-
-use std::process::Command;
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
@@ -29,7 +27,7 @@ fn asked(url: &str, into: Option<&std::path::Path>) -> String {
     let (url, into) = (url.to_owned(), into.map(std::path::Path::to_owned));
     std::thread::spawn(move || {
         let git = |args: &[&str]| {
-            let out = Command::new("git")
+            let out = alt_testutil::git_command()
                 .args(args)
                 .env("GIT_CONFIG_NOSYSTEM", "1")
                 .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -97,7 +95,7 @@ fn a_fetch_does_not_wait_for_a_push_that_is_writing_its_objects() {
         after.contains(&format!("{}\trefs/heads/new", new.0)),
         "{after}"
     );
-    let cloned = Command::new("git")
+    let cloned = alt_testutil::git_command()
         .current_dir(clones.path().join("after"))
         .args(["cat-file", "-t", &new.0.to_string()])
         .output()

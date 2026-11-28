@@ -4,7 +4,7 @@
 //! settings the git repository had, the one for line ends among them.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 use super::{new_bin, ok, old_bin};
 
@@ -12,10 +12,8 @@ use super::{new_bin, ok, old_bin};
 /// configuration says. Served by the daemon beside `bin` where `daemon`
 /// says so.
 fn alt(bin: &Path, daemon: bool, repo: &Path, args: &[&str]) -> Output {
-    let mut alt = Command::new(bin);
-    alt.env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("TZ", "UTC");
+    let mut alt = crate::apart_command(bin);
+    alt.env("TZ", "UTC");
     for name in [
         "GIT_AUTHOR_NAME",
         "GIT_AUTHOR_EMAIL",
@@ -32,7 +30,7 @@ fn alt(bin: &Path, daemon: bool, repo: &Path, args: &[&str]) -> Output {
 }
 
 fn git(repo: &Path, args: &[&str]) -> String {
-    let run = Command::new("git")
+    let run = alt_testutil::git_command()
         .current_dir(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

@@ -114,7 +114,7 @@ fn a_repository_of_another_user_is_opened_only_where_it_is_named_safe() {
 
 /// What `git ls-remote` of `url` ends with and says.
 fn asked(url: &str) -> Output {
-    Command::new("git")
+    alt_testutil::git_command()
         .args(["ls-remote", url])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -154,7 +154,7 @@ fn a_repository_of_another_user_is_served_only_where_it_is_named_safe() {
     // git serves it to no one: not to a fetch, not to a push
     let dubious = "fatal: detected dubious ownership in repository at";
     for service in ["upload-pack", "receive-pack"] {
-        let git = Command::new("git")
+        let git = alt_testutil::git_command()
             .args([service, "--advertise-refs", pair.git.to_str().unwrap()])
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", &global)

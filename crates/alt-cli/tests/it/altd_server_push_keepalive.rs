@@ -67,7 +67,7 @@ fn while_one_stands<T>(
 
 /// `git push` of the head of `src` to `url` as `branch`, started.
 fn git_push(src: &Path, url: String, branch: &str, env: &[(&str, &str)]) -> JoinHandle<Output> {
-    let mut push = Command::new("git");
+    let mut push = alt_testutil::git_command();
     push.current_dir(src)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

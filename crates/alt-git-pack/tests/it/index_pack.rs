@@ -134,7 +134,7 @@ pub(crate) fn by_git(pack: &std::path::Path) -> Vec<u8> {
     let dir = TempDir::new().unwrap();
     let copy = dir.path().join("copy.pack");
     std::fs::copy(pack, &copy).unwrap();
-    let out = std::process::Command::new("git")
+    let out = alt_testutil::git_command()
         .arg("index-pack")
         .arg(&copy)
         .output()

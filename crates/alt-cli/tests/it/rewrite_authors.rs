@@ -3,7 +3,7 @@
 //! `--reset-author`, and `alt rebase --exec`, each beside git's.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use crate::like_git::{Pair, alt, alt_daemon, fails, files, git, heads, index, ok};
 use crate::of_late;
@@ -20,7 +20,7 @@ fn commit_as_old(pair: &Pair, message: &str) {
     let mut ours = crate::alt_command();
     ours.current_dir(&pair.alt).env("ALT_NO_DAEMON", "1");
     ours.args(["commit", "-m", message]);
-    let mut theirs = Command::new("git");
+    let mut theirs = alt_testutil::git_command();
     theirs
         .current_dir(&pair.git)
         .args(["commit", "-q", "-m", message]);

@@ -35,7 +35,7 @@ fn dir_bytes(dir: &Path) -> u64 {
 }
 
 fn git(dir: &Path, args: &[&str]) {
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .current_dir(dir)
         .env("GIT_AUTHOR_NAME", "alt-bench")
         .env("GIT_AUTHOR_EMAIL", "alt-bench@test")

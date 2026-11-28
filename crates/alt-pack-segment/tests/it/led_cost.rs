@@ -5,7 +5,7 @@ use super::{git, oid, text};
 use alt_pack_segment::{Error, Limits, Segment, SegmentSet, ingest};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -14,7 +14,7 @@ use std::time::Instant;
 /// blob and two trees with it. Gives the pack they were written to.
 fn imported(source: &Path, from: usize, to: usize) -> PathBuf {
     let before: Vec<PathBuf> = packs(source);
-    let mut import = Command::new("git")
+    let mut import = alt_testutil::git_command()
         .current_dir(source)
         // a pack of its own for what is written, however little that is
         .args(["-c", "fastimport.unpackLimit=1"])

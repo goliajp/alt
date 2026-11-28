@@ -26,13 +26,27 @@ pub fn test_identity() -> alt_cli::native::Identity {
     alt_cli::native::Identity::from_map(&named)
 }
 
-/// The `alt` binary under test, kept from the git configuration of the
-/// machine the tests run on, as the git they compare it with is. A test
-/// of that configuration gives the command a home of its own.
+/// The `alt` binary under test, kept from the configuration of the
+/// machine the tests run on and of its user, as the git they compare it
+/// with is. A test of that configuration gives the command a home of its
+/// own.
 pub fn alt_command() -> std::process::Command {
-    let mut alt = std::process::Command::new(env!("CARGO_BIN_EXE_alt"));
-    alt.env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .envs(TEST_SIGNING);
+    alt_at(env!("CARGO_BIN_EXE_alt"))
+}
+
+/// A build of alt at `program`, the one under test or an older one,
+/// kept as [`alt_command`] is, with whom its commits are by.
+pub fn alt_at(program: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
+    let mut alt = apart_command(program);
+    alt.envs(TEST_SIGNING);
     alt
+}
+
+/// `program`, git or a build of alt, kept from the configuration of the
+/// machine and of its user and given nothing in its place: for a test
+/// that says itself what the program is to go by.
+pub fn apart_command(program: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
+    let mut command = std::process::Command::new(program);
+    alt_testutil::apart(&mut command);
+    command
 }

@@ -4,7 +4,7 @@
 
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()
@@ -27,7 +27,7 @@ fn ok(o: Output) -> String {
 }
 
 fn git(cwd: &Path, args: &[&str]) {
-    let s = Command::new("git")
+    let s = alt_testutil::git_command()
         .current_dir(cwd)
         .args(args)
         .env("GIT_AUTHOR_NAME", "t")

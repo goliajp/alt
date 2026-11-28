@@ -10,6 +10,9 @@ license.workspace = true
 alt-deflate.workspace = true
 alt-git-codec.workspace = true
 
+[dev-dependencies]
+alt-os.workspace = true
+
 [[bin]]
 name = "build-large-corpus"
 path = "src/bin/build_large_corpus.rs"

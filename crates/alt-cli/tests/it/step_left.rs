@@ -265,7 +265,7 @@ fn a_merge_in_a_sha256_repository_is_brought_to_an_end_and_given_up() {
     let (repo, source) = (bench.repo(), bench.kept("source"));
     std::fs::create_dir(&source).unwrap();
     let git = |args: &[&str]| {
-        let mut git = std::process::Command::new("git");
+        let mut git = alt_testutil::git_command();
         git.current_dir(&source).args(args);
         for who in ["AUTHOR", "COMMITTER"] {
             git.env(format!("GIT_{who}_NAME"), "tester");

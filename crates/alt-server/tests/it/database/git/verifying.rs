@@ -110,7 +110,7 @@ fn a_push_that_waits_for_memory_leaves_the_line_once_its_client_is_gone() {
     let others = memory.take(memory.all()).unwrap();
     // git and what it runs for it, in a group of their own
     let auth = alt_base64::STANDARD.encode(format!("alt:{}", f.token));
-    let pushing = Command::new("git")
+    let pushing = alt_testutil::git_command()
         .args([
             "-c",
             &format!("http.extraHeader=Authorization: Basic {auth}"),

@@ -11,7 +11,7 @@ use super::*;
 fn planted(server: &Server, git: &Path) {
     use alt_pack_segment::Kind;
     let read = |args: &[&str]| {
-        let output = Command::new("git")
+        let output = alt_testutil::git_command()
             .current_dir(git)
             .args(args)
             .output()

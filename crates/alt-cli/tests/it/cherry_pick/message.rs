@@ -4,7 +4,7 @@
 
 use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use crate::like_git::{alt, export, git, ok};
 
@@ -30,7 +30,7 @@ fn commit(repo: &Path, name: &str, message: &[u8]) {
     std::fs::write(repo.join(format!("file-{name}")), name).unwrap();
     ok(git(repo, &["add", "."]));
     let tree = ok(git(repo, &["write-tree"]));
-    let mut made = Command::new("git")
+    let mut made = alt_testutil::git_command()
         .current_dir(repo)
         .args(["commit-tree", tree.trim(), "-p", "main"])
         .envs(crate::like_git::SIGNING)

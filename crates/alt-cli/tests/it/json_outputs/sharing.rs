@@ -1,9 +1,8 @@
 use super::Scene;
 use std::path::Path;
-use std::process::Command;
 
 fn git(directory: &Path, args: &[&str]) {
-    let output = Command::new("git")
+    let output = alt_testutil::git_command()
         .current_dir(directory)
         .args(args)
         .env("GIT_CONFIG_NOSYSTEM", "1")

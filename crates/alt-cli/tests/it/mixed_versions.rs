@@ -22,7 +22,7 @@ mod step_mark;
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 /// The older binary. These tests have nothing to say without one, so a
 /// run that names none fails.
@@ -33,10 +33,9 @@ pub(super) fn old_bin() -> PathBuf {
 }
 
 pub(super) fn run(bin: &Path, repo: &Path, args: &[&str]) -> Output {
-    Command::new(bin)
+    crate::alt_at(bin)
         .current_dir(repo)
         .env("ALT_NO_DAEMON", "1")
-        .envs(crate::TEST_SIGNING)
         .env("GIT_AUTHOR_NAME", "tester")
         .env("GIT_AUTHOR_EMAIL", "t@e")
         .args(args)

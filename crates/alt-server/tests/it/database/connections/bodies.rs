@@ -6,7 +6,6 @@ use crate::database::git::{identity, ok, text};
 use crate::database::sign_in_deadline::start;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
-use std::process::Command;
 
 fn health(server: &Running) -> u16 {
     let asked = ureq::get(&format!("{}/healthz", server.url));
@@ -112,7 +111,7 @@ pub(super) fn push_of(f: &Fixture, content: &[u8]) -> Vec<u8> {
     ok(temp.path(), &f.token, &["add", "file"]);
     ok(temp.path(), &f.token, &["commit", "-qm", "queued"]);
     let commit = text(ok(temp.path(), &f.token, &["rev-parse", "HEAD"]));
-    let mut packing = Command::new("git")
+    let mut packing = alt_testutil::git_command()
         .args(["pack-objects", "--stdout", "-q", "--revs"])
         .current_dir(temp.path())
         .stdin(std::process::Stdio::piped())

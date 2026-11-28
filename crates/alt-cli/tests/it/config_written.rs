@@ -4,7 +4,6 @@
 //! value so that it reads back as it was given and sets nothing else.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use crate::like_git::{alt, ok};
 
@@ -19,7 +18,7 @@ fn text(repo: &Path) -> String {
 /// What git reads `key` as in the store's own file.
 fn git_reads(repo: &Path, key: &str) -> String {
     let file = own(repo);
-    let read = Command::new("git")
+    let read = alt_testutil::git_command()
         .args(["config", "--file", file.to_str().unwrap(), "--get", key])
         .output()
         .unwrap();
@@ -172,7 +171,7 @@ fn a_variable_with_several_values_is_changed_as_git_changes_it() {
     ];
     for (args, code) in steps {
         let ours = alt(root, &[&["config"], args].concat());
-        let theirs = Command::new("git")
+        let theirs = alt_testutil::git_command()
             .args(["config", "--file", twin.to_str().unwrap()])
             .args(args)
             .output()

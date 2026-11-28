@@ -3,14 +3,14 @@
 //! and a repository of its own that is named to `add` becomes one.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use super::diff::{alt, ok};
 
 /// `git` with fixed names and dates, so that the same steps give the same
 /// commit wherever they are taken.
 pub(super) fn git(repo: &Path, args: &[&str]) -> Output {
-    Command::new("git")
+    alt_testutil::git_command()
         .arg("-C")
         .arg(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")

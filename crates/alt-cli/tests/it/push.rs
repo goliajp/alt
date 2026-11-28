@@ -8,7 +8,7 @@
 //! exactly the oids alt's local refs hold.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use crate::wire_test_server;
 
@@ -34,7 +34,7 @@ pub(crate) fn ok(label: &str, o: Output) -> String {
 }
 
 pub(crate) fn git(repo: &Path, args: &[&str]) -> String {
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .current_dir(repo)
         .args(args)
         .output()
@@ -117,7 +117,7 @@ fn alt_push_round_trips_into_empty_bare_repo() {
     );
 
     // every object the server claims is reachable must parse cleanly
-    let fsck = Command::new("git")
+    let fsck = alt_testutil::git_command()
         .current_dir(server_repo.path())
         .args(["fsck", "--strict", "--no-dangling"])
         .output()

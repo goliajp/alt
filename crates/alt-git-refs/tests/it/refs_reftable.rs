@@ -4,7 +4,7 @@
 
 use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use alt_git_codec::HashAlgo;
 use alt_git_refs::{RefStore, RefTarget};
@@ -56,7 +56,7 @@ fn assert_matches_git(repo: &Path, algo: HashAlgo) -> RefStore {
 /// enough that compaction produces a multi-block table.
 fn add_load_refs(repo: &Path, n: usize) {
     let head = common::git(repo, &["rev-parse", "HEAD"]);
-    let mut child = Command::new("git")
+    let mut child = alt_testutil::git_command()
         .arg("-C")
         .arg(repo)
         .args(["update-ref", "--stdin"])

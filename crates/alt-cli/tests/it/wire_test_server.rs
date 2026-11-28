@@ -89,7 +89,7 @@ fn handle_one(mut stream: TcpStream, repo: &Path, env: &[(String, String)]) -> s
     } else {
         ("git-upload-pack", "upload-pack")
     };
-    let mut cmd = Command::new("git");
+    let mut cmd = alt_testutil::git_command();
     cmd.envs(env.iter().map(|(k, v)| (k, v)));
     if let Some(p) = &git_protocol {
         cmd.env("GIT_PROTOCOL", p);

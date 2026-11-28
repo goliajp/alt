@@ -4,7 +4,7 @@
 //! and through the daemon, and beside git where git has the same rule.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 /// The variables that name somebody; a test starts from none of them.
 const NAMING: [&str; 8] = [
@@ -47,7 +47,7 @@ fn alt(root: &Path, daemon: bool, env: Env, args: &[&str]) -> Output {
 }
 
 fn git(root: &Path, env: Env, args: &[&str]) -> Output {
-    let mut git = Command::new("git");
+    let mut git = alt_testutil::git_command();
     for name in NAMING {
         git.env_remove(name);
     }

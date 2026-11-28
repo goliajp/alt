@@ -14,7 +14,7 @@ use crate::scan_daemon::{Stop, watching_daemon, write};
 /// `program` in `at`, a directory of the tree `root`, with the settings
 /// of its user in a directory beside the trees, the same for them all.
 fn command(program: &str, root: &Path, at: &Path, args: &[&str]) -> Command {
-    let mut command = Command::new(program);
+    let mut command = crate::apart_command(program);
     command
         .current_dir(at)
         .env("GIT_CONFIG_NOSYSTEM", "1")

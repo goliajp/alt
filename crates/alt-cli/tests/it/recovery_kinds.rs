@@ -2,7 +2,6 @@
 //! directory, a file and a submodule.
 
 use std::path::Path;
-use std::process::Command;
 
 use super::undo_add::{
     alt, index_bytes, ok, recover_pending, remove_final_log_frame, staged_paths,
@@ -103,7 +102,7 @@ fn recovery_finishes_a_checkout_that_turns_a_directory_into_a_file_or_back() {
 #[test]
 fn recovery_finishes_a_checkout_that_swaps_a_file_and_a_submodule() {
     let git = |repo: &Path, args: &[&str]| {
-        let out = Command::new("git")
+        let out = alt_testutil::git_command()
             .arg("-C")
             .arg(repo)
             .env("GIT_CONFIG_NOSYSTEM", "1")

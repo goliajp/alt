@@ -12,7 +12,7 @@ fn the_one_file_of_an_older_import_is_the_store_s_own() {
     let (source, imported) = (dir.path().join("git"), dir.path().join("alt"));
     std::fs::create_dir(&source).unwrap();
     let git = |args: &[&str]| {
-        let run = std::process::Command::new("git")
+        let run = alt_testutil::git_command()
             .current_dir(&source)
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")

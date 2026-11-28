@@ -3,7 +3,6 @@
 //! conditions evaluated inside a real repository.
 
 use std::fs;
-use std::process::Command;
 
 use alt_git_config::{Config, IncludeContext};
 use alt_testutil as common;
@@ -11,7 +10,7 @@ use alt_testutil as common;
 /// `git config --file <f> --list -z` → ordered `(key, value-or-None)`.
 /// In `-z` output a valueless boolean has no `\n` separator.
 fn git_list(args: &[&str]) -> Vec<(String, Option<String>)> {
-    let out = Command::new("git").args(args).output().unwrap();
+    let out = alt_testutil::git_command().args(args).output().unwrap();
     assert!(
         out.status.success(),
         "git {args:?}: {}",
@@ -67,7 +66,7 @@ fn torture_syntax_matches_git() {
 
     // value semantics against git --type=...
     let get_typed = |ty: &str, key: &str| -> String {
-        let out = Command::new("git")
+        let out = alt_testutil::git_command()
             .args([
                 "config",
                 "--file",
@@ -188,7 +187,7 @@ fn files_at_the_edges_of_the_syntax_are_read_or_refused_as_git_does() {
     ] {
         fs::write(&file, text).unwrap();
         let shown = String::from_utf8_lossy(text).into_owned();
-        let git = Command::new("git")
+        let git = alt_testutil::git_command()
             .args(["config", "--file", path, "--list", "-z"])
             .output()
             .unwrap();

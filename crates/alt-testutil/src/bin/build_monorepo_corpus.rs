@@ -25,7 +25,7 @@
 use std::fs;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 const DEFAULT_PACKAGES: usize = 200;
 const DEFAULT_FILES_PER_PKG: usize = 250;
@@ -69,7 +69,7 @@ fn main() {
     let t0 = std::time::Instant::now();
     // Spawn fast-import once and feed it the full history. The protocol
     // is line-oriented per command; data payloads are length-prefixed.
-    let mut child = Command::new("git")
+    let mut child = alt_testutil::git_command()
         .current_dir(&dir)
         .args(["fast-import", "--quiet"])
         .stdin(Stdio::piped())
@@ -304,7 +304,7 @@ fn pick_touched(layout: &[String], commit_idx: usize) -> Vec<(usize, u32)> {
 }
 
 fn git_ok(dir: &Path, args: &[&str]) {
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .current_dir(dir)
         .args(args)
         .stdout(Stdio::null())

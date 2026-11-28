@@ -174,7 +174,7 @@ fn zones_of(lines: &[String]) -> Vec<&str> {
 }
 
 fn git_in(root: &Path, tz: Option<&str>, args: &[&str]) -> Output {
-    let mut git = Command::new("git");
+    let mut git = alt_testutil::git_command();
     git.current_dir(root)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

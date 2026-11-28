@@ -371,7 +371,7 @@ fn files_staged_and_lost_are_stored_again_however_many_are_named() {
 }
 
 fn git(repo: &Path, args: &[&str]) -> String {
-    let out = std::process::Command::new("git")
+    let out = alt_testutil::git_command()
         .arg("-C")
         .arg(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")

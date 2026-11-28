@@ -92,10 +92,13 @@ fn join(lines: &[String], final_newline: bool) -> Vec<u8> {
 fn git_hunks(dir: &Path, old: &[u8], new: &[u8]) -> String {
     std::fs::write(dir.join("old"), old).unwrap();
     std::fs::write(dir.join("new"), new).unwrap();
+    // no configuration of the machine or of its user is read
     let out = Command::new("git")
         .current_dir(dir)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("HOME", "/dev/null")
+        .env("XDG_CONFIG_HOME", "/dev/null")
         .args(["diff", "--no-index", "--no-color", "old", "new"])
         .output()
         .unwrap();

@@ -107,7 +107,7 @@ fn write_commit_matches_git_commit_tree() {
     let tree_hex = common::git(src.path(), &["write-tree"]);
     let tree_hex = tree_hex.trim();
 
-    let out = std::process::Command::new("git")
+    let out = alt_testutil::git_command()
         .arg("-C")
         .arg(src.path())
         .env("GIT_AUTHOR_NAME", "A")

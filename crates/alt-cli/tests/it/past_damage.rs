@@ -241,7 +241,7 @@ fn an_export_fails_on_a_ref_whose_object_is_not_stored_and_past_damage_leaves_th
     assert!(said.contains(&left), "{said}");
     assert!(ok(export).contains("exported"));
     let git = |args: &[&str]| {
-        Command::new("git")
+        alt_testutil::git_command()
             .current_dir(&target)
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")

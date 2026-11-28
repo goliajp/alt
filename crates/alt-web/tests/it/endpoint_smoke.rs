@@ -5,7 +5,6 @@
 use std::io::Read;
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -13,7 +12,7 @@ use alt_repo::Repository;
 use alt_web::MultiRepo;
 
 fn run_git(dir: &Path, args: &[&str]) {
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .arg("-C")
         .arg(dir)
         .env("GIT_AUTHOR_NAME", "tester")

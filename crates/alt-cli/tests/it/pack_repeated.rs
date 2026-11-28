@@ -109,7 +109,7 @@ fn a_server_pushed_an_object_again_as_a_delta_of_itself_takes_it_and_gives_it() 
             &url,
             to.to_str().unwrap(),
         ];
-        let out = Command::new("git").args(args).output().unwrap();
+        let out = alt_testutil::git_command().args(args).output().unwrap();
         (out, std::fs::read(to.join("file")))
     });
     assert!(cloned.0.status.success(), "{:?}", cloned.0);

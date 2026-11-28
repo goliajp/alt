@@ -17,12 +17,12 @@ mod readable;
 mod waiting;
 
 use alt_pack_segment::{Limits, Segment, SegmentSet, ingest};
-use std::{fs, io::Write, path::Path, process::Command, sync::Arc};
+use std::{fs, io::Write, path::Path, sync::Arc};
 
 const LIMITS: Limits = Limits::of(1 << 20, 1 << 30, 1 << 32);
 
 fn git(dir: &Path, args: &[&str]) -> Vec<u8> {
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .current_dir(dir)
         .args(args)
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -42,7 +42,7 @@ fn git(dir: &Path, args: &[&str]) -> Vec<u8> {
 }
 
 fn git_in(dir: &Path, args: &[&str], input: &[u8]) -> Vec<u8> {
-    let mut child = Command::new("git")
+    let mut child = alt_testutil::git_command()
         .current_dir(dir)
         .args(args)
         .env("GIT_CONFIG_NOSYSTEM", "1")

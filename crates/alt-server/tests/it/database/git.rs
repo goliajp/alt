@@ -31,7 +31,7 @@ use std::{
 
 fn git(directory: &Path, token: &str, args: &[&str]) -> Output {
     let auth = alt_base64::STANDARD.encode(format!("alt:{token}"));
-    Command::new("git")
+    alt_testutil::git_command()
         .args(args)
         .current_dir(directory)
         .env_clear()

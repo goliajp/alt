@@ -3,7 +3,7 @@
 //! carried along when amend or rebase replaces a commit.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn alt_env(repo: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
     let mut c = crate::alt_command();
@@ -24,7 +24,7 @@ fn alt(repo: &Path, args: &[&str]) -> Output {
 }
 
 fn git(repo: &Path, args: &[&str]) -> Output {
-    Command::new("git")
+    alt_testutil::git_command()
         .arg("-C")
         .arg(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")

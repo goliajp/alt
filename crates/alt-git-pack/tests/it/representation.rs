@@ -3,11 +3,7 @@ use alt_git_pack::{
     DeltaOptions, IngressLimits, NoBases, PackWriter, RepresentationLimits, ingest_pack,
     ingest_pack_with_representations,
 };
-use std::{
-    fs::File,
-    io::Cursor,
-    process::{Command, Stdio},
-};
+use std::{fs::File, io::Cursor, process::Stdio};
 
 fn limits() -> IngressLimits {
     IngressLimits {
@@ -90,7 +86,7 @@ fn retained_representations_preserve_wire_bytes_and_pass_independent_git() {
         let written = writer.finish().unwrap();
         assert_eq!(std::fs::read(&written.pack_path).unwrap(), raw);
         let repository = alt_os::temp::tempdir().unwrap();
-        let init = Command::new("git")
+        let init = alt_testutil::git_command()
             .args(["init", "--bare"])
             .arg(format!("--object-format={format}"))
             .arg(repository.path())
@@ -101,7 +97,7 @@ fn retained_representations_preserve_wire_bytes_and_pass_independent_git() {
             "{}",
             String::from_utf8_lossy(&init.stderr)
         );
-        let index = Command::new("git")
+        let index = alt_testutil::git_command()
             .arg("-C")
             .arg(repository.path())
             .args(["index-pack", "--stdin", "--strict"])
@@ -115,7 +111,7 @@ fn retained_representations_preserve_wire_bytes_and_pass_independent_git() {
         );
         for original in &data {
             let oid = ObjectId::hash_object(algo, ObjectKind::Blob, original);
-            let object = Command::new("git")
+            let object = alt_testutil::git_command()
                 .arg("-C")
                 .arg(repository.path())
                 .args(["cat-file", "blob", &oid.to_string()])

@@ -95,7 +95,7 @@ fn a_fetch_whose_time_is_over_chooses_no_further_and_gives_its_worker_back() {
     let temp = alt_os::temp::tempdir().unwrap();
     let work = temp.path();
     ok(work, &f.token, &["init", "-q", "--initial-branch=main"]);
-    let mut importing = Command::new("git")
+    let mut importing = alt_testutil::git_command()
         .args(["fast-import", "--quiet"])
         .current_dir(work)
         .stdin(std::process::Stdio::piped())
@@ -168,7 +168,7 @@ fn the_commits_a_fetch_goes_through_are_steps_of_its_walk() {
             stream.extend_from_slice(b"M 100644 :1 file\n");
         }
     }
-    let mut importing = Command::new("git")
+    let mut importing = alt_testutil::git_command()
         .args(["fast-import", "--quiet"])
         .current_dir(work)
         .stdin(std::process::Stdio::piped())

@@ -3,7 +3,7 @@
 //! beneath every `.gitignore`. `status` and `add` hide what git hides.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 /// `alt` and `git` are each run with the same home and the same
 /// configuration directory, both inside `home`.
@@ -21,7 +21,7 @@ fn alt(repo: &Path, home: &Path, args: &[&str]) -> Output {
 }
 
 fn git(repo: &Path, home: &Path, args: &[&str]) -> Output {
-    Command::new("git")
+    alt_testutil::git_command()
         .arg("-C")
         .arg(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")

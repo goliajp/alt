@@ -81,7 +81,7 @@ fn fetched(work: &Path, token: &str, push: &dyn Fn(&Path)) -> String {
         Some(repository) => std::path::PathBuf::from(repository),
         None => {
             ok(work, token, &["init", "-q", "--initial-branch=main"]);
-            let mut importing = Command::new("git")
+            let mut importing = alt_testutil::git_command()
                 .args(["fast-import", "--quiet"])
                 .current_dir(work)
                 .stdin(std::process::Stdio::piped())

@@ -2,7 +2,6 @@
 //! config --file` leaves of the same file, byte for byte.
 
 use std::fs;
-use std::process::Command;
 
 use alt_git_config::{Name, add, overlay, parse_file, remove_section, rename_section, set, unset};
 
@@ -42,7 +41,7 @@ const VALUES: &[&str] = &[
 ];
 
 fn git(file: &std::path::Path, args: &[&str]) -> Option<Vec<u8>> {
-    let run = Command::new("git")
+    let run = alt_testutil::git_command()
         .args(["config", "--file", file.to_str().unwrap()])
         .args(args)
         .output()

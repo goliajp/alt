@@ -1,7 +1,5 @@
 //! Histories the tests of the plumbing commands lay beside git's.
 
-use std::process::Command;
-
 use crate::like_git::{Pair, SIGNING, ok};
 
 /// Stages everything and commits it in both, the author's date and the
@@ -20,7 +18,7 @@ pub fn commit_dated(pair: &Pair, message: &str, author: &str, committer: &str) {
         .env("ALT_PROTECTED_OVERRIDE", "1")
         .args(["commit", "-m", message]);
     ok(alt.output().unwrap());
-    let mut git = Command::new("git");
+    let mut git = alt_testutil::git_command();
     git.current_dir(&pair.git)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

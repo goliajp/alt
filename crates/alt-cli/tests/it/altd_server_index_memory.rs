@@ -192,7 +192,7 @@ fn a_push_that_waits_for_memory_keeps_no_worker_once_its_client_is_gone() {
             panic!("the push never came to the keys it is checked against");
         }
         // the second push, in a group of its own: git and what it runs for it
-        let mut waiting = Command::new("git")
+        let mut waiting = alt_testutil::git_command()
             .current_dir(&waits)
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")

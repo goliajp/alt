@@ -282,7 +282,7 @@ fn an_export_leaves_out_what_every_reader_leaves_out() {
     let export = alt(&dir, &["export", out.to_str().unwrap()]);
     assert!(stderr(&export).contains("never synced"), "{export:?}");
     assert!(export.status.success(), "{export:?}");
-    let exported = std::process::Command::new("git")
+    let exported = alt_testutil::git_command()
         .args(["rev-parse", "HEAD"])
         .current_dir(&out)
         .env("GIT_CONFIG_NOSYSTEM", "1")

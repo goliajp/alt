@@ -6,7 +6,7 @@ use std::io::Write as _;
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 use std::time::{Duration, Instant};
 
 use alt_cli::daemon::{Request, Response, read_frame, write_frame};
@@ -29,10 +29,7 @@ fn programs(dir: &Path, lines: &str) -> PathBuf {
 
 /// Runs the `alt` of `bin` in `repo`, by its daemon where it has one.
 fn through_daemon(bin: &Path, repo: &Path, args: &[&str]) -> Output {
-    let mut alt = Command::new(bin.join("alt"));
-    for (name, value) in crate::alt_command().get_envs() {
-        alt.env(name, value.unwrap());
-    }
+    let mut alt = crate::alt_at(bin.join("alt"));
     alt.current_dir(repo).env_remove("LOCPATH").args(args);
     alt.output().unwrap()
 }
@@ -139,9 +136,18 @@ fn a_daemon_that_cannot_start_is_started_once_while_a_write_waits() {
     let started = Instant::now();
     let said = std::thread::scope(|scope| {
         scope.spawn(|| {
-            let (mut client, _) = listener.accept().unwrap();
-            read_frame(&mut client).unwrap();
-            drop(client);
+            // a client that never asks is not waited for without end
+            listener.set_nonblocking(true).unwrap();
+            let until = Instant::now() + Duration::from_secs(20);
+            while Instant::now() < until {
+                let Ok((mut client, _)) = listener.accept() else {
+                    std::thread::sleep(Duration::from_millis(5));
+                    continue;
+                };
+                client.set_nonblocking(false).unwrap();
+                read_frame(&mut client).unwrap();
+                break;
+            }
             drop(listener);
             std::fs::remove_file(alt_dir.join("daemon.sock")).unwrap();
         });
