@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the grants of the operator test are compared without cloning
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/operator/accounts/named.rs
