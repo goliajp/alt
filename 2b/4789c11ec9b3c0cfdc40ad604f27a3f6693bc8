@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the settings acceptance waits for a list that is asked for anew
+author-type: human
+author: doracawl
+touched: workbench/scripts/settings-acceptance.mjs
