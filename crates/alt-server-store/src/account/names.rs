@@ -1,7 +1,26 @@
 //! The login names accounts go by. Every time one is taken or given up is a
 //! fact, only ever added to; the row of the name is what its facts come to.
 use crate::database::Transaction;
-use crate::{Error, Result};
+use crate::{Error, Result, Store};
+
+/// The rows of the names as their facts alone have them: the holder of the
+/// first fact of a name, when that fact happened, and when the last one did
+/// where it gave the name up.
+const OF_FACTS: &str = "INSERT INTO alt_names(name,account,organization,claimed_at,retired_at) SELECT name,(array_agg(account ORDER BY sequence))[1],(array_agg(organization ORDER BY sequence))[1],(array_agg(occurred_at ORDER BY sequence))[1],CASE (array_agg(event ORDER BY sequence DESC))[1] WHEN 'given_up' THEN (array_agg(occurred_at ORDER BY sequence DESC))[1] END FROM alt_name_events GROUP BY name";
+
+impl Store {
+    /// Empties the rows of the names and makes them of their facts again: the
+    /// rows are derived, and the facts are what is so. No name is taken or
+    /// given up while it does. How many names there are.
+    pub fn names_of_facts(&mut self) -> Result<u64> {
+        let mut tx = self.client.transaction()?;
+        tx.batch_execute("LOCK TABLE alt_name_events,alt_names IN SHARE ROW EXCLUSIVE MODE")?;
+        tx.execute("DELETE FROM alt_names", &[])?;
+        let made = tx.execute(OF_FACTS, &[])?;
+        tx.commit().map_err(|_| Error::OutcomeUnknown)?;
+        Ok(made)
+    }
+}
 
 /// how often an account takes another login name within [`RENAMED_WITHIN_MS`]
 pub const RENAMES: i64 = 2;

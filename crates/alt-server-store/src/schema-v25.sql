@@ -41,9 +41,11 @@ CREATE TABLE alt_account_profiles (
 );
 -- Login names and the names of organizations are taken from one space. A name
 -- that was given up stays with whoever had it and leads there: it is never free
--- for another to take. A row is what the facts of its name in alt_name_events
--- come to now, and is written with them: claimed_at is when the name was first
--- taken, retired_at when it was last given up, and none while its holder goes by it.
+-- for another to take. This table is derived: a row is what the facts of its
+-- name in alt_name_events come to now, written in the transaction that adds a
+-- fact, and the whole of it can be emptied and made of the facts again.
+-- claimed_at is when the name was first taken, retired_at when it was last
+-- given up, and none while its holder goes by it.
 CREATE TABLE alt_names (
   name text PRIMARY KEY CHECK (name ~ '^[a-z0-9]([a-z0-9-]{0,37}[a-z0-9])?$'),
   account text REFERENCES alt_accounts(id),
@@ -181,11 +183,14 @@ CREATE INDEX alt_account_events_account ON alt_account_events(account, sequence)
 CREATE TRIGGER alt_account_events_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON alt_account_events FOR EACH STATEMENT EXECUTE FUNCTION alt_append_only();
 -- From when until when a holder went by a name, only ever added to: who went
 -- by a name at a time is read here, whatever the holder took and gave up since.
--- A name is of the one holder it ever had, and the rows of alt_names are made
--- of these facts alone.
+-- These facts are what is so of names, and refer to no row made of them: each
+-- has the name as text and the id of its holder. A name is of the one holder
+-- it ever had, taken and given up in turn, and the first fact of a name takes
+-- it; whoever writes a fact of the same name at the same time waits for the
+-- other, and is held to what that one committed.
 CREATE TABLE alt_name_events (
   sequence bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  name text NOT NULL REFERENCES alt_names(name),
+  name text NOT NULL CHECK (name ~ '^[a-z0-9]([a-z0-9-]{0,37}[a-z0-9])?$'),
   account text REFERENCES alt_accounts(id),
   organization text CHECK (organization ~ '^org_[0-9a-f]{32}$'),
   event text NOT NULL CHECK (event IN ('taken','given_up')),
@@ -196,6 +201,21 @@ CREATE TABLE alt_name_events (
 CREATE INDEX alt_name_events_name ON alt_name_events(name, sequence);
 CREATE INDEX alt_name_events_account ON alt_name_events(account, sequence) WHERE account IS NOT NULL;
 CREATE TRIGGER alt_name_events_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON alt_name_events FOR EACH STATEMENT EXECUTE FUNCTION alt_append_only();
+CREATE FUNCTION alt_name_events_in_turn() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  last alt_name_events%ROWTYPE;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('alt_name_events ' || NEW.name, 0));
+  SELECT * INTO last FROM alt_name_events WHERE name = NEW.name ORDER BY sequence DESC LIMIT 1;
+  IF FOUND AND (last.account IS DISTINCT FROM NEW.account OR last.organization IS DISTINCT FROM NEW.organization) THEN
+    RAISE EXCEPTION 'the name % is of another holder', NEW.name USING ERRCODE = '23505', CONSTRAINT = 'alt_name_events_holder';
+  END IF;
+  IF NEW.event = COALESCE(last.event, 'given_up') THEN
+    RAISE EXCEPTION 'the name % is % twice in a row', NEW.name, NEW.event USING ERRCODE = '23514', CONSTRAINT = 'alt_name_events_in_turn';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER alt_name_events_in_turn BEFORE INSERT ON alt_name_events FOR EACH ROW EXECUTE FUNCTION alt_name_events_in_turn();
 -- From when until when an address counted as an account's, only ever added to,
 -- and kept when the address itself is gone: a commit of that time is still the
 -- account's. An address that ended with one account is taken by another only

@@ -85,11 +85,10 @@ fn every_use_of_a_login_name_is_a_fact_and_the_row_of_the_name_is_what_they_come
         ),
         ["true"]
     );
-    // the rows of the names, made again of the facts alone, are the rows there are
-    let made_again = "SELECT name||' '||account||' '||min(occurred_at) FILTER (WHERE event='taken')||' '||COALESCE((array_agg(CASE event WHEN 'given_up' THEN occurred_at END ORDER BY sequence DESC))[1]::text,'held') FROM alt_name_events GROUP BY name,account ORDER BY name";
-    let there = "SELECT name||' '||account||' '||claimed_at||' '||COALESCE(retired_at::text,'held') FROM alt_names ORDER BY name";
+    // The rows of the names are derived: emptied and made again of the facts
+    // alone, they are row for row the rows there were.
+    let there = "SELECT name||' '||COALESCE(account,'-')||' '||COALESCE(organization,'-')||' '||claimed_at||' '||COALESCE(retired_at::text,'held') FROM alt_names ORDER BY name";
     let rows = texts(&f, there);
-    assert_eq!(texts(&f, made_again), rows);
     assert_eq!(rows.len(), 3);
     assert!(
         rows[0].starts_with("alice ") && !rows[0].ends_with("held"),
@@ -99,4 +98,51 @@ fn every_use_of_a_login_name_is_a_fact_and_the_row_of_the_name_is_what_they_come
         rows[1].starts_with("alice-b ") && rows[1].ends_with("held"),
         "{rows:?}"
     );
+    f.client().batch_execute("DELETE FROM alt_names").unwrap();
+    assert_eq!(texts(&f, there), [""; 0]);
+    assert_eq!(f.store.names_of_facts().unwrap(), 3);
+    assert_eq!(texts(&f, there), rows);
+    // and so are rows that were changed to say something else
+    let wrong = "UPDATE alt_names SET retired_at=1 WHERE name='alice-b'; UPDATE alt_names SET claimed_at=2 WHERE name='bob'";
+    f.client().batch_execute(wrong).unwrap();
+    assert_ne!(texts(&f, there), rows);
+    assert_eq!(f.store.names_of_facts().unwrap(), 3);
+    assert_eq!(texts(&f, there), rows);
+    // she still signs in by the name she has, and the name she gave up still leads to her
+    assert_eq!(rename(&mut f, "alice-b").unwrap().login_name, "alice-b");
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL"]
+fn the_facts_of_a_name_are_of_one_holder_and_take_it_and_give_it_up_in_turn() {
+    let mut f = Fixture::new();
+    let alice = made(&mut f, "alice");
+    let bob = made(&mut f, "bob");
+    let fact = |f: &Fixture, name: &str, account: &str, event: &str| {
+        let added = f.client().execute(
+            "INSERT INTO alt_name_events(name,account,event,occurred_at,recorded_at) VALUES($1,$2,$3,1,1)",
+            &[&name, &account, &event],
+        );
+        added.map(drop).map_err(|error| error.to_string())
+    };
+    let refused = |added: std::result::Result<(), String>, constraint: &str| {
+        let said = added.unwrap_err();
+        assert!(said.contains(constraint), "{said}");
+    };
+    // a fact names no row of the names: a name no row has is taken by a fact alone
+    fact(&f, "carol", &alice.id, "taken").unwrap();
+    refused(fact(&f, "carol", &alice.id, "taken"), "twice in a row");
+    refused(fact(&f, "carol", &bob.id, "given_up"), "of another holder");
+    fact(&f, "carol", &alice.id, "given_up").unwrap();
+    refused(fact(&f, "carol", &alice.id, "given_up"), "twice in a row");
+    refused(fact(&f, "carol", &bob.id, "taken"), "of another holder");
+    // the first fact of a name takes it, and a name is one that could be a login name
+    refused(fact(&f, "dave", &bob.id, "given_up"), "twice in a row");
+    refused(
+        fact(&f, "Dave", &bob.id, "taken"),
+        "alt_name_events_name_check",
+    );
+    // the name of an account, as it was made
+    refused(fact(&f, "alice", &bob.id, "given_up"), "of another holder");
+    refused(fact(&f, "alice", &alice.id, "taken"), "twice in a row");
 }
