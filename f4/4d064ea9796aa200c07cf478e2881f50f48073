@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: a backup without an email key is restored to a target that names none
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/operator/backup/restore.rs
+touched: crates/alt-server/src/operator/keys.rs
+touched: crates/alt-server/tests/it/database/browser/accounts.rs
+touched: crates/alt-server/tests/it/database/operator/accounts/upgraded.rs
+touched: crates/alt-server/tests/it/database/running.rs
