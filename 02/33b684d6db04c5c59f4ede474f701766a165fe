@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: write four spots as the lints ask
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge/named.rs
+touched: crates/alt-cli/src/native/switch/carried.rs
+touched: crates/alt-cli/src/pretty/ident.rs
+touched: crates/alt-cli/src/pretty/pad.rs
