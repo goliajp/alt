@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: whether an address counts for commits is switched four times a day at most
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server-store/src/own.rs
+touched: crates/alt-server-store/src/own/emails.rs
+touched: crates/alt-server-store/tests/it/database/accounts/own_limits.rs
