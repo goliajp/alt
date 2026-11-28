@@ -87,31 +87,36 @@ pub(crate) fn login_budget(
     attempted(tx, "login", login, network)
 }
 
-/// The same for an attempt that names an account that may sign in. It is
-/// counted for the account: its login name and every address of it are one
-/// login to guess at, and whoever guesses is held to one count for them all.
-/// An attempt that names no such account is counted for what was typed.
-pub(crate) fn account_budget(
+/// A sign-in attempt, counted twice over. For what was typed and where it
+/// comes from, as [`login_budget`] counts: past those numbers it is refused, and
+/// told so. And for the account it names, whose login name and every address
+/// are one login to guess at: past those numbers the attempt is let in and
+/// `true` is given, for the caller to fail it like a wrong password. Nobody
+/// outside is told of the second count, or an attempt by an address after ten
+/// by a login name would say whose address it is. An attempt that names no
+/// account is counted the second time for what was typed, in as many statements.
+pub(crate) fn sign_in_budget(
     tx: &mut Transaction<'_>,
-    account: &str,
+    typed: &str,
+    account: Option<&str>,
     network: std::net::IpAddr,
-) -> Result<()> {
-    attempted(tx, "account", account, network)
+) -> Result<bool> {
+    let time = integer(now(tx)?)?;
+    told(tx, "login", typed, network, time)?;
+    // an account id begins like no text this is made of
+    let subject = account.map_or_else(|| format!("typed:{typed}"), str::to_owned);
+    let mut held = false;
+    for (key, max) in of_login("account", &subject, network) {
+        held |= counted(tx, &key, time)?.0 > max;
+    }
+    stale(tx, time)?;
+    Ok(held)
 }
 
-fn attempted(
-    tx: &mut Transaction<'_>,
-    of: &str,
-    login: &str,
-    network: std::net::IpAddr,
-) -> Result<()> {
-    let time = integer(now(tx)?)?;
+/// the three counts of one login: from an address, from the network around it, from everywhere
+fn of_login(of: &str, login: &str, network: std::net::IpAddr) -> [(String, i32); 3] {
     let [address, wider] = networks(network);
-    // A single stable global row serializes admission. Stale keys are removed here.
-    let rows = [
-        ("global".to_owned(), i32::MAX),
-        (key("network", &address.to_string()), ADDRESS_ATTEMPTS),
-        (key("wider", &wider.to_string()), NETWORK_ATTEMPTS),
+    [
         (
             key(&format!("{of}-at"), &format!("{login}\n{address}")),
             LOGIN_ATTEMPTS,
@@ -121,16 +126,44 @@ fn attempted(
             LOGIN_NETWORK_ATTEMPTS,
         ),
         (key(of, login), LOGIN_EVERYWHERE),
+    ]
+}
+
+fn attempted(
+    tx: &mut Transaction<'_>,
+    of: &str,
+    login: &str,
+    network: std::net::IpAddr,
+) -> Result<()> {
+    let time = integer(now(tx)?)?;
+    told(tx, of, login, network, time)?;
+    stale(tx, time)
+}
+
+/// the counts an attempt is refused by, with how long until it may be made again
+fn told(
+    tx: &mut Transaction<'_>,
+    of: &str,
+    login: &str,
+    network: std::net::IpAddr,
+    time: i64,
+) -> Result<()> {
+    let [address, wider] = networks(network);
+    // A single stable global row serializes admission. Stale keys are removed here.
+    let rows = [
+        ("global".to_owned(), i32::MAX),
+        (key("network", &address.to_string()), ADDRESS_ATTEMPTS),
+        (key("wider", &wider.to_string()), NETWORK_ATTEMPTS),
     ];
     let mut busy = false;
-    for (index, (key, max)) in rows.into_iter().enumerate() {
+    for (index, (key, max)) in (rows.into_iter().chain(of_login(of, login, network))).enumerate() {
         let (attempts, left) = counted(tx, &key, time)?;
         busy |= index == 0 && attempts > BUSY;
         if attempts > max || (index == 1 && busy && attempts > BUSY_ATTEMPTS) {
             return Err(Error::Attempts(left));
         }
     }
-    stale(tx, time)
+    Ok(())
 }
 
 /// The codes an address and the network around it may ask for in a minute. They

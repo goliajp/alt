@@ -1,6 +1,6 @@
 //! Password sign-in in two steps, so a caller can decide between the password
 //! check, which costs one Argon2 computation, and the session write.
-use super::{BrowserLogin, account_budget, audit, binding, login_budget, user};
+use super::{BrowserLogin, audit, binding, sign_in_budget, user};
 use crate::store::{instance, integer, now, token_digest};
 use crate::{Error, Result, Store};
 use alt_browser_auth::{PublicOrigin, password_hash, password_verify};
@@ -54,6 +54,11 @@ fn session_ttl(ttl_ms: u64) -> Result<()> {
 /// where there is one. Checking its password is the part that costs.
 pub struct PasswordAttempt {
     saved: Option<PasswordProof>,
+    /// As many attempts were made on the account as may be. This one has its
+    /// password checked like any other and fails whatever the password is: it
+    /// is answered like a wrong one, so that nothing tells an attempt by an
+    /// address of the account from one by an address of nobody.
+    held: bool,
 }
 
 impl PasswordAttempt {
@@ -68,7 +73,7 @@ impl PasswordAttempt {
             return Ok(None);
         };
         let matched = password_verify(password, &saved.hash);
-        if !matched.map_err(|_| Error::Integrity("password encoding"))? {
+        if !matched.map_err(|_| Error::Integrity("password encoding"))? || self.held {
             return Ok(None);
         }
         Ok(Some(saved))
@@ -98,12 +103,14 @@ impl Store {
         binding(&mut tx, origin)?;
         let saved = tx.query_opt(NAMED, &[&login])?;
         // found or not, the attempt is counted by as many statements
-        match &saved {
-            Some(saved) => account_budget(&mut tx, saved.get("id"), network)?,
-            None => login_budget(&mut tx, &login, network)?,
-        }
+        let account: Option<String> = saved.as_ref().map(|saved| saved.get("id"));
+        let held = sign_in_budget(&mut tx, &login, account.as_deref(), network)?;
         tx.commit()?;
+        if held && saved.is_some() {
+            crate::telemetry::sign_in_held();
+        }
         Ok(PasswordAttempt {
+            held,
             saved: saved.map(|saved| PasswordProof {
                 account: saved.get("id"),
                 generation: saved.get("generation"),

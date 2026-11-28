@@ -68,3 +68,7 @@ pub(crate) fn authenticated_as(attribution: &alt_json::Value) {
         trace.actor(actor);
     }
 }
+/// a sign-in that named an account was failed for the attempts made on that account
+pub(crate) fn sign_in_held() {
+    alt_server_telemetry::sign_in_held();
+}
