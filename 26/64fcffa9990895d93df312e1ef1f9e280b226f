@@ -1,0 +1,26 @@
+schema: alt-meta/1
+type: refactor
+summary: the switch of an address that counts for commits is named attributes_commits
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account/lost_key.rs
+touched: crates/alt-server-store/src/account/read.rs
+touched: crates/alt-server-store/src/account/verified.rs
+touched: crates/alt-server-store/src/own/emails.rs
+touched: crates/alt-server-store/src/schema-accounts.sql
+touched: crates/alt-server-store/src/schema-v25.sql
+touched: crates/alt-server-store/tests/it/database/accounts/attributed.rs
+touched: crates/alt-server-store/tests/it/database/accounts/emails.rs
+touched: crates/alt-server-store/tests/it/database/accounts/own_emails.rs
+touched: crates/alt-server-store/tests/it/database/single_copy/baseline.rs
+touched: crates/alt-server-store/tests/it/fixtures/responses.txt
+touched: crates/alt-server-store/tests/it/json.rs
+touched: crates/alt-server/src/http/web/account.rs
+touched: crates/alt-server/src/http/web/input.rs
+touched: crates/alt-server/src/web_route/account.rs
+touched: crates/alt-server/tests/fixtures/json/web-AddressAttributes.txt
+touched: crates/alt-server/tests/fixtures/json/web-AddressAttributesCommits.txt
+touched: crates/alt-server/tests/it/database/browser/private_addresses.rs
+touched: crates/alt-server/tests/it/database/browser/settings.rs
+touched: workbench/src/api.ts
+touched: workbench/src/settings-emails.tsx
