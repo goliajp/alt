@@ -266,6 +266,11 @@ fn an_account_is_of_a_kind_and_only_an_agent_stands_under_a_person() {
             "account.kind_changed by local-operator",
         ]
     );
+    // nor is an agent's account given one afterwards
+    let given = f
+        .store
+        .reset_local_password(&f.credential, "backup", PASSWORD);
+    assert_eq!(refused(given), "an agent account has no password");
     // an account with a password does not become an agent's
     assert!(
         refused(

@@ -28,6 +28,10 @@ fn session_account(tx: &mut Transaction<'_>, credential: &Credential) -> Result<
 /// `hash` is the password of `account` from now on: every session and every
 /// credential it had ends.
 fn new_password(tx: &mut Transaction<'_>, account: &str, hash: &str) -> Result<()> {
+    let agent = "SELECT kind='agent' FROM alt_accounts WHERE id=$1";
+    if tx.query_one(agent, &[&account])?.get(0) {
+        return Err(Error::Precondition("an agent account has no password"));
+    }
     let time = integer(now(tx)?)?;
     tx.execute(
         "INSERT INTO alt_account_passwords(account,hash,set_at) VALUES($1,$2,$3) ON CONFLICT(account) DO UPDATE SET hash=excluded.hash,set_at=excluded.set_at",
