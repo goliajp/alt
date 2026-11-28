@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a push taken after its segment was gone leaves one live segment whose file opens
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/operator/unread/failed/gone.rs
