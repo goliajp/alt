@@ -142,14 +142,12 @@ impl NativeRepo<'_> {
     /// this workspace, and the commit the workspace is at where none is
     /// named.
     fn tagged(&self, rev: Option<&str>) -> Res<ObjectId> {
-        match rev {
-            Some(spec) => self.rev(spec),
-            None => Ok(self
-                .store
-                .refs
-                .resolve(&self.head_branch()?)?
-                .ok_or("cannot tag before the first commit")?),
-        }
+        let spec = rev.unwrap_or("HEAD");
+        let named = pathspec::at_head(&self.head_ref, spec);
+        let found = self.store.git_view()?.rev_parse(&named)?;
+        // git's words, also for a branch without a commit yet
+        let nothing = || settings::fatal(format!("Failed to resolve '{spec}' as a valid ref."));
+        found.ok_or_else(nothing)
     }
 
     fn create_tag(&mut self, name: &str, rev: Option<&str>) -> Res<()> {
