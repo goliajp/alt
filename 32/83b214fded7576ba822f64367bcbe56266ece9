@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: an email key that is not there keeps the application container from being made, and nothing is made in its place
+author-type: human
+author: doracawl
+touched: self-hosted/README.md
+touched: self-hosted/compose.yaml
+touched: self-hosted/manage.py
