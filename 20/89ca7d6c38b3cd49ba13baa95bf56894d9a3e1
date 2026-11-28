@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: the place of a record in a segment set has a name
+author-type: human
+author: doracawl
+touched: crates/alt-pack-segment/src/set.rs
