@@ -123,14 +123,7 @@ pub enum Command {
     /// Put away what is not committed, and bring it back
     Stash(worktree_args::Stash),
     /// Show a commit: header + per-file unified diff against its first parent
-    Show {
-        /// Revision to show (default `HEAD`). Accepts any spec `rev-parse` resolves.
-        #[arg(hint = "rev")]
-        rev: Option<String>,
-        /// Emit a structured JSON diff instead of unified text
-        #[arg(long)]
-        json: bool,
-    },
+    Show(log_cmd::ShowArgs),
     /// Line-by-line origin attribution for one file (`git blame`-style)
     Blame(crate::blame::Blame),
     /// Show or change the metadata recorded with a commit (kept in git

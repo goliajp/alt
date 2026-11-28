@@ -31,13 +31,13 @@ struct Node {
 }
 
 /// The commits a walk has read, each once.
-struct Graph<'r> {
+pub(crate) struct Graph<'r> {
     repo: &'r Repository,
     nodes: HashMap<ObjectId, Node>,
 }
 
 impl<'r> Graph<'r> {
-    fn new(repo: &'r Repository) -> Self {
+    pub(crate) fn new(repo: &'r Repository) -> Self {
         Graph {
             repo,
             nodes: HashMap::new(),
@@ -66,13 +66,17 @@ impl<'r> Graph<'r> {
 /// How many commits a walk goes on for once it seems to be done.
 const SLOP: u32 = 5;
 
-/// The commits reachable from `include` and not from `exclude`.
-fn limited(graph: &mut Graph, include: ObjectId, exclude: ObjectId) -> Res<HashSet<ObjectId>> {
+/// The commits reachable from one of `include` and from none of `exclude`.
+pub(crate) fn limited(
+    graph: &mut Graph,
+    include: &[ObjectId],
+    exclude: &[ObjectId],
+) -> Res<HashSet<ObjectId>> {
     let mut queue: BinaryHeap<(i64, Reverse<u64>, ObjectId)> = BinaryHeap::new();
     let (mut seen, mut left_out) = (HashSet::new(), HashSet::new());
     let mut order = 0u64;
-    left_out.insert(exclude);
-    for start in [include, exclude] {
+    left_out.extend(exclude.iter().copied());
+    for &start in include.iter().chain(exclude) {
         if seen.insert(start) {
             order += 1;
             queue.push((graph.node(start)?.date, Reverse(order), start));
@@ -121,6 +125,17 @@ fn limited(graph: &mut Graph, include: ObjectId, exclude: ObjectId) -> Res<HashS
     Ok(kept.into_iter().collect())
 }
 
+/// Which of the commits selected a log shows.
+pub(crate) struct Wanted<'a> {
+    pub(crate) paths: &'a [String],
+    pub(crate) limit: usize,
+    /// only the first parent of each commit is followed
+    pub(crate) first_parent: bool,
+    /// whether a commit is shown, from its object and how many parents
+    /// it has
+    pub(crate) keep: &'a dyn Fn(&[u8], usize) -> bool,
+}
+
 /// What a log is asked to show.
 pub(crate) struct Selection {
     /// the commits it starts from
@@ -162,10 +177,10 @@ impl Selection {
         };
         let (left, right) = (resolve(left)?, resolve(right)?);
         let mut graph = Graph::new(repo);
-        let mut within = limited(&mut graph, right, left)?;
+        let mut within = limited(&mut graph, &[right], &[left])?;
         let mut starts = vec![right];
         if both {
-            within.extend(limited(&mut graph, left, right)?);
+            within.extend(limited(&mut graph, &[left], &[right])?);
             starts.insert(0, left);
         }
         Ok(Selection {
@@ -174,16 +189,29 @@ impl Selection {
         })
     }
 
+    /// What is reachable from one of `starts` and from none of `left_out`.
+    pub(crate) fn between(
+        repo: &Repository,
+        starts: Vec<ObjectId>,
+        left_out: &[ObjectId],
+    ) -> Res<Selection> {
+        let within = match left_out {
+            [] => None,
+            _ => Some(limited(&mut Graph::new(repo), &starts, left_out)?),
+        };
+        Ok(Selection { starts, within })
+    }
+
     /// The commits selected, newest first, each with the bytes of its
-    /// object; of those only the ones that change one of `paths`, which
-    /// are from the root of the tree, where there are any. At most
-    /// `limit` of them.
+    /// object; of those only the ones `wanted` keeps and that change one
+    /// of its paths, which are from the root of the tree, where there
+    /// are any. At most as many as it sets.
     pub(crate) fn commits(
         &self,
         repo: &Repository,
-        paths: &[String],
-        limit: usize,
+        wanted: &Wanted<'_>,
     ) -> Res<Vec<(ObjectId, Vec<u8>)>> {
+        let (paths, limit) = (wanted.paths, wanted.limit);
         let mut graph = Graph::new(repo);
         let allowed = |oid: &ObjectId| self.within.as_ref().is_none_or(|set| set.contains(oid));
         let mut queue: BinaryHeap<(i64, Reverse<u64>, ObjectId)> = BinaryHeap::new();
@@ -203,10 +231,12 @@ impl Selection {
                 true => (true, node.parents.clone()),
                 false => changes(&mut graph, &node, paths)?,
             };
-            if show {
+            if show && (wanted.keep)(&node.data, node.parents.len()) {
                 shown.push((oid, node.data));
             }
-            for parent in follow.into_iter().filter(|parent| allowed(parent)) {
+            let followed = if wanted.first_parent { 1 } else { usize::MAX };
+            let follow = follow.into_iter().take(followed);
+            for parent in follow.filter(|parent| allowed(parent)) {
                 if seen.insert(parent) {
                     order += 1;
                     queue.push((graph.node(parent)?.date, Reverse(order), parent));
