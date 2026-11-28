@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: the sign-ins attempted for an account are counted for the account, by whichever of its names
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/browser.rs
+touched: crates/alt-server-store/src/browser/budget.rs
+touched: crates/alt-server-store/src/browser/login.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/attempts.rs
