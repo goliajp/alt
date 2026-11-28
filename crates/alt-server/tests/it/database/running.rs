@@ -1,6 +1,11 @@
 //! The HTTP service on a loopback port, stopped when dropped.
 use super::*;
 
+/// the key the addresses of accounts are digested with in these tests
+pub(super) fn email_keys() -> alt_server_store::EmailKeys {
+    alt_server_store::EmailKeys::parse(format!("1 {}\n", "07".repeat(32)).as_bytes()).unwrap()
+}
+
 pub(super) struct Running {
     pub(super) url: String,
     shutdown: Option<tokio::sync::oneshot::Sender<()>>,
@@ -43,7 +48,7 @@ impl Running {
             bytes: ByteStore::open(&f.root.path().join("bytes")).unwrap(),
             instance: f.spec.clone(),
             signing_key,
-            email_keys: None,
+            email_keys: Some(email_keys()),
             limits: limits(),
             connect_timeout: Duration::from_secs(3),
             statement_timeout: Duration::from_secs(5),

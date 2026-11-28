@@ -50,18 +50,7 @@ pub fn restore(
             "restore requires absent target volume and receipt key",
         ));
     }
-    // The email key of the backup goes where the target names it, and nowhere
-    // unasked: the digests of the restored addresses are of that key.
-    if backup.manifest.files.contains_key(EMAIL_KEY) {
-        let Some(file) = &target.email_key_file else {
-            return Err(Error::Config(
-                "the backup has an email key: name email_key_file in the target configuration",
-            ));
-        };
-        if !file.is_absolute() || file.try_exists().map_err(|_| Error::File)? {
-            return Err(Error::Config("restore requires an absent email key"));
-        }
-    }
+    target.takes_email_key(backup.manifest.files.contains_key(EMAIL_KEY))?;
     let mut client = target.client()?;
     let acquired: bool = client
         .query_one("SELECT pg_try_advisory_lock(715071909111)", &[])

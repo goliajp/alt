@@ -14,15 +14,17 @@ fn store_of(db: &OperatorDb, config: &str) -> Store {
     )
     .unwrap()
 }
-/// a destination a backup is restored to, as generation 10
-fn destination() -> OperatorDb {
+/// A destination a backup is restored to, as generation 10. It names an email
+/// key where the backup has one: the key goes there.
+fn destination(email_key: bool) -> OperatorDb {
     let target = OperatorDb::new();
     let mut config: alt_json::Value =
         alt_json::from_slice(&std::fs::read(&target.config).unwrap()).unwrap();
     config["instance"]["runtime_generation"] = alt_json::json!(10);
     std::fs::write(&target.config, alt_json::to_vec(&config).unwrap()).unwrap();
-    // where the email key of a backup goes; the file is not there before
-    target.names_email_key();
+    if email_key {
+        target.names_email_key();
+    }
     target
 }
 /// every file of a backup that is not encrypted, as text
@@ -120,7 +122,27 @@ fn a_schema_24_instance_upgrades_in_place_and_from_its_backup_with_its_account()
 
     // from the backup taken before the upgrade: the account is there under the
     // new version, and what it was signed in with is revoked with everything else
-    let target = destination();
+    // a backup of an instance without an email key is restored to a target that names none
+    let named = destination(true);
+    let refused = named.run(
+        &[
+            &["restore", "--input", &backup, "--identity", &identity][..],
+            &[
+                "--trusted-receipt-key",
+                &trust,
+                "--source-fenced",
+                "--maximum-bytes",
+                "100000000",
+            ],
+        ]
+        .concat(),
+    );
+    let said = String::from_utf8_lossy(&refused.stderr).into_owned();
+    assert!(
+        !refused.status.success() && said.contains("the backup has no email key"),
+        "{said}"
+    );
+    let target = destination(false);
     let from = ["restore", "--input", &backup, "--identity", &identity];
     let trusted = ["--trusted-receipt-key", &trust, "--source-fenced"];
     let most = ["--maximum-bytes", "100000000"];
@@ -163,7 +185,27 @@ fn a_backup_has_the_addresses_of_accounts_and_its_manifest_has_none() {
     for told in [created.to_string(), plain] {
         assert!(!told.contains("example.com"), "{told}");
     }
-    let target = destination();
+    // a backup with an email key is restored where the target names one
+    let unnamed = destination(false);
+    let refused = unnamed.run(
+        &[
+            &["restore", "--input", &backup, "--identity", &identity][..],
+            &[
+                "--trusted-receipt-key",
+                &trust,
+                "--source-fenced",
+                "--maximum-bytes",
+                "100000000",
+            ],
+        ]
+        .concat(),
+    );
+    let said = String::from_utf8_lossy(&refused.stderr).into_owned();
+    assert!(
+        !refused.status.success() && said.contains("the backup has an email key"),
+        "{said}"
+    );
+    let target = destination(true);
     let from = ["restore", "--input", &backup, "--identity", &identity];
     let trusted = ["--trusted-receipt-key", &trust, "--source-fenced"];
     let restored = target.ok(&[&from[..], &trusted, &["--maximum-bytes", "100000000"]].concat());

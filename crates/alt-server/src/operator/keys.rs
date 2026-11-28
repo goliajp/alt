@@ -44,6 +44,26 @@ impl Config {
             })
             .transpose()
     }
+    /// Whether a backup that has an email key, or has none, is restored to
+    /// this configuration. The key of the backup goes where the configuration
+    /// names it, and a backup without one leaves the instance without: the
+    /// digests of the restored addresses are of the key that came with them.
+    pub(super) fn takes_email_key(&self, backup_has_one: bool) -> Result<()> {
+        match (backup_has_one, &self.email_key_file) {
+            (true, None) => Err(Error::Config(
+                "the backup has an email key: name email_key_file in the target configuration",
+            )),
+            (false, Some(_)) => Err(Error::Config(
+                "the backup has no email key: name none in the target configuration, and make one once it is restored",
+            )),
+            (true, Some(file))
+                if !file.is_absolute() || file.try_exists().map_err(|_| Error::File)? =>
+            {
+                Err(Error::Config("restore requires an absent email key"))
+            }
+            _ => Ok(()),
+        }
+    }
     /// The configuration names `file` as its email key from now on, where one
     /// is given: it is there and holds keys.
     pub(super) fn named_email_key(&mut self, file: Option<&Path>) -> Result<()> {

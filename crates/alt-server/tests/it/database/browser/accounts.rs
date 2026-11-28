@@ -42,6 +42,7 @@ fn served(f: &mut Fixture) -> Running {
     user(f, "gone", false);
     let by = Authority::Operator;
     let store = &mut f.store;
+    store.email_keys(Some(running::email_keys()));
     store
         .add_account_email(by, "alice", "primary@example.com", true)
         .unwrap();
