@@ -5,6 +5,8 @@
 use super::*;
 use alt_wire_http::native::portable::ExportCommand;
 
+mod signed;
+
 /// a tree of `entries`, each a mode, a name and the id it names, in the order given
 fn tree(entries: &[(&str, &[u8], &str)]) -> Vec<u8> {
     let mut data = Vec::new();
