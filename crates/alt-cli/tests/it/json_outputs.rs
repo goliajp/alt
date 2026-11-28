@@ -3,7 +3,7 @@
 //! their exit codes and both output streams; values that differ from run to
 //! run (object ids, times, the scene's own directory) are replaced by stable
 //! placeholders, everything else is compared byte for byte.
-//! `ALT_JSON_RECORD=1` rewrites the stored transcripts.
+//! `ALT_JSON_RECORD=1` rewrites the stored transcripts, and fails the run that did.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -224,12 +224,7 @@ pub fn fixture(name: &str) -> PathBuf {
 pub fn compare(name: &str, transcript: &str) {
     let path = fixture(&format!("{name}.txt"));
     if std::env::var_os("ALT_JSON_RECORD").is_some() {
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, transcript).unwrap();
-        panic!(
-            "{} was recorded and not compared: run again without ALT_JSON_RECORD",
-            path.display()
-        );
+        alt_json_testkit::fixtures::recorded(&path, transcript);
     }
     let stored = std::fs::read_to_string(&path).unwrap();
     let differing = stored

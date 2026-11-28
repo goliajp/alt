@@ -54,15 +54,25 @@ pub fn record<T: Comparable>(seed: u64, samples: u64, make: impl Fn(&mut Rng) ->
     lines.join("\n") + "\n"
 }
 
+/// Writes `text` as the stored file `path`, and fails: a run that records has
+/// compared nothing, and is not taken for one that did.
+pub fn recorded(path: impl AsRef<std::path::Path>, text: &str) -> ! {
+    let path = path.as_ref();
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, text).unwrap();
+    panic!(
+        "{} was recorded and not compared: run again without ALT_JSON_RECORD",
+        path.display()
+    );
+}
+
 /// Checks a stored fixture against a fresh [`record`] of the same seed,
 /// which holds serde to it for as long as the type still has its serde
 /// implementation. With `ALT_JSON_RECORD` set, writes the file instead, and fails:
 /// a run that records has compared nothing.
 pub fn check_recorded(path: &str, recorded: &str) {
     if std::env::var_os("ALT_JSON_RECORD").is_some() {
-        std::fs::create_dir_all(std::path::Path::new(path).parent().unwrap()).unwrap();
-        std::fs::write(path, recorded).unwrap();
-        panic!("{path} was recorded and not compared: run again without ALT_JSON_RECORD");
+        self::recorded(path, recorded);
     }
     let stored = std::fs::read_to_string(path).unwrap();
     let differing = stored
@@ -220,8 +230,7 @@ pub fn written_line_as_serde<T: ToJson + serde::Serialize>(value: &T) -> String 
 /// writes the file instead, and fails: a run that records has compared nothing.
 pub fn assert_stored(path: &str, text: &str) {
     if std::env::var_os("ALT_JSON_RECORD").is_some() {
-        std::fs::write(path, text).unwrap();
-        panic!("{path} was recorded and not compared: run again without ALT_JSON_RECORD");
+        recorded(path, text);
     }
     let stored = std::fs::read_to_string(path).unwrap();
     for (number, (old, new)) in stored.lines().zip(text.lines()).enumerate() {
