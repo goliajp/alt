@@ -41,7 +41,8 @@ pub struct UploadStatus {
 #[derive(Clone, Debug, PartialEq, Eq, alt_json::ToJson, alt_json::FromJson)]
 #[json(deny_unknown_fields)]
 pub struct PublicIdentity {
-    pub login_name: String,
+    /// none where the account goes by no name any more
+    pub login_name: Option<String>,
     pub name: String,
     /// none where the account shows no address
     pub email: Option<String>,

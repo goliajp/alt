@@ -23,7 +23,7 @@ mod standing;
 mod unverified;
 mod verified;
 pub use administered::{AdministeredAccount, UnverifiedEmail};
-pub use attributed::Attributed;
+pub use attributed::{Attributed, Whose};
 pub use create::NewAccount;
 pub(crate) use create::display_name;
 pub use emails::UNVERIFIED_EMAILS;
@@ -38,7 +38,9 @@ pub use names::{RENAMED_WITHIN_MS, RENAMES};
 pub use profile::Profile;
 pub use read::{Account, AccountDetail, AccountEmail};
 pub(crate) use read::{SELECT_ACCOUNT, account_of, current, emails_of};
-pub(crate) use standing::{gone, of_actor, open, reads_only, standing, standing_of, takes_agents};
+pub(crate) use standing::{
+    gone, of_actor, open, reads_only, shown, standing, standing_of, takes_agents,
+};
 pub use unverified::UNVERIFIED_EMAIL_MS;
 pub(crate) use unverified::over as unverified_emails_over;
 

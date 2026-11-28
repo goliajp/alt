@@ -2,10 +2,12 @@
 //! the author or the committer of a commit is made here, and nowhere else: an
 //! address that counts as an account is shown as that account shows itself, and
 //! what the object says in its place is told to that account and to whoever
-//! administers the instance, and to nobody else.
+//! administers the instance, and to nobody else. An address that counts as no
+//! account and that an account holds and does not show is left out for
+//! everyone else, with nothing said of whose it is.
 use super::display;
 use alt_git_codec::{Commit, Ident};
-use alt_server_store::{Credential, Result, Store};
+use alt_server_store::{Credential, Result, Store, Whose};
 
 #[derive(Clone, Debug, PartialEq, Eq, alt_json::ToJson)]
 pub struct Signer {
@@ -15,16 +17,23 @@ pub struct Signer {
     pub(super) email: Option<String>,
     /// seconds since the epoch, as the object has them
     pub(super) at: Option<String>,
+    /// the object has an address that is not shown, and no account is named for it
+    #[json(skip_serializing_if = "is_false")]
+    pub(super) email_withheld: bool,
     pub(super) account: Option<SignerAccount>,
     /// what the object says, where whoever asks may be told
     #[json(skip_serializing_if = "Option::is_none")]
     pub(super) written: Option<Written>,
 }
-/// the account an address counted as; its page is asked for by the login name
+fn is_false(value: &bool) -> bool {
+    !value
+}
+/// the account an address counted as; its page is asked for by the login
+/// name, or by the id where it goes by no name any more
 #[derive(Clone, Debug, PartialEq, Eq, alt_json::ToJson)]
 pub struct SignerAccount {
     pub(super) id: String,
-    pub(super) login_name: String,
+    pub(super) login_name: Option<String>,
     pub(super) disabled: bool,
 }
 #[derive(Clone, Debug, PartialEq, Eq, alt_json::ToJson)]
@@ -56,6 +65,7 @@ fn line(line: Option<&[u8]>) -> Line {
             name,
             email: None,
             at: None,
+            email_withheld: false,
             account: None,
             written: None,
         };
@@ -68,6 +78,7 @@ fn line(line: Option<&[u8]>) -> Line {
         name: display(ident.name),
         email: Some(display(ident.email)),
         at: ident.seconds.map(|seconds| seconds.to_string()),
+        email_withheld: false,
         account: None,
         written: None,
     };
@@ -90,14 +101,24 @@ pub(super) fn shown(
         .collect();
     let mut found = store.attributed(credential, &asked)?.into_iter();
     let shown = lines.into_iter().map(|line| {
-        let account = line.asked.as_ref().and_then(|_| found.next().flatten());
-        let (Some(account), written) = (account, line.signer.clone()) else {
-            return line.signer;
+        let whose = line.asked.as_ref().and_then(|_| found.next());
+        let written = line.signer;
+        let account = match whose.unwrap_or(Whose::Nobody) {
+            Whose::Account(account) => account,
+            Whose::Nobody => return written,
+            Whose::Withheld => {
+                return Signer {
+                    email: None,
+                    email_withheld: true,
+                    ..written
+                };
+            }
         };
         Signer {
             name: display(account.display_name.as_bytes()),
             email: account.public_email,
             at: written.at,
+            email_withheld: false,
             written: account.told_written.then(|| Written {
                 name: written.name,
                 email: written.email.unwrap_or_default(),

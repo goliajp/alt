@@ -8,7 +8,8 @@ use crate::{Credential, Result, Store};
 #[derive(Clone, Debug, PartialEq, Eq, alt_json::ToJson)]
 pub struct Profile {
     pub id: String,
-    pub login_name: String,
+    /// none where the account goes by no name any more
+    pub login_name: Option<String>,
     pub display_name: String,
     pub kind: String,
     pub public_email: Option<String>,
@@ -17,9 +18,9 @@ pub struct Profile {
 }
 
 const SHOWN: &str = concat!(
-    "SELECT a.id,n.name,p.display_name,a.kind,(SELECT m.email FROM alt_account_emails m WHERE m.account=a.id AND m.is_public),",
-    super::gone!(),
-    " FROM alt_accounts a JOIN alt_names n ON n.account=a.id AND n.retired_at IS NULL JOIN alt_account_profiles p ON p.account=a.id WHERE a.id=CASE WHEN $1 LIKE 'acct\\_%' THEN $1 ELSE (SELECT o.account FROM alt_names o WHERE o.name=$1) END"
+    "SELECT ",
+    super::shown!(),
+    ",a.kind FROM alt_accounts a WHERE a.id=CASE WHEN $1 LIKE 'acct\\_%' THEN $1 ELSE (SELECT o.account FROM alt_names o WHERE o.name=$1) END"
 );
 
 impl Store {
@@ -37,13 +38,13 @@ impl Store {
         let found = tx.query_opt(SHOWN, &[&reference])?;
         tx.commit()?;
         Ok(found.map(|row| {
-            let disabled: bool = row.get(5);
+            let disabled: bool = row.get(4);
             Profile {
                 id: row.get(0),
                 login_name: row.get(1),
                 display_name: row.get(2),
-                kind: row.get(3),
-                public_email: row.get::<_, Option<String>>(4).filter(|_| !disabled),
+                kind: row.get(5),
+                public_email: row.get::<_, Option<String>>(3).filter(|_| !disabled),
                 disabled,
             }
         }))
@@ -57,13 +58,17 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let actor: String = credential_row(&mut tx, &self.spec, credential)?.get(0);
-        let own = "SELECT n.name,p.display_name,(SELECT m.email FROM alt_account_emails m WHERE m.account=a.id AND m.is_public) FROM alt_accounts a JOIN alt_names n ON n.account=a.id AND n.retired_at IS NULL JOIN alt_account_profiles p ON p.account=a.id WHERE a.actor_id=$1";
+        let own = concat!(
+            "SELECT ",
+            super::shown!(),
+            " FROM alt_accounts a WHERE a.actor_id=$1"
+        );
         let found = tx.query_opt(own, &[&actor])?;
         tx.commit()?;
         Ok(found.map(|row| alt_remote_protocol::PublicIdentity {
-            login_name: row.get(0),
-            name: row.get(1),
-            email: row.get(2),
+            login_name: row.get(1),
+            name: row.get(2),
+            email: row.get(3),
         }))
     }
 }

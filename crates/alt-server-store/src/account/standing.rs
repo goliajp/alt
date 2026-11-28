@@ -25,6 +25,20 @@ macro_rules! gone {
         "(a.state='disabled' OR a.merged_into IS NOT NULL OR a.closed_at IS NOT NULL)"
     };
 }
+/// What the row `a` of alt_accounts is shown to others by, as five columns:
+/// its id, the login name it goes by, the name it shows, the address it shows,
+/// and whether it acts no more ([`gone`]). An account that goes by no name
+/// any more, or shows none, is found all the same: what an account that was
+/// closed signed is still said to be its own, by what is left of it. Every
+/// place that shows an account to others reads it by this.
+macro_rules! shown {
+    () => {
+        concat!(
+            "a.id,(SELECT n.name FROM alt_names n WHERE n.account=a.id AND n.retired_at IS NULL),COALESCE((SELECT p.display_name FROM alt_account_profiles p WHERE p.account=a.id),''),(SELECT m.email FROM alt_account_emails m WHERE m.account=a.id AND m.is_public),",
+            crate::account::gone!()
+        )
+    };
+}
 /// The standing of the account of the actor the SQL expression `$actor` gives,
 /// and no value where that actor has no account: a token without an account is
 /// held to nothing but itself.
@@ -39,7 +53,7 @@ macro_rules! standing_of {
         )
     };
 }
-pub(crate) use {gone, standing, standing_of};
+pub(crate) use {gone, shown, standing, standing_of};
 
 /// The standing of the account of `actor`, where it has one. The row is held
 /// shared until the transaction ends: a change of the state waits for it.

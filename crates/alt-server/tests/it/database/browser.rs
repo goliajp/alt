@@ -20,6 +20,7 @@ mod settings;
 mod signers;
 mod tree_pages;
 mod unwaited;
+mod withheld;
 const ORIGIN: &str = "https://workbench.example.test";
 const PASSWORD: &str = "a private browser acceptance password";
 fn start(f: &mut Fixture) -> Running {

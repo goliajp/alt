@@ -12,9 +12,13 @@ fn quoted(value: &str) -> String {
 
 /// what a refusal says of `identity`, which the account at `origin` shows
 fn offered(origin: &str, identity: &PublicIdentity) -> String {
-    let account = format!("Your account {} at {origin}", identity.login_name);
-    let name = super::clean(&identity.name).unwrap_or_else(|| identity.login_name.clone());
-    let name = format!("  alt config user.name {}\n", quoted(&name));
+    let account = match &identity.login_name {
+        Some(login) => format!("Your account {login} at {origin}"),
+        None => format!("Your account at {origin}"),
+    };
+    let name = super::clean(&identity.name).or_else(|| identity.login_name.clone());
+    let name = name.map(|name| format!("  alt config user.name {}\n", quoted(&name)));
+    let name = name.unwrap_or_default();
     match &identity.email {
         Some(email) => format!(
             "\n{account} shows this name and this address to everyone:\n\n{name}  alt config user.email {}\n",
@@ -45,7 +49,7 @@ mod tests {
     #[test]
     fn what_an_account_shows_is_offered_as_commands_to_copy() {
         let shown = |name: &str, email: Option<&str>| PublicIdentity {
-            login_name: "example-user".into(),
+            login_name: Some("example-user".into()),
             name: name.into(),
             email: email.map(Into::into),
         };
@@ -77,6 +81,14 @@ mod tests {
         assert!(
             bare.contains("  alt config user.name 'example-user'\n"),
             "{bare}"
+        );
+        // an account that goes by no name any more is offered what it shows all the same
+        let mut unnamed = shown("Example User", Some("a@example.com"));
+        unnamed.login_name = None;
+        let unnamed = offered("o", &unnamed);
+        assert!(
+            unnamed.starts_with("\nYour account at o shows this name and this address"),
+            "{unnamed}"
         );
     }
 }

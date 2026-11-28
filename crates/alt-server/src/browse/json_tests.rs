@@ -22,6 +22,7 @@ fn signer(rng: &mut Rng) -> signed::Signer {
         name: any(rng),
         email: any(rng),
         at: any(rng),
+        email_withheld: any(rng),
         account: (rng.below(2) == 1).then(|| account(rng)),
         written: (rng.below(2) == 1).then(|| written(rng)),
     }

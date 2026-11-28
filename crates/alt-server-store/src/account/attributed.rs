@@ -10,7 +10,8 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Attributed {
     pub id: String,
-    pub login_name: String,
+    /// none where the account goes by no name any more
+    pub login_name: Option<String>,
     pub display_name: String,
     /// the address the account shows to everyone, where it shows one and acts
     pub public_email: Option<String>,
@@ -19,6 +20,28 @@ pub struct Attributed {
     /// Whoever asks is this account or administers the instance, and may be
     /// told what the object itself says.
     pub told_written: bool,
+}
+
+/// whose something signed with an address is, as whoever asks is told
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Whose {
+    /// the account the address counted as when it was signed
+    Account(Attributed),
+    /// No account's by the facts of the address, which an account holds
+    /// verified now and does not show. Whoever asks is neither that account
+    /// nor administers the instance: they are told neither the address nor
+    /// whose it is, whether or not the address counts for the account.
+    Withheld,
+    /// nobody's: the object says what there is to say
+    Nobody,
+}
+impl Whose {
+    pub fn account(self) -> Option<Attributed> {
+        match self {
+            Self::Account(account) => Some(account),
+            Self::Withheld | Self::Nobody => None,
+        }
+    }
 }
 
 /// one fact of an address, as the periods are made of them
@@ -65,12 +88,14 @@ impl Periods {
     }
 }
 
-/// `gone!()` of the row `a`, and what an account is shown by
+/// the facts of the addresses, each with what its account is shown by
 const FACTS: &str = concat!(
-    "SELECT e.email_digest,e.event,e.occurred_at,a.id,n.name,p.display_name,(SELECT m.email FROM alt_account_emails m WHERE m.account=a.id AND m.is_public),",
-    super::gone!(),
-    " FROM alt_email_attribution_events e JOIN alt_accounts a ON a.id=e.account JOIN alt_names n ON n.account=a.id AND n.retired_at IS NULL JOIN alt_account_profiles p ON p.account=a.id WHERE e.email_digest=ANY($1) AND e.event<>'released' ORDER BY e.sequence"
+    "SELECT e.email_digest,e.event,e.occurred_at,",
+    super::shown!(),
+    " FROM alt_email_attribution_events e JOIN alt_accounts a ON a.id=e.account WHERE e.email_digest=ANY($1) AND e.event<>'released' ORDER BY e.sequence"
 );
+/// the addresses of `$1` an account holds verified and does not show, each with that account
+const HIDDEN: &str = "SELECT email,account FROM alt_account_emails WHERE verified_at IS NOT NULL AND NOT is_public AND email=ANY($1)";
 
 impl Store {
     /// The account each of `signed` counts as: an address as an object has it,
@@ -78,16 +103,39 @@ impl Store {
     /// asked for with one statement. An address is compared as accounts hold
     /// them, its ASCII letters in lower case; one no account could hold, with
     /// a character outside ASCII in it, is nobody's. What was digested with a
-    /// key that is lost is found by nothing, and is nobody's.
+    /// key that is lost is found by nothing, and is nobody's. An address that
+    /// is nobody's by its facts and that an account holds verified and does
+    /// not show is withheld from everyone but that account and whoever
+    /// administers the instance: that holds whether or not the address counts
+    /// for the account, and for whenever the object was signed.
     pub fn attributed(
         &mut self,
         credential: &Credential,
         signed: &[(&str, i64)],
-    ) -> Result<Vec<Option<Attributed>>> {
+    ) -> Result<Vec<Whose>> {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let row = credential_row(&mut tx, &self.spec, credential)?;
         let actor: String = row.get(0);
+        let held: Vec<Option<String>> = (signed.iter())
+            .map(|(email, _)| email_address(email).ok())
+            .collect();
+        let asking = tx.query_opt("SELECT id FROM alt_accounts WHERE actor_id=$1", &[&actor])?;
+        let asking: Option<String> = asking.map(|row| row.get(0));
+        // an account that only reads administers nothing
+        let administers = row.get::<_, bool>(5) && !crate::account::reads_only(&mut tx, &actor)?;
+        let addresses: Vec<&String> = held.iter().flatten().collect();
+        let mut hidden = std::collections::BTreeSet::new();
+        for row in tx.query(HIDDEN, &[&addresses])? {
+            if !administers && asking != Some(row.get(1)) {
+                hidden.insert(row.get::<_, String>(0));
+            }
+        }
+        // what an address is where its facts say it is nobody's
+        let unowned = |email: &Option<String>| match email {
+            Some(email) if hidden.contains(email) => Whose::Withheld,
+            _ => Whose::Nobody,
+        };
         let keys = match &self.email_keys {
             EmailKeyFile::Keys(keys) => keys,
             // Without its keys the instance finds no account of an address. It
@@ -98,12 +146,9 @@ impl Store {
                 if tx.query_one(any, &[])?.get(0) {
                     none.keys()?;
                 }
-                return Ok(vec![None; signed.len()]);
+                return Ok(held.iter().map(unowned).collect());
             }
         };
-        let held: Vec<Option<String>> = (signed.iter())
-            .map(|(email, _)| email_address(email).ok())
-            .collect();
         // every way a fact may name an address of the page, and the address it is
         let mut of_digest = BTreeMap::new();
         for email in held.iter().flatten() {
@@ -112,12 +157,8 @@ impl Store {
             }
         }
         if of_digest.is_empty() {
-            return Ok(vec![None; signed.len()]);
+            return Ok(held.iter().map(unowned).collect());
         }
-        let asking = tx.query_opt("SELECT id FROM alt_accounts WHERE actor_id=$1", &[&actor])?;
-        let asking: Option<String> = asking.map(|row| row.get(0));
-        // an account that only reads administers nothing
-        let administers = row.get::<_, bool>(5) && !crate::account::reads_only(&mut tx, &actor)?;
         let digests: Vec<&String> = of_digest.keys().collect();
         let mut accounts: Vec<Attributed> = Vec::new();
         let mut periods: BTreeMap<&str, Periods> = BTreeMap::new();
@@ -148,8 +189,11 @@ impl Store {
         tx.commit()?;
         let found = (held.iter().zip(signed)).map(|(email, (_, seconds))| {
             let at = seconds.saturating_mul(1000);
-            let account = periods.get(email.as_deref()?)?.at(at)?;
-            Some(accounts[account].clone())
+            let periods = email.as_deref().and_then(|email| periods.get(email));
+            match periods.and_then(|periods| periods.at(at)) {
+                Some(account) => Whose::Account(accounts[account].clone()),
+                None => unowned(email),
+            }
         });
         Ok(found.collect())
     }
