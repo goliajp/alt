@@ -33,6 +33,9 @@ pub fn run_git<W: Write>(repo: &Repository, cmd: &Command, at: &Place, out: &mut
     match cmd {
         Command::RevParse(args) => args.run(out, repo, at)?,
         Command::Reflog(args) => args.run(out, repo, at)?,
+        Command::RevList(args) => args.run(out, repo, at)?,
+        Command::MergeBase(args) => args.run(out, repo, at)?,
+        Command::SymbolicRef(args) => args.run(out, repo, at)?,
         Command::CatFile(args) => {
             let oid = resolve(repo, &at_head(&args.object))?;
             let obj = repo

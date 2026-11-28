@@ -56,7 +56,7 @@ fn fatal(said: String) -> Box<dyn std::error::Error> {
 }
 
 /// git's words for a revision that names nothing.
-fn unknown(spec: &str) -> Box<dyn std::error::Error> {
+pub(crate) fn unknown(spec: &str) -> Box<dyn std::error::Error> {
     fatal(format!(
         "ambiguous argument '{spec}': unknown revision or path not in the working tree.\n\
          Use '--' to separate paths from revisions, like this:\n\

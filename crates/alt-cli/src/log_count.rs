@@ -1,4 +1,4 @@
-//! The `-<n>` shorthand of `alt log`.
+//! The `-<n>` shorthand of `alt log` and `alt rev-list`.
 
 /// `alt log -3` means `alt log -n 3`, as in git.
 pub fn with_count_option(mut words: Vec<String>) -> Vec<String> {
@@ -12,7 +12,7 @@ pub fn with_count_option(mut words: Vec<String>) -> Vec<String> {
             _ => break,
         }
     }
-    if words.get(at).map(String::as_str) != Some("log") {
+    if !matches!(words.get(at).map(String::as_str), Some("log" | "rev-list")) {
         return words;
     }
     at += 1;
@@ -47,6 +47,10 @@ mod tests {
         assert_eq!(
             expand(&["alt", "--workspace", "log", "log", "-p", "-3"]),
             "alt --workspace log log -p -n 3"
+        );
+        assert_eq!(
+            expand(&["alt", "rev-list", "-2", "x"]),
+            "alt rev-list -n 2 x"
         );
         // only for log, only before `--`, and only whole numbers
         assert_eq!(expand(&["alt", "show", "-1"]), "alt show -1");

@@ -60,6 +60,12 @@ pub enum Command {
     CatFile(CatFileArgs),
     /// Pick out and massage parameters
     RevParse(crate::rev_parse::RevParse),
+    /// List the commits that lead to some commits and not to others
+    RevList(crate::rev_list::RevList),
+    /// Find the best common ancestors of commits, or tell whether one leads to another
+    MergeBase(crate::merge_base::MergeBase),
+    /// Print the branch a symbolic ref names
+    SymbolicRef(crate::symbolic_ref::SymbolicRef),
     /// Show commit logs
     Log(log_cmd::LogArgs),
     /// Show the log of a ref: the commits it was at, the latest first

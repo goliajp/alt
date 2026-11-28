@@ -304,5 +304,7 @@ mod value_hints;
 
 mod harness;
 mod log_format;
+mod merge_base;
+mod rev_list;
 mod twin;
 pub use harness::*;
