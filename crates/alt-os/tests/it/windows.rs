@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 /// it: what a program that does not ask for more opens a file with.
 const NOT_DELETED: u32 = 0x3;
 const ERROR_SHARING_VIOLATION: i32 = 32;
+const ERROR_LOCK_VIOLATION: i32 = 33;
 const ERROR_USER_MAPPED_FILE: i32 = 1224;
 /// Longer than any path without the long path prefix may be.
 const MAX_PATH: usize = 260;
@@ -122,19 +123,28 @@ fn a_lock_covers_no_byte_of_the_file() {
     file.write_all(b"held").unwrap();
     let holder = file.reopen().unwrap();
     lock::acquire(&holder, Mode::Exclusive).unwrap();
-    // the lock of the standard library covers every byte, and a lock of
-    // Windows keeps the others from the bytes it covers: taken beside
-    // this one it is not in its way, and the bytes are not read
     let other = file.reopen().unwrap();
     let mut byte = [0u8; 1];
     assert_eq!(other.seek_read(&mut byte, 0).unwrap(), 1);
+    assert_eq!(other.seek_write(b"H", 0).unwrap(), 1);
+    // the lock of the standard library covers every byte a file can
+    // have, the one locked here among them: the two keep each other out
     let whole = file.reopen().unwrap();
+    assert!(matches!(
+        whole.try_lock(),
+        Err(std::fs::TryLockError::WouldBlock)
+    ));
+    lock::release(&holder).unwrap();
     whole.lock().unwrap();
+    assert!(!lock::try_acquire(&holder, Mode::Shared).unwrap());
+    // and a lock of Windows keeps the others from the bytes it covers
     let error = other.seek_read(&mut byte, 0).unwrap_err();
-    assert_eq!(error.raw_os_error(), Some(33));
+    assert_eq!(error.raw_os_error(), Some(ERROR_LOCK_VIOLATION));
+    let error = other.seek_write(b"h", 0).unwrap_err();
+    assert_eq!(error.raw_os_error(), Some(ERROR_LOCK_VIOLATION));
     whole.unlock().unwrap();
     assert_eq!(other.seek_read(&mut byte, 0).unwrap(), 1);
-    assert!(!lock::try_acquire(&other, Mode::Shared).unwrap());
+    assert_eq!(&byte, b"H");
 }
 
 fn a_mapped_file_is_replaced_and_removed_and_not_made_shorter() {
