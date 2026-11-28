@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: a password manager is sent to the settings to change a password
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/routes.rs
+touched: crates/alt-server/tests/it/database/browser/accounts.rs
