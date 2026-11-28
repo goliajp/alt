@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: the stores of the server are a module of their own
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http.rs
+touched: crates/alt-server/src/http/stores.rs
