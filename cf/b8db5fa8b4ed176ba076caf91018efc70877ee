@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: an author, committer or tagger line is read as git reads it
+author-type: human
+author: doracawl
+touched: crates/alt-git-codec/src/ident.rs
+touched: crates/alt-git-codec/tests/it/ident_git_interop.rs
+touched: crates/alt-git-codec/tests/it/main.rs
+touched: crates/alt-server/src/browse/history.rs
+touched: crates/alt-server/src/browse/signed.rs
+touched: crates/alt-testutil/src/idents.rs
+touched: crates/alt-testutil/src/lib.rs
