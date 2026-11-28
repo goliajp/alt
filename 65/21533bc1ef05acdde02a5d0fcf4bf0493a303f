@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: feat
+summary: a commit nobody is named for is offered what the account shows at the service
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/auth.rs
+touched: crates/alt-cli/src/auth/account.rs
+touched: crates/alt-cli/src/native/signature.rs
+touched: crates/alt-cli/src/native/signature/own.rs
+touched: crates/alt-cli/src/native/signature/shown.rs
+touched: crates/alt-cli/tests/it/task_remote.rs
+touched: crates/alt-cli/tests/it/task_remote/shown.rs
+touched: crates/alt-remote-protocol/src/http.rs
+touched: crates/alt-server-store/src/account/profile.rs
+touched: crates/alt-server/src/http/observation.rs
+touched: crates/alt-server/src/native.rs
+touched: crates/alt-server/src/route.rs
+touched: crates/alt-wire-http/src/native.rs
+touched: crates/alt-wire-http/src/native/who.rs
