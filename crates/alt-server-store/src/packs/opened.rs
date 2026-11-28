@@ -1,0 +1,79 @@
+//! The segments of a repository opened from their files, and what is told of
+//! one that is not.
+
+use crate::{Error, Result};
+use alt_pack_segment::{Segment, SegmentSet};
+use std::sync::Arc;
+
+pub(crate) const INLINE: &str =
+    "SELECT inline FROM alt_pack_segments WHERE repository=$1 AND segment_id=$2";
+
+/// What a push is refused with where a live segment of its repository is not
+/// read: whoever runs the server was told which, and what reading it ended in.
+pub const SEGMENTS_UNREAD: &str = "stored pack segments are not read";
+
+/// A segment that is not opened, by its id, and what opening it ended in.
+pub(super) type Unopened = (String, alt_pack_segment::Error);
+
+/// The segments `ids` of a repository, opened. `inline` gives what the row of
+/// a segment holds of it.
+pub(crate) fn opened(
+    root: &std::path::Path,
+    repository: &str,
+    ids: &[(String, bool)],
+    inline: &mut dyn FnMut(&str) -> Result<Option<Vec<u8>>>,
+) -> Result<SegmentSet> {
+    opened_or(root, repository, ids, inline)?
+        .map_err(|_| Error::Integrity("pack segment unavailable"))
+}
+
+/// [`opened`], or the first of them that is not.
+pub(super) fn opened_or(
+    root: &std::path::Path,
+    repository: &str,
+    ids: &[(String, bool)],
+    inline: &mut dyn FnMut(&str) -> Result<Option<Vec<u8>>>,
+) -> Result<std::result::Result<SegmentSet, Unopened>> {
+    let mut segments = Vec::with_capacity(ids.len());
+    for (id, held) in ids {
+        let path = super::segment_file(root, repository, id)?;
+        let cached = crate::open_segments::get(&path);
+        let segment = match cached {
+            Some(segment) => segment,
+            None => {
+                if *held {
+                    // the file of an unsettled segment was never flushed; the row is the truth
+                    let bytes = inline(id)?.ok_or(Error::Integrity("pack segment bytes"))?;
+                    // under a name of its own: another request, or a command of the
+                    // operator, may be writing the same segment out
+                    let mut nonce = [0u8; 8];
+                    alt_os::random::fill(&mut nonce);
+                    let staging =
+                        path.with_extension(format!("{}.restore", u64::from_le_bytes(nonce)));
+                    std::fs::write(&staging, &bytes)?;
+                    std::fs::rename(&staging, &path)?;
+                }
+                let segment = match Segment::open(&path) {
+                    Ok(segment) => Arc::new(segment),
+                    Err(error) => return Ok(Err((id.clone(), error))),
+                };
+                crate::open_segments::insert(path, segment.clone());
+                segment
+            }
+        };
+        segments.push(segment);
+    }
+    Ok(Ok(SegmentSet::new(segments)))
+}
+
+/// A live segment a push found unopened with nothing that retires segments to
+/// account for it, told to whoever runs the server: what the push is refused
+/// with tells the one who pushes only that it is nothing of the push.
+pub(super) fn unread(repository: &str, (id, error): Unopened) -> Error {
+    let error = match error {
+        alt_pack_segment::Error::Io(error) => format!("io: {error}"),
+        other => other.to_string(),
+    };
+    alt_server_telemetry::storage_failed(repository, Some(&id), &error);
+    Error::Integrity(SEGMENTS_UNREAD)
+}

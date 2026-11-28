@@ -1,13 +1,34 @@
 //! The publication of a push: its refs and the segment of its objects.
 
+use super::opened::{opened_or, unread};
 use super::*;
 
 impl Store {
     /// The live segments of `repository` as they are now, with their ids: what a
-    /// push is verified behind anew whose publication found them moved.
+    /// push is verified behind anew whose publication found them moved. Where a
+    /// merge retired some of them between the list being read and the files
+    /// being opened, and their time on disk ran out, the list read once more
+    /// has none of them; one that is not opened then is live and not given
+    /// back ([`SEGMENTS_UNREAD`](super::SEGMENTS_UNREAD)).
     pub fn segments_now(&mut self, repository: &str) -> Result<(Vec<String>, SegmentSet)> {
-        let (ids, segments) = self.live_segments(repository)?;
-        Ok((ids.into_iter().map(|(id, _)| id).collect(), segments))
+        let mut read_again = false;
+        loop {
+            let mut tx = self.client.transaction()?;
+            let live = Self::live_segment_ids(&mut tx, repository)?;
+            tx.commit()?;
+            self.pack_directory(repository)?;
+            let client = &mut self.client;
+            let behind = opened_or(self.bytes.root(), repository, &live, &mut |id| {
+                Ok(client.query_one(INLINE, &[&repository, &id])?.get(0))
+            })?;
+            match behind {
+                Ok(segments) => {
+                    return Ok((live.into_iter().map(|(id, _)| id).collect(), segments));
+                }
+                Err(_) if !read_again => read_again = true,
+                Err(unopened) => return Err(unread(repository, unopened)),
+            }
+        }
     }
 
     /// Publishes ref updates, and the segment that carries their new objects, in one
@@ -79,9 +100,11 @@ impl Store {
         let current = snapshot(&mut tx, &self.spec, repository)?;
         let live = Self::live_segment_ids(&mut tx, repository)?;
         let root = self.bytes.root();
-        let behind = opened(root, repository, &live, &mut |id| {
+        // the list is as it is with the row held: no merge retires a segment of it
+        let behind = opened_or(root, repository, &live, &mut |id| {
             Ok(tx.query_one(INLINE, &[&repository, &id])?.get(0))
-        })?;
+        })?
+        .map_err(|unopened| unread(repository, unopened))?;
         let ids: Vec<String> = live.into_iter().map(|(id, _)| id).collect();
         let (publication, set, segment) = made(&ids, &behind)?;
         if publication.key.scope.repository_instance_id != repository {

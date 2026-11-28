@@ -12,8 +12,11 @@ use alt_remote_protocol::{Publication, Receipt, ReceiptBody};
 use alt_repository_service::{Graph, validate_publication};
 use std::{path::PathBuf, sync::Arc};
 
+mod opened;
 mod published;
 mod still_led;
+pub use opened::SEGMENTS_UNREAD;
+pub(crate) use opened::{INLINE, opened};
 pub use published::{HeldPublication, HeldSegment};
 pub use still_led::{
     LOST_UNTOLD, LOST_WALK, Leans, PUSH_FOUND, PUSH_VERIFIED, PushVerified, REFS_MOVED, ancestor,
@@ -251,46 +254,4 @@ impl Store {
             Ok(client.query_one(INLINE, &[&repository, &id])?.get(0))
         })
     }
-}
-
-const INLINE: &str = "SELECT inline FROM alt_pack_segments WHERE repository=$1 AND segment_id=$2";
-
-/// The segments `ids` of a repository, opened. `inline` gives what the row of
-/// a segment holds of it.
-pub(crate) fn opened(
-    root: &std::path::Path,
-    repository: &str,
-    ids: &[(String, bool)],
-    inline: &mut dyn FnMut(&str) -> Result<Option<Vec<u8>>>,
-) -> Result<SegmentSet> {
-    let mut segments = Vec::with_capacity(ids.len());
-    for (id, held) in ids {
-        let path = segment_file(root, repository, id)?;
-        let cached = crate::open_segments::get(&path);
-        let segment = match cached {
-            Some(segment) => segment,
-            None => {
-                if *held {
-                    // the file of an unsettled segment was never flushed; the row is the truth
-                    let bytes = inline(id)?.ok_or(Error::Integrity("pack segment bytes"))?;
-                    // under a name of its own: another request, or a command of the
-                    // operator, may be writing the same segment out
-                    let mut nonce = [0u8; 8];
-                    alt_os::random::fill(&mut nonce);
-                    let staging =
-                        path.with_extension(format!("{}.restore", u64::from_le_bytes(nonce)));
-                    std::fs::write(&staging, &bytes)?;
-                    std::fs::rename(&staging, &path)?;
-                }
-                let segment = Arc::new(
-                    Segment::open(&path)
-                        .map_err(|_| Error::Integrity("pack segment unavailable"))?,
-                );
-                crate::open_segments::insert(path, segment.clone());
-                segment
-            }
-        };
-        segments.push(segment);
-    }
-    Ok(SegmentSet::new(segments))
 }

@@ -187,3 +187,29 @@ fn a_push_whose_parent_has_a_tree_no_segment_holds_is_logged_with_the_tree() {
     );
     assert!(failed["segment"].is_null(), "{failed}");
 }
+
+/// A live segment whose file is not there by the time the push looks at the
+/// segments anew: the list is read once more, and the segment that is still
+/// not opened is in the log with what opening it ended in.
+#[test]
+#[ignore = "requires isolated PostgreSQL and a real server process; reads the log the server writes"]
+fn a_push_that_finds_a_live_segment_without_its_file_is_logged_with_the_segment() {
+    let (db, token) = instance();
+    let server = patient(&db);
+    let (_, first_id, entries) = one_file();
+    let body = creating("one", &first_id, &entries);
+    let lost = "5".repeat(32);
+    let report = push_while((&db, &server), &token, &body, |holding| {
+        let planted = "WITH counted AS (UPDATE alt_repositories SET transaction_sequence=transaction_sequence+1 WHERE id='repository' RETURNING transaction_sequence) INSERT INTO alt_pack_segments(repository,segment_id,sequence,objects,bytes,flags,state) SELECT 'repository',$1,transaction_sequence,1,100000,0,'live' FROM counted";
+        assert_eq!(holding.execute(planted, &[&lost]).unwrap(), 1);
+    });
+    assert!(
+        report.contains(&format!("ng refs/heads/one {TOLD}")),
+        "{report}"
+    );
+    assert!(!report.contains(&lost), "{report}");
+    let failed = failure(server);
+    assert_eq!(failed["segment"], lost.as_str(), "{failed}");
+    let error = failed["error"].as_str().unwrap();
+    assert!(error.starts_with("io: "), "{failed}");
+}

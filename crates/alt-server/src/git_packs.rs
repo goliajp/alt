@@ -76,7 +76,7 @@ pub(crate) fn verifying_error(
 
 /// what a push is refused with where the segments of its repository are not
 /// read, which whoever runs the server was told where it was found
-const UNREAD: &str = "stored pack segments are not read";
+const UNREAD: &str = alt_server_store::SEGMENTS_UNREAD;
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
