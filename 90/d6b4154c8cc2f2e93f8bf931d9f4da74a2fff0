@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: fix
+summary: a text a token or a grant was ever issued to is kept for good, and the first token of an instance is held to it
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account.rs
+touched: crates/alt-server-store/src/account/named.rs
+touched: crates/alt-server-store/src/schema-accounts.sql
+touched: crates/alt-server-store/src/schema-v25.sql
+touched: crates/alt-server-store/src/schema_v25.rs
+touched: crates/alt-server-store/src/store.rs
+touched: crates/alt-server-store/src/store/first.rs
+touched: crates/alt-server-store/src/store/grants.rs
+touched: crates/alt-server-store/src/store/tokens.rs
+touched: crates/alt-server-store/tests/it/database/accounts/kept_out.rs
+touched: crates/alt-server-store/tests/it/database/accounts/one_text.rs
+touched: crates/alt-server-store/tests/it/database/accounts/schema_25.rs
+touched: crates/alt-server-store/tests/it/database/accounts/schema_25_names.rs
+touched: crates/alt-server-store/tests/it/database/single_copy/baseline.rs
+touched: crates/alt-server/tests/it/database/operator/accounts.rs
