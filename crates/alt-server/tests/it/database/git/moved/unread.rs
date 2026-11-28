@@ -2,31 +2,7 @@
 //! what nobody has is sent to refs and policy, and one that is in order while
 //! the repository holds a tree its segments do not give back is sent to the
 //! administrator of the server.
-use super::super::fsck_anew::tree;
 use super::*;
-
-/// The body of a push that creates the branch `name` at `new`, with `entries`
-/// as its pack.
-fn creating_at(name: &str, new: &ObjectId, entries: &[Vec<u8>]) -> Vec<u8> {
-    let count = entries.len() as u32;
-    let mut pack = [&b"PACK"[..], &2u32.to_be_bytes(), &count.to_be_bytes()].concat();
-    entries
-        .iter()
-        .for_each(|entry| pack.extend_from_slice(entry));
-    let sum = alt_hash::sha1(&pack);
-    pack.extend_from_slice(&sum);
-    let mut body = Vec::new();
-    let line = format!(
-        "{} {new} refs/heads/{name}\0report-status\n",
-        "0".repeat(40)
-    );
-    alt_wire::pkt::write_data(&mut body, line.as_bytes()).unwrap();
-    alt_wire::pkt::write_flush(&mut body).unwrap();
-    if !entries.is_empty() {
-        body.extend_from_slice(&pack);
-    }
-    body
-}
 
 /// what moves a segment behind every other, as a transaction of the repository
 const BEHIND: &str = "WITH counted AS (UPDATE alt_repositories SET transaction_sequence=transaction_sequence+1 WHERE id='repository' RETURNING transaction_sequence) UPDATE alt_pack_segments s SET sequence=counted.transaction_sequence FROM counted WHERE s.segment_id=$1";

@@ -1,11 +1,12 @@
 //! Pushes whose packs were verified before the segments under them moved.
+pub(in crate::database) use super::fsck_anew::tree;
 use super::*;
 use alt_pack_segment::Segment;
 
 mod bounded;
 mod unread;
 
-fn id(kind: ObjectKind, data: &[u8]) -> ObjectId {
+pub(in crate::database) fn id(kind: ObjectKind, data: &[u8]) -> ObjectId {
     ObjectId::hash_object(HashAlgo::Sha1, kind, data)
 }
 
@@ -41,35 +42,46 @@ pub(in crate::database) fn of(base: &ObjectId, base_bytes: usize, target: &[u8])
     entry(7, base.as_bytes(), &delta)
 }
 
-fn commit(tree: &ObjectId, message: &str) -> Vec<u8> {
+pub(in crate::database) fn commit(tree: &ObjectId, message: &str) -> Vec<u8> {
     let who = "A <a@example.test> 1 +0000";
     format!("tree {tree}\nauthor {who}\ncommitter {who}\n\n{message}\n").into_bytes()
 }
 
 /// The body of a push that creates the branch `name` at a commit of `tree`,
 /// with that commit and `entries` as its pack.
-fn creating(name: &str, tree: &ObjectId, entries: &[Vec<u8>]) -> Vec<u8> {
+pub(in crate::database) fn creating(name: &str, tree: &ObjectId, entries: &[Vec<u8>]) -> Vec<u8> {
     let commit = commit(tree, name);
-    let count = entries.len() as u32 + 1;
+    let entries = [&[entry(1, b"", &commit)][..], entries].concat();
+    creating_at(name, &id(ObjectKind::Commit, &commit), &entries)
+}
+
+/// The body of a push that creates the branch `name` at `new`, with `entries`
+/// as its pack.
+pub(in crate::database) fn creating_at(name: &str, new: &ObjectId, entries: &[Vec<u8>]) -> Vec<u8> {
+    let count = entries.len() as u32;
     let mut pack = [&b"PACK"[..], &2u32.to_be_bytes(), &count.to_be_bytes()].concat();
-    pack.extend(entry(1, b"", &commit));
     entries
         .iter()
         .for_each(|entry| pack.extend_from_slice(entry));
     let sum = alt_hash::sha1(&pack);
     pack.extend_from_slice(&sum);
-    let (none, new) = ("0".repeat(40), id(ObjectKind::Commit, &commit));
     let mut body = Vec::new();
-    let line = format!("{none} {new} refs/heads/{name}\0report-status\n");
+    let line = format!(
+        "{} {new} refs/heads/{name}\0report-status\n",
+        "0".repeat(40)
+    );
     alt_wire::pkt::write_data(&mut body, line.as_bytes()).unwrap();
     alt_wire::pkt::write_flush(&mut body).unwrap();
-    body.extend_from_slice(&pack);
+    if !entries.is_empty() {
+        body.extend_from_slice(&pack);
+    }
     body
 }
 
 /// What holds a publication at the first row its transaction locks that a
 /// request does not come to before: its pack is received and verified by then.
-const HELD: &str = "SELECT 1 FROM alt_repositories WHERE id='repository' FOR UPDATE";
+pub(in crate::database) const HELD: &str =
+    "SELECT 1 FROM alt_repositories WHERE id='repository' FOR UPDATE";
 
 /// A server whose requests wait for the row of the repository for as long as
 /// a test holds it: no time of the test decides what they find.

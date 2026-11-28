@@ -46,10 +46,17 @@ pub(crate) fn segment_error(error: alt_pack_segment::Error) -> Error {
 
 /// What a read of the segments `of` a repository ended in, for a pack that is
 /// verified: an object they hold that is not read is nothing of the push, and
-/// is told as [`verifying_error`] tells it.
+/// is told as [`verifying_error`] tells it, with or without a segment to name.
 pub(crate) fn stored_error(of: (&str, &[String]), error: alt_pack_segment::Error) -> Error {
+    let unnamed =
+        (!matches!(error, alt_pack_segment::Error::Stored(..))).then(|| error.to_string());
     match verifying_error(of, error) {
-        Error::Integrity(_) => Error::Integrity(UNREAD),
+        Error::Integrity(_) => {
+            if let Some(error) = unnamed {
+                alt_server_telemetry::storage_failed(of.0, None, &error);
+            }
+            Error::Integrity(UNREAD)
+        }
         other => other,
     }
 }
@@ -62,12 +69,13 @@ pub(crate) fn verifying_error(
     error: alt_pack_segment::Error,
 ) -> Error {
     if let alt_pack_segment::Error::Stored(at, why) = &error {
-        alt_server_telemetry::stored_unread(repository, &ids[*at], why);
+        alt_server_telemetry::storage_failed(repository, Some(&ids[*at]), why);
     }
     segment_error(error)
 }
 
-/// what a push is refused with where the segments of its repository are not read
+/// what a push is refused with where the segments of its repository are not
+/// read, which whoever runs the server was told where it was found
 const UNREAD: &str = "stored pack segments are not read";
 
 fn hex(bytes: &[u8]) -> String {
@@ -185,6 +193,11 @@ pub(crate) fn receive(
         Ok(request) => (request, Ok(())),
         Err(error) => (None, Err(error)),
     };
+    if let Err(error @ (Error::Io(_) | Error::Database(_))) = &outcome {
+        // the one who pushes is sent to whoever runs the server, who finds it here
+        let repository = &view.scope.repository_instance_id;
+        alt_server_telemetry::storage_failed(repository, None, error);
+    }
     let message = refused_for(&outcome);
     if !head.capabilities.iter().any(|cap| cap == "report-status") {
         outcome?;

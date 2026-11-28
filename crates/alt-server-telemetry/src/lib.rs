@@ -6,7 +6,7 @@ mod body;
 mod failures;
 mod snapshot;
 pub use body::{ObservedBody, ResponseObservation};
-pub use failures::{BackgroundLog, stored_unread};
+pub use failures::{BackgroundLog, storage_failed};
 use prometheus::{
     Encoder, HistogramOpts, HistogramVec, IntCounter, IntCounterVec, IntGauge, Opts, Registry,
     TextEncoder,
