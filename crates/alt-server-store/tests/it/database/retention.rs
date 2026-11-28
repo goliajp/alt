@@ -228,7 +228,7 @@ fn a_credential_goes_ninety_days_after_it_ended_once_nothing_names_it() {
         "INSERT INTO alt_accounts(id,actor_id,kind,administrator,created_at) VALUES('{account}','owner','human',true,1);"
     );
     sql += &format!(
-        "INSERT INTO alt_web_sessions(token_digest,account,account_generation,expires_at,created_at) VALUES('session','{account}',1,{now}-{},1),('session-revoked','{account}',1,{now}+{DAY},1);",
+        "INSERT INTO alt_web_sessions(token_digest,account,account_generation,expires_at,created_at,last_used_at,confirmed_at) VALUES('session','{account}',1,{now}-{},1,1,1),('session-revoked','{account}',1,{now}+{DAY},1,1,1);",
         31 * DAY
     );
     sql += &format!(
