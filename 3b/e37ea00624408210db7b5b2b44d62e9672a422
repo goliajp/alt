@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: a session proves itself by a count of its own, and a password is changed five times an hour
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/browser.rs
+touched: crates/alt-server-store/src/browser/budget.rs
+touched: crates/alt-server-store/src/own/confirm.rs
+touched: crates/alt-server-store/src/own/password.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/own.rs
+touched: crates/alt-server-store/tests/it/database/accounts/own_limits.rs
