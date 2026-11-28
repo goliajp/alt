@@ -1,9 +1,12 @@
 //! The addresses of an account. The facts name an address by its digest alone.
-use super::{Account, Authority, Doer, doer, email_address, email_digest, record, resolve};
+use super::{Account, Actor, Authority, Doer, doer, email_address, email_digest, record, resolve};
 use crate::browser::audit_details;
 use crate::database::Transaction;
 use crate::store::{instance, integer, now};
 use crate::{Error, Jsonb, Result, Store};
+
+/// how long an address that nobody verified stays on the account that added it
+pub const UNVERIFIED_EMAIL_MS: u64 = 7 * 24 * 60 * 60 * 1000;
 
 /// one more fact about whose commits an address counts as
 fn attribution(tx: &mut Transaction<'_>, digest: &str, account: &str, event: &str) -> Result<()> {
@@ -16,13 +19,33 @@ fn attribution(tx: &mut Transaction<'_>, digest: &str, account: &str, event: &st
 }
 
 /// The address `email` of `account` is verified from now on, on the word of
-/// `doer`. The first verified address of an account is its primary one.
+/// `doer`: it is this account's and no other's, and what other accounts had of
+/// it, unverified, goes. The first verified address of an account is its
+/// primary one.
 fn verified(
     tx: &mut Transaction<'_>,
     doer: &Doer,
     account: &str,
     (email, digest): (&str, &str),
 ) -> Result<()> {
+    // whoever verifies this address for another account waits here, and then
+    // finds it verified
+    let rows = tx.query(
+        "SELECT account,verified_at IS NOT NULL FROM alt_account_emails WHERE email=$1 ORDER BY account FOR UPDATE",
+        &[&email],
+    )?;
+    if (rows.iter()).any(|row| row.get::<_, bool>(1) && row.get::<_, &str>(0) != account) {
+        return Err(Error::Precondition(
+            "address is verified by another account",
+        ));
+    }
+    // an address that is on no account may still be kept for the one it was on
+    let held = "SELECT account<>$2 AND event<>'released' FROM alt_email_attribution_events WHERE email_digest=$1 ORDER BY sequence DESC LIMIT 1";
+    if (tx.query_opt(held, &[&digest, &account])?).is_some_and(|row| row.get(0)) {
+        return Err(Error::Precondition(
+            "address is held by the account it was removed from",
+        ));
+    }
     let time = integer(now(tx)?)?;
     let row = tx.query_opt(
         "UPDATE alt_account_emails SET verified_at=$3 WHERE email=$1 AND account=$2 AND verified_at IS NULL RETURNING attributes",
@@ -46,16 +69,36 @@ fn verified(
     if row.get(0) {
         attribution(tx, digest, account, "began")?;
     }
+    let others = tx.query(
+        "DELETE FROM alt_account_emails WHERE email=$1 AND account<>$2 RETURNING account",
+        &[&email, &account],
+    )?;
+    for other in others {
+        let details = alt_json::json!({"email":digest,"why":"verified_elsewhere"});
+        record(tx, other.get(0), "email.removed", &Actor::Server, details)?;
+    }
     let primary = "SELECT EXISTS(SELECT 1 FROM alt_account_emails WHERE account=$1 AND is_primary)";
     if !tx.query_one(primary, &[&account])?.get::<_, bool>(0) {
         tx.execute(
-            "UPDATE alt_account_emails SET is_primary=true WHERE email=$1",
-            &[&email],
+            "UPDATE alt_account_emails SET is_primary=true WHERE email=$1 AND account=$2",
+            &[&email, &account],
         )?;
         let details = alt_json::json!({"email":digest,"previous":null});
         record(tx, account, "email.primary_changed", &doer.fact, details)?;
     }
     Ok(())
+}
+
+/// Removes up to `limit` addresses nobody verified that were added at `before`
+/// or earlier, with a fact for each: how many went.
+pub(crate) fn unverified_over(tx: &mut Transaction<'_>, before: i64, limit: i64) -> Result<u64> {
+    let time = integer(now(tx)?)?;
+    // one that is being verified right now is left to whoever verifies it
+    let gone = tx.query_one(
+        "WITH gone AS (DELETE FROM alt_account_emails WHERE (account,email) IN (SELECT account,email FROM alt_account_emails WHERE verified_at IS NULL AND added_at<=$1 ORDER BY added_at LIMIT $2 FOR UPDATE SKIP LOCKED) RETURNING account,email_digest), told AS (INSERT INTO alt_account_events(account,event,actor_kind,details,occurred_at,recorded_at) SELECT account,'email.removed','server',jsonb_build_object('email',email_digest,'why','unverified_too_long'),$3,$3 FROM gone) SELECT count(*) FROM gone",
+        &[&before, &limit, &time],
+    )?;
+    crate::store::unsigned(gone.get(0))
 }
 
 impl Store {
@@ -80,8 +123,8 @@ impl Store {
         Ok((tx, doer, id))
     }
     /// One more address of an account, verified on the word of `by` where
-    /// `verified` says so. An address is of one account of the instance, and one
-    /// that another account had is taken only once that account released it.
+    /// `verify` says so. Unverified, it is added whoever else has the same
+    /// address, and the answer does not say whether anyone has.
     pub fn add_account_email(
         &mut self,
         by: Authority<'_>,
@@ -94,19 +137,12 @@ impl Store {
         let (mut tx, doer, id) = self.email_change(by, reference)?;
         let time = integer(now(&mut tx)?)?;
         if tx.execute(
-            "INSERT INTO alt_account_emails(email,email_digest,account,added_at) VALUES($1,$2,$3,$4) ON CONFLICT(email) DO NOTHING",
-            &[&email, &digest, &id, &time],
+            "INSERT INTO alt_account_emails(account,email,email_digest,added_at) VALUES($1,$2,$3,$4) ON CONFLICT(account,email) DO NOTHING",
+            &[&id, &email, &digest, &time],
         )? != 1
         {
             return Err(Error::Precondition(
-                "address already belongs to an account",
-            ));
-        }
-        // an address that is on no account may still be kept for the one it was on
-        let held = "SELECT account<>$2 AND event<>'released' FROM alt_email_attribution_events WHERE email_digest=$1 ORDER BY sequence DESC LIMIT 1";
-        if (tx.query_opt(held, &[&digest, &id])?).is_some_and(|row| row.get(0)) {
-            return Err(Error::Precondition(
-                "address is held by the account it was removed from",
+                "address is already on this account",
             ));
         }
         let details = alt_json::json!({"email":digest});

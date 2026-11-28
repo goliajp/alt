@@ -174,7 +174,7 @@ fn a_backup_has_the_addresses_of_accounts_and_its_manifest_has_none() {
     // receipt key it is keyed with came with the backup
     let said = failure(&target.run_given(&["account-email-add", "owner"], "PRIVATE@example.com\n"));
     assert!(
-        said.contains("address already belongs to an account"),
+        said.contains("address is already on this account"),
         "{said}"
     );
 }

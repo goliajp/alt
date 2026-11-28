@@ -66,24 +66,29 @@ INSERT INTO alt_reserved_names(name) VALUES
   ('settings'),('share'),('sign-in'),('sign-up'),('signin'),('signup'),('static'),('status'),('support'),
   ('system'),('team'),('teams'),('token'),('tokens'),('undefined'),('user'),('users'),('v1'),('v2'),('web'),
   ('webmaster'),('well-known'),('www');
--- An address is held in lower case and by one account of the instance. Its digest
--- is what the facts name it by. It is ASCII alone, and its domain letters,
--- digits, hyphens and dots, so that one mailbox is written one way: the rule
--- names the characters it takes and asks nothing of the locale of the database.
+-- An address is held in lower case. Its digest is what the facts name it by.
+-- It is ASCII alone, and its domain letters, digits, hyphens and dots, so that
+-- one mailbox is written one way: the rule names the characters it takes and
+-- asks nothing of the locale of the database.
+-- One that nobody verified holds nothing: it stands on the account that added
+-- it, keeps no other account from adding the same one, and is removed after a
+-- time. Verified, an address is of one account of the instance.
 CREATE TABLE alt_account_emails (
-  email text PRIMARY KEY CHECK (length(email) <= 254 AND email COLLATE "C" ~ '^[!-?\[-~]+@[a-z0-9]([a-z0-9.-]*[a-z0-9])?$'),
-  email_digest text NOT NULL UNIQUE CHECK (email_digest ~ '^[0-9a-f]{64}$'),
   account text NOT NULL REFERENCES alt_accounts(id),
+  email text NOT NULL CHECK (length(email) <= 254 AND email COLLATE "C" ~ '^[!-?\[-~]+@[a-z0-9]([a-z0-9.-]*[a-z0-9])?$'),
+  email_digest text NOT NULL CHECK (email_digest ~ '^[0-9a-f]{64}$'),
   added_at bigint NOT NULL,
   verified_at bigint,
   is_primary boolean NOT NULL DEFAULT false,
   is_public boolean NOT NULL DEFAULT false,
   -- a commit by this address counts as the account's
   attributes boolean NOT NULL DEFAULT true,
+  PRIMARY KEY(account, email),
   CONSTRAINT alt_account_emails_primary_verified CHECK (NOT is_primary OR verified_at IS NOT NULL),
   CONSTRAINT alt_account_emails_public_verified CHECK (NOT is_public OR verified_at IS NOT NULL)
 );
-CREATE INDEX alt_account_emails_account ON alt_account_emails(account);
+CREATE UNIQUE INDEX alt_account_emails_verified ON alt_account_emails(email) WHERE verified_at IS NOT NULL;
+CREATE INDEX alt_account_emails_unverified ON alt_account_emails(added_at) WHERE verified_at IS NULL;
 CREATE UNIQUE INDEX alt_account_emails_primary ON alt_account_emails(account) WHERE is_primary;
 CREATE UNIQUE INDEX alt_account_emails_public ON alt_account_emails(account) WHERE is_public;
 -- An account with a verified address has exactly one primary address, and one

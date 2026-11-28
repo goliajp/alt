@@ -323,13 +323,20 @@ fn an_address_is_of_one_account_and_an_account_with_a_verified_one_has_one_prima
         ));
     }
     expected.extend([
+        // an account has an address once, and a verified one is of one account
         (
             "alt_account_emails_pkey",
-            email("a@example.com", &two, &b, "", ""),
+            email("a@example.com", &two, &a, "", ""),
         ),
         (
-            "alt_account_emails_email_digest_key",
-            email("b@example.com", &one, &b, "", ""),
+            "alt_account_emails_verified",
+            email(
+                "a@example.com",
+                &one,
+                &b,
+                ",verified_at,is_primary",
+                ",1,true",
+            ),
         ),
         (
             "alt_account_emails_email_digest_check",
@@ -365,6 +372,24 @@ fn an_address_is_of_one_account_and_an_account_with_a_verified_one_has_one_prima
         ),
     ]);
     held(&f, &expected);
+    // unverified, the address of one account stands on another as well, and is
+    // not verified there
+    let beside = email("a@example.com", &one, &b, "", "");
+    f.client().batch_execute(&beside).unwrap();
+    held(
+        &f,
+        &[(
+            "alt_account_emails_verified",
+            format!(
+                "UPDATE alt_account_emails SET verified_at=1,is_primary=true WHERE account='{b}'"
+            ),
+        )],
+    );
+    (f.client())
+        .batch_execute(&format!(
+            "DELETE FROM alt_account_emails WHERE account='{b}'"
+        ))
+        .unwrap();
     f.client()
         .batch_execute(&email(
             "b@example.com",

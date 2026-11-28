@@ -13,6 +13,8 @@ mod emails;
 mod ids;
 mod read;
 pub use create::NewAccount;
+pub use emails::UNVERIFIED_EMAIL_MS;
+pub(crate) use emails::unverified_over as unverified_emails_over;
 pub use ids::{EMAIL_RULE, email_address, login_name};
 pub(crate) use ids::{email_digest, migrated_name, new_id, unused};
 pub use read::{Account, AccountDetail, AccountEmail};
@@ -94,6 +96,8 @@ pub(crate) enum Actor {
     Principal(String),
     /// whoever has the database and the keys of the instance
     Operator,
+    /// the server itself, as it runs
+    Server,
 }
 impl Actor {
     fn kind(&self) -> &'static str {
@@ -101,12 +105,13 @@ impl Actor {
             Self::Account(_) => "account",
             Self::Principal(_) => "principal",
             Self::Operator => "operator",
+            Self::Server => "server",
         }
     }
     fn name(&self) -> Option<&str> {
         match self {
             Self::Account(name) | Self::Principal(name) => Some(name),
-            Self::Operator => None,
+            Self::Operator | Self::Server => None,
         }
     }
     pub(crate) fn is_account(&self, id: &str) -> bool {

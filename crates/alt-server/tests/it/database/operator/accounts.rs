@@ -287,15 +287,17 @@ fn an_address_comes_on_standard_input_and_one_that_is_not_public_is_told_only_wh
         assert!(signed_in(&mut store, typed, PASSWORD).is_some(), "{typed}");
     }
     assert!(signed_in(&mut store, "unverified@example.com", PASSWORD).is_none());
-    // an address is of one account, and what is refused says why
-    for taken in ["private@example.com\n", "Unverified@Example.com\n"] {
-        let said = failure(&db.run_given(&["account-email-add", "eve", "--verified"], taken));
-        assert!(
-            said.contains("operator action was refused: address already belongs to an account"),
-            "{said}"
-        );
-        assert!(!said.contains("example.com"), "{said}");
-    }
+    // a verified address is of one account, and what is refused says why
+    let taken = "PRIVATE@example.com\n";
+    let said = failure(&db.run_given(&["account-email-add", "eve", "--verified"], taken));
+    assert!(
+        said.contains("operator action was refused: address is verified by another account"),
+        "{said}"
+    );
+    assert!(!said.contains("example.com"), "{said}");
+    // one nobody verified keeps nobody else from adding it
+    let added = db.ok_given(&["account-email-add", "eve"], "Unverified@Example.com\n");
+    assert!(!added.to_string().contains("example.com"), "{added}");
     let said = failure(&db.run_given(
         &["account-email-primary", "alice"],
         "unverified@example.com\n",
