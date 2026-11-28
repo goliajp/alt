@@ -8,6 +8,7 @@ use alt_server_store::{Account, AccountKind, AccountState, Authority, NewAccount
 mod address_rows;
 mod at_once;
 mod attempts;
+mod attributed;
 mod constraints;
 mod digest_keys;
 mod emails;

@@ -1,0 +1,196 @@
+//! Whose a commit is, by the address it was signed with and when: what the
+//! facts of an address say it counted as at that time. The object is not
+//! changed by it, and neither is what a clone gives.
+use super::{EmailKeyFile, email_address};
+use crate::store::{credential_row, instance};
+use crate::{Credential, Result, Store};
+use std::collections::BTreeMap;
+
+/// the account an address counted as when something was signed with it
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Attributed {
+    pub id: String,
+    pub login_name: String,
+    pub display_name: String,
+    /// the address the account shows to everyone, where it shows one and acts
+    pub public_email: Option<String>,
+    /// the account does not act: it is disabled, was merged into another or closed
+    pub disabled: bool,
+    /// Whoever asks is this account or administers the instance, and may be
+    /// told what the object itself says.
+    pub told_written: bool,
+}
+
+/// one fact of an address, as the periods are made of them
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Fact {
+    Began,
+    Ended,
+}
+
+/// From when until when an address counted as which account, in the order of
+/// the facts. An account is named by where it is in the list of the caller.
+#[derive(Default)]
+struct Periods(Vec<(usize, i64, Option<i64>)>);
+
+impl Periods {
+    fn fact(&mut self, account: usize, fact: Fact, at: i64) {
+        let open = (self.0.last_mut()).filter(|period| period.2.is_none());
+        match (fact, open) {
+            (Fact::Began, Some(period)) if period.0 == account => {}
+            (Fact::Began, open) => {
+                // what counted as another account until now does so no longer
+                if let Some(period) = open {
+                    period.2 = Some(at);
+                }
+                self.0.push((account, at, None));
+            }
+            (Fact::Ended, Some(period)) if period.0 == account => period.2 = Some(at),
+            (Fact::Ended, _) => {}
+        }
+    }
+    /// The account the address counted as at `at`. What was signed before
+    /// anyone had the address is the first account's that had it: an address is
+    /// verified after the commits it signed were made, and nobody had it then.
+    /// What was signed after an account gave the address up, or stopped it
+    /// from counting, is nobody's until an account has it again.
+    fn at(&self, at: i64) -> Option<usize> {
+        let first = self.0.first()?;
+        if at < first.1 {
+            return Some(first.0);
+        }
+        (self.0.iter())
+            .find(|period| period.1 <= at && period.2.is_none_or(|end| at < end))
+            .map(|period| period.0)
+    }
+}
+
+/// `gone!()` of the row `a`, and what an account is shown by
+const FACTS: &str = concat!(
+    "SELECT e.email_digest,e.event,e.occurred_at,a.id,n.name,p.display_name,(SELECT m.email FROM alt_account_emails m WHERE m.account=a.id AND m.is_public),",
+    super::gone!(),
+    " FROM alt_email_attribution_events e JOIN alt_accounts a ON a.id=e.account JOIN alt_names n ON n.account=a.id AND n.retired_at IS NULL JOIN alt_account_profiles p ON p.account=a.id WHERE e.email_digest=ANY($1) AND e.event<>'released' ORDER BY e.sequence"
+);
+
+impl Store {
+    /// The account each of `signed` counts as: an address as an object has it,
+    /// and the seconds since the epoch it was signed at. All of a page are
+    /// asked for with one statement. An address is compared as accounts hold
+    /// them, its ASCII letters in lower case; one no account could hold, with
+    /// a character outside ASCII in it, is nobody's. What was digested with a
+    /// key that is lost is found by nothing, and is nobody's.
+    pub fn attributed(
+        &mut self,
+        credential: &Credential,
+        signed: &[(&str, i64)],
+    ) -> Result<Vec<Option<Attributed>>> {
+        let mut tx = self.client.transaction()?;
+        instance(&mut tx, &self.spec, &self.signing_key)?;
+        let row = credential_row(&mut tx, &self.spec, credential)?;
+        let actor: String = row.get(0);
+        let keys = match &self.email_keys {
+            EmailKeyFile::Keys(keys) => keys,
+            // Without its keys the instance finds no account of an address. It
+            // says so where there is one to find: the page would show what an
+            // account does not show.
+            none => {
+                let any = "SELECT EXISTS(SELECT 1 FROM alt_email_attribution_events)";
+                if tx.query_one(any, &[])?.get(0) {
+                    none.keys()?;
+                }
+                return Ok(vec![None; signed.len()]);
+            }
+        };
+        let held: Vec<Option<String>> = (signed.iter())
+            .map(|(email, _)| email_address(email).ok())
+            .collect();
+        // every way a fact may name an address of the page, and the address it is
+        let mut of_digest = BTreeMap::new();
+        for email in held.iter().flatten() {
+            for digest in keys.digests(email).1 {
+                of_digest.insert(digest, email.as_str());
+            }
+        }
+        if of_digest.is_empty() {
+            return Ok(vec![None; signed.len()]);
+        }
+        let asking = tx.query_opt("SELECT id FROM alt_accounts WHERE actor_id=$1", &[&actor])?;
+        let asking: Option<String> = asking.map(|row| row.get(0));
+        // an account that only reads administers nothing
+        let administers = row.get::<_, bool>(5) && !crate::account::reads_only(&mut tx, &actor)?;
+        let digests: Vec<&String> = of_digest.keys().collect();
+        let mut accounts: Vec<Attributed> = Vec::new();
+        let mut periods: BTreeMap<&str, Periods> = BTreeMap::new();
+        for row in tx.query(FACTS, &[&digests])? {
+            let (digest, id): (String, String) = (row.get(0), row.get(3));
+            let account = match accounts.iter().position(|account| account.id == id) {
+                Some(found) => found,
+                None => {
+                    let disabled: bool = row.get(7);
+                    accounts.push(Attributed {
+                        told_written: administers || asking.as_deref() == Some(id.as_str()),
+                        id,
+                        login_name: row.get(4),
+                        display_name: row.get(5),
+                        public_email: row.get::<_, Option<String>>(6).filter(|_| !disabled),
+                        disabled,
+                    });
+                    accounts.len() - 1
+                }
+            };
+            let fact = match row.get::<_, &str>(1) {
+                "began" => Fact::Began,
+                _ => Fact::Ended,
+            };
+            let email = of_digest[&digest];
+            (periods.entry(email).or_default()).fact(account, fact, row.get(2));
+        }
+        tx.commit()?;
+        let found = (held.iter().zip(signed)).map(|(email, (_, seconds))| {
+            let at = seconds.saturating_mul(1000);
+            let account = periods.get(email.as_deref()?)?.at(at)?;
+            Some(accounts[account].clone())
+        });
+        Ok(found.collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_address_counts_as_the_account_that_had_it_then_and_before_anyone_had_it_as_the_first() {
+        let mut periods = Periods::default();
+        assert_eq!(periods.at(5), None);
+        for (account, fact, at) in [
+            (0, Fact::Began, 100),
+            // said twice, as a key that was lost has it said again: no second period
+            (0, Fact::Began, 100),
+            (0, Fact::Ended, 200),
+            // an end of what is not open, and one of an account that does not have it
+            (0, Fact::Ended, 250),
+            (1, Fact::Began, 300),
+            (0, Fact::Ended, 350),
+        ] {
+            periods.fact(account, fact, at);
+        }
+        let at = |periods: &Periods, at| periods.at(at);
+        let p = &periods;
+        assert_eq!([at(p, i64::MIN), at(p, 0), at(p, 99)], [Some(0); 3]);
+        assert_eq!([at(p, 100), at(p, 199)], [Some(0); 2]);
+        assert_eq!([at(p, 200), at(p, 299)], [None; 2]);
+        assert_eq!([at(p, 300), at(p, 350), at(p, i64::MAX)], [Some(1); 3]);
+        // an account that has it again after it stopped counting has two periods
+        periods.fact(1, Fact::Ended, 400);
+        periods.fact(1, Fact::Began, 500);
+        let p = &periods;
+        assert_eq!(
+            [at(p, 399), at(p, 400), at(p, 499), at(p, 500)],
+            [Some(1), None, None, Some(1)]
+        );
+        // a fact that begins one account's while another's is open ends the other's
+        periods.fact(0, Fact::Began, 600);
+        assert_eq!([periods.at(599), periods.at(600)], [Some(1), Some(0)]);
+    }
+}

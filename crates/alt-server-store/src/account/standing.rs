@@ -10,7 +10,19 @@ use crate::{Error, Result};
 /// them. An account that was merged into another or closed does not act.
 macro_rules! standing {
     () => {
-        "CASE WHEN a.state='disabled' OR a.merged_into IS NOT NULL OR a.closed_at IS NOT NULL OR EXISTS(SELECT 1 FROM alt_accounts p WHERE p.id=a.parent AND (p.state='disabled' OR p.merged_into IS NOT NULL OR p.closed_at IS NOT NULL)) THEN 'disabled' WHEN a.state='read_only' OR EXISTS(SELECT 1 FROM alt_accounts p WHERE p.id=a.parent AND p.state='read_only') THEN 'read_only' ELSE 'active' END"
+        concat!(
+            "CASE WHEN ",
+            crate::account::gone!(),
+            " OR EXISTS(SELECT 1 FROM alt_accounts p WHERE p.id=a.parent AND (p.state='disabled' OR p.merged_into IS NOT NULL OR p.closed_at IS NOT NULL)) THEN 'disabled' WHEN a.state='read_only' OR EXISTS(SELECT 1 FROM alt_accounts p WHERE p.id=a.parent AND p.state='read_only') THEN 'read_only' ELSE 'active' END"
+        )
+    };
+}
+/// Whether the row `a` of alt_accounts is of an account that acts no more by
+/// what it is itself: disabled, merged into another, or closed. What is shown
+/// of such an account to others is decided by this.
+macro_rules! gone {
+    () => {
+        "(a.state='disabled' OR a.merged_into IS NOT NULL OR a.closed_at IS NOT NULL)"
     };
 }
 /// The standing of the account of the actor the SQL expression `$actor` gives,
@@ -27,7 +39,7 @@ macro_rules! standing_of {
         )
     };
 }
-pub(crate) use {standing, standing_of};
+pub(crate) use {gone, standing, standing_of};
 
 /// The standing of the account of `actor`, where it has one. The row is held
 /// shared until the transaction ends: a change of the state waits for it.
