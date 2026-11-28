@@ -3,7 +3,7 @@
 use super::*;
 use alt_portable::BlobSource;
 
-pub(in crate::database) type Item<'a> = (&'a ContentEntry, &'a Vec<u8>);
+pub(crate) type Item<'a> = (&'a ContentEntry, &'a Vec<u8>);
 
 fn git_items(payload: &Payload) -> Vec<Item<'_>> {
     payload
@@ -17,12 +17,7 @@ fn git_items(payload: &Payload) -> Vec<Item<'_>> {
 
 /// Puts Git objects into the content store the way schema 18 left published ones:
 /// stored, counted, mapped to their object id and retained by `pin`.
-pub(in crate::database) fn keep_in_content_store(
-    f: &Fixture,
-    scope: &Scope,
-    items: &[Item<'_>],
-    pin: &str,
-) {
+pub(crate) fn keep_in_content_store(f: &Fixture, scope: &Scope, items: &[Item<'_>], pin: &str) {
     let mut client = f.client();
     for (entry, bytes) in items {
         f.store
@@ -88,13 +83,13 @@ fn segment_files(f: &Fixture) -> usize {
         .count()
 }
 /// makes the database the schema 18 one it stands in for
-pub(in crate::database) fn as_schema_18(f: &Fixture) {
+pub(crate) fn as_schema_18(f: &Fixture) {
     crate::database::schema_20::as_schema_19(f);
     f.client()
         .batch_execute("DELETE FROM alt_schema WHERE version=19; ALTER TABLE alt_pins DROP CONSTRAINT IF EXISTS alt_pins_no_ref")
         .unwrap();
 }
-pub(in crate::database) fn migrate(f: &mut Fixture) -> alt_server_store::Result<()> {
+pub(crate) fn migrate(f: &mut Fixture) -> alt_server_store::Result<()> {
     as_schema_18(f);
     let store = Store::migrate(
         f.client(),
