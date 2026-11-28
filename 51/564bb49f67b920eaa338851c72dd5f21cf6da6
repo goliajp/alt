@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: the first token of an instance is issued to no agent account
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/store/first.rs
+touched: crates/alt-server-store/src/store/tokens.rs
+touched: crates/alt-server-store/tests/it/database/accounts/kept_out.rs
