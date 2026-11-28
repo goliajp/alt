@@ -93,6 +93,7 @@ impl Materializing<'_> {
                         .map_err(|_| Error::Integrity("materialized segment"))?,
                 ),
                 path: self.path.clone(),
+                signed: Vec::new(),
             })
         });
         if result.is_err() {

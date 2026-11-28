@@ -388,6 +388,18 @@ impl Store {
                 return Err(error.into());
             }
         };
+        // what the request brings is held to the rules of the refs it updates
+        let rules = crate::commit_rules::Rules::of(&current.policies, &work.publication.refs);
+        if let (true, Some(made)) = (rules.any(), materialized) {
+            let held = crate::commit_rules::held(&mut tx, rules, &auth.actor_id, &made.signed);
+            if let Err(error @ Error::CommitRule(..)) = held {
+                let code = alt_remote_protocol::ErrorCode::Forbidden;
+                reject(&mut tx, code, error.to_string())?;
+                tx.commit().map_err(|_| Error::OutcomeUnknown)?;
+                return Err(error);
+            }
+            held?;
+        }
         check_graph_pins(&mut tx, work, graph)?;
         crate::change_repair::claim_published_tasks(
             &mut tx,

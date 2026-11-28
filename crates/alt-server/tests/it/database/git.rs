@@ -1,4 +1,5 @@
 use super::*;
+mod commit_rules;
 mod digests;
 mod fsck;
 mod fsck_anew;
@@ -202,6 +203,8 @@ fn real_git_protected_branch_rejects_entire_atomic_push_and_force_without_review
                 allow_force: false,
                 allow_delete: false,
                 require_review: true,
+                committer_is_pusher: false,
+                no_private_addresses: false,
             }],
         )
         .unwrap();
@@ -236,6 +239,8 @@ fn real_git_protected_branch_rejects_entire_atomic_push_and_force_without_review
                 allow_force: false,
                 allow_delete: false,
                 require_review: false,
+                committer_is_pusher: false,
+                no_private_addresses: false,
             }],
         )
         .unwrap();

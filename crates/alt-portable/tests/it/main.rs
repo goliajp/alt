@@ -611,6 +611,8 @@ fn protection_and_path_grants_are_bound_as_history_and_validated() {
         allow_force: false,
         allow_delete: false,
         require_review: true,
+        committer_is_pusher: false,
+        no_private_addresses: false,
     });
     catalog.identities[0].ref_grants.push(authorization::Grant {
         refs: authorization::RefSelector::Exact("refs/heads/main".into()),

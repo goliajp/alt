@@ -30,6 +30,7 @@ impl Store {
             live,
             wanted.len() as u64,
         )?;
+        let mut signed = Vec::new();
         for oid in wanted {
             let mut object = work
                 .source
@@ -43,8 +44,13 @@ impl Store {
                 ObjectKind::Blob => alt_pack_segment::Kind::Blob,
                 ObjectKind::Tag => alt_pack_segment::Kind::Tag,
             };
+            if let Ok(id) = <[u8; 20]>::try_from(oid.as_bytes()) {
+                signed.extend(crate::commit_rules::signed(kind, id, &data));
+            }
             segment.add(kind, &data)?;
         }
-        segment.finish().map(Some)
+        let mut made = segment.finish()?;
+        made.signed = signed;
+        Ok(Some(made))
     }
 }

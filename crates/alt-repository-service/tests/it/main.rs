@@ -312,6 +312,8 @@ fn protected_ref_approval_is_bound_to_exact_digest() {
         allow_force: false,
         allow_delete: false,
         require_review: true,
+        committer_is_pusher: false,
+        no_private_addresses: false,
     });
     assert!(!accepts(&p, &s, &a, &graph));
     s.approved_publications
@@ -395,6 +397,8 @@ fn malformed_policy_and_shared_traversal_budget_fail_closed() {
         allow_force: false,
         allow_delete: false,
         require_review: true,
+        committer_is_pusher: false,
+        no_private_addresses: false,
     });
     assert!(!accepts(&p, &s, &a, &graph));
 }

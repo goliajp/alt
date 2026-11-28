@@ -197,13 +197,15 @@ fn refused(error: Error, key: Option<RequestKey>) -> Response<ResponseBody> {
             key,
             Retry::SameRequest,
         ),
-        Error::Repository(alt_repository_service::Error::Forbidden(_)) => failure(
-            403,
-            ErrorCode::Forbidden,
-            "Publication is not permitted by current policy",
-            key,
-            Retry::NewIntent,
-        ),
+        Error::Repository(alt_repository_service::Error::Forbidden(_)) | Error::CommitRule(..) => {
+            failure(
+                403,
+                ErrorCode::Forbidden,
+                "Publication is not permitted by current policy",
+                key,
+                Retry::NewIntent,
+            )
+        }
         Error::Protocol(_) | Error::Json(_) | Error::Ambiguous(_) => failure(
             400,
             ErrorCode::InvalidRequest,

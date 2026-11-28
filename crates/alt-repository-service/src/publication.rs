@@ -24,6 +24,17 @@ pub struct RefPolicy {
     pub allow_force: bool,
     pub allow_delete: bool,
     pub require_review: bool,
+    /// every commit a push to these refs brings is committed with a verified
+    /// address of the account that pushes
+    #[json(default, skip_serializing_if = "is_off")]
+    pub committer_is_pusher: bool,
+    /// no commit or tag a push to these refs brings is signed with an address
+    /// an account holds and does not show
+    #[json(default, skip_serializing_if = "is_off")]
+    pub no_private_addresses: bool,
+}
+fn is_off(rule: &bool) -> bool {
+    !rule
 }
 impl RefPolicy {
     pub fn validate(&self) -> Result<()> {
