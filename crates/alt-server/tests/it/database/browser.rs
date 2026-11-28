@@ -8,6 +8,7 @@ mod led_to;
 mod migration;
 mod migration_room;
 mod migration_turns;
+mod private_addresses;
 mod records_page;
 mod reviews;
 mod settings;

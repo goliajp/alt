@@ -30,6 +30,7 @@ mod segment_sequence;
 mod segments;
 mod single_copy;
 mod tasks;
+mod unproven;
 mod upload_selection;
 
 use alt_crypto::ed25519::SigningKey;

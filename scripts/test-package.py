@@ -235,10 +235,7 @@ class ServerBundleTests(unittest.TestCase):
                  "README.md", "dependencies.json", "LICENSE-MIT", "LICENSE-APACHE", "server-operator.md"}
         if version >= 2:
             files |= {"docs/task-remote.md", "docs/change-links.md"}
-        if version >= 3:
-            files.add("image_identity.py")
-        if version >= 4:
-            files.add("edge_network.py")
+        files |= {name for since, name in [(3, "image_identity.py"), (4, "edge_network.py")] if version >= since}
         hashes = {}
         for name in files:
             path = root / name
@@ -280,24 +277,16 @@ class ServerBundleTests(unittest.TestCase):
             self.manager["bundle"](root)
 
 
-    def test_the_newest_format_requires_the_network_helper_the_manager_loads(self):
+    def test_new_format_requires_portable_identity_helper_and_distinct_roles(self):
         root = self.make_bundle(4)
         path = root / "bundle.json"
-        manifest = json.loads(path.read_text())
-        del manifest["files"]["edge_network.py"]
-        path.write_text(json.dumps(manifest))
-        with self.assertRaisesRegex(ValueError, "file set"):
-            self.manager["bundle"](root)
-
-    def test_new_format_requires_portable_identity_helper_and_distinct_roles(self):
-        root = self.make_bundle(3)
-        path = root / "bundle.json"
         original = path.read_text()
-        manifest = json.loads(original)
-        del manifest["files"]["image_identity.py"]
-        path.write_text(json.dumps(manifest))
-        with self.assertRaisesRegex(ValueError, "file set"):
-            self.manager["bundle"](root)
+        for helper in ["image_identity.py", "edge_network.py"]:
+            manifest = json.loads(original)
+            del manifest["files"][helper]
+            path.write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "file set"):
+                self.manager["bundle"](root)
         manifest = json.loads(original)
         manifest["edge_image"] = manifest["application_image"]
         path.write_text(json.dumps(manifest))
