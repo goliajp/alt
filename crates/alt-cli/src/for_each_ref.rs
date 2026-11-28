@@ -127,20 +127,20 @@ impl Entry<'_> {
             let ident = Ident::of(line.unwrap_or_default());
             let mut out = Vec::new();
             match (&name[who.len()..], style) {
-                ("name", "") => ident.write(&mut out, b'n'),
+                ("name", "") => ident.put(&mut out, b'n'),
                 ("email", "") => {
                     out.push(b'<');
-                    ident.write(&mut out, b'e');
+                    ident.put(&mut out, b'e');
                     out.push(b'>');
                     true
                 }
                 ("date", _) if line.is_none() => true,
-                ("date", "") => ident.write(&mut out, b'd'),
-                ("date", "unix") => ident.write(&mut out, b't'),
-                ("date", "iso" | "iso8601") => ident.write(&mut out, b'i'),
-                ("date", "iso-strict" | "iso8601-strict") => ident.write(&mut out, b'I'),
-                ("date", "short") => ident.write(&mut out, b's'),
-                ("date", "rfc" | "rfc2822") => ident.write(&mut out, b'D'),
+                ("date", "") => ident.put(&mut out, b'd'),
+                ("date", "unix") => ident.put(&mut out, b't'),
+                ("date", "iso" | "iso8601") => ident.put(&mut out, b'i'),
+                ("date", "iso-strict" | "iso8601-strict") => ident.put(&mut out, b'I'),
+                ("date", "short") => ident.put(&mut out, b's'),
+                ("date", "rfc" | "rfc2822") => ident.put(&mut out, b'D'),
                 _ => return Err(unknown(field)),
             };
             if line.is_none() {

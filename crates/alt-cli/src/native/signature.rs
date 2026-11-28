@@ -36,7 +36,7 @@ impl Said {
         Said(said.filter_map(|key| Some((*key, get(key)?))).collect())
     }
 
-    fn get(&self, key: &str) -> Option<&str> {
+    pub(super) fn get(&self, key: &str) -> Option<&str> {
         let said = self.0.iter().find(|(name, _)| *name == key)?;
         Some(&said.1)
     }

@@ -1,8 +1,27 @@
 //! A commit laid out by a format of the user's: `--format=<format>` and
 //! `--pretty=format:<format>`, with git's placeholders.
 
+use std::cell::OnceCell;
+
 use alt_bytes::ByteSlice;
 use alt_git_codec::ObjectId;
+use alt_repo::Repository;
+
+mod args;
+mod color;
+mod commit;
+mod decorate;
+mod describe;
+mod ident;
+mod message;
+mod options;
+mod pad;
+mod trailers;
+mod width_table;
+mod wrap;
+
+pub(crate) use ident::{Clock, Ident};
+pub(crate) use message::subject;
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
@@ -55,13 +74,125 @@ impl Layout {
     }
 }
 
+/// How the commit a log started from is named, for `%S`.
+pub(crate) enum Source {
+    /// the one start of a log, as it was given
+    Named(String),
+    /// the command keeps no names: the placeholder stays as written
+    Untold,
+    /// a log of both sides of `A...B`
+    Several,
+}
+
+/// What a format reads that is not of one commit.
+pub(crate) struct Around<'a> {
+    /// the repository, but for a format filled in from a commit alone
+    repo: Option<&'a Repository>,
+    /// the ref that is HEAD where the command runs
+    head: &'a str,
+    pub(crate) source: Source,
+    pub(crate) clock: Clock,
+    names: OnceCell<decorate::Names>,
+    /// the notes git shows with a log; `None` for a command that shows none
+    notes: Option<OnceCell<Option<crate::meta::Notes>>>,
+}
+
+/// The notes git shows with a log.
+const SHOWN_NOTES: &str = "refs/notes/commits";
+
+impl<'a> Around<'a> {
+    /// For a command that runs `at` a place, in the zone `TZ` names
+    /// there.
+    pub(crate) fn of(
+        repo: &'a Repository,
+        at: &'a crate::native::pathspec::Place,
+        source: Source,
+    ) -> Self {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        let now = now.map_or(0, |since| since.as_secs() as i64);
+        let east = alt_os::zone::Zone::of(at.tz.as_deref()).offset_at(now);
+        Around {
+            repo: Some(repo),
+            head: &at.head,
+            source,
+            clock: Clock { now, east },
+            names: OnceCell::new(),
+            notes: Some(OnceCell::new()),
+        }
+    }
+
+    /// The id `id` cut as short as tells it apart.
+    fn short(&self, id: &str) -> Res<String> {
+        Ok(
+            match self.repo.map(Repository::abbrev).transpose()?.flatten() {
+                Some(abbrev) => abbrev.of(&id.parse()?)?,
+                None => id[..7.min(id.len())].to_owned(),
+            },
+        )
+    }
+
+    /// `commit` as `git describe` names it, with nothing where no tag
+    /// leads to it.
+    fn described(&self, commit: &ObjectId, options: &describe::Options) -> Res<String> {
+        let Some(repo) = self.repo else {
+            return Ok(String::new());
+        };
+        let short = |oid: &ObjectId| match (options.abbrev, repo.abbrev()?) {
+            (Some(digits), Some(abbrev)) => Ok(abbrev.from_len(digits.max(4)).of(oid)?),
+            _ => self.short(&oid.to_string()),
+        };
+        Ok(describe::describe(repo, *commit, options, &short)?.unwrap_or_default())
+    }
+
+    /// The refs that name commits, read the first time one is asked for.
+    fn names(&self) -> Res<&decorate::Names> {
+        if self.names.get().is_none() {
+            let names = match self.repo {
+                Some(repo) => decorate::Names::read(repo, self.head)?,
+                None => decorate::Names::default(),
+            };
+            let _ = self.names.set(names);
+        }
+        Ok(self.names.get().expect("just set"))
+    }
+
+    /// The same for a command that shows no notes.
+    pub(crate) fn without_notes(mut self) -> Self {
+        self.notes = None;
+        self
+    }
+
+    /// The note git shows with `commit`, empty where it has none; `None`
+    /// for a command that shows no notes.
+    fn note(&self, commit: &ObjectId) -> Res<Option<Vec<u8>>> {
+        let (Some(repo), Some(notes)) = (self.repo, &self.notes) else {
+            return Ok(self.notes.as_ref().map(|_| Vec::new()));
+        };
+        if notes.get().is_none() {
+            let _ = notes.set(crate::meta::Notes::at(repo, SHOWN_NOTES)?);
+        }
+        Ok(Some(match notes.get().expect("just set") {
+            Some(notes) => notes.text(repo, *commit)?.unwrap_or_default(),
+            None => Vec::new(),
+        }))
+    }
+}
+
 /// A commit as a format reads it.
 pub(crate) struct Shown<'a> {
     pub(crate) oid: &'a ObjectId,
     /// the object, its message in the encoding of the output
     pub(crate) payload: &'a [u8],
-    /// an id cut short
-    pub(crate) short: &'a dyn Fn(&str) -> Res<String>,
+    /// the encoding the object says its message is in
+    pub(crate) encoding: Option<&'a [u8]>,
+    pub(crate) around: &'a Around<'a>,
+}
+
+/// The encoding the commit object `data` names for its message.
+pub(crate) fn encoding_of(data: &[u8]) -> Option<&[u8]> {
+    let headers = data.find(b"\n\n").map_or(data, |at| &data[..at]);
+    let mut lines = headers.lines();
+    lines.find_map(|line| line.strip_prefix(b"encoding "))
 }
 
 impl Format {
@@ -69,229 +200,30 @@ impl Format {
         self.template.is_empty()
     }
 
-    /// The format with each placeholder filled in from `commit`. A
-    /// placeholder that is not known stays as it is written, as in git.
+    /// The format with each placeholder filled in from `commit`. What
+    /// is no placeholder of git's stays as it is written.
     pub(crate) fn expand(&self, out: &mut Vec<u8>, commit: &Shown) -> Res<()> {
-        let (headers, message) = match commit.payload.find(b"\n\n") {
-            Some(at) => (&commit.payload[..at], &commit.payload[at + 2..]),
-            None => (commit.payload, &[][..]),
-        };
-        let header = |name: &[u8]| {
-            let mut lines = headers.lines();
-            lines.find_map(move |line| line.strip_prefix(name)?.strip_prefix(b" "))
-        };
-        let parents = || {
-            let lines = headers.lines();
-            lines.filter_map(|line| line.strip_prefix(b"parent "))
-        };
+        let parsed = commit::Parsed::of(commit);
+        let mut state = commit::State::default();
+        // columns and wrapping are counted from where the commit starts
+        let mut laid = Vec::new();
         let mut rest = &self.template[..];
         while let Some(at) = rest.find_byte(b'%') {
-            out.extend_from_slice(&rest[..at]);
+            laid.extend_from_slice(&rest[..at]);
             rest = &rest[at + 1..];
-            let taken = match rest {
-                [b'n', ..] => (1, out.push(b'\n')).0,
-                [b'%', ..] => (1, out.push(b'%')).0,
-                [b'x', high, low, ..] => match hex(*high).zip(hex(*low)) {
-                    Some((high, low)) => (3, out.push(high << 4 | low)).0,
-                    None => 0,
-                },
-                [b'H', ..] => (1, out.extend_from_slice(commit.oid.to_string().as_bytes())).0,
-                [b'h', ..] => {
-                    out.extend_from_slice((commit.short)(&commit.oid.to_string())?.as_bytes());
-                    1
-                }
-                [b'T', ..] => {
-                    (
-                        1,
-                        out.extend_from_slice(header(b"tree").unwrap_or_default()),
-                    )
-                        .0
-                }
-                [b't', ..] => {
-                    let tree = header(b"tree").unwrap_or_default().to_str_lossy();
-                    out.extend_from_slice((commit.short)(&tree)?.as_bytes());
-                    1
-                }
-                [b'P', ..] => (1, out.extend_from_slice(&bstr_join(parents()))).0,
-                [b'p', ..] => {
-                    let mut short = Vec::new();
-                    for parent in parents() {
-                        short.push((commit.short)(&parent.to_str_lossy())?.into_bytes());
-                    }
-                    out.extend_from_slice(&bstr_join(short.iter().map(Vec::as_slice)));
-                    1
-                }
-                [who @ (b'a' | b'c'), what, ..] => {
-                    let name: &[u8] = if *who == b'a' {
-                        b"author"
-                    } else {
-                        b"committer"
-                    };
-                    let ident = Ident::of(header(name).unwrap_or_default());
-                    match ident.write(out, *what) {
-                        true => 2,
-                        false => 0,
-                    }
-                }
-                [b's', ..] => (1, out.extend_from_slice(&subject(message).0)).0,
-                [b'b', ..] => (1, out.extend_from_slice(subject(message).1)).0,
-                [b'B', ..] => (1, out.extend_from_slice(message)).0,
-                _ => 0,
+            let taken = match rest.first() {
+                Some(b'%') => 1,
+                _ => parsed.item(&mut laid, rest, &mut state)?,
             };
-            if taken == 0 {
-                out.push(b'%');
+            if taken == 0 || rest.first() == Some(&b'%') {
+                laid.push(b'%');
             }
             rest = &rest[taken..];
         }
-        out.extend_from_slice(rest);
+        laid.extend_from_slice(rest);
+        state.wrapping.rewrap(&mut laid, wrap::Wrap::default());
+        out.extend_from_slice(&laid);
         Ok(())
-    }
-}
-
-fn hex(digit: u8) -> Option<u8> {
-    (digit as char).to_digit(16).map(|value| value as u8)
-}
-
-fn bstr_join<'a>(parts: impl Iterator<Item = &'a [u8]>) -> Vec<u8> {
-    parts.collect::<Vec<_>>().join(&b' ')
-}
-
-/// A line that is empty or of white space only.
-fn blank(line: &[u8]) -> bool {
-    line.trim_end().is_empty()
-}
-
-/// Takes the first line of `rest` off it, its newline with it.
-fn next_line<'a>(rest: &mut &'a [u8]) -> Option<&'a [u8]> {
-    let text = *rest;
-    if text.is_empty() {
-        return None;
-    }
-    let end = text.find_byte(b'\n').map_or(text.len(), |at| at + 1);
-    *rest = &text[end..];
-    Some(&text[..end])
-}
-
-/// The subject of a message, its first paragraph on one line, and the
-/// body, what follows the blank lines after it.
-pub(crate) fn subject(message: &[u8]) -> (Vec<u8>, &[u8]) {
-    let mut subject = Vec::new();
-    let mut rest = message;
-    let mut at = rest;
-    // blank lines before the subject are not of it
-    while let Some(line) = next_line(&mut at) {
-        if !blank(line) {
-            break;
-        }
-        rest = at;
-    }
-    at = rest;
-    while let Some(line) = next_line(&mut at) {
-        if blank(line) {
-            break;
-        }
-        if !subject.is_empty() {
-            subject.push(b' ');
-        }
-        subject.extend_from_slice(line.trim_end());
-        rest = at;
-    }
-    at = rest;
-    while let Some(line) = next_line(&mut at) {
-        if !blank(line) {
-            break;
-        }
-        rest = at;
-    }
-    (subject, rest)
-}
-
-/// Who an `author` or `committer` line names, and when.
-pub(crate) struct Ident<'a> {
-    name: &'a [u8],
-    email: &'a [u8],
-    seconds: &'a [u8],
-    zone: &'a [u8],
-}
-
-const DAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-
-impl<'a> Ident<'a> {
-    pub(crate) fn of(line: &'a [u8]) -> Self {
-        let (name, rest) = match line.find(b" <") {
-            Some(at) => (&line[..at], &line[at + 2..]),
-            None => (&[][..], line),
-        };
-        let (email, rest) = match rest.find_byte(b'>') {
-            Some(at) => (&rest[..at], rest[at + 1..].trim()),
-            None => (&[][..], &[][..]),
-        };
-        let (seconds, zone) = match rest.find_byte(b' ') {
-            Some(at) => (&rest[..at], &rest[at + 1..]),
-            None => (rest, &[][..]),
-        };
-        Ident {
-            name,
-            email,
-            seconds,
-            zone,
-        }
-    }
-
-    pub(crate) fn seconds(&self) -> Option<i64> {
-        self.seconds.to_str().ok()?.parse().ok()
-    }
-
-    /// The part of the ident the letter `what` of a placeholder names;
-    /// `false` where it names none.
-    pub(crate) fn write(&self, out: &mut Vec<u8>, what: u8) -> bool {
-        match what {
-            b'n' | b'N' => out.extend_from_slice(self.name),
-            b'e' | b'E' => out.extend_from_slice(self.email),
-            b't' => out.extend_from_slice(self.seconds),
-            b'd' | b'D' | b'i' | b'I' | b's' => {
-                if let Some(date) = self.date(what) {
-                    out.extend_from_slice(date.as_bytes());
-                }
-            }
-            _ => return false,
-        }
-        true
-    }
-
-    /// The date in the zone the ident carries: `d` as git prints dates,
-    /// `D` as mail does, `i` and `I` as ISO 8601 does, `s` the day alone.
-    pub(crate) fn date(&self, style: u8) -> Option<String> {
-        let seconds = self.seconds()?;
-        let zone = self.zone.to_str().ok()?;
-        let (sign, digits) = match zone.split_at_checked(1)? {
-            ("-", digits) => (-1, digits),
-            ("+", digits) => (1, digits),
-            _ => return None,
-        };
-        let digits: i64 = digits.parse().ok()?;
-        let east = sign * (digits / 100 * 60 + digits % 100);
-        let local = seconds + east * 60;
-        let (days, of_day) = (local.div_euclid(86_400), local.rem_euclid(86_400));
-        let (year, month, day) = alt_os::zone::civil_from_days(days);
-        let (h, m, s) = (of_day / 3600, of_day / 60 % 60, of_day % 60);
-        let week_day = DAYS[(days.rem_euclid(7) as usize + 4) % 7];
-        let named = MONTHS[month as usize - 1];
-        Some(match style {
-            b'd' => format!("{week_day} {named} {day} {h:02}:{m:02}:{s:02} {year} {zone}"),
-            b'D' => format!("{week_day}, {day} {named} {year} {h:02}:{m:02}:{s:02} {zone}"),
-            b'i' => format!("{year}-{month:02}-{day:02} {h:02}:{m:02}:{s:02} {zone}"),
-            b'I' if east == 0 => format!("{year}-{month:02}-{day:02}T{h:02}:{m:02}:{s:02}Z"),
-            b'I' => format!(
-                "{year}-{month:02}-{day:02}T{h:02}:{m:02}:{s:02}{}:{}",
-                &zone[..3],
-                &zone[3..]
-            ),
-            _ => format!("{year}-{month:02}-{day:02}"),
-        })
     }
 }
 
@@ -305,10 +237,22 @@ mod tests {
             unreachable!()
         };
         let mut out = Vec::new();
+        let around = Around {
+            repo: None,
+            head: "HEAD",
+            source: Source::Untold,
+            clock: Clock {
+                now: 1_700_000_000,
+                east: 0,
+            },
+            names: OnceCell::new(),
+            notes: Some(OnceCell::new()),
+        };
         let commit = Shown {
             oid: &oid,
             payload,
-            short: &|id| Ok(id[..7].to_owned()),
+            encoding: None,
+            around: &around,
         };
         format.expand(&mut out, &commit).unwrap();
         String::from_utf8(out).unwrap()
@@ -347,7 +291,35 @@ committer C O Mitter <c@e.x> 1699999999 -0330\n\
             filled("a%nb%%c%x41%x1f%xzz%Q%", COMMIT),
             "a\nb%cA\x1f%xzz%Q%"
         );
-        assert_eq!(filled("%az%cq", COMMIT), "%az%cq");
+        assert_eq!(filled("[%az%cq]", COMMIT), "[%az%cq]");
+    }
+
+    #[test]
+    fn what_comes_before_a_placeholder_lays_it_out() {
+        assert_eq!(filled("[%<(12)%an]", COMMIT), "[A U Thor    ]");
+        assert_eq!(filled("[%>(12)%an]", COMMIT), "[    A U Thor]");
+        assert_eq!(filled("[%><(12)%an]", COMMIT), "[  A U Thor  ]");
+        assert_eq!(filled("[%<(6,trunc)%an]", COMMIT), "[A U ..]");
+        assert_eq!(filled("[%<(6,ltrunc)%an]", COMMIT), "[..Thor]");
+        assert_eq!(filled("[%<(6,mtrunc)%an]", COMMIT), "[A ..or]");
+        assert_eq!(filled("ab%<|(8)%ae|", COMMIT), "aba@e.x |");
+        assert_eq!(filled("a   %>>(6)%an|", COMMIT), "a A U Thor|");
+        assert_eq!(
+            filled("%s%+b|%s% s|x%n%-e|", COMMIT),
+            "first line\nbody one\n\nbody two\n|first line first line|x|"
+        );
+        assert_eq!(
+            filled("%w(9,1,2)%s %s%w()|", COMMIT),
+            " first\n  line\n  first\n  line|"
+        );
+        assert_eq!(
+            filled("%m|%G?|%GT|%GS|%gd|%f|%al", COMMIT),
+            ">|N|undefined|||first|a"
+        );
+        assert_eq!(
+            filled("%Cred%C(bold)a%C(always,bold red)b%Creset", COMMIT),
+            "a\x1b[1;31mb"
+        );
     }
 
     #[test]

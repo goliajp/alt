@@ -10,7 +10,7 @@ use alt_repo::Repository;
 
 use crate::log_range::{Selection, Wanted};
 use crate::native::pathspec::Place;
-use crate::pretty::{Layout, Shown};
+use crate::pretty::{Around, Layout, Shown, Source};
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
@@ -179,12 +179,7 @@ impl RevList {
                 Some(Layout::of(pretty, format.as_deref())?)
             }
         };
-        let short = |id: &str| -> Res<String> {
-            Ok(match repo.abbrev()? {
-                Some(abbrev) => abbrev.of(&id.parse()?)?,
-                None => id[..7.min(id.len())].to_owned(),
-            })
-        };
+        let around = Around::of(repo, at, Source::Untold).without_notes();
         let mut converted = Vec::new();
         for (oid, data) in &commits {
             let mut line = Vec::new();
@@ -198,7 +193,8 @@ impl RevList {
                     let shown = Shown {
                         oid,
                         payload: &payload,
-                        short: &short,
+                        encoding: crate::pretty::encoding_of(data),
+                        around: &around,
                     };
                     writeln!(line, "commit {oid}")?;
                     format.expand(&mut line, &shown)?;

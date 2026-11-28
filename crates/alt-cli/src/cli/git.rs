@@ -145,7 +145,7 @@ pub fn run_on_store<W: Write>(
             run_native(&mut repo, c, out)
         }
         c => {
-            let at = Place::of(repo, cwd, cli.workspace.as_deref())?;
+            let at = Place::of(repo, cwd, cli.workspace.as_deref(), id.zone())?;
             run_git(repo, c, &at, out)?;
             Ok(0)
         }

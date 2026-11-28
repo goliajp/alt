@@ -116,35 +116,49 @@ pub struct Place {
     pub head: String,
     pub root: PathBuf,
     pub prefix: String,
+    /// what the caller has for `TZ`: the zone dates are told in
+    pub tz: Option<String>,
 }
 
 impl Place {
     /// For a command run in `cwd`: the workspace's own HEAD and tree inside
     /// an alt repository, the bare `HEAD` in a plain git one. An explicitly
     /// named workspace that does not resolve is an error.
-    pub fn of(repo: &Repository, cwd: &Path, workspace: Option<&str>) -> Res<Place> {
+    pub fn of(
+        repo: &Repository,
+        cwd: &Path,
+        workspace: Option<&str>,
+        tz: Option<String>,
+    ) -> Res<Place> {
         match super::resolve_workspace(cwd, workspace) {
-            Ok((_, coord)) => Ok(Place::at(coord)),
+            Ok((_, coord)) => Ok(Place::at(coord, tz)),
             Err(e) if workspace.is_some() => Err(e),
-            Err(_) => Place::in_git(repo, cwd),
+            Err(_) => Place::in_git(repo, cwd, tz),
         }
     }
 
-    /// The workspace at `coord`.
-    pub fn at(coord: super::Coord) -> Place {
+    /// The workspace at `coord`, for a caller whose `TZ` is `tz`.
+    pub fn at(coord: super::Coord, tz: Option<String>) -> Place {
         Place {
             head: coord.head_ref,
             root: coord.root,
             prefix: coord.prefix,
+            tz,
         }
     }
 
     /// For a command run in `cwd` of the plain git repository `repo`.
-    pub fn in_git(repo: &Repository, cwd: &Path) -> Res<Place> {
+    pub fn in_git(repo: &Repository, cwd: &Path, tz: Option<String>) -> Res<Place> {
         let root = repo.work_tree().unwrap_or(cwd).to_owned();
         let prefix = prefix_of(&root, &cwd.canonicalize()?);
         let head = "HEAD".to_owned();
-        Ok(Place { head, root, prefix })
+        let place = Place {
+            head,
+            root,
+            prefix,
+            tz,
+        };
+        Ok(place)
     }
 
     /// `HEAD` in a revision (also `HEAD~n`, `HEAD^`, `HEAD:path`, `@` and

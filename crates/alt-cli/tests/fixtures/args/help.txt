@@ -1408,7 +1408,7 @@ Options:
   -p, --patch                  show a per-commit patch (unified diff for text, compact chunk + perceptual summary for binary so large-file history doesn't blow up the terminal). Ignored with --json
       --cc                     with -p, show for a merge commit the combined diff of what the merge itself changed (hunks that differ from every parent)
       --oneline                each commit as its abbreviated id and its subject
-      --format <FORMAT>        each commit as FORMAT with its placeholders filled in: `%H` and `%h` the id, `%T` the tree, `%P` the parents, `%an %ae %ad %at` the author, `%cn %ce %cd %ct` the committer, `%s` the subject, `%b` the body, `%B` the message, `%n` a newline, `%xNN` a byte. The subject, the body and the message are those of the commit itself, also where `alt meta set -m` has put another in their place. The same as `--pretty=tformat:FORMAT`
+      --format <FORMAT>        each commit as FORMAT with git's placeholders filled in: `%H` and `%h` the id, `%T` the tree, `%P` the parents, `%an %ae %ad %at` the author, `%cn %ce %cd %ct` the committer, `%s` the subject, `%b` the body, `%B` the message, `%d` the refs, `%n` a newline, `%xNN` a byte, and the rest of them. The subject, the body and the message are those of the commit itself, also where `alt meta set -m` has put another in their place. A colour is printed only as `%C(always,...)`, and no signature is checked: `%G?` is `N`. The same as `--pretty=tformat:FORMAT`
       --first-parent           follow only the first parent of each commit
       --name-only              after each commit, the paths of the files it changes
       --name-status            after each commit, a letter for how each file changed and its path

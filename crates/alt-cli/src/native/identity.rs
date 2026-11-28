@@ -184,6 +184,11 @@ impl Identity {
 
     /// Whether the caller has `ALT_RELAXED_DURABILITY` set: every command
     /// it runs leaves what it writes unsynced.
+    /// What the caller has for `TZ`.
+    pub fn zone(&self) -> Option<String> {
+        self.said.get("TZ").map(str::to_owned)
+    }
+
     pub fn relaxed(&self) -> bool {
         (self.execution_environment).contains_key("ALT_RELAXED_DURABILITY")
     }

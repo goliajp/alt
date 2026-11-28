@@ -6,7 +6,7 @@ use alt_repo::Repository;
 use crate::log_format::{reencode, write_oneline, write_raw};
 use crate::log_range::Selection;
 use crate::native::pathspec::Place;
-use crate::pretty::{Layout, Shown};
+use crate::pretty::{Around, Layout, Shown, Source};
 use crate::rev_or_path::{Tells, Words};
 
 mod show;
@@ -37,13 +37,15 @@ pub struct LogArgs {
     /// each commit as its abbreviated id and its subject
     #[arg(long)]
     oneline: bool,
-    /// each commit as FORMAT with its placeholders filled in: `%H` and
+    /// each commit as FORMAT with git's placeholders filled in: `%H` and
     /// `%h` the id, `%T` the tree, `%P` the parents, `%an %ae %ad %at`
     /// the author, `%cn %ce %cd %ct` the committer, `%s` the subject,
-    /// `%b` the body, `%B` the message, `%n` a newline, `%xNN` a byte.
-    /// The subject, the body and the message are those of the commit
-    /// itself, also where `alt meta set -m` has put another in their
-    /// place. The same as `--pretty=tformat:FORMAT`
+    /// `%b` the body, `%B` the message, `%d` the refs, `%n` a newline,
+    /// `%xNN` a byte, and the rest of them. The subject, the body and the
+    /// message are those of the commit itself, also where `alt meta set
+    /// -m` has put another in their place. A colour is printed only as
+    /// `%C(always,...)`, and no signature is checked: `%G?` is `N`. The
+    /// same as `--pretty=tformat:FORMAT`
     #[arg(long, value_name = "FORMAT", hint = none)]
     format: Option<String>,
     /// follow only the first parent of each commit
@@ -216,12 +218,12 @@ pub fn run(
         &args.pretty
     };
     let layout = Layout::of(pretty, args.format.as_deref())?;
-    let short = |id: &str| -> Res<String> {
-        Ok(match repo.abbrev()? {
-            Some(abbrev) => abbrev.of(&id.parse()?)?,
-            None => id[..7.min(id.len())].to_owned(),
-        })
+    let source = match crate::log_range::sides(named) {
+        Some((_, _, true)) => Source::Several,
+        Some((_, right, false)) => Source::Named(right.to_owned()),
+        None => Source::Named(named.to_owned()),
     };
+    let around = Around::of(repo, at, source);
     for item in commits {
         let (oid, data) = item?;
         let payload = reencode(&data, &mut converted);
@@ -251,7 +253,8 @@ pub fn run(
                 let shown = Shown {
                     oid: &oid,
                     payload: &payload,
-                    short: &short,
+                    encoding: crate::pretty::encoding_of(&data),
+                    around: &around,
                 };
                 let mut line = Vec::new();
                 format.expand(&mut line, &shown)?;
