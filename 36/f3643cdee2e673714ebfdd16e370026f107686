@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: record how the mark of the override is read in a ref transaction
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/json-read/state-recovery-RefContext.txt
