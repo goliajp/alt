@@ -2,7 +2,7 @@
 //! leads to the account and is given to nobody else, and the account may take
 //! it back.
 use super::Asking;
-use crate::account::{Account, committed, locked, name_of_one, record};
+use crate::account::{Account, committed, locked, name_of_one, names, record};
 use crate::browser::{audit_details, binding};
 use crate::store::{instance, integer, now};
 use crate::{Credential, Error, Jsonb, Result, Store};
@@ -14,6 +14,9 @@ impl Store {
     /// its form, the names nobody is given, and that no other identity goes by
     /// the text. The row of the instance is taken for itself, as where an
     /// account is made: no token or grant is issued to the text meanwhile.
+    /// An account takes another name [`crate::RENAMES`] times in thirty days:
+    /// every name it had stays its own for good, and one that took names
+    /// without end would leave none for anybody else.
     pub fn set_own_login_name(
         &mut self,
         credential: &Credential,
@@ -56,21 +59,12 @@ impl Store {
             (tx.query_one("SELECT actor_id FROM alt_accounts WHERE id=$1", &[&id])?).get(0);
         name_of_one(&mut tx, name, &actor)?;
         let time = integer(now(&mut tx)?)?;
-        tx.execute(
-            "UPDATE alt_names SET retired_at=$2 WHERE account=$1 AND retired_at IS NULL",
-            &[&id, &time],
-        )?;
-        match held {
-            Some(_) => tx.execute(
-                "UPDATE alt_names SET retired_at=NULL WHERE name=$1 AND account=$2",
-                &[&name, &id],
-            )?,
-            None => tx.execute(
-                "INSERT INTO alt_names(name,account,claimed_at) VALUES($1,$2,$3)",
-                &[&name, &id, &time],
-            )?,
-        };
-        // which name, the table of names says, with when: the facts hold ids alone
+        names::may_change(&mut tx, &id, time)?;
+        names::given_up(&mut tx, &id, time)?;
+        if !names::taken(&mut tx, name, &id, time)? {
+            return Err(Error::Precondition("login name is taken"));
+        }
+        // which name, the facts of names say, with when: these facts hold ids alone
         let details = alt_json::json!({"taken_back":held.is_some()});
         record(&mut tx, &id, "name.changed", &doer.fact, details.clone())?;
         audit_details(

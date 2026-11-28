@@ -38,7 +38,9 @@ CREATE TABLE alt_account_profiles (
 );
 -- Login names and the names of organizations are taken from one space. A name
 -- that was given up stays with whoever had it and leads there: it is never free
--- for another to take.
+-- for another to take. A row is what the facts of its name in alt_name_events
+-- come to now, and is written with them: claimed_at is when the name was first
+-- taken, retired_at when it was last given up, and none while its holder goes by it.
 CREATE TABLE alt_names (
   name text PRIMARY KEY CHECK (name ~ '^[a-z0-9]([a-z0-9-]{0,37}[a-z0-9])?$'),
   account text REFERENCES alt_accounts(id),
@@ -174,6 +176,23 @@ CREATE TABLE alt_account_events (
 );
 CREATE INDEX alt_account_events_account ON alt_account_events(account, sequence);
 CREATE TRIGGER alt_account_events_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON alt_account_events FOR EACH STATEMENT EXECUTE FUNCTION alt_append_only();
+-- From when until when a holder went by a name, only ever added to: who went
+-- by a name at a time is read here, whatever the holder took and gave up since.
+-- A name is of the one holder it ever had, and the rows of alt_names are made
+-- of these facts alone.
+CREATE TABLE alt_name_events (
+  sequence bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name text NOT NULL REFERENCES alt_names(name),
+  account text REFERENCES alt_accounts(id),
+  organization text CHECK (organization ~ '^org_[0-9a-f]{32}$'),
+  event text NOT NULL CHECK (event IN ('taken','given_up')),
+  occurred_at bigint NOT NULL,
+  recorded_at bigint NOT NULL,
+  CONSTRAINT alt_name_events_one_holder CHECK ((account IS NULL) <> (organization IS NULL))
+);
+CREATE INDEX alt_name_events_name ON alt_name_events(name, sequence);
+CREATE INDEX alt_name_events_account ON alt_name_events(account, sequence) WHERE account IS NOT NULL;
+CREATE TRIGGER alt_name_events_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON alt_name_events FOR EACH STATEMENT EXECUTE FUNCTION alt_append_only();
 -- From when until when an address counted as an account's, only ever added to,
 -- and kept when the address itself is gone: a commit of that time is still the
 -- account's. An address that ended with one account is taken by another only

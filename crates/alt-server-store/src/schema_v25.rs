@@ -100,10 +100,9 @@ pub(crate) fn accounts(tx: &mut Transaction<'_>) -> Result<()> {
             "INSERT INTO alt_account_profiles(account,display_name) VALUES($1,$2)",
             &[&id, &display_name],
         )?;
-        tx.execute(
-            "INSERT INTO alt_names(name,account,claimed_at) VALUES($1,$2,$3)",
-            &[&name, &id, &time],
-        )?;
+        if !crate::account::names::taken(tx, &name, &id, time)? {
+            return Err(Error::Integrity("two accounts of one login name"));
+        }
         tx.execute(
             "INSERT INTO alt_account_passwords(account,hash,set_at) VALUES($1,$2,$3)",
             &[&id, &hash, &time],

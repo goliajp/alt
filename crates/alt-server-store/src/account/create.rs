@@ -123,11 +123,7 @@ impl Store {
             return Err(Error::Precondition("actor already has an account"));
         }
         // a name that was ever taken is not given again, to anyone
-        if tx.execute(
-            "INSERT INTO alt_names(name,account,claimed_at) VALUES($1,$2,$3) ON CONFLICT(name) DO NOTHING",
-            &[&name, &id, &time],
-        )? != 1
-        {
+        if !super::names::taken(&mut tx, name, &id, time)? {
             return Err(Error::Precondition("login name is taken"));
         }
         tx.execute(
@@ -140,7 +136,7 @@ impl Store {
                 &[&id, hash, &time],
             )?;
         }
-        // the name it took is in the table of names, with when: the facts hold ids alone
+        // the name it took is in the facts of names, with when: these facts hold ids alone
         let details = alt_json::json!({"kind":new.kind.as_str(),"administrator":new.administrator,"parent":parent,"password":hash.is_some(),"principal":new.principal.is_some()});
         record(&mut tx, &id, "account.created", &doer.fact, details.clone())?;
         audit_details(&mut tx, &doer.audit, "account.create", &id, &Jsonb(details))?;

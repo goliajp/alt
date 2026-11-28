@@ -16,6 +16,7 @@ mod ids;
 mod keys;
 mod lost_key;
 mod named;
+pub(crate) mod names;
 mod profile;
 mod read;
 mod standing;
@@ -32,6 +33,7 @@ pub use lost_key::LostEmailKey;
 pub(crate) use named::{
     actor_of, actor_of_one, find, first_actor, issued_to, name_of_one, resolve,
 };
+pub use names::{RENAMED_WITHIN_MS, RENAMES};
 pub use profile::Profile;
 pub use read::{Account, AccountDetail, AccountEmail};
 pub(crate) use read::{SELECT_ACCOUNT, account_of, current, emails_of};
