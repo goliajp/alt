@@ -1,0 +1,160 @@
+//! Starting a daemon beside others that start one: a client whose own
+//! daemon gives way to another's waits for that one, and a client whose
+//! daemon cannot start does not start it over and over.
+
+use std::io::Write as _;
+use std::os::unix::fs::PermissionsExt;
+use std::os::unix::net::UnixListener;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+use std::time::{Duration, Instant};
+
+use alt_cli::daemon::{Request, Response, read_frame, write_frame};
+use alt_cli::daemon_meta::{CALLER_SIGNING, SYNCED_MARKERS};
+
+use crate::like_git::{alt, ok};
+
+/// A directory with this build's `alt` in it and, for its `altd`, a
+/// script of `lines`, which is given the directory of the store.
+fn programs(dir: &Path, lines: &str) -> PathBuf {
+    let bin = dir.join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    std::fs::copy(env!("CARGO_BIN_EXE_alt"), bin.join("alt")).unwrap();
+    let mut altd = std::fs::File::create(bin.join("altd")).unwrap();
+    write!(altd, "#!/bin/sh\n{lines}\n").unwrap();
+    let run = std::fs::Permissions::from_mode(0o755);
+    std::fs::set_permissions(bin.join("altd"), run).unwrap();
+    bin
+}
+
+/// Runs the `alt` of `bin` in `repo`, by its daemon where it has one.
+fn through_daemon(bin: &Path, repo: &Path, args: &[&str]) -> Output {
+    let mut alt = Command::new(bin.join("alt"));
+    for (name, value) in crate::alt_command().get_envs() {
+        alt.env(name, value.unwrap());
+    }
+    alt.current_dir(repo).env_remove("LOCPATH").args(args);
+    alt.output().unwrap()
+}
+
+/// Writes the meta of a daemon that is this process and the `altd` of
+/// `bin`: the clients of `bin` take it for their own.
+fn claim(bin: &Path, alt_dir: &Path) {
+    let file = std::fs::metadata(bin.join("altd")).unwrap();
+    let since = file
+        .modified()
+        .unwrap()
+        .duration_since(std::time::UNIX_EPOCH);
+    let meta = format!(
+        "{}\n{}\n{}\n{}\n{SYNCED_MARKERS} {CALLER_SIGNING}\n\n",
+        std::process::id(),
+        bin.join("altd").display(),
+        since.unwrap().as_nanos(),
+        file.len()
+    );
+    std::fs::write(alt_dir.join("daemon.meta.tmp"), meta).unwrap();
+    let meta = alt_dir.join("daemon.meta");
+    std::fs::rename(alt_dir.join("daemon.meta.tmp"), meta).unwrap();
+}
+
+fn repo(root: &Path) -> PathBuf {
+    std::fs::create_dir_all(root).unwrap();
+    ok(alt(root, &["init", "."]));
+    std::fs::write(root.join("a"), "a\n").unwrap();
+    ok(alt(root, &["add", "a"]));
+    ok(alt(root, &["commit", "-m", "c1"]));
+    root.join(".alt")
+}
+
+fn wait_for(file: &Path) {
+    let until = Instant::now() + Duration::from_secs(30);
+    while !file.exists() {
+        assert!(Instant::now() < until, "{} never came", file.display());
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn a_client_whose_daemon_gave_way_waits_for_the_one_that_listens() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let alt_dir = repo(&dir.path().join("r"));
+    // this client's daemon is gone once another listens, as one is
+    // that finds a daemon there before it
+    let bin = programs(
+        dir.path(),
+        ": > \"$1/spawned\"\nwhile [ ! -e \"$1/listening\" ]; do sleep 0.01; done\nexit 0",
+    );
+    let other = std::thread::scope(|scope| {
+        let other = scope.spawn(|| {
+            wait_for(&alt_dir.join("spawned"));
+            let listener = UnixListener::bind(alt_dir.join("daemon.sock")).unwrap();
+            std::fs::write(alt_dir.join("listening"), "").unwrap();
+            // the other daemon listens before it says which it is
+            std::thread::sleep(Duration::from_millis(400));
+            claim(&bin, &alt_dir);
+            // a client may have connected and gone before it knew; one
+            // that never asks is not waited for without end
+            listener.set_nonblocking(true).unwrap();
+            let until = Instant::now() + Duration::from_secs(20);
+            while Instant::now() < until {
+                let Ok((mut client, _)) = listener.accept() else {
+                    std::thread::sleep(Duration::from_millis(5));
+                    continue;
+                };
+                client.set_nonblocking(false).unwrap();
+                let Ok(frame) = read_frame(&mut client) else {
+                    continue;
+                };
+                let request = Request::decode(&frame).unwrap();
+                let answer = Response {
+                    exit_code: 0,
+                    stdout: b"answered by the daemon\n".to_vec(),
+                    stderr: Vec::new(),
+                };
+                write_frame(&mut client, &answer.encode()).unwrap();
+                return request.args;
+            }
+            Vec::new()
+        });
+        let said = through_daemon(&bin, &dir.path().join("r"), &["rev-parse", "HEAD"]);
+        assert_eq!(
+            String::from_utf8_lossy(&said.stdout),
+            "answered by the daemon\n"
+        );
+        other.join().unwrap()
+    });
+    assert_eq!(other, ["rev-parse", "HEAD"]);
+}
+
+#[test]
+fn a_daemon_that_cannot_start_is_started_once_while_a_write_waits() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = dir.path().join("r");
+    let alt_dir = repo(&root);
+    let bin = programs(dir.path(), "echo started >> \"$1/starts\"\nexit 1");
+    std::fs::write(root.join("b"), "b\n").unwrap();
+    // a daemon takes the request and is gone without an answer
+    let listener = UnixListener::bind(alt_dir.join("daemon.sock")).unwrap();
+    claim(&bin, &alt_dir);
+    let started = Instant::now();
+    let said = std::thread::scope(|scope| {
+        scope.spawn(|| {
+            let (mut client, _) = listener.accept().unwrap();
+            read_frame(&mut client).unwrap();
+            drop(client);
+            drop(listener);
+            std::fs::remove_file(alt_dir.join("daemon.sock")).unwrap();
+        });
+        through_daemon(&bin, &root, &["add", "b"])
+    });
+    // the write was sent, so it is neither done here nor said to be done
+    assert!(!said.status.success());
+    assert!(
+        started.elapsed() >= Duration::from_secs(9),
+        "{:?}",
+        started.elapsed()
+    );
+    let starts = std::fs::read_to_string(alt_dir.join("starts")).unwrap();
+    assert_eq!(starts, "started\n");
+    assert_eq!(ok(alt(&root, &["diff", "--cached", "--name-only"])), "");
+}

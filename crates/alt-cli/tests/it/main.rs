@@ -108,6 +108,7 @@ mod daemon_home;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod daemon_locale;
 mod daemon_server;
+mod daemon_started;
 mod daemon_stop;
 mod damage_messages;
 mod diff;
