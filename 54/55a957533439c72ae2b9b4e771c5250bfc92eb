@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: the key of a push and its check anew are functions of their own
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/git_packs/made.rs
