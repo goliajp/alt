@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: an address nobody verified holds nothing and goes after a week
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account.rs
+touched: crates/alt-server-store/src/account/emails.rs
+touched: crates/alt-server-store/src/retention.rs
+touched: crates/alt-server-store/src/schema-accounts.sql
+touched: crates/alt-server-store/src/schema-v25.sql
+touched: crates/alt-server-store/tests/it/database/accounts/constraints.rs
+touched: crates/alt-server-store/tests/it/database/accounts/emails.rs
+touched: crates/alt-server-store/tests/it/database/single_copy/baseline.rs
+touched: crates/alt-server/tests/it/database/operator/accounts.rs
+touched: crates/alt-server/tests/it/database/operator/accounts/upgraded.rs
