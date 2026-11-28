@@ -1,5 +1,5 @@
 export type Mode = 'self_hosted' | 'cloud';
-export type User = { actor_id: string; display_name: string; administrator: boolean };
+export type User = { id: string; actor_id: string; login_name: string; display_name: string; kind: string; state: string; administrator: boolean };
 export type Session = {
   installation_id: string; workspace_id: string; deployment_mode: Mode;
   runtime_generation: string; build_id: string; user: User; csrf: string;
@@ -36,7 +36,8 @@ export type RecordDetail = {
   publication: { actor_id: string; request_id: string; digest: string; sequence: string };
 };
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly code: string, readonly uncertain: boolean) {
+  /** `detail` is what the server said the request was refused for, where it said. */
+  constructor(readonly status: number, readonly code: string, readonly uncertain: boolean, readonly detail = '') {
     super(code);
   }
 }
@@ -94,7 +95,8 @@ export class Api {
     catch { throw new ApiError(response.status, 'response', writing); }
     if (!response.ok) {
       const code = typeof value === 'object' && value !== null && 'code' in value && typeof value.code === 'string' ? value.code : 'request';
-      throw new ApiError(response.status, code, writing && (response.status >= 500 || code === 'outcome_unknown'));
+      const detail = typeof value === 'object' && value !== null && 'message' in value && typeof value.message === 'string' ? value.message : '';
+      throw new ApiError(response.status, code, writing && (response.status >= 500 || code === 'outcome_unknown'), detail);
     }
     return value as T;
   }
@@ -113,3 +115,10 @@ export type InstanceStatus = {
   pending_requests:string; recovery_gaps:string; pending_events:string; last_restore:InstanceAuditEntry|null;
   runtime_generation:string; installation_id:string;
 };
+
+export type Account = User & { parent: string | null; password_login: boolean; public_email: string | null; created_at_unix_ms: string };
+export type OwnAccount = { account: Account; confirmed_until_unix_ms: string; confirmation: string[] };
+export type AccountEmail = { email: string; verified_at_unix_ms: string | null; primary: boolean; public: boolean; attributes: boolean };
+export type AdministeredAccount = User & { primary_email: string | null; public_email: string | null };
+export type UnverifiedEmail = { account: string; login_name: string; display_name: string; email: string; added_at_unix_ms: string };
+export type BrowserSession = { id: string; device: string | null; created_at_unix_ms: string; last_used_at_unix_ms: string | null; expires_at_unix_ms: string; current: boolean };

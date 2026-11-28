@@ -6,6 +6,7 @@ import { WorkbenchLayout } from '@golia/ui/WorkbenchLayout';
 import { DocumentTabs } from '@golia/ui/DocumentTabs';
 import { api, ApiError, type Page, type Repository, type Session } from './api';
 import { closeDocuments, documentKey, documentFromHash, documentHash, moveDocument, openDocument, type Document, type OpenDocument } from './documents';
+import { pagesFor, pageTitle } from './settings';
 import { messages, type Locale, type Text } from './i18n';
 import { errorText, Failure, Loading, useResource } from './resource';
 import { DocumentView } from './views';
@@ -22,6 +23,7 @@ function title(document: Document, t: Text) {
   if (document.kind === 'tree') return document.path || t.files;
   if (document.kind === 'record') return `${t[document.recordKind]} · ${document.id.slice(0, 8)}`;
   if (document.kind === 'review') return `${t.review} · ${document.request}`;
+  if (document.kind === 'settings') return `${t.settings} · ${pageTitle(document.page, t)}`;
   if ('repository' in document) return `${document.repository} · ${t[document.kind]}`;
   return t[document.kind];
 }
@@ -76,13 +78,13 @@ export function App() {
   </NativeSelect><NativeSelect aria-label={t.theme} value={theme} onChange={event => setTheme(event.target.value as 'light' | 'dark')}>
     <option value="light">{t.light}</option><option value="dark">{t.dark}</option>
   </NativeSelect></div>;
-  return <>{session && device ? <><div className="login-preferences">{preferences}</div><DeviceAuthorization code={device.code} session={session} t={t} close={()=>{history.replaceState(null,'',location.pathname+location.search);setDevice(null);}}/></>:session ? <Workbench key={`${session.installation_id}:${session.user.actor_id}`} session={session} t={t} locale={locale} preferences={preferences} notification={error}
+  return <>{session && device ? <><div className="login-preferences">{preferences}</div><DeviceAuthorization code={device.code} session={session} t={t} close={()=>{history.replaceState(null,'',location.pathname+location.search);setDevice(null);}}/></>:session ? <Workbench key={`${session.installation_id}:${session.user.actor_id}`} session={session} t={t} locale={locale} preferences={preferences} notification={error} refreshSession={() => refresh(value => value + 1)}
     signOut={async () => {
       try { await api.request('/web/logout', {}); api.setSession(null); setSession(null); }
       catch (error) { setError(error); refresh(value => value + 1); }
     }}/>:<><div className="login-preferences">{preferences}</div>{error || configuration.error ? <Failure error={error ?? configuration.error} t={t} retry={() => refresh(value => value + 1)}/>:session === undefined || !configuration.value ? <Loading t={t}/>:configuration.value.deployment_mode === 'cloud' ? <main className="login"><h1>{t.signIn}</h1><p>{configuration.value.workspace_id} · {t.cloud}</p><a href="/web/login/start">{t.signIn}</a></main>:<Login t={t} done={value => { api.setSession(value); setSession(value); }}/>}</>}</>;
 }
-function Workbench({ session, t, locale, preferences, signOut, notification }: { notification?: unknown; session: Session; t: Text; locale: Locale; preferences: ReactNode; signOut: () => Promise<void> }) {
+function Workbench({ session, t, locale, preferences, signOut, notification, refreshSession }: { refreshSession: () => void; notification?: unknown; session: Session; t: Text; locale: Locale; preferences: ReactNode; signOut: () => Promise<void> }) {
   const initial = openDocument([], documentFromHash(location.hash) ?? { kind: 'inbox' });
   const [documents, setDocuments] = useState<OpenDocument[]>(initial.documents), [active, setActive] = useState(initial.key);
   const [selectedRepository, selectRepository] = useState(''), [palette, showPalette] = useState(false), [search, setSearch] = useState('');
@@ -112,11 +114,14 @@ function Workbench({ session, t, locale, preferences, signOut, notification }: {
     };
     window.addEventListener('keydown', handler); return () => window.removeEventListener('keydown', handler);
   }, []);
+  // the first page of the settings this account is shown
+  const settings: Document = { kind: 'settings', page: pagesFor(session)[0] };
   const navigate = (kind: 'inbox' | 'repositories' | 'settings' | 'tasks' | 'deliveries') => {
     if (kind === 'tasks' || kind === 'deliveries') {
       if (selectedRepository) open({ kind, repository: selectedRepository });
       else open({ kind: 'repositories' });
-    } else open({ kind });
+    } else if (kind === 'settings') open(settings);
+    else open({ kind });
   };
   const labels = {
     title:'alt', explorer:t.explorer, inspector:t.inspector, activity:t.activity,
@@ -124,7 +129,8 @@ function Workbench({ session, t, locale, preferences, signOut, notification }: {
     reset:t.reset, close:t.close, resize:(name:string)=>`${t.resize} ${name}`,
   };
   const commands = [
-    ...(['inbox', 'repositories', 'settings'] as const).map(kind => ({ title:t[kind], run:()=>open({kind}) })),
+    ...(['inbox', 'repositories'] as const).map(kind => ({ title:t[kind], run:()=>open({kind}) })),
+    ...pagesFor(session).map(page => ({ title:`${t.settings} · ${pageTitle(page, t)}`, run:()=>open({kind:'settings',page}) })),
     ...documents.map(item => ({title:title(item.document,t),run:()=>open(item.document)})),
     ...(repositories.value?.items ?? []).map(item => ({title:item.scope.repository_instance_id,run:()=>open({kind:'repository',repository:item.scope.repository_instance_id})})),
   ].filter(item=>item.title.toLocaleLowerCase().includes(search.toLocaleLowerCase())).slice(0,50);
@@ -132,7 +138,7 @@ function Workbench({ session, t, locale, preferences, signOut, notification }: {
     {session.deployment_mode==='cloud'?<CloudProducts t={t} workspace={session.workspace_id}/>:<><NativeSelect aria-label={t.product} value="alt"><option value="alt">alt</option></NativeSelect><span className="workspace" title={t.workspace}>{session.workspace_id}</span></>}
     <span className="mode">{session.deployment_mode==='cloud'?t.cloud:t.selfHosted}</span>
     <span ref={commandTrigger} className="command-anchor"><Button variant="ghost" className="command-trigger" onClick={()=>showPalette(true)} aria-label={t.commands}><Search size={16}/><span className="command-label">{t.search}</span><kbd>⌘ K</kbd></Button></span>
-    {preferences}<Button variant="ghost" onClick={()=>open({kind:'settings'})}>{session.user.display_name}</Button><Button variant="ghost" busy={signingOut} onClick={async()=>{setSigningOut(true);try{await signOut();}finally{setSigningOut(false);}}}>{t.signOut}</Button>
+    {preferences}<Button variant="ghost" onClick={()=>open(settings)}>{session.user.display_name}</Button><Button variant="ghost" busy={signingOut} onClick={async()=>{setSigningOut(true);try{await signOut();}finally{setSigningOut(false);}}}>{t.signOut}</Button>
   </header>{notification !== undefined && <p className="session-notice failure" role="alert">{errorText(notification,t)}</p>}<WorkbenchLayout labels={labels} storageKey={`alt.layout:${session.installation_id}:${session.user.actor_id}`} routeKey={active}
     toolbar={<><GitBranch size={16}/><NativeSelect aria-label={t.repository} value={selectedRepository} onChange={event=>{
       const repository=event.target.value;selectRepository(repository);if(repository)open({kind:'repository',repository});
@@ -143,7 +149,7 @@ function Workbench({ session, t, locale, preferences, signOut, notification }: {
       labels={{navigation:t.tabs,hint:t.tabHint,close:name=>`${t.close} ${name}`,moved:(name,position,total)=>`${t.moved} ${name} · ${position}/${total}`}}/>}
     activity={<div className="activity-content"><h3>{t.activity}</h3><ul>{activity.map((message,index)=><li key={`${index}:${message}`}>{message}</li>)}</ul></div>}
     status={<><span>{session.deployment_mode==='cloud'?t.cloud:t.selfHosted}</span><span>{session.build_id}</span></>}>
-    {activeDocument ? <section key={active} role="tabpanel" id={`document-${active}`} aria-labelledby={`tab-${active}`} className="document"><DocumentView document={activeDocument.document} session={session} t={t} open={open} log={log}/></section>:<p className="message">{t.noDocuments}</p>}
+    {activeDocument ? <section key={active} role="tabpanel" id={`document-${active}`} aria-labelledby={`tab-${active}`} className="document"><DocumentView document={activeDocument.document} session={session} t={t} open={open} log={log} refreshSession={refreshSession}/></section>:<p className="message">{t.noDocuments}</p>}
   </WorkbenchLayout><Dialog open={palette} onClose={()=>{showPalette(false);commandTrigger.current?.querySelector('button')?.focus();}} title={t.commands} closeLabel={t.close}>
     <Field label={t.search}><Input value={search} onChange={event=>setSearch(event.target.value)} autoFocus/></Field>
     <div className="command-list">{commands.map((item,index)=><Button key={`${index}:${item.title}`} variant="ghost" onClick={()=>{item.run();showPalette(false);}}>{item.title}</Button>)}</div>

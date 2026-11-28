@@ -1,18 +1,19 @@
 import { ChangeLinksView } from './change-links';
 import { MigrationView } from './migration';
+import { SettingsView } from './settings';
 import { useState, type ReactNode } from 'react';
 import { File, Folder, GitCommitHorizontal, ArrowUpRight } from 'lucide-react';
-import { Button, Field, Input } from '@golia/ui/controls';
-import { api, query, repoPath, type InstanceStatus, type InstanceAuditEntry, type Blob, type Commit, type Page, type RecordDetail, type RecordSummary, type Repository, type RequestSummary, type Review, type Session, type Tree } from './api';
+import { Button } from '@golia/ui/controls';
+import { api, query, repoPath, type Blob, type Commit, type Page, type RecordDetail, type RecordSummary, type Repository, type RequestSummary, type Review, type Session, type Tree } from './api';
 import { treeAfter, treeBack, treeCursors, treeForward, type Document } from './documents';
 import type { Text } from './i18n';
 import { errorText, Failure, Loading, useResource } from './resource';
 
-type Props = { document: Document; session: Session; t: Text; open: (document: Document) => void; log: (message: string) => void };
-function Heading({ title, refresh, t, children }: { title: string; refresh: () => void; t: Text; children?: ReactNode }) {
+type Props = { document: Document; session: Session; t: Text; open: (document: Document) => void; log: (message: string) => void; refreshSession: () => void };
+export function Heading({ title, refresh, t, children }: { title: string; refresh: () => void; t: Text; children?: ReactNode }) {
   return <header className="document-heading"><h1>{title}</h1><div>{children}<Button small onClick={refresh}>{t.refresh}</Button></div></header>;
 }
-function Paged<T>({ path, t, title, row, empty, onRefresh }: { path: string; t: Text; title: string; row: (value: T) => ReactNode; empty?: string; onRefresh?: () => void }) {
+export function Paged<T>({ path, t, title, row, empty, onRefresh }: { path: string; t: Text; title: string; row: (value: T) => ReactNode; empty?: string; onRefresh?: () => void }) {
   const [cursors, setCursors] = useState<string[]>(['']), [revision, refresh] = useState(0);
   const cursor = cursors.at(-1) ?? '';
   const resource = useResource<Page<T>>(`${path}${path.includes('?')?'&':'?'}after=${encodeURIComponent(cursor)}`, revision);
@@ -36,7 +37,7 @@ export function DocumentView(props: Props) {
     case 'review': return <ReviewView {...props} document={document}/>;
     case 'migration': return <MigrationView repository={document.repository} session={props.session} t={t} log={props.log}/>;
     case 'associations':case 'deliveryLinks':return <ChangeLinksView repository={document.repository} delivery={document.kind==='deliveryLinks'?document.delivery:undefined} session={props.session} t={t} open={open}/>;
-    case 'settings': return <SettingsView {...props}/>;
+    case 'settings': return <SettingsView page={document.page} session={props.session} t={t} log={props.log} refreshSession={props.refreshSession}/>;
   }
 }
 function RepositoryView({ repository, t, open, session }: Props & { repository: string }) {
@@ -95,55 +96,4 @@ function ReviewView({document,t,log}:Props & {document:Extract<Document,{kind:'r
       catch(error){setFailure(error);log(errorText(error,t));}finally{setBusy(false);}
     }}>{t.approve}</Button></section>
   </>}</>;
-}
-type LocalUser={id:string;actor_id:string;login_name:string;display_name:string;kind:string;state:string;administrator:boolean};
-function SettingsView({session,t,log}:Props) {
-  const [revision,refresh]=useState(0),[busy,setBusy]=useState(false),[failure,setFailure]=useState<unknown>();
-  return <><Heading title={t.settings} t={t} refresh={()=>refresh(value=>value+1)}/><dl className="record-fields"><div><dt>{t.instance}</dt><dd>{session.installation_id}</dd></div><div><dt>{t.workspace}</dt><dd>{session.workspace_id}</dd></div><div><dt>{t.version}</dt><dd>{session.build_id}</dd></div><div><dt>{t.account}</dt><dd>{session.user.display_name}</dd></div></dl>
-    {session.user.administrator&&session.deployment_mode==='self_hosted'&&<InstanceOperations t={t} revision={revision}/>}
-    <Sessions t={t} log={log}/><Sessions client t={t} log={log}/><AgentCredentials t={t} log={log}/>
-    {session.user.administrator&&session.deployment_mode==='self_hosted'&&<><p>{t.adminNote}</p><Paged<LocalUser> key={revision} path="/web/users" title={t.users} t={t} row={user=><div className="resource-row" key={user.id}><strong>{user.display_name}</strong><span>{user.login_name}</span><span>{user.state==='disabled'?t.disabled:t.enabled}</span><Button small disabled={busy||user.actor_id===session.user.actor_id} onClick={async()=>{
-      setBusy(true);setFailure(undefined);try{await api.request(`/web/users/${encodeURIComponent(user.id)}/state`,{disabled:user.state!=='disabled'});refresh(value=>value+1);log(t.saved);}catch(error){setFailure(error);}finally{setBusy(false);}
-    }}>{user.state==='disabled'?t.enable:t.disable}</Button></div>}/><h2>{t.createUser}</h2><form className="user-form" onSubmit={async event=>{
-      event.preventDefault();const form=event.currentTarget,fields=new FormData(form);setBusy(true);setFailure(undefined);
-      try{await api.request('/web/users',{login_name:fields.get('login'),display_name:fields.get('display'),password:fields.get('password'),administrator:fields.get('administrator')==='on'});form.reset();refresh(value=>value+1);log(t.saved);}catch(error){setFailure(error);}finally{setBusy(false);}
-    }}><Field label={t.loginName}><Input name="login" autoComplete="off" maxLength={39} pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?" required/></Field><Field label={t.displayName}><Input name="display" maxLength={256} required/></Field><Field label={t.password}><Input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={256} required/></Field><label><input type="checkbox" name="administrator"/> {t.administrator}</label><Button type="submit" busy={busy}>{t.createUser}</Button></form></>}
-    {failure !== undefined &&<p role="alert" className="failure">{errorText(failure,t)}</p>}
-  </>;
-}
-
-type BrowserSession = { id:string; created_at_unix_ms:string; expires_at_unix_ms:string; current:boolean };
-function Sessions({t,log,client=false}:{t:Text;log:(message:string)=>void;client?:boolean}) {
-  const [revision,refresh]=useState(0),[busy,setBusy]=useState(false),[failure,setFailure]=useState<unknown>();
-  const path=client?'/web/client-credentials':'/web/sessions';
-  const resource=useResource<BrowserSession[]>(path,revision);
-  const reload=()=>{setFailure(undefined);refresh(value=>value+1);};
-  return <section><Heading title={client?t.clientCredentials:t.sessions} t={t} refresh={reload}/>{resource.error?<Failure error={resource.error} t={t} retry={reload}/>:!resource.value?<Loading t={t}/>:<div className="resource-list">{resource.value.map(session=><div className="resource-row" key={session.id}><strong>{client?t.cliCredential:session.current?t.currentSession:t.session}</strong><span>{t.createdAt}: {new Date(Number(session.created_at_unix_ms)).toLocaleString()}</span><span>{t.expiresAt}: {new Date(Number(session.expires_at_unix_ms)).toLocaleString()}</span><Button small disabled={busy||session.current||failure!==undefined} onClick={async()=>{setBusy(true);setFailure(undefined);try{await api.request(`${path}/${session.id}/revoke`,{});refresh(value=>value+1);log(t.saved);}catch(error){setFailure(error);}finally{setBusy(false);}}}>{client?t.revokeCredential:t.revokeSession}</Button></div>)}</div>}{failure!==undefined&&<p role="alert" className="failure">{errorText(failure,t)}</p>}</section>;
-}
-
-type AgentCredential={credential_id:string;purpose:string;attribution:{agent_session:string};scope:{repository:{repository_instance_id:string;recovery_epoch:string};publish_records:boolean;grants:{refs:{Exact?:string;Namespace?:string};create:boolean;update:boolean;delete:boolean;force:boolean;paths:number[][]|null}[]};expires_at_unix_ms:string;revoked:boolean};
-function displayGrantPath(bytes:number[]):string {
-  try { return JSON.stringify(new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(bytes))); }
-  catch { return bytes.map(byte=>`\\x${byte.toString(16).padStart(2,'0')}`).join(''); }
-}
-function AgentCredentials({t,log}:{t:Text;log:(message:string)=>void}) {
-  const [revision,refresh]=useState(0),[busy,setBusy]=useState(false),[failure,setFailure]=useState<unknown>();
-  return <section className="agent-credentials"><p>{t.agentScopeNote}</p><Paged<AgentCredential> key={revision} path="/web/delegations" title={t.agentCredentials} t={t} onRefresh={()=>setFailure(undefined)} row={agent=><article className="agent-credential" key={agent.credential_id}>
-    <h3>{agent.purpose}</h3><p>{t.repository}: {agent.scope.repository.repository_instance_id} · {t.recoveryEpoch}: {agent.scope.repository.recovery_epoch}</p><p>{t.session}: <code>{agent.attribution.agent_session}</code></p><p>{t.expiresAt}: {new Date(Number(agent.expires_at_unix_ms)).toLocaleString()} · {agent.revoked?t.revoked:Number(agent.expires_at_unix_ms)<=Date.now()?t.expiredRequest:t.agentRecorded}</p>
-    <p>{agent.scope.publish_records?t.agentRecords:t.agentNoRecords}</p><ul>{agent.scope.grants.map((grant,index)=><li key={index}><code>{grant.refs.Exact??grant.refs.Namespace}</code> · {[grant.create&&t.agentCreate,grant.update&&t.agentUpdate,grant.delete&&t.agentDelete,grant.force&&t.agentForce].filter(Boolean).join(' · ')||t.readOnly}<p>{t.allowedPaths}: {grant.paths===null?t.agentAllPaths:grant.paths.length===0?t.agentNoPaths:grant.paths.map(displayGrantPath).join(', ')}</p></li>)}</ul>
-    <Button small disabled={busy||agent.revoked||failure!==undefined} onClick={async()=>{setBusy(true);setFailure(undefined);try{await api.request(`/web/delegations/${agent.credential_id}/revoke`,{});refresh(value=>value+1);log(t.saved);}catch(error){setFailure(error);}finally{setBusy(false);}}}>{t.revokeCredential}</Button>
-  </article>}/>{failure!==undefined&&<p role="alert" className="failure">{errorText(failure,t)}</p>}</section>;
-}
-
-function InstanceOperations({t,revision}:{t:Text;revision:number}) {
-  const [retry,setRetry]=useState(0);
-  const resource=useResource<InstanceStatus>('/web/instance',revision+retry);
-  return <section key={retry}><h2>{t.instanceHealth}</h2>{resource.error?<Failure error={resource.error} t={t} retry={()=>setRetry(value=>value+1)}/>:!resource.value?<Loading t={t}/>:<>
-    <p>{t.healthReadOnly}</p><dl className="record-fields">
-      {([[t.schema,resource.value.schema],[t.generation,resource.value.runtime_generation],[t.repositories,resource.value.repositories],[t.storedBytes,resource.value.stored_bytes],[t.reservedBytes,resource.value.reserved_bytes],[t.pendingRequests,resource.value.pending_requests],[t.recoveryGaps,resource.value.recovery_gaps],[t.pendingEvents,resource.value.pending_events]] as const).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-      <div><dt>{t.observedAt}</dt><dd><time title={new Date(Number(resource.value.observed_at_unix_ms)).toISOString()}>{new Date(Number(resource.value.observed_at_unix_ms)).toLocaleString()}</time></dd></div>
-      <div><dt>{t.lastRestore}</dt><dd>{resource.value.last_restore?new Date(Number(resource.value.last_restore.occurred_at_unix_ms)).toLocaleString():t.noRestoreRecorded}</dd></div>
-    </dl><h3>{t.backupRecovery}</h3><p>{t.backupInstructions}</p><p>{t.backupUnconfirmed}</p>
-    <Paged<InstanceAuditEntry> key={`${revision}-${retry}`} path="/web/instance/audit" title={t.operationHistory} t={t} row={entry=><div className="resource-row" key={entry.sequence}><strong>{entry.action}</strong><span>{entry.actor_id}</span><code>{entry.subject_id}</code><time title={new Date(Number(entry.occurred_at_unix_ms)).toISOString()}>{new Date(Number(entry.occurred_at_unix_ms)).toLocaleString()}</time></div>}/>
-  </>}</section>;
 }

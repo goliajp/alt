@@ -212,6 +212,14 @@ impl Server {
     pub(super) fn receipt_key(&self) -> String {
         alt_input::hex(SigningKey::from_bytes(&[7; 32]).verifying_key().as_bytes())
     }
+    /// every browser session proved to be its account a quarter of an hour ago
+    pub(super) fn aged_sessions(&self) {
+        let mut config: alt_pg::Config = self.admin_dsn.parse().unwrap();
+        config.set_dbname(&self.database);
+        (config.connect().unwrap())
+            .batch_execute("UPDATE alt_web_sessions SET confirmed_at=confirmed_at-900000")
+            .unwrap();
+    }
     pub(super) fn counts(&self) -> (i64, i64) {
         let mut config: alt_pg::Config = self.admin_dsn.parse().unwrap();
         config.set_dbname(&self.database);
@@ -242,6 +250,6 @@ impl Drop for Server {
 }
 
 /// the email keys of the service under test
-fn email_keys() -> alt_server_store::EmailKeys {
+pub(super) fn email_keys() -> alt_server_store::EmailKeys {
     alt_server_store::EmailKeys::parse(format!("1 {}\n", "5a".repeat(32)).as_bytes()).unwrap()
 }

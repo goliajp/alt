@@ -1,6 +1,10 @@
 import type { RecordKind } from './api';
+/** The pages of the settings. Each has an address of its own that stays what it is: `#settings/<page>`. */
+export const settingsPages = ['account', 'password', 'emails', 'sessions', 'tokens', 'accounts', 'instance'] as const;
+export type SettingsPage = typeof settingsPages[number];
 export type Document =
-  | { kind: 'inbox' | 'repositories' | 'settings' }
+  | { kind: 'inbox' | 'repositories' }
+  | { kind: 'settings'; page: SettingsPage }
   | { kind: 'repository' | 'history' | 'tasks' | 'deliveries' | 'migration' | 'associations'; repository: string }
   | { kind: 'deliveryLinks'; repository:string; delivery:string }
   | { kind: 'tree'; repository: string; commit: string; path: string }
@@ -10,11 +14,16 @@ export type Document =
 export type OpenDocument = { key: string; document: Document };
 // Length-prefixed components avoid delimiter collisions in repository/path IDs.
 export function documentKey(document: Document) {
+  // the pages of the settings are one document: turning to another page opens no other tab
+  if (document.kind === 'settings') return 'settings';
   return encodeURIComponent(Object.entries(document).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => `${key.length}:${key}${String(value).length}:${value}`).join(''));
 }
 export function openDocument(documents: OpenDocument[], document: Document) {
   const key = documentKey(document);
-  return { key, documents: documents.some(item => item.key === key) ? documents : [...documents, { key, document }] };
+  const open = documents.find(item => item.key === key);
+  if (!open) return { key, documents: [...documents, { key, document }] };
+  // a document that is open under the key and is another page of it shows that page
+  return { key, documents: documentHash(open.document) === documentHash(document) ? documents : documents.map(item => item.key === key ? { key, document } : item) };
 }
 export function closeDocuments(documents: OpenDocument[], active: string, keys: string[]) {
   const index = documents.findIndex(item => item.key === active);
@@ -33,8 +42,10 @@ export function belongsTo(document: Document, repository: string) { return 'repo
 
 // The address contains only document identity. A receiver must authenticate to
 // the same installation; the server independently authorizes every read.
-export function documentHash(document: Document) { return `#document=${encodeURIComponent(JSON.stringify(document))}`; }
+export function documentHash(document: Document) { return document.kind === 'settings' ? `#settings/${document.page}` : `#document=${encodeURIComponent(JSON.stringify(document))}`; }
 export function documentFromHash(hash: string): Document | undefined {
+  if (hash === '#settings') return { kind: 'settings', page: 'account' };
+  if (hash.startsWith('#settings/')) { const page = settingsPages.find(page => page === hash.slice(10)); return page && { kind: 'settings', page }; }
   if (!hash.startsWith('#document=') || hash.length > 16384) return;
   let value: unknown;
   try { value = JSON.parse(decodeURIComponent(hash.slice(10))); } catch { return; }
@@ -44,7 +55,9 @@ export function documentFromHash(hash: string): Document | undefined {
   const identity = (key: string) => text(key) && /^[A-Za-z0-9_-]+$/.test(data[key] as string);
   const oid = (key: string) => text(key, 40) && /^[0-9a-f]{40}$/.test(data[key] as string);
   const exact = (...keys: string[]) => Object.keys(data).sort().join(',') === keys.sort().join(',');
-  if (['inbox', 'repositories', 'settings'].includes(String(data.kind)) && exact('kind')) return data as Document;
+  if (['inbox', 'repositories'].includes(String(data.kind)) && exact('kind')) return data as Document;
+  // the address the settings had before each page had its own
+  if (data.kind === 'settings' && exact('kind')) return { kind: 'settings', page: 'account' };
   if (!identity('repository')) return;
   if (['repository', 'history', 'tasks', 'deliveries', 'migration', 'associations'].includes(String(data.kind)) && exact('kind', 'repository')) return data as Document;
   if(data.kind==='deliveryLinks'&&text('delivery',64)&&/^[0-9a-f]{64}$/.test(data.delivery as string)&&exact('kind','repository','delivery'))return data as Document;

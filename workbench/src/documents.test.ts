@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { closeDocuments, documentKey, documentFromHash, documentHash, moveDocument, openDocument, treeAfter, treeBack, treeCursors, treeForward } from './documents';
+import { closeDocuments, documentKey, documentFromHash, documentHash, moveDocument, openDocument, settingsPages, treeAfter, treeBack, treeCursors, treeForward } from './documents';
 test('documents preserve their original repository when the resource selector changes', () => {
   const first = openDocument([], { kind: 'blob', repository: 'one', oid: 'abc', path: 'readme', commit: 'c', at: '' });
   const second = openDocument(first.documents, { kind: 'blob', repository: 'two', oid: 'abc', path: 'readme', commit: 'c', at: '' });
@@ -47,4 +47,19 @@ test('the pages of a directory are turned on and back, and another directory beg
   const paging = { directory: 'c/src', cursors: third };
   expect(treeCursors(paging, 'c/src')).toBe(third);
   expect(treeCursors(paging, 'c/docs')).toEqual(['']);
+});
+test('each page of the settings has an address of its own that reads back as that page', () => {
+  for (const page of settingsPages) {
+    expect(documentHash({ kind: 'settings', page })).toBe(`#settings/${page}`);
+    expect(documentFromHash(`#settings/${page}`)).toEqual({ kind: 'settings', page });
+  }
+  expect(documentFromHash('#settings')).toEqual({ kind: 'settings', page: 'account' });
+  expect(documentFromHash('#document=' + encodeURIComponent(JSON.stringify({ kind: 'settings' })))).toEqual({ kind: 'settings', page: 'account' });
+  for (const refused of ['#settings/', '#settings/other', '#settings/password/extra', '#settings/password?next=elsewhere']) expect(documentFromHash(refused)).toBeUndefined();
+  // turning to another page of the settings shows it in the tab that is open
+  const first = openDocument([], { kind: 'settings', page: 'emails' });
+  const turned = openDocument(first.documents, { kind: 'settings', page: 'tokens' });
+  expect(turned.key).toBe(first.key);
+  expect(turned.documents).toEqual([{ key: first.key, document: { kind: 'settings', page: 'tokens' } }]);
+  expect(openDocument(turned.documents, { kind: 'settings', page: 'tokens' }).documents).toBe(turned.documents);
 });

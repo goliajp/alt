@@ -5,6 +5,7 @@ mod browser;
 mod changes;
 mod served;
 mod server;
+mod settings;
 mod unsafe_history;
 use alt_crypto::ed25519::SigningKey;
 use alt_json::{Value, json};
