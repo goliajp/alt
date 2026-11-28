@@ -112,4 +112,21 @@ fn an_account_has_five_addresses_waiting_at_once_and_an_administrator_pages_thro
         refused((f.store).verify_account_email(by, &nobody, "bob-0@example.com")),
         "unknown account"
     );
+    // It locks neither: with the row of bob held by another connection it is
+    // refused all the same, and does not wait for the row.
+    let mut holder = f.client();
+    let held = "BEGIN; SELECT 1 FROM alt_accounts WHERE id=(SELECT account FROM alt_names WHERE name='bob') FOR UPDATE";
+    holder.batch_execute(held).unwrap();
+    let (mut asking, alice) = (f.reopen(), alice.clone());
+    asking.email_keys(Some(email_keys()));
+    let (tell, told) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let other = Authority::Administrator(&alice);
+        let refused = asking.verify_account_email(other, "bob", "bob-0@example.com");
+        tell.send(matches!(refused, Err(Error::Unauthorized)))
+            .unwrap();
+    });
+    let unheld = told.recv_timeout(std::time::Duration::from_secs(20));
+    holder.batch_execute("COMMIT").unwrap();
+    assert_eq!(unheld, Ok(true));
 }

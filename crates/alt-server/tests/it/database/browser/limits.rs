@@ -89,6 +89,32 @@ fn what_is_refused_for_how_often_it_was_done_says_when_it_may_be_done_again() {
     // and she still signs in: the proofs of a session are counted apart from the sign-ins
     login(&server, "alice");
 
+    // a password five times an hour: the sixth says when, to the hour
+    let alice = login(&server, "alice");
+    for change in 0..5 {
+        let next = json!({"new_password":format!("the next password of alice {change}")});
+        assert_eq!(post(&server, "/web/account/password", &alice, next).0, 200);
+    }
+    let sixth = json!({"new_password":"one password more than an hour takes"});
+    let (status, wait, said) = changed(&server, "/web/account/password", &alice, sixth);
+    assert_eq!((status, said.as_str()), (409, generic));
+    assert!(
+        wait.is_some_and(|wait| wait > 3_540 && wait <= 3_600),
+        "{wait:?}"
+    );
+    // whether an address counts for commits is switched four times a day: the fifth says when
+    let switch = |counts: bool| json!({"email":"private@example.com","attributes_commits":counts});
+    let path = "/web/account/emails/attributes-commits";
+    for counts in [false, true, false, true] {
+        assert_eq!(post(&server, path, &alice, switch(counts)).0, 200);
+    }
+    let (status, wait, said) = changed(&server, path, &alice, switch(false));
+    assert_eq!((status, said.as_str()), (409, generic));
+    assert!(
+        wait.is_some_and(|wait| wait > 86_340 && wait <= 86_400),
+        "{wait:?}"
+    );
+
     // the addresses that wait are a page, asked for after what the page before gave
     let root = login(&server, "root-of-here");
     let waiting = get(&server, "/web/users/unverified-emails?after=", &root.0);
