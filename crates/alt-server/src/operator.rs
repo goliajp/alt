@@ -2,20 +2,19 @@
 //! never initializes, migrates, or bootstraps an identity on configuration loss.
 use crate::{HttpOptions, NativeOptions, StoreFactory};
 use alt_remote_protocol::Limits;
-use alt_server_store::{ByteStore, InstanceSpec, Store};
+use alt_server_store::{ByteStore, InstanceSpec};
 use std::{
-    fs::{File, OpenOptions},
-    io::{Read, Write},
     net::SocketAddr,
-    os::unix::fs::{OpenOptionsExt, PermissionsExt},
     path::{Path, PathBuf},
     time::Duration,
 };
 
 pub mod backup;
+mod begun;
 mod bounds;
 mod change_links;
 mod error;
+mod files;
 mod keys;
 pub mod provision;
 mod reading;
@@ -23,6 +22,7 @@ pub mod scrub;
 mod validate;
 pub use bounds::HttpBounds;
 pub use error::{Error, Result};
+pub use files::{create_private, read_regular, read_token};
 
 #[derive(Clone, alt_json::ToJson, alt_json::FromJson)]
 #[json(deny_unknown_fields)]
@@ -221,87 +221,6 @@ impl Config {
         }
         Ok(())
     }
-    pub fn initialize(&self, resume: bool) -> Result<Store> {
-        self.validate()?;
-        let cloud = self.cloud_runtime()?;
-        let signing_key = self.signing_key()?;
-        let bytes = ByteStore::open(&self.bytes_directory)?;
-        let marker = self.bytes_directory.join("instance.json");
-        if marker.exists() {
-            if !resume {
-                return Err(Error::Config(
-                    "volume already initialized; explicit resume required",
-                ));
-            }
-            self.check_volume()?;
-        } else {
-            if std::fs::read_dir(&self.bytes_directory)
-                .map_err(|_| Error::File)?
-                .next()
-                .is_some()
-            {
-                return Err(Error::Config("new volume must be empty"));
-            }
-            create_private(
-                &marker,
-                &alt_json::to_vec(&self.volume_identity()?)
-                    .map_err(|_| Error::Config("volume identity"))?,
-            )?;
-        }
-        let mut client = self.client()?;
-        let exists: bool = client
-            .query_one("SELECT to_regclass('public.alt_instance') IS NOT NULL", &[])
-            .map_err(|_| Error::Database)?
-            .get(0);
-        if exists {
-            if !resume {
-                return Err(Error::Config(
-                    "database already initialized; explicit resume required",
-                ));
-            }
-            let mut store = Store::open(
-                client,
-                bytes,
-                self.instance.clone(),
-                signing_key,
-                self.limits,
-            )?;
-            if let Some(cloud) = &cloud {
-                cloud.check(&mut store)?;
-            }
-            Ok(store)
-        } else if let Some(cloud) = cloud {
-            if let Some(digest) = cloud.provision_digest() {
-                return Ok(Store::initialize_cloud_provisioned(
-                    client,
-                    bytes,
-                    self.instance.clone(),
-                    signing_key,
-                    self.limits,
-                    cloud.audience(),
-                    cloud.key_digest(),
-                    digest,
-                )?);
-            }
-            Ok(Store::initialize_cloud(
-                client,
-                bytes,
-                self.instance.clone(),
-                signing_key,
-                self.limits,
-                cloud.audience(),
-                cloud.key_digest(),
-            )?)
-        } else {
-            Ok(Store::initialize(
-                client,
-                bytes,
-                self.instance.clone(),
-                signing_key,
-                self.limits,
-            )?)
-        }
-    }
     pub fn factory(&self) -> Result<StoreFactory> {
         self.check_volume()?;
         Ok(StoreFactory {
@@ -323,52 +242,6 @@ impl Config {
             email_keys: self.email_key_state()?,
         })
     }
-    /// Save the next configuration before the database commit. After a crash,
-    /// the operator can query it directly; re-running this same operation does
-    /// not silently choose a second generation or overwrite another config.
-    pub fn migrate(&self, from: u32, output: &Path, email_key: Option<&Path>) -> Result<Self> {
-        if self.cloud.is_some() {
-            return Err(Error::Config(
-                "Cloud migration requires coordinated platform generation binding",
-            ));
-        }
-        self.check_volume()?;
-        if !(alt_server_store::OLDEST_SCHEMA..alt_server_store::SCHEMA_VERSION).contains(&from) {
-            return Err(Error::Config(alt_server_store::UNSUPPORTED_SOURCE_SCHEMA));
-        }
-        let mut next = self.for_its_container()?;
-        next.named_email_key(email_key)?;
-        next.instance.runtime_generation = next
-            .instance
-            .runtime_generation
-            .checked_add(1)
-            .ok_or(Error::Config("runtime generation overflow"))?;
-        next.validate()?;
-        let encoded =
-            alt_json::to_vec_pretty(&next).map_err(|_| Error::Config("next configuration"))?;
-        if output.exists() {
-            if read_regular(output, 65536, true)? != encoded {
-                return Err(Error::Config(
-                    "next configuration already exists with different contents",
-                ));
-            }
-            if next.open().is_ok() {
-                return Ok(next);
-            }
-        } else {
-            create_private(output, &encoded)?;
-        }
-        let client = self.client()?;
-        let bytes = ByteStore::open(&self.bytes_directory)?;
-        let key = self.signing_key()?;
-        let migrated = Store::migrate(client, bytes, self.instance.clone(), key, self.limits, from);
-        match migrated {
-            Ok(store) if store.spec() == &next.instance => Ok(next),
-            Err(alt_server_store::Error::OutcomeUnknown) if next.open().is_ok() => Ok(next),
-            Err(error) => Err(error.into()),
-            _ => Err(Error::Unknown),
-        }
-    }
     pub fn browser_options(&self) -> Result<Option<crate::WebOptions>> {
         self.browser
             .as_ref()
@@ -383,61 +256,4 @@ impl Config {
             })
             .transpose()
     }
-}
-pub fn read_regular(path: &Path, limit: usize, private: bool) -> Result<Vec<u8>> {
-    let file = OpenOptions::new()
-        .read(true)
-        .custom_flags(alt_os::sys::O_NOFOLLOW | alt_os::sys::O_CLOEXEC | alt_os::sys::O_NONBLOCK)
-        .open(path)
-        .map_err(|_| Error::File)?;
-    let meta = file.metadata().map_err(|_| Error::File)?;
-    if !meta.is_file()
-        || meta.len() > limit as u64
-        || (private && meta.permissions().mode() & 0o077 != 0)
-    {
-        return Err(Error::Config(
-            "operator file type, size or private permissions",
-        ));
-    }
-    let mut bytes = Vec::new();
-    file.take(limit as u64 + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| Error::File)?;
-    if bytes.len() > limit {
-        return Err(Error::Config("operator file size"));
-    }
-    Ok(bytes)
-}
-pub fn read_token(path: &Path) -> Result<String> {
-    let value = String::from_utf8(read_regular(path, 70, true)?)
-        .map_err(|_| Error::Config("token file encoding"))?;
-    let token = value.strip_suffix('\n').unwrap_or(&value);
-    if token.len() != 69
-        || !token.starts_with("alt1_")
-        || !token.as_bytes()[5..]
-            .iter()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(b))
-    {
-        return Err(Error::Config("token file format"));
-    }
-    Ok(token.into())
-}
-/// Install secrets only into an explicit, previously absent file, fsyncing both
-/// file and parent before any database registration can occur.
-pub fn create_private(path: &Path, bytes: &[u8]) -> Result<()> {
-    let parent = path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or_else(|| Path::new("."));
-    let mut temporary = alt_os::temp::NamedTempFile::new_in(parent).map_err(|_| Error::File)?;
-    temporary
-        .as_file()
-        .set_permissions(std::fs::Permissions::from_mode(0o600))
-        .map_err(|_| Error::File)?;
-    temporary.write_all(bytes).map_err(|_| Error::File)?;
-    temporary.as_file().sync_all().map_err(|_| Error::File)?;
-    temporary.persist_noclobber(path).map_err(|_| Error::File)?;
-    File::open(parent)
-        .and_then(|f| f.sync_all())
-        .map_err(|_| Error::Unknown)
 }
