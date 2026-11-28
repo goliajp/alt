@@ -1,6 +1,8 @@
 //! Session ownership and explicit local account recovery.
 use crate::Jsonb;
-use crate::account::{Authority, OPERATOR, actor_of, doer, record, resolve, revoke_credentials};
+use crate::account::{
+    Actor, Authority, OPERATOR, actor_of, doer, record, resolve, revoke_credentials,
+};
 use crate::browser::{audit_details, binding};
 use crate::database::Transaction;
 use crate::store::{credential_row, instance, integer, now, unsigned};
@@ -103,7 +105,7 @@ impl Store {
             )?;
             audit_details(
                 &mut tx,
-                "local-operator",
+                OPERATOR,
                 "credential.operator_recovery",
                 actor,
                 &Jsonb(
@@ -255,7 +257,7 @@ impl Store {
         }
         new_password(&mut tx, &id, &hash)?;
         let details = alt_json::json!({"by":"operator","credentials_revoked":true});
-        record(&mut tx, &id, "password.set", OPERATOR, details)?;
+        record(&mut tx, &id, "password.set", &Actor::Operator, details)?;
         audit_details(
             &mut tx,
             OPERATOR,

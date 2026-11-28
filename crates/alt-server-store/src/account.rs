@@ -18,7 +18,9 @@ pub(crate) use ids::{email_digest, migrated_name, new_id, unused};
 pub use read::{Account, AccountDetail, AccountEmail};
 pub(crate) use read::{SELECT_ACCOUNT, account_of};
 
-/// what the facts and the audit name a physical operator by
+/// What the audit of the instance names a physical operator by. No token is
+/// issued to an actor of this name, and no account is made of one: what the
+/// audit says the operator did, nobody with a token did.
 pub(crate) const OPERATOR: &str = "local-operator";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,10 +84,39 @@ pub enum Authority<'a> {
     Administrator(&'a Credential),
 }
 
+/// Whoever did what a fact tells of. The three are told apart in the row: an
+/// actor without an account is no account, and neither is the operator.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Actor {
+    /// by its id
+    Account(String),
+    /// an actor that tokens were issued to and that has no account
+    Principal(String),
+    /// whoever has the database and the keys of the instance
+    Operator,
+}
+impl Actor {
+    fn kind(&self) -> &'static str {
+        match self {
+            Self::Account(_) => "account",
+            Self::Principal(_) => "principal",
+            Self::Operator => "operator",
+        }
+    }
+    fn name(&self) -> Option<&str> {
+        match self {
+            Self::Account(name) | Self::Principal(name) => Some(name),
+            Self::Operator => None,
+        }
+    }
+    pub(crate) fn is_account(&self, id: &str) -> bool {
+        matches!(self, Self::Account(own) if own == id)
+    }
+}
+
 /// whoever a change is done by, as the facts name them and as the audit does
 pub(crate) struct Doer {
-    /// the id of the account, or [`OPERATOR`]
-    pub(crate) fact: String,
+    pub(crate) fact: Actor,
     /// the actor id of the credential, or [`OPERATOR`]
     pub(crate) audit: String,
     pub(crate) operator: bool,
@@ -102,7 +133,7 @@ pub(crate) fn doer(
     }
     let Authority::Administrator(admin) = by else {
         return Ok(Doer {
-            fact: OPERATOR.into(),
+            fact: Actor::Operator,
             audit: OPERATOR.into(),
             operator: true,
         });
@@ -111,7 +142,10 @@ pub(crate) fn doer(
     let audit: String = credential_row(tx, spec, admin)?.get("actor_id");
     let account = tx.query_opt("SELECT id FROM alt_accounts WHERE actor_id=$1", &[&audit])?;
     Ok(Doer {
-        fact: account.map_or_else(|| audit.clone(), |row| row.get(0)),
+        fact: match account {
+            Some(row) => Actor::Account(row.get(0)),
+            None => Actor::Principal(audit.clone()),
+        },
         audit,
         operator: false,
     })
@@ -122,13 +156,13 @@ pub(crate) fn record(
     tx: &mut Transaction<'_>,
     account: &str,
     event: &str,
-    actor: &str,
+    actor: &Actor,
     details: alt_json::Value,
 ) -> Result<()> {
     let time = integer(now(tx)?)?;
     tx.execute(
-        "INSERT INTO alt_account_events(account,event,actor,details,occurred_at,recorded_at) VALUES($1,$2,$3,$4,$5,$5)",
-        &[&account, &event, &actor, &Jsonb(details), &time],
+        "INSERT INTO alt_account_events(account,event,actor_kind,actor,details,occurred_at,recorded_at) VALUES($1,$2,$3,$4,$5,$6,$6)",
+        &[&account, &event, &actor.kind(), &actor.name(), &Jsonb(details), &time],
     )?;
     Ok(())
 }

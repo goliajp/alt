@@ -419,14 +419,31 @@ fn the_facts_are_only_added_to_and_a_merge_names_two_accounts() {
     let one = digest('1');
     let event = |event: &str| {
         format!(
-            "INSERT INTO alt_account_events(account,event,actor,details,occurred_at,recorded_at) VALUES('{a}','{event}','local-operator','{{}}',1,1)"
+            "INSERT INTO alt_account_events(account,event,actor_kind,details,occurred_at,recorded_at) VALUES('{a}','{event}','operator','{{}}',1,1)"
         )
+    };
+    // who did it: of which kind, and by what name where the kind has one
+    let by = |kind: &str, actor: &str| {
+        event("account.created")
+            .replace(
+                "actor_kind,details,occurred_at,recorded_at) VALUES('",
+                "actor_kind,actor,details,occurred_at,recorded_at) VALUES('",
+            )
+            .replace("'operator','{}'", &format!("'{kind}',{actor},'{{}}'"))
     };
     let merge = |event: &str, source: &str, target: &str, reverses: &str| {
         format!(
-            "INSERT INTO alt_account_merge_events(event,source,target,reverses,actor,occurred_at,recorded_at) VALUES('{event}','{source}','{target}',{reverses},'{a}',1,1)"
+            "INSERT INTO alt_account_merge_events(event,source,target,reverses,actor_kind,actor,occurred_at,recorded_at) VALUES('{event}','{source}','{target}',{reverses},'account','{a}',1,1)"
         )
     };
+    let quoted = format!("'{a}'");
+    let kinds = format!(
+        "{}; {}; {}",
+        by("account", &quoted),
+        by("principal", "'owner'"),
+        by("server", "NULL")
+    );
+    f.client().batch_execute(&kinds).unwrap();
     let facts = format!(
         "{}; INSERT INTO alt_email_attribution_events(email_digest,account,event,occurred_at,recorded_at) VALUES('{one}','{a}','began',1,1); {}; {}; INSERT INTO alt_account_merge_items VALUES(1,0,'email','{one}','{{}}')",
         event("account.created"),
@@ -454,6 +471,15 @@ fn the_facts_are_only_added_to_and_a_merge_names_two_accounts() {
         expected.push(("alt_append_only", format!("TRUNCATE {table} CASCADE")));
     }
     expected.extend([
+        ("alt_account_events_actor_kind_check", by("person", "NULL")),
+        ("alt_account_events_actor", by("account", "NULL")),
+        ("alt_account_events_actor", by("account", "'owner'")),
+        ("alt_account_events_actor", by("principal", "NULL")),
+        ("alt_account_events_actor", by("principal", &quoted)),
+        ("alt_account_events_actor", by("operator", "'local-operator'")),
+        ("alt_account_events_actor", by("server", &quoted)),
+        ("alt_account_merge_events_actor", merge("merged", &b, &a, "NULL").replace("'account','", "'operator','")),
+        ("alt_account_merge_events_actor_kind_check", merge("merged", &b, &a, "NULL").replace("'account','", "'nobody','")),
         ("alt_account_events_event_check", event("Created")),
         ("alt_account_events_event_check", event("created")),
         ("alt_account_events_account_fkey", event("account.created").replace(&a, &id(9))),
@@ -475,5 +501,5 @@ fn the_facts_are_only_added_to_and_a_merge_names_two_accounts() {
     ]);
     held(&f, &expected);
     let left: i64 = (f.client().query_one("SELECT (SELECT count(*) FROM alt_account_events)+(SELECT count(*) FROM alt_email_attribution_events)+(SELECT count(*) FROM alt_account_merge_events)+(SELECT count(*) FROM alt_account_merge_items)", &[])).unwrap().get(0);
-    assert_eq!(left, 5);
+    assert_eq!(left, 8);
 }

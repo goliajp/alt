@@ -47,6 +47,15 @@ pub(crate) fn validate_token(token: &str) -> Result<()> {
     }
     Ok(())
 }
+/// refuses the name the audit keeps for the operator
+pub(crate) fn not_the_operator(actor: &str) -> Result<()> {
+    if actor == crate::account::OPERATOR {
+        return Err(Error::Precondition(
+            "this actor name is the operator's: no token and no account goes by it",
+        ));
+    }
+    Ok(())
+}
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn insert_known_token(
     tx: &mut Transaction<'_>,
@@ -64,6 +73,7 @@ pub(crate) fn insert_known_token(
         recovery_epoch: 1,
     }
     .validate()?;
+    not_the_operator(actor)?;
     attribution.validate()?;
     if expires <= now(tx)? {
         return Err(Error::Precondition("credential expiry"));

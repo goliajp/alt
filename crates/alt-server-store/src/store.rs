@@ -12,7 +12,7 @@ pub(crate) use authority::{authorize, authorize_scope, credential_row, require_a
 mod grants;
 mod tokens;
 use tokens::insert_token;
-pub(crate) use tokens::{insert_known_token, token_digest, validate_token};
+pub(crate) use tokens::{insert_known_token, not_the_operator, token_digest, validate_token};
 mod instance;
 use instance::mode;
 pub(crate) use instance::{instance, instance_unlocked};

@@ -59,10 +59,11 @@ fn texts(f: &Fixture, sql: &str) -> Vec<String> {
     let rows = f.client().query(sql, &[]).unwrap();
     rows.iter().map(|row| row.get(0)).collect()
 }
-/// the events of an account in the order they happened, with who did each
+/// The events of an account in the order they happened, with who did each: an
+/// account or an actor without one by its name, anyone else by what it is.
 fn events(f: &Fixture, account: &str) -> Vec<String> {
     let rows = f.client().query(
-        "SELECT event||' by '||actor FROM alt_account_events WHERE account=$1 ORDER BY sequence",
+        "SELECT event||' by '||COALESCE(actor,actor_kind) FROM alt_account_events WHERE account=$1 ORDER BY sequence",
         &[&account],
     );
     rows.unwrap().iter().map(|row| row.get(0)).collect()

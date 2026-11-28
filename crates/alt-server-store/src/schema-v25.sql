@@ -115,16 +115,22 @@ BEGIN
   RAISE EXCEPTION '% is only added to', TG_TABLE_NAME USING ERRCODE = '23514', CONSTRAINT = 'alt_append_only';
 END $$;
 -- What happened to an account, only ever added to. Whoever did it and whatever
--- it touched are named by id, an address by its digest.
+-- it touched are named by id, an address by its digest: no fact holds a login
+-- name, which the table of names keeps with the time it was taken.
 CREATE TABLE alt_account_events (
   sequence bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   account text NOT NULL REFERENCES alt_accounts(id),
   event text NOT NULL CHECK (event ~ '^[a-z_]+(\.[a-z_]+)+$'),
-  -- the account that did it, by its id, or 'local-operator'
-  actor text NOT NULL,
+  -- Who did it: an account, by its id; an actor that tokens were issued to and
+  -- that has no account, by that text; the operator, who has the database and
+  -- the keys of the instance; or the server itself, as it runs. Only the first
+  -- two have a name to give.
+  actor_kind text NOT NULL CHECK (actor_kind IN ('account','principal','operator','server')),
+  actor text,
   details jsonb NOT NULL,
   occurred_at bigint NOT NULL,
-  recorded_at bigint NOT NULL
+  recorded_at bigint NOT NULL,
+  CONSTRAINT alt_account_events_actor CHECK (CASE actor_kind WHEN 'account' THEN COALESCE(actor ~ '^acct_[0-9a-f]{32}$', false) WHEN 'principal' THEN COALESCE(actor !~ '^acct_', false) ELSE actor IS NULL END)
 );
 CREATE INDEX alt_account_events_account ON alt_account_events(account, sequence);
 CREATE TRIGGER alt_account_events_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON alt_account_events FOR EACH STATEMENT EXECUTE FUNCTION alt_append_only();
@@ -153,9 +159,12 @@ CREATE TABLE alt_account_merge_events (
   target text NOT NULL REFERENCES alt_accounts(id),
   -- the merge this one undoes
   reverses bigint UNIQUE REFERENCES alt_account_merge_events(sequence),
-  actor text NOT NULL,
+  -- as in the facts of an account
+  actor_kind text NOT NULL CHECK (actor_kind IN ('account','principal','operator','server')),
+  actor text,
   occurred_at bigint NOT NULL,
   recorded_at bigint NOT NULL,
+  CONSTRAINT alt_account_merge_events_actor CHECK (CASE actor_kind WHEN 'account' THEN COALESCE(actor ~ '^acct_[0-9a-f]{32}$', false) WHEN 'principal' THEN COALESCE(actor !~ '^acct_', false) ELSE actor IS NULL END),
   CONSTRAINT alt_account_merge_events_two CHECK (source <> target),
   CONSTRAINT alt_account_merge_events_reverses CHECK ((event = 'unmerged') = (reverses IS NOT NULL))
 );

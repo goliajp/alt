@@ -175,10 +175,7 @@ fn the_account_of_schema_24_keeps_its_actor_its_login_its_tokens_and_its_session
         ("human", "active")
     );
     assert!(owner.administrator && owner.password_login && owner.generation == 1);
-    assert_eq!(
-        events(&f, &owner.id),
-        ["account.migrated by local-operator"]
-    );
+    assert_eq!(events(&f, &owner.id), ["account.migrated by operator"]);
     assert_eq!(
         texts(&f, "SELECT details::text FROM alt_account_events"),
         ["{\"schema\": 25, \"renamed\": false}"]

@@ -5,7 +5,7 @@
 //! name is the one its owner signs in with, rewritten where the rule that names
 //! now follow does not take it. A session that was open stays open.
 
-use crate::account::{OPERATOR, login_name, migrated_name, new_id, unused};
+use crate::account::{login_name, migrated_name, new_id, unused};
 use crate::database::Transaction;
 use crate::store::{integer, now};
 use crate::{Jsonb, Result};
@@ -51,8 +51,8 @@ pub(crate) fn accounts(tx: &mut Transaction<'_>) -> Result<()> {
         )?;
         let details = Jsonb(alt_json::json!({"schema":25,"renamed":name != login}));
         tx.execute(
-            "INSERT INTO alt_account_events(account,event,actor,details,occurred_at,recorded_at) VALUES($1,'account.migrated',$2,$3,$4,$4)",
-            &[&id, &OPERATOR, &details, &time],
+            "INSERT INTO alt_account_events(account,event,actor_kind,details,occurred_at,recorded_at) VALUES($1,'account.migrated','operator',$2,$3,$3)",
+            &[&id, &details, &time],
         )?;
     }
     tx.execute(

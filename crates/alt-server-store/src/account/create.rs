@@ -63,7 +63,7 @@ fn principal(actor: &str) -> Result<()> {
             "an actor that begins like an account id",
         ));
     }
-    Ok(())
+    crate::store::not_the_operator(actor)
 }
 
 impl Store {
@@ -142,7 +142,8 @@ impl Store {
                 &[&id, hash, &time],
             )?;
         }
-        let details = alt_json::json!({"kind":new.kind.as_str(),"administrator":new.administrator,"parent":parent,"login_name":name,"password":hash.is_some(),"actor_id":actor});
+        // the name it took is in the table of names, with when: the facts hold ids alone
+        let details = alt_json::json!({"kind":new.kind.as_str(),"administrator":new.administrator,"parent":parent,"password":hash.is_some(),"principal":new.principal.is_some()});
         record(&mut tx, &id, "account.created", &doer.fact, details.clone())?;
         audit_details(&mut tx, &doer.audit, "account.create", &id, &Jsonb(details))?;
         let account = super::read::current(&mut tx, &id)?;

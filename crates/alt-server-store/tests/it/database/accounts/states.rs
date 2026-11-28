@@ -80,9 +80,9 @@ fn an_account_that_only_reads_keeps_what_it_may_read_and_changes_nothing() {
     assert_eq!(
         events(&f, &alice.id),
         [
-            "account.created by local-operator",
-            "account.state_changed by local-operator",
-            "account.state_changed by local-operator",
+            "account.created by operator",
+            "account.state_changed by operator",
+            "account.state_changed by operator",
         ]
     );
 }
@@ -123,7 +123,7 @@ fn a_disabled_account_has_no_token_and_no_session_left_and_gets_none() {
         events(&f, &alice.id)[1..],
         [
             "account.state_changed by owner",
-            "account.state_changed by local-operator",
+            "account.state_changed by operator",
         ]
     );
 }
@@ -232,9 +232,9 @@ fn a_new_password_ends_what_the_account_was_signed_in_with() {
     assert_eq!(
         events(&f, &alice.id),
         [
-            "account.created by local-operator",
+            "account.created by operator",
             "password.set by owner",
-            "password.set by local-operator",
+            "password.set by operator",
         ]
     );
     let written = texts(

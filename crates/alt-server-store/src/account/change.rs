@@ -118,7 +118,7 @@ impl Store {
         let id = resolve(&mut tx, reference)?;
         let before: String =
             (tx.query_one("SELECT state FROM alt_accounts WHERE id=$1", &[&id])?).get(0);
-        if state != AccountState::Active && doer.fact == id {
+        if state != AccountState::Active && doer.fact.is_account(&id) {
             return Err(Error::Precondition(
                 "cannot disable the active administrator",
             ));

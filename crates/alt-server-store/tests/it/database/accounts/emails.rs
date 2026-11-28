@@ -107,17 +107,17 @@ fn the_first_verified_address_is_the_primary_one_and_the_marks_move_between_veri
     assert_eq!(
         events(&f, &alice.id),
         [
-            "account.created by local-operator",
-            "email.added by local-operator",
-            "email.verified by local-operator",
-            "email.primary_changed by local-operator",
-            "email.added by local-operator",
-            "email.verified by local-operator",
-            "email.public_changed by local-operator",
-            "email.primary_changed by local-operator",
-            "email.primary_changed by local-operator",
-            "email.public_changed by local-operator",
-            "email.public_changed by local-operator",
+            "account.created by operator",
+            "email.added by operator",
+            "email.verified by operator",
+            "email.primary_changed by operator",
+            "email.added by operator",
+            "email.verified by operator",
+            "email.public_changed by operator",
+            "email.primary_changed by operator",
+            "email.primary_changed by operator",
+            "email.public_changed by operator",
+            "email.public_changed by operator",
         ]
     );
     // the fact of a verification says whose word it was on
