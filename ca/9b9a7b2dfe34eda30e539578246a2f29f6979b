@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: the recorders of stored fixtures share the one that writes and fails
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/json_outputs.rs
+touched: crates/alt-json-testkit/src/fixtures.rs
