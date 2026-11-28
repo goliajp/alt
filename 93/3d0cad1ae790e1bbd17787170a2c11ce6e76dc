@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: refactor
+summary: the files this round made longer are parted or shortened again
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote.rs
+touched: crates/alt-cli/tests/it/task_remote/calls.rs
+touched: crates/alt-portable/tests/it/main.rs
+touched: crates/alt-repository-service/src/lib.rs
+touched: crates/alt-repository-service/src/policy.rs
+touched: crates/alt-repository-service/src/publication.rs
+touched: crates/alt-repository-service/tests/it/main.rs
+touched: crates/alt-server-store/src/publication.rs
+touched: crates/alt-server-store/src/publication/rejected.rs
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/text.rs
+touched: crates/alt-server/src/http/connection.rs
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/tests/it/database/git.rs
+touched: scripts/gate.sh
+touched: scripts/test-gate.py
