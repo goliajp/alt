@@ -81,6 +81,12 @@ fn a_push_that_waits_out_the_row_of_its_repository_is_no_failure_of_what_is_stor
     assert!(report.contains(told), "{report}");
     holding.rollback().unwrap();
     let log = Log::of(server);
+    let ended = log.of_event("response.ended");
+    let pushes = ended
+        .iter()
+        .filter(|line| line["fields"]["route"] == "git_receive")
+        .count();
+    assert_eq!(pushes, 1, "{ended:?}");
     let failed = log.of_event("storage.failed");
     assert!(failed.is_empty(), "{failed:?}");
 }
