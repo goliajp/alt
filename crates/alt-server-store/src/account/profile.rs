@@ -29,8 +29,13 @@ impl Store {
     /// None where there is no such account. An account that does not act is
     /// shown by its names and without the address it showed.
     pub fn profile(&mut self, credential: &Credential, reference: &str) -> Result<Option<Profile>> {
-        if !reference.starts_with("acct_") {
-            login_name(reference)?;
+        // an id as ids are, or a name as names are: anything else names nothing
+        match reference.strip_prefix("acct_") {
+            Some(id)
+                if id.len() == 32 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) => {
+            }
+            Some(_) => return Err(crate::Error::Precondition("account id")),
+            None => drop(login_name(reference)?),
         }
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;

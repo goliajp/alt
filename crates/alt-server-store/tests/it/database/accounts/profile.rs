@@ -54,6 +54,21 @@ fn an_account_is_shown_by_its_names_and_the_address_it_chose_and_a_name_it_gave_
     assert_eq!(shown(&mut f, "nobody-here"), None);
     assert_eq!(shown(&mut f, &format!("acct_{}", "0".repeat(32))), None);
     assert!(refused(f.store.profile(&by, "Alice")).starts_with("login name: "));
+    // what begins as an id and is none is refused as what is no name is
+    for no_id in [
+        "acct_x",
+        "acct_",
+        &format!("acct_{}", "0".repeat(31)),
+        &alice.id.to_uppercase(),
+    ] {
+        let said = refused(f.store.profile(&by, no_id));
+        assert!(
+            said == "account id" || said.starts_with("login name: "),
+            "{no_id}: {said}"
+        );
+    }
+    assert_eq!(refused(f.store.profile(&by, "acct_x")), "account id");
+    assert!(refused(f.store.profile(&by, "private@example.com")).starts_with("login name: "));
 
     // disabled, she is shown by her names and without the address she showed
     (f.store)

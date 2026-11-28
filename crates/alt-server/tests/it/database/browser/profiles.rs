@@ -35,7 +35,15 @@ fn an_account_shows_everyone_signed_in_its_names_and_the_address_it_chose() {
             (200, json!({"account":null}))
         );
     }
-    for refused in ["Alice", "a.b", "-a", "private@example.com"] {
+    // what is no name, and what begins as an id and is none
+    for refused in [
+        "Alice",
+        "a.b",
+        "-a",
+        "private@example.com",
+        "acct_x",
+        "acct_",
+    ] {
         let path = format!("/web/accounts/{refused}");
         assert_eq!(get(&server, &path, &mallory.0).0, 409, "{refused}");
     }
