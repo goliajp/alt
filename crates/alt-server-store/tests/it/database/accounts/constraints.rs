@@ -13,6 +13,11 @@ pub(super) fn three(f: &Fixture) {
             "INSERT INTO alt_accounts(id,actor_id,kind,created_at) VALUES('{id}','{id}','human',1); INSERT INTO alt_account_profiles VALUES('{id}','P{n}'); INSERT INTO alt_names(name,account,claimed_at) VALUES('p{n}','{id}',1);"
         );
     }
+    // the key the digests of these rows are said to be made with
+    sql += &format!(
+        "INSERT INTO alt_email_digest_keys VALUES(1,'{}',1)",
+        digest('0')
+    );
     f.client().batch_execute(&sql).unwrap();
 }
 /// the constraint a statement is refused by
@@ -278,7 +283,7 @@ fn an_address_is_of_one_account_and_an_account_with_a_verified_one_has_one_prima
     let (a, b) = (id(1), id(2));
     let email = |email: &str, digest: &str, account: &str, rest: &str, values: &str| {
         format!(
-            "INSERT INTO alt_account_emails(email,email_digest,account,added_at{rest}) VALUES('{email}','{digest}','{account}',1{values})"
+            "INSERT INTO alt_account_emails(email,email_digest,digest_key,account,added_at{rest}) VALUES('{email}','{digest}',1,'{account}',1{values})"
         )
     };
     let (one, two) = (digest('1'), digest('2'));
@@ -341,6 +346,22 @@ fn an_address_is_of_one_account_and_an_account_with_a_verified_one_has_one_prima
         (
             "alt_account_emails_email_digest_check",
             email("b@example.com", "1", &b, "", ""),
+        ),
+        (
+            "alt_account_emails_digest_key_fkey",
+            email("b@example.com", &two, &b, "", "").replace(",1,'acct_", ",2,'acct_"),
+        ),
+        (
+            "alt_email_digest_keys_pkey",
+            format!("INSERT INTO alt_email_digest_keys VALUES(1,'{one}',1)"),
+        ),
+        (
+            "alt_email_digest_keys_id_check",
+            format!("INSERT INTO alt_email_digest_keys VALUES(0,'{one}',1)"),
+        ),
+        (
+            "alt_email_digest_keys_proof_check",
+            "INSERT INTO alt_email_digest_keys VALUES(2,'a key',1)".into(),
         ),
         (
             "alt_account_emails_account_fkey",

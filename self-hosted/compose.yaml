@@ -71,6 +71,7 @@ services:
     volumes:
       - ./config:/etc/alt:ro
       - ./secrets/receipt.key:/run/alt/receipt.key:ro
+      - ./secrets/email.key:/run/alt/email.key:ro
       - ./secrets/database:/run/alt/database:ro
       - ./data:/var/lib/alt
       - socket:/var/run/postgresql:ro

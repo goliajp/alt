@@ -1,6 +1,7 @@
-//! The addresses of an account. The facts name an address by its digest alone.
+//! The addresses of an account. The facts name an address by its digest alone,
+//! with the number of the key the digest was made with.
 use super::{
-    Account, Actor, Authority, Doer, doer, email_address, email_digest, find, locked, record,
+    Account, Actor, Authority, Doer, EmailKeys, doer, email_address, find, locked, record,
 };
 use crate::browser::audit_details;
 use crate::database::Transaction;
@@ -10,12 +11,15 @@ use crate::{Error, Jsonb, Result, Store};
 /// how long an address that nobody verified stays on the account that added it
 pub const UNVERIFIED_EMAIL_MS: u64 = 7 * 24 * 60 * 60 * 1000;
 
+/// what a fact names an address by: its digest, and the key that made it
+struct Digest(i32, String);
+
 /// one more fact about whose commits an address counts as
-fn attribution(tx: &mut Transaction<'_>, digest: &str, account: &str, event: &str) -> Result<()> {
+fn attribution(tx: &mut Transaction<'_>, of: &Digest, account: &str, event: &str) -> Result<()> {
     let time = integer(now(tx)?)?;
     tx.execute(
-        "INSERT INTO alt_email_attribution_events(email_digest,account,event,occurred_at,recorded_at) VALUES($1,$2,$3,$4,$4)",
-        &[&digest, &account, &event, &time],
+        "INSERT INTO alt_email_attribution_events(email_digest,digest_key,account,event,occurred_at,recorded_at) VALUES($1,$2,$3,$4,$5,$5)",
+        &[&of.1, &of.0, &account, &event, &time],
     )?;
     Ok(())
 }
@@ -27,8 +31,9 @@ fn attribution(tx: &mut Transaction<'_>, digest: &str, account: &str, event: &st
 fn verified(
     tx: &mut Transaction<'_>,
     doer: &Doer,
+    keys: &EmailKeys,
     account: &str,
-    (email, digest): (&str, &str),
+    email: &str,
 ) -> Result<()> {
     // whoever verifies this address for another account waits here, and then
     // finds it verified
@@ -41,25 +46,28 @@ fn verified(
             "address is verified by another account",
         ));
     }
-    // an address that is on no account may still be kept for the one it was on
-    let held = "SELECT account<>$2 AND event<>'released' FROM alt_email_attribution_events WHERE email_digest=$1 ORDER BY sequence DESC LIMIT 1";
-    if (tx.query_opt(held, &[&digest, &account])?).is_some_and(|row| row.get(0)) {
+    // An address that is on no account may still be kept for the one it was
+    // on, under whichever key it was digested then.
+    let (numbers, digests) = keys.digests(email);
+    let held = "SELECT e.account<>$3 AND e.event<>'released' FROM alt_email_attribution_events e JOIN unnest($1::integer[],$2::text[]) AS k(key,digest) ON e.digest_key=k.key AND e.email_digest=k.digest ORDER BY e.sequence DESC LIMIT 1";
+    if (tx.query_opt(held, &[&numbers, &digests, &account])?).is_some_and(|row| row.get(0)) {
         return Err(Error::Precondition(
             "address is held by the account it was removed from",
         ));
     }
     let time = integer(now(tx)?)?;
     let row = tx.query_opt(
-        "UPDATE alt_account_emails SET verified_at=$3 WHERE email=$1 AND account=$2 AND verified_at IS NULL RETURNING attributes",
+        "UPDATE alt_account_emails SET verified_at=$3 WHERE email=$1 AND account=$2 AND verified_at IS NULL RETURNING attributes,digest_key,email_digest",
         &[&email, &account, &time],
     )?;
     let row = row.ok_or(Error::Precondition("no unverified address of this account"))?;
+    let of = Digest(row.get(1), row.get(2));
     let by = if doer.operator {
         "operator"
     } else {
         "administrator"
     };
-    let details = alt_json::json!({"email":digest,"by":by});
+    let details = alt_json::json!({"email":of.1,"key":of.0,"by":by});
     record(tx, account, "email.verified", &doer.fact, details.clone())?;
     audit_details(
         tx,
@@ -69,14 +77,14 @@ fn verified(
         &Jsonb(details),
     )?;
     if row.get(0) {
-        attribution(tx, digest, account, "began")?;
+        attribution(tx, &of, account, "began")?;
     }
     let others = tx.query(
-        "DELETE FROM alt_account_emails WHERE email=$1 AND account<>$2 RETURNING account",
+        "DELETE FROM alt_account_emails WHERE email=$1 AND account<>$2 RETURNING account,email_digest,digest_key",
         &[&email, &account],
     )?;
     for other in others {
-        let details = alt_json::json!({"email":digest,"why":"verified_elsewhere"});
+        let details = alt_json::json!({"email":other.get::<_, String>(1),"key":other.get::<_, i32>(2),"why":"verified_elsewhere"});
         record(tx, other.get(0), "email.removed", &Actor::Server, details)?;
     }
     let primary = "SELECT EXISTS(SELECT 1 FROM alt_account_emails WHERE account=$1 AND is_primary)";
@@ -85,7 +93,8 @@ fn verified(
             "UPDATE alt_account_emails SET is_primary=true WHERE email=$1 AND account=$2",
             &[&email, &account],
         )?;
-        let details = alt_json::json!({"email":digest,"previous":null});
+        let details =
+            alt_json::json!({"email":of.1,"key":of.0,"previous":null,"previous_key":null});
         record(tx, account, "email.primary_changed", &doer.fact, details)?;
     }
     Ok(())
@@ -97,7 +106,7 @@ pub(crate) fn unverified_over(tx: &mut Transaction<'_>, before: i64, limit: i64)
     let time = integer(now(tx)?)?;
     // one that is being verified right now is left to whoever verifies it
     let gone = tx.query_one(
-        "WITH gone AS (DELETE FROM alt_account_emails WHERE (account,email) IN (SELECT account,email FROM alt_account_emails WHERE verified_at IS NULL AND added_at<=$1 ORDER BY added_at LIMIT $2 FOR UPDATE SKIP LOCKED) RETURNING account,email_digest), told AS (INSERT INTO alt_account_events(account,event,actor_kind,details,occurred_at,recorded_at) SELECT account,'email.removed','server',jsonb_build_object('email',email_digest,'why','unverified_too_long'),$3,$3 FROM gone) SELECT count(*) FROM gone",
+        "WITH gone AS (DELETE FROM alt_account_emails WHERE (account,email) IN (SELECT account,email FROM alt_account_emails WHERE verified_at IS NULL AND added_at<=$1 ORDER BY added_at LIMIT $2 FOR UPDATE SKIP LOCKED) RETURNING account,email_digest,digest_key), told AS (INSERT INTO alt_account_events(account,event,actor_kind,details,occurred_at,recorded_at) SELECT account,'email.removed','server',jsonb_build_object('email',email_digest,'key',digest_key,'why','unverified_too_long'),$3,$3 FROM gone) SELECT count(*) FROM gone",
         &[&before, &limit, &time],
     )?;
     crate::store::unsigned(gone.get(0))
@@ -114,7 +123,10 @@ impl Store {
         &mut self,
         by: Authority<'_>,
         reference: &str,
-    ) -> Result<(Transaction<'_>, Doer, String)> {
+    ) -> Result<(Transaction<'_>, Doer, String, EmailKeys)> {
+        let keys = self.email_keys.clone().ok_or(Error::Precondition(
+            "this instance has no email key: make one and name it as email_key_file in the configuration",
+        ))?;
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let id = find(&mut tx, reference)?;
@@ -126,19 +138,18 @@ impl Store {
             Authority::Operator => None,
         };
         let own: Option<String> = own.map(|row| row.get(0));
-        locked(
-            &mut tx,
-            &[Some(id.as_str()), own.as_deref()]
-                .into_iter()
-                .flatten()
-                .collect::<Vec<_>>(),
-        )?;
+        let both: Vec<&str> = [Some(id.as_str()), own.as_deref()]
+            .into_iter()
+            .flatten()
+            .collect();
+        locked(&mut tx, &both)?;
         let doer = doer(&mut tx, &self.spec, by)?;
         let open = "SELECT merged_into IS NULL AND closed_at IS NULL FROM alt_accounts WHERE id=$1";
         if !tx.query_one(open, &[&id])?.get::<_, bool>(0) {
             return Err(Error::Precondition("account is merged or closed"));
         }
-        Ok((tx, doer, id))
+        keys.registered(&mut tx)?;
+        Ok((tx, doer, id, keys))
     }
     /// One more address of an account, verified on the word of `by` where
     /// `verify` says so. Unverified, it is added whoever else has the same
@@ -151,19 +162,19 @@ impl Store {
         verify: bool,
     ) -> Result<Account> {
         let email = email_address(email)?;
-        let digest = email_digest(&self.signing_key, &email);
-        let (mut tx, doer, id) = self.email_change(by, reference)?;
+        let (mut tx, doer, id, keys) = self.email_change(by, reference)?;
+        let (key, digest) = keys.digest(&email);
         let time = integer(now(&mut tx)?)?;
         if tx.execute(
-            "INSERT INTO alt_account_emails(account,email,email_digest,added_at) VALUES($1,$2,$3,$4) ON CONFLICT(account,email) DO NOTHING",
-            &[&id, &email, &digest, &time],
+            "INSERT INTO alt_account_emails(account,email,email_digest,digest_key,added_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT(account,email) DO NOTHING",
+            &[&id, &email, &digest, &key, &time],
         )? != 1
         {
             return Err(Error::Precondition(
                 "address is already on this account",
             ));
         }
-        let details = alt_json::json!({"email":digest});
+        let details = alt_json::json!({"email":digest,"key":key});
         record(&mut tx, &id, "email.added", &doer.fact, details.clone())?;
         audit_details(
             &mut tx,
@@ -173,7 +184,7 @@ impl Store {
             &Jsonb(details),
         )?;
         if verify {
-            verified(&mut tx, &doer, &id, (&email, &digest))?;
+            verified(&mut tx, &doer, &keys, &id, &email)?;
         }
         let account = super::read::current(&mut tx, &id)?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)?;
@@ -188,9 +199,8 @@ impl Store {
         email: &str,
     ) -> Result<Account> {
         let email = email_address(email)?;
-        let digest = email_digest(&self.signing_key, &email);
-        let (mut tx, doer, id) = self.email_change(by, reference)?;
-        verified(&mut tx, &doer, &id, (&email, &digest))?;
+        let (mut tx, doer, id, keys) = self.email_change(by, reference)?;
+        verified(&mut tx, &doer, &keys, &id, &email)?;
         let account = super::read::current(&mut tx, &id)?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)?;
         Ok(account)
@@ -203,23 +213,17 @@ impl Store {
         email: &str,
     ) -> Result<Account> {
         let email = email_address(email)?;
-        let digest = email_digest(&self.signing_key, &email);
-        let (mut tx, doer, id) = self.email_change(by, reference)?;
+        let (mut tx, doer, id, _) = self.email_change(by, reference)?;
         let previous = tx.query_opt(
-            "UPDATE alt_account_emails SET is_primary=false WHERE account=$1 AND is_primary AND email<>$2 RETURNING email_digest",
+            "UPDATE alt_account_emails SET is_primary=false WHERE account=$1 AND is_primary AND email<>$2 RETURNING email_digest,digest_key",
             &[&id, &email],
         )?;
-        let previous: Option<String> = previous.map(|row| row.get(0));
-        if tx.execute(
-            "UPDATE alt_account_emails SET is_primary=true WHERE email=$1 AND account=$2 AND verified_at IS NOT NULL",
+        let now = tx.query_opt(
+            "UPDATE alt_account_emails SET is_primary=true WHERE email=$1 AND account=$2 AND verified_at IS NOT NULL RETURNING email_digest,digest_key",
             &[&email, &id],
-        )? != 1
-        {
-            return Err(Error::Precondition(
-                "no verified address of this account",
-            ));
-        }
-        let details = alt_json::json!({"email":digest,"previous":previous});
+        )?;
+        let now = now.ok_or(Error::Precondition("no verified address of this account"))?;
+        let details = marked(Some(&now), previous.as_ref());
         record(
             &mut tx,
             &id,
@@ -246,24 +250,22 @@ impl Store {
         email: Option<&str>,
     ) -> Result<Account> {
         let email = email.map(email_address).transpose()?;
-        let digest = (email.as_deref()).map(|email| email_digest(&self.signing_key, email));
-        let (mut tx, doer, id) = self.email_change(by, reference)?;
+        let (mut tx, doer, id, _) = self.email_change(by, reference)?;
         let previous = tx.query_opt(
-            "UPDATE alt_account_emails SET is_public=false WHERE account=$1 AND is_public AND email IS DISTINCT FROM $2 RETURNING email_digest",
+            "UPDATE alt_account_emails SET is_public=false WHERE account=$1 AND is_public AND email IS DISTINCT FROM $2 RETURNING email_digest,digest_key",
             &[&id, &email],
         )?;
-        let previous: Option<String> = previous.map(|row| row.get(0));
-        if let Some(email) = &email
-            && tx.execute(
-                "UPDATE alt_account_emails SET is_public=true WHERE email=$1 AND account=$2 AND verified_at IS NOT NULL",
-                &[email, &id],
-            )? != 1
-        {
-            return Err(Error::Precondition(
-                "no verified address of this account",
-            ));
-        }
-        let details = alt_json::json!({"email":digest,"previous":previous});
+        let now = match &email {
+            Some(email) => {
+                let now = tx.query_opt(
+                    "UPDATE alt_account_emails SET is_public=true WHERE email=$1 AND account=$2 AND verified_at IS NOT NULL RETURNING email_digest,digest_key",
+                    &[email, &id],
+                )?;
+                Some(now.ok_or(Error::Precondition("no verified address of this account"))?)
+            }
+            None => None,
+        };
+        let details = marked(now.as_ref(), previous.as_ref());
         record(
             &mut tx,
             &id,
@@ -282,4 +284,12 @@ impl Store {
         tx.commit().map_err(|_| Error::OutcomeUnknown)?;
         Ok(account)
     }
+}
+
+/// What a fact says of a mark that passed from one address to another: each
+/// by the digest its row has and the key of that digest, or by nothing.
+fn marked(now: Option<&alt_pg::Row>, previous: Option<&alt_pg::Row>) -> alt_json::Value {
+    let digest = |row: Option<&alt_pg::Row>| row.map(|row| row.get::<_, String>(0));
+    let key = |row: Option<&alt_pg::Row>| row.map(|row| row.get::<_, i32>(1));
+    alt_json::json!({"email":digest(now),"key":key(now),"previous":digest(previous),"previous_key":key(previous)})
 }

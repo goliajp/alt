@@ -62,6 +62,7 @@ impl OperatorDb {
             database_environment: "ALT_OPERATOR_DATABASE".into(),
             bytes_directory: root.path().join("bytes"),
             receipt_key_file: root.path().join("receipt.key"),
+            email_key_file: None,
             listen: "127.0.0.1:0".parse().unwrap(),
             limits: limits(),
             tasks: task_limits(),

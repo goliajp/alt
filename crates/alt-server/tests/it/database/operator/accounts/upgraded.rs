@@ -21,6 +21,8 @@ fn destination() -> OperatorDb {
         alt_json::from_slice(&std::fs::read(&target.config).unwrap()).unwrap();
     config["instance"]["runtime_generation"] = alt_json::json!(10);
     std::fs::write(&target.config, alt_json::to_vec(&config).unwrap()).unwrap();
+    // where the email key of a backup goes; the file is not there before
+    target.names_email_key();
     target
 }
 /// every file of a backup that is not encrypted, as text
@@ -38,10 +40,14 @@ fn readable(backup: &str) -> String {
 #[test]
 #[ignore = "requires isolated PostgreSQL, age and real operator subprocesses; exercised by closing gate"]
 fn a_schema_24_instance_upgrades_in_place_and_from_its_backup_with_its_account() {
-    let (source, mut store, admin) = instance();
+    // an instance of that schema has no email key and names none
+    let (source, mut store, admin) = enabled(OperatorDb::new());
     let token = alt_server::operator::read_token(std::path::Path::new(&admin)).unwrap();
     let session = signed_in(&mut store, "owner", "a private operator test password").unwrap();
     drop(store);
+    // without a key named, the instance adds no address
+    let said = failure(&source.run_given(&["account-email-add", "owner"], "a@example.com\n"));
+    assert!(said.contains("this instance has no email key"), "{said}");
     let trust = (source.ok(&["health"])["receipt_public_key"]
         .as_str()
         .unwrap())
@@ -55,15 +61,27 @@ fn a_schema_24_instance_upgrades_in_place_and_from_its_backup_with_its_account()
     let created = source.ok(&[&["backup", "--schema", "24"][..], &to].concat());
     assert_eq!(created["backup_created"], true);
 
+    // the upgrade is told the email key the operator made for it, and the
+    // configuration it writes names it; a file that is no key file is refused
     let next = source.path("next.json");
-    let migrated = source.ok(&["migrate", "--from-schema", "24", "--output-config", &next]);
+    let key = source.path("email.key");
+    let to = ["migrate", "--from-schema", "24", "--output-config", &next];
+    let with = [&to[..], &["--email-key-file", &key]].concat();
+    assert!(!source.run(&with).status.success());
+    let admin_token = [&to[..], &["--email-key-file", &admin]].concat();
+    assert!(!source.run(&admin_token).status.success());
+    assert!(!std::path::Path::new(&next).exists());
+    source.ok(&["secret", "email-key", "--output", &key]);
+    let migrated = source.ok(&with);
     assert_eq!(
         (&migrated["migrated"], &migrated["schema"]),
         (&alt_json::json!(true), &alt_json::json!(25))
     );
     // done again, the same command finds it done
-    let again = source.ok(&["migrate", "--from-schema", "24", "--output-config", &next]);
+    let again = source.ok(&with);
     assert_eq!(again["migrated"], true);
+    let written: alt_json::Value = alt_json::from_slice(&std::fs::read(&next).unwrap()).unwrap();
+    assert_eq!(written["email_key_file"], alt_json::json!(key));
     let upgraded = |args: &[&str]| -> alt_json::Value {
         let mut command = Command::new(env!("CARGO_BIN_EXE_alt-server"));
         command
@@ -170,11 +188,31 @@ fn a_backup_has_the_addresses_of_accounts_and_its_manifest_has_none() {
             ("public@example.com", false, true)
         ]
     );
-    // the digest the facts name an address by is the same after the restore: the
-    // receipt key it is keyed with came with the backup
-    let said = failure(&target.run_given(&["account-email-add", "owner"], "PRIVATE@example.com\n"));
+    // The email key came with the backup, apart from the receipt key, and is
+    // the same key: an address that was the owner's and is gone from it is
+    // still held for it, which the digest of the restored key says.
+    let key = std::fs::read(source.path("email.key")).unwrap();
+    assert_eq!(std::fs::read(target.path("email.key")).unwrap(), key);
+    assert_ne!(key, std::fs::read(source.path("receipt.key")).unwrap());
+    let gone = "INSERT INTO alt_email_attribution_events(digest_key,email_digest,account,event,occurred_at,recorded_at) SELECT digest_key,email_digest,account,'ended',2,2 FROM alt_account_emails WHERE email='public@example.com'; DELETE FROM alt_account_emails WHERE email='public@example.com'";
+    (Client::connect(&target.dsn).unwrap())
+        .batch_execute(gone)
+        .unwrap();
+    let create = ["account-create", "--login", "eve", "--display-name", "Eve"];
+    target.ok_given(&create, "a private operator test password\n");
+    let add = ["account-email-add", "eve", "--verified"];
+    let said = failure(&target.run_given(&add, "PUBLIC@example.com\n"));
     assert!(
-        said.contains("address is already on this account"),
+        said.contains("address is held by the account it was removed from"),
+        "{said}"
+    );
+    // with another key in the place of the restored one, no address is added
+    let other = target.path("other.key");
+    target.ok(&["secret", "email-key", "--output", &other]);
+    std::fs::rename(&other, target.path("email.key")).unwrap();
+    let said = failure(&target.run_given(&add, "another@example.com\n"));
+    assert!(
+        said.contains("the email key file does not hold the keys"),
         "{said}"
     );
 }

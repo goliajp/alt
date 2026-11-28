@@ -1,6 +1,5 @@
 //! The ids of accounts, and the forms a login name and an address are held in.
 use crate::{Error, Result};
-use alt_crypto::ed25519::SigningKey;
 
 /// a new account id: never one that was given before
 pub(crate) fn new_id() -> String {
@@ -97,15 +96,6 @@ pub fn email_address(value: &str) -> Result<String> {
     Ok(value.to_ascii_lowercase())
 }
 
-/// What the facts name an address by. It is keyed by the receipt key of the
-/// instance: the rows alone do not give an address back to whoever guesses at it.
-pub(crate) fn email_digest(key: &SigningKey, email: &str) -> String {
-    let secret = alt_hash::blake3::derive_key("jp.golia.alt.account-email.v1", &key.to_bytes());
-    alt_hash::blake3::keyed_hash(&secret, email.as_bytes())
-        .to_hex()
-        .to_string()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -199,18 +189,5 @@ mod tests {
             );
         }
         assert!(EMAIL_RULE.contains("only ASCII") && EMAIL_RULE.contains("xn--"));
-    }
-
-    #[test]
-    fn the_digest_of_an_address_is_of_the_instance() {
-        let (one, other) = (
-            SigningKey::from_bytes(&[1; 32]),
-            SigningKey::from_bytes(&[2; 32]),
-        );
-        let digest = email_digest(&one, "a@example.com");
-        assert_eq!(digest.len(), 64);
-        assert_eq!(digest, email_digest(&one, "a@example.com"));
-        assert_ne!(digest, email_digest(&other, "a@example.com"));
-        assert_ne!(digest, email_digest(&one, "b@example.com"));
     }
 }

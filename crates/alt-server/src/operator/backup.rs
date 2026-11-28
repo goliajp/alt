@@ -25,6 +25,8 @@ pub use unread::Unread;
 pub use verify::{VerifiedBackup, verify};
 
 const MANIFEST_LIMIT: usize = 64 * 1024 * 1024;
+/// the entry of the email key in a backup of an instance that has one
+const EMAIL_KEY: &str = "email.key";
 
 /// What the objects were found to be before the snapshot: the operation, the
 /// segments not read, and those that were, with whether a backup is made
@@ -199,8 +201,14 @@ fn create_inner(
     let mut files = BTreeMap::new();
     let key = signing_key.to_bytes().to_vec();
     let told = alt_json::to_vec(config).map_err(|_| Error::File)?;
+    // the email key is an entry of its own, where the instance has one
+    let email_key = config.email_key()?;
     let written = [("receipt.key", Some(&key)), ("config.json", Some(&told))];
-    for (name, content) in [("database.dump", None)].into_iter().chain(written) {
+    let email_key = email_key.as_ref().map(|key| (EMAIL_KEY, Some(key)));
+    for (name, content) in ([("database.dump", None)].into_iter())
+        .chain(written)
+        .chain(email_key)
+    {
         let content = content.map(Vec::as_slice);
         let appended = archive::appended(&mut archive, (work.path(), name), content)?;
         files.insert(name.into(), appended);

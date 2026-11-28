@@ -6,8 +6,10 @@ use super::maintenance::{encryption_key, prepare};
 use super::*;
 use alt_browser_auth::PublicOrigin;
 
+mod given;
 mod logged;
 mod upgraded;
+use given::failure;
 
 const PASSWORD: &str = "a password the operator pipes in";
 const ORIGIN: &str = "https://alt.example.test";
@@ -32,7 +34,7 @@ pub(super) fn as_schema_24(db: &OperatorDb) {
         "DELETE FROM alt_schema WHERE version=25;
          CREATE TEMP TABLE accounts_24 AS SELECT a.actor_id,n.name,p.display_name,COALESCE(w.hash,'-'),a.administrator,a.state='disabled',a.generation FROM alt_accounts a JOIN alt_names n ON n.account=a.id AND n.retired_at IS NULL JOIN alt_account_profiles p ON p.account=a.id LEFT JOIN alt_account_passwords w ON w.account=a.id;
          CREATE TEMP TABLE sessions_24 AS SELECT s.token_digest,a.actor_id,s.account_generation,s.expires_at,s.created_at FROM alt_web_sessions s JOIN alt_accounts a ON a.id=s.account;
-         DROP TABLE alt_web_sessions,alt_account_merge_items,alt_account_merge_events,alt_email_attribution_events,alt_account_events,alt_account_passwords,alt_account_emails,alt_reserved_names,alt_names,alt_account_profiles,alt_accounts;
+         DROP TABLE alt_web_sessions,alt_account_merge_items,alt_account_merge_events,alt_email_attribution_events,alt_account_events,alt_account_passwords,alt_account_emails,alt_email_digest_keys,alt_reserved_names,alt_names,alt_account_profiles,alt_accounts;
          DROP FUNCTION alt_append_only(),alt_account_emails_primary();
          {}
          INSERT INTO alt_web_accounts SELECT * FROM accounts_24;
@@ -43,38 +45,6 @@ pub(super) fn as_schema_24(db: &OperatorDb) {
     client.batch_execute(&earlier).unwrap();
 }
 
-impl OperatorDb {
-    /// the outcome of the command with `input` as its standard input
-    pub(super) fn run_given(&self, args: &[&str], input: &str) -> Output {
-        use std::io::Write;
-        let mut command = self.command();
-        command.args(args).stdin(std::process::Stdio::piped());
-        command.stdout(std::process::Stdio::piped());
-        command.stderr(std::process::Stdio::piped());
-        let mut child = command.spawn().unwrap();
-        let mut stdin = child.stdin.take().unwrap();
-        stdin.write_all(input.as_bytes()).unwrap();
-        drop(stdin);
-        child.wait_with_output().unwrap()
-    }
-    /// what the command says where it succeeds, given `input` as its standard input
-    pub(super) fn ok_given(&self, args: &[&str], input: &str) -> alt_json::Value {
-        let result = self.run_given(args, input);
-        let said = String::from_utf8_lossy(&result.stderr);
-        assert!(result.status.success(), "{args:?}: {said}");
-        alt_json::from_slice(&result.stdout).unwrap()
-    }
-}
-
-/// what a command that failed said
-fn failure(done: &Output) -> String {
-    assert!(
-        !done.status.success(),
-        "{}",
-        String::from_utf8_lossy(&done.stdout)
-    );
-    String::from_utf8_lossy(&done.stderr).into_owned()
-}
 /// everything the instance wrote down about what was done to it and to its accounts
 fn written(db: &OperatorDb) -> String {
     let mut client = Client::connect(&db.dsn).unwrap();
@@ -98,6 +68,13 @@ fn signed_in(
 /// an instance with the account `owner`, the browser enabled, and its administrator token
 fn instance() -> (OperatorDb, Store, String) {
     let db = OperatorDb::new();
+    let key = db.names_email_key();
+    let made = db.ok(&["secret", "email-key", "--output", &key]);
+    assert_eq!(made["kind"], "email_key");
+    enabled(db)
+}
+/// the same, of a configuration as it is: one that names no email key unless it was told to
+fn enabled(db: OperatorDb) -> (OperatorDb, Store, String) {
     let (mut store, admin, _) = prepare(&db);
     let token = alt_server::operator::read_token(std::path::Path::new(&admin)).unwrap();
     let credential = store.authenticate(&token).unwrap();

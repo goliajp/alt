@@ -15,6 +15,7 @@ pub struct StoreFactory {
     pub bytes: ByteStore,
     pub instance: InstanceSpec,
     pub signing_key: alt_crypto::ed25519::SigningKey,
+    pub email_keys: Option<alt_server_store::EmailKeys>,
     pub limits: Limits,
     pub connect_timeout: Duration,
     pub statement_timeout: Duration,
@@ -63,6 +64,7 @@ impl StoreFactory {
             self.limits,
         )?;
         self.check_mode(&mut store)?;
+        store.email_keys(self.email_keys.clone());
         store.answers_within(None)?;
         Ok(store)
     }

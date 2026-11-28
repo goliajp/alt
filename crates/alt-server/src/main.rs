@@ -70,8 +70,9 @@ fn execute(args: &Args) -> Result<Value> {
         Action::Migrate {
             from_schema,
             output_config,
+            email_key_file,
         } => {
-            let next = config.migrate(*from_schema, output_config)?;
+            let next = config.migrate(*from_schema, output_config, email_key_file.as_deref())?;
             return Ok(
                 json!({"migrated":true,"instance":next.instance,"configuration":output_config,"schema":alt_server_store::SCHEMA_VERSION}),
             );

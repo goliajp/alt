@@ -77,7 +77,7 @@ fn an_address_nobody_verified_holds_nothing_and_a_verified_one_is_of_one_account
     );
     assert_eq!(
         refused(store.verify_account_email(OPERATOR, "carol", "shared@example.com")),
-        "no unverified address of this account"
+        "address is verified by another account"
     );
     assert_eq!(
         refused(store.set_primary_email(OPERATOR, "alice", "shared@example.com")),
@@ -112,7 +112,7 @@ fn an_address_nobody_verified_holds_nothing_and_a_verified_one_is_of_one_account
     };
     assert_eq!(history(&f), [format!("{} began", alice.id)]);
     let gone = format!(
-        "INSERT INTO alt_email_attribution_events(email_digest,account,event,occurred_at,recorded_at) VALUES('{digest}','{}','ended',2,2); UPDATE alt_account_emails SET is_primary=false WHERE email='alice@example.com'; DELETE FROM alt_account_emails WHERE email='alice@example.com'",
+        "INSERT INTO alt_email_attribution_events(digest_key,email_digest,account,event,occurred_at,recorded_at) VALUES(1,'{digest}','{}','ended',2,2); UPDATE alt_account_emails SET is_primary=false WHERE email='alice@example.com'; DELETE FROM alt_account_emails WHERE email='alice@example.com'",
         alice.id
     );
     f.client().batch_execute(&gone).unwrap();
@@ -131,7 +131,7 @@ fn an_address_nobody_verified_holds_nothing_and_a_verified_one_is_of_one_account
         .unwrap();
     assert_eq!(holders(&f, "alice@example.com"), [("alice".into(), true)]);
     let gone = format!(
-        "{gone}; INSERT INTO alt_email_attribution_events(email_digest,account,event,occurred_at,recorded_at) VALUES('{digest}','{}','released',3,3)",
+        "{gone}; INSERT INTO alt_email_attribution_events(digest_key,email_digest,account,event,occurred_at,recorded_at) VALUES(1,'{digest}','{}','released',3,3)",
         alice.id
     );
     f.client().batch_execute(&gone).unwrap();
@@ -198,9 +198,9 @@ fn an_address_nobody_verified_in_a_week_goes_and_a_fact_says_so() {
     );
     let last = texts(
         &f,
-        "SELECT event||' '||actor_kind||' '||(actor IS NULL)||' '||(details->>'why')||' '||length(details->>'email') FROM alt_account_events ORDER BY sequence DESC LIMIT 1",
+        "SELECT event||' '||actor_kind||' '||(actor IS NULL)||' '||(details->>'why')||' '||length(details->>'email')||' '||(details->>'key') FROM alt_account_events ORDER BY sequence DESC LIMIT 1",
     );
-    assert_eq!(last, ["email.removed server true unverified_too_long 64"]);
+    assert_eq!(last, ["email.removed server true unverified_too_long 64 1"]);
     let again =
         (f.store).remove_what_is_over(100, &mut seen, &mut |name, error| panic!("{name}: {error}"));
     assert_eq!(again.unverified_emails, 0);

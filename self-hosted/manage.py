@@ -126,6 +126,7 @@ def prepare(args):
     write(target / 'secrets/database-password', password + '\n', uid, gid)
     write(target / 'secrets/database', f'host=/var/run/postgresql user=alt dbname=alt password={password}\n', uid, gid)
     write(target / 'secrets/receipt.key', secrets.token_bytes(32), uid, gid)
+    write(target / 'secrets/email.key', new_email_key(), uid, gid)
     write(target / 'operator/admin.token', 'alt1_' + secrets.token_hex(32) + '\n', uid, gid)
     write(target / 'operator/initial-password', secrets.token_urlsafe(32) + '\n', uid, gid)
     config = json.loads((source / 'example-config.json').read_text())
@@ -133,6 +134,7 @@ def prepare(args):
     config['instance']['workspace_id'] = 'workspace-' + secrets.token_hex(16)
     config['bytes_directory'] = '/var/lib/alt'
     config['receipt_key_file'] = '/run/alt/receipt.key'
+    config['email_key_file'] = '/run/alt/email.key'
     config['browser'] = {'public_origin': public_origin, 'assets_directory': '/opt/alt/workbench', 'session_ttl_ms': 3_600_000}
     # The memory packs of pushes are verified in is the largest thing the server
     # takes, and the application container has 2g unless ALT_MEMORY says more:
@@ -149,6 +151,20 @@ def prepare(args):
     if os.geteuid() == 0:
         os.chown(target, uid, gid)
     print(json.dumps({'prepared': str(target), 'initialized': False, 'installation_id': config['instance']['installation_id'], 'login': 'owner', 'password_file': str(target / 'operator/initial-password')}))
+
+
+def new_email_key():
+    # the first key the addresses of accounts are digested with: its number and the key
+    return '1 ' + secrets.token_hex(32) + '\n'
+
+
+def email_key(args):
+    # For an installation made before accounts had addresses: the key its
+    # upgrade is told of. One that is there is never written over.
+    directory = args.directory.resolve(strict=True)
+    owner = regular(directory / 'secrets/receipt.key').stat()
+    write(directory / 'secrets/email.key', new_email_key(), owner.st_uid, owner.st_gid)
+    print(json.dumps({'created': str(directory / 'secrets/email.key'), 'kind': 'email_key'}))
 
 
 def compose(directory, *args, image=None, stdin=None):
@@ -260,6 +276,8 @@ def main():
     up.add_argument('--directory', type=Path, required=True)
     init = sub.add_parser('initialize', help='initialize explicitly; never resume or migrate on restart')
     init.add_argument('--directory', type=Path, required=True)
+    key = sub.add_parser('email-key', help='make the key the addresses of accounts are digested with, for an installation that has none (before upgrading to schema 25)')
+    key.add_argument('--directory', type=Path, required=True)
     op = sub.add_parser('operator', help='run explicit server operator commands')
     op.add_argument('--directory', type=Path, required=True)
     op.add_argument('--mount', action='append', default=[], help='explicit Docker bind mount for input/output artifacts')
@@ -280,6 +298,8 @@ def main():
         prepare(args)
     elif args.command == 'initialize':
         initialize(args)
+    elif args.command == 'email-key':
+        email_key(args)
     elif args.command == 'start':
         start(args.directory.resolve(strict=True))
         print(json.dumps({'started': True, 'network': network_of(args.directory.resolve(strict=True))[2]}))

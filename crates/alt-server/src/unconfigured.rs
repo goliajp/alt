@@ -108,14 +108,16 @@ pub(super) fn execute(args: &Args) -> Result<Option<Value>> {
     if let Action::Secret { kind, output } = &args.command {
         let mut seed = [0u8; 32];
         alt_os::random::fill(&mut seed);
-        let bytes = match kind {
-            SecretKind::ReceiptKey => seed.to_vec(),
-            SecretKind::Token => format!("alt1_{}\n", hex(&seed)).into_bytes(),
+        let (bytes, kind) = match kind {
+            SecretKind::ReceiptKey => (seed.to_vec(), "receipt_key"),
+            SecretKind::EmailKey => (
+                alt_server_store::EmailKeys::generate().into_bytes(),
+                "email_key",
+            ),
+            SecretKind::Token => (format!("alt1_{}\n", hex(&seed)).into_bytes(), "token"),
         };
         operator::create_private(output, &bytes)?;
-        return Ok(Some(
-            json!({"created":output,"kind":match kind {SecretKind::ReceiptKey=>"receipt_key",SecretKind::Token=>"token"}}),
-        ));
+        return Ok(Some(json!({"created":output,"kind":kind})));
     }
     Ok(None)
 }

@@ -13,6 +13,7 @@ mod grants;
 mod tokens;
 use tokens::insert_token;
 pub(crate) use tokens::{insert_known_token, not_the_operator, token_digest, validate_token};
+mod held;
 mod instance;
 use instance::mode;
 pub(crate) use instance::{instance, instance_unlocked};
@@ -70,6 +71,8 @@ pub struct Store {
     pub(crate) restoring: Option<alt_pack_segment::Restoring>,
     /// what the owner of the store has it hold for as long as it is told
     pub(crate) held: Option<Box<dyn std::any::Any + Send>>,
+    /// what the addresses of accounts are digested with, where the instance has it
+    pub(crate) email_keys: Option<crate::EmailKeys>,
 }
 impl Store {
     /// Explicit first initialization, never invoked as a fallback from open.
@@ -139,32 +142,8 @@ impl Store {
             waited: None,
             restoring: None,
             held: None,
+            email_keys: None,
         })
-    }
-    /// What the walks of the refs this store is asked for look at to end
-    /// early, until it is told none again: a request that is waited for no
-    /// longer.
-    pub fn waited_for(&mut self, gone: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>) {
-        self.waited = gone;
-    }
-    /// The memory the objects stored as deltas that this store reads whole are
-    /// restored in, until it is told none again.
-    pub fn restoring_within(&mut self, room: Option<alt_pack_segment::Restoring>) {
-        self.restoring = room;
-    }
-    /// Holds `held` in the place of what it held, until it is told again or
-    /// dropped: for an owner that counts the stores in use.
-    pub fn holding(&mut self, held: Option<Box<dyn std::any::Any + Send>>) {
-        self.held = held;
-    }
-    /// How long an answer of the database is waited for, without end where
-    /// none; one that waits longer fails, and the connection with it.
-    pub fn answers_within(&mut self, timeout: Option<std::time::Duration>) -> Result<()> {
-        match timeout {
-            Some(timeout) => self.client.set_read_timeout(timeout)?,
-            None => self.client.clear_read_timeout()?,
-        }
-        Ok(())
     }
     pub fn spec(&self) -> &InstanceSpec {
         &self.spec

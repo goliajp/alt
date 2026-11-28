@@ -87,6 +87,10 @@ fn grants() -> Vec<Grant> {
         paths: None,
     }]
 }
+/// the key the addresses of accounts are digested with in these tests
+fn email_keys() -> alt_server_store::EmailKeys {
+    alt_server_store::EmailKeys::parse(format!("1 {}\n", "07".repeat(32)).as_bytes()).unwrap()
+}
 struct Fixture {
     admin_dsn: String,
     database: String,
@@ -135,6 +139,7 @@ impl Fixture {
             limits(),
         )
         .unwrap();
+        store.email_keys(Some(email_keys()));
         let token = store.bootstrap_admin("owner", future()).unwrap();
         let credential = store.authenticate(&token).unwrap();
         store

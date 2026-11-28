@@ -88,6 +88,9 @@ pub(crate) enum Action {
         from_schema: u32,
         #[arg(long)]
         output_config: PathBuf,
+        /// The email key file the new configuration names; see `secret email-key`
+        #[arg(long)]
+        email_key_file: Option<PathBuf>,
     },
     /// Encrypted physical backup, including credentials and the receipt key
     Backup {
@@ -293,5 +296,6 @@ pub(crate) enum Action {
 #[derive(Clone, ValueEnum)]
 pub(crate) enum SecretKind {
     ReceiptKey,
+    EmailKey,
     Token,
 }

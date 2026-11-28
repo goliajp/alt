@@ -1,7 +1,6 @@
 //! Explicit instance configuration and local operator operations. Runtime open
 //! never initializes, migrates, or bootstraps an identity on configuration loss.
 use crate::{HttpOptions, NativeOptions, StoreFactory};
-use alt_crypto::ed25519::SigningKey;
 use alt_remote_protocol::Limits;
 use alt_server_store::{ByteStore, InstanceSpec, Store};
 use std::{
@@ -17,6 +16,7 @@ pub mod backup;
 mod bounds;
 mod change_links;
 mod error;
+mod keys;
 pub mod provision;
 mod reading;
 pub mod scrub;
@@ -39,6 +39,9 @@ pub struct Config {
     pub database_environment: String,
     pub bytes_directory: PathBuf,
     pub receipt_key_file: PathBuf,
+    /// what the addresses of accounts are digested with; see `keys`
+    #[json(default, skip_serializing_if = "Option::is_none")]
+    pub email_key_file: Option<PathBuf>,
     /// The supplied listener is a private loopback origin behind the packaged
     /// HTTPS edge. Public plaintext listeners are deliberately unavailable.
     pub listen: SocketAddr,
@@ -103,6 +106,7 @@ impl Config {
         )
         .map_err(|_| Error::File)?;
         change_links::load(&mut config, &parent)?;
+        config.email_key_beside(&parent);
         for item in [&mut config.bytes_directory, &mut config.receipt_key_file] {
             if item.is_relative() {
                 *item = parent.join(&*item);
@@ -173,12 +177,6 @@ impl Config {
             ))
             .map_err(|_| Error::Database)?;
         Ok(client)
-    }
-    pub fn signing_key(&self) -> Result<SigningKey> {
-        let bytes: [u8; 32] = read_regular(&self.receipt_key_file, 32, true)?
-            .try_into()
-            .map_err(|_| Error::Config("receipt key must contain 32 raw bytes"))?;
-        Ok(SigningKey::from_bytes(&bytes))
     }
     pub fn cloud_runtime(&self) -> Result<Option<std::sync::Arc<crate::cloud::Runtime>>> {
         self.validate()?;
@@ -321,6 +319,7 @@ impl Config {
             bytes: ByteStore::open(&self.bytes_directory)?,
             instance: self.instance.clone(),
             signing_key: self.signing_key()?,
+            email_keys: self.email_keys()?,
             limits: self.limits,
             connect_timeout: Duration::from_millis(self.http.database_connect_timeout_ms),
             statement_timeout: Duration::from_millis(self.http.database_statement_timeout_ms),
@@ -330,7 +329,7 @@ impl Config {
     /// Save the next configuration before the database commit. After a crash,
     /// the operator can query it directly; re-running this same operation does
     /// not silently choose a second generation or overwrite another config.
-    pub fn migrate(&self, from: u32, output: &Path) -> Result<Self> {
+    pub fn migrate(&self, from: u32, output: &Path, email_key: Option<&Path>) -> Result<Self> {
         if self.cloud.is_some() {
             return Err(Error::Config(
                 "Cloud migration requires coordinated platform generation binding",
@@ -341,6 +340,7 @@ impl Config {
             return Err(Error::Config(alt_server_store::UNSUPPORTED_SOURCE_SCHEMA));
         }
         let mut next = self.for_its_container()?;
+        next.named_email_key(email_key)?;
         next.instance.runtime_generation = next
             .instance
             .runtime_generation

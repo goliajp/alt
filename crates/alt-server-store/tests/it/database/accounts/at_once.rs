@@ -13,7 +13,7 @@ fn two_transactions_at_once_leave_an_account_one_primary_address() {
     three(&f);
     let a = id(1);
     let rows = format!(
-        "INSERT INTO alt_account_emails(account,email,email_digest,added_at,verified_at,is_primary) VALUES('{a}','a@example.com','{}',1,1,true),('{a}','b@example.com','{}',1,NULL,false)",
+        "INSERT INTO alt_account_emails(account,email,email_digest,digest_key,added_at,verified_at,is_primary) VALUES('{a}','a@example.com','{}',1,1,1,true),('{a}','b@example.com','{}',1,1,NULL,false)",
         digest('1'),
         digest('2')
     );

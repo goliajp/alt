@@ -244,6 +244,7 @@ impl Store {
             waited: None,
             restoring: None,
             held: None,
+            email_keys: None,
         })
     }
 

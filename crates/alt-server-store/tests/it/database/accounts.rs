@@ -7,6 +7,7 @@ use alt_server_store::{Account, AccountKind, AccountState, Authority, NewAccount
 
 mod at_once;
 mod constraints;
+mod digest_keys;
 mod emails;
 mod fact_tables;
 mod made;

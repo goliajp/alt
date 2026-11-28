@@ -11,12 +11,14 @@ mod change;
 mod create;
 mod emails;
 mod ids;
+mod keys;
 mod read;
 pub use create::NewAccount;
 pub use emails::UNVERIFIED_EMAIL_MS;
 pub(crate) use emails::unverified_over as unverified_emails_over;
 pub use ids::{EMAIL_RULE, email_address, login_name};
-pub(crate) use ids::{email_digest, migrated_name, new_id, unused};
+pub(crate) use ids::{migrated_name, new_id, unused};
+pub use keys::EmailKeys;
 pub use read::{Account, AccountDetail, AccountEmail};
 pub(crate) use read::{SELECT_ACCOUNT, account_of};
 

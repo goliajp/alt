@@ -63,6 +63,15 @@ INSERT INTO alt_reserved_names(name) VALUES
   ('settings'),('share'),('sign-in'),('sign-up'),('signin'),('signup'),('static'),('status'),('support'),
   ('system'),('team'),('teams'),('token'),('tokens'),('undefined'),('user'),('users'),('v1'),('v2'),('web'),
   ('webmaster'),('well-known'),('www');
+-- The keys addresses are digested with, by their numbers, and what each key
+-- gives for one fixed text: a key file that holds another key under a number is
+-- told by it. No key is in the database. A digest is kept with the number of
+-- its key, so that it is still found once a later key makes the digests.
+CREATE TABLE alt_email_digest_keys (
+  id integer PRIMARY KEY CHECK (id > 0),
+  proof text NOT NULL CHECK (proof ~ '^[0-9a-f]{64}$'),
+  registered_at bigint NOT NULL
+);
 -- An address is held in lower case. Its digest is what the facts name it by.
 -- It is ASCII alone, and its domain letters, digits, hyphens and dots, so that
 -- one mailbox is written one way: the rule names the characters it takes and
@@ -74,6 +83,7 @@ CREATE TABLE alt_account_emails (
   account text NOT NULL REFERENCES alt_accounts(id),
   email text NOT NULL CHECK (length(email) <= 254 AND email COLLATE "C" ~ '^[!-?\[-~]+@[a-z0-9]([a-z0-9.-]*[a-z0-9])?$'),
   email_digest text NOT NULL CHECK (email_digest ~ '^[0-9a-f]{64}$'),
+  digest_key integer NOT NULL REFERENCES alt_email_digest_keys(id),
   added_at bigint NOT NULL,
   verified_at bigint,
   is_primary boolean NOT NULL DEFAULT false,
@@ -158,6 +168,7 @@ CREATE TRIGGER alt_account_events_append_only BEFORE UPDATE OR DELETE OR TRUNCAT
 CREATE TABLE alt_email_attribution_events (
   sequence bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   email_digest text NOT NULL CHECK (email_digest ~ '^[0-9a-f]{64}$'),
+  digest_key integer NOT NULL REFERENCES alt_email_digest_keys(id),
   account text NOT NULL REFERENCES alt_accounts(id),
   event text NOT NULL CHECK (event IN ('began','ended','released')),
   occurred_at bigint NOT NULL,
