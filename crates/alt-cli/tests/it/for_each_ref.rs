@@ -71,6 +71,7 @@ fn fields_are_filled_in_as_git_fills_them_in() {
         "%(creatordate)|%(creatordate:unix)|%(creatordate:short)|%(creatordate:iso)",
         "%(committerdate:iso-strict)|%(committerdate:rfc)|%(*committerdate:unix)",
         "%(refname)%00%(objecttype)%0a%%|%7c",
+        "%+1|%41|%4|%-2|%zz|%",
         "%(refname:short)%00%(objecttype)%00%(*objectname)%00%(objectname)%00%(taggerdate:unix)",
     ];
     for format in formats {

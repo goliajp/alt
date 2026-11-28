@@ -178,6 +178,7 @@ impl Entry<'_> {
                 rest = &after[end + 1..];
             } else if let Some(byte) = rest
                 .get(..2)
+                .filter(|hex| hex.bytes().all(|digit| digit.is_ascii_hexdigit()))
                 .and_then(|hex| u8::from_str_radix(hex, 16).ok())
             {
                 out.push(byte);
