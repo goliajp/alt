@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: a backup says whether the email key is in it
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/main.rs
+touched: crates/alt-server/src/operator/backup.rs
+touched: crates/alt-server/tests/it/database/operator/accounts/lost_key.rs
+touched: crates/alt-server/tests/it/database/operator/accounts/upgraded.rs
