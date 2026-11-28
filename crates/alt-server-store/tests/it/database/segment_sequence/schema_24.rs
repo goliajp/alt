@@ -138,6 +138,42 @@ fn segments_of_one_sequence_are_parted_in_the_order_of_what_they_are_made_of() {
     }
 }
 
+/// A repository that has counted to less than the sequence of a live segment,
+/// which no two of its segments share: its segments are as they were, and it
+/// has counted to that sequence, so that the publications after the upgrade
+/// each take one no segment has.
+#[test]
+#[ignore = "requires isolated PostgreSQL via scripts/with-test-postgres.sh"]
+fn a_repository_that_counted_to_less_than_a_live_sequence_counts_to_it() {
+    let mut f = Fixture::new();
+    let first = Payload::new("first", None);
+    first.publish_new(&mut f.store, &f.credential);
+    as_schema_23(&f);
+    planted(
+        &f,
+        "repository",
+        &id("a"),
+        3,
+        &plain(b"a blob at a sequence not counted to"),
+    );
+    (f.store)
+        .create_repository(&f.credential, "counted", 100_000_000)
+        .unwrap();
+    assert_eq!(sequences(&f), (vec![1, 3], 1));
+    let counted = live(&f, "counted");
+
+    migrate(&mut f, 23).unwrap();
+    assert_eq!(sequences(&f), (vec![1, 3], 3));
+    assert_eq!(live(&f, "counted"), counted);
+    let mut before = Some(first.commit);
+    for name in ["second", "third", "fourth"] {
+        let next = Payload::new(name, before);
+        next.publish_new(&mut f.store, &f.credential);
+        before = Some(next.commit);
+    }
+    assert_eq!(sequences(&f), (vec![1, 3, 4, 5, 6], 6));
+}
+
 /// Each repository is given the sequences its own segments need: one that has
 /// three at one sequence, one that has two with a publication before them, and
 /// one whose segments each have a sequence, which is left as it is.

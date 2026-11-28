@@ -555,7 +555,11 @@ one of them is made of another that came after it, which then goes before it;
 a segment that moves takes the next sequence, the segments after it move on as
 far as makes room, and the repository counts its transactions up to the last
 sequence given. The files of the segments are read for this and none is
-written. A repository whose live segments each have a sequence is not touched.
+written. A repository whose live segments each have a sequence keeps them as
+they are.
+One that has counted fewer transactions than the sequence of a live segment
+of it, which no version of the server leaves behind, is made to have counted
+to that sequence: its next publication takes the one after it.
 Where the count of a repository moves, a portable export of it that was
 captured before the upgrade and not yet frozen is refused by
 `alt portable freeze-source` with `source changed; capture a new portable

@@ -11,6 +11,10 @@
 //! after it by its id: that one goes behind what it is made of. A segment that
 //! has to move takes the next sequence, and those after it move as far as makes
 //! room for it, so that none is read before a segment it was read behind.
+//!
+//! A publication takes the sequence after the last its repository counted, so
+//! a repository that has counted to less than the sequence of a live segment
+//! is made to have counted to it.
 
 use crate::{
     ByteStore, Error, Result,
@@ -39,6 +43,10 @@ pub(crate) fn separate(tx: &mut Transaction<'_>, bytes: &ByteStore) -> Result<()
             return Err(error);
         }
     }
+    tx.execute(
+        "UPDATE alt_repositories r SET transaction_sequence=live.last FROM (SELECT repository,max(sequence) AS last FROM alt_pack_segments WHERE state='live' GROUP BY repository) live WHERE live.repository=r.id AND live.last>r.transaction_sequence",
+        &[],
+    )?;
     Ok(())
 }
 
@@ -75,11 +83,6 @@ fn separate_repository(
         }
         last = sequence;
     }
-    // the next publication takes a sequence behind every one given here
-    tx.execute(
-        "UPDATE alt_repositories SET transaction_sequence=greatest(transaction_sequence,$2) WHERE id=$1",
-        &[&repository, &integer(last)?],
-    )?;
     Ok(())
 }
 
