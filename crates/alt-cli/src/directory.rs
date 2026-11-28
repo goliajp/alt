@@ -21,7 +21,10 @@ pub fn enter(mut args: Vec<OsString>) -> Result<Vec<OsString>, Response> {
                 }
                 if let Err(error) = std::env::set_current_dir(&dir) {
                     let dir = dir.to_string_lossy();
-                    let said = format!("cannot change to '{dir}': {}", reason(&error));
+                    let said = format!(
+                        "cannot change to '{dir}': {}",
+                        alt_os::sys::error_text(&error)
+                    );
                     let failure = Failure {
                         exit_code: 128,
                         ..Failure::refusal("execution_error", said)
@@ -35,15 +38,6 @@ pub fn enter(mut args: Vec<OsString>) -> Result<Vec<OsString>, Response> {
         }
     }
     Ok(args)
-}
-
-/// What the system says of `error`, without the number std adds to it.
-fn reason(error: &std::io::Error) -> String {
-    let said = error.to_string();
-    match said.split_once(" (os error") {
-        Some((reason, _)) => reason.to_owned(),
-        None => said,
-    }
 }
 
 #[cfg(test)]

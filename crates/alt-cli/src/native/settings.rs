@@ -163,9 +163,5 @@ pub(super) fn ensure_exclude_files(
 
 /// What the system calls `error`, as git says it: without its number.
 pub(super) fn reason(error: &std::io::Error) -> String {
-    let said = error.to_string();
-    match said.find(" (os error") {
-        Some(at) => said[..at].to_owned(),
-        None => said,
-    }
+    alt_os::sys::error_text(error)
 }

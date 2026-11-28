@@ -156,10 +156,12 @@ fn full_name(repo: &Repository, at: &Place, spec: &str) -> Res<Option<String>> {
 }
 
 impl RevParse {
-    /// The object `spec` names.
-    fn resolve(&self, repo: &Repository, at: &Place, spec: &str) -> Res<ObjectId> {
+    /// The object `spec` names; `None` where it names nothing at all,
+    /// which git tells from a path that is not there and from an upstream
+    /// that is not set.
+    fn resolve(&self, repo: &Repository, at: &Place, spec: &str) -> Res<Option<ObjectId>> {
         if let Some(oid) = staged(repo, at, spec)? {
-            return Ok(oid);
+            return Ok(Some(oid));
         }
         let mapped = at.at_head(spec);
         let named = match mapped.split_once(':') {
@@ -171,10 +173,8 @@ impl RevParse {
             _ => mapped,
         };
         if let Some(oid) = repo.rev_parse(&named)? {
-            return Ok(oid);
+            return Ok(Some(oid));
         }
-        // git tells an upstream that is not set and a path that is not
-        // there apart from a revision that names nothing
         if spec.ends_with("@{u}") || spec.ends_with("@{upstream}") {
             let branch = named.split('@').next().unwrap_or_default();
             let branch = repo
@@ -188,17 +188,20 @@ impl RevParse {
             Some((rev, path)) if repo.rev_parse(&at.at_head(rev))?.is_some() => {
                 Err(fatal(format!("path '{path}' does not exist in '{rev}'")))
             }
-            _ => Err(unknown(spec)),
+            _ => Ok(None),
         }
     }
 
-    /// One revision as the options have it printed.
-    fn print(&self, out: &mut impl Write, repo: &Repository, at: &Place, spec: &str) -> Res<()> {
-        let oid = self.resolve(repo, at, spec)?;
+    /// One revision as the options have it printed; `false`, with nothing
+    /// printed, where it names nothing.
+    fn print(&self, out: &mut impl Write, repo: &Repository, at: &Place, spec: &str) -> Res<bool> {
+        let Some(oid) = self.resolve(repo, at, spec)? else {
+            return Ok(false);
+        };
         if self.abbrev_ref || self.symbolic_full_name {
             let Some(full) = full_name(repo, at, spec)? else {
                 // no ref: git prints nothing for the short name
-                return Ok(());
+                return Ok(true);
             };
             let prefixes = ["refs/heads/", "refs/tags/", "refs/remotes/"];
             let short = prefixes.iter().find_map(|prefix| full.strip_prefix(prefix));
@@ -206,7 +209,8 @@ impl RevParse {
                 true => short.unwrap_or(&full),
                 false => &full,
             };
-            return Ok(writeln!(out, "{shown}")?);
+            writeln!(out, "{shown}")?;
+            return Ok(true);
         }
         let shown = match (self.short, repo.abbrev()?) {
             (None, _) => oid.to_string(),
@@ -214,7 +218,8 @@ impl RevParse {
             (Some(length), Some(abbrev)) => abbrev.from_len(length.max(4)).of(&oid)?,
             (Some(length), None) => oid.to_string()[..length.clamp(7, 40)].to_owned(),
         };
-        Ok(writeln!(out, "{shown}")?)
+        writeln!(out, "{shown}")?;
+        Ok(true)
     }
 
     /// Runs the command. A quiet `--verify` that finds nothing ends with
@@ -226,30 +231,29 @@ impl RevParse {
             let [spec] = &self.rev[..] else {
                 return Err(single());
             };
-            return self
-                .print(out, repo, at, spec)
-                .map_err(|_| match self.quiet {
-                    true => {
-                        let kind = crate::machine::REFUSED_AS_SAID;
-                        crate::machine::Failure::refusal(kind, "Needed a single revision").into()
-                    }
-                    false => single(),
-                });
+            return match (self.print(out, repo, at, spec), self.quiet) {
+                (Ok(true), _) => Ok(()),
+                (_, true) => {
+                    let kind = crate::machine::REFUSED_AS_SAID;
+                    Err(crate::machine::Failure::refusal(kind, "Needed a single revision").into())
+                }
+                (_, false) => Err(single()),
+            };
         }
         if self.short.is_some() && self.rev.is_empty() {
             return Err(single());
         }
         for spec in &self.rev {
-            // what names nothing is printed as it is before git gives
-            // up, unless a short id was asked for
-            if let Err(error) = self.print(out, repo, at, spec) {
-                if self.short.is_some() {
-                    return Err(single());
-                }
-                if error.to_string().starts_with("ambiguous argument") {
+            match self.print(out, repo, at, spec) {
+                Ok(true) => {}
+                _ if self.short.is_some() => return Err(single()),
+                // what names nothing is printed as it is before git
+                // gives up
+                Ok(false) => {
                     writeln!(out, "{spec}")?;
+                    return Err(unknown(spec));
                 }
-                return Err(error);
+                Err(error) => return Err(error),
             }
         }
         Ok(())

@@ -125,8 +125,35 @@ pub fn clear_errno() {
     unsafe { *errno_location() = 0 };
 }
 
+/// What the system calls the failure `error` reports, without the number
+/// `io::Error` adds to it in print; what the error says of itself where
+/// it reports none of the system's.
+pub fn error_text(error: &io::Error) -> String {
+    let Some(number) = error.raw_os_error() else {
+        return error.to_string();
+    };
+    let mut text = [0u8; 256];
+    // SAFETY: the buffer is writable for the length given, and the C
+    // library ends what it writes there with a zero byte
+    let found = unsafe { strerror_r(number, text.as_mut_ptr().cast(), text.len()) };
+    if found != 0 {
+        return error.to_string();
+    }
+    let end = text
+        .iter()
+        .position(|byte| *byte == 0)
+        .unwrap_or(text.len());
+    String::from_utf8_lossy(&text[..end]).into_owned()
+}
+
 unsafe extern "C" {
     pub safe fn geteuid() -> uid_t;
+    /// The POSIX one, which fills the buffer: glibc has another by this name.
+    #[cfg_attr(
+        all(target_os = "linux", target_env = "gnu"),
+        link_name = "__xpg_strerror_r"
+    )]
+    pub fn strerror_r(errnum: c_int, buf: *mut c_char, buflen: usize) -> c_int;
     pub fn getpwnam_r(
         name: *const c_char,
         pwd: *mut passwd,
@@ -187,4 +214,17 @@ unsafe extern "C" {
         option_len: socklen_t,
     ) -> c_int;
     pub fn gethostname(name: *mut c_char, len: usize) -> c_int;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failure_of_the_system_is_named_without_its_number() {
+        let missing = std::fs::read("/nowhere/at/all").unwrap_err();
+        assert_eq!(error_text(&missing), "No such file or directory");
+        let own = io::Error::other("of its own");
+        assert_eq!(error_text(&own), "of its own");
+    }
 }
