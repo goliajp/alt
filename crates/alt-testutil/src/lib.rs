@@ -55,25 +55,7 @@ pub fn make_repo_opts(dir: &Path, object_format: &str, ref_format: &str) {
         String::from_utf8_lossy(&out.stderr)
     );
 
-    fs::write(dir.join("a.txt"), "hello world\n").unwrap();
-    // large enough that repacking will delta its two versions
-    let big: String = (0..200)
-        .map(|i| format!("line {i} of some text\n"))
-        .collect();
-    fs::write(dir.join("big.txt"), &big).unwrap();
-    fs::write(dir.join("b.bin"), [0u8, 159, 146, 150]).unwrap();
-    fs::create_dir(dir.join("sub")).unwrap();
-    fs::write(dir.join("sub/c.txt"), "nested\n").unwrap();
-    fs::write(dir.join("exec.sh"), "#!/bin/sh\n").unwrap();
-    #[cfg(unix)]
-    {
-        fs::set_permissions(dir.join("exec.sh"), fs::Permissions::from_mode(0o755)).unwrap();
-        symlink("a.txt", dir.join("link")).unwrap();
-        fs::write(dir.join("has \"quotes\".txt"), "q\n").unwrap();
-        git(dir, &["add", "."]);
-    }
-    #[cfg(windows)]
-    add_what_windows_cannot_hold(dir);
+    stage_first_files(dir);
     git(dir, &["commit", "-q", "-m", "first"]);
 
     // Gitlink entry; the target id just has to be well-formed, so reuse HEAD.
@@ -108,7 +90,30 @@ pub fn make_repo_opts(dir: &Path, object_format: &str, ref_format: &str) {
     );
 }
 
-/// Stages what [`make_repo`] has written and, by the index alone, the three
+/// Writes and stages the files of the first commit.
+fn stage_first_files(dir: &Path) {
+    fs::write(dir.join("a.txt"), "hello world\n").unwrap();
+    // large enough that repacking will delta its two versions
+    let big: String = (0..200)
+        .map(|i| format!("line {i} of some text\n"))
+        .collect();
+    fs::write(dir.join("big.txt"), &big).unwrap();
+    fs::write(dir.join("b.bin"), [0u8, 159, 146, 150]).unwrap();
+    fs::create_dir(dir.join("sub")).unwrap();
+    fs::write(dir.join("sub/c.txt"), "nested\n").unwrap();
+    fs::write(dir.join("exec.sh"), "#!/bin/sh\n").unwrap();
+    #[cfg(unix)]
+    {
+        fs::set_permissions(dir.join("exec.sh"), fs::Permissions::from_mode(0o755)).unwrap();
+        symlink("a.txt", dir.join("link")).unwrap();
+        fs::write(dir.join("has \"quotes\".txt"), "q\n").unwrap();
+        git(dir, &["add", "."]);
+    }
+    #[cfg(windows)]
+    add_what_windows_cannot_hold(dir);
+}
+
+/// Stages what [`stage_first_files`] has written and, by the index alone, the three
 /// entries a file system of Windows does not hold: an executable, a
 /// symbolic link and a name with quotes in it. The tree is the one the
 /// other systems make.
