@@ -1,0 +1,81 @@
+//! What a Git client is told of a push: its report, and what it was refused for.
+
+use super::*;
+
+/// The report of a push as a Git client reads it: each of its updates taken, or
+/// refused with `message`, and what fsck said of the pack where it refused it.
+pub(super) fn report(
+    head: &alt_wire::push::PushHead,
+    message: Option<String>,
+    outcome: &Result<()>,
+) -> Result<Vec<u8>> {
+    let commands: Vec<_> = head
+        .updates
+        .iter()
+        .map(|update| match &message {
+            Some(message) => alt_wire::push::CommandStatus::Ng {
+                name: update.name.clone(),
+                reason: message.clone(),
+            },
+            None => alt_wire::push::CommandStatus::Ok(update.name.clone()),
+        })
+        .collect();
+    let refused = match outcome {
+        Err(Error::Fsck(oid, what)) => Some(format!("error: object {}: {what}\n", hex(oid))),
+        _ => None,
+    };
+    let unpack = refused
+        .as_ref()
+        .map_or(Ok(()), |_| Err("index-pack abnormal exit"));
+    let mut report = Vec::new();
+    alt_wire::push::encode_report_status(&mut report, unpack, &commands)?;
+    if !head.capabilities.iter().any(|cap| cap == "side-band-64k") {
+        return Ok(report);
+    }
+    // what fsck says on band 2, which the client shows after `remote:`; the
+    // report on band 1, closed by a flush packet
+    let mut framed = Vec::with_capacity(report.len() + 16);
+    if let Some(said) = &refused {
+        framed.extend_from_slice(format!("{:04x}", said.len() + 5).as_bytes());
+        framed.push(2);
+        framed.extend_from_slice(said.as_bytes());
+    }
+    for chunk in report.chunks(65515) {
+        framed.extend_from_slice(format!("{:04x}", chunk.len() + 5).as_bytes());
+        framed.push(1);
+        framed.extend_from_slice(chunk);
+    }
+    pkt::write_flush(&mut framed)?;
+    Ok(framed)
+}
+
+/// What a Git client is told a push was refused for, where it was.
+pub(super) fn refused_for(outcome: &Result<()>) -> Option<String> {
+    match outcome {
+        Ok(()) => None,
+        Err(Error::OutcomeUnknown) => {
+            Some("outcome unknown; inspect remote refs and the server request".to_owned())
+        }
+        Err(Error::Unauthorized) => Some("access revoked".to_owned()),
+        // the operator can raise a limit; the pusher has to know which one it was
+        Err(Error::Limit(what)) => Some(format!("server limit exceeded: {what}")),
+        Err(Error::Busy(_)) => {
+            Some("the packs of other pushes are being verified; push again".to_owned())
+        }
+        // as Git answers a pack its fsck refuses
+        Err(Error::Fsck(..)) => Some("unpacker error".to_owned()),
+        // a ref was moved or deleted after the client read where it was
+        Err(Error::Repository(alt_repository_service::Error::Precondition(_)))
+        | Err(Error::Precondition(CHANGED | alt_server_store::REFS_MOVED)) => {
+            Some("a ref changed since it was read; fetch and push again".to_owned())
+        }
+        Err(Error::Precondition(alt_server_store::LOST_UNTOLD)) => Some(
+            "a ref changed since it was read, and what it led to is more than is looked through; fetch and push again".to_owned(),
+        ),
+        // nothing of the push, and nothing the one who pushes can change
+        Err(Error::Integrity(UNREAD) | Error::Io(_) | Error::Database(_)) => {
+            Some("server storage failure; tell the administrator of the server".to_owned())
+        }
+        Err(_) => Some("publication rejected; inspect current refs and policy".to_owned()),
+    }
+}
