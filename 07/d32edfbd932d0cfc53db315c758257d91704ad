@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: schema 24 has a repository count to the sequence of its last live segment
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/schema_v24.rs
+touched: crates/alt-server-store/tests/it/database/segment_sequence/schema_24.rs
+touched: crates/alt-server/README.md
