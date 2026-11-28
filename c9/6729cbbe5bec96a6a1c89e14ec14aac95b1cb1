@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: feat
+summary: every use of a login name is a fact, and an account takes another name twice in thirty days
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account.rs
+touched: crates/alt-server-store/src/account/create.rs
+touched: crates/alt-server-store/src/account/names.rs
+touched: crates/alt-server-store/src/own/name.rs
+touched: crates/alt-server-store/src/schema-accounts.sql
+touched: crates/alt-server-store/src/schema-v25.sql
+touched: crates/alt-server-store/src/schema_v25.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/names.rs
+touched: crates/alt-server-store/tests/it/database/accounts/schema_25.rs
+touched: crates/alt-server-store/tests/it/database/single_copy/baseline.rs
+touched: crates/alt-server/tests/it/database/operator/accounts.rs
