@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a session row is held to its account and to what it keeps of a device
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/accounts/constraints.rs
