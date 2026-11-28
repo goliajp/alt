@@ -21,6 +21,9 @@ use alt_repo::Repository;
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
+mod limited;
+pub(crate) use limited::limited;
+
 /// A commit as a walk needs it: when it was made, its parents and tree.
 #[derive(Clone)]
 struct Node {
@@ -61,68 +64,19 @@ impl<'r> Graph<'r> {
         }
         Ok(&self.nodes[&oid])
     }
-}
 
-/// How many commits a walk goes on for once it seems to be done.
-const SLOP: u32 = 5;
-
-/// The commits reachable from one of `include` and from none of `exclude`.
-pub(crate) fn limited(
-    graph: &mut Graph,
-    include: &[ObjectId],
-    exclude: &[ObjectId],
-) -> Res<HashSet<ObjectId>> {
-    let mut queue: BinaryHeap<(i64, Reverse<u64>, ObjectId)> = BinaryHeap::new();
-    let (mut seen, mut left_out) = (HashSet::new(), HashSet::new());
-    let mut order = 0u64;
-    left_out.extend(exclude.iter().copied());
-    for &start in include.iter().chain(exclude) {
-        if seen.insert(start) {
-            order += 1;
-            queue.push((graph.node(start)?.date, Reverse(order), start));
-        }
+    /// The commit `oid` with the bytes of its object, which are taken
+    /// from what is kept of it.
+    fn taken(&mut self, oid: ObjectId) -> Res<Node> {
+        self.node(oid)?;
+        let kept = self.nodes.get_mut(&oid).expect("just read");
+        Ok(Node {
+            date: kept.date,
+            parents: kept.parents.clone(),
+            tree: kept.tree,
+            data: std::mem::take(&mut kept.data),
+        })
     }
-    let (mut kept, mut last, mut slop) = (Vec::new(), i64::MAX, SLOP);
-    while let Some((date, _, oid)) = queue.pop() {
-        let parents = graph.node(oid)?.parents.clone();
-        if !left_out.contains(&oid) {
-            for parent in parents {
-                if seen.insert(parent) {
-                    order += 1;
-                    queue.push((graph.node(parent)?.date, Reverse(order), parent));
-                }
-            }
-            (last, slop) = (date, SLOP);
-            kept.push(oid);
-            continue;
-        }
-        // left out with every commit read so far that it leads to
-        let mut below = parents.clone();
-        while let Some(commit) = below.pop() {
-            if left_out.insert(commit)
-                && let Some(read) = graph.nodes.get(&commit)
-            {
-                below.extend(read.parents.iter().copied());
-            }
-        }
-        for parent in parents {
-            if seen.insert(parent) {
-                order += 1;
-                queue.push((graph.node(parent)?.date, Reverse(order), parent));
-            }
-        }
-        let waiting = queue.iter().any(|(_, _, oid)| !left_out.contains(oid));
-        slop = match queue.peek() {
-            None => 0,
-            Some((next, ..)) if last <= *next || waiting => SLOP,
-            Some(_) => slop - 1,
-        };
-        if slop == 0 {
-            break;
-        }
-    }
-    kept.retain(|oid| !left_out.contains(oid));
-    Ok(kept.into_iter().collect())
 }
 
 /// Which of the commits selected a log shows.
@@ -137,11 +91,13 @@ pub(crate) struct Wanted<'a> {
 }
 
 /// What a log is asked to show.
-pub(crate) struct Selection {
+pub(crate) struct Selection<'r> {
     /// the commits it starts from
     starts: Vec<ObjectId>,
     /// the commits a range leaves; every commit where there is no range
     within: Option<HashSet<ObjectId>>,
+    /// the commits read to work the range out, which are not read again
+    graph: Graph<'r>,
 }
 
 /// The two sides of `A..B` or `A...B` and whether it has three dots; an
@@ -156,10 +112,10 @@ pub(crate) fn sides(spec: &str) -> Option<(&str, &str, bool)> {
     Some((left, right, both))
 }
 
-impl Selection {
+impl<'r> Selection<'r> {
     /// What `spec` selects: one revision and all that leads to it, `A..B`
     /// or `A...B`. `named` is how the revision was given, for an error.
-    pub(crate) fn of(repo: &Repository, spec: &str, named: &str) -> Res<Selection> {
+    pub(crate) fn of(repo: &'r Repository, spec: &str, named: &str) -> Res<Selection<'r>> {
         let resolve = |rev: &str| -> Res<ObjectId> {
             let found = repo.rev_parse(rev)?;
             let oid = found.ok_or_else(|| {
@@ -169,14 +125,15 @@ impl Selection {
             })?;
             Ok(repo.peel(oid)?.0)
         };
+        let mut graph = Graph::new(repo);
         let Some((left, right, both)) = sides(spec) else {
             return Ok(Selection {
                 starts: vec![resolve(spec)?],
                 within: None,
+                graph,
             });
         };
         let (left, right) = (resolve(left)?, resolve(right)?);
-        let mut graph = Graph::new(repo);
         let mut within = limited(&mut graph, &[right], &[left])?;
         let mut starts = vec![right];
         if both {
@@ -186,34 +143,51 @@ impl Selection {
         Ok(Selection {
             starts,
             within: Some(within),
+            graph,
         })
     }
 
     /// What is reachable from one of `starts` and from none of `left_out`.
     pub(crate) fn between(
-        repo: &Repository,
+        repo: &'r Repository,
         starts: Vec<ObjectId>,
         left_out: &[ObjectId],
-    ) -> Res<Selection> {
+    ) -> Res<Selection<'r>> {
+        let mut graph = Graph::new(repo);
         let within = match left_out {
             [] => None,
-            _ => Some(limited(&mut Graph::new(repo), &starts, left_out)?),
+            _ => Some(limited(&mut graph, &starts, left_out)?),
         };
-        Ok(Selection { starts, within })
+        Ok(Selection {
+            starts,
+            within,
+            graph,
+        })
     }
 
     /// The commits selected, newest first, each with the bytes of its
     /// object; of those only the ones `wanted` keeps and that change one
     /// of its paths, which are from the root of the tree, where there
     /// are any. At most as many as it sets.
-    pub(crate) fn commits(
-        &self,
-        repo: &Repository,
-        wanted: &Wanted<'_>,
-    ) -> Res<Vec<(ObjectId, Vec<u8>)>> {
-        let (paths, limit) = (wanted.paths, wanted.limit);
-        let mut graph = Graph::new(repo);
-        let allowed = |oid: &ObjectId| self.within.as_ref().is_none_or(|set| set.contains(oid));
+    pub(crate) fn commits(self, wanted: &Wanted<'_>) -> Res<Vec<(ObjectId, Vec<u8>)>> {
+        let mut shown = Vec::new();
+        self.each(wanted, &mut |oid, data| shown.push((oid, data)))?;
+        Ok(shown)
+    }
+
+    /// How many commits [`commits`](Self::commits) would give, none of
+    /// them kept.
+    pub(crate) fn count(self, wanted: &Wanted<'_>) -> Res<usize> {
+        let mut count = 0;
+        self.each(wanted, &mut |_, _| count += 1)?;
+        Ok(count)
+    }
+
+    /// Hands each commit of [`commits`](Self::commits) to `show`.
+    fn each(mut self, wanted: &Wanted<'_>, show: &mut dyn FnMut(ObjectId, Vec<u8>)) -> Res<()> {
+        let (paths, graph) = (wanted.paths, &mut self.graph);
+        let within = self.within.as_ref();
+        let allowed = |oid: &ObjectId| within.is_none_or(|set| set.contains(oid));
         let mut queue: BinaryHeap<(i64, Reverse<u64>, ObjectId)> = BinaryHeap::new();
         let (mut seen, mut order) = (HashSet::new(), 0u64);
         for start in self.starts.iter().filter(|oid| allowed(oid)) {
@@ -222,17 +196,19 @@ impl Selection {
                 queue.push((graph.node(*start)?.date, Reverse(order), *start));
             }
         }
-        let mut shown = Vec::new();
-        while shown.len() < limit
+        let mut left = wanted.limit;
+        while left > 0
             && let Some((_, _, oid)) = queue.pop()
         {
-            let node = graph.node(oid)?.clone();
-            let (show, follow) = match paths.is_empty() {
+            // the object is handed on: nothing asks for it once more
+            let node = graph.taken(oid)?;
+            let (show_it, follow) = match paths.is_empty() {
                 true => (true, node.parents.clone()),
-                false => changes(&mut graph, &node, paths)?,
+                false => changes(graph, &node, paths)?,
             };
-            if show && (wanted.keep)(&node.data, node.parents.len()) {
-                shown.push((oid, node.data));
+            if show_it && (wanted.keep)(&node.data, node.parents.len()) {
+                show(oid, node.data);
+                left -= 1;
             }
             let followed = if wanted.first_parent { 1 } else { usize::MAX };
             let follow = follow.into_iter().take(followed);
@@ -243,7 +219,7 @@ impl Selection {
                 }
             }
         }
-        Ok(shown)
+        Ok(())
     }
 }
 

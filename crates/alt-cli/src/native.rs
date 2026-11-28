@@ -897,32 +897,11 @@ impl<'a> NativeRepo<'a> {
         Ok(Some(signed))
     }
 
-    /// Walks `new`'s ancestor chain to see whether `old` appears (using the
-    /// repository's git object graph via the open `Repository`). Used by
+    /// Whether `old` is `new` or leads to it, read from the repository's
+    /// git object graph no further than where the two part. Used by
     /// [`ensure_no_force`] for the non-fast-forward check.
     fn is_ancestor(&self, old: ObjectId, new: ObjectId) -> Res<bool> {
-        if old == new {
-            return Ok(true);
-        }
-        let repo = self.store.git_view()?;
-        let mut seen = std::collections::HashSet::new();
-        let mut stack = vec![new];
-        while let Some(c) = stack.pop() {
-            if !seen.insert(c) {
-                continue;
-            }
-            if c == old {
-                return Ok(true);
-            }
-            let obj = repo
-                .read_object(&c)?
-                .ok_or_else(|| format!("missing commit {c}"))?;
-            let commit = alt_git_codec::Commit::parse(&obj.data)?;
-            for p in commit.parents() {
-                stack.push(p);
-            }
-        }
-        Ok(false)
+        crate::merge_base::is_ancestor(&self.store.git_view()?, old, new)
     }
 
     fn read_for(&self, w: &WorkEntry) -> Res<Vec<u8>> {

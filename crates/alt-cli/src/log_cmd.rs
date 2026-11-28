@@ -4,6 +4,7 @@ use alt_git_codec::ObjectId;
 use alt_repo::Repository;
 
 use crate::log_format::{reencode, write_oneline, write_raw};
+use crate::log_names::Listing;
 use crate::log_range::Selection;
 use crate::native::pathspec::Place;
 use crate::pretty::{Around, Layout, Shown, Source};
@@ -181,7 +182,7 @@ impl LogArgs {
             first_parent: self.first_parent,
             keep: &|_, _| true,
         };
-        let selected = Selection::of(repo, self.rev(), named)?.commits(repo, &wanted)?;
+        let selected = Selection::of(repo, self.rev(), named)?.commits(&wanted)?;
         Ok(Box::new(selected.into_iter().map(Ok)))
     }
 }
@@ -224,12 +225,16 @@ pub fn run(
         None => Source::Named(named.to_owned()),
     };
     let around = Around::of(repo, at, source);
+    let listing = match args.name_only || args.name_status {
+        true => Some(Listing::of(repo, args.name_status, args.merges())?),
+        false => None,
+    };
     for item in commits {
         let (oid, data) = item?;
         let payload = reencode(&data, &mut converted);
-        let names = match args.name_only || args.name_status {
-            true => crate::log_names::of(repo, &oid, args.name_status, args.merges())?,
-            false => Default::default(),
+        let names = match &listing {
+            Some(listing) => crate::log_names::of(repo, &oid, listing)?,
+            None => Default::default(),
         };
         // a blank line sets the files apart from all but a one-line header
         let mut apart = true;

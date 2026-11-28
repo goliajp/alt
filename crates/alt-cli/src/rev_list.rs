@@ -166,10 +166,11 @@ impl RevList {
             first_parent: self.first_parent,
             keep: &keep,
         };
-        let mut commits = Selection::between(repo, starts, &left_out)?.commits(repo, &wanted)?;
+        let selection = Selection::between(repo, starts, &left_out)?;
         if self.count {
-            return Ok(writeln!(out, "{}", commits.len())?);
+            return Ok(writeln!(out, "{}", selection.count(&wanted)?)?);
         }
+        let mut commits = selection.commits(&wanted)?;
         if self.reverse {
             commits.reverse();
         }

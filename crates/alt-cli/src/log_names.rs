@@ -48,23 +48,31 @@ pub(crate) enum Merges {
     FromFirst,
 }
 
-/// The files `oid` changes from its parent, a root commit from nothing.
-pub(crate) fn of(repo: &Repository, oid: &ObjectId, status: bool, merges: Merges) -> Res<Names> {
-    let parsed = commit(repo, oid)?;
-    let mut parents: Vec<ObjectId> = parsed.parents().collect();
-    if parents.len() > 1 && merges == Merges::Nothing {
-        return Ok(Names::default());
+/// How the files of each commit of a log are listed.
+pub(crate) struct Listing {
+    /// a letter for how each file changed goes before it
+    pub(crate) status: bool,
+    pub(crate) merges: Merges,
+    quotepath: bool,
+}
+
+impl Listing {
+    /// Reads `core.quotepath` once for the whole log.
+    pub(crate) fn of(repo: &Repository, status: bool, merges: Merges) -> Res<Listing> {
+        let quotepath = crate::git_settings::repository(repo)?
+            .get_bool("core", None, "quotepath")
+            .transpose()?
+            .unwrap_or(true);
+        Ok(Listing {
+            status,
+            merges,
+            quotepath,
+        })
     }
-    if merges == Merges::FromFirst {
-        parents.truncate(1);
-    }
-    let quotepath = crate::git_settings::repository(repo)?
-        .get_bool("core", None, "quotepath")
-        .transpose()?
-        .unwrap_or(true);
-    let mut lines = Vec::new();
-    let mut line = |letters: &str, paths: &[&BString]| -> Res<()> {
-        if status {
+
+    /// One line: the letters where they are asked for, and the paths.
+    fn line(&self, lines: &mut Vec<u8>, letters: &str, paths: &[&BString]) -> Res<()> {
+        if self.status {
             lines.extend_from_slice(letters.as_bytes());
             lines.push(b'\t');
         }
@@ -72,11 +80,24 @@ pub(crate) fn of(repo: &Repository, oid: &ObjectId, status: bool, merges: Merges
             if at > 0 {
                 lines.push(b'\t');
             }
-            crate::quote::write_path(&mut lines, path, quotepath)?;
+            crate::quote::write_path(lines, path, self.quotepath)?;
         }
         lines.push(b'\n');
         Ok(())
-    };
+    }
+}
+
+/// The files `oid` changes from its parent, a root commit from nothing.
+pub(crate) fn of(repo: &Repository, oid: &ObjectId, how: &Listing) -> Res<Names> {
+    let parsed = commit(repo, oid)?;
+    let mut parents: Vec<ObjectId> = parsed.parents().collect();
+    if parents.len() > 1 && how.merges == Merges::Nothing {
+        return Ok(Names::default());
+    }
+    if how.merges == Merges::FromFirst {
+        parents.truncate(1);
+    }
+    let mut lines = Vec::new();
     let against = |parent: Option<&ObjectId>| -> Res<Vec<FileDiff>> {
         let old = match parent {
             Some(parent) => commit(repo, parent)?.tree(),
@@ -87,9 +108,9 @@ pub(crate) fn of(repo: &Repository, oid: &ObjectId, status: bool, merges: Merges
     };
     if parents.len() < 2 {
         for file in against(parents.first())? {
-            match (&file.old_path, status) {
-                (Some(old), true) => line(&letter(&file), &[old, &file.path])?,
-                _ => line(&letter(&file), &[&file.path])?,
+            match (&file.old_path, how.status) {
+                (Some(old), true) => how.line(&mut lines, &letter(&file), &[old, &file.path])?,
+                _ => how.line(&mut lines, &letter(&file), &[&file.path])?,
             }
         }
         return Ok(Names { lines, part: true });
@@ -107,7 +128,7 @@ pub(crate) fn of(repo: &Repository, oid: &ObjectId, status: bool, merges: Merges
         unlike_all = here;
     }
     for (path, letters) in &unlike_all {
-        line(letters, &[path])?;
+        how.line(&mut lines, letters, &[path])?;
     }
     Ok(Names { lines, part: true })
 }

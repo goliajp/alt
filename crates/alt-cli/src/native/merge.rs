@@ -17,25 +17,16 @@ impl NativeRepo<'_> {
     /// The best common ancestors of two commit sets: common ancestors that no
     /// other common ancestor descends from, in oid order so every run agrees.
     /// Several of them mean a criss-cross history; none, unrelated ones.
+    /// Only what the two sets do not share is read.
     pub(super) fn merge_bases(&self, a: &[ObjectId], b: &[ObjectId]) -> Res<Vec<ObjectId>> {
-        let from_a = self.ancestry(a)?;
-        let from_b = self.ancestry(b)?;
-        let common: Vec<ObjectId> = from_a
-            .keys()
-            .filter(|c| from_b.contains_key(c))
-            .copied()
-            .collect();
-        // a common commit is only a best one if no other common commit has it
-        // as a proper ancestor, i.e. it is not below any common commit's parents
-        let below: Vec<ObjectId> = common
-            .iter()
-            .flat_map(|c| from_a[c].iter().copied())
-            .collect();
-        let dominated = self.ancestry(&below)?;
-        let mut bases: Vec<ObjectId> = common
-            .into_iter()
-            .filter(|c| !dominated.contains_key(c))
-            .collect();
+        let mut read = |commit: &ObjectId| -> Res<(Vec<ObjectId>, i64)> {
+            let stored = self.store.odb.get(commit)?;
+            let stored = stored.ok_or("commit missing from store")?;
+            let parsed = alt_git_codec::Commit::parse(&stored.data)?;
+            let date = parsed.committer_date().unwrap_or(0);
+            Ok((parsed.parents().collect(), date))
+        };
+        let mut bases = crate::merge_base::paint::merge_bases(&mut read, a, b)?;
         bases.sort();
         Ok(bases)
     }
