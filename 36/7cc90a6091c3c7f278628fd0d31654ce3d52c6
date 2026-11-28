@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the gate's own tests expect the hooks feature where the gate names it
+author-type: human
+author: doracawl
+touched: scripts/test-gate.py
