@@ -128,16 +128,19 @@ pub struct Tag {
     /// JSON output for list mode (ignored otherwise).
     #[arg(long)]
     pub json: bool,
-    /// List the tags; NAME and REV are then patterns, and a tag is
-    /// listed where one of them matches its name.
+    /// List the tags; NAME, REV and what follows them are then
+    /// patterns, and a tag is listed where one of them matches its name.
     #[arg(short = 'l', long, id = "list_tags", conflicts_with_all = ["delete", "annotate", "message"])]
     pub list: bool,
+    /// More patterns of a listing
+    #[arg(hint = none, requires = "list_tags")]
+    pub more_patterns: Vec<String>,
 }
 
 impl Tag {
     /// The patterns of a listing; `None` where the command is no listing.
     pub fn patterns(&self) -> Option<Vec<String>> {
-        let given = [&self.name, &self.rev];
-        (self.list).then(|| given.into_iter().flatten().cloned().collect())
+        let given = [&self.name, &self.rev].into_iter().flatten();
+        (self.list).then(|| given.chain(&self.more_patterns).cloned().collect())
     }
 }

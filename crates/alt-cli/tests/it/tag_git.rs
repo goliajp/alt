@@ -43,6 +43,13 @@ fn tags_are_listed_by_name_and_by_pattern() {
         "lane/biz/r-2\nv1\n"
     );
     assert_eq!(pair.same(&["tag", "-l", "v[0-9]*"]), "v1\nv10\n");
+    assert_eq!(
+        pair.same(&["tag", "-l", "v1", "nothing", "a*", "lane/biz/r-?", "v1"]),
+        "ann\nlane/biz/r-1\nlane/biz/r-2\nv1\n"
+    );
+    // more than a name and a commit only where the tags are listed
+    let (a, _) = pair.run(&["tag", "one", "main", "more"]);
+    assert_eq!(a.status.code(), Some(2));
     assert_eq!(pair.same(&["tag", "-l", "nothing"]), "");
 }
 

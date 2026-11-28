@@ -1962,18 +1962,19 @@ Options:
 ### alt tag
 List, create (lightweight or annotated), or delete tags
 
-Usage: alt tag [OPTIONS] [NAME] [REV]
+Usage: alt tag [OPTIONS] [NAME] [REV] [MORE_PATTERNS]...
 
 Arguments:
-  [NAME]  Tag name to create. Omit (and omit `-d`) to list all tags
-  [REV]   Revision the new tag should point to (default HEAD). Only honoured when creating a tag
+  [NAME]              Tag name to create. Omit (and omit `-d`) to list all tags
+  [REV]               Revision the new tag should point to (default HEAD). Only honoured when creating a tag
+  [MORE_PATTERNS]...  More patterns of a listing
 
 Options:
   -d, --delete <DELETE>        Delete a tag by name. Mutually exclusive with `name`
   -a, --annotate               Create an *annotated* tag (writes a tag object carrying the message + tagger ident, instead of a bare ref)
   -m, --message <MESSAGE>      Annotated-tag message. Required when `-a` is set. Given more than once, each is a paragraph of its own
       --json                   JSON output for list mode (ignored otherwise)
-  -l, --list                   List the tags; NAME and REV are then patterns, and a tag is listed where one of them matches its name
+  -l, --list                   List the tags; NAME, REV and what follows them are then patterns, and a tag is listed where one of them matches its name
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
