@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: docs
+summary: the operator guide tells of accounts and of the upgrade from schema 24
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: self-hosted/README.md
