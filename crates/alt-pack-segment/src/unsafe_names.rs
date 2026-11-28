@@ -63,6 +63,7 @@ pub(crate) fn refused(data: &[u8]) -> Option<&'static str> {
 /// fault of one of its trees, or of a file one of them names, that a tree at
 /// the same place in a parent of its commit did not have. What `before`
 /// already held is no tree of the push. The trees are walked within `steps`.
+/// A segment of `set` that is not read is told as [`Error::Stored`].
 pub fn refused_anew(
     ingested: &Ingested,
     (before, set): (&SegmentSet, &SegmentSet),
@@ -85,7 +86,7 @@ pub fn refused_anew(
     let mut left = steps;
     let mut read = |tree: &Oid| {
         left = left.checked_sub(1).ok_or(Error::Limit("tree walk steps"))?;
-        let (kind, data) = set.read(tree)?;
+        let (kind, data) = set.read_held(tree)?;
         let entries = (kind == Kind::Tree)
             .then(|| entries(&data))
             .flatten()
@@ -103,12 +104,12 @@ pub fn refused_anew(
             Special::Gitattributes => ATTRIBUTES_LARGEST,
         };
         let data;
-        let found = match set.record(blob)? {
+        let found = match set.held_record(blob)? {
             None => Blob::Missing,
             Some(record) if record.kind != Kind::Blob => Blob::NotBlob,
             Some(record) if record.size > largest => Blob::Larger,
             Some(_) => {
-                data = set.read(blob)?.1;
+                data = set.read_held(blob)?.1;
                 Blob::Bytes(&data)
             }
         };

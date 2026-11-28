@@ -15,18 +15,18 @@ fn cloud_segment_that_does_not_give_its_objects_back_is_indexed_anew() {
     let row = f
         .client()
         .query_one(
-            "SELECT segment_id,sequence,inline FROM alt_pack_segments WHERE state='live'",
+            "SELECT segment_id,inline FROM alt_pack_segments WHERE state='live'",
             &[],
         )
         .unwrap();
-    let (first, sequence): (String, i64) = (row.get(0), row.get(1));
-    let written: Vec<u8> = (row.get::<_, Option<Vec<u8>>>(2)).unwrap_or_else(|| {
+    let first: String = row.get(0);
+    let written: Vec<u8> = (row.get::<_, Option<Vec<u8>>>(1)).unwrap_or_else(|| {
         std::fs::read(f.store.pack_path("repository", &first).unwrap()).unwrap()
     });
     let astray = "a".repeat(32);
     let mut bytes = written.clone();
     turned(&mut bytes);
-    planted(&f, &astray, sequence + 1, &bytes);
+    planted(&f, &astray, &bytes);
 
     let found = f
         .store

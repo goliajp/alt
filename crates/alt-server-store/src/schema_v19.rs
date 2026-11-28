@@ -31,7 +31,7 @@ pub(crate) fn settle(
     written: &mut Vec<PathBuf>,
 ) -> Result<()> {
     let repositories = tx.query(
-        "SELECT id,recovery_epoch,transaction_sequence FROM alt_repositories ORDER BY id",
+        "SELECT id,recovery_epoch FROM alt_repositories ORDER BY id",
         &[],
     )?;
     for row in repositories {
@@ -40,8 +40,7 @@ pub(crate) fn settle(
             repository_instance_id: row.get(0),
             recovery_epoch: unsigned(row.get(1))?,
         };
-        let sequence = unsigned(row.get(2))?.max(1);
-        if let Err(error) = settle_repository(tx, bytes, &scope, sequence, written) {
+        if let Err(error) = settle_repository(tx, bytes, &scope, written) {
             alt_server_telemetry::BackgroundLog::current().failed(
                 "schema 19 migration",
                 &scope.repository_instance_id,
@@ -76,11 +75,11 @@ fn settle_repository(
     tx: &mut Transaction<'_>,
     bytes: &ByteStore,
     scope: &Scope,
-    sequence: u64,
     written: &mut Vec<PathBuf>,
 ) -> Result<()> {
     let repository = scope.repository_instance_id.as_str();
-    let mut segments = live_segments(tx, bytes, repository)?;
+    let live = live_segments(tx, bytes, repository)?;
+    let mut segments = SegmentSet::new(live.into_iter().map(|live| live.segment).collect());
     // published Git objects the content store holds: what a permanent pin retains
     let objects = tx
         .query(
@@ -126,18 +125,7 @@ fn settle_repository(
         }
         let segment = segment.finish()?;
         written.push(segment.path.clone());
-        insert_segment(
-            tx,
-            repository,
-            sequence,
-            &NewSegment {
-                id: &segment.id,
-                objects: segment.objects,
-                bytes: segment.bytes,
-                flags: segment.flags,
-                inline: segment.inline.as_deref(),
-            },
-        )?;
+        insert_counted(tx, repository, &segment)?;
         let mut all = segments.segments().to_vec();
         all.push(segment.segment);
         segments = SegmentSet::new(all);
@@ -174,6 +162,28 @@ fn settle_repository(
         &[&repository],
     )?;
     Ok(())
+}
+
+/// Makes `segment` live as a transaction of the repository, as a publication
+/// is: no segment that is there has its sequence, and the next publication is
+/// read behind it.
+fn insert_counted(
+    tx: &mut Transaction<'_>,
+    repository: &str,
+    segment: &crate::packs::Materialized,
+) -> Result<()> {
+    let counted = tx.query_one(
+        "UPDATE alt_repositories SET transaction_sequence=transaction_sequence+1 WHERE id=$1 RETURNING transaction_sequence",
+        &[&repository],
+    )?;
+    let new = NewSegment {
+        id: &segment.id,
+        objects: segment.objects,
+        bytes: segment.bytes,
+        flags: segment.flags,
+        inline: segment.inline.as_deref(),
+    };
+    insert_segment(tx, repository, unsigned(counted.get(0))?, &new)
 }
 
 /// Content digests the content store has to keep whatever Git object shares their
@@ -239,19 +249,28 @@ fn other_uses(tx: &mut Transaction<'_>, repository: &str) -> Result<BTreeSet<Str
     Ok(kept)
 }
 
-/// The live segments of a repository, opened inside the migration transaction.
-fn live_segments(
+/// A live segment of a repository as a migration reads it.
+pub(crate) struct Live {
+    pub(crate) id: String,
+    pub(crate) sequence: u64,
+    pub(crate) segment: Arc<Segment>,
+}
+
+/// The live segments of a repository in the order they are read in, opened
+/// inside the migration transaction.
+pub(crate) fn live_segments(
     tx: &mut Transaction<'_>,
     bytes: &ByteStore,
     repository: &str,
-) -> Result<SegmentSet> {
+) -> Result<Vec<Live>> {
     let rows = tx.query(
-        "SELECT segment_id,inline FROM alt_pack_segments WHERE repository=$1 AND state='live' ORDER BY sequence",
+        "SELECT segment_id,inline,sequence FROM alt_pack_segments WHERE repository=$1 AND state='live' ORDER BY sequence,segment_id",
         &[&repository],
     )?;
     let mut segments = Vec::with_capacity(rows.len());
     for row in rows {
-        let path = segment_file(bytes.root(), repository, &row.get::<_, String>(0))?;
+        let id: String = row.get(0);
+        let path = segment_file(bytes.root(), repository, &id)?;
         // the file of an unsettled segment was never flushed; the row is the truth
         if let Some(inline) = row.get::<_, Option<Vec<u8>>>(1) {
             std::fs::create_dir_all(path.parent().expect("segment directory"))?;
@@ -259,9 +278,13 @@ fn live_segments(
             std::fs::write(&staging, &inline)?;
             std::fs::rename(&staging, &path)?;
         }
-        segments.push(Arc::new(
-            Segment::open(&path).map_err(|_| Error::Integrity("pack segment unavailable"))?,
-        ));
+        let segment =
+            Segment::open(&path).map_err(|_| Error::Integrity("pack segment unavailable"))?;
+        segments.push(Live {
+            id,
+            sequence: unsigned(row.get(2))?,
+            segment: Arc::new(segment),
+        });
     }
-    Ok(SegmentSet::new(segments))
+    Ok(segments)
 }

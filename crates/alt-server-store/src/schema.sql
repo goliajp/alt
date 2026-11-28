@@ -581,4 +581,7 @@ CREATE TABLE alt_pack_segments (
   inline bytea,
   PRIMARY KEY(repository, segment_id)
 );
-CREATE INDEX alt_pack_segments_live ON alt_pack_segments(repository, sequence) WHERE state='live';
+-- The live segments of a repository are read in the order of their sequences, a
+-- delta being made of what the segments before its own hold: no two of them have
+-- one sequence, each taking its own from the transactions the repository counts.
+CREATE UNIQUE INDEX alt_pack_segments_live ON alt_pack_segments(repository, sequence) WHERE state='live';

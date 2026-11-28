@@ -21,15 +21,13 @@ pub(super) fn turned(bytes: &mut [u8]) {
     bytes[end + 24..end + 56].copy_from_slice(sum.as_bytes());
 }
 
-/// A live segment of `bytes` behind those the repository has.
-pub(super) fn planted(f: &Fixture, id: &str, sequence: i64, bytes: &[u8]) {
+/// A live segment of `bytes` behind those the repository has, at the sequence
+/// of a transaction of the repository, as the segment of a publication is.
+pub(super) fn planted(f: &Fixture, id: &str, bytes: &[u8]) {
     std::fs::write(f.store.pack_path("repository", id).unwrap(), bytes).unwrap();
-    f.client()
-        .execute(
-            "INSERT INTO alt_pack_segments(repository,segment_id,sequence,objects,bytes,flags,state) VALUES('repository',$1,$2,2,$3,0,'live')",
-            &[&id, &sequence, &(bytes.len() as i64)],
-        )
-        .unwrap();
+    let planted = "WITH counted AS (UPDATE alt_repositories SET transaction_sequence=transaction_sequence+1 WHERE id='repository' RETURNING transaction_sequence) INSERT INTO alt_pack_segments(repository,segment_id,sequence,objects,bytes,flags,state) SELECT 'repository',$1,transaction_sequence,2,$2,0,'live' FROM counted";
+    let rows = f.client().execute(planted, &[&id, &(bytes.len() as i64)]);
+    assert_eq!(rows.unwrap(), 1);
 }
 
 pub(super) fn states(f: &Fixture) -> Vec<(String, String)> {
@@ -52,12 +50,12 @@ fn a_segment_that_does_not_give_its_objects_back_is_told_of_and_indexed_anew() {
     let row = f
         .client()
         .query_one(
-            "SELECT segment_id,sequence,inline FROM alt_pack_segments WHERE state='live'",
+            "SELECT segment_id,inline FROM alt_pack_segments WHERE state='live'",
             &[],
         )
         .unwrap();
-    let (first, sequence): (String, i64) = (row.get(0), row.get(1));
-    let written: Vec<u8> = (row.get::<_, Option<Vec<u8>>>(2)).unwrap_or_else(|| {
+    let first: String = row.get(0);
+    let written: Vec<u8> = (row.get::<_, Option<Vec<u8>>>(1)).unwrap_or_else(|| {
         std::fs::read(f.store.pack_path("repository", &first).unwrap()).unwrap()
     });
     let found = f
@@ -71,7 +69,7 @@ fn a_segment_that_does_not_give_its_objects_back_is_told_of_and_indexed_anew() {
     let astray = "a".repeat(32);
     let mut bytes = written.clone();
     turned(&mut bytes);
-    planted(&f, &astray, sequence + 1, &bytes);
+    planted(&f, &astray, &bytes);
     let mut told = Vec::new();
     let mut each = |repository: &str, read, all| told.push((repository.to_owned(), read, all));
     let found = f
@@ -161,7 +159,7 @@ fn a_segment_that_does_not_give_its_objects_back_is_told_of_and_indexed_anew() {
     let end = bytes.len() - 64;
     let pack = u64::from_le_bytes(bytes[end..end + 8].try_into().unwrap()) as usize;
     bytes[pack - 21] ^= 1;
-    planted(&f, &changed, sequence + 2, &bytes);
+    planted(&f, &changed, &bytes);
     let found = f.store.scrub_packs(
         &f.credential,
         "repository",
@@ -201,18 +199,18 @@ fn a_segment_indexed_anew_takes_no_place_where_the_segments_before_it_were_merge
     let row = f
         .client()
         .query_one(
-            "SELECT segment_id,sequence,inline FROM alt_pack_segments WHERE state='live'",
+            "SELECT segment_id,inline FROM alt_pack_segments WHERE state='live'",
             &[],
         )
         .unwrap();
-    let (first, sequence): (String, i64) = (row.get(0), row.get(1));
-    let written: Vec<u8> = (row.get::<_, Option<Vec<u8>>>(2)).unwrap_or_else(|| {
+    let first: String = row.get(0);
+    let written: Vec<u8> = (row.get::<_, Option<Vec<u8>>>(1)).unwrap_or_else(|| {
         std::fs::read(f.store.pack_path("repository", &first).unwrap()).unwrap()
     });
     let astray = "a".repeat(32);
     let mut bytes = written.clone();
     turned(&mut bytes);
-    planted(&f, &astray, sequence + 1, &bytes);
+    planted(&f, &astray, &bytes);
 
     // once the segment indexed anew is written, the first is merged into one of its own
     let merged = "b".repeat(32);
@@ -300,15 +298,15 @@ fn the_segments_read_besides_those_read_already_are_those_published_since() {
     // the same pack once more, its index leading the read of one object to the other
     let row = f
         .client()
-        .query_one("SELECT sequence,inline FROM alt_pack_segments", &[])
+        .query_one("SELECT inline FROM alt_pack_segments", &[])
         .unwrap();
-    let written: Vec<u8> = (row.get::<_, Option<Vec<u8>>>(1)).unwrap_or_else(|| {
+    let written: Vec<u8> = (row.get::<_, Option<Vec<u8>>>(0)).unwrap_or_else(|| {
         std::fs::read(f.store.pack_path("repository", &first).unwrap()).unwrap()
     });
     let mut bytes = written;
     turned(&mut bytes);
     let astray = "a".repeat(32);
-    planted(&f, &astray, row.get::<_, i64>(0) + 1, &bytes);
+    planted(&f, &astray, &bytes);
     let (unread, now) = f.store.unread_packs_besides(&done, &mut none).unwrap();
     assert_eq!(unread.len(), 1);
     assert_eq!(unread[0].1.segment, astray);

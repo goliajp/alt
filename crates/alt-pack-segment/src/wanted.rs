@@ -69,7 +69,7 @@ impl<'a> Wanted<'a> {
     fn held(&self, oid: &Oid) -> Result<Option<Kind>, Error> {
         match self.led {
             Some(led) if !led.to(oid) => Ok(None),
-            _ => self.existing.kind(oid),
+            _ => Ok(self.existing.held_record(oid)?.map(|record| record.kind)),
         }
     }
 

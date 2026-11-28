@@ -7,7 +7,7 @@ use super::*;
 use alt_wire_http::native::Transport;
 
 /// a tree of `entries`, each a mode, a name and the id it names, in the order given
-pub(super) fn tree(entries: &[(&str, &[u8], ObjectId)]) -> Vec<u8> {
+pub(in crate::database) fn tree(entries: &[(&str, &[u8], ObjectId)]) -> Vec<u8> {
     let mut data = Vec::new();
     for (mode, name, id) in entries {
         data.extend_from_slice(mode.as_bytes());

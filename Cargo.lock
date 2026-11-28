@@ -639,6 +639,7 @@ dependencies = [
  "alt-byte-segment",
  "alt-command-protocol",
  "alt-crypto",
+ "alt-deflate",
  "alt-delivery",
  "alt-git-codec",
  "alt-hash",

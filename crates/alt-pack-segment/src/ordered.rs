@@ -264,6 +264,7 @@ fn again(error: &Error) -> Error {
         Error::Limit(what) => Error::Limit(what),
         Error::Dangling(from, to) => Error::Dangling(*from, *to),
         Error::MissingBase(base) => Error::MissingBase(*base),
+        Error::Stored(at, error) => Error::Stored(*at, Box::new(again(error))),
         Error::Corrupt(what) => Error::Corrupt(what),
         Error::NotFound(oid) => Error::NotFound(*oid),
         Error::Busy(what) => Error::Busy(what),

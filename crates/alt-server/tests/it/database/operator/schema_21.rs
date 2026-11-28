@@ -5,10 +5,23 @@ use super::maintenance::{encryption_key, prepare, publish};
 use super::upgrade::{copies, delivered_receipt, observed};
 use super::*;
 
+mod sequenced;
 mod served;
 
+/// makes the database the schema 23 one it stands in for
+fn as_schema_23(db: &OperatorDb) {
+    Client::connect(&db.dsn)
+        .unwrap()
+        .batch_execute(
+            "DELETE FROM alt_schema WHERE version=24;
+             DROP INDEX IF EXISTS alt_pack_segments_live;
+             CREATE INDEX alt_pack_segments_live ON alt_pack_segments(repository, sequence) WHERE state='live'",
+        )
+        .unwrap();
+}
 /// makes the database the schema 21 one it stands in for
 fn as_schema_21(db: &OperatorDb) {
+    as_schema_23(db);
     Client::connect(&db.dsn)
         .unwrap()
         .batch_execute(
@@ -136,8 +149,8 @@ fn a_schema_21_instance_upgrades_in_place_and_from_its_backup() {
     assert!(migrated.status.success(), "{said}");
     let migrated: alt_json::Value = alt_json::from_slice(&migrated.stdout).unwrap();
     assert_eq!(migrated["migrated"], true);
-    assert_eq!(migrated["schema"], 23);
-    assert_eq!(copies(&source.dsn), (23, 0, 0));
+    assert_eq!(migrated["schema"], 24);
+    assert_eq!(copies(&source.dsn), (24, 0, 0));
     // The configuration from before had no memory for the packs of pushes told,
     // which is 4096 MiB. The next one has what goes with the memory of the
     // container of the package, which this process is told no other than.
@@ -189,7 +202,7 @@ fn a_schema_21_instance_upgrades_in_place_and_from_its_backup() {
         restored["catalog"]["repositories"][1]["refs"]["refs/heads/main"],
         p.commit.to_string()
     );
-    assert_eq!(copies(&target.dsn), (23, 0, 0));
+    assert_eq!(copies(&target.dsn), (24, 0, 0));
     // the restore revoked every credential of the source, at its own moment
     assert_eq!(moments(&target.dsn).map(|(requests, _)| requests), Some(0));
     let health = target.ok(&["health"]);

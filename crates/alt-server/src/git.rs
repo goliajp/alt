@@ -336,7 +336,7 @@ pub(crate) fn verified(
     limits: alt_remote_protocol::Limits,
     room: Option<&Verifying>,
     led: Option<&alt_pack_segment::Led>,
-) -> Result<alt_pack_segment::Ingested> {
+) -> std::result::Result<alt_pack_segment::Ingested, alt_pack_segment::Error> {
     let within = pack_limits(limits, room);
     let given_up = room.map(|room| &room.given_up);
     match (led, given_up) {
@@ -346,7 +346,6 @@ pub(crate) fn verified(
         }
         (None, None) => alt_pack_segment::ingest(pack, segments, &within),
     }
-    .map_err(crate::git_packs::segment_error)
 }
 
 /// The least memory the packs of pushes can be verified in: what one pack takes

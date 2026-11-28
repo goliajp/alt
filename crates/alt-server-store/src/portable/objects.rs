@@ -19,7 +19,7 @@ pub(super) fn git_objects(
         for index in 0..segment.len() {
             let record = segment
                 .record(index)
-                .map_err(|_| Error::Integrity("pack segment record"))?;
+                .map_err(|_| Error::Integrity(crate::packs::RECORD))?;
             objects.insert(
                 alt_pack_segment::hex(&record.oid),
                 Object {

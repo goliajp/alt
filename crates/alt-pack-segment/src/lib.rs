@@ -46,7 +46,7 @@ pub use ingest::{Ingested, ingest, ingest_holding, ingest_led, ingest_while_wait
 pub use led::Led;
 pub use limits::Limits;
 pub use mend::{indexed_anew, refused_trees, unread, unread_holding, unread_telling};
-pub use merge::{merge, stands_on};
+pub use merge::{merge, outside_bases, stands_on};
 pub use readback::UNREADABLE;
 pub use room::least_memory;
 pub use room::{DELTA_BYTES, ENTRY_BYTES};
@@ -103,6 +103,10 @@ pub enum Error {
     Limit(&'static str),
     Dangling(Oid, Oid),
     MissingBase(Oid),
+    /// What a segment already present holds was not read from it, the segment
+    /// by its place in the set, for a pack verified behind the set: nothing of
+    /// the pack.
+    Stored(usize, Box<Error>),
     Corrupt(&'static str),
     NotFound(Oid),
     /// what the pack needs is taken by others, and was not given back in the time
@@ -127,6 +131,7 @@ impl std::fmt::Display for Error {
                 hex(b)
             ),
             Self::MissingBase(v) => write!(f, "delta base {} is not available", hex(v)),
+            Self::Stored(at, error) => write!(f, "segment {at} of those present: {error}"),
             Self::Corrupt(v) => write!(f, "segment corrupt: {v}"),
             Self::NotFound(v) => write!(f, "object {} not found", hex(v)),
             Self::Busy(v) => write!(f, "pack waits: {v}"),

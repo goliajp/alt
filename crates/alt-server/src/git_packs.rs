@@ -16,7 +16,9 @@ use std::{
 
 mod made;
 mod published;
+mod told;
 use published::{Spooled, publish, spool};
+use told::{refused_for, report, stored};
 
 pub(crate) fn raw(oid: ObjectId) -> Oid {
     oid.as_bytes().try_into().expect("sha1 object id")
@@ -35,11 +37,47 @@ pub(crate) fn segment_error(error: alt_pack_segment::Error) -> Error {
         E::GivenUp => Error::Busy("the request is waited for no longer"),
         E::Unsafe(oid, what) => Error::Fsck(oid, what),
         E::Format(reason) | E::Corrupt(reason) => Error::Integrity(reason),
+        E::Stored(..) => Error::Integrity(UNREAD),
         E::Dangling(..) | E::MissingBase(_) | E::NotFound(_) => {
             Error::Integrity("pack references an unavailable object")
         }
     }
 }
+
+/// What a read of the segments `of` a repository ended in, for a pack that is
+/// verified: an object they hold that is not read is nothing of the push, and
+/// is told as [`verifying_error`] tells it, with or without a segment to name.
+pub(crate) fn stored_error(of: (&str, &[String]), error: alt_pack_segment::Error) -> Error {
+    let unnamed =
+        (!matches!(error, alt_pack_segment::Error::Stored(..))).then(|| error.to_string());
+    match verifying_error(of, error) {
+        Error::Integrity(_) => {
+            if let Some(error) = unnamed {
+                alt_server_telemetry::storage_failed(of.0, None, &error);
+            }
+            Error::Integrity(UNREAD)
+        }
+        other => other,
+    }
+}
+
+/// [`segment_error`] for a pack verified behind the segments `ids` of
+/// `repository`: one of them that was not read is told to whoever runs the
+/// server, with what the read ended in, and nothing of it to the one who pushes.
+pub(crate) fn verifying_error(
+    (repository, ids): (&str, &[String]),
+    error: alt_pack_segment::Error,
+) -> Error {
+    if let alt_pack_segment::Error::Stored(at, why) = &error {
+        let why = alt_server_store::segment_failure(why);
+        alt_server_telemetry::storage_failed(repository, Some(&ids[*at]), &why);
+    }
+    segment_error(error)
+}
+
+/// what a push is refused with where the segments of its repository are not
+/// read, which whoever runs the server was told where it was found
+const UNREAD: &str = alt_server_store::SEGMENTS_UNREAD;
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
@@ -156,6 +194,13 @@ pub(crate) fn receive(
         Ok(request) => (request, Ok(())),
         Err(error) => (None, Err(error)),
     };
+    if let Err(error) = &outcome
+        && stored(error)
+    {
+        // the one who pushes is sent to whoever runs the server, who finds it here
+        let repository = &view.scope.repository_instance_id;
+        alt_server_telemetry::storage_failed(repository, None, error);
+    }
     let message = refused_for(&outcome);
     if !head.capabilities.iter().any(|cap| cap == "report-status") {
         outcome?;
@@ -164,45 +209,7 @@ pub(crate) fn receive(
             bytes: Vec::new(),
         });
     }
-    let commands: Vec<_> = head
-        .updates
-        .iter()
-        .map(|update| match &message {
-            Some(message) => alt_wire::push::CommandStatus::Ng {
-                name: update.name.clone(),
-                reason: message.clone(),
-            },
-            None => alt_wire::push::CommandStatus::Ok(update.name.clone()),
-        })
-        .collect();
-    let refused = match &outcome {
-        Err(Error::Fsck(oid, what)) => Some(format!("error: object {}: {what}\n", hex(oid))),
-        _ => None,
-    };
-    let unpack = refused
-        .as_ref()
-        .map_or(Ok(()), |_| Err("index-pack abnormal exit"));
-    let mut report = Vec::new();
-    alt_wire::push::encode_report_status(&mut report, unpack, &commands)?;
-    let body = if head.capabilities.iter().any(|cap| cap == "side-band-64k") {
-        // what fsck says on band 2, which the client shows after `remote:`; the
-        // report on band 1, closed by a flush packet
-        let mut framed = Vec::with_capacity(report.len() + 16);
-        if let Some(said) = &refused {
-            framed.extend_from_slice(format!("{:04x}", said.len() + 5).as_bytes());
-            framed.push(2);
-            framed.extend_from_slice(said.as_bytes());
-        }
-        for chunk in report.chunks(65515) {
-            framed.extend_from_slice(format!("{:04x}", chunk.len() + 5).as_bytes());
-            framed.push(1);
-            framed.extend_from_slice(chunk);
-        }
-        pkt::write_flush(&mut framed)?;
-        framed
-    } else {
-        report
-    };
+    let body = report(&head, message, &outcome)?;
     match request {
         Some(request) => Ok(Output::GitReport {
             bytes: body,
@@ -212,33 +219,6 @@ pub(crate) fn receive(
             content_type: "application/x-git-receive-pack-result",
             bytes: body,
         }),
-    }
-}
-
-/// What a Git client is told a push was refused for, where it was.
-fn refused_for(outcome: &Result<()>) -> Option<String> {
-    match outcome {
-        Ok(()) => None,
-        Err(Error::OutcomeUnknown) => {
-            Some("outcome unknown; inspect remote refs and the server request".to_owned())
-        }
-        Err(Error::Unauthorized) => Some("access revoked".to_owned()),
-        // the operator can raise a limit; the pusher has to know which one it was
-        Err(Error::Limit(what)) => Some(format!("server limit exceeded: {what}")),
-        Err(Error::Busy(_)) => {
-            Some("the packs of other pushes are being verified; push again".to_owned())
-        }
-        // as Git answers a pack its fsck refuses
-        Err(Error::Fsck(..)) => Some("unpacker error".to_owned()),
-        // a ref was moved or deleted after the client read where it was
-        Err(Error::Repository(alt_repository_service::Error::Precondition(_)))
-        | Err(Error::Precondition(CHANGED | alt_server_store::REFS_MOVED)) => {
-            Some("a ref changed since it was read; fetch and push again".to_owned())
-        }
-        Err(Error::Precondition(alt_server_store::LOST_UNTOLD)) => Some(
-            "a ref changed since it was read, and what it led to is more than is looked through; fetch and push again".to_owned(),
-        ),
-        Err(_) => Some("publication rejected; inspect current refs and policy".to_owned()),
     }
 }
 

@@ -201,6 +201,44 @@ its deltas make, an object again each time it has to be made again, and may be
 128 times `limits.total_bytes`. The commits of one pack may name two parents for
 each of its entries and 65,536 beside (`commit parents` beyond that).
 
+A push that is refused publishes nothing, and Git shows what it was refused for
+beside each of its refs. Four of these tell a push that is not taken for itself
+from one the server did not take, and the server writes the last two to its log
+(JSON lines on standard error, the event of a line in `fields.event`):
+
+- `publication rejected; inspect current refs and policy`: the push is not one
+  the repository takes as its refs and its policy are, a ref at an object
+  neither the push nor the repository has for one. Nothing is logged beyond the
+  request.
+- `the repository was held by other work for as long as a push waits; push
+  again`: another push, a merge of segments or a sweep held the row of the
+  repository for `http.database_statement_timeout_ms`, or the database made the
+  publication give way to another transaction (SQLSTATE `55P03`, `40P01`,
+  `40001`). Nothing is wrong with what is stored, and nothing is logged beyond
+  the request. Where pushes are told this time after time, look for what holds
+  the row that long.
+- `the server did not keep what this push wrote; push again`: the file of the
+  segment the push wrote was not there when the push came to be published. The
+  same push writes it anew. The log has a line of level `WARN` with the event
+  `segment.gone` and the fields `repository`, `segment` and `trace_id`. A line
+  that comes again tells that something removes the files of pushes under way,
+  such as a sweep another process runs while pushes take longer than the age it
+  leaves files alone at.
+- `server storage failure; tell the administrator of the server`: the file
+  system, the database, or a segment of the repository that does not give back
+  what it holds. Pushing again finds the same until that is mended. The log has
+  a line of level `ERROR` with the event `storage.failed` and the fields
+  `repository`, `error` and `trace_id`, and `segment` where the failure was
+  found in one segment. `error` begins `storage I/O:` for the file system and
+  `database:` for the database, with its SQLSTATE; anything else is what
+  reading a segment ended in, for which `scrub` reads the repository through.
+
+`trace_id` is that of the `response.ended` line of the request. A statement of
+the server waits for a lock for `http.database_statement_timeout_ms` and may
+run for a second longer than that: one the database ends for its own time
+(SQLSTATE `57014`) waited for nothing, so it is told as a failure of the
+server, not as a repository held by other work.
+
 Enable the configured origin and create a local browser account explicitly:
 
 ```sh
@@ -421,10 +459,10 @@ operation's isolated scratch directory until investigation finishes, then
 remove that exact directory. Do not expose scratch or backup directories through
 the web server.
 
-This release upgrades from schema 18, 19, 20, 21 and 22, and backs up and restores
-schema 18 to 22 and the current schema 23. A backup of an instance that is not yet
-upgraded requires its schema explicitly, `--schema 18`, `--schema 19`,
-`--schema 20`, `--schema 21` or `--schema 22`. Stop
+This release upgrades from schema 18, 19, 20, 21, 22 and 23, and backs up and
+restores schema 18 to 23 and the current schema 24. A backup of an instance that
+is not yet upgraded requires its schema explicitly, `--schema 18` to
+`--schema 23`. Stop
 the old service, save and verify its backup, then upgrade, naming the schema the
 instance is at:
 
@@ -542,6 +580,31 @@ From schema 20 the transaction removes the foreign key from a ref to its
 repository. The database checked it once for every ref a push created, while a
 ref is only ever written under the lock of its repository's row and no
 repository is removed. No row changes.
+
+From schema 23 the transaction holds, by a unique index, that no two live pack
+segments of a repository have one sequence. The segments of a repository are
+read in the order of their sequences, and a delta is made of what the segments
+before its own hold. An instance that was upgraded from schema 18 may have two
+live segments at one sequence: that upgrade gave the segment it wrote the
+sequence of the last transaction of the repository. Where a repository has
+such segments, each is given a sequence of its own before the index is built:
+they stay in the order they were read in, by sequence and then by id, unless
+one of them is made of another that came after it, which then goes before it;
+a segment that moves takes the next sequence, the segments after it move on as
+far as makes room, and the repository counts its transactions up to the last
+sequence given. The files of the segments are read for this. No segment is
+written anew; one whose bytes its row still holds is written out to its file.
+A repository whose live segments each have a sequence keeps them as they are.
+One that has counted fewer transactions than the sequence of a live segment
+of it, which no version of the server leaves behind, is made to have counted
+to that sequence: its next publication takes the one after it.
+Where the count of a repository moves, a portable export of it that was
+captured before the upgrade and not yet frozen is refused by
+`alt portable freeze-source` with `source changed; capture a new portable
+export`: capture it again. Receipts,
+audit records and outbox events are not written or changed, so a repository
+may have counted a transaction that has none of them, as it does after a
+change link was recorded.
 
 From schema 22 the transaction adds two indexes, over what the manifests of
 committed requests and of archived publications name: the native content route

@@ -77,7 +77,7 @@ impl Resolved {
         named.dedup();
         let mut earlier = Vec::new();
         for base in named {
-            if let Some(record) = existing.base_record(&base)? {
+            if let Some(record) = existing.held_base(&base)? {
                 earlier.push((base, record.depth));
             }
         }
