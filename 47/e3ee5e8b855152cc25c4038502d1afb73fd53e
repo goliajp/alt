@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: a segment tells the bases of its deltas that its pack does not carry
+author-type: human
+author: doracawl
+touched: crates/alt-pack-segment/src/lib.rs
+touched: crates/alt-pack-segment/src/merge.rs
+touched: crates/alt-pack-segment/tests/it/many_of_one.rs
