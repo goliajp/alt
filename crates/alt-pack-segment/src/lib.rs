@@ -103,6 +103,10 @@ pub enum Error {
     Limit(&'static str),
     Dangling(Oid, Oid),
     MissingBase(Oid),
+    /// What a segment already present holds was not read from it, the segment
+    /// by its place in the set, for a pack verified behind the set: nothing of
+    /// the pack.
+    Stored(usize, Box<Error>),
     Corrupt(&'static str),
     NotFound(Oid),
     /// what the pack needs is taken by others, and was not given back in the time
@@ -127,6 +131,7 @@ impl std::fmt::Display for Error {
                 hex(b)
             ),
             Self::MissingBase(v) => write!(f, "delta base {} is not available", hex(v)),
+            Self::Stored(at, error) => write!(f, "segment {at} of those present: {error}"),
             Self::Corrupt(v) => write!(f, "segment corrupt: {v}"),
             Self::NotFound(v) => write!(f, "object {} not found", hex(v)),
             Self::Busy(v) => write!(f, "pack waits: {v}"),

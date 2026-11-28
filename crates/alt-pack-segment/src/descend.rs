@@ -69,8 +69,7 @@ impl Objects for Verified<'_> {
         let shared = self.shared;
         let Some(raw) = shared.entries.get(entry as usize) else {
             let base = &shared.outside[entry as usize - shared.entries.len()];
-            let read = shared.existing.read_base(base);
-            *scratch = read.map_err(|_| Error::MissingBase(*base))?.1;
+            *scratch = shared.existing.read_base(base)?.1;
             return Ok(scratch);
         };
         if let Some(data) = &raw.data {

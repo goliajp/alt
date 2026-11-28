@@ -35,6 +35,7 @@ pub(crate) fn segment_error(error: alt_pack_segment::Error) -> Error {
         E::GivenUp => Error::Busy("the request is waited for no longer"),
         E::Unsafe(oid, what) => Error::Fsck(oid, what),
         E::Format(reason) | E::Corrupt(reason) => Error::Integrity(reason),
+        E::Stored(..) => Error::Integrity(UNREAD),
         E::Dangling(..) | E::MissingBase(_) | E::NotFound(_) => {
             Error::Integrity("pack references an unavailable object")
         }

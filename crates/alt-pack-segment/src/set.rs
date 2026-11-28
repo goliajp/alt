@@ -61,11 +61,41 @@ impl SegmentSet {
             .transpose()
     }
 
-    /// The bytes of [`Self::base`] for a pack that comes in behind every segment
-    /// of the set.
+    /// [`Self::base_record`] for a pack that is verified behind the set: a
+    /// record that is not read is told as [`Error::Stored`].
+    pub(crate) fn held_base(&self, oid: &Oid) -> Result<Option<Record>, Error> {
+        let Some((at, index)) = self.base(self.segments.len(), oid) else {
+            return Ok(None);
+        };
+        let record = self.segments[at].record(index);
+        record.map(Some).map_err(|error| stored(at, error))
+    }
+
+    /// [`Self::record`] for a pack that is verified behind the set, as
+    /// [`Self::held_base`] tells a record.
+    pub(crate) fn held_record(&self, oid: &Oid) -> Result<Option<Record>, Error> {
+        let Some((at, index)) = self.place(oid) else {
+            return Ok(None);
+        };
+        let record = self.segments[at].record(index);
+        record.map(Some).map_err(|error| stored(at, error))
+    }
+
+    /// [`Self::read`] for a pack that is verified behind the set, as
+    /// [`Self::read_base`] reads a base.
+    pub(crate) fn read_held(&self, oid: &Oid) -> Result<(Kind, Vec<u8>), Error> {
+        let read = self.read_telling(self.place(oid).ok_or(Error::NotFound(*oid))?);
+        read.map_err(|(at, error)| stored(at, error))
+    }
+
+    /// The bytes of [`Self::base`] for a pack that is verified behind every
+    /// segment of the set. A base the set does not hold is missing; one it
+    /// holds and does not give back is told as [`Error::Stored`], with the
+    /// segment the read ended in.
     pub(crate) fn read_base(&self, oid: &Oid) -> Result<(Kind, Vec<u8>), Error> {
         let at = self.base(self.segments.len(), oid);
-        self.read_at(at.ok_or(Error::MissingBase(*oid))?)
+        let read = self.read_telling(at.ok_or(Error::MissingBase(*oid))?);
+        read.map_err(|(at, error)| stored(at, error))
     }
 
     /// The record an object is sent by: its oldest. A delta is sent as it is
@@ -118,37 +148,63 @@ impl SegmentSet {
     }
 
     /// the canonical bytes of the object of a record, by its segment and its place there
-    pub(crate) fn read_at(
+    pub(crate) fn read_at(&self, place: (usize, usize)) -> Result<(Kind, Vec<u8>), Error> {
+        self.read_telling(place).map_err(|(_, error)| error)
+    }
+
+    /// [`Self::read_at`], which tells with what it fails the place of the
+    /// segment it was reading.
+    fn read_telling(
         &self,
         (mut at, mut index): (usize, usize),
-    ) -> Result<(Kind, Vec<u8>), Error> {
+    ) -> Result<(Kind, Vec<u8>), (usize, Error)> {
         let mut deltas = Vec::new();
-        let kind = self.segments[at].record(index)?.kind;
+        let kind = match self.segments[at].record(index) {
+            Ok(record) => record.kind,
+            Err(error) => return Err((at, error)),
+        };
         let mut data = loop {
-            let segment = &self.segments[at];
-            let record = segment.record(index)?;
-            let entry = segment.entry(&record)?;
-            let (form, size, head) = scan::header(entry, 0)?;
-            let (payload, _) = scan::inflate(&entry[head..], size as usize)?;
-            match (record.delta, form) {
-                (Delta::Plain, Form::Plain(_)) => break payload,
-                (Delta::Inside, Form::Offset(_) | Form::Reference(_)) => {
-                    deltas.push(payload);
-                    index = record.base as usize;
-                }
-                (Delta::Outside, Form::Reference(base)) => {
-                    deltas.push(payload);
-                    (at, index) = self.base(at, &base).ok_or(Error::MissingBase(base))?;
-                }
-                _ => return Err(Error::Corrupt("record and entry disagree")),
-            }
+            let (payload, base) = self.entry_at(at, index).map_err(|error| (at, error))?;
+            let Some(base) = base else { break payload };
+            deltas.push(payload);
+            (at, index) = base;
             if deltas.len() > 4096 {
-                return Err(Error::Corrupt("delta chain"));
+                return Err((at, Error::Corrupt("delta chain")));
             }
         };
         for delta in deltas.iter().rev() {
-            data = alt_git_pack::delta::apply(&data, delta).map_err(|_| Error::Corrupt("delta"))?;
+            let made = alt_git_pack::delta::apply(&data, delta);
+            data = made.map_err(|_| (at, Error::Corrupt("delta")))?;
         }
         Ok((kind, data))
     }
+
+    /// What the entry of a record inflates to, and where the record of what
+    /// it is a delta of is, if it is one.
+    fn entry_at(
+        &self,
+        at: usize,
+        index: usize,
+    ) -> Result<(Vec<u8>, Option<(usize, usize)>), Error> {
+        let segment = &self.segments[at];
+        let record = segment.record(index)?;
+        let entry = segment.entry(&record)?;
+        let (form, size, head) = scan::header(entry, 0)?;
+        let (payload, _) = scan::inflate(&entry[head..], size as usize)?;
+        let base = match (record.delta, form) {
+            (Delta::Plain, Form::Plain(_)) => None,
+            (Delta::Inside, Form::Offset(_) | Form::Reference(_)) => {
+                Some((at, record.base as usize))
+            }
+            (Delta::Outside, Form::Reference(base)) => {
+                Some(self.base(at, &base).ok_or(Error::MissingBase(base))?)
+            }
+            _ => return Err(Error::Corrupt("record and entry disagree")),
+        };
+        Ok((payload, base))
+    }
+}
+
+fn stored(at: usize, error: Error) -> Error {
+    Error::Stored(at, Box::new(error))
 }

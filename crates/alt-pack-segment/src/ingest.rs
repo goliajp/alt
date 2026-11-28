@@ -150,7 +150,7 @@ fn verified(
     for named in deltas.by_object() {
         let base = named[0].0;
         if led.is_none_or(|led| led.to(&base))
-            && let Some(record) = existing.base_record(&base)?
+            && let Some(record) = existing.held_base(&base)?
         {
             let entry = u32::try_from(entries.len() + outside.len());
             outer.push(Root {

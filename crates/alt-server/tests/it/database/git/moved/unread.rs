@@ -91,3 +91,28 @@ fn a_push_is_told_whether_it_was_refused_for_itself_or_for_what_the_server_store
     let told = "ng refs/heads/three server storage failure; tell the administrator of the server";
     assert!(report.contains(told), "{report}");
 }
+
+#[test]
+#[ignore = "requires isolated PostgreSQL, loopback HTTP and real Git; exercised by server acceptance and closing gate"]
+fn a_push_made_of_an_object_nobody_has_is_refused_for_itself() {
+    let f = Fixture::new();
+    let server = Running::start(&f);
+    let url = format!("{}/git/repository", server.url);
+    let file = id(ObjectKind::Blob, b"x\n");
+    let first = tree(&[("100644", b"a", file)]);
+    let entries = [entry(2, b"", &first), entry(3, b"", b"x\n")];
+    let body = creating("one", &id(ObjectKind::Tree, &first), &entries);
+    let (_, report) = bounded::receive(&url, &f.token, &body);
+    assert!(report.contains("ok refs/heads/one"), "{report}");
+
+    // a file that is a delta of an object neither the push nor a segment has
+    let absent = ObjectId::from_hex("1".repeat(40).as_bytes()).unwrap();
+    let other = id(ObjectKind::Blob, b"y\n");
+    let second = tree(&[("100644", b"a", other)]);
+    let entries = [entry(2, b"", &second), of(&absent, 2, b"y\n")];
+    let body = creating("two", &id(ObjectKind::Tree, &second), &entries);
+    let (status, report) = bounded::receive(&url, &f.token, &body);
+    assert_eq!(status, 200, "{report}");
+    let told = "ng refs/heads/two publication rejected; inspect current refs and policy";
+    assert!(report.contains(told), "{report}");
+}
