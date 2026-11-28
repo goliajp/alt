@@ -226,6 +226,10 @@ pub fn compare(name: &str, transcript: &str) {
     if std::env::var_os("ALT_JSON_RECORD").is_some() {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, transcript).unwrap();
+        panic!(
+            "{} was recorded and not compared: run again without ALT_JSON_RECORD",
+            path.display()
+        );
     }
     let stored = std::fs::read_to_string(&path).unwrap();
     let differing = stored

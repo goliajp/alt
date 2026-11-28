@@ -56,11 +56,13 @@ pub fn record<T: Comparable>(seed: u64, samples: u64, make: impl Fn(&mut Rng) ->
 
 /// Checks a stored fixture against a fresh [`record`] of the same seed,
 /// which holds serde to it for as long as the type still has its serde
-/// implementation. With `ALT_JSON_RECORD` set, writes the file instead.
+/// implementation. With `ALT_JSON_RECORD` set, writes the file instead, and fails:
+/// a run that records has compared nothing.
 pub fn check_recorded(path: &str, recorded: &str) {
     if std::env::var_os("ALT_JSON_RECORD").is_some() {
         std::fs::create_dir_all(std::path::Path::new(path).parent().unwrap()).unwrap();
         std::fs::write(path, recorded).unwrap();
+        panic!("{path} was recorded and not compared: run again without ALT_JSON_RECORD");
     }
     let stored = std::fs::read_to_string(path).unwrap();
     let differing = stored
