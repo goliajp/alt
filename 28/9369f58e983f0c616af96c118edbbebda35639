@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: test
+summary: keep the shells and the git a test finds by its path from the user's files, and name the ignore files of a plain scan
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-cli/tests/it/shell.rs
+touched: crates/alt-cli/tests/it/stack_overflow.rs
+touched: crates/alt-cli/tests/it/task_delivery.rs
+touched: crates/alt-delivery/Cargo.toml
+touched: crates/alt-delivery/src/tests.rs
+touched: crates/alt-testutil/src/apart.rs
+touched: crates/alt-testutil/src/lib.rs
+touched: crates/alt-worktree/src/lib.rs
+touched: crates/alt-worktree/src/scan.rs
+touched: crates/alt-worktree/tests/it/delta.rs
+touched: crates/alt-worktree/tests/it/ignore_scan.rs
+touched: crates/alt-worktree/tests/it/status_interop.rs
