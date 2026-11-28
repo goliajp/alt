@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: the two older recorders of stored fixtures fail a run that records as well
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/json_outputs.rs
+touched: crates/alt-json-testkit/src/fixtures.rs
