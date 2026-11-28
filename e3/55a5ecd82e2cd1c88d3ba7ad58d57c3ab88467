@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: the segment the schema 19 step writes takes a sequence no live segment has
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/schema_v19.rs
+touched: crates/alt-server-store/tests/it/database/segment_sequence.rs
+touched: crates/alt-server-store/tests/it/database/segment_sequence/schema_19.rs
+touched: crates/alt-server-store/tests/it/database/single_copy.rs
+touched: crates/alt-server-store/tests/it/database/single_copy/migrate.rs
