@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: start reads the network of the edge from the file it is in now
+author-type: human
+author: doracawl
+touched: self-hosted/manage.py
