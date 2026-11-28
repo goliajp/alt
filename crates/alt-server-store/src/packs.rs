@@ -102,6 +102,14 @@ pub(crate) fn object_kind(kind: Kind) -> ObjectKind {
     }
 }
 
+const OBJECT: &str = "pack segment object";
+const RECORD: &str = "pack segment record";
+const UNLISTED: &str = "commit missing from the commit graph";
+
+/// What reading a stored object out of the segments of a repository fails
+/// with: they do not give it back, which is nothing of the one who asked.
+pub const SEGMENT_READS: [&str; 3] = [OBJECT, RECORD, UNLISTED];
+
 /// The objects of a repository's segments as a graph: commits from the stored commit
 /// graph, everything else read on demand.
 pub struct SegmentGraph<'a> {
@@ -130,15 +138,12 @@ impl Graph for SegmentGraph<'_> {
             Ok(Some(Kind::Tree)) => ObjectKind::Tree,
             Ok(Some(Kind::Tag)) => ObjectKind::Tag,
             Ok(Some(Kind::Commit)) => {
-                return Err(E::Integrity("commit missing from the commit graph"));
+                return Err(E::Integrity(UNLISTED));
             }
             Ok(None) => return Err(E::Missing(oid)),
-            Err(_) => return Err(E::Integrity("pack segment record")),
+            Err(_) => return Err(E::Integrity(RECORD)),
         };
-        let (_, data) = self
-            .set
-            .read(&key)
-            .map_err(|_| E::Integrity("pack segment object"))?;
+        let (_, data) = self.set.read(&key).map_err(|_| E::Integrity(OBJECT))?;
         parse_node(kind, &data, alt_git_codec::HashAlgo::Sha1).map(std::borrow::Cow::Owned)
     }
 

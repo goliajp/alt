@@ -76,7 +76,7 @@ pub(super) fn refused_for(outcome: &Result<()>) -> Option<String> {
             Some("the repository was held by other work for as long as a push waits; push again".to_owned())
         }
         // nothing of the push, and nothing the one who pushes can change
-        Err(Error::Integrity(UNREAD) | Error::Io(_) | Error::Database(_)) => {
+        Err(error) if stored(error) || matches!(error, Error::Integrity(UNREAD)) => {
             Some("server storage failure; tell the administrator of the server".to_owned())
         }
         Err(_) => Some("publication rejected; inspect current refs and policy".to_owned()),
@@ -90,4 +90,18 @@ pub(super) fn refused_for(outcome: &Result<()>) -> Option<String> {
 pub(super) fn waited_out(error: &Error) -> bool {
     let waited = ["40001", "40P01", "55P03", "57014"];
     matches!(error, Error::Database(error) if error.code().is_some_and(|code| waited.contains(&code)))
+}
+
+/// Whether a push ended in `error` for what the server stores, with whoever
+/// runs the server yet to be told: the file system, the database, or an
+/// object of the segments that is not given back to the publication.
+pub(super) fn stored(error: &Error) -> bool {
+    use alt_repository_service::Error as Graph;
+    match error {
+        Error::Io(_) | Error::Database(_) => !waited_out(error),
+        Error::Integrity(what) | Error::Repository(Graph::Integrity(what)) => {
+            alt_server_store::SEGMENT_READS.contains(what)
+        }
+        _ => false,
+    }
 }

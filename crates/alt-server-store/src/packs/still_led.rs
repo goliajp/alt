@@ -199,7 +199,7 @@ fn lost_leant(
     let lost = match set.select_while(&moved, &now, *remaining, None) {
         Ok(lost) => lost,
         Err(alt_pack_segment::Error::Limit(what)) => return Err(Error::Limit(what)),
-        Err(_) => return Err(Error::Integrity("pack segment object")),
+        Err(_) => return Err(Error::Integrity(super::OBJECT)),
     };
     let lost: alt_hash::KeyedIdSet<&Oid> = (lost.objects().iter())
         .filter(|oid| !named_now.contains(*oid))
@@ -243,7 +243,7 @@ fn peeled(
     named: &mut alt_hash::KeyedIdSet<Oid>,
     remaining: &mut usize,
 ) -> Result<Oid> {
-    let bad = |_| Error::Integrity("pack segment object");
+    let bad = |_| Error::Integrity(super::OBJECT);
     loop {
         match set.kind(&oid).map_err(bad)? {
             Some(alt_pack_segment::Kind::Tag) => {}

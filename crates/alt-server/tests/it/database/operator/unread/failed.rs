@@ -243,3 +243,35 @@ fn a_push_whose_base_is_in_no_segment_by_the_time_it_is_published_is_logged() {
     assert_eq!(failed["error"], error, "{failed}");
     assert!(failed["segment"].is_null(), "{failed}");
 }
+
+/// A tree a segment holds is not given back when a ref comes to name it: the
+/// publication reads what a ref is to name, and the push, which brings no
+/// object, is not what failed.
+#[test]
+#[ignore = "requires isolated PostgreSQL and a real server process; reads the log the server writes"]
+fn a_push_to_an_object_a_segment_does_not_give_back_is_logged() {
+    let (db, token) = instance();
+    let mut server = ObservedServer::start(&db);
+    let (_, first_id, entries) = one_file();
+    let body = creating("one", &first_id, &entries);
+    let report = push(&server, &token, &body);
+    assert!(report.contains("ok refs/heads/one"), "{report}");
+    server.stop();
+    // one byte of the entry of the tree, in the segment as its row holds it,
+    // which a server that has not opened it reads it from
+    let before = 12 + entry(1, b"", &commit(&first_id, "one")).len();
+    let at = (before + entries[0].len() / 2) as i32;
+    let turned = "UPDATE alt_pack_segments SET inline=set_byte(inline,$1,get_byte(inline,$1)#85) WHERE repository='repository' AND inline IS NOT NULL";
+    let mut client = Client::connect(&db.dsn).unwrap();
+    assert_eq!(client.execute(turned, &[&at]).unwrap(), 1);
+
+    let server = ObservedServer::start(&db);
+    let report = push(&server, &token, &creating_at("tree", &first_id, &[]));
+    assert!(
+        report.contains(&format!("ng refs/heads/tree {TOLD}")),
+        "{report}"
+    );
+    let failed = failure(server);
+    let error = failed["error"].as_str().unwrap();
+    assert!(error.ends_with("pack segment object"), "{failed}");
+}

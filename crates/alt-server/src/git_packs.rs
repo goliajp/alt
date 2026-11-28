@@ -18,7 +18,7 @@ mod made;
 mod published;
 mod told;
 use published::{Spooled, publish, spool};
-use told::{refused_for, report, waited_out};
+use told::{refused_for, report, stored};
 
 pub(crate) fn raw(oid: ObjectId) -> Oid {
     oid.as_bytes().try_into().expect("sha1 object id")
@@ -193,8 +193,8 @@ pub(crate) fn receive(
         Ok(request) => (request, Ok(())),
         Err(error) => (None, Err(error)),
     };
-    if let Err(error @ (Error::Io(_) | Error::Database(_))) = &outcome
-        && !waited_out(error)
+    if let Err(error) = &outcome
+        && stored(error)
     {
         // the one who pushes is sent to whoever runs the server, who finds it here
         let repository = &view.scope.repository_instance_id;
