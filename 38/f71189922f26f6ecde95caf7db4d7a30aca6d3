@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the link to a commit is looked for in the commit of the fixture that has it
+author-type: human
+author: doracawl
+touched: crates/alt-testutil/tests/it/main.rs
