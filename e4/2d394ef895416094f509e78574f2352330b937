@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: wait for the daemon another client started, and start one that cannot start only once
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/main.rs
