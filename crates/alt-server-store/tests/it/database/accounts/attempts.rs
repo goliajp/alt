@@ -50,7 +50,7 @@ fn the_login_name_and_the_addresses_of_an_account_are_one_login_to_guess_at() {
     attempt(&mut f, "alice", "198.51.100.9").unwrap();
     let counted = texts(
         &f,
-        "SELECT split_part(key,':',1)||' '||count(*)||' '||sum(attempts) FROM alt_login_budgets WHERE key LIKE 'account%' OR key LIKE 'login%' GROUP BY 1 ORDER BY 1",
+        "SELECT kind||' '||count(*)||' '||sum(attempts) FROM (SELECT split_part(key,':',1) AS kind,attempts FROM alt_login_budgets WHERE key LIKE 'account%' OR key LIKE 'login%') counted GROUP BY kind ORDER BY kind",
     );
     assert_eq!(
         counted,

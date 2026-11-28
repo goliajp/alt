@@ -149,45 +149,86 @@ fn what_an_account_began_while_it_could_goes_no_further_once_it_only_reads() {
         .set_grants(&f.credential, "repository", "alice", true, true, &grants())
         .unwrap();
     let (_, credential) = token(&mut f, "alice", false);
-    let mut payload = Payload::new("begun-before", None);
-    payload.publication.key.actor_id = alice.id.clone();
-    let key = payload.publication.key.clone();
+    let begun = |request: &str| {
+        let mut payload = Payload::new(request, None);
+        payload.publication.key.actor_id = alice.id.clone();
+        payload
+    };
+    // one request whose content is still to come, and one that is uploaded and leased
+    let (coming, leased) = (begun("content-to-come"), begun("uploaded-and-leased"));
     (f.store)
         .begin(
             &credential,
-            &payload.publication,
-            &payload.manifest,
+            &coming.publication,
+            &coming.manifest,
             3_600_000,
         )
         .unwrap();
-    let register = |f: &mut Fixture, index: usize| {
-        let entry = &payload.manifest.entries[index];
+    let register = |f: &mut Fixture| {
+        let (key, entry) = (&coming.publication.key, &coming.manifest.entries[0]);
         let proof = (f.store.bytes())
             .put(
                 &key.scope,
                 &entry.blake3,
                 entry.bytes,
                 limits().object_bytes,
-                &mut Cursor::new(&payload.contents[index]),
+                &mut Cursor::new(&coming.contents[0]),
             )
             .unwrap();
-        f.store.register_content(&credential, &key, entry, &proof)
+        f.store.register_content(&credential, key, entry, &proof)
     };
-    register(&mut f, 0).unwrap();
-    (f.store)
-        .set_account_state(OPERATOR, "alice", AccountState::ReadOnly)
+    leased.upload(&mut f.store, &credential);
+    let key = leased.publication.key.clone();
+    let work = (f.store)
+        .acquire_publication(&credential, &key, 30_000, 1000)
         .unwrap();
-    // it is told what became of its request, and adds nothing to it
+    let roots = work.roots().unwrap();
+    let graph = verify_graph(work.source(), HashAlgo::Sha1, &roots, graph_limits()).unwrap();
+    let state = |f: &mut Fixture, state: AccountState| {
+        (f.store)
+            .set_account_state(OPERATOR, "alice", state)
+            .unwrap();
+    };
+
+    state(&mut f, AccountState::ReadOnly);
+    // it is told what became of its requests, and takes none of them a step further
     assert!(f.store.query(&credential, &key).is_ok());
-    assert!(register(&mut f, 1).is_err());
+    assert!(register(&mut f).is_err(), "content");
     assert!(
         f.store
-            .acquire_publication(&credential, &key, 30_000, 1000)
-            .is_err()
+            .renew_publication(&credential, &work, 30_000)
+            .is_err(),
+        "lease"
     );
-    (f.store)
-        .set_account_state(OPERATOR, "alice", AccountState::Active)
-        .unwrap();
-    register(&mut f, 1).unwrap();
-    payload.publish(&mut f.store, &credential);
+    assert!(
+        f.store.mark_ready(&credential, &work, &graph).is_err(),
+        "ready"
+    );
+    assert!(
+        f.store.publish(&credential, &work, &graph).is_err(),
+        "published"
+    );
+    let withdrawn = ErrorCode::PreconditionFailed;
+    assert!(
+        (f.store
+            .reject_publication(&credential, &work, withdrawn, "withdrawn"))
+        .is_err(),
+        "withdrawn"
+    );
+    assert!(
+        f.store.release_publication(&credential, &work).is_err(),
+        "released"
+    );
+
+    state(&mut f, AccountState::Active);
+    f.store.release_publication(&credential, &work).unwrap();
+    state(&mut f, AccountState::ReadOnly);
+    assert!(
+        (f.store.acquire_publication(&credential, &key, 30_000, 1000)).is_err(),
+        "leased again"
+    );
+
+    state(&mut f, AccountState::Active);
+    register(&mut f).unwrap();
+    leased.publish(&mut f.store, &credential);
 }

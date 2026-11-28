@@ -123,11 +123,13 @@ fn no_account_a_wrong_password_and_a_disabled_account_get_one_answer() {
     .unwrap()
     .get(0);
     assert_eq!(sessions, 0);
+    // each attempt is counted once: for what was typed where that names no
+    // account that signs in, and the three for alice for her account
     let counted = texts(
         &f,
-        "SELECT attempts::text FROM alt_login_budgets WHERE key LIKE 'login-at:%' ORDER BY 1",
+        "SELECT attempts::text FROM alt_login_budgets WHERE key LIKE 'login-at:%' OR key LIKE 'account-at:%' ORDER BY 1",
     );
-    assert_eq!(counted, ["1", "1", "1", "1", "1", "1", "2"]);
+    assert_eq!(counted, ["1", "1", "1", "1", "1", "3"]);
     println!("password checks: {spent:?}");
 }
 
