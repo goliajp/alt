@@ -13,8 +13,8 @@ pub struct PasswordProof {
     hash: String,
 }
 
-/// The login name someone signs in as, in whatever case it is typed. Whether
-/// there is such an account is not looked at here.
+/// What someone signs in as: a login name, or an address in whatever case it is
+/// typed. Whether there is such an account is not looked at here.
 fn identifier(value: &str) -> Result<String> {
     if value.is_empty()
         || value.len() > 254
@@ -25,10 +25,11 @@ fn identifier(value: &str) -> Result<String> {
     Ok(value.to_ascii_lowercase())
 }
 
-/// The account a sign-in names by the login name it has now, where it may sign
-/// in with a password. An account that is disabled, merged or closed is not
-/// found, like one that is not there.
-const NAMED: &str = "SELECT a.id,a.generation,w.hash FROM alt_accounts a JOIN alt_account_passwords w ON w.account=a.id WHERE a.state<>'disabled' AND a.merged_into IS NULL AND a.closed_at IS NULL AND a.id IN (SELECT n.account FROM alt_names n WHERE n.name=$1 AND n.retired_at IS NULL)";
+/// The account a sign-in names, where it may sign in with a password: by the
+/// login name it has now, or by any verified address of its own. One statement
+/// either way, so that neither takes longer to answer than the other; an account
+/// that is disabled, merged or closed is not found, like one that is not there.
+const NAMED: &str = "SELECT a.id,a.generation,w.hash FROM alt_accounts a JOIN alt_account_passwords w ON w.account=a.id WHERE a.state<>'disabled' AND a.merged_into IS NULL AND a.closed_at IS NULL AND a.id IN (SELECT n.account FROM alt_names n WHERE n.name=$1 AND n.retired_at IS NULL UNION ALL SELECT e.account FROM alt_account_emails e WHERE e.email=$1 AND e.verified_at IS NOT NULL)";
 
 fn session_ttl(ttl_ms: u64) -> Result<()> {
     if !(60_000..=43_200_000).contains(&ttl_ms) {

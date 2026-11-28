@@ -9,6 +9,7 @@ mod constraints;
 mod emails;
 mod made;
 pub(super) mod schema_25;
+mod sign_in;
 mod states;
 
 const PASSWORD: &str = "a password of an account under test";

@@ -1,0 +1,179 @@
+//! Signing in: by the login name or by any verified address of the account, in
+//! whatever case; and one answer for an account that is not there, a password
+//! that is wrong and an account that is disabled.
+use super::*;
+
+/// dora, with a primary address, another verified one and one that is not
+fn dora(f: &mut Fixture) -> Account {
+    f.store.enable_browser(&f.credential, &origin()).unwrap();
+    let dora = made(f, "dora");
+    let store = &mut f.store;
+    store
+        .add_account_email(OPERATOR, "dora", "primary@example.com", true)
+        .unwrap();
+    store
+        .add_account_email(OPERATOR, "dora", "other@example.com", true)
+        .unwrap();
+    store
+        .add_account_email(OPERATOR, "dora", "unverified@example.com", false)
+        .unwrap();
+    dora
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL and real password hashing"]
+fn the_login_name_and_every_verified_address_sign_in_in_whatever_case() {
+    let mut f = Fixture::new();
+    let dora = dora(&mut f);
+    for typed in [
+        "dora",
+        "DORA",
+        "Dora",
+        "primary@example.com",
+        "Primary@Example.COM",
+        "other@example.com",
+        "OTHER@EXAMPLE.COM",
+    ] {
+        let session = signed_in(&mut f, typed, PASSWORD).unwrap_or_else(|| panic!("{typed}"));
+        assert_eq!(session.user.id, dora.id, "{typed}");
+        assert_eq!(session.user.login_name, "dora");
+        let credential = f.store.authenticate(&session.token).unwrap();
+        assert_eq!(
+            f.store.principal(&credential).unwrap().actor_id,
+            dora.actor_id
+        );
+        f.store.browser_logout(&credential, &origin()).unwrap();
+    }
+    // an address nobody verified signs nobody in, nor does what is no name and
+    // no address of the account
+    for typed in [
+        "unverified@example.com",
+        "dora@example.com",
+        "primary",
+        &dora.id,
+        "dora ",
+        " dora",
+        "do\tra",
+    ] {
+        let refused = (f.store).browser_login(
+            &origin(),
+            typed,
+            PASSWORD,
+            "127.0.0.1".parse().unwrap(),
+            3_600_000,
+        );
+        assert!(!matches!(refused, Ok(Some(_))), "{typed}");
+    }
+    f.store
+        .verify_account_email(OPERATOR, "dora", "unverified@example.com")
+        .unwrap();
+    assert!(signed_in(&mut f, "Unverified@example.com", PASSWORD).is_some());
+    // the name an account gave up signs nobody in
+    (f.client()).batch_execute("UPDATE alt_names SET retired_at=1 WHERE name='dora'; INSERT INTO alt_names(name,account,claimed_at) SELECT 'doracawl',account,2 FROM alt_names WHERE name='dora'").unwrap();
+    assert!(signed_in(&mut f, "dora", PASSWORD).is_none());
+    assert!(signed_in(&mut f, "doracawl", PASSWORD).is_some());
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL and real password hashing"]
+fn no_account_a_wrong_password_and_a_disabled_account_get_one_answer() {
+    let mut f = Fixture::new();
+    dora(&mut f);
+    made(&mut f, "disabled");
+    f.store
+        .add_account_email(OPERATOR, "disabled", "disabled@example.com", true)
+        .unwrap();
+    f.store
+        .set_account_state(OPERATOR, "disabled", AccountState::Disabled)
+        .unwrap();
+    let service = NewAccount {
+        kind: AccountKind::Service,
+        password: None,
+        ..person("service")
+    };
+    f.store.create_account(OPERATOR, &service).unwrap();
+    let address: std::net::IpAddr = "127.0.0.1".parse().unwrap();
+    let mut spent = Vec::new();
+    for (typed, password) in [
+        ("nobody", PASSWORD),
+        ("nobody@example.com", PASSWORD),
+        ("dora", "not the password of the account"),
+        ("primary@example.com", "not the password of the account"),
+        ("disabled", PASSWORD),
+        ("disabled@example.com", PASSWORD),
+        ("service", PASSWORD),
+        ("dora", PASSWORD),
+    ] {
+        // admitted alike, counted alike, and each with one check of a password
+        let attempt = (f.store)
+            .admit_browser_password(&origin(), typed, password, address)
+            .unwrap();
+        let began = std::time::Instant::now();
+        let proof = attempt.check(password).unwrap();
+        spent.push((typed, password == PASSWORD, began.elapsed()));
+        assert_eq!(
+            proof.is_some(),
+            typed == "dora" && password == PASSWORD,
+            "{typed}"
+        );
+    }
+    let sessions: i64 = (f
+        .client()
+        .query_one("SELECT count(*) FROM alt_web_sessions", &[]))
+    .unwrap()
+    .get(0);
+    assert_eq!(sessions, 0);
+    let counted = texts(
+        &f,
+        "SELECT attempts::text FROM alt_login_budgets WHERE key LIKE 'login-at:%' ORDER BY 1",
+    );
+    assert_eq!(counted, ["1", "1", "1", "1", "1", "1", "2"]);
+    println!("password checks: {spent:?}");
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL and real password hashing"]
+fn a_session_is_not_opened_for_an_account_that_changed_after_its_password_matched() {
+    let mut f = Fixture::new();
+    dora(&mut f);
+    let address: std::net::IpAddr = "127.0.0.1".parse().unwrap();
+    let proof = |f: &mut Fixture| {
+        (f.store
+            .verify_browser_password(&origin(), "dora", PASSWORD, address)
+            .unwrap())
+        .unwrap()
+    };
+    let matched = proof(&mut f);
+    f.store
+        .set_account_state(OPERATOR, "dora", AccountState::ReadOnly)
+        .unwrap();
+    assert!(
+        f.store
+            .open_browser_session(&origin(), matched, 60_000)
+            .unwrap()
+            .is_none()
+    );
+    let matched = proof(&mut f);
+    (f.client())
+        .batch_execute("DELETE FROM alt_account_passwords")
+        .unwrap();
+    assert!(
+        f.store
+            .open_browser_session(&origin(), matched, 60_000)
+            .unwrap()
+            .is_none()
+    );
+    assert!(signed_in(&mut f, "dora", PASSWORD).is_none());
+    // a service that signs in is a service in what it then does
+    let service = NewAccount {
+        kind: AccountKind::Service,
+        ..person("service")
+    };
+    f.store.create_account(OPERATOR, &service).unwrap();
+    let session = signed_in(&mut f, "service", PASSWORD).unwrap();
+    let credential = f.store.authenticate(&session.token).unwrap();
+    assert_eq!(
+        f.store.principal(&credential).unwrap().attribution.kind,
+        ActorKind::Service
+    );
+}

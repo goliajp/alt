@@ -6,6 +6,7 @@ use super::maintenance::{encryption_key, prepare};
 use super::*;
 use alt_browser_auth::PublicOrigin;
 
+mod logged;
 mod upgraded;
 
 const PASSWORD: &str = "a password the operator pipes in";
@@ -278,7 +279,11 @@ fn an_address_comes_on_standard_input_and_one_that_is_not_public_is_told_only_wh
             ("unverified@example.com", false, false, false),
         ]
     );
-    assert!(signed_in(&mut store, "dora", PASSWORD).is_some());
+    // every verified address signs in, the one nobody verified does not
+    for typed in ["dora", "Private@example.com", "PUBLIC@EXAMPLE.COM"] {
+        assert!(signed_in(&mut store, typed, PASSWORD).is_some(), "{typed}");
+    }
+    assert!(signed_in(&mut store, "unverified@example.com", PASSWORD).is_none());
     // an address is of one account, and what is refused says why
     for taken in ["private@example.com\n", "Unverified@Example.com\n"] {
         let said = failure(&db.run_given(&["account-email-add", "eve", "--verified"], taken));

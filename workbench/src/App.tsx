@@ -41,7 +41,7 @@ function Login({ t, done }: { t: Text; done: (session: Session) => void }) {
       if (input instanceof HTMLInputElement) input.value = '';
     } finally { setBusy(false); }
   }}><img src="/mark-ink.svg" alt="alt" width="48" height="48"/><h1>{t.localLogin}</h1>
-    <Field label={t.loginName}><Input name="login" autoComplete="username" required maxLength={128} autoFocus/></Field>
+    <Field label={t.loginNameOrEmail}><Input name="login" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={254} autoFocus/></Field>
     <Field label={t.password}><Input name="password" type="password" autoComplete="current-password" required maxLength={1024}/></Field>
     {error && <p role="alert" className="failure">{error}</p>}
     <Button type="submit" variant="primary" busy={busy}>{t.signIn}</Button>

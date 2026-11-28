@@ -1,6 +1,9 @@
-//! The accounts the tests of the browser sign in to.
+//! Signing in over HTTP by a login name or an address, and the one answer every
+//! refusal of a sign-in gets.
 use super::*;
 use alt_server_store::{AccountState, Authority};
+
+const WRONG: &str = "not the password of anybody here";
 
 /// an account of a person made by the administrator of the fixture, its login
 /// name also its display name
@@ -30,4 +33,118 @@ pub(super) fn disabled(f: &mut Fixture, login: &str) {
     user(f, "another-administrator", true);
     let by = Authority::Operator;
     (f.store.set_account_state(by, login, AccountState::Disabled)).unwrap();
+}
+/// a service with the account `dora`, which has a primary address, another
+/// verified one and one nobody verified, and the account `gone`, disabled
+fn served(f: &mut Fixture) -> Running {
+    user(f, "dora", false);
+    user(f, "gone", false);
+    let by = Authority::Operator;
+    let store = &mut f.store;
+    store
+        .add_account_email(by, "dora", "primary@example.com", true)
+        .unwrap();
+    store
+        .add_account_email(by, "dora", "other@example.com", true)
+        .unwrap();
+    store
+        .add_account_email(by, "dora", "unverified@example.com", false)
+        .unwrap();
+    store
+        .add_account_email(by, "gone", "gone@example.com", true)
+        .unwrap();
+    store
+        .set_account_state(by, "gone", AccountState::Disabled)
+        .unwrap();
+    start(f)
+}
+/// status, headers but for those that differ by request, and body of a sign-in
+fn answer(server: &Running, login: &str, password: &str) -> (u16, Vec<(String, String)>, String) {
+    let body = json!({"login_name":login,"password":password});
+    let response = send(
+        server,
+        "POST",
+        "/web/login",
+        None,
+        Some(ORIGIN),
+        None,
+        Some(body),
+    );
+    let mut headers: Vec<(String, String)> = (response.headers_names().into_iter())
+        .filter(|name| {
+            !["date", "x-alt-trace-id", "set-cookie", "content-length"].contains(&name.as_str())
+        })
+        .map(|name| {
+            (
+                name.clone(),
+                response.header(&name).unwrap_or_default().to_owned(),
+            )
+        })
+        .collect();
+    headers.sort();
+    (response.status(), headers, response.into_string().unwrap())
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL and loopback HTTP; exercised by browser acceptance and closing gate"]
+fn the_login_name_and_every_verified_address_sign_in_over_http() {
+    let mut f = Fixture::new();
+    let server = served(&mut f);
+    for typed in [
+        "dora",
+        "DORA",
+        "primary@example.com",
+        "Primary@Example.COM",
+        "other@example.com",
+    ] {
+        let (status, _, body) = answer(&server, typed, PASSWORD);
+        assert_eq!(status, 200, "{typed}: {body}");
+        let session: Value = alt_json::from_str(&body).unwrap();
+        assert_eq!(session["user"]["login_name"], "dora");
+        // what the session tells of the account has no address in it
+        assert!(!body.contains("example.com"), "{body}");
+    }
+    // the list an administrator reads has none either
+    user(&mut f, "chief", true);
+    let (cookie, _) = login(&server, "chief");
+    let (status, users) = get(&server, "/web/users", &cookie);
+    assert_eq!(status, 200);
+    assert_eq!(users["items"].as_array().unwrap().len(), 3);
+    assert!(!users.to_string().contains("example.com"), "{users}");
+    assert!(
+        users["items"][0]["id"]
+            .as_str()
+            .unwrap()
+            .starts_with("acct_")
+    );
+    let (_, audit) = get(&server, "/web/instance/audit", &cookie);
+    assert!(!audit.to_string().contains("example.com"), "{audit}");
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL and loopback HTTP; exercised by browser acceptance and closing gate"]
+fn every_refusal_of_a_sign_in_is_the_same_answer() {
+    let mut f = Fixture::new();
+    let server = served(&mut f);
+    let refusals = [
+        ("nobody", PASSWORD),
+        ("nobody@example.com", PASSWORD),
+        ("dora", WRONG),
+        ("primary@example.com", WRONG),
+        ("unverified@example.com", PASSWORD),
+        ("gone", PASSWORD),
+        ("gone@example.com", PASSWORD),
+        ("gone", WRONG),
+    ];
+    let first = answer(&server, refusals[0].0, refusals[0].1);
+    assert_eq!(first.0, 401, "{first:?}");
+    for (typed, password) in refusals {
+        assert_eq!(answer(&server, typed, password), first, "{typed}");
+    }
+    let sessions: i64 = (f
+        .client()
+        .query_one("SELECT count(*) FROM alt_web_sessions", &[]))
+    .unwrap()
+    .get(0);
+    assert_eq!(sessions, 0);
 }
