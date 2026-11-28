@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: add rev-list, merge-base and symbolic-ref
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/log_count.rs
+touched: crates/alt-cli/src/merge_base.rs
+touched: crates/alt-cli/src/rev_list.rs
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/src/symbolic_ref.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/merge_base.rs
+touched: crates/alt-cli/tests/it/rev_list.rs
