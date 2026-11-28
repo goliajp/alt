@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: three test files are brought back under the lines a file has
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database.rs
+touched: crates/alt-server-store/tests/it/database/durable.rs
+touched: crates/alt-server-store/tests/it/database/unproven.rs
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/private_addresses.rs
+touched: crates/alt-server/tests/it/database/browser/settings.rs
+touched: scripts/test-package.py
