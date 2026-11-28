@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: docs
+summary: the guides tell of the email key, of what one text names, of addresses and of what an account that cannot act is refused
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: self-hosted/README.md
