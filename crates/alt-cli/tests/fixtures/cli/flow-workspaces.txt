@@ -63,7 +63,7 @@ exit 75
 err| {"error":{"details":{"operation_ids":[]},"kind":"result_unknown","message":"a workspace named 'side' already exists","next_action":"Query the request and its operations before attempting another write","operation_id":null,"outcome":"unknown","request_id":"<id32:36>","retryable":false},"schema_version":1}
 $ [repo] alt workspace list --json
 exit 0
-out| {"schema_version":1,"workspaces":[{"name":"default","path":"<root>/repo","current":true},{"name":"side","path":"<root>/side","current":false}]}
+out| {"schema_version":1,"workspaces":[{"name":"default","path":"<root>/repo","current":true,"branch":"develop","head":"<id40:23>"},{"name":"side","path":"<root>/side","current":false,"branch":"side","head":"<id40:23>"}]}
 $ [repo] alt --workspace side status --json
 exit 0
 out| {"schema_version":2,"branch":"side","principal":{"kind":"human","id":"json-test","session":null},"staged":[],"unstaged":[],"untracked":[],"unmerged":[],"operation":null,"clean":true}
@@ -87,7 +87,7 @@ exit 0
 out| {"schema_version":1,"ops":[{"id":"<id64:45>","request_id":"<id32:46>","timestamp_ms":<digits>,"principal":{"kind":"human","id":"json-test","session":null},"verb":"commit","ref_changes":[{"name":"refs/heads/feature/inside","old":"<id40:23>","new":"<id40:44>"},{"name":"refs/notes/alt/meta","old":"<id40:48>","new":"<id40:49>"}],"workspace":{"name":"side","instance":"<id64:50>"},"inverse_of":null},{"id":"<id64:42>","request_id":"<id32:43>","timestamp_ms":<digits>,"principal":{"kind":"human","id":"json-test","session":null},"verb":"add","ref_changes":null,"recovery":{"phase":"completed","prepared":"<id64:41>"}}]}
 $ [repo] alt workspace list --json
 exit 0
-out| {"schema_version":1,"workspaces":[{"name":"default","path":"<root>/repo","current":true},{"name":"side","path":"<root>/side","current":false}]}
+out| {"schema_version":1,"workspaces":[{"name":"default","path":"<root>/repo","current":true,"branch":"develop","head":"<id40:23>"},{"name":"side","path":"<root>/side","current":false,"branch":"feature/inside","head":"<id40:44>"}]}
 $ [repo] alt workspace remove side --json
 exit 0
 out| {"operation_ids":["<id64:51>"],"removed":"side","request_id":"<id32:52>","schema_version":1}
@@ -96,4 +96,4 @@ exit 75
 err| {"error":{"details":{"operation_ids":[]},"kind":"result_unknown","message":"no such workspace 'side'","next_action":"Query the request and its operations before attempting another write","operation_id":null,"outcome":"unknown","request_id":"<id32:53>","retryable":false},"schema_version":1}
 $ [repo] alt workspace list --json
 exit 0
-out| {"schema_version":1,"workspaces":[{"name":"default","path":"<root>/repo","current":true}]}
+out| {"schema_version":1,"workspaces":[{"name":"default","path":"<root>/repo","current":true,"branch":"develop","head":"<id40:23>"}]}

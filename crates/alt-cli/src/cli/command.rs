@@ -131,7 +131,7 @@ pub enum Command {
     /// Put away what is not committed, and bring it back
     Stash(worktree_args::Stash),
     /// Show a commit: header + per-file unified diff against its first parent
-    Show(log_cmd::ShowArgs),
+    Show(log_cmd::Show),
     /// Line-by-line origin attribution for one file (`git blame`-style)
     Blame(crate::blame::Blame),
     /// Show or change the metadata recorded with a commit (kept in git

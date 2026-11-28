@@ -130,7 +130,7 @@ pub struct Tag {
     pub json: bool,
     /// List the tags; NAME and REV are then patterns, and a tag is
     /// listed where one of them matches its name.
-    #[arg(short = 'l', long, conflicts_with_all = ["delete", "annotate", "message"])]
+    #[arg(short = 'l', long, id = "list_tags", conflicts_with_all = ["delete", "annotate", "message"])]
     pub list: bool,
 }
 

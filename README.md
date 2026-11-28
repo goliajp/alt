@@ -40,8 +40,18 @@ principles in safe Rust, with no C dependencies in the default build.
   `diff`, `log`, `merge`, plus a built-in `git-flow` model (`alt flow
   feature start / finish`, release, hotfix) and an `undo` for the last
   operation.
-- **Wire protocol** — `alt clone`, `fetch`, `push` against any git
-  smart-HTTP v2 server. Authentication via Basic auth tokens.
+- **Plumbing for scripts** — the commands a script written for git asks
+  of it, with git's arguments, output and exit status, so that the script
+  runs with `alt` in place of `git`: `-C <dir>`, `rev-parse` (also
+  `--git-dir`, `--git-common-dir`, `--path-format`), `rev-list`,
+  `merge-base` (also `--is-ancestor`), `symbolic-ref`, `for-each-ref`,
+  `cat-file -e`, `log` and `show` with `--format` and `--name-only`,
+  `status --porcelain`, `diff --name-only --diff-filter`, `tag -l`,
+  `merge -m`, `ls-remote`. `alt workspace list --porcelain` lists the
+  parallel workspaces as `git worktree list --porcelain` lists working
+  trees.
+- **Wire protocol** — `alt clone`, `fetch`, `push`, `ls-remote` against any
+  git smart-HTTP v2 server. Authentication via Basic auth tokens.
 - **Server** — `altd-server` is a self-contained HTTP server that hosts
   `.alt` repositories over the same git smart-protocol, so a stock `git`
   (or `alt`) client can clone and push to it.

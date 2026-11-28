@@ -19,7 +19,7 @@ fn a_format_fills_in_what_git_fills_in() {
     ];
     for format in formats {
         let said = pair.same(&["log", &format!("--format={format}")]);
-        assert_eq!(said.matches('\n').count() >= 7, true, "{format}: {said}");
+        assert!(said.matches('\n').count() >= 7, "{format}: {said}");
         pair.same(&["log", &format!("--pretty=format:{format}")]);
         pair.same(&["log", &format!("--pretty=tformat:{format}")]);
         pair.same(&["show", "-s", &format!("--format={format}"), "main~4"]);

@@ -2,59 +2,64 @@
 Usage: alt [OPTIONS] <COMMAND>
 
 Commands:
-  portable     Transfer signed repository snapshots with explicit cutover and durable request recovery
-  auth         Sign in to a server through explicit browser device consent
-  runner       Inspect tools or execute one immutable validation snapshot
-  task         Record an authorized task in an isolated workspace
-  candidate    Capture and inspect immutable candidates and complete input identities
-  evidence     Preserve validation reports and inspect their current validity
-  request      Inspect durable whole-command receipts without executing the command
-  cat-file     Provide contents or details of repository objects
-  rev-parse    Pick out and massage parameters
-  log          Show commit logs
-  reflog       Show the log of a ref: the commits it was at, the latest first
-  intake       Verify and independently import a supported Git source for tasks
-  import       Import this git repository into a .alt store
-  export       Export this .alt store back to a git repository
-  init         Create an empty native .alt repository
-  add          Stage file contents into the index
-  commit       Record staged changes as a new commit
-  status       Show the working tree status
-  branch       List, create, or delete branches
-  switch       Switch branches, materializing the target tree into the work tree
-  restore      Restore files of the working tree, entries of the index, or both
-  checkout     Switch branches, or restore files of the working tree
-  reset        Move the current branch to a commit, or reset index entries
-  rm           Remove files from the index and the working tree
-  mv           Move or rename a file or a directory
-  stash        Put away what is not committed, and bring it back
-  show         Show a commit: header + per-file unified diff against its first parent
-  blame        Line-by-line origin attribution for one file (`git blame`-style)
-  meta         Show or change the metadata recorded with a commit (kept in git notes under refs/notes/alt/meta; the commit itself never changes)
-  lfs          Git LFS: the large contents behind the pointer files LFS paths commit
-  bisect       Find the commit that introduced a change by binary search
-  rebase       Replay the current branch's own commits onto another base
-  revert       Record new commits that undo earlier ones
-  cherry-pick  Apply the changes from a commit on top of the current branch
-  config       Read or update git-style config keys (`user.name`, …)
-  tag          List, create (lightweight or annotated), or delete tags
-  diff         Show changes between the index, the working tree and commits
-  merge        Join another branch into the current one
-  flow         git-flow workflow operations (atomic, undoable)
-  undo         Undo the last branch/HEAD operation (inverts one op log entry)
-  operation    Inspect and finish interrupted local operations
-  workspace    Manage parallel workspaces (isolated HEAD/index/working tree)
-  remote       Manage git remotes (persisted as `<alt-dir>/remotes/<name>`)
-  clone        Clone a remote repository: init + remote add origin + fetch + checkout
-  fetch        Fetch refs + objects from a configured remote (git smart-http v2)
-  push         Push refs + objects to a configured remote (git smart-http v1)
-  identity     Manage local identities + trusted public keys
-  op-log       Audit-view the op log: who did what, in order, with the parsed principal and any ref changes carried in each op's payload
-  ci           alt-CI workflow inspection. Subcommand surface; `alt ci validate` runs the schema-tier lint
-  fsck         Read and verify every record the repository stores: each chunk, blob and object against its hash, each index against the file it indexes, the whole operation log, and the refs against a replay of that log. Exits non-zero at the first record that fails
-  verify       Verify the `alt-sig` header on one or more commit objects. With no args, walks the current branch's commit chain back to root (newest first). Each row is one of: `signed-ok:<principal>` / `unsigned` / `bad-sig:<principal>` / `untrusted:<principal>`
-  prompt       Print the state of the repository for a shell prompt
-  shell        Print the plugin that completes alt commands and shows the repository's state in a shell
+  portable      Transfer signed repository snapshots with explicit cutover and durable request recovery
+  auth          Sign in to a server through explicit browser device consent
+  runner        Inspect tools or execute one immutable validation snapshot
+  task          Record an authorized task in an isolated workspace
+  candidate     Capture and inspect immutable candidates and complete input identities
+  evidence      Preserve validation reports and inspect their current validity
+  request       Inspect durable whole-command receipts without executing the command
+  cat-file      Provide contents or details of repository objects
+  rev-parse     Pick out and massage parameters
+  rev-list      List the commits that lead to some commits and not to others
+  merge-base    Find the best common ancestors of commits, or tell whether one leads to another
+  for-each-ref  List the refs, each laid out by a format
+  symbolic-ref  Print the branch a symbolic ref names
+  log           Show commit logs
+  reflog        Show the log of a ref: the commits it was at, the latest first
+  intake        Verify and independently import a supported Git source for tasks
+  import        Import this git repository into a .alt store
+  export        Export this .alt store back to a git repository
+  init          Create an empty native .alt repository
+  add           Stage file contents into the index
+  commit        Record staged changes as a new commit
+  status        Show the working tree status
+  branch        List, create, or delete branches
+  switch        Switch branches, materializing the target tree into the work tree
+  restore       Restore files of the working tree, entries of the index, or both
+  checkout      Switch branches, or restore files of the working tree
+  reset         Move the current branch to a commit, or reset index entries
+  rm            Remove files from the index and the working tree
+  mv            Move or rename a file or a directory
+  stash         Put away what is not committed, and bring it back
+  show          Show a commit: header + per-file unified diff against its first parent
+  blame         Line-by-line origin attribution for one file (`git blame`-style)
+  meta          Show or change the metadata recorded with a commit (kept in git notes under refs/notes/alt/meta; the commit itself never changes)
+  lfs           Git LFS: the large contents behind the pointer files LFS paths commit
+  bisect        Find the commit that introduced a change by binary search
+  rebase        Replay the current branch's own commits onto another base
+  revert        Record new commits that undo earlier ones
+  cherry-pick   Apply the changes from a commit on top of the current branch
+  config        Read or update git-style config keys (`user.name`, …)
+  tag           List, create (lightweight or annotated), or delete tags
+  diff          Show changes between the index, the working tree and commits
+  merge         Join another branch into the current one
+  flow          git-flow workflow operations (atomic, undoable)
+  undo          Undo the last branch/HEAD operation (inverts one op log entry)
+  operation     Inspect and finish interrupted local operations
+  workspace     Manage parallel workspaces (isolated HEAD/index/working tree)
+  remote        Manage git remotes (persisted as `<alt-dir>/remotes/<name>`)
+  clone         Clone a remote repository: init + remote add origin + fetch + checkout
+  fetch         Fetch refs + objects from a configured remote (git smart-http v2)
+  ls-remote     List the refs a remote has
+  push          Push refs + objects to a configured remote (git smart-http v1)
+  identity      Manage local identities + trusted public keys
+  op-log        Audit-view the op log: who did what, in order, with the parsed principal and any ref changes carried in each op's payload
+  ci            alt-CI workflow inspection. Subcommand surface; `alt ci validate` runs the schema-tier lint
+  fsck          Read and verify every record the repository stores: each chunk, blob and object against its hash, each index against the file it indexes, the whole operation log, and the refs against a replay of that log. Exits non-zero at the first record that fails
+  verify        Verify the `alt-sig` header on one or more commit objects. With no args, walks the current branch's commit chain back to root (newest first). Each row is one of: `signed-ok:<principal>` / `unsigned` / `bad-sig:<principal>` / `untrusted:<principal>`
+  prompt        Print the state of the repository for a shell prompt
+  shell         Print the plugin that completes alt commands and shows the repository's state in a shell
 
 Options:
   -C <DIR>                     Run as if started in DIR; given more than once, each is taken from the one before it
@@ -1289,6 +1294,7 @@ Options:
   -t                           show object type
   -s                           show object size
   -p                           pretty-print object's content
+  -e                           print nothing: end with status 0 where the object is there, and with 1 where it is not
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
@@ -1302,8 +1308,10 @@ Arguments:
 
 Options:
       --show-toplevel          Print the root of the working tree
-      --git-dir                Print the directory the repository is kept in: `.alt` from the root of its tree, else in full
-      --absolute-git-dir       Print the directory the repository is kept in, in full
+      --git-dir                Print the directory this working tree is kept in, `.alt` from the root of the tree and else in full: that of the repository, or in a workspace its own directory under `.alt/workspaces`
+      --absolute-git-dir       Print the directory this working tree is kept in, in full
+      --git-common-dir         Print the directory the repository is kept in, the one every workspace shares: from where the command runs, and in full from a workspace
+      --path-format <FORMAT>   Print the directories asked for in full (`absolute`) or from where the command runs (`relative`) [possible values: absolute, relative]
       --show-prefix            Print where the command runs, from the root of the tree
       --is-inside-work-tree    Print `true`: the command runs in a working tree
       --abbrev-ref             Print the short name of the branch or ref a revision is, where it is one: `main` for `HEAD`, `origin/main` for `@{u}`
@@ -1311,6 +1319,76 @@ Options:
       --short[=<LENGTH>]       Print ids shortened to as many digits as tell them apart, at least LENGTH of them
       --verify                 Take one revision and fail where it names no object
   -q, --quiet                  With --verify, say nothing where the revision names no object
+      --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
+      --request-id <HEX>       Stable request identity for a write in an existing native repository
+  -h, --help                   Print help
+### alt rev-list
+List the commits that lead to some commits and not to others
+
+Usage: alt rev-list [OPTIONS] [REVS]... [-- <PATHS>...]
+
+Arguments:
+  [REVS]...        What to list: a commit for all that leads to it, `^<commit>` to leave out all that leads to that one, `A..B` for `^A B`, `A...B` for what leads to one of the two and not to both
+  [-- <PATHS>...]  Only the commits that change these paths
+
+Options:
+      --all                    Start from every ref and from HEAD
+  -n, --max-count <NUMBER>     List at most this many commits
+      --first-parent           Follow only the first parent of each commit
+      --reverse                List the oldest commit first
+      --parents                After each commit, its parents
+      --count                  Print how many commits there are in place of the commits
+      --merges                 Only the commits with more than one parent
+      --no-merges              Only the commits with at most one parent
+      --grep <PATTERN>         Only the commits whose message has a line a pattern matches; any of the patterns, where there are several
+      --invert-grep            Only the commits no pattern of `--grep` matches
+  -E, --extended-regexp        The patterns are extended regular expressions, not basic ones
+  -i, --regexp-ignore-case     The patterns match letters of either case
+      --format <FORMAT>        After a line `commit <id>` for each commit, the commit as FORMAT with its placeholders filled in, as for `alt log`
+      --pretty <PRETTY>        After a line `commit <id>` for each commit, the commit as `alt log --pretty` lays one out: `oneline` or a format
+      --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
+      --request-id <HEX>       Stable request identity for a write in an existing native repository
+  -h, --help                   Print help
+### alt merge-base
+Find the best common ancestors of commits, or tell whether one leads to another
+
+Usage: alt merge-base [OPTIONS] <COMMITS>...
+
+Arguments:
+  <COMMITS>...  The commits: the best common ancestors of the first and of a merge of the others
+
+Options:
+  -a, --all                    Print every best common ancestor, not one of them
+      --is-ancestor            Take two commits; end with status 0 where the first is an ancestor of the second and with 1 where it is not, and print nothing
+      --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
+      --request-id <HEX>       Stable request identity for a write in an existing native repository
+  -h, --help                   Print help
+### alt for-each-ref
+List the refs, each laid out by a format
+
+Usage: alt for-each-ref [OPTIONS] [PATTERNS]...
+
+Arguments:
+  [PATTERNS]...  Only the refs a pattern matches: the ref itself, the refs under it, or a shell pattern whose `*` stops at a slash
+
+Options:
+      --format <FORMAT>        Each ref as FORMAT with its fields filled in: `%(refname)`, `%(refname:short)`, `%(objectname)`, `%(objectname:short)`, `%(objecttype)`, `%(subject)`, `%(HEAD)`, the names, emails and dates of `author`, `committer`, `tagger` and `creator` (a date with `:unix`, `:iso`, `:iso-strict`, `:short` or `:rfc`), and with `*` before a field that of the object a tag points at; `%xx` is the byte with that hex code
+      --sort <KEY>             Order by this field, the last one given first; `-` before it for the reverse. By name where none is given
+      --count <NUMBER>         At most this many refs
+      --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
+      --request-id <HEX>       Stable request identity for a write in an existing native repository
+  -h, --help                   Print help
+### alt symbolic-ref
+Print the branch a symbolic ref names
+
+Usage: alt symbolic-ref [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  The symbolic ref to read: `HEAD`
+
+Options:
+      --short                  Print the branch by its short name: `main` for `refs/heads/main`
+  -q, --quiet                  Say nothing where the ref is not symbolic, as where HEAD is detached; the status is 1 all the same
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
@@ -1324,12 +1402,16 @@ Arguments:
   [-- <PATHS>...]  paths, where a word before them could be taken for a revision
 
 Options:
-      --pretty <PRETTY>        pretty-print commits: raw | oneline (ignored with --json) [default: oneline]
+      --pretty <PRETTY>        pretty-print commits: raw, oneline, `format:<format>` with a newline between commits, or `tformat:<format>` with one after each (ignored with --json) [default: oneline]
   -n <MAX_COUNT>               limit the number of commits
       --json                   emit the commit list as a stable JSON object
   -p, --patch                  show a per-commit patch (unified diff for text, compact chunk + perceptual summary for binary so large-file history doesn't blow up the terminal). Ignored with --json
       --cc                     with -p, show for a merge commit the combined diff of what the merge itself changed (hunks that differ from every parent)
       --oneline                each commit as its abbreviated id and its subject
+      --format <FORMAT>        each commit as FORMAT with its placeholders filled in: `%H` and `%h` the id, `%T` the tree, `%P` the parents, `%an %ae %ad %at` the author, `%cn %ce %cd %ct` the committer, `%s` the subject, `%b` the body, `%B` the message, `%n` a newline, `%xNN` a byte. The same as `--pretty=tformat:FORMAT`
+      --first-parent           follow only the first parent of each commit
+      --name-only              after each commit, the paths of the files it changes
+      --name-status            after each commit, a letter for how each file changed and its path
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
@@ -1444,6 +1526,7 @@ Usage: alt status [OPTIONS]
 Options:
   -u, --untracked-files[=<MODE>]  Which untracked files to show: `no`, `normal` (a directory with nothing tracked in it as one path) or `all`, or a boolean for `normal` or `no`; `all` when the option is given without a mode, and without the option what `status.showUntrackedFiles` sets
       --json                      Emit a stable JSON object instead of the human-readable view
+      --porcelain[=<VERSION>]     One line for each path, as git's porcelain format `v1` has it: two letters for the index and the files, then its name from the root [possible values: v1, 1]
       --workspace <WORKSPACE>     Operate in the named parallel workspace instead of the default one
       --request-id <HEX>          Stable request identity for a write in an existing native repository
   -h, --help                      Print help
@@ -1601,6 +1684,11 @@ Arguments:
 
 Options:
       --json                   Emit a structured JSON diff instead of unified text
+      --pretty <PRETTY>        The commit laid out as `alt log --pretty` lays one out
+      --format <FORMAT>        The commit as FORMAT with its placeholders filled in, as for `alt log`
+      --name-only              The paths of the files the commit changes, in place of the patch
+      --name-status            A letter for how each file changed and its path, in place of the patch
+  -s, --no-patch               The commit without its patch
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
@@ -1885,6 +1973,7 @@ Options:
   -a, --annotate               Create an *annotated* tag (writes a tag object carrying the message + tagger ident, instead of a bare ref)
   -m, --message <MESSAGE>      Annotated-tag message. Required when `-a` is set. Given more than once, each is a paragraph of its own
       --json                   JSON output for list mode (ignored otherwise)
+  -l, --list                   List the tags; NAME and REV are then patterns, and a tag is listed where one of them matches its name
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
@@ -1904,6 +1993,7 @@ Options:
       --name-only              Print the path of each file that changed and nothing else
       --name-status            Print a letter for how each file changed, and its path
       --stat                   Print how many lines changed in each file, and in all
+      --diff-filter <LETTERS>  With `--name-only` or `--name-status`, only the files whose letter is among LETTERS (`A`dded, `D`eleted, `M`odified, `R`enamed, `T`ype changed, `U`nmerged), or none of those in small letters
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
@@ -1923,6 +2013,7 @@ Options:
       --ff-only                Fast-forward or change nothing: refuse a merge that needs a commit
       --ff                     Fast-forward where the branch is behind, whatever `merge.ff` says
       --no-edit                Take the message of the merge commit as it is (alt never opens an editor, so this is already the default; accepted as in git)
+  -m, --message <MESSAGE>      The message of the merge commit, where one is made
       --json                   Emit a structured JSON result instead of the human lines
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
@@ -2200,6 +2291,7 @@ List the workspaces
 Usage: alt workspace list [OPTIONS]
 
 Options:
+      --porcelain              As `git worktree list --porcelain` lists working trees: for each a line `worktree <path>`, `HEAD <commit>` and `branch <ref>`, then an empty line; the repository's own tree first
       --json                   Emit a structured JSON result instead of the human view
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
@@ -2294,6 +2386,22 @@ Arguments:
 
 Options:
       --json                   Emit a structured JSON result instead of the human view
+      --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
+      --request-id <HEX>       Stable request identity for a write in an existing native repository
+  -h, --help                   Print help
+### alt ls-remote
+List the refs a remote has
+
+Usage: alt ls-remote [OPTIONS] [REMOTE] [PATTERNS]...
+
+Arguments:
+  [REMOTE]       The remote, by its name or its URL [default: origin]
+  [PATTERNS]...  Only the refs whose last parts a pattern matches: `main` for `refs/heads/main`, `v*` for every tag that begins with `v`
+
+Options:
+      --heads                  Only the branches (with `--tags`, the branches and the tags) [aliases: --branches]
+  -t, --tags                   Only the tags
+      --refs                   Neither `HEAD` nor the objects annotated tags point at
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help

@@ -1,7 +1,7 @@
 //! `alt merge -m` and `alt diff --diff-filter` beside git's, as a script
 //! that merges and then asks which paths are in conflict uses them.
 
-use crate::like_git::Pair;
+use crate::like_git::{Pair, alt, git, ok};
 use crate::twin::history;
 
 #[test]
@@ -84,7 +84,9 @@ fn the_paths_in_conflict_are_the_unmerged_ones() {
     pair.write("gone", "kept\n");
     pair.both(&["add", "both", "gone"]);
     assert_eq!(pair.same(&["diff", "--name-only", "--diff-filter=U"]), "");
-    pair.both(&["commit", "--no-edit"]);
+    // each concludes the merge its own way, with the message kept for it
+    ok(alt(&pair.alt, &["merge", "--continue"]));
+    ok(git(&pair.git, &["commit", "-q", "--no-edit"]));
     let merged = pair.same(&["log", "-1", "--format=%s|%P"]);
     assert!(merged.starts_with("merge: side into topic|"), "{merged}");
 }

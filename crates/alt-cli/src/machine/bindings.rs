@@ -62,6 +62,12 @@ const LATER: &[&str] = &[
     "unset_all",
     "replace_all",
     "add",
+    "no_patch",
+    "list_tags",
+    "porcelain",
+    "exists",
+    "git_common_dir",
+    "first_parent",
 ];
 
 /// The argument values a durable request is bound to. Stored bindings are

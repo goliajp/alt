@@ -10,7 +10,7 @@ use crate::pretty::{Layout, Shown};
 use crate::rev_or_path::{Tells, Words};
 
 mod show;
-pub use show::ShowArgs;
+pub use show::Show;
 
 #[derive(alt_args::Args, Clone)]
 pub struct LogArgs {

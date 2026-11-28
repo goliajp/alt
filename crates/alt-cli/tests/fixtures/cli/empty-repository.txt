@@ -32,7 +32,7 @@ exit 0
 out| {"schema_version":1,"remotes":[]}
 $ [repo] alt workspace list --json
 exit 0
-out| {"schema_version":1,"workspaces":[{"name":"default","path":"<root>/repo","current":true}]}
+out| {"schema_version":1,"workspaces":[{"name":"default","path":"<root>/repo","current":true,"branch":"main","head":null}]}
 $ [repo] alt identity list --json
 exit 0
 out| {"schema_version":1,"identities":[]}

@@ -165,7 +165,7 @@ impl Entry<'_> {
         let mut out = Vec::new();
         let mut rest = format;
         while let Some(at) = rest.find('%') {
-            out.extend_from_slice(rest[..at].as_bytes());
+            out.extend_from_slice(&rest.as_bytes()[..at]);
             rest = &rest[at + 1..];
             if let Some(after) = rest.strip_prefix('%') {
                 out.push(b'%');

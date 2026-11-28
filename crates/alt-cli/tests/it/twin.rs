@@ -52,10 +52,9 @@ pub fn history() -> Pair {
     pair.write("a", "one\ntwo\nthree\n");
     pair.both(&["mv", "d/x", "d/y"]);
     pair.commit_all_at("refactor: third", 1_700_000_004);
-    for annotated in [pair.run(&["tag", "-a", "-m", "annotated", "ann"])] {
-        ok(annotated.0);
-        ok(annotated.1);
-    }
+    let annotated = pair.run(&["tag", "-a", "-m", "annotated", "ann"]);
+    ok(annotated.0);
+    ok(annotated.1);
     pair.both(&["switch", "side"]);
     pair.write("s", "s\n");
     pair.commit_all_at("feat: worker\n\nAgent-Origin: w-1", 1_700_000_005);

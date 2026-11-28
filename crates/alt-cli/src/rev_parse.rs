@@ -246,7 +246,9 @@ impl RevParse {
                 if self.short.is_some() {
                     return Err(single());
                 }
-                writeln!(out, "{spec}")?;
+                if error.to_string().starts_with("ambiguous argument") {
+                    writeln!(out, "{spec}")?;
+                }
                 return Err(error);
             }
         }

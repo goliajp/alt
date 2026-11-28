@@ -3,7 +3,7 @@
 use super::LogArgs;
 
 #[derive(alt_args::Args)]
-pub struct ShowArgs {
+pub struct Show {
     /// Revision to show (default `HEAD`). Accepts any spec `rev-parse` resolves.
     #[arg(hint = "rev")]
     pub rev: Option<String>,
@@ -31,7 +31,7 @@ impl LogArgs {
     /// `alt show`: the one commit, with its raw header and its patch
     /// where nothing else is asked for. The json shape is that of
     /// `alt log --json -n 1`.
-    pub fn for_show(rev: String, show: &ShowArgs) -> Self {
+    pub fn for_show(rev: String, show: &Show) -> Self {
         let names = show.name_only || show.name_status;
         Self {
             pretty: show.pretty.clone().unwrap_or_else(|| "raw".to_owned()),
