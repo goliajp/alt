@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: a push whose publication reads an object the segments do not give back is refused for the server's storage
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/packs.rs
+touched: crates/alt-server-store/src/packs/still_led.rs
+touched: crates/alt-server/src/git_packs.rs
+touched: crates/alt-server/src/git_packs/told.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed.rs
