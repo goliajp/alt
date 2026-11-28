@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: feat
+summary: a repository may hold a push to rules of who signed its commits
+author-type: human
+author: doracawl
+touched: crates/alt-portable/tests/it/main.rs
+touched: crates/alt-repository-service/src/publication.rs
+touched: crates/alt-repository-service/tests/it/main.rs
+touched: crates/alt-server-store/src/commit_rules.rs
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server-store/src/pack_native.rs
+touched: crates/alt-server-store/src/packs.rs
+touched: crates/alt-server-store/src/packs/published.rs
+touched: crates/alt-server-store/src/publication.rs
+touched: crates/alt-server-store/src/publication/pack.rs
+touched: crates/alt-server/src/git_packs/told.rs
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/tests/it/database/git.rs
+touched: crates/alt-server/tests/it/database/git/commit_rules.rs
