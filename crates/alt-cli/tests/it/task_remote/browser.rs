@@ -101,3 +101,19 @@ pub(super) fn browser_json(
     let (status, _, value) = browser_request(server, path, Some(cookie), csrf, body);
     (status, value)
 }
+
+/// The account of the actor the reviewer's token was issued to, which the
+/// reviewer signs in to in the browser.
+pub(super) fn reviewer_account(store: &mut alt_server_store::Store) {
+    let reviewer = alt_server_store::NewAccount {
+        kind: alt_server_store::AccountKind::Human,
+        login_name: "reviewer",
+        display_name: "Independent reviewer",
+        administrator: false,
+        parent: None,
+        password: Some("a private browser acceptance password"),
+        reserved_name: false,
+        principal: Some("reviewer"),
+    };
+    (store.create_account(alt_server_store::Authority::Operator, &reviewer)).unwrap();
+}

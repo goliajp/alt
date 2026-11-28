@@ -1,3 +1,4 @@
+mod accounts;
 mod change_links;
 mod maintenance;
 mod observability;
@@ -152,10 +153,9 @@ impl OperatorDb {
 }
 impl Drop for OperatorDb {
     fn drop(&mut self) {
-        Client::connect(&self.admin)
-            .unwrap()
-            .batch_execute(&format!("DROP DATABASE {} WITH (FORCE)", self.name))
-            .unwrap();
+        let dropped = format!("DROP DATABASE {} WITH (FORCE)", self.name);
+        let mut client = Client::connect(&self.admin).unwrap();
+        client.batch_execute(&dropped).unwrap();
     }
 }
 

@@ -45,6 +45,7 @@ pub use schema::{LZ4_REQUIRED, OLDEST_SCHEMA, UNSUPPORTED_SOURCE_SCHEMA, check_b
 mod schema_v19;
 mod schema_v20;
 mod schema_v24;
+mod schema_v25;
 mod segments;
 mod serving;
 pub use serving::{SERVED, Serving, UNHEARD};
@@ -191,7 +192,7 @@ pub use review::CurrentReviewAssessment;
 pub use workbench::*;
 
 /// Current persisted schema; runtime open validates all migration checksums.
-pub const SCHEMA_VERSION: u32 = 24;
+pub const SCHEMA_VERSION: u32 = 25;
 
 mod change_channel;
 mod link_history;
@@ -201,6 +202,8 @@ mod change_events;
 mod change_repair;
 pub use change_events::*;
 
+mod account;
+pub use account::*;
 mod accounts;
 pub use accounts::*;
 mod maintenance;

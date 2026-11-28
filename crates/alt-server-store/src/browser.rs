@@ -1,10 +1,11 @@
-//! Local browser identities and sessions. They share the same credential and
+//! Browser sessions of local accounts. They share the same credential and
 //! repository authorization checks as CLI/Git. Cloud cannot create local users.
 use crate::Jsonb;
+use crate::account::{Authority, NewAccount, account_of};
 use crate::database::Transaction;
 use crate::store::{credential_row, instance, integer, now, require_admin, unsigned};
-use crate::{Credential, Error, Result, Store};
-use alt_browser_auth::{PublicOrigin, password_hash};
+use crate::{Account, AccountKind, AccountState, Credential, Error, Result, Store};
+use alt_browser_auth::PublicOrigin;
 use alt_remote_protocol::DeploymentMode;
 mod budget;
 mod login;
@@ -13,12 +14,29 @@ pub use login::{PasswordAttempt, PasswordProof};
 
 #[derive(Clone, alt_json::ToJson)]
 pub struct LocalUser {
+    /// the id of the account; of a Cloud identity, what the platform calls it
+    pub id: String,
     pub actor_id: String,
     pub login_name: String,
     pub display_name: String,
+    pub kind: String,
+    pub state: String,
     pub administrator: bool,
-    pub disabled: bool,
     pub generation: u64,
+}
+impl From<Account> for LocalUser {
+    fn from(account: Account) -> Self {
+        Self {
+            id: account.id,
+            actor_id: account.actor_id,
+            login_name: account.login_name,
+            display_name: account.display_name,
+            kind: account.kind,
+            state: account.state,
+            administrator: account.administrator,
+            generation: account.generation,
+        }
+    }
 }
 pub struct BrowserLogin {
     pub token: String,
@@ -31,26 +49,8 @@ pub struct BrowserSession {
     pub expires_at_unix_ms: u64,
 }
 
-fn login_name(value: &str) -> Result<String> {
-    if value.is_empty()
-        || value.len() > 128
-        || !value
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"._-@".contains(&b))
-    {
-        return Err(Error::Precondition("login name"));
-    }
-    Ok(value.to_ascii_lowercase())
-}
 fn user(row: &alt_pg::Row) -> Result<LocalUser> {
-    Ok(LocalUser {
-        actor_id: row.get("actor_id"),
-        login_name: row.get("login_name"),
-        display_name: row.get("display_name"),
-        administrator: row.get("administrator"),
-        disabled: row.get("disabled"),
-        generation: unsigned(row.get("generation"))?,
-    })
+    Ok(account_of(row)?.into())
 }
 pub(crate) fn audit(
     tx: &mut Transaction<'_>,
@@ -129,74 +129,31 @@ impl Store {
         after: &str,
         limit: usize,
     ) -> Result<Vec<LocalUser>> {
-        if limit == 0 || limit > 100 || after.len() > 128 {
-            return Err(Error::Limit("user page"));
-        }
-        let mut tx = self.client.transaction()?;
-        instance(&mut tx, &self.spec, &self.signing_key)?;
-        require_admin(&mut tx, &self.spec, admin)?;
-        let rows = tx.query("SELECT actor_id,login_name,display_name,administrator,disabled,generation FROM alt_web_accounts WHERE actor_id>$1 ORDER BY actor_id LIMIT $2", &[&after,&integer(limit as u64)?])?;
-        let values = rows.iter().map(user).collect::<Result<Vec<_>>>()?;
-        tx.commit()?;
-        Ok(values)
+        let accounts = self.accounts(Authority::Administrator(admin), after, limit)?;
+        Ok(accounts.into_iter().map(LocalUser::from).collect())
     }
+    /// the account of a person, made by an administrator in the browser
     pub fn create_local_user(
         &mut self,
         admin: &Credential,
-        actor: &str,
         login: &str,
         display_name: &str,
         password: &str,
         administrator: bool,
     ) -> Result<LocalUser> {
-        let login = login_name(login)?;
-        alt_remote_protocol::Scope {
-            installation_id: actor.into(),
-            repository_instance_id: "actor".into(),
-            recovery_epoch: 1,
-        }
-        .validate()?;
-        if display_name.trim().is_empty()
-            || display_name.len() > 256
-            || display_name.chars().any(char::is_control)
-        {
-            return Err(Error::Precondition("display name"));
-        }
-        {
-            let mut tx = self.client.transaction()?;
-            instance(&mut tx, &self.spec, &self.signing_key)?;
-            require_admin(&mut tx, &self.spec, admin)?;
-            if self.spec.deployment_mode != DeploymentMode::SelfHosted {
-                return Err(Error::Unauthorized);
-            }
-            tx.commit()?;
-        }
-        let hash = password_hash(password).map_err(|_| Error::Precondition("password policy"))?;
-        let mut tx = self.client.transaction()?;
-        instance(&mut tx, &self.spec, &self.signing_key)?;
-        require_admin(&mut tx, &self.spec, admin)?;
-        if tx.execute("INSERT INTO alt_web_accounts(actor_id,login_name,display_name,password_hash,administrator) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING", &[&actor,&login,&display_name,&hash,&administrator])? != 1 {
-            return Err(Error::Precondition("user or login name already exists"));
-        }
-        let owner: String = credential_row(&mut tx, &self.spec, admin)?.get("actor_id");
-        audit_details(
-            &mut tx,
-            &owner,
-            "user.create",
-            actor,
-            &Jsonb(
-                alt_json::json!({"login_name":login,"display_name":display_name,"administrator":administrator}),
-            ),
-        )?;
-        tx.commit().map_err(|_| Error::OutcomeUnknown)?;
-        Ok(LocalUser {
-            actor_id: actor.into(),
+        let new = NewAccount {
+            kind: AccountKind::Human,
             login_name: login,
-            display_name: display_name.into(),
+            display_name,
             administrator,
-            disabled: false,
-            generation: 1,
-        })
+            parent: None,
+            password: Some(password),
+            reserved_name: false,
+            principal: None,
+        };
+        Ok(self
+            .create_account(Authority::Administrator(admin), &new)?
+            .into())
     }
     pub fn browser_session(
         &mut self,
@@ -210,7 +167,11 @@ impl Store {
         instance(&mut tx, &self.spec, &self.signing_key)?;
         binding(&mut tx, origin)?;
         credential_row(&mut tx, &self.spec, credential)?;
-        let row=tx.query_opt("SELECT a.*,s.expires_at FROM alt_web_sessions s JOIN alt_web_accounts a ON a.actor_id=s.actor_id WHERE s.token_digest=$1", &[&credential.digest])?.ok_or(Error::Unauthorized)?;
+        let found = format!(
+            "SELECT q.*,s.expires_at FROM alt_web_sessions s JOIN ({}) q ON q.id=s.account WHERE s.token_digest=$1",
+            crate::account::SELECT_ACCOUNT
+        );
+        let row = (tx.query_opt(&found, &[&credential.digest])?).ok_or(Error::Unauthorized)?;
         let value = BrowserSession {
             user: user(&row)?,
             expires_at_unix_ms: unsigned(row.get("expires_at"))?,
@@ -255,51 +216,16 @@ impl Store {
     pub fn disable_local_user(
         &mut self,
         admin: &Credential,
-        actor: &str,
+        account: &str,
         disabled: bool,
     ) -> Result<()> {
-        let mut tx = self.client.transaction()?;
-        // Account revocation updates both accounts and credentials. Acquire the
-        // instance barrier before either row family; normal requests hold its
-        // shared lock before credential/account locks, so no inverse lock order
-        // can deadlock an active request against revocation.
-        tx.query_one(
-            "SELECT singleton FROM alt_instance WHERE singleton FOR UPDATE",
-            &[],
-        )?;
-        instance(&mut tx, &self.spec, &self.signing_key)?;
-        require_admin(&mut tx, &self.spec, admin)?;
-        if self.spec.deployment_mode != DeploymentMode::SelfHosted {
-            return Err(Error::Unauthorized);
-        }
-        let owner: String = credential_row(&mut tx, &self.spec, admin)?.get("actor_id");
-        if disabled && owner == actor {
-            return Err(Error::Precondition(
-                "cannot disable the active administrator",
-            ));
-        }
-        if tx.execute(
-            "UPDATE alt_web_accounts SET disabled=$2,generation=generation+1 WHERE actor_id=$1",
-            &[&actor, &disabled],
-        )? != 1
-        {
-            return Err(Error::Precondition("unknown user"));
-        }
-        tx.execute(
-            "UPDATE alt_credentials SET revoked=true,revoked_at=COALESCE(revoked_at,floor(extract(epoch FROM clock_timestamp())*1000)::bigint) WHERE actor_id=$1",
-            &[&actor],
-        )?;
-        audit(
-            &mut tx,
-            &owner,
-            if disabled {
-                "user.disable"
-            } else {
-                "user.enable"
-            },
-            actor,
-        )?;
-        tx.commit().map_err(|_| Error::OutcomeUnknown)
+        let state = if disabled {
+            AccountState::Disabled
+        } else {
+            AccountState::Active
+        };
+        self.set_account_state(Authority::Administrator(admin), account, state)?;
+        Ok(())
     }
 }
 
@@ -312,13 +238,13 @@ pub(crate) fn check_credential(
     actor: &str,
 ) -> Result<()> {
     if let Some(row) = tx.query_opt(
-        "SELECT disabled FROM alt_web_accounts WHERE actor_id=$1 FOR SHARE",
+        "SELECT state='disabled' FROM alt_accounts WHERE actor_id=$1 FOR SHARE",
         &[&actor],
     )? && row.get::<_, bool>(0)
     {
         return Err(Error::Unauthorized);
     }
     let time = integer(now(tx)?)?;
-    if let Some(row)=tx.query_opt("SELECT s.account_generation,a.generation,s.expires_at FROM alt_web_sessions s JOIN alt_web_accounts a ON a.actor_id=s.actor_id WHERE s.token_digest=$1 FOR SHARE OF s,a", &[&credential.digest])? && (row.get::<_,i64>(0)!=row.get::<_,i64>(1)||row.get::<_,i64>(2)<=time) {return Err(Error::Unauthorized);}
+    if let Some(row)=tx.query_opt("SELECT s.account_generation,a.generation,s.expires_at FROM alt_web_sessions s JOIN alt_accounts a ON a.id=s.account WHERE s.token_digest=$1 FOR SHARE OF s,a", &[&credential.digest])? && (row.get::<_,i64>(0)!=row.get::<_,i64>(1)||row.get::<_,i64>(2)<=time) {return Err(Error::Unauthorized);}
     Ok(())
 }

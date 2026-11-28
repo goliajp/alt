@@ -128,22 +128,9 @@ pub(super) fn execute(
             store.enable_browser(admin, &origin)?;
             json!({"browser_enabled":true,"public_origin":origin.as_str()})
         }
-        Action::UserCreate {
-            actor,
-            login,
-            display_name,
-            password_file: path,
-            administrator,
-        } => {
-            let password = password_file(path)?;
-            json!({"user":store.create_local_user(admin, actor, login, display_name, &password, *administrator)?})
-        }
-        Action::UserResetPassword {
-            actor,
-            password_file: path,
-        } => {
-            store.reset_local_password(admin, actor, &password_file(path)?)?;
-            json!({"actor":actor,"password_reset":true,"old_credentials_revoked":true})
+        Action::AccountPasswordReset { account } => {
+            store.reset_local_password(admin, account, &accounts::standard_input(1024)?)?;
+            json!({"account":account,"password_reset":true,"old_credentials_revoked":true})
         }
         Action::TokenRevoke { secret } => {
             store.revoke(admin, &operator::read_token(secret)?)?;

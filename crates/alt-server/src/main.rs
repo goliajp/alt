@@ -2,6 +2,7 @@ use alt_args::Parser;
 use alt_json::{Value, json};
 use alt_remote_protocol::{ActorKind, Attribution};
 use alt_server::operator::{self, Config, Error, Result};
+mod accounts;
 mod action;
 mod administered;
 mod grants;
@@ -32,11 +33,6 @@ struct Args {
 fn json_file<T: alt_json::FromJson>(path: &Path) -> Result<T> {
     alt_json::from_slice(&operator::read_regular(path, 4 * 1024 * 1024, false)?)
         .map_err(|_| Error::Config("operator input JSON"))
-}
-fn password_file(path: &Path) -> Result<String> {
-    let raw = operator::read_regular(path, 1025, true)?;
-    let value = std::str::from_utf8(&raw).map_err(|_| Error::Config("password encoding"))?;
-    Ok(value.strip_suffix('\n').unwrap_or(value).to_owned())
 }
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -161,14 +157,8 @@ fn execute(args: &Args) -> Result<Value> {
         }
         _ => (),
     }
-    if let Action::RecoverLocalAdministrator {
-        actor,
-        password_file: path,
-        reason,
-    } = &args.command
-    {
-        store.recover_local_administrator(actor, &password_file(path)?, reason)?;
-        return Ok(json!({"actor":actor,"recovered":true,"old_credentials_revoked":true}));
+    if let Some(done) = accounts::execute(args, &mut store)? {
+        return Ok(done);
     }
     if let Action::RecoverLocalToken {
         actor,

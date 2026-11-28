@@ -1,6 +1,8 @@
 use super::*;
 use alt_browser_auth::PublicOrigin;
 use alt_json::{Value, json};
+mod accounts;
+use accounts::{disabled, user};
 mod downloads;
 mod led_to;
 mod migration;
@@ -30,11 +32,6 @@ fn start(f: &mut Fixture) -> Running {
             session_ttl_ms: 60_000,
         }),
     )
-}
-fn user(f: &mut Fixture, actor: &str, administrator: bool) {
-    f.store
-        .create_local_user(&f.credential, actor, actor, actor, PASSWORD, administrator)
-        .unwrap();
 }
 fn send(
     server: &Running,
@@ -94,7 +91,7 @@ fn login(server: &Running, actor: &str) -> (String, Value) {
     assert!(!cookie.contains("Domain="));
     let cookie = cookie.split(';').next().unwrap().to_owned();
     let session: Value = crate::database::json::body(response);
-    assert_eq!(session["user"]["actor_id"], actor);
+    assert_eq!(session["user"]["login_name"], actor);
     assert!(!alt_json::to_string(&session).unwrap().contains("alt1_"));
     (cookie, session)
 }
@@ -238,9 +235,7 @@ fn cookie_sessions_csrf_revocation_and_origin_binding_are_enforced_over_http() {
     assert_eq!(get(&server, "/web/session", &cookie).0, 401);
     assert_eq!(get(&server, "/web/repositories", &cookie).0, 403);
     let (cookie, _) = login(&server, "browser");
-    f.store
-        .disable_local_user(&f.credential, "browser", true)
-        .unwrap();
+    disabled(&mut f, "browser");
     assert_eq!(get(&server, "/web/session", &cookie).0, 401);
     // runtime refuses missing config after persistent browser enablement
     assert!(f.store.check_browser_binding(None).is_err());
@@ -520,9 +515,7 @@ fn change_links_use_current_browser_scope_and_csrf() {
         .status(),
         400
     );
-    f.store
-        .disable_local_user(&f.credential, "browser", true)
-        .unwrap();
+    disabled(&mut f, "browser");
     assert_eq!(
         get(&server, &format!("{path}/events/{digest}"), &cookie).0,
         403

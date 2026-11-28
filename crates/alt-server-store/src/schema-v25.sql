@@ -1,0 +1,178 @@
+-- Accounts have an id of their own, apart from the names and addresses they go
+-- by. The step that goes with this version makes an account of every row of
+-- alt_web_accounts between the two halves of this file, and points the sessions
+-- at it.
+-- An account is known by an id that is never changed and never given to another.
+-- What it is called on the protocol, in credentials, grants, request keys and
+-- signed receipts, is its actor id: the id itself, but for an account that was
+-- there before accounts had ids, which keeps the text its tokens were issued to.
+-- No row holds a name or an address of a person: those are in the tables after
+-- this one, which may be emptied for an account while the facts about it stay.
+CREATE TABLE alt_accounts (
+  id text PRIMARY KEY CHECK (id ~ '^acct_[0-9a-f]{32}$'),
+  actor_id text NOT NULL UNIQUE,
+  kind text NOT NULL CHECK (kind IN ('human','agent','service','managed')),
+  -- an agent stands under a person or under an organization, and nothing else does
+  parent text REFERENCES alt_accounts(id),
+  -- the organization an agent stands under, or the one a managed account belongs to
+  organization text CHECK (organization ~ '^org_[0-9a-f]{32}$'),
+  state text NOT NULL DEFAULT 'active' CHECK (state IN ('active','read_only','disabled')),
+  administrator boolean NOT NULL DEFAULT false,
+  -- raised by whatever ends every session of the account at once
+  generation bigint NOT NULL DEFAULT 1 CHECK (generation > 0),
+  -- the account this one was merged into, as the merge facts have it
+  merged_into text REFERENCES alt_accounts(id),
+  successor text REFERENCES alt_accounts(id),
+  closed_at bigint,
+  created_at bigint NOT NULL,
+  CONSTRAINT alt_accounts_agent_parent CHECK (CASE kind
+    WHEN 'agent' THEN (parent IS NULL) <> (organization IS NULL)
+    WHEN 'managed' THEN parent IS NULL AND organization IS NOT NULL
+    ELSE parent IS NULL AND organization IS NULL END),
+  CONSTRAINT alt_accounts_agent_administrator CHECK (kind <> 'agent' OR NOT administrator),
+  CONSTRAINT alt_accounts_not_itself CHECK (parent IS DISTINCT FROM id AND merged_into IS DISTINCT FROM id AND successor IS DISTINCT FROM id)
+);
+CREATE INDEX alt_accounts_parent ON alt_accounts(parent) WHERE parent IS NOT NULL;
+CREATE TABLE alt_account_profiles (
+  account text PRIMARY KEY REFERENCES alt_accounts(id),
+  display_name text NOT NULL CHECK (display_name <> '' AND length(display_name) <= 256)
+);
+-- Login names and the names of organizations are taken from one space. A name
+-- that was given up stays with whoever had it and leads there: it is never free
+-- for another to take.
+CREATE TABLE alt_names (
+  name text PRIMARY KEY CHECK (name ~ '^[a-z0-9]([a-z0-9-]{0,37}[a-z0-9])?$'),
+  account text REFERENCES alt_accounts(id),
+  organization text CHECK (organization ~ '^org_[0-9a-f]{32}$'),
+  claimed_at bigint NOT NULL,
+  retired_at bigint,
+  CONSTRAINT alt_names_one_holder CHECK ((account IS NULL) <> (organization IS NULL))
+);
+CREATE UNIQUE INDEX alt_names_account_current ON alt_names(account) WHERE retired_at IS NULL AND account IS NOT NULL;
+CREATE UNIQUE INDEX alt_names_organization_current ON alt_names(organization) WHERE retired_at IS NULL AND organization IS NOT NULL;
+CREATE INDEX alt_names_account ON alt_names(account) WHERE account IS NOT NULL;
+-- names nobody is given: the first segments of routes, and what reads as the instance itself
+CREATE TABLE alt_reserved_names (
+  name text PRIMARY KEY
+);
+INSERT INTO alt_reserved_names(name) VALUES
+  ('about'),('abuse'),('account'),('accounts'),('admin'),('administrator'),('all'),('alt'),('altd'),
+  ('anonymous'),('api'),('assets'),('auth'),('cloud'),('delete'),('device'),('docs'),('edit'),
+  ('everyone'),('exporter'),('ghost'),('git'),('golia'),('healthz'),('help'),('hostmaster'),
+  ('integration'),('internal'),('livez'),('local-operator'),('login'),('logout'),('mail'),('me'),
+  ('new'),('no-reply'),('none'),('noreply'),('null'),('oauth'),('operator'),('org'),('organization'),
+  ('organizations'),('orgs'),('owner'),('postmaster'),('private'),('public'),('register'),('repo'),
+  ('repos'),('repositories'),('repository'),('root'),('security'),('self'),('session'),('sessions'),
+  ('settings'),('sign-in'),('sign-up'),('signin'),('signup'),('static'),('status'),('support'),
+  ('system'),('team'),('teams'),('token'),('tokens'),('undefined'),('user'),('users'),('v1'),('web'),
+  ('webmaster'),('well-known'),('www');
+-- An address is held in lower case and by one account of the instance. Its digest
+-- is what the facts name it by.
+CREATE TABLE alt_account_emails (
+  email text PRIMARY KEY CHECK (length(email) <= 254 AND email !~ '[A-Z]' AND email ~ '^[^@[:space:][:cntrl:]]+@[^@[:space:][:cntrl:]]+$'),
+  email_digest text NOT NULL UNIQUE CHECK (email_digest ~ '^[0-9a-f]{64}$'),
+  account text NOT NULL REFERENCES alt_accounts(id),
+  added_at bigint NOT NULL,
+  verified_at bigint,
+  is_primary boolean NOT NULL DEFAULT false,
+  is_public boolean NOT NULL DEFAULT false,
+  -- a commit by this address counts as the account's
+  attributes boolean NOT NULL DEFAULT true,
+  CONSTRAINT alt_account_emails_primary_verified CHECK (NOT is_primary OR verified_at IS NOT NULL),
+  CONSTRAINT alt_account_emails_public_verified CHECK (NOT is_public OR verified_at IS NOT NULL)
+);
+CREATE INDEX alt_account_emails_account ON alt_account_emails(account);
+CREATE UNIQUE INDEX alt_account_emails_primary ON alt_account_emails(account) WHERE is_primary;
+CREATE UNIQUE INDEX alt_account_emails_public ON alt_account_emails(account) WHERE is_public;
+-- An account with a verified address has exactly one primary address, and one
+-- without has none; held when the transaction commits, so that the primary can
+-- pass from one address to another within it.
+CREATE FUNCTION alt_account_emails_primary() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  subject text;
+  verified bigint;
+  main bigint;
+BEGIN
+  FOREACH subject IN ARRAY CASE TG_OP WHEN 'INSERT' THEN ARRAY[NEW.account] WHEN 'DELETE' THEN ARRAY[OLD.account] ELSE ARRAY[OLD.account, NEW.account] END LOOP
+    SELECT count(*) FILTER (WHERE verified_at IS NOT NULL), count(*) FILTER (WHERE is_primary) INTO verified, main FROM alt_account_emails WHERE account = subject;
+    IF (verified > 0) <> (main = 1) THEN
+      RAISE EXCEPTION 'account % has % verified and % primary addresses', subject, verified, main USING ERRCODE = '23514', CONSTRAINT = 'alt_account_emails_one_primary';
+    END IF;
+  END LOOP;
+  RETURN NULL;
+END $$;
+CREATE CONSTRAINT TRIGGER alt_account_emails_one_primary AFTER INSERT OR UPDATE OR DELETE ON alt_account_emails DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION alt_account_emails_primary();
+-- without a row here an account does not sign in with a password
+CREATE TABLE alt_account_passwords (
+  account text PRIMARY KEY REFERENCES alt_accounts(id),
+  hash text NOT NULL,
+  set_at bigint NOT NULL
+);
+CREATE FUNCTION alt_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION '% is only added to', TG_TABLE_NAME USING ERRCODE = '23514', CONSTRAINT = 'alt_append_only';
+END $$;
+-- What happened to an account, only ever added to. Whoever did it and whatever
+-- it touched are named by id, an address by its digest.
+CREATE TABLE alt_account_events (
+  sequence bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  account text NOT NULL REFERENCES alt_accounts(id),
+  event text NOT NULL CHECK (event ~ '^[a-z_]+(\.[a-z_]+)+$'),
+  -- the account that did it, by its id, or 'local-operator'
+  actor text NOT NULL,
+  details jsonb NOT NULL,
+  occurred_at bigint NOT NULL,
+  recorded_at bigint NOT NULL
+);
+CREATE INDEX alt_account_events_account ON alt_account_events(account, sequence);
+CREATE TRIGGER alt_account_events_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON alt_account_events FOR EACH STATEMENT EXECUTE FUNCTION alt_append_only();
+-- From when until when an address counted as an account's, only ever added to,
+-- and kept when the address itself is gone: a commit of that time is still the
+-- account's. An address that ended with one account is taken by another only
+-- once the first has released it.
+CREATE TABLE alt_email_attribution_events (
+  sequence bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email_digest text NOT NULL CHECK (email_digest ~ '^[0-9a-f]{64}$'),
+  account text NOT NULL REFERENCES alt_accounts(id),
+  event text NOT NULL CHECK (event IN ('began','ended','released')),
+  occurred_at bigint NOT NULL,
+  recorded_at bigint NOT NULL
+);
+CREATE INDEX alt_email_attribution_events_email ON alt_email_attribution_events(email_digest, sequence);
+CREATE TRIGGER alt_email_attribution_events_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON alt_email_attribution_events FOR EACH STATEMENT EXECUTE FUNCTION alt_append_only();
+-- One account merged into another, such a merge undone, or part of an account
+-- split off into a new one: each a fact of its own, with every item it moved and
+-- what that item was before, which is what undoing it puts back.
+CREATE TABLE alt_account_merge_events (
+  sequence bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  event text NOT NULL CHECK (event IN ('merged','unmerged','split')),
+  -- the account the items were taken from, and the one they were given to
+  source text NOT NULL REFERENCES alt_accounts(id),
+  target text NOT NULL REFERENCES alt_accounts(id),
+  -- the merge this one undoes
+  reverses bigint UNIQUE REFERENCES alt_account_merge_events(sequence),
+  actor text NOT NULL,
+  occurred_at bigint NOT NULL,
+  recorded_at bigint NOT NULL,
+  CONSTRAINT alt_account_merge_events_two CHECK (source <> target),
+  CONSTRAINT alt_account_merge_events_reverses CHECK ((event = 'unmerged') = (reverses IS NOT NULL))
+);
+CREATE INDEX alt_account_merge_events_source ON alt_account_merge_events(source, sequence);
+CREATE INDEX alt_account_merge_events_target ON alt_account_merge_events(target, sequence);
+CREATE TRIGGER alt_account_merge_events_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON alt_account_merge_events FOR EACH STATEMENT EXECUTE FUNCTION alt_append_only();
+CREATE TABLE alt_account_merge_items (
+  event bigint NOT NULL REFERENCES alt_account_merge_events(sequence),
+  ordinal integer NOT NULL CHECK (ordinal >= 0),
+  kind text NOT NULL CHECK (kind ~ '^[a-z_]+$'),
+  -- the id of what was moved: the digest of an address or of a credential, a name, a repository
+  item text NOT NULL,
+  before jsonb NOT NULL,
+  PRIMARY KEY(event, ordinal)
+);
+CREATE TRIGGER alt_account_merge_items_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON alt_account_merge_items FOR EACH STATEMENT EXECUTE FUNCTION alt_append_only();
+ALTER TABLE alt_web_sessions ADD COLUMN account text REFERENCES alt_accounts(id);
+-- after the data step
+ALTER TABLE alt_web_sessions ALTER COLUMN account SET NOT NULL;
+ALTER TABLE alt_web_sessions DROP COLUMN actor_id;
+CREATE INDEX alt_web_sessions_account ON alt_web_sessions(account, expires_at);
+DROP TABLE alt_web_accounts;

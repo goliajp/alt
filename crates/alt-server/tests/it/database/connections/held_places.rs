@@ -28,7 +28,7 @@ fn a_migration_whose_body_is_whole_keeps_its_place_until_it_has_a_worker() {
     let mut f = Fixture::new();
     let (store, admin) = (&mut f.store, &f.credential);
     store
-        .create_local_user(admin, "browser", "browser", "browser", PASSWORD, true)
+        .create_local_user(admin, "browser", "browser", PASSWORD, true)
         .unwrap();
     store
         .set_grants(admin, "repository", "browser", true, true, &grants())

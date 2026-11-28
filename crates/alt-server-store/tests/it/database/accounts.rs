@@ -1,0 +1,79 @@
+//! Accounts: the tables hold what they are to hold, an instance of the schema
+//! before them is upgraded, and an account is made, changed, read and signed in
+//! to as it is meant to be.
+use super::*;
+use alt_browser_auth::PublicOrigin;
+use alt_server_store::{Account, AccountKind, AccountState, Authority, NewAccount};
+
+mod constraints;
+mod emails;
+mod made;
+pub(super) mod schema_25;
+mod states;
+
+const PASSWORD: &str = "a password of an account under test";
+const OPERATOR: Authority<'static> = Authority::Operator;
+
+fn origin() -> PublicOrigin {
+    PublicOrigin::parse("https://alt.example.test").unwrap()
+}
+/// a person's account as the operator asks for one, with [`PASSWORD`]
+fn person(login: &str) -> NewAccount<'_> {
+    NewAccount {
+        kind: AccountKind::Human,
+        login_name: login,
+        display_name: "A Person",
+        administrator: false,
+        parent: None,
+        password: Some(PASSWORD),
+        reserved_name: false,
+        principal: None,
+    }
+}
+/// An administrator account of the actor `actor`, which is also its login name:
+/// what tokens and grants were issued to that actor is the account's.
+pub(super) fn of_actor(f: &mut Fixture, actor: &str, password: &str) -> Account {
+    let new = NewAccount {
+        display_name: actor,
+        administrator: true,
+        password: Some(password),
+        reserved_name: true,
+        principal: Some(actor),
+        ..person(actor)
+    };
+    f.store.create_account(OPERATOR, &new).unwrap()
+}
+fn made(f: &mut Fixture, login: &str) -> Account {
+    f.store.create_account(OPERATOR, &person(login)).unwrap()
+}
+/// what a refusal of the store says it is for
+fn refused<T>(done: alt_server_store::Result<T>) -> &'static str {
+    match done {
+        Err(alt_server_store::Error::Precondition(why)) => why,
+        Err(other) => panic!("{other:?}"),
+        Ok(_) => panic!("was not refused"),
+    }
+}
+fn texts(f: &Fixture, sql: &str) -> Vec<String> {
+    let rows = f.client().query(sql, &[]).unwrap();
+    rows.iter().map(|row| row.get(0)).collect()
+}
+/// the events of an account in the order they happened, with who did each
+fn events(f: &Fixture, account: &str) -> Vec<String> {
+    let rows = f.client().query(
+        "SELECT event||' by '||actor FROM alt_account_events WHERE account=$1 ORDER BY sequence",
+        &[&account],
+    );
+    rows.unwrap().iter().map(|row| row.get(0)).collect()
+}
+/// the session a sign-in as `login` with `password` opens, where it opens one
+fn signed_in(
+    f: &mut Fixture,
+    login: &str,
+    password: &str,
+) -> Option<alt_server_store::BrowserLogin> {
+    let address = "127.0.0.1".parse().unwrap();
+    (f.store)
+        .browser_login(&origin(), login, password, address, 3_600_000)
+        .unwrap()
+}

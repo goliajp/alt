@@ -276,7 +276,7 @@ fn execute(
             let more = items.len() > 50;
             items.truncate(50);
             let next = if more {
-                items.last().map(|v| v.actor_id.clone())
+                items.last().map(|v| v.id.clone())
             } else {
                 None
             };
@@ -284,20 +284,18 @@ fn execute(
         }
         WebRoute::CreateUser => {
             let input: NewUser = alt_json::from_slice(raw)?;
-            let actor = format!("user-{}", alt_browser_auth::secret());
             output(store.create_local_user(
                 credential,
-                &actor,
                 &input.login_name,
                 &input.display_name,
                 &input.password,
                 input.administrator,
             )?)
         }
-        WebRoute::UserState(actor) => {
+        WebRoute::UserState(account) => {
             let input: UserState = alt_json::from_slice(raw)?;
-            store.disable_local_user(credential, &actor, input.disabled)?;
-            output(json!({"actor_id":actor,"disabled":input.disabled}))
+            store.disable_local_user(credential, &account, input.disabled)?;
+            output(json!({"id":account,"disabled":input.disabled}))
         }
         _ => Err(Error::Precondition("browser route dispatch")),
     }

@@ -11,7 +11,7 @@ pub(super) fn start(
     adjust: impl FnOnce(&mut StoreFactory, &mut HttpOptions),
 ) -> Running {
     f.store
-        .create_local_user(&f.credential, "reader", "reader", "reader", PASSWORD, false)
+        .create_local_user(&f.credential, "reader", "reader", PASSWORD, false)
         .unwrap();
     let origin = PublicOrigin::parse(ORIGIN).unwrap();
     f.store.enable_browser(&f.credential, &origin).unwrap();
@@ -97,7 +97,7 @@ fn sign_in_whose_session_write_outlives_its_request_reports_an_unknown_outcome()
     let mut holder = f.client();
     let mut held = holder.transaction().unwrap();
     held.query_one(
-        "SELECT 1 FROM alt_web_accounts WHERE actor_id='reader' FOR UPDATE",
+        "SELECT 1 FROM alt_accounts WHERE id=(SELECT account FROM alt_names WHERE name='reader') FOR UPDATE",
         &[],
     )
     .unwrap();

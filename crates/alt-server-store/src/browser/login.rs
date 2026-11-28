@@ -1,6 +1,6 @@
 //! Password sign-in in two steps, so a caller can decide between the password
 //! check, which costs one Argon2 computation, and the session write.
-use super::{BrowserLogin, audit, binding, login_budget, login_name, user};
+use super::{BrowserLogin, audit, binding, login_budget, user};
 use crate::store::{instance, integer, now, token_digest};
 use crate::{Error, Result, Store};
 use alt_browser_auth::{PublicOrigin, password_hash, password_verify};
@@ -8,10 +8,27 @@ use alt_remote_protocol::{ActorKind, Attribution, DeploymentMode};
 
 /// a password that matched; opening the session rechecks the account it matched
 pub struct PasswordProof {
-    actor: String,
+    account: String,
     generation: i64,
     hash: String,
 }
+
+/// The login name someone signs in as, in whatever case it is typed. Whether
+/// there is such an account is not looked at here.
+fn identifier(value: &str) -> Result<String> {
+    if value.is_empty()
+        || value.len() > 254
+        || value.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return Err(Error::Unauthorized);
+    }
+    Ok(value.to_ascii_lowercase())
+}
+
+/// The account a sign-in names by the login name it has now, where it may sign
+/// in with a password. An account that is disabled, merged or closed is not
+/// found, like one that is not there.
+const NAMED: &str = "SELECT a.id,a.generation,w.hash FROM alt_accounts a JOIN alt_account_passwords w ON w.account=a.id WHERE a.state<>'disabled' AND a.merged_into IS NULL AND a.closed_at IS NULL AND a.id IN (SELECT n.account FROM alt_names n WHERE n.name=$1 AND n.retired_at IS NULL)";
 
 fn session_ttl(ttl_ms: u64) -> Result<()> {
     if !(60_000..=43_200_000).contains(&ttl_ms) {
@@ -59,7 +76,7 @@ impl Store {
         if password.len() > 1024 {
             return Err(Error::Unauthorized);
         }
-        let login = login_name(login).map_err(|_| Error::Unauthorized)?;
+        let login = identifier(login)?;
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         if self.spec.deployment_mode != DeploymentMode::SelfHosted {
@@ -67,13 +84,13 @@ impl Store {
         }
         binding(&mut tx, origin)?;
         login_budget(&mut tx, &login, network)?;
-        let saved=tx.query_opt("SELECT actor_id,password_hash,generation FROM alt_web_accounts WHERE login_name=$1 AND NOT disabled", &[&login])?;
+        let saved = tx.query_opt(NAMED, &[&login])?;
         tx.commit()?;
         Ok(PasswordAttempt {
             saved: saved.map(|saved| PasswordProof {
-                actor: saved.get("actor_id"),
+                account: saved.get("id"),
                 generation: saved.get("generation"),
-                hash: saved.get("password_hash"),
+                hash: saved.get("hash"),
             }),
         })
     }
@@ -101,25 +118,27 @@ impl Store {
     ) -> Result<Option<BrowserLogin>> {
         session_ttl(ttl_ms)?;
         let PasswordProof {
-            actor,
+            account,
             generation,
             hash,
         } = proof;
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         binding(&mut tx, origin)?;
-        let row = tx.query_one(
-            "SELECT * FROM alt_web_accounts WHERE actor_id=$1 FOR UPDATE",
-            &[&actor],
-        )?;
-        if row.get::<_, bool>("disabled")
-            || row.get::<_, i64>("generation") != generation
-            || row.get::<_, String>("password_hash") != hash
-        {
+        let locked = "SELECT state<>'disabled' AND merged_into IS NULL AND closed_at IS NULL AND generation=$2 FROM alt_accounts WHERE id=$1 FOR UPDATE";
+        let unchanged: bool = (tx.query_one(locked, &[&account, &generation])?).get(0);
+        let saved = "SELECT hash FROM alt_account_passwords WHERE account=$1";
+        let saved = tx.query_opt(saved, &[&account])?;
+        if !unchanged || saved.is_none_or(|row| row.get::<_, String>(0) != hash) {
             return Ok(None);
         }
+        let row = tx.query_one(
+            &format!("{} WHERE a.id=$1", crate::account::SELECT_ACCOUNT),
+            &[&account],
+        )?;
+        let actor: String = row.get("actor_id");
         let time = now(&mut tx)?;
-        let count:i64=tx.query_one("SELECT count(*) FROM alt_web_sessions s JOIN alt_credentials c ON c.token_digest=s.token_digest WHERE s.actor_id=$1 AND s.expires_at>$2 AND s.account_generation=$3 AND NOT c.revoked", &[&actor,&integer(time)?,&generation])?.get(0);
+        let count:i64=tx.query_one("SELECT count(*) FROM alt_web_sessions s JOIN alt_credentials c ON c.token_digest=s.token_digest WHERE s.account=$1 AND s.expires_at>$2 AND s.account_generation=$3 AND NOT c.revoked", &[&account,&integer(time)?,&generation])?.get(0);
         if count >= 16 {
             return Err(Error::Precondition(
                 "active session limit; revoke an existing session",
@@ -129,8 +148,13 @@ impl Store {
             .checked_add(ttl_ms)
             .ok_or(Error::Limit("session expiry"))?;
         let token = alt_browser_auth::token();
+        // a service that signs in is a service in what it then does
+        let kind = match row.get::<_, &str>("kind") {
+            "service" => ActorKind::Service,
+            _ => ActorKind::Human,
+        };
         let attribution = Attribution {
-            kind: ActorKind::Human,
+            kind,
             on_behalf_of: None,
             delegation_id: None,
             agent_session: None,
@@ -144,7 +168,7 @@ impl Store {
             expires,
             row.get("administrator"),
         )?;
-        tx.execute("INSERT INTO alt_web_sessions(token_digest,actor_id,account_generation,expires_at,created_at) VALUES($1,$2,$3,$4,$5)", &[&token_digest(&token),&actor,&generation,&integer(expires)?,&integer(time)?])?;
+        tx.execute("INSERT INTO alt_web_sessions(token_digest,account,account_generation,expires_at,created_at) VALUES($1,$2,$3,$4,$5)", &[&token_digest(&token),&account,&generation,&integer(expires)?,&integer(time)?])?;
         audit(&mut tx, &actor, "session.login", &actor)?;
         let account = user(&row)?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)?;

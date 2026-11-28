@@ -85,3 +85,88 @@ pub(crate) fn insert_known_token(
     }
     Ok(())
 }
+
+impl Store {
+    /// A token for `actor`: an account, by its id or login name, or where no
+    /// account is called that the text itself.
+    pub fn issue_local_token(
+        &mut self,
+        admin: &Credential,
+        actor: &str,
+        attribution: &Attribution,
+        expires_at_unix_ms: u64,
+        administrator: bool,
+    ) -> Result<String> {
+        let mut tx = self.client.transaction()?;
+        instance(&mut tx, &self.spec, &self.signing_key)?;
+        require_admin(&mut tx, &self.spec, admin)?;
+        if self.spec.deployment_mode != DeploymentMode::SelfHosted
+            || attribution.kind == alt_remote_protocol::ActorKind::Agent
+        {
+            return Err(Error::Unauthorized);
+        }
+        let actor = &crate::account::actor_of(&mut tx, actor)?;
+        let token = insert_token(
+            &mut tx,
+            actor,
+            attribution,
+            self.spec.deployment_mode,
+            expires_at_unix_ms,
+            administrator,
+        )?;
+        crate::browser::audit_admin(
+            &mut tx,
+            &self.spec,
+            admin,
+            "credential.issue",
+            actor,
+            Jsonb(
+                alt_json::json!({"credential_id":token_digest(&token),"attribution":attribution,"expires_at_unix_ms":expires_at_unix_ms.to_string(),"administrator":administrator}),
+            ),
+        )?;
+        tx.commit()?;
+        Ok(token)
+    }
+    /// Register a separately generated, privately persisted operator secret.
+    /// Reuse with different claims is rejected rather than rotating authority.
+    pub fn issue_local_token_with_secret(
+        &mut self,
+        admin: &Credential,
+        token: &str,
+        actor: &str,
+        attribution: &Attribution,
+        expires_at_unix_ms: u64,
+        administrator: bool,
+    ) -> Result<()> {
+        validate_token(token)?;
+        let mut tx = self.client.transaction()?;
+        instance(&mut tx, &self.spec, &self.signing_key)?;
+        require_admin(&mut tx, &self.spec, admin)?;
+        if self.spec.deployment_mode != DeploymentMode::SelfHosted
+            || attribution.kind == alt_remote_protocol::ActorKind::Agent
+        {
+            return Err(Error::Unauthorized);
+        }
+        let actor = &crate::account::actor_of(&mut tx, actor)?;
+        insert_known_token(
+            &mut tx,
+            token,
+            actor,
+            attribution,
+            self.spec.deployment_mode,
+            expires_at_unix_ms,
+            administrator,
+        )?;
+        crate::browser::audit_admin(
+            &mut tx,
+            &self.spec,
+            admin,
+            "credential.issue",
+            actor,
+            Jsonb(
+                alt_json::json!({"credential_id":token_digest(token),"attribution":attribution,"expires_at_unix_ms":expires_at_unix_ms.to_string(),"administrator":administrator}),
+            ),
+        )?;
+        tx.commit().map_err(|_| Error::OutcomeUnknown)
+    }
+}

@@ -176,28 +176,85 @@ pub(crate) enum Action {
     },
     /// Persist the configured origin before enabling browser traffic
     BrowserEnable,
-    /// Create a local browser user from a private password file
-    UserCreate {
-        actor: String,
+    /// Make an account; its password is read from standard input, and nowhere else
+    AccountCreate {
         #[arg(long)]
         login: String,
         #[arg(long)]
         display_name: String,
-        #[arg(long)]
-        password_file: PathBuf,
+        /// human, agent or service
+        #[arg(long, default_value = "human")]
+        kind: String,
         #[arg(long)]
         administrator: bool,
-    },
-    UserResetPassword {
-        actor: String,
+        /// The person an agent account stands under, by id or login name
         #[arg(long)]
-        password_file: PathBuf,
+        parent: Option<String>,
+        /// The account does not sign in with a password, and none is read
+        #[arg(long)]
+        no_password: bool,
+        /// Take a login name that is kept from everyone else
+        #[arg(long)]
+        reserved_name: bool,
+        /// The actor whose tokens and grants become the account's, as the one the
+        /// instance was bootstrapped with; without it the account goes by its own id
+        #[arg(long)]
+        principal: Option<String>,
     },
-    /// Recover an existing local administrator with physical instance access
+    /// Add the address read from standard input to an account, by id or login name
+    AccountEmailAdd {
+        account: String,
+        /// Count the address as verified, on the word of the operator
+        #[arg(long)]
+        verified: bool,
+    },
+    /// Count the address read from standard input as verified, on the word of the operator
+    AccountEmailVerify {
+        account: String,
+    },
+    /// Make the verified address read from standard input the primary one of an account
+    AccountEmailPrimary {
+        account: String,
+    },
+    /// Make the verified address read from standard input the one an account shows to everyone
+    AccountEmailPublic {
+        account: String,
+        /// The account shows no address, and none is read
+        #[arg(long)]
+        none: bool,
+    },
+    /// Change an account to human, agent or service
+    AccountKind {
+        account: String,
+        kind: String,
+        #[arg(long)]
+        parent: Option<String>,
+    },
+    /// Change an account to active, read_only or disabled
+    AccountState {
+        account: String,
+        state: String,
+    },
+    AccountList {
+        #[arg(long, default_value = "")]
+        after: String,
+        #[arg(long, default_value_t = 50)]
+        limit: u32,
+    },
+    AccountShow {
+        account: String,
+        /// Tell every address of the account, not only its public one
+        #[arg(long)]
+        private_emails: bool,
+    },
+    /// Give an account the password read from standard input, as an administrator
+    AccountPasswordReset {
+        account: String,
+    },
+    /// Recover an existing local administrator with physical instance access;
+    /// the password is read from standard input
     RecoverLocalAdministrator {
-        actor: String,
-        #[arg(long)]
-        password_file: PathBuf,
+        account: String,
         #[arg(long)]
         reason: String,
     },

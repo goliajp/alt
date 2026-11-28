@@ -151,21 +151,25 @@ def prepare(args):
     print(json.dumps({'prepared': str(target), 'initialized': False, 'installation_id': config['instance']['installation_id'], 'login': 'owner', 'password_file': str(target / 'operator/initial-password')}))
 
 
-def compose(directory, *args, image=None):
+def compose(directory, *args, image=None, stdin=None):
     directory = directory.resolve(strict=True)
     regular(directory / '.env')
     regular(directory / 'compose.yaml')
     # what the environment of Compose has is taken before the file of the installation
     environment = {**os.environ, 'ALT_IMAGE': image} if image else None
-    subprocess.run(['docker', 'compose', '--project-directory', str(directory), '--env-file', str(directory / '.env'), '-f', str(directory / 'compose.yaml'), *args], check=True, env=environment)
+    subprocess.run(['docker', 'compose', '--project-directory', str(directory), '--env-file', str(directory / '.env'), '-f', str(directory / 'compose.yaml'), *args], check=True, env=environment, stdin=stdin)
 
 
-def operator(directory, arguments, mounts=(), image=None):
+def operator(directory, arguments, mounts=(), image=None, stdin=None):
     # This directory is mounted only for explicit operator jobs, never serve.
     options = ['run', '--rm', '--no-deps', '-v', f'{directory.resolve() / "operator"}:/operator:ro']
+    # A command that is given a password or an address reads it from its standard
+    # input, which a terminal of the container would stand in the place of.
+    if stdin is not None or not sys.stdin.isatty():
+        options.append('-T')
     for mount in mounts:
         options += ['-v', mount]
-    compose(directory, *options, 'app', '--credential', '/operator/admin.token', *arguments, image=image)
+    compose(directory, *options, 'app', '--credential', '/operator/admin.token', *arguments, image=image, stdin=stdin)
 
 
 def network_of(directory):
@@ -227,7 +231,9 @@ def initialize(args):
     operator(directory, ['initialize'])
     operator(directory, ['bootstrap', 'owner', '--secret', '/operator/admin.token', '--expires-unix-ms', str(int(time.time()*1000) + 3_600_000)])
     operator(directory, ['browser-enable'])
-    operator(directory, ['user-create', 'owner', '--login', 'owner', '--display-name', 'Owner', '--password-file', '/operator/initial-password', '--administrator'])
+    # the account of the actor the instance was bootstrapped as, its password on standard input
+    with open(directory / 'operator/initial-password', 'rb') as password:
+        operator(directory, ['account-create', '--login', 'owner', '--display-name', 'Owner', '--administrator', '--reserved-name', '--principal', 'owner'], stdin=password)
     compose(directory, 'up', '-d', '--wait', 'app')
     print(json.dumps({'initialized': True, 'password_file': str(directory / 'operator/initial-password'), 'bootstrap_token_lifetime_seconds': 3600}))
 

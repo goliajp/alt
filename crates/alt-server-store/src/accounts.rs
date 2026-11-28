@@ -1,7 +1,9 @@
 //! Session ownership and explicit local account recovery.
 use crate::Jsonb;
+use crate::account::{Authority, OPERATOR, actor_of, doer, record, resolve, revoke_credentials};
 use crate::browser::{audit_details, binding};
-use crate::store::{credential_row, instance, integer, now, require_admin, unsigned};
+use crate::database::Transaction;
+use crate::store::{credential_row, instance, integer, now, unsigned};
 use crate::{Credential, Error, Result, Store};
 use alt_browser_auth::{PublicOrigin, password_hash};
 use alt_remote_protocol::DeploymentMode;
@@ -14,10 +16,35 @@ pub struct ActiveBrowserSession {
     pub expires_at_unix_ms: String,
     pub current: bool,
 }
+/// the account the browser session of `credential` is of
+fn session_account(tx: &mut Transaction<'_>, credential: &Credential) -> Result<String> {
+    let session = tx.query_opt(
+        "SELECT account FROM alt_web_sessions WHERE token_digest=$1",
+        &[&credential.digest],
+    )?;
+    Ok(session.ok_or(Error::Unauthorized)?.get(0))
+}
+
+/// `hash` is the password of `account` from now on: every session and every
+/// credential it had ends.
+fn new_password(tx: &mut Transaction<'_>, account: &str, hash: &str) -> Result<()> {
+    let time = integer(now(tx)?)?;
+    tx.execute(
+        "INSERT INTO alt_account_passwords(account,hash,set_at) VALUES($1,$2,$3) ON CONFLICT(account) DO UPDATE SET hash=excluded.hash,set_at=excluded.set_at",
+        &[&account, &hash, &time],
+    )?;
+    tx.execute(
+        "UPDATE alt_accounts SET generation=generation+1 WHERE id=$1",
+        &[&account],
+    )?;
+    revoke_credentials(tx, account)
+}
+
 impl Store {
-    /// Physical recovery also supports pre-browser backups. The actor must
-    /// already have local human administrator authority in the restored data;
-    /// this never creates a new identity or enables local access in Cloud.
+    /// Physical recovery also supports pre-browser backups. The actor, an account
+    /// by its id or login name or else the text itself, must already have local
+    /// human administrator authority in the restored data; this never creates a
+    /// new identity or enables local access in Cloud.
     pub fn recover_local_token(
         &mut self,
         actor: &str,
@@ -42,7 +69,8 @@ impl Store {
                 "recovery credential maximum lifetime is one hour",
             ));
         }
-        let existing: bool = tx.query_one("SELECT EXISTS(SELECT 1 FROM alt_credentials WHERE actor_id=$1 AND administrator AND identity_source='self_hosted' AND attribution->>'kind'='human')", &[&actor])?.get(0);
+        let actor = &actor_of(&mut tx, actor)?;
+        let existing: bool = tx.query_one("SELECT EXISTS(SELECT 1 FROM alt_credentials WHERE actor_id=$1 AND administrator AND identity_source='self_hosted' AND attribution->>'kind'='human') OR EXISTS(SELECT 1 FROM alt_accounts WHERE actor_id=$1 AND administrator AND kind='human' AND state<>'disabled')", &[&actor])?.get(0);
         if !existing {
             return Err(Error::Precondition(
                 "existing local human administrator required",
@@ -92,18 +120,10 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         binding(&mut tx, origin)?;
-        let actor: String = credential_row(&mut tx, &self.spec, credential)?.get("actor_id");
-        if tx
-            .query_opt(
-                "SELECT 1 FROM alt_web_sessions WHERE token_digest=$1",
-                &[&credential.digest],
-            )?
-            .is_none()
-        {
-            return Err(Error::Unauthorized);
-        }
+        credential_row(&mut tx, &self.spec, credential)?;
+        let account = session_account(&mut tx, credential)?;
         let time = integer(now(&mut tx)?)?;
-        let rows = tx.query("SELECT s.token_digest,s.created_at,s.expires_at FROM alt_web_sessions s JOIN alt_credentials c ON c.token_digest=s.token_digest JOIN alt_web_accounts a ON a.actor_id=s.actor_id WHERE s.actor_id=$1 AND NOT c.revoked AND s.expires_at>$2 AND s.account_generation=a.generation ORDER BY s.created_at,s.token_digest LIMIT 16", &[&actor,&time])?;
+        let rows = tx.query("SELECT s.token_digest,s.created_at,s.expires_at FROM alt_web_sessions s JOIN alt_credentials c ON c.token_digest=s.token_digest JOIN alt_accounts a ON a.id=s.account WHERE s.account=$1 AND NOT c.revoked AND s.expires_at>$2 AND s.account_generation=a.generation ORDER BY s.created_at,s.token_digest LIMIT 16", &[&account,&time])?;
         let mut sessions = Vec::new();
         for row in rows {
             let id: String = row.get(0);
@@ -135,19 +155,11 @@ impl Store {
         instance(&mut tx, &self.spec, &self.signing_key)?;
         binding(&mut tx, origin)?;
         let actor: String = credential_row(&mut tx, &self.spec, credential)?.get("actor_id");
+        let account = session_account(&mut tx, credential)?;
         if tx
             .query_opt(
-                "SELECT 1 FROM alt_web_sessions WHERE token_digest=$1",
-                &[&credential.digest],
-            )?
-            .is_none()
-        {
-            return Err(Error::Unauthorized);
-        }
-        if tx
-            .query_opt(
-                "SELECT 1 FROM alt_web_sessions WHERE token_digest=$1 AND actor_id=$2",
-                &[&id, &actor],
+                "SELECT 1 FROM alt_web_sessions WHERE token_digest=$1 AND account=$2",
+                &[&id, &account],
             )?
             .is_none()
         {
@@ -166,21 +178,20 @@ impl Store {
         )?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)
     }
-    /// Explicit administrative reset revokes every existing credential for the
-    /// selected actor. An identity with the same email is never inferred.
+    /// Explicit administrative reset revokes every existing credential of the
+    /// account, named by its id or login name. An identity with the same email
+    /// is never inferred.
     pub fn reset_local_password(
         &mut self,
         admin: &Credential,
-        actor: &str,
+        account: &str,
         password: &str,
     ) -> Result<()> {
+        let by = Authority::Administrator(admin);
         {
             let mut tx = self.client.transaction()?;
             instance(&mut tx, &self.spec, &self.signing_key)?;
-            require_admin(&mut tx, &self.spec, admin)?;
-            if self.spec.deployment_mode != DeploymentMode::SelfHosted {
-                return Err(Error::Unauthorized);
-            }
+            doer(&mut tx, &self.spec, by)?;
             tx.commit()?;
         }
         let hash = password_hash(password).map_err(|_| Error::Precondition("password policy"))?;
@@ -190,18 +201,17 @@ impl Store {
             &[],
         )?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
-        require_admin(&mut tx, &self.spec, admin)?;
-        let owner: String = credential_row(&mut tx, &self.spec, admin)?.get("actor_id");
-        if tx.execute("UPDATE alt_web_accounts SET password_hash=$2,generation=generation+1 WHERE actor_id=$1", &[&actor,&hash])?!=1{return Err(Error::Precondition("unknown local account"));}
-        tx.execute(
-            "UPDATE alt_credentials SET revoked=true,revoked_at=COALESCE(revoked_at,floor(extract(epoch FROM clock_timestamp())*1000)::bigint) WHERE actor_id=$1",
-            &[&actor],
-        )?;
+        let doer = doer(&mut tx, &self.spec, by)?;
+        let id =
+            resolve(&mut tx, account).map_err(|_| Error::Precondition("unknown local account"))?;
+        new_password(&mut tx, &id, &hash)?;
+        let details = alt_json::json!({"by":"administrator","credentials_revoked":true});
+        record(&mut tx, &id, "password.set", &doer.fact, details)?;
         audit_details(
             &mut tx,
-            &owner,
-            "user.password_reset",
-            actor,
+            &doer.audit,
+            "account.password_reset",
+            &id,
             &Jsonb(alt_json::json!({"credentials_revoked":true})),
         )?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)
@@ -211,7 +221,7 @@ impl Store {
     /// never becomes an HTTP/bootstrap fallback.
     pub fn recover_local_administrator(
         &mut self,
-        actor: &str,
+        account: &str,
         password: &str,
         reason: &str,
     ) -> Result<()> {
@@ -228,16 +238,25 @@ impl Store {
             &[],
         )?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
-        if tx.execute("UPDATE alt_web_accounts SET password_hash=$2,disabled=false,generation=generation+1 WHERE actor_id=$1 AND administrator", &[&actor,&hash])?!=1{return Err(Error::Precondition("existing local administrator required"));}
-        tx.execute(
-            "UPDATE alt_credentials SET revoked=true,revoked_at=COALESCE(revoked_at,floor(extract(epoch FROM clock_timestamp())*1000)::bigint) WHERE actor_id=$1",
-            &[&actor],
-        )?;
+        let required = Error::Precondition("existing local administrator required");
+        let Ok(id) = resolve(&mut tx, account) else {
+            return Err(required);
+        };
+        if tx.execute(
+            "UPDATE alt_accounts SET state='active' WHERE id=$1 AND administrator AND merged_into IS NULL AND closed_at IS NULL",
+            &[&id],
+        )? != 1
+        {
+            return Err(required);
+        }
+        new_password(&mut tx, &id, &hash)?;
+        let details = alt_json::json!({"by":"operator","credentials_revoked":true});
+        record(&mut tx, &id, "password.set", OPERATOR, details)?;
         audit_details(
             &mut tx,
-            "local-operator",
-            "user.administrator_recovery",
-            actor,
+            OPERATOR,
+            "account.administrator_recovery",
+            &id,
             &Jsonb(alt_json::json!({"reason":reason,"credentials_revoked":true})),
         )?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)

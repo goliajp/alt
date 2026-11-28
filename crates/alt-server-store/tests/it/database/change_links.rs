@@ -147,9 +147,7 @@ fn restored_mapping_queue_is_reported_as_recovery_work_and_cannot_dispatch() {
     let origin = alt_browser_auth::PublicOrigin::parse("https://alt.example.test").unwrap();
     let password = "test restore queue administrator password";
     f.store.enable_browser(&f.credential, &origin).unwrap();
-    f.store
-        .create_local_user(&f.credential, "owner", "owner", "Owner", password, true)
-        .unwrap();
+    super::accounts::of_actor(&mut f, "owner", password);
     let status = f.store.instance_status(&f.credential).unwrap();
     assert_eq!(status.pending_change_links, "1");
     assert_eq!(status.recovery_change_links, "0");

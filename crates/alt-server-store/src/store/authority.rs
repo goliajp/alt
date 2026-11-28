@@ -32,7 +32,11 @@ pub(crate) fn require_admin(
     spec: &InstanceSpec,
     credential: &Credential,
 ) -> Result<()> {
-    if !credential_row(tx, spec, credential)?.get::<_, bool>(5) {
+    let row = credential_row(tx, spec, credential)?;
+    // an account that only reads administers nothing
+    let reads_only =
+        "SELECT EXISTS(SELECT 1 FROM alt_accounts WHERE actor_id=$1 AND state='read_only')";
+    if !row.get::<_, bool>(5) || tx.query_one(reads_only, &[&row.get::<_, &str>(0)])?.get(0) {
         return Err(Error::Unauthorized);
     }
     Ok(())
@@ -61,7 +65,7 @@ pub(crate) fn authorize_scope(
 ) -> Result<Authorization> {
     let row = credential_row(tx, spec, credential)?;
     let actor: String = row.get(0);
-    let grant=tx.query_opt("SELECT can_read,publish_records,grants FROM alt_grants WHERE actor_id=$1 AND repository=$2",&[&actor,&scope.repository_instance_id])?.ok_or(Error::Unauthorized)?;
+    let grant=tx.query_opt("SELECT can_read,publish_records,grants,EXISTS(SELECT 1 FROM alt_accounts a WHERE a.actor_id=$1 AND a.state='read_only') FROM alt_grants WHERE actor_id=$1 AND repository=$2",&[&actor,&scope.repository_instance_id])?.ok_or(Error::Unauthorized)?;
     // Administrators do not get implicit access to repository contents.
     if !grant.get::<_, bool>(0) {
         return Err(Error::Unauthorized);
@@ -76,6 +80,11 @@ pub(crate) fn authorize_scope(
         grants: grant.get::<_, Jsonb>(2).read()?,
         publish_records: grant.get(1),
     };
+    // an account that only reads keeps what it may read and changes no ref and no record
+    if grant.get(3) {
+        auth.grants.clear();
+        auth.publish_records = false;
+    }
     crate::delegation::restrict(tx, credential, &mut auth)?;
     Ok(auth)
 }

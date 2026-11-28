@@ -96,18 +96,18 @@ function ReviewView({document,t,log}:Props & {document:Extract<Document,{kind:'r
     }}>{t.approve}</Button></section>
   </>}</>;
 }
-type LocalUser={actor_id:string;login_name:string;display_name:string;administrator:boolean;disabled:boolean};
+type LocalUser={id:string;actor_id:string;login_name:string;display_name:string;kind:string;state:string;administrator:boolean};
 function SettingsView({session,t,log}:Props) {
   const [revision,refresh]=useState(0),[busy,setBusy]=useState(false),[failure,setFailure]=useState<unknown>();
   return <><Heading title={t.settings} t={t} refresh={()=>refresh(value=>value+1)}/><dl className="record-fields"><div><dt>{t.instance}</dt><dd>{session.installation_id}</dd></div><div><dt>{t.workspace}</dt><dd>{session.workspace_id}</dd></div><div><dt>{t.version}</dt><dd>{session.build_id}</dd></div><div><dt>{t.account}</dt><dd>{session.user.display_name}</dd></div></dl>
     {session.user.administrator&&session.deployment_mode==='self_hosted'&&<InstanceOperations t={t} revision={revision}/>}
     <Sessions t={t} log={log}/><Sessions client t={t} log={log}/><AgentCredentials t={t} log={log}/>
-    {session.user.administrator&&session.deployment_mode==='self_hosted'&&<><p>{t.adminNote}</p><Paged<LocalUser> key={revision} path="/web/users" title={t.users} t={t} row={user=><div className="resource-row" key={user.actor_id}><strong>{user.display_name}</strong><span>{user.login_name}</span><span>{user.disabled?t.disabled:t.enabled}</span><Button small disabled={busy||user.actor_id===session.user.actor_id} onClick={async()=>{
-      setBusy(true);setFailure(undefined);try{await api.request(`/web/users/${encodeURIComponent(user.actor_id)}/state`,{disabled:!user.disabled});refresh(value=>value+1);log(t.saved);}catch(error){setFailure(error);}finally{setBusy(false);}
-    }}>{user.disabled?t.enable:t.disable}</Button></div>}/><h2>{t.createUser}</h2><form className="user-form" onSubmit={async event=>{
+    {session.user.administrator&&session.deployment_mode==='self_hosted'&&<><p>{t.adminNote}</p><Paged<LocalUser> key={revision} path="/web/users" title={t.users} t={t} row={user=><div className="resource-row" key={user.id}><strong>{user.display_name}</strong><span>{user.login_name}</span><span>{user.state==='disabled'?t.disabled:t.enabled}</span><Button small disabled={busy||user.actor_id===session.user.actor_id} onClick={async()=>{
+      setBusy(true);setFailure(undefined);try{await api.request(`/web/users/${encodeURIComponent(user.id)}/state`,{disabled:user.state!=='disabled'});refresh(value=>value+1);log(t.saved);}catch(error){setFailure(error);}finally{setBusy(false);}
+    }}>{user.state==='disabled'?t.enable:t.disable}</Button></div>}/><h2>{t.createUser}</h2><form className="user-form" onSubmit={async event=>{
       event.preventDefault();const form=event.currentTarget,fields=new FormData(form);setBusy(true);setFailure(undefined);
       try{await api.request('/web/users',{login_name:fields.get('login'),display_name:fields.get('display'),password:fields.get('password'),administrator:fields.get('administrator')==='on'});form.reset();refresh(value=>value+1);log(t.saved);}catch(error){setFailure(error);}finally{setBusy(false);}
-    }}><Field label={t.loginName}><Input name="login" autoComplete="off" maxLength={128} required/></Field><Field label={t.displayName}><Input name="display" maxLength={256} required/></Field><Field label={t.password}><Input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={256} required/></Field><label><input type="checkbox" name="administrator"/> {t.administrator}</label><Button type="submit" busy={busy}>{t.createUser}</Button></form></>}
+    }}><Field label={t.loginName}><Input name="login" autoComplete="off" maxLength={39} pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?" required/></Field><Field label={t.displayName}><Input name="display" maxLength={256} required/></Field><Field label={t.password}><Input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={256} required/></Field><label><input type="checkbox" name="administrator"/> {t.administrator}</label><Button type="submit" busy={busy}>{t.createUser}</Button></form></>}
     {failure !== undefined &&<p role="alert" className="failure">{errorText(failure,t)}</p>}
   </>;
 }

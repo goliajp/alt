@@ -10,6 +10,7 @@ mod served;
 
 /// makes the database the schema 23 one it stands in for
 fn as_schema_23(db: &OperatorDb) {
+    super::accounts::as_schema_24(db);
     Client::connect(&db.dsn)
         .unwrap()
         .batch_execute(
@@ -149,8 +150,8 @@ fn a_schema_21_instance_upgrades_in_place_and_from_its_backup() {
     assert!(migrated.status.success(), "{said}");
     let migrated: alt_json::Value = alt_json::from_slice(&migrated.stdout).unwrap();
     assert_eq!(migrated["migrated"], true);
-    assert_eq!(migrated["schema"], 24);
-    assert_eq!(copies(&source.dsn), (24, 0, 0));
+    assert_eq!(migrated["schema"], 25);
+    assert_eq!(copies(&source.dsn), (25, 0, 0));
     // The configuration from before had no memory for the packs of pushes told,
     // which is 4096 MiB. The next one has what goes with the memory of the
     // container of the package, which this process is told no other than.
@@ -202,7 +203,7 @@ fn a_schema_21_instance_upgrades_in_place_and_from_its_backup() {
         restored["catalog"]["repositories"][1]["refs"]["refs/heads/main"],
         p.commit.to_string()
     );
-    assert_eq!(copies(&target.dsn), (24, 0, 0));
+    assert_eq!(copies(&target.dsn), (25, 0, 0));
     // the restore revoked every credential of the source, at its own moment
     assert_eq!(moments(&target.dsn).map(|(requests, _)| requests), Some(0));
     let health = target.ok(&["health"]);

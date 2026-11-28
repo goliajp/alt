@@ -9,6 +9,8 @@ pub enum Error {
     /// the database server cannot hold this schema, whatever the instance is
     Unsupported(&'static str),
     Unknown,
+    /// a change of an account that was refused, and what for
+    Refused(&'static str),
     RestoreStage(&'static str),
     /// a restoration that failed before it was activated, and left nothing
     RestoreUndone(&'static str),
@@ -31,6 +33,7 @@ impl std::fmt::Display for Error {
             Self::Unknown => f.write_str(
                 "operator action outcome is unknown; inspect the same instance before retrying",
             ),
+            Self::Refused(v) => write!(f, "operator action was refused: {v}"),
             Self::RestoreStage(v) => write!(
                 f,
                 "restoration incomplete at {v}; inspect the isolated destination before retrying"

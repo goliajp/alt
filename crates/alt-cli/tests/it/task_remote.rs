@@ -118,16 +118,7 @@ impl Server {
         ))
         .unwrap();
         store.enable_browser(&admin, &origin).unwrap();
-        store
-            .create_local_user(
-                &admin,
-                "reviewer",
-                "reviewer",
-                "Independent reviewer",
-                "a private browser acceptance password",
-                false,
-            )
-            .unwrap();
+        browser::reviewer_account(&mut store);
         let asset_dir = std::env::var_os("ALT_WORKBENCH_ASSETS")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| {

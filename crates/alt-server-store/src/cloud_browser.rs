@@ -24,11 +24,13 @@ impl Store {
         let claims: AccountAuthorization = row.get::<_, Jsonb>("claims").read_serde()?;
         let result = BrowserSession {
             user: LocalUser {
+                id: claims.account_id.as_str().into(),
                 actor_id: claims.account_id.as_str().into(),
                 login_name: claims.account_id.as_str().into(),
                 display_name: claims.display_name,
+                kind: "human".into(),
+                state: "active".into(),
                 administrator: row.get("administrator"),
-                disabled: false,
                 generation: claims.lease.revocation_generation.0,
             },
             expires_at_unix_ms: unsigned(row.get("expires_at"))?,

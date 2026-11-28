@@ -236,33 +236,6 @@ fn assessment(
     Ok(())
 }
 impl Store {
-    pub fn set_review_grant(
-        &mut self,
-        admin: &Credential,
-        repository: &str,
-        actor: &str,
-        can_review: bool,
-    ) -> Result<()> {
-        let mut tx = self.client.transaction()?;
-        instance(&mut tx, &self.spec, &self.signing_key)?;
-        snapshot(&mut tx, &self.spec, repository)?;
-        require_admin(&mut tx, &self.spec, admin)?;
-        tx.execute("INSERT INTO alt_review_grants VALUES($1,$2,$3) ON CONFLICT(repository,actor_id) DO UPDATE SET can_review=excluded.can_review", &[&repository,&actor,&can_review])?;
-        tx.execute(
-            "UPDATE alt_repositories SET revocation_generation=revocation_generation+1 WHERE id=$1",
-            &[&repository],
-        )?;
-        crate::browser::audit_admin(
-            &mut tx,
-            &self.spec,
-            admin,
-            "repository.review_grant",
-            repository,
-            Jsonb(alt_json::json!({"actor_id":actor,"can_review":can_review})),
-        )?;
-        tx.commit()?;
-        Ok(())
-    }
     pub fn set_collector_policy(
         &mut self,
         admin: &Credential,

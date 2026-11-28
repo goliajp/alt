@@ -36,7 +36,7 @@ fn browser_sessions_share_current_authorization_without_implicit_repository_acce
             .is_err()
     );
     f.store
-        .create_local_user(&f.credential, "bob", "Bob", "Bob", PASSWORD, false)
+        .create_local_user(&f.credential, "bob", "Bob", PASSWORD, false)
         .unwrap();
     assert!(
         f.store
@@ -51,7 +51,7 @@ fn browser_sessions_share_current_authorization_without_implicit_repository_acce
             .is_none()
     );
     let session = login(&mut f);
-    assert_eq!(session.user.actor_id, "bob");
+    assert_eq!(session.user.login_name, "bob");
     let credential = f.store.authenticate(&session.token).unwrap();
     assert!(f.store.repository_info(&credential, "repository").is_err());
     assert!(
@@ -76,13 +76,13 @@ fn browser_sessions_share_current_authorization_without_implicit_repository_acce
     assert!(f.store.repository_info(&credential, "repository").is_ok());
     assert!(
         f.store
-            .create_local_user(&credential, "eve", "eve", "Eve", PASSWORD, true)
+            .create_local_user(&credential, "eve", "Eve", PASSWORD, true)
             .is_err()
     );
     let row = f
         .client()
         .query_one(
-            "SELECT password_hash FROM alt_web_accounts WHERE actor_id='bob'",
+            "SELECT hash FROM alt_account_passwords WHERE account=(SELECT account FROM alt_names WHERE name='bob')",
             &[],
         )
         .unwrap();
@@ -94,7 +94,7 @@ fn browser_sessions_share_current_authorization_without_implicit_repository_acce
             .browser_session(&credential, &origin())
             .unwrap()
             .user
-            .actor_id,
+            .login_name,
         "bob"
     );
     f.store
@@ -107,7 +107,7 @@ fn browser_sessions_share_current_authorization_without_implicit_repository_acce
     let credential = f.store.authenticate(&session.token).unwrap();
     f.client()
         .execute(
-            "UPDATE alt_web_sessions SET expires_at=0 WHERE actor_id='bob'",
+            "UPDATE alt_web_sessions SET expires_at=0 WHERE account=(SELECT account FROM alt_names WHERE name='bob')",
             &[],
         )
         .unwrap();
@@ -231,7 +231,7 @@ fn login_budget_is_committed_before_password_work_and_serializes_concurrent_atte
     );
     assert_eq!(
         f.client()
-            .query_one("SELECT count(*) FROM alt_web_accounts", &[])
+            .query_one("SELECT count(*) FROM alt_accounts", &[])
             .unwrap()
             .get::<_, i64>(0),
         0
@@ -298,13 +298,13 @@ fn account_revocation_waits_before_credentials_without_blocking_an_active_accoun
     let mut f = Fixture::new();
     f.store.enable_browser(&f.credential, &origin()).unwrap();
     f.store
-        .create_local_user(&f.credential, "bob", "bob", "Bob", PASSWORD, false)
+        .create_local_user(&f.credential, "bob", "Bob", PASSWORD, false)
         .unwrap();
     let session = login(&mut f);
     let digest: String = f
         .client()
         .query_one(
-            "SELECT token_digest FROM alt_web_sessions WHERE actor_id='bob'",
+            "SELECT token_digest FROM alt_web_sessions WHERE account=(SELECT account FROM alt_names WHERE name='bob')",
             &[],
         )
         .unwrap()
@@ -365,7 +365,7 @@ fn account_revocation_waits_before_credentials_without_blocking_an_active_accoun
     // old inverse order left this blocked behind a revoker waiting on us.
     let row = reading
         .query_one(
-            "SELECT disabled FROM alt_web_accounts WHERE actor_id='bob' FOR SHARE",
+            "SELECT state='disabled' FROM alt_accounts WHERE id=(SELECT account FROM alt_names WHERE name='bob') FOR SHARE",
             &[],
         )
         .unwrap();
@@ -373,13 +373,13 @@ fn account_revocation_waits_before_credentials_without_blocking_an_active_accoun
     reading.commit().unwrap();
     worker.join().unwrap().unwrap();
     assert!(f.store.authenticate(&session.token).is_err());
-    let events = f.client().query("SELECT action,details FROM alt_instance_audit WHERE action IN ('user.create','user.disable') ORDER BY sequence", &[]).unwrap();
+    let events = f.client().query("SELECT action,details FROM alt_instance_audit WHERE action IN ('account.create','account.state') ORDER BY sequence", &[]).unwrap();
     assert_eq!(events.len(), 2);
     assert_eq!(
         events[0].get::<_, alt_server_store::Jsonb>(1).0["administrator"],
         false
     );
-    assert_eq!(events[1].get::<_, String>(0), "user.disable");
+    assert_eq!(events[1].get::<_, String>(0), "account.state");
 }
 
 #[test]
@@ -388,10 +388,10 @@ fn session_ownership_password_reset_and_physical_admin_recovery_revoke_old_autho
     let mut f = Fixture::new();
     f.store.enable_browser(&f.credential, &origin()).unwrap();
     f.store
-        .create_local_user(&f.credential, "bob", "bob", "Bob", PASSWORD, true)
+        .create_local_user(&f.credential, "bob", "Bob", PASSWORD, true)
         .unwrap();
     f.store
-        .create_local_user(&f.credential, "eve", "eve", "Eve", PASSWORD, false)
+        .create_local_user(&f.credential, "eve", "Eve", PASSWORD, false)
         .unwrap();
     let first = login(&mut f);
     let first_credential = f.store.authenticate(&first.token).unwrap();
@@ -466,8 +466,8 @@ fn session_ownership_password_reset_and_physical_admin_recovery_revoke_old_autho
         )
         .unwrap()
         .unwrap();
-    f.store
-        .disable_local_user(&f.credential, "bob", true)
+    (f.client())
+        .batch_execute("UPDATE alt_accounts SET state='disabled' WHERE administrator")
         .unwrap();
     assert!(
         f.store
@@ -480,6 +480,6 @@ fn session_ownership_password_reset_and_physical_admin_recovery_revoke_old_autho
     assert!(f.store.authenticate(&recovered.token).is_err());
     let new = login(&mut f);
     assert!(new.user.administrator);
-    let audit:i64=f.client().query_one("SELECT count(*) FROM alt_instance_audit WHERE action='user.administrator_recovery' AND actor_id='local-operator'", &[]).unwrap().get(0);
+    let audit:i64=f.client().query_one("SELECT count(*) FROM alt_instance_audit WHERE action='account.administrator_recovery' AND actor_id='local-operator'", &[]).unwrap().get(0);
     assert_eq!(audit, 1);
 }

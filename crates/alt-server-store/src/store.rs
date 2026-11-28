@@ -9,6 +9,7 @@ use alt_repository_service::{Authorization, Grant, RefPolicy, RepositorySnapshot
 use std::collections::BTreeSet;
 mod authority;
 pub(crate) use authority::{authorize, authorize_scope, credential_row, require_admin, snapshot};
+mod grants;
 mod tokens;
 use tokens::insert_token;
 pub(crate) use tokens::{insert_known_token, token_digest, validate_token};
@@ -286,84 +287,6 @@ impl Store {
         tx.commit()?;
         Ok(credential)
     }
-    pub fn issue_local_token(
-        &mut self,
-        admin: &Credential,
-        actor: &str,
-        attribution: &Attribution,
-        expires_at_unix_ms: u64,
-        administrator: bool,
-    ) -> Result<String> {
-        let mut tx = self.client.transaction()?;
-        instance(&mut tx, &self.spec, &self.signing_key)?;
-        require_admin(&mut tx, &self.spec, admin)?;
-        if self.spec.deployment_mode != DeploymentMode::SelfHosted
-            || attribution.kind == alt_remote_protocol::ActorKind::Agent
-        {
-            return Err(Error::Unauthorized);
-        }
-        let token = insert_token(
-            &mut tx,
-            actor,
-            attribution,
-            self.spec.deployment_mode,
-            expires_at_unix_ms,
-            administrator,
-        )?;
-        crate::browser::audit_admin(
-            &mut tx,
-            &self.spec,
-            admin,
-            "credential.issue",
-            actor,
-            Jsonb(
-                alt_json::json!({"credential_id":token_digest(&token),"attribution":attribution,"expires_at_unix_ms":expires_at_unix_ms.to_string(),"administrator":administrator}),
-            ),
-        )?;
-        tx.commit()?;
-        Ok(token)
-    }
-    /// Register a separately generated, privately persisted operator secret.
-    /// Reuse with different claims is rejected rather than rotating authority.
-    pub fn issue_local_token_with_secret(
-        &mut self,
-        admin: &Credential,
-        token: &str,
-        actor: &str,
-        attribution: &Attribution,
-        expires_at_unix_ms: u64,
-        administrator: bool,
-    ) -> Result<()> {
-        validate_token(token)?;
-        let mut tx = self.client.transaction()?;
-        instance(&mut tx, &self.spec, &self.signing_key)?;
-        require_admin(&mut tx, &self.spec, admin)?;
-        if self.spec.deployment_mode != DeploymentMode::SelfHosted
-            || attribution.kind == alt_remote_protocol::ActorKind::Agent
-        {
-            return Err(Error::Unauthorized);
-        }
-        insert_known_token(
-            &mut tx,
-            token,
-            actor,
-            attribution,
-            self.spec.deployment_mode,
-            expires_at_unix_ms,
-            administrator,
-        )?;
-        crate::browser::audit_admin(
-            &mut tx,
-            &self.spec,
-            admin,
-            "credential.issue",
-            actor,
-            Jsonb(
-                alt_json::json!({"credential_id":token_digest(token),"attribution":attribution,"expires_at_unix_ms":expires_at_unix_ms.to_string(),"administrator":administrator}),
-            ),
-        )?;
-        tx.commit().map_err(|_| Error::OutcomeUnknown)
-    }
     pub fn create_repository(
         &mut self,
         admin: &Credential,
@@ -393,40 +316,6 @@ impl Store {
         // the first push then pays no directory creation
         self.pack_directory(repository)?;
         Ok(scope)
-    }
-    pub fn set_grants(
-        &mut self,
-        admin: &Credential,
-        repository: &str,
-        actor: &str,
-        can_read: bool,
-        publish_records: bool,
-        grants: &[Grant],
-    ) -> Result<()> {
-        for grant in grants {
-            grant.validate()?;
-        }
-        let mut tx = self.client.transaction()?;
-        instance(&mut tx, &self.spec, &self.signing_key)?;
-        let _ = snapshot(&mut tx, &self.spec, repository)?;
-        require_admin(&mut tx, &self.spec, admin)?;
-        tx.execute("INSERT INTO alt_grants(actor_id,repository,can_read,publish_records,grants) VALUES($1,$2,$3,$4,$5) ON CONFLICT(actor_id,repository) DO UPDATE SET can_read=excluded.can_read,publish_records=excluded.publish_records,grants=excluded.grants",&[&actor,&repository,&can_read,&publish_records,&Jsonb::from(&grants)?])?;
-        tx.execute(
-            "UPDATE alt_repositories SET revocation_generation=revocation_generation+1 WHERE id=$1",
-            &[&repository],
-        )?;
-        crate::browser::audit_admin(
-            &mut tx,
-            &self.spec,
-            admin,
-            "repository.grants",
-            repository,
-            Jsonb(
-                alt_json::json!({"actor_id":actor,"can_read":can_read,"publish_records":publish_records,"grants":grants}),
-            ),
-        )?;
-        tx.commit()?;
-        Ok(())
     }
     pub fn set_policies(
         &mut self,
