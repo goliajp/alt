@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: feat
+summary: a commit is shown by the account its address counts as
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/history.rs
+touched: crates/alt-server/src/browse/json_tests.rs
+touched: crates/alt-server/src/browse/signed.rs
+touched: crates/alt-server/src/http/observation.rs
+touched: crates/alt-server/src/http/web/execute.rs
+touched: crates/alt-server/src/web_route.rs
+touched: crates/alt-server/src/web_route/repository.rs
+touched: crates/alt-server/tests/fixtures/json/browse-responses.txt
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/led_to.rs
+touched: crates/alt-server/tests/it/database/browser/signers.rs
