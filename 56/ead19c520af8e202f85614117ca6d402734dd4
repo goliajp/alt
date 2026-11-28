@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: what an account does only so often, where two requests ask for it at once
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/at_once_limits.rs
