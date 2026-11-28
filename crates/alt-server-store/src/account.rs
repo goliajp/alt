@@ -26,6 +26,7 @@ pub use administered::{AdministeredAccount, UnverifiedEmail};
 pub use attributed::Attributed;
 pub use create::NewAccount;
 pub(crate) use create::display_name;
+pub use emails::UNVERIFIED_EMAILS;
 pub use ids::{EMAIL_RULE, email_address, login_name};
 pub(crate) use ids::{migrated_name, new_id, unused};
 pub use keys::{EmailKeyFile, EmailKeys};

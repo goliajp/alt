@@ -9,6 +9,10 @@ use crate::database::Transaction;
 use crate::store::{instance, integer, now};
 use crate::{Error, Jsonb, Result, Store};
 
+/// How many addresses of one account wait to be verified at once. Each is a
+/// row, a fact and a line of what an administrator is to look through.
+pub const UNVERIFIED_EMAILS: i64 = 5;
+
 /// what a fact names an address by: its digest, and the key that made it
 pub(crate) struct Digest(pub(crate) i32, pub(crate) String);
 
@@ -48,6 +52,16 @@ impl Store {
                 return Ok((tx, doer, id, keys));
             }
         };
+        // Whoever asks is held to what they may do before any account is
+        // looked for or locked: one that may not is told nothing of whether
+        // an account is there. It is asked again below, with the accounts
+        // locked, which is the answer that counts.
+        if let Authority::Administrator(_) = by {
+            let mut asked = self.client.transaction()?;
+            instance(&mut asked, &self.spec, &self.signing_key)?;
+            doer(&mut asked, &self.spec, by)?;
+            asked.commit()?;
+        }
         let mut tx = self.client.transaction()?;
         super::committed(&mut tx)?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
@@ -92,6 +106,14 @@ impl Store {
         let (mut tx, doer, id, keys) = self.email_change(who)?;
         let (key, digest) = keys.digest(&email);
         let time = integer(now(&mut tx)?)?;
+        // the account is locked: no other request of it adds one meanwhile
+        let waiting =
+            "SELECT count(*) FROM alt_account_emails WHERE account=$1 AND verified_at IS NULL";
+        if !verify && tx.query_one(waiting, &[&id])?.get::<_, i64>(0) >= UNVERIFIED_EMAILS {
+            return Err(Error::Precondition(
+                "five addresses of this account wait to be verified: no more is added until one is verified or removed",
+            ));
+        }
         if tx.execute(
             "INSERT INTO alt_account_emails(account,email,email_digest,digest_key,added_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT(account,email) DO NOTHING",
             &[&id, &email, &digest, &key, &time],

@@ -200,7 +200,7 @@ fn an_administrator_is_shown_the_primary_addresses_and_verifies_what_waits_and_n
         .collect();
     assert!(next.is_none() && shown.contains(&("alice", Some("private@example.com"))));
     assert!(shown.contains(&("root-of-here", None)));
-    let waiting = f.store.unverified_emails(by).unwrap();
+    let waiting = f.store.unverified_emails(by, "", 100).unwrap().0;
     assert_eq!(waiting.len(), 1);
     assert_eq!(
         (
@@ -217,7 +217,7 @@ fn an_administrator_is_shown_the_primary_addresses_and_verifies_what_waits_and_n
         Err(Error::Unauthorized)
     ));
     assert!(matches!(
-        f.store.unverified_emails(other),
+        f.store.unverified_emails(other, "", 100),
         Err(Error::Unauthorized)
     ));
     assert!(matches!(
@@ -239,7 +239,7 @@ fn an_administrator_is_shown_the_primary_addresses_and_verifies_what_waits_and_n
     (f.store)
         .verify_account_email(by, &alice.id, "waiting@example.com")
         .unwrap();
-    assert_eq!(f.store.unverified_emails(by).unwrap().len(), 0);
+    assert_eq!(f.store.unverified_emails(by, "", 100).unwrap().0.len(), 0);
     assert_eq!(
         texts(
             &f,

@@ -100,7 +100,10 @@ pub(super) fn run(
             let shown = store.profile(credential, &account)?;
             Ok(Output::Json(json!({"account":shown})))
         }
-        AccountRoute::UnverifiedEmails => output(store.unverified_emails(by)?),
+        AccountRoute::UnverifiedEmails(after) => {
+            let (items, next) = store.unverified_emails(by, &after, 50)?;
+            output(alt_server_store::Page { items, next })
+        }
         AccountRoute::VerifyEmail(account) => {
             let input: Address = alt_json::from_slice(raw)?;
             store.verify_account_email(by, &format!("id:{account}"), &input.email)?;

@@ -134,8 +134,14 @@ pub fn parse(
     if let ["", "web", rest @ ..] = parts.as_slice()
         && let Some(route) = account::parse(method, rest)?
     {
-        none()?;
-        return Ok(WebRoute::Account(route));
+        // a page of what waits is asked for after a cursor; nothing else here takes a query
+        return Ok(WebRoute::Account(match route {
+            AccountRoute::UnverifiedEmails(_) => AccountRoute::UnverifiedEmails(after()?),
+            route => {
+                none()?;
+                route
+            }
+        }));
     }
     Ok(match (method, parts.as_slice()) {
         ("GET", ["", "web", "instance"]) => {

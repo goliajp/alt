@@ -27,8 +27,9 @@ fn an_address_that_is_not_public_is_told_to_its_account_and_to_an_administrator_
     let users = get(&server, "/web/users", &root.0).1;
     let unverified = get(&server, "/web/users/unverified-emails", &root.0).1;
     assert!(text(&users).contains(private));
-    assert_eq!(unverified[0]["email"], "waiting@example.com");
-    assert_eq!(unverified[0]["account"], json!(id));
+    assert_eq!(unverified["items"][0]["email"], "waiting@example.com");
+    assert_eq!(unverified["items"][0]["account"], json!(id));
+    assert_eq!(unverified["next"], Value::Null);
 
     // Everything another account can ask, signed in: none of it has the
     // address, in an answer or in a refusal. What she shows to everyone is hers to show.
@@ -95,10 +96,16 @@ fn an_address_that_is_not_public_is_told_to_its_account_and_to_an_administrator_
     // the administrator verifies what waits, and she cannot verify it herself
     let verify = format!("/web/users/{id}/emails/verify");
     assert_eq!(post(&server, &verify, &mallory, waiting.clone()).0, 403);
+    // and is answered the same for an account that is not there
+    let nobody = format!("/web/users/acct_{}/emails/verify", "0".repeat(32));
+    assert_eq!(
+        post(&server, &nobody, &mallory, waiting.clone()),
+        post(&server, &verify, &mallory, waiting.clone())
+    );
+    assert_eq!(post(&server, &nobody, &root, waiting.clone()).0, 409);
     assert_eq!(post(&server, &verify, &root, waiting).0, 200);
     assert_eq!(
-        get(&server, "/web/users/unverified-emails", &root.0)
-            .1
+        get(&server, "/web/users/unverified-emails", &root.0).1["items"]
             .as_array()
             .unwrap()
             .len(),

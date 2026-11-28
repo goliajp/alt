@@ -70,18 +70,41 @@ impl Store {
         let next = (found.last().filter(|_| more)).map(|last| last.id.clone());
         Ok((found, next))
     }
-    /// The addresses that wait to be verified, the ones that waited longest
-    /// first, a hundred at most: an instance that sends no mail has an
-    /// administrator verify them.
-    pub fn unverified_emails(&mut self, by: Authority<'_>) -> Result<Vec<UnverifiedEmail>> {
+    /// A page of up to `limit` addresses that wait to be verified, the ones
+    /// that waited longest first, and what to ask for the next page after
+    /// where another follows: an instance that sends no mail has an
+    /// administrator verify them. What a page is asked after names an
+    /// address by its digest, never by itself.
+    pub fn unverified_emails(
+        &mut self,
+        by: Authority<'_>,
+        after: &str,
+        limit: usize,
+    ) -> Result<(Vec<UnverifiedEmail>, Option<String>)> {
+        let refused = Error::Precondition("page of unverified addresses");
+        if limit == 0 || limit > 100 {
+            return Err(Error::Limit("page of unverified addresses"));
+        }
+        let (added, account, digest) = match after.split('.').collect::<Vec<_>>()[..] {
+            [""] => (-1, "", ""),
+            [added, account, digest] if after.len() <= 128 => {
+                (added.parse::<i64>().map_err(|_| refused)?, account, digest)
+            }
+            _ => return Err(refused),
+        };
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         doer(&mut tx, &self.spec, by)?;
         let rows = tx.query(
-            "SELECT e.account,n.name,p.display_name,e.email,e.added_at FROM alt_account_emails e JOIN alt_names n ON n.account=e.account AND n.retired_at IS NULL JOIN alt_account_profiles p ON p.account=e.account WHERE e.verified_at IS NULL ORDER BY e.added_at,e.account,e.email LIMIT 100",
-            &[],
+            "SELECT e.account,n.name,p.display_name,e.email,e.added_at,e.email_digest FROM alt_account_emails e JOIN alt_names n ON n.account=e.account AND n.retired_at IS NULL JOIN alt_account_profiles p ON p.account=e.account WHERE e.verified_at IS NULL AND (e.added_at,e.account,e.email_digest)>($1,$2,$3) ORDER BY e.added_at,e.account,e.email_digest LIMIT $4",
+            &[&added, &account, &digest, &integer(limit as u64 + 1)?],
         )?;
-        let found = (rows.iter())
+        let next = (rows.len() > limit).then(|| {
+            let last = &rows[limit - 1];
+            let (account, digest): (String, String) = (last.get(0), last.get(5));
+            format!("{}.{account}.{digest}", last.get::<_, i64>(4))
+        });
+        let found = (rows.iter().take(limit))
             .map(|row| {
                 Ok(UnverifiedEmail {
                     account: row.get(0),
@@ -93,6 +116,6 @@ impl Store {
             })
             .collect::<Result<Vec<_>>>()?;
         tx.commit()?;
-        Ok(found)
+        Ok((found, next))
     }
 }

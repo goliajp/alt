@@ -18,8 +18,8 @@ pub enum AccountRoute {
     PublicEmail,
     EmailAttributes,
     RevokeOtherSessions,
-    /// addresses that wait for an administrator to verify them
-    UnverifiedEmails,
+    /// a page of the addresses that wait for an administrator to verify them, after a cursor
+    UnverifiedEmails(String),
     /// an administrator verifies an address of the account of this id
     VerifyEmail(String),
     /// what the account of this id or login name shows of itself
@@ -48,7 +48,7 @@ pub(super) fn parse(method: &str, parts: &[&str]) -> Result<Option<AccountRoute>
         ("POST", ["account", "emails", "public"]) => PublicEmail,
         ("POST", ["account", "emails", "attributes"]) => EmailAttributes,
         ("POST", ["sessions", "revoke-others"]) => RevokeOtherSessions,
-        ("GET", ["users", "unverified-emails"]) => UnverifiedEmails,
+        ("GET", ["users", "unverified-emails"]) => UnverifiedEmails(String::new()),
         ("POST", ["users", account, "emails", "verify"]) => {
             let hex = |byte: u8| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte);
             let id = account.strip_prefix("acct_");
