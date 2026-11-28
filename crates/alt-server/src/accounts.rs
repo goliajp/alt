@@ -103,14 +103,11 @@ pub(super) fn execute(args: &Args, store: &mut Store) -> Result<Option<Value>> {
             named(store.set_account_state(by, account, state))?
         }
         Action::AccountList { after, limit } => {
-            let mut items = named(store.accounts(by, after, *limit as usize + 1))?;
-            let next = match items.len() > *limit as usize {
-                true => {
-                    items.truncate(*limit as usize);
-                    items.last().map(|account| account.id.clone())
-                }
-                false => None,
-            };
+            let limited = store.account_page(by, after, *limit as usize);
+            let (items, next) = limited.map_err(|error| match error {
+                alt_server_store::Error::Limit(_) => Error::Refused("--limit is 1 to 100".into()),
+                other => other.into(),
+            })?;
             return Ok(Some(json!({"accounts":items,"next":next})));
         }
         Action::AccountShow {

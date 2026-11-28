@@ -63,6 +63,14 @@ pub(crate) fn current(tx: &mut Transaction<'_>, id: &str) -> Result<Account> {
     account_of(&tx.query_one(&format!("{SELECT_ACCOUNT} WHERE a.id=$1"), &[&id])?)
 }
 
+/// what a page of accounts may be asked for with
+fn page(limit: usize, after: &str) -> Result<()> {
+    if limit == 0 || limit > 100 || after.len() > 128 {
+        return Err(Error::Limit("account page"));
+    }
+    Ok(())
+}
+
 impl Store {
     /// Accounts in the order of their ids, after the id `after`.
     pub fn accounts(
@@ -71,15 +79,32 @@ impl Store {
         after: &str,
         limit: usize,
     ) -> Result<Vec<Account>> {
-        if limit == 0 || limit > 100 || after.len() > 128 {
-            return Err(Error::Limit("account page"));
-        }
+        page(limit, after)?;
+        self.listed(by, after, limit)
+    }
+    /// A page of up to `limit` accounts after the id `after`, and the id to
+    /// ask for the next page after, where another follows.
+    pub fn account_page(
+        &mut self,
+        by: Authority<'_>,
+        after: &str,
+        limit: usize,
+    ) -> Result<(Vec<Account>, Option<String>)> {
+        page(limit, after)?;
+        // one more than the page says whether another follows
+        let mut found = self.listed(by, after, limit + 1)?;
+        let more = found.len() > limit;
+        found.truncate(limit);
+        let next = (found.last().filter(|_| more)).map(|last| last.id.clone());
+        Ok((found, next))
+    }
+    fn listed(&mut self, by: Authority<'_>, after: &str, count: usize) -> Result<Vec<Account>> {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         doer(&mut tx, &self.spec, by)?;
         let rows = tx.query(
             &format!("{SELECT_ACCOUNT} WHERE a.id>$1 ORDER BY a.id LIMIT $2"),
-            &[&after, &integer(limit as u64)?],
+            &[&after, &integer(count as u64)?],
         )?;
         let found = rows.iter().map(account_of).collect::<Result<Vec<_>>>()?;
         tx.commit()?;

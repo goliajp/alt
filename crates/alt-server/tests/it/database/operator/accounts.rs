@@ -7,6 +7,7 @@ use super::*;
 use alt_browser_auth::PublicOrigin;
 
 mod given;
+mod listed;
 mod logged;
 mod named;
 mod upgraded;
