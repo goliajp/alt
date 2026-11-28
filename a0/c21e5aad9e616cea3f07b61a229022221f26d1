@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: test
+summary: test files past five hundred lines, and the ones this branch took past three hundred, are split
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/made.rs
+touched: crates/alt-server-store/tests/it/database/accounts/made_of_actor.rs
+touched: crates/alt-server-store/tests/it/database/accounts/schema_25.rs
+touched: crates/alt-server-store/tests/it/database/accounts/schema_25_rows.rs
+touched: crates/alt-server-store/tests/it/database/durable.rs
+touched: crates/alt-server/tests/it/database/operator.rs
+touched: crates/alt-server/tests/it/database/operator/accounts.rs
+touched: crates/alt-server/tests/it/database/operator/accounts/changed.rs
+touched: crates/alt-server/tests/it/database/operator/secrets.rs
