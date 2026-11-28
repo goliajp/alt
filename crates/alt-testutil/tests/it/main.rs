@@ -41,10 +41,13 @@ fn the_repository_has_the_same_trees_on_every_system() {
     );
     assert_eq!(tree.trim(), "c8b6fa7dcd8ea6627efbc765f480ae5223e35275");
 
-    // and the last has what was there, a link to a commit and the file
-    // of the branch besides
+    // the second has a link to a commit besides, which the commit that
+    // takes all of the working tree drops again, and the last the file
+    // of the branch
+    let mut second = expected.to_vec();
+    second.push(("submod".to_owned(), "160000".to_owned()));
+    assert_eq!(modes(tmp.path(), "feat~1"), second);
     let mut last = expected.to_vec();
     last.insert(4, ("f.txt".to_owned(), "100644".to_owned()));
-    last.push(("submod".to_owned(), "160000".to_owned()));
     assert_eq!(modes(tmp.path(), "HEAD"), last);
 }
