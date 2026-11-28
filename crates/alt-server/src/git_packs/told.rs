@@ -88,11 +88,13 @@ pub(super) fn refused_for(outcome: &Result<()>) -> Option<String> {
 }
 
 /// Whether `error` is the database ending a statement of the push for what
-/// other transactions held: a lock it did not get in the time a statement is
-/// given, or one it was made to give way on. Nothing was published, nothing is
-/// wrong with what is stored, and the same push may be taken the next time.
+/// other transactions held: a lock it did not get in the time a statement
+/// waits for one, or one it was made to give way on. Nothing was published,
+/// nothing is wrong with what is stored, and the same push may be taken the
+/// next time. A statement ended for its own time is none of these: the wait
+/// for a lock is over a second before that.
 pub(super) fn waited_out(error: &Error) -> bool {
-    let waited = ["40001", "40P01", "55P03", "57014"];
+    let waited = ["40001", "40P01", "55P03"];
     matches!(error, Error::Database(error) if error.code().is_some_and(|code| waited.contains(&code)))
 }
 

@@ -6,6 +6,7 @@ use crate::database::git::moved::{
     HELD, commit, creating, creating_at, entry, id as hash, of, tree,
 };
 
+mod database;
 mod gone;
 mod log;
 use log::Log;

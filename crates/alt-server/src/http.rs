@@ -81,15 +81,20 @@ impl StoreFactory {
         if timeout == 0 || timeout > 300_000 {
             return Err(Error::Limit("database statement timeout"));
         }
+        // a statement waits for a lock for the time it is given and has a second
+        // more of its own: one the database ends for the wait (55P03) is so told
+        // from one it ends for running that long (57014)
+        let own = Duration::from_millis(timeout as u64 + 1000);
         // each statement of the opening is bounded by the database; a line
         // gone silent is not waited for without end
-        client.set_read_timeout(Some(self.statement_timeout + self.connect_timeout))?;
+        client.set_read_timeout(Some(own + self.connect_timeout))?;
         // a plan cached while a table is one page scans it sequentially and stays in
         // use as the table grows; once statistics make a plan for each parameter look
         // cheaper, every execution is planned again. both hinge on when analyze runs
         client.batch_execute(&format!(
-            "SET statement_timeout = {timeout}; SET lock_timeout = {timeout}; \
-             SET enable_seqscan = off; SET plan_cache_mode = force_generic_plan"
+            "SET lock_timeout = {timeout}; SET statement_timeout = {}; \
+             SET enable_seqscan = off; SET plan_cache_mode = force_generic_plan",
+            own.as_millis()
         ))?;
         let mut store = Store::open(
             client,
