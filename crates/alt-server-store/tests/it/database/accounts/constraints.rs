@@ -254,7 +254,7 @@ fn a_name_is_of_one_holder_for_good_and_the_reserved_ones_are_listed() {
     // the paths the pages of the package registry take are among them
     let pages = [
         "account", "admin", "api", "assets", "docs", "explore", "help", "login", "logout", "new",
-        "search", "session", "settings", "status", "token", "v2",
+        "search", "session", "settings", "share", "status", "token", "v2",
     ];
     for name in ["owner", "ghost", "root", "alt", "web", "git", "v1", "oauth"]
         .iter()
@@ -262,6 +262,7 @@ fn a_name_is_of_one_holder_for_good_and_the_reserved_ones_are_listed() {
     {
         assert!(reserved.iter().any(|reserved| reserved == name), "{name}");
     }
+    assert_eq!(reserved.len(), 84);
     assert!(
         reserved
             .iter()

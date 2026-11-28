@@ -60,7 +60,7 @@ INSERT INTO alt_reserved_names(name) VALUES
   ('new'),('no-reply'),('none'),('noreply'),('null'),('oauth'),('operator'),('org'),('organization'),
   ('organizations'),('orgs'),('owner'),('postmaster'),('private'),('public'),('register'),('repo'),
   ('repos'),('repositories'),('repository'),('root'),('search'),('security'),('self'),('session'),('sessions'),
-  ('settings'),('sign-in'),('sign-up'),('signin'),('signup'),('static'),('status'),('support'),
+  ('settings'),('share'),('sign-in'),('sign-up'),('signin'),('signup'),('static'),('status'),('support'),
   ('system'),('team'),('teams'),('token'),('tokens'),('undefined'),('user'),('users'),('v1'),('v2'),('web'),
   ('webmaster'),('well-known'),('www');
 -- An address is held in lower case and by one account of the instance. Its digest
