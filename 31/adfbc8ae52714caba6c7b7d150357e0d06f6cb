@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: an account that only reads adds nothing to what it began, and a change of addresses waits for no request
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/accounts/at_once.rs
+touched: crates/alt-server-store/tests/it/database/accounts/reads_only.rs
