@@ -68,7 +68,10 @@ fn deliver(response: &Response) -> u8 {
 }
 
 fn run() -> Response {
-    let args = alt_cli::precompose::argv(std::env::args_os().collect());
+    let args = match alt_cli::directory::enter(std::env::args_os().collect()) {
+        Ok(args) => alt_cli::precompose::argv(args),
+        Err(refused) => return refused,
+    };
     let response = match machine::parse(args.clone()) {
         Ok(parsed) => match alt_cli::execution::for_shell(&parsed.cli.command) {
             Some(respond) => return respond(Box::new(|| attempt(args, parsed))),
