@@ -1,5 +1,6 @@
-//! Signing in over HTTP by a login name or an address, and the one answer every
-//! refusal of a sign-in gets.
+//! Signing in over HTTP by a login name or an address, the one answer every
+//! refusal of a sign-in gets, and where a password manager is sent to change a
+//! password.
 use super::*;
 use alt_server_store::{AccountState, Authority};
 
@@ -147,4 +148,25 @@ fn every_refusal_of_a_sign_in_is_the_same_answer() {
     .unwrap()
     .get(0);
     assert_eq!(sessions, 0);
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL and loopback HTTP; exercised by browser acceptance and closing gate"]
+fn a_password_manager_is_sent_to_the_settings_to_change_a_password() {
+    let mut f = Fixture::new();
+    let server = served(&mut f);
+    let agent = ureq::AgentBuilder::new().redirects(0).build();
+    let address = format!("{}/.well-known/change-password", server.url);
+    let sent = agent.get(&address).call().unwrap();
+    assert_eq!(sent.status(), 303);
+    assert_eq!(
+        sent.header("Location"),
+        Some("/#document=%7B%22kind%22%3A%22settings%22%7D")
+    );
+    for refused in [
+        agent.post(&address).call(),
+        agent.get(&format!("{address}?next=elsewhere")).call(),
+    ] {
+        assert!(matches!(refused, Err(ureq::Error::Status(404, _))));
+    }
 }
