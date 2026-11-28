@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: a push that finds a live segment without its file is refused for the server's storage
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/packs.rs
+touched: crates/alt-server-store/src/packs/opened.rs
+touched: crates/alt-server-store/src/packs/published.rs
+touched: crates/alt-server/src/git_packs.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed.rs
