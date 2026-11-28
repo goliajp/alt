@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: the page of an account is asked for by its login name or its id
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/web/account.rs
+touched: crates/alt-server/src/web_route/account.rs
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/profiles.rs
