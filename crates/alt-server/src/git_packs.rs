@@ -191,6 +191,26 @@ pub(crate) fn receive(
             bytes: Vec::new(),
         });
     }
+    let body = report(&head, message, &outcome)?;
+    match request {
+        Some(request) => Ok(Output::GitReport {
+            bytes: body,
+            request,
+        }),
+        None => Ok(Output::Bytes {
+            content_type: "application/x-git-receive-pack-result",
+            bytes: body,
+        }),
+    }
+}
+
+/// The report of a push as a Git client reads it: each of its updates taken, or
+/// refused with `message`, and what fsck said of the pack where it refused it.
+fn report(
+    head: &alt_wire::push::PushHead,
+    message: Option<String>,
+    outcome: &Result<()>,
+) -> Result<Vec<u8>> {
     let commands: Vec<_> = head
         .updates
         .iter()
@@ -202,7 +222,7 @@ pub(crate) fn receive(
             None => alt_wire::push::CommandStatus::Ok(update.name.clone()),
         })
         .collect();
-    let refused = match &outcome {
+    let refused = match outcome {
         Err(Error::Fsck(oid, what)) => Some(format!("error: object {}: {what}\n", hex(oid))),
         _ => None,
     };
@@ -211,35 +231,24 @@ pub(crate) fn receive(
         .map_or(Ok(()), |_| Err("index-pack abnormal exit"));
     let mut report = Vec::new();
     alt_wire::push::encode_report_status(&mut report, unpack, &commands)?;
-    let body = if head.capabilities.iter().any(|cap| cap == "side-band-64k") {
-        // what fsck says on band 2, which the client shows after `remote:`; the
-        // report on band 1, closed by a flush packet
-        let mut framed = Vec::with_capacity(report.len() + 16);
-        if let Some(said) = &refused {
-            framed.extend_from_slice(format!("{:04x}", said.len() + 5).as_bytes());
-            framed.push(2);
-            framed.extend_from_slice(said.as_bytes());
-        }
-        for chunk in report.chunks(65515) {
-            framed.extend_from_slice(format!("{:04x}", chunk.len() + 5).as_bytes());
-            framed.push(1);
-            framed.extend_from_slice(chunk);
-        }
-        pkt::write_flush(&mut framed)?;
-        framed
-    } else {
-        report
-    };
-    match request {
-        Some(request) => Ok(Output::GitReport {
-            bytes: body,
-            request,
-        }),
-        None => Ok(Output::Bytes {
-            content_type: "application/x-git-receive-pack-result",
-            bytes: body,
-        }),
+    if !head.capabilities.iter().any(|cap| cap == "side-band-64k") {
+        return Ok(report);
     }
+    // what fsck says on band 2, which the client shows after `remote:`; the
+    // report on band 1, closed by a flush packet
+    let mut framed = Vec::with_capacity(report.len() + 16);
+    if let Some(said) = &refused {
+        framed.extend_from_slice(format!("{:04x}", said.len() + 5).as_bytes());
+        framed.push(2);
+        framed.extend_from_slice(said.as_bytes());
+    }
+    for chunk in report.chunks(65515) {
+        framed.extend_from_slice(format!("{:04x}", chunk.len() + 5).as_bytes());
+        framed.push(1);
+        framed.extend_from_slice(chunk);
+    }
+    pkt::write_flush(&mut framed)?;
+    Ok(framed)
 }
 
 /// What a Git client is told a push was refused for, where it was.
