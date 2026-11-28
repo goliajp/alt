@@ -53,10 +53,17 @@ pub(crate) fn accounts(tx: &mut Transaction<'_>) -> Result<()> {
         &[],
     )?;
     let reserved = texts(tx, "SELECT name FROM alt_reserved_names")?;
+    // Every text a token or a grant was issued to, as far back as the instance
+    // remembers: the credentials and grants there are, and what the two audits
+    // say acted or was issued a token, whose credentials may be long removed.
+    tx.execute(
+        "INSERT INTO alt_issued_actors(actor_id,first_at) SELECT actor_id,$1 FROM (SELECT actor_id FROM alt_credentials UNION SELECT actor_id FROM alt_grants UNION SELECT actor_id FROM alt_review_grants UNION SELECT actor_id FROM alt_audit UNION SELECT actor_id FROM alt_instance_audit UNION SELECT subject_id FROM alt_instance_audit WHERE action IN ('credential.issue','instance.bootstrap','credential.operator_recovery')) known WHERE actor_id<>$2",
+        &[&time, &OPERATOR],
+    )?;
     // every text an account is called on the protocol, or a token or a grant was issued to
     let actors = texts(
         tx,
-        "SELECT actor_id FROM alt_web_accounts UNION SELECT actor_id FROM alt_credentials UNION SELECT actor_id FROM alt_grants UNION SELECT actor_id FROM alt_review_grants",
+        "SELECT actor_id FROM alt_web_accounts UNION SELECT actor_id FROM alt_issued_actors",
     )?;
     // A login name the rule takes stays what it is, unless another actor goes
     // by it: only the others are rewritten, around the ones that stay. A name

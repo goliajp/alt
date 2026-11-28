@@ -110,3 +110,70 @@ fn an_agent_account_is_issued_no_token_that_would_say_a_person_acts() {
         )
         .unwrap();
 }
+
+#[test]
+#[ignore = "requires isolated PostgreSQL and real password hashing"]
+fn a_text_tokens_were_issued_to_is_no_login_name_once_its_credentials_are_removed() {
+    let mut f = Fixture::new();
+    (f.store)
+        .issue_local_token(
+            &f.credential,
+            "ci",
+            &attributed(ActorKind::Service),
+            future(),
+            false,
+        )
+        .unwrap();
+    // what the removal of ended credentials leaves of the actor: nothing in that table
+    (f.client())
+        .batch_execute("DELETE FROM alt_credentials WHERE actor_id='ci'")
+        .unwrap();
+    assert_eq!(
+        refused(f.store.create_account(OPERATOR, &person("ci"))),
+        "login name is what another actor goes by: its tokens and grants are not this account's"
+    );
+    // it is still the actor it was: a grant to the text is a grant to it
+    (f.store)
+        .set_grants(&f.credential, "repository", "ci", true, false, &[])
+        .unwrap();
+    assert_eq!(
+        texts(&f, "SELECT actor_id FROM alt_issued_actors ORDER BY 1"),
+        ["ci", "owner"]
+    );
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL and real password hashing"]
+fn the_first_token_of_an_instance_goes_to_no_text_that_names_somebody_else() {
+    let mut f = Fixture::new();
+    made(&mut f, "alice");
+    // an instance whose credentials all ended and were removed is bootstrapped anew
+    (f.client())
+        .batch_execute("DELETE FROM alt_credentials")
+        .unwrap();
+    let secret = format!("alt1_{}", "ef".repeat(32));
+    let unknown = format!("acct_{}", "0".repeat(32));
+    for (actor, why) in [
+        (
+            "alice",
+            "this text is the login name of an account: no other actor goes by it",
+        ),
+        (unknown.as_str(), "unknown account"),
+        (
+            "local-operator",
+            "this actor name is the operator's: no token and no account goes by it",
+        ),
+    ] {
+        assert_eq!(refused(f.store.bootstrap_admin(actor, future())), why);
+        let known = f.store.bootstrap_admin_with_token(actor, future(), &secret);
+        assert_eq!(refused(known), why);
+    }
+    assert_eq!(
+        texts(&f, "SELECT count(*)::text FROM alt_credentials"),
+        ["0"]
+    );
+    // the actor it was bootstrapped with before is one it may be bootstrapped with again
+    (f.store)
+        .bootstrap_admin_with_token("owner", future(), &secret)
+        .unwrap();
+}

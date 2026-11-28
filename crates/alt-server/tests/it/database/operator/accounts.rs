@@ -38,7 +38,7 @@ pub(super) fn as_schema_24(db: &OperatorDb) {
         "DELETE FROM alt_schema WHERE version=25;
          CREATE TEMP TABLE accounts_24 AS SELECT a.actor_id,n.name,p.display_name,COALESCE(w.hash,'-'),a.administrator,a.state='disabled',a.generation FROM alt_accounts a JOIN alt_names n ON n.account=a.id AND n.retired_at IS NULL JOIN alt_account_profiles p ON p.account=a.id LEFT JOIN alt_account_passwords w ON w.account=a.id;
          CREATE TEMP TABLE sessions_24 AS SELECT s.token_digest,a.actor_id,s.account_generation,s.expires_at,s.created_at FROM alt_web_sessions s JOIN alt_accounts a ON a.id=s.account;
-         DROP TABLE alt_web_sessions,alt_account_merge_items,alt_account_merge_events,alt_email_attribution_events,alt_account_events,alt_account_passwords,alt_account_emails,alt_email_digest_keys,alt_reserved_names,alt_names,alt_account_profiles,alt_accounts;
+         DROP TABLE alt_web_sessions,alt_issued_actors,alt_account_merge_items,alt_account_merge_events,alt_email_attribution_events,alt_account_events,alt_account_passwords,alt_account_emails,alt_email_digest_keys,alt_reserved_names,alt_names,alt_account_profiles,alt_accounts;
          DROP FUNCTION alt_append_only(),alt_account_emails_primary();
          {}
          INSERT INTO alt_web_accounts SELECT * FROM accounts_24;

@@ -32,10 +32,26 @@ fn by_actor(tx: &mut Transaction<'_>, actor: &str) -> Result<Found> {
     let found = "SELECT id,actor_id FROM alt_accounts WHERE actor_id=$1";
     Ok(account(tx.query_opt(found, &[&actor])?))
 }
-/// whether a token or a grant was ever issued to the text
+/// Whether a token or a grant was ever issued to the text. The credentials
+/// themselves do not say: one that ended is removed after a time.
 fn issued(tx: &mut Transaction<'_>, actor: &str) -> Result<bool> {
-    let found = "SELECT EXISTS(SELECT 1 FROM alt_credentials WHERE actor_id=$1) OR EXISTS(SELECT 1 FROM alt_grants WHERE actor_id=$1) OR EXISTS(SELECT 1 FROM alt_review_grants WHERE actor_id=$1)";
+    let found = "SELECT EXISTS(SELECT 1 FROM alt_issued_actors WHERE actor_id=$1)";
     Ok(tx.query_one(found, &[&actor])?.get(0))
+}
+
+/// A token or a grant is issued to `actor`: the text is kept as one that was.
+pub(crate) fn issued_to(tx: &mut Transaction<'_>, actor: &str) -> Result<()> {
+    tx.execute(
+        "INSERT INTO alt_issued_actors(actor_id,first_at) VALUES($1,floor(extract(epoch FROM clock_timestamp())*1000)::bigint) ON CONFLICT(actor_id) DO NOTHING",
+        &[&actor],
+    )?;
+    Ok(())
+}
+
+/// What the first token of an instance is issued to: an actor, by the text it
+/// is called on the protocol, held to what every other actor is held to.
+pub(crate) fn first_actor(tx: &mut Transaction<'_>, actor: &str) -> Result<()> {
+    actor_of(tx, &format!("principal:{actor}")).map(drop)
 }
 
 const UNKNOWN: Error = Error::Precondition("unknown account");

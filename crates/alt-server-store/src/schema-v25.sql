@@ -53,6 +53,13 @@ CREATE TABLE alt_names (
 CREATE UNIQUE INDEX alt_names_account_current ON alt_names(account) WHERE retired_at IS NULL AND account IS NOT NULL;
 CREATE UNIQUE INDEX alt_names_organization_current ON alt_names(organization) WHERE retired_at IS NULL AND organization IS NOT NULL;
 CREATE INDEX alt_names_account ON alt_names(account) WHERE account IS NOT NULL;
+-- Every text a token or a grant was ever issued to, kept for good. A credential
+-- is removed some time after it ends; the text it bore is still no login name
+-- for another to take, and this table is what says so.
+CREATE TABLE alt_issued_actors (
+  actor_id text PRIMARY KEY,
+  first_at bigint NOT NULL
+);
 -- names nobody is given: the first segments of routes, and what reads as the instance itself
 CREATE TABLE alt_reserved_names (
   name text PRIMARY KEY

@@ -120,7 +120,7 @@ fn a_text_that_is_two_identities_is_refused_with_both_until_it_is_said_which() {
     // called alice on the protocol, and grants were issued to an actor carol
     // that has no account.
     let crossed = format!(
-        "UPDATE alt_accounts SET actor_id='alice' WHERE id='{}'; INSERT INTO alt_grants(actor_id,repository,can_read,publish_records,grants) VALUES('carol','repository',true,false,'[]')",
+        "UPDATE alt_accounts SET actor_id='alice' WHERE id='{}'; INSERT INTO alt_issued_actors VALUES('carol',1); INSERT INTO alt_grants(actor_id,repository,can_read,publish_records,grants) VALUES('carol','repository',true,false,'[]')",
         bob.id
     );
     f.client().batch_execute(&crossed).unwrap();

@@ -54,8 +54,13 @@ fn the_upgrade_rewrites_a_login_name_another_actor_goes_by_or_nobody_is_given() 
             ("api", "api."),
             // rewritten to what it is called itself: that is its own
             ("same", "same."),
+            // an actor only the audit remembers: its credentials are long removed
+            ("user-f", "gone"),
         ],
     );
+    (f.client())
+        .batch_execute("INSERT INTO alt_instance_audit(actor_id,action,subject_id,details,occurred_at) VALUES('owner','credential.issue','gone','{}',1)")
+        .unwrap();
     // a token of the name the audit keeps for the operator, as an earlier version issued one
     (f.client())
         .batch_execute("INSERT INTO alt_credentials(token_digest,actor_id,attribution,identity_source,expires_at,administrator) SELECT repeat('9',64),'local-operator',attribution,identity_source,expires_at,true FROM alt_credentials WHERE actor_id='owner' LIMIT 1")
@@ -77,6 +82,7 @@ fn the_upgrade_rewrites_a_login_name_another_actor_goes_by_or_nobody_is_given() 
             "user-c ci-2 true",
             "user-d reviews-2 true",
             "user-e admin-2 true",
+            "user-f gone-2 true",
         ]
     );
     // every text is one identity now: none is refused for being two

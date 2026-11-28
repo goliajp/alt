@@ -22,7 +22,9 @@ pub use ids::{EMAIL_RULE, email_address, login_name};
 pub(crate) use ids::{migrated_name, new_id, unused};
 pub use keys::{EmailKeyFile, EmailKeys};
 pub use lost_key::LostEmailKey;
-pub(crate) use named::{actor_of, actor_of_one, find, name_of_one, resolve};
+pub(crate) use named::{
+    actor_of, actor_of_one, find, first_actor, issued_to, name_of_one, resolve,
+};
 pub use read::{Account, AccountDetail, AccountEmail};
 pub(crate) use read::{SELECT_ACCOUNT, account_of};
 pub(crate) use standing::{of_actor, open, reads_only, standing, standing_of, takes_agents};

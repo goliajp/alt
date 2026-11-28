@@ -80,6 +80,7 @@ pub(crate) fn insert_known_token(
     }
     let digest = token_digest(token);
     let attribution = Jsonb::from(attribution)?;
+    crate::account::issued_to(tx, actor)?;
     tx.execute("INSERT INTO alt_credentials(token_digest,actor_id,attribution,identity_source,expires_at,administrator) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(token_digest) DO NOTHING",&[&digest,&actor,&attribution,&mode(source),&integer(expires)?,&administrator])?;
     let row=tx.query_one("SELECT actor_id,attribution,identity_source,expires_at,administrator,revoked FROM alt_credentials WHERE token_digest=$1 FOR SHARE",&[&digest])?;
     if row.get::<_, String>(0) != actor
