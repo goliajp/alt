@@ -84,6 +84,11 @@ impl std::fmt::Display for Unsaved {
     }
 }
 
+/// The lock on a snapshot's file, held until this is dropped.
+pub struct Locked {
+    _file: File,
+}
+
 /// The lock file of the snapshot at `path`: beside it, since a snapshot
 /// written whole is another file under the same name.
 fn lock_path(path: &Path) -> PathBuf {
@@ -161,21 +166,34 @@ impl Snapshot {
         Ok(self.save_within(path, Duration::ZERO)?.is_ok())
     }
 
-    /// Has the file at `path` say what this says: with one more record
-    /// where the file is still as this left it and the record is small
-    /// beside it, else written whole in one step. Nothing is synced.
-    /// It is not written where another process wrote the file after
-    /// this was read from it, which is then left as that process wrote
-    /// it, nor where another holds the lock on it past `upto`.
+    /// Has the file at `path` say what this says, as
+    /// [`save_under`](Self::save_under) does, under the lock on it: not
+    /// where another process holds that lock past `upto`.
     pub fn save_within(
         &mut self,
         path: &Path,
         upto: Duration,
     ) -> std::io::Result<Result<(), Unsaved>> {
-        let _lock = match locked(path, upto)? {
-            Ok(lock) => lock,
-            Err(held) => return Ok(Err(held)),
-        };
+        match Snapshot::lock(path, upto)? {
+            Ok(lock) if self.save_under(path, &lock)? => Ok(Ok(())),
+            Ok(_) => Ok(Err(Unsaved::Written)),
+            Err(held) => Ok(Err(held)),
+        }
+    }
+
+    /// The lock on the snapshot at `path`, waited for no longer than
+    /// `upto`: while it is held no other process writes a snapshot there.
+    pub fn lock(path: &Path, upto: Duration) -> std::io::Result<Result<Locked, Unsaved>> {
+        Ok(locked(path, upto)?.map(|file| Locked { _file: file }))
+    }
+
+    /// Has the file at `path`, whose lock is held, say what this says:
+    /// with one more record where the file is still as this left it and
+    /// the record is small beside it, else written whole in one step.
+    /// Nothing is synced. Returns whether it is written: not where
+    /// another process wrote the file after this was read from it, which
+    /// is then left as that process wrote it.
+    pub fn save_under(&mut self, path: &Path, _lock: &Locked) -> std::io::Result<bool> {
         let file = match std::fs::OpenOptions::new()
             .read(true)
             .write(true)
@@ -191,10 +209,15 @@ impl Snapshot {
             (None, _) => true,
         };
         if !as_read {
-            return Ok(Err(Unsaved::Written));
+            return Ok(false);
         }
+        let len = file
+            .as_ref()
+            .map(File::metadata)
+            .transpose()?
+            .map(|m| m.len());
         match (&mut self.origin, &file) {
-            (Some(origin), Some(file)) if origin.len == file.metadata()?.len() => {
+            (Some(origin), Some(file)) if Some(origin.len) == len => {
                 if !self.noted.is_empty() {
                     let (record, sum) = super::journal::sealed(&self.noted, &origin.chain);
                     file.write_all_at(&record, origin.len)?;
@@ -203,24 +226,28 @@ impl Snapshot {
                     self.read_as = Some(Mark::read(file, origin.whole, origin.len)?);
                 }
             }
-            _ => {
-                let bytes = self.encode();
-                let meta = crate::control::put(path, &bytes)?;
-                let len = bytes.len() as u64;
-                let ends = &bytes[bytes.len() - CHECKSUM..];
-                self.read_as = Some(Mark::of(&meta, bytes.len(), ends, &[]));
-                self.origin = Some(Origin {
-                    dev: meta.dev(),
-                    ino: meta.ino(),
-                    whole: len,
-                    len,
-                    chain: ends.try_into().unwrap(),
-                });
-            }
+            _ => self.put_whole(path)?,
         }
         self.noted.clear();
         self.changed = false;
-        Ok(Ok(()))
+        Ok(true)
+    }
+
+    /// Writes the file at `path` whole, as another file under that name.
+    fn put_whole(&mut self, path: &Path) -> std::io::Result<()> {
+        let bytes = self.encode();
+        let meta = crate::control::put(path, &bytes)?;
+        let len = bytes.len() as u64;
+        let ends = &bytes[bytes.len() - CHECKSUM..];
+        self.read_as = Some(Mark::of(&meta, bytes.len(), ends, &[]));
+        self.origin = Some(Origin {
+            dev: meta.dev(),
+            ino: meta.ino(),
+            whole: len,
+            len,
+            chain: ends.try_into().unwrap(),
+        });
+        Ok(())
     }
 }
 
