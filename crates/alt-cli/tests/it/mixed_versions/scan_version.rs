@@ -52,6 +52,7 @@ fn a_record_the_older_build_believes_is_not_believed_and_both_go_on() {
     }
     ok(run(&new, repo, &["add", "-A"]));
     ok(run(&new, repo, &["commit", "-m", "the change"]));
-    let kept = ok(run(&old, repo, &["cat-file", "-p", "HEAD:a.txt"]));
+    assert_eq!(unstaged(&old, repo), [""; 0]);
+    let kept = ok(run(&new, repo, &["cat-file", "-p", "HEAD:a.txt"]));
     assert_eq!(kept, "changed since\n");
 }
