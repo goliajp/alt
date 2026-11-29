@@ -4,6 +4,9 @@
 
 use crate::like_git::{Pair, alt, git};
 
+mod nested;
+mod ruled;
+
 /// `base` has `d/f`, `a`, `keep` and ignores `*.ign`. `side` makes a file
 /// of `d` and adds `n/f`, `nf`, and, though they are ignored, `x.ign` and
 /// `m.ign/f`. `main` is `base` with another commit, `clash` is `main`

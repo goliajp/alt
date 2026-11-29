@@ -90,7 +90,7 @@ impl NativeRepo<'_> {
         // untracked file, or a directory that holds one. A directory that
         // holds only ignored files goes with them, as in git
         let tracked = |p: &[u8]| was.contains_key(&BString::from(p.to_vec()));
-        let mut visible = checkout_plan::Visible::default();
+        let mut rules = self.rules()?;
         let file = |r: &&Resolved| {
             r.worktree.is_some() || r.entry.as_ref().is_some_and(|e| e.mode != 0o160000)
         };
@@ -98,7 +98,7 @@ impl NativeRepo<'_> {
             |r: &&&Resolved| !r.conflicted && r.entry.is_none() && was.contains_key(&r.path);
         let leaving: Vec<&BString> = changed.iter().filter(leaves).map(|r| &r.path).collect();
         let come = changed.iter().copied().filter(file).map(|r| &r.path);
-        let standing = self.standing_where(come, &tracked, &leaving, &mut visible)?;
+        let standing = self.standing_where(come, &tracked, &leaving)?;
         if let Some(found) = standing.files.first() {
             let why = self.why_in_the_way(found, was.keys())?;
             return Err(crate::machine::Failure::refusal("precondition_failed", why).into());
@@ -115,7 +115,7 @@ impl NativeRepo<'_> {
                 .symlink_metadata()
                 .is_ok_and(|m| m.is_dir())
             {
-                ignored.extend(self.ignored_in_the_way(&r.path, &tracked, &mut visible)?);
+                ignored.extend(self.ignored_in_the_way(&r.path, &tracked, &mut rules)?);
             }
         }
         let changed = changed.iter().map(|r| &r.path);

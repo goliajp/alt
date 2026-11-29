@@ -567,6 +567,8 @@ pub struct NativeRepo<'a> {
     /// the checkout this command worked out from the entries of a tree:
     /// the index it ends with, and what it writes at each path
     planned: std::cell::RefCell<Option<tree_state::Planned>>,
+    /// what the checkout under way found standing where its paths come
+    looked: std::cell::RefCell<Option<checkout_plan::Looked>>,
     /// the head of the log when this workspace was last found to have
     /// nothing left open
     recovery_checked: Option<OpId>,
@@ -606,6 +608,7 @@ impl<'a> NativeRepo<'a> {
             checkout_intent: None,
             written: std::cell::RefCell::default(),
             planned: std::cell::RefCell::default(),
+            looked: std::cell::RefCell::default(),
             recovery_checked: None,
             torn: recovery::TornIndex::default(),
             step: std::cell::RefCell::default(),
@@ -614,9 +617,6 @@ impl<'a> NativeRepo<'a> {
         }
     }
 
-    /// Reject the operation when the caller's policy forbids any write. Called
-    /// at the top of every mutating command — covers `add` (which only writes
-    /// the index, not refs) as well as the ref-producing commands.
     /// Local branch_allow check for a push. `branch_allow` is a
     /// list of glob patterns; if non-empty, every remote ref a push would
     /// touch must match at least one pattern. The check uses the *short*

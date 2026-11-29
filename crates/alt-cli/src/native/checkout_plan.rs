@@ -8,7 +8,7 @@ use recovery::canonical_index;
 
 mod in_the_way;
 
-pub(super) use in_the_way::{Standing, Visible};
+pub(super) use in_the_way::{Looked, Standing};
 
 /// The paths whose content and mode are the same in both trees. A checkout
 /// leaves them alone, whatever the working tree holds there.
@@ -62,7 +62,6 @@ impl NativeRepo<'_> {
         old: &[WorkEntry],
         target: &[WorkEntry],
         tracked: &dyn Fn(&[u8]) -> bool,
-        visible: &mut Visible,
     ) -> Res<Standing> {
         let (same, stays) = (unchanged(old, target), by_path(target));
         let leaving = old.iter().map(|e| &e.path);
@@ -72,7 +71,7 @@ impl NativeRepo<'_> {
             |e: &&WorkEntry| e.mode == 0o160000 && self.abs(&e.path).is_ok_and(|at| at.is_dir());
         let come = target.iter().filter(|e| !same.contains(e.path.as_slice()));
         let come = come.filter(|e| !in_place(e)).map(|e| &e.path);
-        self.standing_where(come, tracked, &leaving, visible)
+        self.standing_where(come, tracked, &leaving)
     }
 
     /// What refuses a checkout before anything is written.
@@ -92,8 +91,7 @@ impl NativeRepo<'_> {
         let coming = Coming::of(old, target, &same);
         let respelled = self.respelled_by(&coming).map_err(plainly)?;
         let tracked = |p: &[u8]| old_paths.contains(p) || respelled.contains_key(p);
-        let mut visible = Visible::default();
-        let standing = self.standing_of(old, target, &tracked, &mut visible)?;
+        let standing = self.standing_of(old, target, &tracked)?;
         if let Some(file) = standing.files.first() {
             let tracked = old.iter().map(|e| &e.path);
             return Err(self.why_in_the_way(file, tracked)?.into());
@@ -103,6 +101,7 @@ impl NativeRepo<'_> {
         }
         // an ignored file where a directory is needed gives way
         let tracked = |p: &[u8]| tracked(p) || standing.gives_way(p);
+        let mut rules = self.rules()?;
         for entry in old.iter().filter(|e| !same.contains(e.path.as_slice())) {
             self.validate_path_among(&entry.path, &tracked)?;
         }
@@ -115,7 +114,7 @@ impl NativeRepo<'_> {
             };
             match on_disk {
                 Some(m) if m.is_dir() && entry.mode != 0o160000 => {
-                    self.ignored_in_the_way(&entry.path, &tracked, &mut visible)?;
+                    self.ignored_in_the_way(&entry.path, &tracked, &mut rules)?;
                 }
                 _ => {}
             }
@@ -142,10 +141,10 @@ impl NativeRepo<'_> {
         let respelled = self.respelled_by(&Coming::of(old, target, &same));
         let respelled = respelled.map_err(plainly)?;
         let tracked = |p: &[u8]| old_paths.contains(p) || respelled.contains_key(p);
-        let mut visible = Visible::default();
+        let mut rules = self.rules()?;
         // an ignored file where a directory is needed goes as a tracked
         // file that leaves does
-        let standing = self.standing_of(old, target, &tracked, &mut visible)?;
+        let standing = self.standing_of(old, target, &tracked)?;
         let tracked = |p: &[u8]| tracked(p) || standing.gives_way(p);
         let changed = old.iter().chain(target).map(|e| &e.path);
         let changed = changed.filter(|p| !same.contains(p.as_slice()));
@@ -195,7 +194,7 @@ impl NativeRepo<'_> {
                 continue;
             }
             if directory && after.as_ref().is_some_and(|s| s.mode != 0o160000) {
-                ignored.extend(self.ignored_in_the_way(path, &tracked, &mut visible)?);
+                ignored.extend(self.ignored_in_the_way(path, &tracked, &mut rules)?);
             }
             // a file that stays as it is under another spelling of its
             // name, or of a directory above it, is written again

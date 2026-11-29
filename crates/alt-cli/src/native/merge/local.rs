@@ -126,8 +126,7 @@ impl NativeRepo<'_> {
         // a submodule comes where its directory is, whatever that holds
         let in_place = |w: &&Wrote| w.submodule && self.abs(&w.path).is_ok_and(|at| at.is_dir());
         let come = come.filter(|w| !in_place(w)).map(|w| &w.path);
-        let mut visible = checkout_plan::Visible::default();
-        let mut standing = self.standing_where(come, &tracked, &leaving, &mut visible)?;
+        let mut standing = self.standing_where(come, &tracked, &leaving)?;
         lost.sort();
         standing.files.sort();
         standing.directories.sort();

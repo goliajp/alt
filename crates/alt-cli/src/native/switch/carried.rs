@@ -165,8 +165,7 @@ impl NativeRepo<'_> {
         let in_place =
             |e: &&WorkEntry| e.mode == 0o160000 && self.abs(&e.path).is_ok_and(|at| at.is_dir());
         let come = new.filter(|e| !in_place(e)).map(|e| &e.path);
-        let mut visible = checkout_plan::Visible::default();
-        let mut standing = self.standing_where(come, &tracked, &coming.leave, &mut visible)?;
+        let mut standing = self.standing_where(come, &tracked, &coming.leave)?;
         standing.files.sort();
         standing.directories.sort();
         self.ensure_apart(&standing.files, staged.keys().copied())?;

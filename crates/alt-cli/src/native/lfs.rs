@@ -4,8 +4,6 @@
 //! holds the real files, and paths `.gitattributes` marks `filter=lfs` are
 //! turned back into pointers whenever the tree is scanned or staged.
 
-use alt_worktree::scan_worktree_with_index;
-
 use alt_lfs::Pointer;
 use alt_odb::BlobId;
 use alt_worktree::PathMatcher;
@@ -30,31 +28,6 @@ impl NativeRepo<'_> {
             })
             .collect();
         Ok((!patterns.is_empty()).then(|| PathMatcher::new(patterns)))
-    }
-
-    /// Scans the working tree against `index`, each file seen as it would
-    /// be stored: an LFS path as its pointer, text with its line endings
-    /// normalized.
-    pub(super) fn scan_tree(&self, index: &Index) -> Res<Vec<WorkEntry>> {
-        let rules = self.lfs_rules()?;
-        let attrs = self.converter()?;
-        let clean = |path: &[u8], content: &[u8]| {
-            let pointer = rules.as_ref().and_then(|r| lfs_clean(r, path, content));
-            pointer.or_else(|| self.stored_form(&attrs, index, path, content))
-        };
-        let head = |dir: &Path| attrs.submodule_head(dir);
-        let excludes = self.exclude_files(&self.settings()?)?;
-        let excludes: Vec<&Path> = excludes.iter().map(PathBuf::as_path).collect();
-        let scan = scan_worktree_with_index(
-            &self.root,
-            index,
-            self.store.algo()?,
-            Some(&clean),
-            Some(&head),
-            &excludes,
-        )?;
-        attrs.check()?;
-        Ok(scan)
     }
 
     /// The bytes to store for a working-tree file: for an LFS path its

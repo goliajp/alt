@@ -15,7 +15,7 @@ mod paths;
 mod spelled;
 
 pub(super) use asked::clear_left;
-pub(super) use paths::ensure_no_control_directory;
+pub(super) use paths::{ensure_no_control_directory, names_control_directory};
 pub(super) use spelled::Listed;
 
 impl NativeRepo<'_> {
@@ -148,6 +148,8 @@ impl NativeRepo<'_> {
             applied.map_err(|e| format!("cannot write '{path}': {e}").into())
         };
         let all: Vec<&FileChange> = changes.collect();
+        // what was found in the way of this checkout is not there after it
+        self.looked.borrow_mut().take();
         let moves = self.moves_among(&all)?;
         let stays = |c: &&FileChange| !moves.contains_key(c.path.as_slice());
         let leaving = all.iter().copied().filter(removed);
