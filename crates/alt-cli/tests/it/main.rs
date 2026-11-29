@@ -74,6 +74,7 @@ mod casefold_meet;
 mod casefold_undo;
 mod casefold_untracked;
 mod casefold_wider;
+mod cat_file_staged;
 mod charset;
 mod checkout_guess;
 mod checkout_order;

@@ -11,6 +11,8 @@ use crate::native::pathspec::Place;
 use crate::native::{self, Identity, NativeRepo, Store};
 use crate::{log_cmd, quote};
 
+mod staged;
+
 #[derive(alt_args::Args)]
 pub struct CatFileArgs {
     /// show object type
@@ -34,7 +36,10 @@ pub fn run_git<W: Write>(repo: &Repository, cmd: &Command, at: &Place, out: &mut
         Command::RevParse(args) => args.run(out, repo, at)?,
         Command::Reflog(args) => args.run(out, repo, at)?,
         Command::CatFile(args) => {
-            let oid = resolve(repo, &at_head(&args.object))?;
+            let oid = match staged::named(repo, at, &args.object)? {
+                Some(oid) => oid,
+                None => resolve(repo, &at_head(&args.object))?,
+            };
             let obj = repo
                 .read_object(&oid)?
                 .ok_or_else(|| format!("object {oid} not found"))?;
