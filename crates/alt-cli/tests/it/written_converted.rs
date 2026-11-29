@@ -16,6 +16,8 @@ pub(crate) struct Both {
 
 impl Both {
     pub(crate) fn new() -> Both {
+        // what a checkout records does not depend on how fast it wrote
+        crate::scan_daemon::ticks_apart();
         let dir = alt_os::temp::tempdir().unwrap();
         let (by_git, by_alt) = (dir.path().join("git"), dir.path().join("alt"));
         for tree in [&by_git, &by_alt] {
