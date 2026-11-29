@@ -3,31 +3,34 @@
 //! clean only where the three are the same. What they hold is found out
 //! apart from alt's own comparison: the tree of HEAD as `cat-file` prints
 //! it, the index as git reads its file, and the files as git hashes them.
+//! The commands wait for the clock where a file written faster than it
+//! ticks would have no stat recorded, so that the same is tried on any
+//! file system.
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::scan_daemon::{Stop, daemon_pid, output, run, write};
-use crate::written_unstaged::listed;
+use crate::scan_daemon::{Stop, daemon_pid, output, run, ticks_apart, write};
+
+mod held;
+
+use held::check;
 
 const NAMES: [&str; 10] = [
     "a", "b", "c", "d", "e", "f", "sub/g", "sub/h", "sub/i", "sub/j",
 ];
 /// some of one length, so that a change may leave the size as it was
-const BODIES: [&str; 6] = [
+const BODIES: [&str; 7] = [
     "one\n",
     "two\n",
     "six\n",
     "one\ntwo\n",
     "three\n",
     "one\nmore\n",
+    "one\r\ntwo\r\n",
 ];
 const BRANCHES: [&str; 3] = ["main", "side", "other"];
-/// Files changed all at once: a command that writes them often takes
-/// longer than a tick of the clock, so that the first it wrote are older
-/// than the moment it ends at.
-const BULK: usize = 40;
+const BULK: usize = 12;
 
 fn bulk(n: usize) -> String {
     format!("bulk/{n:03}")
@@ -54,183 +57,155 @@ impl Rng {
     }
 }
 
-type Held = BTreeMap<String, String>;
+/// What a run has made so far, and where.
+struct Run {
+    root: PathBuf,
+    scratch: PathBuf,
+    daemon: bool,
+    /// the features started and not finished
+    features: Vec<String>,
+    workspaces: usize,
+}
 
-/// The blob at each path of the tree `rev` names, one level down.
-fn tree(root: &Path, rev: &str, prefix: &str, held: &mut Held) {
-    let printed = output(root, &["cat-file", "-p", rev], false);
-    if !printed.status.success() {
-        return;
+impl Run {
+    fn check(&self, at: &str) {
+        let index = self.root.join(".alt/index");
+        check(&self.root, &index, &self.scratch, self.daemon, at);
     }
-    for line in String::from_utf8(printed.stdout).unwrap().lines() {
-        let (entry, name) = line.split_once('\t').unwrap();
-        let fields: Vec<&str> = entry.split(' ').collect();
-        match fields[1] {
-            "tree" => tree(root, &format!("HEAD:{name}"), &format!("{name}/"), held),
-            _ => drop(held.insert(format!("{prefix}{name}"), fields[2].to_owned())),
+
+    /// A change to the files that is no command.
+    fn edit(&self, rng: &mut Rng, kind: usize) -> String {
+        let (root, name) = (&self.root, rng.of(&NAMES));
+        match kind {
+            0..=5 => {
+                let body = rng.of(&BODIES);
+                let _ = std::fs::remove_file(root.join(name));
+                write(root, name, body);
+                format!("write {name} {body:?}")
+            }
+            6 => {
+                let _ = std::fs::remove_file(root.join(name));
+                format!("remove {name}")
+            }
+            7 | 8 => {
+                let body = rng.of(&BODIES);
+                write_bulk(root, body);
+                format!("write bulk {body:?}")
+            }
+            9 => {
+                let to = rng.of(&["a", "b", "nowhere", "sub"]);
+                let _ = std::fs::remove_file(root.join(name));
+                let linked = std::os::unix::fs::symlink(to, root.join(name));
+                format!("link {name} -> {to}: {}", linked.is_ok())
+            }
+            _ => {
+                use std::os::unix::fs::PermissionsExt;
+                let Ok(meta) = root.join(name).metadata() else {
+                    return format!("no {name} to change the mode of");
+                };
+                let mode = meta.permissions().mode() ^ 0o111;
+                let set = std::fs::Permissions::from_mode(mode);
+                let _ = std::fs::set_permissions(root.join(name), set);
+                format!("chmod {mode:o} {name}")
+            }
         }
     }
-}
 
-/// What the index file holds, as git reads it; `None` where a path is in
-/// conflict.
-fn index(root: &Path, scratch: &Path) -> Option<Held> {
-    let listed = Command::new("git")
-        .current_dir(scratch)
-        .env("GIT_INDEX_FILE", root.join(".alt/index"))
-        .args(["ls-files", "-s"])
-        .output()
-        .unwrap();
-    assert!(listed.status.success(), "git cannot read the index");
-    let mut held = Held::new();
-    for line in String::from_utf8(listed.stdout).unwrap().lines() {
-        let (entry, name) = line.split_once('\t').unwrap();
-        let fields: Vec<&str> = entry.split(' ').collect();
-        if fields[2] != "0" {
-            return None;
+    /// Another workspace, on a branch of its own at the current commit:
+    /// what `status` says in its tree is as exact, there and here.
+    fn workspace(&mut self, rng: &mut Rng, at: &str) -> String {
+        self.workspaces += 1;
+        let name = format!("w{}", self.workspaces);
+        let tree = self.scratch.join(&name);
+        let added = ["workspace", "add", &name, tree.to_str().unwrap()];
+        if !output(&self.root, &added, self.daemon).status.success() {
+            return format!("{added:?} refused");
         }
-        held.insert(name.to_owned(), fields[1].to_owned());
+        let index = self.root.join(".alt/workspaces").join(&name).join("index");
+        let check = |after: &str| {
+            let at = format!("in workspace {name} after {after}, {at}");
+            check(&tree, &index, &self.scratch, self.daemon, &at);
+        };
+        check("its checkout");
+        write(&tree, rng.of(&NAMES), rng.of(&BODIES));
+        write_bulk(&tree, rng.of(&BODIES));
+        check("edits");
+        let stashed = output(&tree, &["stash"], self.daemon).status.success();
+        check("stash");
+        let popped = output(&tree, &["stash", "pop"], self.daemon)
+            .status
+            .success();
+        check("stash pop");
+        format!("{added:?}, stash {stashed}, pop {popped}")
     }
-    Some(held)
-}
 
-/// The blob each file there is would be stored as.
-fn files(root: &Path) -> Held {
-    let names = NAMES.into_iter().map(str::to_owned);
-    let there: Vec<String> = names
-        .chain((0..BULK).map(bulk))
-        .filter(|name| root.join(name).is_file())
-        .collect();
-    if there.is_empty() {
-        return Held::new();
+    /// One command, or one change to the files, chosen by `rng`.
+    fn step(&mut self, rng: &mut Rng, n: usize, at: &str) -> String {
+        let name = rng.of(&NAMES);
+        let other = rng.of(&["a", "moved/m", "sub/k", "sub"]);
+        let branch = rng.of(&BRANCHES);
+        let fresh = format!("topic{n}");
+        let feature = format!("f{n}");
+        let open = self.features.last().cloned().unwrap_or_default();
+        let args: Vec<&str> = match rng.below(64) {
+            kind @ 0..=10 => return self.edit(rng, kind),
+            11 => return self.workspace(rng, at),
+            12 => vec!["add", "-A"],
+            13 => vec!["add", "--", name],
+            14 | 15 => vec!["commit", "-m", "step"],
+            16 => vec!["commit", "-a", "-m", "all"],
+            17 => vec!["commit", "--amend", "-m", "amended"],
+            18 => vec!["stash"],
+            19 => vec!["stash", "-u"],
+            20 => vec!["stash", "push", "--", name],
+            21 | 22 => vec!["stash", "pop"],
+            23 => vec!["stash", "apply"],
+            24 => vec!["stash", "pop", "--index"],
+            25 | 26 => vec!["switch", branch],
+            27 => vec!["switch", "-c", &fresh],
+            28 | 29 => vec!["merge", branch],
+            30 | 31 => vec!["merge", "--abort"],
+            32 | 33 => vec!["cherry-pick", branch],
+            34 => vec!["cherry-pick", "--abort"],
+            35 => vec!["cherry-pick", "--continue"],
+            36 => vec!["revert", "HEAD"],
+            37 => vec!["revert", "--abort"],
+            38 | 39 => vec!["rebase", branch],
+            40 => vec!["rebase", "--abort"],
+            41 => vec!["rebase", "--continue"],
+            42 => vec!["reset", "--hard"],
+            43 => vec!["reset", "--hard", "HEAD~1"],
+            44 => vec!["reset"],
+            45 => vec!["reset", "--soft", "HEAD~1"],
+            46 => vec!["restore", "--", name],
+            47 => vec!["restore", "--staged", "--", name],
+            48 => vec!["restore", "--source", branch, "--", name],
+            49 => vec!["restore", "--source", branch, "--staged", "--worktree", "."],
+            50 => vec!["restore", "--source", branch, "--", "."],
+            51 => vec!["checkout", branch, "--", name],
+            52 => vec!["restore", "--source", branch, "--", "bulk"],
+            53..=55 => vec!["undo"],
+            56 => vec!["rm", "--", name],
+            57 => vec!["rm", "--cached", "--", name],
+            58 | 59 => vec!["mv", name, other],
+            60 | 61 => {
+                self.features.push(feature.clone());
+                vec!["flow", "feature", "start", &feature]
+            }
+            _ => {
+                self.features.pop();
+                vec!["flow", "feature", "finish", &open]
+            }
+        };
+        let code = output(&self.root, &args, self.daemon).status.code();
+        format!("{args:?} -> {code:?}")
     }
-    let hashed = Command::new("git")
-        .current_dir(root)
-        .args(["hash-object", "--no-filters", "--"])
-        .args(&there)
-        .output()
-        .unwrap();
-    assert!(hashed.status.success(), "git cannot hash the files");
-    let ids = String::from_utf8(hashed.stdout).unwrap();
-    let ids = ids.lines().map(str::to_owned);
-    there.into_iter().zip(ids).collect()
 }
 
-fn differing(a: &Held, b: &Held) -> BTreeSet<String> {
-    let paths = a.keys().chain(b.keys());
-    let differ = paths.filter(|path| a.get(*path) != b.get(*path));
-    differ.cloned().collect()
-}
-
-/// What `status` is to list as untracked: a directory with nothing
-/// tracked in it as one path.
-fn untracked(index: &Held, files: &Held) -> BTreeSet<String> {
-    let loose = files.keys().filter(|path| !index.contains_key(*path));
-    let shown = loose.map(|path| match path.split_once('/') {
-        Some((dir, _)) if !index.keys().any(|p| p.starts_with(&format!("{dir}/"))) => {
-            format!("{dir}/")
-        }
-        _ => path.clone(),
-    });
-    shown.collect()
-}
-
-fn strings(json: &str, section: &str) -> BTreeSet<String> {
-    let from = json.find(&format!("\"{section}\":[")).unwrap();
-    let list = &json[from + section.len() + 4..];
-    let list = &list[..list.find(']').unwrap()];
-    let quoted = list.split(',').filter(|s| !s.is_empty());
-    quoted.map(|s| s.trim_matches('"').to_owned()).collect()
-}
-
-/// Compares what `status` says with what the three hold. Returns whether
-/// it could: not while a path is in conflict or an operation is open.
-fn check(root: &Path, scratch: &Path, daemon: bool, at: &str) -> bool {
-    let json = run(root, &["status", "--json"], daemon);
-    let Some(index) = index(root, scratch) else {
-        return false;
-    };
-    if !json.contains("\"operation\":null") {
-        return false;
-    }
-    let mut head = Held::new();
-    tree(root, "HEAD^{tree}", "", &mut head);
-    let files = files(root);
-    let set = |paths: Vec<String>| paths.into_iter().collect::<BTreeSet<_>>();
-    let staged = differing(&head, &index);
-    assert_eq!(set(listed(&json, "staged")), staged, "staged {at}\n{json}");
-    let loose = untracked(&index, &files);
-    assert_eq!(strings(&json, "untracked"), loose, "untracked {at}\n{json}");
-    let tracked: Held = files
-        .iter()
-        .filter(|(path, _)| index.contains_key(*path))
-        .map(|(path, id)| (path.clone(), id.clone()))
-        .collect();
-    let unstaged = differing(&index, &tracked);
-    assert_eq!(
-        set(listed(&json, "unstaged")),
-        unstaged,
-        "unstaged {at}\n{json}"
-    );
-    let same = staged.is_empty() && unstaged.is_empty() && loose.is_empty();
-    assert_eq!(json.contains("\"clean\":true"), same, "clean {at}\n{json}");
-    if json.contains("\"clean\":true") {
-        assert_eq!(
-            files, head,
-            "a tree called clean is not as HEAD has it {at}"
-        );
-    }
-    true
-}
-
-/// One command, or one change to the files, chosen by `rng`.
-fn step(root: &Path, rng: &mut Rng, daemon: bool, n: usize) -> String {
-    let name = rng.of(&NAMES);
-    let branch = rng.of(&BRANCHES);
-    let fresh = format!("topic{n}");
-    let args: Vec<&str> = match rng.below(33) {
-        30 | 31 => {
-            let body = rng.of(&BODIES);
-            write_bulk(root, body);
-            return format!("write bulk {body:?}");
-        }
-        32 => vec!["restore", "--source", branch, "--", "bulk"],
-        0..=5 => {
-            let body = rng.of(&BODIES);
-            write(root, name, body);
-            return format!("write {name} {body:?}");
-        }
-        6 => {
-            let _ = std::fs::remove_file(root.join(name));
-            return format!("remove {name}");
-        }
-        7 => vec!["add", "-A"],
-        8 => vec!["add", "--", name],
-        9 | 10 => vec!["commit", "-m", "step"],
-        11 => vec!["stash"],
-        12 => vec!["stash", "-u"],
-        13 | 14 => vec!["stash", "pop"],
-        15 => vec!["stash", "apply"],
-        16 => vec!["stash", "pop", "--index"],
-        17 | 18 => vec!["switch", branch],
-        19 => vec!["switch", "-c", &fresh],
-        20 => vec!["merge", branch],
-        21 => vec!["cherry-pick", branch],
-        22 => vec!["reset", "--hard"],
-        23 => vec!["reset"],
-        24 => vec!["reset", "--soft", "HEAD~1"],
-        25 => vec!["restore", "--", name],
-        26 => vec!["restore", "--staged", "--", name],
-        27 => vec!["restore", "--source", branch, "--", name],
-        28 => vec!["restore", "--source", branch, "--staged", "--worktree", "."],
-        _ => vec!["checkout", branch, "--", name],
-    };
-    let code = output(root, &args, daemon).status.code();
-    format!("{args:?} -> {code:?}")
-}
-
-/// A repository with three branches that each changed some files.
-fn branched(root: &Path) {
+/// A repository with the branches of a flow and two more that each
+/// changed some files; with `attributes`, each of the two with an
+/// attribute file of its own, by which its files end their lines.
+fn branched(root: &Path, attributes: bool) {
     run(root, &["init"], false);
     for name in NAMES {
         write(root, name, "one\n");
@@ -238,59 +213,83 @@ fn branched(root: &Path) {
     write_bulk(root, "one\n");
     run(root, &["add", "-A"], false);
     run(root, &["commit", "-m", "base"], false);
+    let ends = [
+        (
+            "side",
+            ".gitattributes",
+            "? text eol=crlf\nsub/? text eol=crlf\n",
+        ),
+        ("other", "sub/.gitattributes", "? text eol=crlf\n"),
+    ];
     for (branch, changed, body) in [("side", "a", "two\n"), ("other", "sub/g", "three\n")] {
         run(root, &["switch", "-c", branch], false);
         write(root, changed, body);
         write_bulk(root, body);
+        for (_, file, lines) in ends.iter().filter(|e| attributes && e.0 == branch) {
+            write(root, file, lines);
+        }
         run(root, &["add", "-A"], false);
         run(root, &["commit", "-m", branch], false);
         run(root, &["switch", "main"], false);
     }
+    run(root, &["flow", "init"], false);
+    run(root, &["switch", "main"], false);
 }
 
-fn random_commands(seed: u64, daemon: bool) {
+fn random_commands(seed: u64, daemon: bool, attributes: bool) {
+    ticks_apart();
     let dir = alt_os::temp::tempdir().unwrap();
     let root = dir.path().join("tree");
     let scratch = dir.path().join("scratch");
     std::fs::create_dir_all(&root).unwrap();
     std::fs::create_dir_all(&scratch).unwrap();
-    assert!(
-        Command::new("git")
-            .current_dir(&scratch)
-            .args(["init", "-q", "."])
-            .status()
-            .unwrap()
-            .success()
-    );
-    branched(&root);
+    let made = Command::new("git")
+        .current_dir(&scratch)
+        .args(["init", "-q", "."])
+        .status();
+    assert!(made.unwrap().success());
+    branched(&root, attributes);
     let _stop = daemon.then(|| {
         run(&root, &["status"], true);
         Stop(daemon_pid(&root), false)
     });
+    let mut run = Run {
+        root,
+        scratch,
+        daemon,
+        features: Vec::new(),
+        workspaces: 0,
+    };
     let mut rng = Rng(seed);
     let mut done: Vec<String> = Vec::new();
-    for n in 0..120 {
-        done.push(step(&root, &mut rng, daemon, n));
+    for n in 0..150 {
+        let before = format!("seed {seed}, daemon {daemon}, after:\n{}", done.join("\n"));
+        done.push(run.step(&mut rng, n, &before));
         let at = format!("seed {seed}, daemon {daemon}, after:\n{}", done.join("\n"));
-        if !check(&root, &scratch, daemon, &at) {
-            // a merge or a pick that stopped: given up
-            done.push("reset --hard".to_owned());
-            run(&root, &["reset", "--hard"], daemon);
-            assert!(check(&root, &scratch, daemon, &at), "{at}");
-        }
+        run.check(&at);
     }
 }
 
+const SEEDS: [u64; 4] = [0x9E37_79B9_7F4A_7C15, 0xD1B5_4A32_D192_ED03, 7, 20261129];
+
 #[test]
 fn status_is_exact_after_random_commands() {
-    for seed in [0x9E37_79B9_7F4A_7C15, 0xD1B5_4A32_D192_ED03, 7, 20261129] {
-        random_commands(seed, false);
+    for seed in SEEDS {
+        random_commands(seed, false, false);
     }
 }
 
 #[test]
 fn status_is_exact_after_random_commands_through_the_daemon() {
-    for seed in [0x9E37_79B9_7F4A_7C15, 0xD1B5_4A32_D192_ED03, 7, 20261129] {
-        random_commands(seed, true);
+    for seed in SEEDS {
+        random_commands(seed, true, false);
+    }
+}
+
+#[test]
+fn status_is_exact_where_branches_differ_in_their_attribute_files() {
+    for seed in [SEEDS[0], SEEDS[2], 3] {
+        random_commands(seed, false, true);
+        random_commands(seed, true, true);
     }
 }
