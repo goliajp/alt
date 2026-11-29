@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: whose a temporary file made for its owner alone is on windows
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/temp.rs
