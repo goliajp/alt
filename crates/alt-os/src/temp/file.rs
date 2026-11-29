@@ -148,7 +148,9 @@ impl NamedTempFile {
     }
 
     /// Opens the file a second time, with its own position. Fails with
-    /// `NotFound` if the name no longer refers to this file.
+    /// `NotFound` if the name no longer refers to this file, and on
+    /// Windows where the file system cannot tell: one that numbers no
+    /// files (FAT, exFAT).
     pub fn reopen(&self) -> io::Result<File> {
         let reopened = OpenOptions::new().read(true).write(true).open(&self.path)?;
         if crate::fs::identity(&self.file)? != crate::fs::identity(&reopened)? {

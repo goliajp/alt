@@ -6,9 +6,13 @@
 //! and test nothing.
 
 use alt_os::dir::{Dir, Kind};
-use alt_os::temp;
+use alt_os::{fs, temp};
 use std::ffi::{OsStr, OsString};
+use std::fs::File;
 use std::path::PathBuf;
+
+const ERROR_ACCESS_DENIED: i32 = 5;
+const ERROR_INVALID_PARAMETER: i32 = 87;
 
 fn volume() -> Option<PathBuf> {
     let named = std::env::var_os("ALT_OS_TEST_PLAIN_VOLUME").map(PathBuf::from);
@@ -69,7 +73,79 @@ fn a_directory_is_walked_from_the_root_of_the_volume_down() {
     assert_eq!(listed(&by_path).len(), 2);
 }
 
+fn set_read_only(path: &std::path::Path) {
+    let mut permissions = std::fs::metadata(path).unwrap().permissions();
+    permissions.set_readonly(true);
+    std::fs::set_permissions(path, permissions).unwrap();
+}
+
+fn a_file_is_replaced_where_no_open_file_can_be() {
+    let Some(volume) = volume() else { return };
+    let parent = temp::tempdir_in(&volume).unwrap();
+    let (from, to) = (parent.path().join("from"), parent.path().join("to"));
+    std::fs::write(&from, b"new").unwrap();
+    std::fs::write(&to, b"old").unwrap();
+    fs::replace(&from, &to).unwrap();
+    assert_eq!(std::fs::read(&to).unwrap(), b"new");
+    assert!(!from.exists());
+
+    // a file that may not be written is replaced as on any file system,
+    // and what replaces it is as it was made
+    std::fs::write(&from, b"newer").unwrap();
+    set_read_only(&to);
+    fs::replace(&from, &to).unwrap();
+    assert_eq!(std::fs::read(&to).unwrap(), b"newer");
+    assert!(!std::fs::metadata(&to).unwrap().permissions().readonly());
+
+    // while a handle has the file open it is not replaced and stays as
+    // it is, read-only too
+    std::fs::write(&from, b"newest").unwrap();
+    set_read_only(&to);
+    let held = File::open(&to).unwrap();
+    let error = fs::replace(&from, &to).unwrap_err();
+    assert_eq!(error.raw_os_error(), Some(ERROR_ACCESS_DENIED));
+    assert_eq!(std::fs::read(&to).unwrap(), b"newer");
+    assert_eq!(std::fs::read(&from).unwrap(), b"newest");
+    assert!(std::fs::metadata(&to).unwrap().permissions().readonly());
+    drop(held);
+    fs::replace(&from, &to).unwrap();
+    assert_eq!(std::fs::read(&to).unwrap(), b"newest");
+
+    // onto a name nothing has, and of what is not there
+    fs::replace(&to, &from).unwrap();
+    assert_eq!(std::fs::read(&from).unwrap(), b"newest");
+    let error = fs::replace(&to, &from).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
+}
+
+fn an_exclusive_rename_leaves_a_name_that_is_taken() {
+    let Some(volume) = volume() else { return };
+    let parent = temp::tempdir_in(&volume).unwrap();
+    let (from, to) = (parent.path().join("from"), parent.path().join("to"));
+    std::fs::write(&from, b"new").unwrap();
+    fs::rename_exclusive(&from, &to).unwrap();
+    assert_eq!(std::fs::read(&to).unwrap(), b"new");
+    std::fs::write(&from, b"newer").unwrap();
+    let error = fs::rename_exclusive(&from, &to).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+    assert_eq!(std::fs::read(&to).unwrap(), b"new");
+    assert_eq!(std::fs::read(&from).unwrap(), b"newer");
+}
+
+fn a_file_has_no_identity_where_files_have_no_numbers() {
+    let Some(volume) = volume() else { return };
+    let file = temp::NamedTempFile::new_in(&volume).unwrap();
+    let error = fs::identity(file.as_file()).unwrap_err();
+    assert_eq!(error.raw_os_error(), Some(ERROR_INVALID_PARAMETER));
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+    let error = file.reopen().unwrap_err();
+    assert_eq!(error.raw_os_error(), Some(ERROR_INVALID_PARAMETER));
+}
+
 tests![
     the_root_of_a_volume_is_listed_as_the_system_lists_it,
     a_directory_is_walked_from_the_root_of_the_volume_down,
+    a_file_is_replaced_where_no_open_file_can_be,
+    an_exclusive_rename_leaves_a_name_that_is_taken,
+    a_file_has_no_identity_where_files_have_no_numbers,
 ];

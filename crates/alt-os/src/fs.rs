@@ -23,9 +23,18 @@ mod os;
 /// Both names are on one file system. On Windows the file that was at
 /// `to` may be open, mapped or read-only; where a program opened it and
 /// did not let others delete it, the error is a sharing violation (32)
-/// and nothing changed. A file system that knows no rename of this kind
-/// (FAT, some network shares) is asked for the one it has, which fails
-/// with an access error (5) while any handle has `to` open.
+/// and nothing changed.
+///
+/// That is the rename of NTFS. A file system of Windows that has no such
+/// rename (FAT, exFAT, a network share, also one of an NTFS volume) is
+/// asked for the one it has, which differs in three ways:
+///
+/// - while any handle has `to` open, in this process too, it fails with
+///   an access error (5) and nothing changed
+/// - a read-only `to` has its read-only attribute taken off before the
+///   rename, in a step of its own that others may see
+/// - nothing is known of what a power cut in the middle of it leaves:
+///   FAT and exFAT keep no journal
 pub fn replace(from: &Path, to: &Path) -> io::Result<()> {
     os::replace(from, to)
 }
@@ -57,8 +66,10 @@ pub struct Identity {
 }
 
 /// The identity of `file`. Linux and macOS: its device and inode.
-/// Windows: the serial number of its volume and its file identifier; an
-/// error on a file system that numbers no files.
+/// Windows: the serial number of its volume and its file identifier,
+/// which NTFS and ReFS have and a network share hands on; on a file
+/// system that numbers no files (FAT, exFAT) an error of the kind
+/// `InvalidInput`.
 pub fn identity(file: &File) -> io::Result<Identity> {
     let (volume, file) = os::identity(file)?;
     Ok(Identity { volume, file })

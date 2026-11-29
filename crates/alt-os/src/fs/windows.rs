@@ -84,9 +84,39 @@ pub fn replace(from: &Path, to: &Path) -> io::Result<()> {
         | FILE_RENAME_FLAG_POSIX_SEMANTICS
         | FILE_RENAME_FLAG_IGNORE_READONLY_ATTRIBUTE;
     match rename(from, &to, win::FileRenameInfoEx, flags) {
-        Err(error) if unknown(&error) => rename(from, &to, win::FileRenameInfo, 1),
+        Err(error) if unknown(&error) => replace_plainly(from, &to),
         done => done,
     }
+}
+
+/// The replacing rename of a file system that has no other. It refuses a
+/// target that is read-only, which the rename above replaces: the target
+/// has the attribute taken off for the rename, and put back where the
+/// rename fails all the same.
+fn replace_plainly(from: &Path, to: &[u16]) -> io::Result<()> {
+    let Err(error) = rename(from, to, win::FileRenameInfo, 1) else {
+        return Ok(());
+    };
+    // SAFETY: the name ends in NUL
+    let attributes = unsafe { win::GetFileAttributesW(to.as_ptr()) };
+    let read_only = attributes != win::INVALID_FILE_ATTRIBUTES
+        && attributes & win::FILE_ATTRIBUTE_READONLY != 0
+        && attributes & win::FILE_ATTRIBUTE_DIRECTORY == 0;
+    if !read_only {
+        return Err(error);
+    }
+    // a file left with no attribute is set to the one that says so
+    let writable = match attributes & !win::FILE_ATTRIBUTE_READONLY {
+        0 => win::FILE_ATTRIBUTE_NORMAL,
+        rest => rest,
+    };
+    // SAFETY: the name ends in NUL, here and below
+    win::checked(unsafe { win::SetFileAttributesW(to.as_ptr(), writable) })?;
+    let Err(error) = rename(from, to, win::FileRenameInfo, 1) else {
+        return Ok(());
+    };
+    win::checked(unsafe { win::SetFileAttributesW(to.as_ptr(), attributes) })?;
+    Err(error)
 }
 
 pub fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {

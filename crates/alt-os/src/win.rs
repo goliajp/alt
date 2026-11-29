@@ -44,6 +44,8 @@ pub const FILE_SHARE_ALL: u32 = 0x7;
 pub const CREATE_NEW: u32 = 1;
 pub const OPEN_EXISTING: u32 = 3;
 
+pub const INVALID_FILE_ATTRIBUTES: u32 = u32::MAX;
+pub const FILE_ATTRIBUTE_READONLY: u32 = 0x1;
 pub const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x10;
 pub const FILE_ATTRIBUTE_NORMAL: u32 = 0x80;
 pub const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
@@ -137,6 +139,8 @@ unsafe extern "system" {
         information: *mut c_void,
         size: u32,
     ) -> BOOL;
+    pub fn GetFileAttributesW(name: *const u16) -> u32;
+    pub fn SetFileAttributesW(name: *const u16, attributes: u32) -> BOOL;
     pub fn FlushFileBuffers(file: HANDLE) -> BOOL;
     pub fn CreateFileMappingW(
         file: HANDLE,
