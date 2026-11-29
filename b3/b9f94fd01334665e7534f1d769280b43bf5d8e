@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: write again only a file that holds byte for byte what a checkout wrote, and keep a copy of none that is not written
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state/planned.rs
+touched: crates/alt-cli/src/native/tree_state/reconverted.rs
+touched: crates/alt-cli/tests/it/lfs.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/written_again.rs
+touched: crates/alt-cli/tests/it/written_left.rs
