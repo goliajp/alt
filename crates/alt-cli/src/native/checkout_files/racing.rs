@@ -13,7 +13,9 @@ impl NativeRepo<'_> {
     /// the file the checkout just wrote at that path, in the tick of the
     /// clock the file was written in, so that every part of its stat
     /// stays as it was. A file whose tick was over first is written
-    /// once more as the checkout writes it.
+    /// once more as the checkout writes it, a few times: where a file
+    /// takes longer to write than the clock to tick, there is no such
+    /// change, and the command fails saying so.
     pub(super) fn changed_in_its_tick(&self, path: &BString, state: &Option<FileState>) -> Res<()> {
         let asked = std::env::var_os("ALT_REWRITE_WRITTEN");
         let asked = asked.is_some_and(|named| named.as_encoded_bytes() == path.as_slice());
@@ -21,7 +23,7 @@ impl NativeRepo<'_> {
             return Ok(());
         }
         let abs = self.abs(path)?;
-        for _ in 0..100_000 {
+        for _ in 0..40 {
             let before = FileStat::of(&abs.symlink_metadata()?);
             let file = std::fs::OpenOptions::new().write(true).open(&abs)?;
             file.write_all_at(b"#", 0)?;

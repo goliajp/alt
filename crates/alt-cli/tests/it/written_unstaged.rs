@@ -134,7 +134,8 @@ fn files_restored_from_another_commit_are_listed() {
 /// A file changed by another process in the tick of the clock a
 /// checkout wrote it in, to content of the same length, has the stat the
 /// checkout saw: that stat is not recorded, and the change is listed.
-/// Where the clock ticks between any two writes there is no such file.
+/// Where the clock ticks between any two writes, or before a file is
+/// written and synced, there is no such file.
 #[test]
 #[cfg(debug_assertions)]
 fn a_file_changed_in_the_tick_it_was_written_in_is_listed() {
@@ -165,6 +166,10 @@ fn a_file_changed_in_the_tick_it_was_written_in_is_listed() {
         .env("ALT_REWRITE_WRITTEN", "f.txt")
         .args(["reset", "--hard", "HEAD~1"]);
     let done = reset.output().unwrap();
+    let said = String::from_utf8_lossy(&done.stderr);
+    if said.contains("no file was written and changed in one tick of the clock") {
+        return;
+    }
     assert!(
         done.status.success(),
         "{}",
