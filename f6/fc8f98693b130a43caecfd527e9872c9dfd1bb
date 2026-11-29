@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: send the user of an address before a helper is asked for its password
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/http_auth.rs
+touched: crates/alt-cli/src/native/lfs.rs
+touched: crates/alt-cli/tests/it/lfs_credentials.rs
+touched: crates/alt-cli/tests/it/remote_url_user.rs
+touched: crates/alt-cli/tests/it/remote_url_user/helper.rs
+touched: crates/alt-cli/tests/it/remote_url_user/refused.rs
