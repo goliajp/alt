@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: have a scan keep nothing where another process holds the lock on the record, instead of waiting
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/scan_locked.rs
+touched: crates/alt-cli/tests/it/status_no_stat.rs
+touched: crates/alt-worktree/src/lib.rs
+touched: crates/alt-worktree/src/snapshot.rs
+touched: crates/alt-worktree/src/snapshot/save.rs
