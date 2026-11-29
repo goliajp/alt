@@ -15,11 +15,15 @@ use std::{fs::File, io};
 /// A file system that does not tell holes from data is taken to hold data
 /// all through. On Windows only a file marked by [`allow`] has holes: any
 /// other holds blocks for all its length, and what was never written of it
-/// is told as data. And only NTFS, or a share that says it is NTFS, is
-/// asked where the holes are: ReFS leaves out what was written to the
-/// beginning of such a file and is not flushed yet, so a file on it, or on
-/// a file system nothing is known of, is data all through. The place at which the descriptor is read next is left
-/// wherever the search ended.
+/// is told as data. And only NTFS on a disk of this machine is believed
+/// about where the holes are: ReFS was seen to leave out what was written
+/// to the beginning of such a file and is not flushed yet, and a share
+/// says it is NTFS whatever the server keeps its files on. So a file on
+/// a share, on ReFS or on a file system nothing is known of is data all
+/// through.
+///
+/// The place at which the descriptor is read next is left wherever the
+/// search ended.
 pub fn data_from(file: &File, from: u64) -> io::Result<Option<(u64, u64)>> {
     os::data_from(file, from)
 }
@@ -125,13 +129,15 @@ mod os {
         Ok(Some((start, (told.offset + told.length) as u64)))
     }
 
-    /// Whether a file system of this name tells the blocks of what was
+    /// Whether a file system of this name, on a disk of this machine or
+    /// on one reached over a network, tells the blocks of what was
     /// written and has not reached the disk yet. NTFS gives a write its
     /// blocks when it is made. ReFS was seen not to tell the first block
     /// of a file that may have holes until the file was flushed, and of
-    /// no other file system is anything known.
-    pub(super) fn tells_what_is_written(file_system: &[u16]) -> bool {
-        file_system == b"NTFS".map(u16::from)
+    /// no other file system is anything known. What a share calls itself
+    /// is the word of its server: Samba says NTFS of every file system.
+    pub(super) fn tells_what_is_written(file_system: &[u16], remote: bool) -> bool {
+        !remote && file_system == b"NTFS".map(u16::from)
     }
 
     /// Whether what the file system of `file` tells of its blocks is
@@ -153,7 +159,11 @@ mod os {
             )
         })?;
         let length = name.iter().position(|unit| *unit == 0);
-        Ok(tells_what_is_written(&name[..length.unwrap_or(name.len())]))
+        let name = &name[..length.unwrap_or(name.len())];
+        Ok(tells_what_is_written(
+            name,
+            win::remote(file.as_raw_handle())?,
+        ))
     }
 
     pub fn data_from(file: &File, from: u64) -> io::Result<Option<(u64, u64)>> {
@@ -209,9 +219,14 @@ mod tests {
     #[test]
     fn only_a_file_system_known_to_tell_of_what_is_just_written_is_believed() {
         let named = |name: &str| name.encode_utf16().collect::<Vec<u16>>();
-        assert!(super::os::tells_what_is_written(&named("NTFS")));
+        assert!(super::os::tells_what_is_written(&named("NTFS"), false));
         for other in ["ReFS", "FAT32", "exFAT", "ntfs", "NTFS ", "", "CSVFS"] {
-            assert!(!super::os::tells_what_is_written(&named(other)), "{other}");
+            assert!(
+                !super::os::tells_what_is_written(&named(other), false),
+                "{other}"
+            );
         }
+        // a share is not, whatever it says it is
+        assert!(!super::os::tells_what_is_written(&named("NTFS"), true));
     }
 }
