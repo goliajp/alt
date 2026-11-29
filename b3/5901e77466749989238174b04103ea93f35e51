@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep common ancestors of one date in the order they are found in, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/merge_base.rs
+touched: crates/alt-cli/tests/it/merge_base.rs
