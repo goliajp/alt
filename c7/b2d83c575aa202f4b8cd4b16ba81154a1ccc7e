@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: docs
+summary: what a lock asks of the opening it is taken on and where the systems differ
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/lock.rs
+touched: crates/alt-os/tests/it/windows.rs
