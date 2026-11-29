@@ -108,7 +108,9 @@ fn a_commit_is_of_the_account_that_had_its_address_when_it_was_signed() {
         ("a@example.com", then),
     ];
     assert_eq!(whose(&mut f, &by, &asked), some(&["", "", "", "alice"]));
-    let off = now(&f);
+    // a second passes that lies wholly within the time it does not count
+    let off = now(&f) + 1;
+    std::thread::sleep(std::time::Duration::from_millis(2100));
     (f.store)
         .set_own_email_attributes_commits(&own, &o, "b@example.com", true)
         .unwrap();
