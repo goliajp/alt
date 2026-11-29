@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: a file system with no flush of a directory is told apart from one that failed, and fails no write
+author-type: human
+author: doracawl
+touched: crates/alt-marker/src/lib.rs
+touched: crates/alt-odb/src/tier1.rs
+touched: crates/alt-os/src/fs.rs
+touched: crates/alt-os/src/fs/unix.rs
+touched: crates/alt-os/src/fs/windows.rs
+touched: crates/alt-os/src/sys.rs
+touched: crates/alt-os/tests/it/fs.rs
+touched: crates/alt-prism-store/src/tier1map.rs
+touched: crates/alt-store/src/pack.rs
