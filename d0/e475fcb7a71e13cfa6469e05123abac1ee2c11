@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: ask for a directory of a commit once, and keep the tree a reader opened while the page changes around it
+author-type: human
+author: doracawl
+touched: workbench/src/data/browse.ts
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/pages/repo-frame.tsx
