@@ -92,6 +92,12 @@ pub(super) fn make_way(alt_dir: &Path, sock: &Path, running: &Daemon, mute: bool
             ));
             Way::Held
         }
+        (Halted::Denied, true) => {
+            say(&format!(
+                "there is no permission to send process {named} a signal"
+            ));
+            Way::Held
+        }
         (_, false) => Way::Held,
     }
 }

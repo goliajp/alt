@@ -13,6 +13,8 @@ pub enum Halted {
     Gone,
     /// the process that listens is not the one named: none was signalled
     Another,
+    /// the process named may not be sent a signal by this one
+    Denied,
     /// the process named was sent SIGTERM and goes on, or something
     /// listens there all the same
     Stays,
@@ -30,7 +32,13 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
         return Halted::Another;
     }
     drop(held);
-    let _ = alt_os::sys::kill(named as i32, alt_os::sys::SIGTERM);
+    // a process that is gone by now needs no signal; one of another
+    // user takes none from this one
+    if let Err(refused) = alt_os::sys::kill(named as i32, alt_os::sys::SIGTERM)
+        && refused.kind() == std::io::ErrorKind::PermissionDenied
+    {
+        return Halted::Denied;
+    }
     let deadline = Instant::now() + within;
     // one that has ended is there to be sent a signal until the process
     // that started it has asked about it, and that may be long
@@ -60,6 +68,9 @@ pub fn stop(alt_dir: &Path) -> Result<(), String> {
         Halted::Another => Err(format!(
             "process {named}, which its meta names, is not the one that listens, and was sent \
              no signal"
+        )),
+        Halted::Denied => Err(format!(
+            "there is no permission to send process {named} a signal"
         )),
         Halted::Stays => Err(format!("process {named} was sent SIGTERM and goes on")),
     }
