@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: cut the store back after a finish that was refused only where it stored something
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/flow/kept.rs
+touched: crates/alt-cli/tests/it/flow_finish_kept.rs
