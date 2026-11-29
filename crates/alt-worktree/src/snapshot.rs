@@ -15,7 +15,7 @@ mod file;
 mod journal;
 mod load;
 mod replace;
-mod save;
+pub(crate) mod save;
 
 pub use replace::Replaced;
 

@@ -216,6 +216,7 @@ mod scan_daemon_mounts;
 mod scan_daemon_switch;
 #[cfg(target_os = "linux")]
 mod scan_daemon_watches;
+mod scan_locked;
 mod scan_records;
 mod scan_version;
 mod shell;

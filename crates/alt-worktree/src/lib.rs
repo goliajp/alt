@@ -42,7 +42,7 @@ pub use commit::{Sig, build_commit_bytes, write_commit};
 pub use delta::{CleanTracked, Delta, ScanOptions, scan};
 pub use error::WorktreeError;
 pub use kind::{ChangeKind, NAMES_ASKED};
-pub use snapshot::{Dir, Entry, FileStat, Replaced, Snapshot};
+pub use snapshot::{Dir, Entry, FileStat, Replaced, Snapshot, save::Unsaved};
 pub use untracked::{Hidden, Untracked, composed::composed};
 #[cfg(target_os = "linux")]
 pub use watch::{Unanswered, Watched, watch_allowance};

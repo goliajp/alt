@@ -137,7 +137,7 @@ fn held_before_it_keeps(root: &Path, args: &[&str], hold: &Path) -> std::process
 /// A file the snapshot has no stat of, for a scan to learn one: its
 /// content as committed, written anew, and old enough to be recorded.
 #[cfg(debug_assertions)]
-fn something_to_learn(root: &Path) {
+pub(crate) fn something_to_learn(root: &Path) {
     write(root, "sub/b.txt", "b\n");
     let written = std::fs::metadata(root.join("sub/b.txt")).unwrap();
     let written = written.modified().unwrap();

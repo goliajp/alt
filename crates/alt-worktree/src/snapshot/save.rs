@@ -7,8 +7,10 @@
 //! it holds: a file written anew can have the inode and the length of
 //! the one before it.
 
+use std::fs::File;
 use std::os::unix::fs::{FileExt, MetadataExt};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use super::Snapshot;
 use super::file::{CHECKSUM, Origin};
@@ -41,7 +43,7 @@ impl Mark {
     }
 
     /// The mark of `file`, whose whole part is `whole` bytes of its `len`.
-    fn read(file: &std::fs::File, whole: u64, len: u64) -> std::io::Result<Mark> {
+    fn read(file: &File, whole: u64, len: u64) -> std::io::Result<Mark> {
         let from = whole - CHECKSUM as u64;
         let mut held = vec![0; (len - from) as usize];
         file.read_exact_at(&mut held, from)?;
@@ -50,7 +52,7 @@ impl Mark {
     }
 
     /// Whether `file` is the one this is the mark of, as it was.
-    fn holds(&self, file: &std::fs::File) -> std::io::Result<bool> {
+    fn holds(&self, file: &File) -> std::io::Result<bool> {
         let meta = file.metadata()?;
         if (meta.dev(), meta.ino(), meta.len()) != (self.dev, self.ino, self.len) {
             return Ok(false);
@@ -59,22 +61,77 @@ impl Mark {
     }
 }
 
-/// The file at `path`, made where there is none, with a lock on it that
-/// lasts while the returned file is open: no other process writes a
-/// snapshot there meanwhile. A process that waited for the lock while
-/// the file was replaced takes the lock of the file that replaced it.
-fn locked(path: &Path) -> std::io::Result<std::fs::File> {
+/// How long a save that waits sleeps before it tries the lock again.
+const TRIES_EVERY: Duration = Duration::from_millis(5);
+
+/// Why a snapshot was not written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unsaved {
+    /// another process wrote the file after this was read from it
+    Written,
+    /// another process held the lock for as long as this waited: the one
+    /// of this id, where the lock file names one
+    Held(Option<u32>),
+}
+
+impl std::fmt::Display for Unsaved {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Unsaved::Written => f.write_str("another alt command wrote it meanwhile"),
+            Unsaved::Held(Some(pid)) => write!(f, "process {pid} holds the lock on it"),
+            Unsaved::Held(None) => f.write_str("another process holds the lock on it"),
+        }
+    }
+}
+
+/// The lock file of the snapshot at `path`: beside it, since a snapshot
+/// written whole is another file under the same name.
+fn lock_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".lock");
+    PathBuf::from(name)
+}
+
+/// The process the lock file says holds it.
+fn holder(lock: &File) -> Option<u32> {
+    let mut named = [0; 16];
+    let len = lock.read_at(&mut named, 0).ok()?;
+    std::str::from_utf8(&named[..len]).ok()?.trim().parse().ok()
+}
+
+/// The lock on the snapshot at `path`, which lasts while the returned
+/// file is open: no other process writes a snapshot there meanwhile. It
+/// is not waited for longer than `upto`: a process that holds it may be
+/// stopped. The lock file names the process that holds it, for one that
+/// did not get it to say.
+fn locked(path: &Path, upto: Duration) -> std::io::Result<Result<File, Unsaved>> {
+    let path = lock_path(path);
+    let until = Instant::now() + upto;
     loop {
         let file = std::fs::OpenOptions::new()
             .read(true)
             .write(true)
             .create(true)
             .truncate(false)
-            .open(path)?;
-        alt_os::sys::flock(&file, alt_os::sys::LOCK_EX)?;
+            .open(&path)?;
+        match alt_os::sys::flock(&file, alt_os::sys::LOCK_EX | alt_os::sys::LOCK_NB) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                if Instant::now() >= until {
+                    return Ok(Err(Unsaved::Held(holder(&file))));
+                }
+                std::thread::sleep(TRIES_EVERY);
+                continue;
+            }
+            Err(e) => return Err(e),
+        }
+        // a lock file removed meanwhile is no lock another process sees
         let held = file.metadata()?;
-        match std::fs::metadata(path) {
-            Ok(named) if (named.dev(), named.ino()) == (held.dev(), held.ino()) => return Ok(file),
+        match std::fs::metadata(&path) {
+            Ok(named) if (named.dev(), named.ino()) == (held.dev(), held.ino()) => {
+                file.write_all_at(format!("{:<15}\n", std::process::id()).as_bytes(), 0)?;
+                return Ok(Ok(file));
+            }
             Ok(_) => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(e),
@@ -83,28 +140,53 @@ fn locked(path: &Path) -> std::io::Result<std::fs::File> {
 }
 
 impl Snapshot {
+    /// [`save_within`](Self::save_within) that does not wait: a snapshot
+    /// is a cache, and what is not written now the next scan learns
+    /// again. Returns whether the file says what this says.
+    pub fn save(&mut self, path: &Path) -> std::io::Result<bool> {
+        Ok(self.save_within(path, Duration::ZERO)?.is_ok())
+    }
+
     /// Has the file at `path` say what this says: with one more record
     /// where the file is still as this left it and the record is small
     /// beside it, else written whole in one step. Nothing is synced.
-    /// Returns whether the file says it now: not where another process
-    /// wrote the file after this was read from it, which is then left
-    /// as that process wrote it.
-    pub fn save(&mut self, path: &Path) -> std::io::Result<bool> {
-        let file = locked(path)?;
-        let meta = file.metadata()?;
-        if let Some(read) = &self.read_as
-            && !read.holds(&file)?
+    /// It is not written where another process wrote the file after
+    /// this was read from it, which is then left as that process wrote
+    /// it, nor where another holds the lock on it past `upto`.
+    pub fn save_within(
+        &mut self,
+        path: &Path,
+        upto: Duration,
+    ) -> std::io::Result<Result<(), Unsaved>> {
+        let _lock = match locked(path, upto)? {
+            Ok(lock) => lock,
+            Err(held) => return Ok(Err(held)),
+        };
+        let file = match std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)
         {
-            return Ok(false);
+            Ok(file) => Some(file),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return Err(e),
+        };
+        let as_read = match (&self.read_as, &file) {
+            (Some(read), Some(file)) => read.holds(file)?,
+            (Some(_), None) => false,
+            (None, _) => true,
+        };
+        if !as_read {
+            return Ok(Err(Unsaved::Written));
         }
-        match &mut self.origin {
-            Some(origin) if origin.len == meta.len() => {
+        match (&mut self.origin, &file) {
+            (Some(origin), Some(file)) if origin.len == file.metadata()?.len() => {
                 if !self.noted.is_empty() {
                     let (record, sum) = super::journal::sealed(&self.noted, &origin.chain);
                     file.write_all_at(&record, origin.len)?;
                     origin.len += record.len() as u64;
                     origin.chain = sum;
-                    self.read_as = Some(Mark::read(&file, origin.whole, origin.len)?);
+                    self.read_as = Some(Mark::read(file, origin.whole, origin.len)?);
                 }
             }
             _ => {
@@ -124,7 +206,7 @@ impl Snapshot {
         }
         self.noted.clear();
         self.changed = false;
-        Ok(true)
+        Ok(Ok(()))
     }
 }
 
@@ -219,6 +301,39 @@ mod tests {
         record.set_stat(2, Some(stat(6)));
         assert!(!record.save(&path).unwrap());
         assert_eq!(stats(&path), [None, Some(8), None]);
+    }
+
+    #[test]
+    fn a_lock_another_holds_is_not_waited_for_longer_than_asked() {
+        let tmp = alt_os::temp::tempdir().unwrap();
+        let path = tmp.path().join("index.scan");
+        kept(&path);
+        // whoever held the lock last left its id in the lock file
+        let mut lock = std::fs::OpenOptions::new();
+        let lock = lock.read(true).write(true).open(lock_path(&path)).unwrap();
+        assert_eq!(holder(&lock), Some(std::process::id()));
+        lock.write_all_at(b"4194000 ", 0).unwrap();
+        alt_os::sys::flock(&lock, alt_os::sys::LOCK_EX).unwrap();
+        let mut learns = Snapshot::load(&path, ALGO).unwrap();
+        learns.set_stat(1, Some(stat(5)));
+        let began = Instant::now();
+        assert!(!learns.save(&path).unwrap());
+        assert!(began.elapsed() < Duration::from_millis(500));
+        let waited = learns
+            .save_within(&path, Duration::from_millis(60))
+            .unwrap();
+        assert_eq!(waited, Err(Unsaved::Held(Some(4194000))));
+        assert!(began.elapsed() >= Duration::from_millis(60));
+        assert_eq!(stats(&path), [Some(9), None, None]);
+        // given up while this waits, the lock is taken
+        let gives_up = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            drop(lock);
+        });
+        let waited = learns.save_within(&path, Duration::from_secs(30)).unwrap();
+        assert_eq!(waited, Ok(()));
+        gives_up.join().unwrap();
+        assert_eq!(stats(&path), [Some(9), Some(5), None]);
     }
 
     #[test]
