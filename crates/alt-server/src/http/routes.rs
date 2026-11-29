@@ -129,11 +129,12 @@ async fn resource(State(state): State<Arc<App>>, request: Request) -> Reply {
         return asset(state, request).await;
     }
     if state.browser.is_some()
-        && request.method() == Method::GET
+        && (request.method() == Method::GET || request.method() == Method::HEAD)
         && crate::web_pages::is_page(request.uri().path())
     {
         let trace = start(&state, request.method(), MetricRoute::Asset);
-        return respond(trace, async move { web::page(&state) }).await;
+        let headers_only = request.method() == Method::HEAD;
+        return respond(trace, async move { web::page(&state, headers_only) }).await;
     }
     let trace = start(&state, request.method(), MetricRoute::Unknown);
     respond(trace, async { unknown() }).await

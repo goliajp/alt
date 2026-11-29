@@ -94,18 +94,25 @@ pub(super) fn asset(state: &App, request: &Request) -> Response<ResponseBody> {
         ),
     })
 }
-/// the document of the bundle, as every path a page is shown at is answered
-pub(super) fn page(state: &App) -> Response<ResponseBody> {
+/// The document of the bundle, as every path a page is shown at is answered;
+/// asked for its headers only, the answer says how long the document is and
+/// carries none of it.
+pub(super) fn page(state: &App, headers_only: bool) -> Response<ResponseBody> {
     let browser = state.browser.as_ref().expect("browser dispatch");
     let document = browser
         .assets
         .get("/")
         .expect("the bundle has its document");
-    secure(response(
-        200,
-        document.content_type,
-        full(Bytes::copy_from_slice(&document.bytes)),
-    ))
+    let body = if headers_only {
+        Bytes::new()
+    } else {
+        Bytes::copy_from_slice(&document.bytes)
+    };
+    let mut answer = response(200, document.content_type, full(body));
+    answer
+        .headers_mut()
+        .insert(header::CONTENT_LENGTH, document.bytes.len().into());
+    secure(answer)
 }
 async fn handle_inner(request: Request, state: Arc<App>, peer: IpAddr) -> Response<ResponseBody> {
     let browser = state.browser.as_ref().expect("browser dispatch").clone();

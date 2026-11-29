@@ -193,6 +193,11 @@ fn a_path_a_page_is_shown_at_is_answered_with_the_document_of_the_bundle() {
             "<!doctype html><title>alt</title>"
         );
     }
+    // asked for its headers only, a page says how long its document is and sends none of it
+    let headers = agent.head(&format!("{}/repos", server.url)).call().unwrap();
+    assert_eq!(headers.status(), 200);
+    assert_eq!(headers.header("Content-Length"), Some("33"));
+    assert_eq!(headers.into_string().unwrap(), "");
     // what is no page stays what it was: unknown, and never the document
     for other in [
         "/search",
