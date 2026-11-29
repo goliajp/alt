@@ -7,7 +7,7 @@
 //! - [`durability`]: whether a thread's writes are fsynced
 //! - [`env`]: the variables of the process in one pass
 //! - [`fs`]: renaming a file over another or beside it, the identity of a
-//!   file, a directory brought to the disk, the room left on a disk
+//!   file, a directory flushed to the disk, the room left on a disk
 //! - [`lock`]: advisory locks on open files
 //! - [`path`]: paths as bytes
 //! - [`process`]: whether a process runs, and ending it

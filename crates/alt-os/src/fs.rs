@@ -1,7 +1,7 @@
 //! What a store asks of a file system beyond reading and writing: a file
-//! renamed over another or to a name nothing has, the names of a
-//! directory brought to the disk, which file an open file is, and how
-//! much room a disk has left.
+//! renamed over another or to a name nothing has, a directory flushed to
+//! the disk, which file an open file is, and how much room a disk has
+//! left.
 
 use std::fs::File;
 use std::io;
@@ -45,13 +45,27 @@ pub fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
     os::rename_exclusive(from, to)
 }
 
-/// Brings what `directory` holds of names to the disk: a file made in it,
-/// renamed in it or removed from it before the call is so after a power
-/// cut that comes after the call returned.
+/// Asks the file system to bring what `directory` holds of names to the
+/// disk. What the names are worth after a power cut that comes after the
+/// call returned differs by system:
 ///
-/// Linux and macOS: `fsync` of the directory. Windows: the buffers of the
-/// directory are flushed through a handle opened for writing, which the
-/// caller must be allowed to open.
+/// - Linux and macOS: `fsync` of the directory, on macOS with the drive
+///   made to write out its cache. A file made in the directory, renamed
+///   in it or removed from it before the call is so afterwards.
+/// - Windows: `FlushFileBuffers` on a handle of the directory opened for
+///   writing, which the caller must be allowed to open. The request is
+///   one the file systems of Windows take for a directory, and nothing
+///   Microsoft publishes says the names in the directory are written by
+///   it. NTFS journals every change of a name, which keeps a volume
+///   whole and is no word on when a change is on the disk. FAT writes
+///   nothing of a directory that is not the root of its volume and has
+///   the drive write out its cache. A network share refuses the request
+///   (`ERROR_INVALID_FUNCTION`), which is the error returned.
+///
+/// So on Windows a name that has to outlast a power cut is not made to
+/// by this call alone: the file of that name is flushed as well
+/// (`File::sync_all`), which FAT answers by writing the entry of the
+/// file in its directory.
 pub fn sync_dir(directory: &Path) -> io::Result<()> {
     os::sync_dir(directory)
 }

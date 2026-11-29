@@ -108,7 +108,7 @@ fn the_identity_of_a_file_is_one_by_every_name_and_no_other_files() {
     assert_ne!(fs::identity(&File::open(&one).unwrap()).unwrap(), identity);
 }
 
-fn a_directory_is_brought_to_the_disk() {
+fn a_directory_is_flushed_to_the_disk() {
     let parent = temp::tempdir().unwrap();
     std::fs::write(parent.path().join("made"), b"x").unwrap();
     fs::sync_dir(parent.path()).unwrap();
@@ -139,6 +139,6 @@ tests![
     a_directory_is_renamed_as_a_file_is,
     an_exclusive_rename_leaves_a_name_that_is_taken,
     the_identity_of_a_file_is_one_by_every_name_and_no_other_files,
-    a_directory_is_brought_to_the_disk,
+    a_directory_is_flushed_to_the_disk,
     a_disk_tells_the_room_it_has_left,
 ];
