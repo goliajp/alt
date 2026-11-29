@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: a helper is asked once for the user of an address, and its answer is what is sent
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/lfs_credentials.rs
+touched: crates/alt-cli/tests/it/remote_url_user.rs
+touched: crates/alt-cli/tests/it/remote_url_user/helper.rs
