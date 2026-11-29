@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: leave a snapshot file another process wrote since it was read as that process wrote it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/crash.rs
+touched: crates/alt-cli/src/native/tree_state.rs
+touched: crates/alt-cli/tests/it/status_no_stat.rs
+touched: crates/alt-worktree/src/snapshot.rs
+touched: crates/alt-worktree/src/snapshot/file.rs
+touched: crates/alt-worktree/src/snapshot/journal.rs
+touched: crates/alt-worktree/src/snapshot/load.rs
+touched: crates/alt-worktree/src/snapshot/save.rs
