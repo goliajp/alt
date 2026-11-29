@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: take turns over the snapshot with the commands the older build has
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mixed_versions/scan_version.rs
