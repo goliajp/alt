@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: a time of an entry that is no part of a second or past what an instant holds is told without a wrong time or a panic
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/dir.rs
+touched: crates/alt-os/src/dir/unix.rs
+touched: crates/alt-os/src/dir/windows.rs
