@@ -1,0 +1,69 @@
+import { Fragment, useMemo } from 'react';
+import type { ReactNode } from 'react';
+import { Link } from '../router/nav';
+import { Highlighted } from '../highlight/view';
+import { parseMarkdown } from './parse';
+import type { Block } from './parse';
+import type { Inline } from './inline';
+import { resolveTarget } from './links';
+
+type Links = { directory: string; pathHref: (path: string) => string };
+
+function inline(nodes: Inline[], links: Links): ReactNode {
+  return nodes.map((node, index) => {
+    switch (node.type) {
+      case 'text': return <Fragment key={index}>{node.text}</Fragment>;
+      case 'code': return <code key={index}>{node.text}</code>;
+      case 'break': return <br key={index}/>;
+      case 'strong': return <strong key={index}>{inline(node.children, links)}</strong>;
+      case 'em': return <em key={index}>{inline(node.children, links)}</em>;
+      case 'del': return <del key={index}>{inline(node.children, links)}</del>;
+      case 'image': return anchor(node.target, '', node.alt || node.target, links, index);
+      case 'link': return anchor(node.target, node.title, inline(node.children, links), links, index);
+    }
+  });
+}
+/** A link, or only what it says where its target may lead nowhere. An image is shown as a link to it. */
+function anchor(target: string, title: string, children: ReactNode, links: Links, key: number): ReactNode {
+  const resolved = resolveTarget(target, links.directory);
+  if (!resolved) return <span key={key}>{children}</span>;
+  if (resolved.kind === 'external') return <a key={key} href={resolved.href} title={title || undefined} target="_blank" rel="noopener noreferrer">{children}</a>;
+  if (resolved.kind === 'anchor') return <a key={key} href={`#${encodeURIComponent(resolved.id)}`} title={title || undefined}>{children}</a>;
+  return <Link key={key} href={links.pathHref(resolved.path) + (resolved.fragment ? `#${encodeURIComponent(resolved.fragment)}` : '')} title={title || undefined}>{children}</Link>;
+}
+
+function block(node: Block, links: Links, key: number): ReactNode {
+  switch (node.type) {
+    case 'heading': {
+      const Tag = `h${node.level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+      return <Tag key={key} id={node.id}>{inline(node.children, links)}</Tag>;
+    }
+    case 'paragraph': return <p key={key}>{inline(node.children, links)}</p>;
+    case 'code': return <pre key={key}><code><Highlighted language={node.language} text={node.text}/></code></pre>;
+    case 'quote': return <blockquote key={key}>{node.children.map((child, index) => block(child, links, index))}</blockquote>;
+    case 'rule': return <hr key={key}/>;
+    case 'list': {
+      const items = node.items.map((item, index) => {
+        // an item that holds one paragraph is written without the space of a paragraph
+        const tight = item.children.length === 1 && item.children[0].type === 'paragraph' ? inline(item.children[0].children, links) : item.children.map((child, at) => block(child, links, at));
+        return <li key={index} className={item.checked === null ? undefined : 'task'}>{item.checked !== null && <input type="checkbox" checked={item.checked} disabled readOnly/>}{tight}</li>;
+      });
+      return node.ordered ? <ol key={key} start={node.start}>{items}</ol> : <ul key={key}>{items}</ul>;
+    }
+    case 'table': return <div key={key} className="scroll-x"><table>
+      <thead><tr>{node.head.map((cell, index) => <th key={index} style={{ textAlign: node.align[index] ?? undefined }}>{inline(cell, links)}</th>)}</tr></thead>
+      <tbody>{node.rows.map((row, at) => <tr key={at}>{row.map((cell, index) => <td key={index} style={{ textAlign: node.align[index] ?? undefined }}>{inline(cell, links)}</td>)}</tr>)}</tbody>
+    </table></div>;
+  }
+}
+
+/**
+ * A Markdown text as a document. Nothing of the text becomes markup of its own:
+ * every element here is made from a parsed node, and a link is one only where
+ * its target may be followed.
+ */
+export function Markdown({ source, directory, pathHref }: { source: string; directory: string; pathHref: (path: string) => string }) {
+  const blocks = useMemo(() => parseMarkdown(source), [source]);
+  const links = { directory, pathHref };
+  return <article className="readme">{blocks.map((node, index) => block(node, links, index))}</article>;
+}
