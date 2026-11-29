@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: serve the connections the open files leave room for, and answer 503 to one that waited its time for room
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-cli/src/bin/altd_server.rs
+touched: crates/alt-cli/src/bin/altd_server/http/mod.rs
+touched: crates/alt-cli/src/bin/altd_server/http/room.rs
+touched: crates/alt-cli/src/bin/altd_server/http/tests.rs
+touched: crates/alt-cli/src/bin/altd_server/http/tests/workers/sources.rs
+touched: crates/alt-cli/src/bin/altd_server/told.rs
+touched: crates/alt-cli/tests/it/altd_server_many_repos.rs
+touched: crates/alt-cli/tests/it/altd_server_many_repos/room.rs
