@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: an included path that is not utf-8 is an error of the configuration on windows
+author-type: human
+author: doracawl
+touched: crates/alt-git-config/src/include.rs
+touched: crates/alt-git-config/src/lib.rs
