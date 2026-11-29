@@ -27,7 +27,7 @@ fn untouched(r: &Resolved, was: &Whole) -> bool {
 impl NativeRepo<'_> {
     /// The attribute files among `resolved`, each with the directory it
     /// is in.
-    pub(in crate::native) fn merged_attribute_files<'a>(
+    fn merged_attribute_files<'a>(
         &self,
         resolved: &'a [Resolved],
     ) -> Res<Vec<(&'a [u8], Vec<u8>)>> {
@@ -125,23 +125,21 @@ impl NativeRepo<'_> {
         self.settle_state()
     }
 
-    /// What writing a merge that stopped changes, as the intent of a
-    /// checkout: for each path the file that is there and the one to
-    /// come, and the index with the stages of each conflict. Nothing is
-    /// written to the working tree or the index.
-    fn merged_checkout(
-        &mut self,
+    /// What the files a merge writes are converted under: the attribute
+    /// files of the merge result, as a checkout of it would be. Those on
+    /// disk are from before the merge.
+    pub(in crate::native) fn merged_converter(
+        &self,
         resolved: &[Resolved],
-        was: &Whole,
-        changed: &[&BString],
-    ) -> Res<CheckoutIntent> {
-        // the index to come names the blobs of the paths that merged
-        self.store.odb.flush_synced()?;
-        // converted under the attribute files of the merge result, as a
-        // checkout of it would be: those on disk are from before the merge
+    ) -> Res<convert::Converter> {
         let files = self.merged_attribute_files(resolved)?;
         let files: Vec<(&[u8], &[u8])> = files.iter().map(|(d, c)| (*d, c.as_slice())).collect();
-        let attrs = self.converter_under(&files)?;
+        self.converter_under(&files)
+    }
+
+    /// How a scan stores the files once the merge that resolved to
+    /// `resolved` has written the attribute files it changes.
+    fn merged_rescan(&self, resolved: &[Resolved], was: &Whole) -> Res<tree_state::Rescan> {
         let mut coming = Vec::new();
         for r in resolved.iter().filter(|r| !untouched(r, was)) {
             let Some(dir) = tree_state::attributes_dir(&r.path) else {
@@ -154,7 +152,23 @@ impl NativeRepo<'_> {
             };
             coming.push((dir.to_vec(), content));
         }
-        let rescan = self.rescan(&coming)?;
+        self.rescan(&coming)
+    }
+
+    /// What writing a merge that stopped changes, as the intent of a
+    /// checkout: for each path the file that is there and the one to
+    /// come, and the index with the stages of each conflict. Nothing is
+    /// written to the working tree or the index.
+    fn merged_checkout(
+        &mut self,
+        resolved: &[Resolved],
+        was: &Whole,
+        changed: &[&BString],
+    ) -> Res<CheckoutIntent> {
+        // the index to come names the blobs of the paths that merged
+        self.store.odb.flush_synced()?;
+        let attrs = self.merged_converter(resolved)?;
+        let rescan = self.merged_rescan(resolved, was)?;
         let among: std::collections::HashSet<&[u8]> =
             changed.iter().map(|path| path.as_slice()).collect();
         let mut changes = Vec::new();

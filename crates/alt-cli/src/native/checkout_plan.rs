@@ -104,6 +104,23 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
+    /// How a scan stores the files once a checkout has made its changes,
+    /// each a path and the entry that comes there, none where the path
+    /// leaves.
+    fn checkout_rescan<'e>(
+        &self,
+        changes: impl Iterator<Item = (&'e BString, Option<&'e WorkEntry>)>,
+    ) -> Res<tree_state::Rescan> {
+        let mut coming = Vec::new();
+        for (path, entry) in changes {
+            if let Some(dir) = tree_state::attributes_dir(path) {
+                let content = entry.map(|entry| self.attributes_of(entry));
+                coming.push((dir.to_vec(), content.transpose()?.flatten()));
+            }
+        }
+        self.rescan(&coming)
+    }
+
     pub(super) fn prepare_checkout(
         &self,
         old: &[WorkEntry],
@@ -130,14 +147,7 @@ impl NativeRepo<'_> {
             .map(|e| &e.path)
             .collect();
         let attrs = self.converter_for(target)?;
-        let mut coming = Vec::new();
-        for path in &paths {
-            if let Some(dir) = tree_state::attributes_dir(path) {
-                let content = targets.get(path).map(|t| self.attributes_of(t));
-                coming.push((dir.to_vec(), content.transpose()?.flatten()));
-            }
-        }
-        let rescan = self.rescan(&coming)?;
+        let rescan = self.checkout_rescan(paths.iter().map(|p| (*p, targets.get(p).copied())))?;
         // paths found as a file or symlink: the preflight has made sure
         // nothing but a tracked path stands above another as a non-directory
         let mut files_on_disk: std::collections::HashSet<&[u8]> = std::collections::HashSet::new();

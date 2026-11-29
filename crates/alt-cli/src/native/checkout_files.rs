@@ -192,40 +192,47 @@ impl NativeRepo<'_> {
                 directories::sync_parent(&abs)?;
             }
             Some(state) if state.mode == EMPTY_DIRECTORY => self.put_directory(path, &abs)?,
-            Some(state) => {
-                let bytes = self.read_snapshot(&state.contents)?;
-                let parent = abs.parent().ok_or("checkout path has no parent")?;
-                self.make_directories_above(path)?;
-                paths::remove_empty_directories(&abs)?;
-                if state.mode == 0o120000 {
-                    let temp = alt_os::temp::tempdir_in(parent)?;
-                    let link = temp.path().join("link");
-                    symlink_to(&bytes, &link)?;
-                    let made = alt_worktree::FileStat::of(&link.symlink_metadata()?);
-                    #[cfg(debug_assertions)]
-                    crate::crash::tick_past("named", &self.index_path, made.mtime);
-                    crate::durable::rename(link, &abs)?;
-                    self.note_written(path, &abs, state, &made)?;
-                    std::fs::File::open(parent)?.sync_all()?;
-                } else {
-                    use std::os::unix::fs::PermissionsExt;
-                    let mut tmp = alt_os::temp::NamedTempFile::new_in(parent)?;
-                    tmp.write_all(&bytes)?;
-                    tmp.as_file()
-                        .set_permissions(std::fs::Permissions::from_mode(
-                            if state.mode == 0o100755 { 0o755 } else { 0o644 },
-                        ))?;
-                    tmp.as_file().sync_all()?;
-                    let made = alt_worktree::FileStat::of(&tmp.as_file().metadata()?);
-                    #[cfg(debug_assertions)]
-                    crate::crash::tick_past("named", &self.index_path, made.mtime);
-                    tmp.persist(&abs)?;
-                    self.note_written(path, &abs, state, &made)?;
-                    std::fs::File::open(parent)?.sync_all()?;
-                }
-            }
+            Some(state) => self.put_file(path, &abs, state)?,
         }
         self.sync_parents(&abs)
+    }
+
+    /// Puts the file or the symlink `state` at `path`, written beside it
+    /// and renamed into place.
+    fn put_file(&self, path: &BString, abs: &Path, state: &FileState) -> Res<()> {
+        let bytes = self.read_snapshot(&state.contents)?;
+        let parent = abs.parent().ok_or("checkout path has no parent")?;
+        self.make_directories_above(path)?;
+        paths::remove_empty_directories(abs)?;
+        if state.mode == 0o120000 {
+            let temp = alt_os::temp::tempdir_in(parent)?;
+            let link = temp.path().join("link");
+            symlink_to(&bytes, &link)?;
+            let made = alt_worktree::FileStat::of(&link.symlink_metadata()?);
+            #[cfg(debug_assertions)]
+            crate::crash::tick_past("named", &self.index_path, made.mtime);
+            crate::durable::rename(link, abs)?;
+            self.note_written(path, abs, state, &made)?;
+            std::fs::File::open(parent)?.sync_all()?;
+        } else {
+            use std::os::unix::fs::PermissionsExt;
+            let mut tmp = alt_os::temp::NamedTempFile::new_in(parent)?;
+            tmp.write_all(&bytes)?;
+            tmp.as_file()
+                .set_permissions(std::fs::Permissions::from_mode(if state.mode == 0o100755 {
+                    0o755
+                } else {
+                    0o644
+                }))?;
+            tmp.as_file().sync_all()?;
+            let made = alt_worktree::FileStat::of(&tmp.as_file().metadata()?);
+            #[cfg(debug_assertions)]
+            crate::crash::tick_past("named", &self.index_path, made.mtime);
+            tmp.persist(abs)?;
+            self.note_written(path, abs, state, &made)?;
+            std::fs::File::open(parent)?.sync_all()?;
+        }
+        Ok(())
     }
 
     /// Remembers what a file looks like right after the checkout wrote it,
