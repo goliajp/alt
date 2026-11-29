@@ -38,10 +38,14 @@ impl Planned {
 
 impl NativeRepo<'_> {
     /// What a part of a finish came to; where it was refused, with the
-    /// objects stored since `begun` taken back.
+    /// objects stored since `begun` taken back. Where none was, the
+    /// store is as it was and is only let go of: a store that was cut
+    /// back is read anew by all who have it open.
     fn or_unstored<T>(&mut self, begun: alt_odb::OdbCheckpoint, part: Res<T>) -> Res<T> {
         if part.is_err() {
-            self.store.odb.rewind(begun)?;
+            if self.store.odb.cursor()? != begun {
+                self.store.odb.rewind(begun)?;
+            }
             self.store.odb.flush_pending()?;
         }
         part

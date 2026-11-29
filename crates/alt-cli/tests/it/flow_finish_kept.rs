@@ -153,6 +153,7 @@ fn a_finish_refused_at_its_second_merge_has_stored_nothing_of_its_first() {
     let before = (heads(&pair.alt), index(&pair.alt), files(&pair.alt));
     ok(alt(&pair.alt, &["status"]));
     let held = stored(&pair.alt);
+    let marked = std::fs::read(pair.alt.join(".alt/odb.durable")).unwrap();
     let refused = alt(&pair.alt, &["flow", "hotfix", "finish", "1.0", "--notag"]);
     let said = String::from_utf8_lossy(&refused.stderr);
     assert!(
@@ -160,6 +161,9 @@ fn a_finish_refused_at_its_second_merge_has_stored_nothing_of_its_first() {
         "{said}"
     );
     assert_eq!(stored(&pair.alt), held);
+    // nor was the store cut back, where there was nothing to cut
+    let now = std::fs::read(pair.alt.join(".alt/odb.durable")).unwrap();
+    assert_eq!(now, marked);
     let after = (heads(&pair.alt), index(&pair.alt), files(&pair.alt));
     assert_eq!(after, before);
 }
