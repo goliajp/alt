@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: what a commit and what a tag are held to are tests of their own
+author-type: human
+author: doracawl
+touched: crates/alt-git-fsck/src/signed.rs
