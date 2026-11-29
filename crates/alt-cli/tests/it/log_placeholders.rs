@@ -2,7 +2,7 @@
 //! log` as git fills it in: over a history with tags, a merge, trailers,
 //! a long body and a subject that is not all ASCII.
 
-use crate::like_git::{Pair, alt, fails};
+use crate::like_git::Pair;
 use crate::twin::history;
 
 /// [`history`] with two commits more: one with trailers and a body to
@@ -116,7 +116,30 @@ fn what_git_refuses_in_a_format_is_refused() {
     for format in refused {
         pair.same_failure(&["log", "-1", format], 128);
     }
-    // the one start a log of both sides of a range has no name for
-    let said = fails(alt(&pair.alt, &["log", "--format=%S", "main...side"]), 128);
-    assert!(said.contains("%S is not filled in"), "{said}");
+}
+
+#[test]
+fn a_commit_of_two_starts_is_named_by_the_one_that_leads_to_it() {
+    let pair = told();
+    let ranges = [
+        "main...side",
+        "side...main",
+        "main~2...side",
+        "side...",
+        "...side",
+        "v1...main",
+        "main...main",
+        "main~3...side",
+        "main~5...side",
+        "main~7...side",
+    ];
+    let mut of_both = false;
+    for range in ranges {
+        pair.same(&["log", "--format=%S %s", range]);
+        pair.same(&["log", "--format=%S %h", "--first-parent", range]);
+        let names = pair.same(&["log", "--format=%S", range]);
+        let told: std::collections::BTreeSet<&str> = names.lines().collect();
+        of_both |= told.len() == 2;
+    }
+    assert!(of_both, "no range has commits of both its sides");
 }

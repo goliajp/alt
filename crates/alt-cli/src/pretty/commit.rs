@@ -199,10 +199,13 @@ impl<'a> Parsed<'a> {
             [b'S', ..] => match &around.source {
                 Source::Named(name) => (1, out.extend_from_slice(name.as_bytes())).0,
                 Source::Untold => 0,
-                Source::Several => {
-                    let said = "%S is not filled in for a log of several starts";
-                    return Err(crate::git_settings::fatal(said.to_owned()));
-                }
+                Source::Sides(sides) => match around.repo {
+                    Some(repo) => {
+                        let name = sides.name(repo, shown.oid)?;
+                        (1, out.extend_from_slice(name.as_bytes())).0
+                    }
+                    None => 0,
+                },
             },
             [b'N', ..] => match around.note(shown.oid)? {
                 Some(note) => (1, out.extend_from_slice(&note)).0,

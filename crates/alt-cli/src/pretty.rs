@@ -16,12 +16,14 @@ mod ident;
 mod message;
 mod options;
 mod pad;
+mod source;
 mod trailers;
 mod width_table;
 mod wrap;
 
 pub(crate) use ident::{Clock, Ident};
 pub(crate) use message::subject;
+pub(crate) use source::Source;
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
@@ -72,16 +74,6 @@ impl Layout {
             },
         })
     }
-}
-
-/// How the commit a log started from is named, for `%S`.
-pub(crate) enum Source {
-    /// the one start of a log, as it was given
-    Named(String),
-    /// the command keeps no names: the placeholder stays as written
-    Untold,
-    /// a log of both sides of `A...B`
-    Several,
 }
 
 /// What a format reads that is not of one commit.

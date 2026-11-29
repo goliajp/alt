@@ -44,11 +44,7 @@ impl<'a> Written<'a> {
         } else {
             &args.pretty
         };
-        let source = match crate::log_range::sides(named) {
-            Some((_, _, true)) => Source::Several,
-            Some((_, right, false)) => Source::Named(right.to_owned()),
-            None => Source::Named(named.to_owned()),
-        };
+        let source = Source::of(named, args.rev(), args.first_parent);
         let listing = match args.name_only || args.name_status {
             true => Some(Listing::of(repo, args.name_status, args.merges())?),
             false => None,
