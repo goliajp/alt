@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: whose a commit is and how often an address is switched are asked in parts of their own
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account/attributed.rs
+touched: crates/alt-server-store/src/own/emails.rs
