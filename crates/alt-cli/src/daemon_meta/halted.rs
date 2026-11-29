@@ -9,21 +9,23 @@ use std::time::{Duration, Instant};
 /// What came of stopping the daemon that listens on a socket.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Halted {
-    /// nothing listens there, before or after
+    /// nothing listened there: no process was sent a signal
     Gone,
+    /// the process named was sent SIGTERM and has ended
+    Stopped,
     /// the process that listens is not the one named: none was signalled
     Another,
     /// the process named may not be sent a signal by this one
     Denied,
-    /// the process named was sent SIGTERM and goes on, or something
-    /// listens there all the same
+    /// the process named was sent SIGTERM and goes on
     Stays,
 }
 
 /// Sends SIGTERM to the process `named` where it is the one that listens
-/// on `sock`, and waits for it to be gone, no longer than `within`. The
-/// process is looked for, not the socket: a connection made to see
-/// whether one still listens stays in its queue until it is taken.
+/// on `sock`, and waits for it to have ended, no longer than `within`.
+/// The process is asked of, not the socket: a connection made to see
+/// whether one still listens stays in its queue until it is taken, and
+/// what listens there afterwards may be a daemon another command began.
 pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     let Ok(held) = UnixStream::connect(sock) else {
         return Halted::Gone;
@@ -45,9 +47,9 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     while !alt_os::process::ended(named) && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(20));
     }
-    match UnixStream::connect(sock) {
-        Ok(_) => Halted::Stays,
-        Err(_) => Halted::Gone,
+    match alt_os::process::ended(named) {
+        true => Halted::Stopped,
+        false => Halted::Stays,
     }
 }
 
@@ -65,6 +67,12 @@ pub fn stop(alt_dir: &Path) -> Result<(), String> {
     };
     match halt(&sock, named, Duration::from_secs(5)) {
         Halted::Gone => Ok(()),
+        Halted::Stopped => match UnixStream::connect(&sock) {
+            Ok(_) => Err(format!(
+                "process {named} was stopped, and another daemon answers in its place"
+            )),
+            Err(_) => Ok(()),
+        },
         Halted::Another => Err(format!(
             "process {named}, which its meta names, is not the one that listens, and was sent \
              no signal"

@@ -80,8 +80,9 @@ pub(super) fn make_way(alt_dir: &Path, sock: &Path, running: &Daemon, mute: bool
         };
     };
     match (daemon_meta::halt(sock, named, Duration::from_secs(2)), mute) {
-        (Halted::Gone, true) => Way::Cleared(named),
-        (Halted::Gone, false) => Way::Clear,
+        (Halted::Stopped, true) => Way::Cleared(named),
+        // gone of itself, or stopped as another build's is, without a word
+        (Halted::Gone, _) | (Halted::Stopped, false) => Way::Clear,
         (Halted::Another, true) => {
             say("another process listens in its place and is left alone");
             Way::Held
