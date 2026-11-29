@@ -140,6 +140,20 @@ fn locked(path: &Path, upto: Duration) -> std::io::Result<Result<File, Unsaved>>
 }
 
 impl Snapshot {
+    /// Takes back the stat of every entry, and with them all that this
+    /// took over from the file it was read from: what it says of a file
+    /// from here on it learned itself, and it is written whole whatever
+    /// has become of that file.
+    pub fn forget_stats(&mut self) {
+        for entry in &mut self.entries {
+            entry.stat = None;
+        }
+        self.changed = true;
+        self.origin = None;
+        self.read_as = None;
+        self.noted.clear();
+    }
+
     /// [`save_within`](Self::save_within) that does not wait: a snapshot
     /// is a cache, and what is not written now the next scan learns
     /// again. Returns whether the file says what this says.
@@ -334,6 +348,27 @@ mod tests {
         assert_eq!(waited, Ok(()));
         gives_up.join().unwrap();
         assert_eq!(stats(&path), [Some(9), Some(5), None]);
+    }
+
+    #[test]
+    fn one_that_forgot_what_it_took_over_is_written_over_what_another_wrote() {
+        let tmp = alt_os::temp::tempdir().unwrap();
+        let path = tmp.path().join("index.scan");
+        kept(&path);
+        let mut reads_all = Snapshot::load(&path, ALGO).unwrap();
+        let mut learns = Snapshot::load(&path, ALGO).unwrap();
+        reads_all.forget_stats();
+        assert!(reads_all.changed);
+        reads_all.set_stat(1, Some(stat(4)));
+        learns.set_stat(2, Some(stat(5)));
+        assert!(learns.save(&path).unwrap());
+        assert_eq!(stats(&path), [Some(9), None, Some(5)]);
+        assert!(reads_all.save(&path).unwrap());
+        assert_eq!(stats(&path), [None, Some(4), None]);
+        // and the other, which took over what is gone, is not
+        learns.set_stat(0, Some(stat(9)));
+        assert!(!learns.save(&path).unwrap());
+        assert_eq!(stats(&path), [None, Some(4), None]);
     }
 
     #[test]

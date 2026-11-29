@@ -15,7 +15,7 @@ use crate::written_unstaged::listed;
 /// is now holds what the index names. No command leaves that behind; a
 /// build that recorded the stat of a file it wrote from other content
 /// than the index has did.
-fn hidden_change() -> alt_os::temp::TempDir {
+pub(crate) fn hidden_change() -> alt_os::temp::TempDir {
     let dir = alt_os::temp::tempdir().unwrap();
     let root = dir.path();
     run(root, &["init"], false);
@@ -175,23 +175,25 @@ fn a_scan_under_way_does_not_bring_back_the_record_read_again() {
 }
 
 /// The other way round: a scan kept what it learned while every file
-/// was read again. What was read again is not recorded over it and the
-/// command says so; run again, it is.
+/// was read again. What was read again took nothing over from the
+/// record, and is recorded over what the scan kept.
 #[test]
 #[cfg(debug_assertions)]
-fn a_reading_again_that_cannot_be_recorded_is_refused() {
+fn what_was_read_again_is_recorded_over_what_a_scan_kept_meanwhile() {
     let dir = hidden_change();
     let root = dir.path();
     something_to_learn(root);
     let hold = root.join(".alt/held");
     let reread = held_before_it_keeps(root, &REREAD, &hold);
+    let record = root.join(".alt/index.scan");
+    let before = std::fs::read(&record).unwrap();
     assert!(run(root, &PLAIN, false).contains("\"clean\":true"));
+    assert_ne!(std::fs::read(&record).unwrap(), before);
     std::fs::remove_file(&hold).unwrap();
     let reread = reread.wait_with_output().unwrap();
-    assert!(!reread.status.success());
-    let said = String::from_utf8(reread.stderr).unwrap();
-    assert!(said.contains("could not be recorded"), "{said}");
-    assert!(run(root, &PLAIN, false).contains("\"clean\":true"));
-    assert_eq!(changed(root, &REREAD, false), ["a.txt"]);
+    assert!(reread.status.success());
+    assert_eq!(String::from_utf8(reread.stderr).unwrap(), "");
+    let said = String::from_utf8(reread.stdout).unwrap();
+    assert_eq!(listed(&said, "unstaged"), ["a.txt"]);
     assert_eq!(changed(root, &PLAIN, false), ["a.txt"]);
 }

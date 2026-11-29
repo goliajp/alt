@@ -5,6 +5,7 @@
 
 use std::cell::OnceCell;
 use std::os::unix::fs::FileExt;
+use std::time::Duration;
 
 use alt_worktree::{Delta, PathMatcher, ScanOptions, Snapshot, Staged, Untracked};
 
@@ -20,6 +21,10 @@ pub(super) use watching::wrote_file;
 use held::HELD;
 pub use held::hold_snapshots;
 pub(super) use planned::{Attributes, Planned, Rescan, attributes_dir, lfs_rules_in};
+
+/// How long `status --no-stat` waits for a process that is writing the
+/// snapshot: a write takes no time to speak of, a stopped process any.
+const REREAD_WAITS: Duration = Duration::from_secs(2);
 
 /// What a scan found, the moment it began, and the converter it read
 /// files with when it read any.
@@ -74,16 +79,25 @@ impl NativeRepo<'_> {
 
     /// Keeps what a scan learned; whether it is kept. The snapshot is a
     /// cache: where it cannot be written, or another process wrote it in
-    /// the meantime, the next scan reads the files again.
+    /// the meantime or is writing it, the next scan reads the files again.
     pub(super) fn keep_snapshot(&self, snapshot: &mut Snapshot) -> bool {
+        self.keep_snapshot_within(snapshot, Duration::ZERO).is_ok()
+    }
+
+    /// [`keep_snapshot`](Self::keep_snapshot) that waits `upto` for a
+    /// process that is writing the snapshot; why where it is not kept.
+    fn keep_snapshot_within(&self, snapshot: &mut Snapshot, upto: Duration) -> Result<(), String> {
         let path = self.snapshot_path();
         #[cfg(debug_assertions)]
         crate::crash::held("snapshot-keep");
-        let kept = !snapshot.changed || matches!(snapshot.save(&path), Ok(true));
-        if kept {
-            HELD.put(&path, snapshot);
+        if snapshot.changed {
+            let saved = snapshot.save_within(&path, upto);
+            saved
+                .map_err(|e| e.to_string())?
+                .map_err(|why| why.to_string())?;
         }
-        kept
+        HELD.put(&path, snapshot);
+        Ok(())
     }
 
     /// Scans the working tree against `snapshot`, each file seen as it
@@ -209,42 +223,42 @@ impl NativeRepo<'_> {
     /// HEAD, index and working tree compared. `untracked` says which of
     /// the files the index does not have are looked for.
     pub(super) fn tree_state(&self, untracked: Untracked) -> Res<TreeState> {
-        Ok(self.tree_state_by(self.worktree_snapshot()?, untracked)?.0)
+        let snapshot = self.worktree_snapshot()?;
+        Ok(self.tree_state_by(snapshot, untracked, Duration::ZERO)?.0)
     }
 
     /// [`tree_state`](Self::tree_state) that takes no file for unchanged
     /// by its stat: every tracked file is read, and the stat of each
-    /// that holds what the index names is recorded anew. Refused where
-    /// that could not be recorded: what hid a change then hides it still.
+    /// that holds what the index names is recorded anew, over whatever
+    /// another process recorded meanwhile. Where that cannot be written
+    /// the answer stands, and what hid a change may hide it still from
+    /// the next command: a line of the diagnostics says why.
     pub(super) fn tree_state_reread(&self, untracked: Untracked) -> Res<TreeState> {
         let mut snapshot = self.worktree_snapshot()?;
-        for entry in 0..snapshot.entries.len() {
-            snapshot.set_stat(entry, None);
-        }
+        snapshot.forget_stats();
         // an answer held for a watched tree went by those stats
         watching::forget(&self.root);
-        match self.tree_state_by(snapshot, untracked)? {
-            (state, true) => Ok(state),
-            (_, false) => Err(crate::machine::Failure::refusal(
-                "precondition_failed",
-                "what was read could not be recorded: another alt command wrote the record \
-                 of this working tree meanwhile, or it cannot be written; run the command again",
-            )
-            .into()),
+        let (state, kept) = self.tree_state_by(snapshot, untracked, REREAD_WAITS)?;
+        if let Err(why) = kept {
+            let said = format!("warning: what was read is not recorded: {why}\n");
+            crate::diagnostics::emit(said.as_bytes())?;
         }
+        Ok(state)
     }
 
     /// The three compared by way of `snapshot`, and whether what the scan
-    /// learned is kept.
+    /// learned is kept, a process that is writing the snapshot waited
+    /// for `upto`.
     fn tree_state_by(
         &self,
         mut snapshot: Snapshot,
         untracked: Untracked,
-    ) -> Res<(TreeState, bool)> {
+        upto: Duration,
+    ) -> Res<(TreeState, Result<(), String>)> {
         snapshot.fill_trees();
         let staged = snapshot.staged(&self.store.odb, self.head_tree()?)?;
         let delta = self.scan_delta(&mut snapshot, untracked)?;
-        let kept = self.keep_snapshot(&mut snapshot);
+        let kept = self.keep_snapshot_within(&mut snapshot, upto);
         let state = TreeState {
             snapshot,
             staged,
