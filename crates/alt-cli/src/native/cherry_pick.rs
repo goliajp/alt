@@ -11,7 +11,8 @@ impl NativeRepo<'_> {
     /// them on top of the current branch, then commit with the
     /// original author and message; `noted` adds git's `-x` line,
     /// `(cherry picked from commit <oid>)`. Returns `Ok(true)` when the
-    /// 3-way merge stops in conflict (caller maps to exit code 1).
+    /// 3-way merge stops in conflict, or with nothing to commit (caller
+    /// maps to exit code 1).
     pub fn cherry_pick(
         &mut self,
         rev: &str,
@@ -77,14 +78,12 @@ impl NativeRepo<'_> {
         let algo = self.store.algo()?;
         let tree = write_tree(&mut self.store.odb, &entries, algo)?;
 
-        // Did the cherry-pick actually change anything? If the resulting
-        // tree matches HEAD's, there's nothing to commit.
+        // a pick that leaves the tree as it is stops and waits, as git's does
         if head_commit.tree() == Some(tree) {
-            writeln!(
-                out,
-                "Already applied; nothing to commit (cherry pick is empty)."
-            )?;
-            return Ok(false);
+            self.start_cherry_pick(target_oid, head_oid, noted)?;
+            self.settle_state()?;
+            self.say_pick_is_empty(target_oid, json, out)?;
+            return Ok(true);
         }
 
         // Apply the new tree to the working tree + index, just like
