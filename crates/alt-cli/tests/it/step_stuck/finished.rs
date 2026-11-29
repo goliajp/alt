@@ -62,3 +62,38 @@ fn a_checkout_finished_after_its_giving_up_was_cut_short_is_not_said_to_be_given
     assert_eq!(run(&repo, &status, 0), format!("{id} completed\n"));
     assert_eq!(bench.shape(), done);
 }
+
+/// A path the checkout brought lies, once the checkout is given up,
+/// beneath a symlink the workspace tracks: what the link leads to is
+/// none of the checkout's, and a directory there that holds nothing
+/// stays.
+#[test]
+fn giving_up_removes_no_directory_a_symlink_leads_to() {
+    let bench = Bench::new();
+    let repo = bench.repo();
+    let outside = bench.kept("outside");
+    std::fs::create_dir_all(outside.join("deep")).unwrap();
+    run(&repo, &["init", "."], 0);
+    bench.write("m.txt", "m\n");
+    std::os::unix::fs::symlink(&outside, repo.join("in")).unwrap();
+    bench.commit("a link");
+    run(&repo, &["switch", "-c", "side"], 0);
+    std::fs::remove_file(repo.join("in")).unwrap();
+    bench.write("in/deep/c.txt", "c\n");
+    bench.write("z.txt", &"z".repeat(LARGE));
+    bench.commit("a directory in its place");
+    run(&repo, &["switch", "main"], 0);
+    assert!(repo.join("in").is_symlink());
+    let failed = limited(&repo, &["switch", "side"], None);
+    assert_eq!(failed.status.code(), Some(75), "{}", said(&failed));
+    assert_eq!(
+        std::fs::read_to_string(repo.join("in/deep/c.txt")).unwrap(),
+        "c\n"
+    );
+    let waiting = pending(&repo);
+    assert_eq!(waiting.len(), 1, "{waiting:?}");
+    let given_up = limited(&repo, &["operation", "abandon", &waiting[0]], None);
+    assert!(given_up.status.success(), "{}", said(&given_up));
+    assert!(repo.join("in").is_symlink());
+    assert!(outside.join("deep").is_dir());
+}

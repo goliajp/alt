@@ -140,6 +140,11 @@ impl NativeRepo<'_> {
             {
                 continue;
             }
+            // only directories of the working tree itself: what a symlink
+            // above the path leads to is none of the checkout's
+            if self.steps_above(&change.path)? != Ok(true) {
+                continue;
+            }
             let at = self.abs(&BString::from(change.path.clone()))?;
             self.prune_empty_dirs(at.parent());
         }
