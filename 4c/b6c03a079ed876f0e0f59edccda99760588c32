@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: the three answers a file system of windows has for an operation it lacks are taken alike by every call
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/dir/windows.rs
+touched: crates/alt-os/src/fs.rs
+touched: crates/alt-os/src/fs/windows.rs
+touched: crates/alt-os/src/holes.rs
+touched: crates/alt-os/src/win.rs
