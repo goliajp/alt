@@ -132,12 +132,7 @@ impl NativeRepo<'_> {
         let subject = self.subject_of(target)?;
         let label = format!("parent of {} ({subject})", &target.to_string()[..7]);
         let resolved = self.merge_trees(&base, &ours, &theirs, &label)?;
-        // nor over a file nothing tracks: refused the same way
-        let free =
-            resume::ensure_none_overwritten(&ours, &resolved, dirty, "revert").and_then(|()| {
-                self.ensure_resolved_free(&ours, &resolved, "fatal: revert failed\n", 128)
-            });
-        if let Err(why) = free {
+        if let Err(why) = self.revert_free(&ours, &resolved, dirty) {
             return Ok(Reverted::Refused(why));
         }
         self.store.odb.flush()?;
@@ -166,6 +161,19 @@ impl NativeRepo<'_> {
         let result = self.commit_revert(head, tree, &msg);
         self.checkout_intent = None;
         Ok(Reverted::Committed(result?))
+    }
+
+    /// Refuses the revert that resolved to `resolved` over `ours` where it
+    /// would write over one of the files `dirty`, or over a file nothing
+    /// tracks.
+    fn revert_free(
+        &self,
+        ours: &[WorkEntry],
+        resolved: &[merge::Resolved],
+        dirty: &HashSet<BString>,
+    ) -> Res<()> {
+        resume::ensure_none_overwritten(ours, resolved, dirty, "revert")?;
+        self.ensure_resolved_free(ours, resolved, "fatal: revert failed\n", 128)
     }
 
     /// The parent a revert of `target` goes back to: its only parent, or for
