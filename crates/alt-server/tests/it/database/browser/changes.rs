@@ -38,8 +38,10 @@ fn status(work: &Path, token: &str, range: &[&str]) -> Status {
     all.sort();
     all
 }
+/// by its path, the lines added to a file and removed from it
+type Counts = Vec<(Vec<u8>, Option<(u64, u64)>)>;
 /// the lines Git counts added and removed in each file, none for one that is no text
-fn counts(work: &Path, token: &str, range: &[&str]) -> Vec<(Vec<u8>, Option<(u64, u64)>)> {
+fn counts(work: &Path, token: &str, range: &[&str]) -> Counts {
     let args = [
         "diff-tree",
         "-r",
@@ -113,6 +115,8 @@ struct Made {
     side: String,
     merge: String,
     nothing: String,
+    /// of a branch that was pushed and deleted again
+    gone: String,
 }
 
 /// Two commits that between them add, delete, change, rename and change the
@@ -191,13 +195,18 @@ fn made(work: &Path, token: &str, url: &str) -> Made {
         &["commit", "-q", "--allow-empty", "-m", "nothing"],
     );
     let nothing = head();
-    ok(work, token, &["push", "-q", url, "main"]);
+    ok(work, token, &["checkout", "-qb", "gone"]);
+    write(work, b"gone.txt", b"on a branch that is deleted\n");
+    let gone = commit("gone");
+    ok(work, token, &["push", "-q", url, "main", "gone"]);
+    ok(work, token, &["push", "-q", url, ":gone"]);
     Made {
         first,
         second,
         side,
         merge,
         nothing,
+        gone,
     }
 }
 
@@ -216,6 +225,7 @@ fn the_changes_of_a_commit_are_the_files_and_the_lines_git_tells() {
         side,
         merge,
         nothing,
+        gone,
     } = made(work, &f.token, &url);
     let changes = |commit: &str, query: &str| {
         let path = format!("/web/repositories/repository/commits/{commit}/changes{query}");
@@ -284,6 +294,12 @@ fn the_changes_of_a_commit_are_the_files_and_the_lines_git_tells() {
         409
     );
     assert_eq!(changes(ELSEWHERE, "").0, 403);
+    // what a branch that was deleted held is told to nobody who knows its id
+    assert_eq!(changes(&gone, "").0, 403);
+    assert_eq!(
+        changes(&gone, &format!("?path={}", hex(b"gone.txt"))).0,
+        403
+    );
     assert_eq!(changes(&side[..39], "").0, 409);
     let path = format!("/web/repositories/repository/commits/{second}/changes");
     held_to_readers(&server, &path, &outsider);
