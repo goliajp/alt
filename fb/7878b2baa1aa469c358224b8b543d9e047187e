@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: a server bundle with the licences of its data is format 5, and format 4 stays the bundle without them
+author-type: human
+author: doracawl
+touched: scripts/package-server.py
+touched: scripts/test-package.py
+touched: self-hosted/manage.py
