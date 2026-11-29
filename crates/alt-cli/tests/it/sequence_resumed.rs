@@ -8,7 +8,7 @@ use std::process::Output;
 use crate::like_git::{Pair, SIGNING, alt, fails, files, heads, index, ok};
 
 /// The command in the alt repository alone.
-fn alone(pair: &Pair, args: &[&str]) -> Output {
+pub(crate) fn alone(pair: &Pair, args: &[&str]) -> Output {
     crate::alt_command()
         .current_dir(&pair.alt)
         .env("ALT_NO_DAEMON", "1")
@@ -21,7 +21,7 @@ fn alone(pair: &Pair, args: &[&str]) -> Output {
 }
 
 /// The same command in both, with an editor that changes nothing.
-fn run(pair: &Pair, args: &[&str]) -> (Output, Output) {
+pub(crate) fn run(pair: &Pair, args: &[&str]) -> (Output, Output) {
     let ours = alone(pair, args);
     let theirs = alt_testutil::git_command()
         .current_dir(&pair.git)
@@ -36,14 +36,14 @@ fn run(pair: &Pair, args: &[&str]) -> (Output, Output) {
     (ours, theirs)
 }
 
-fn both(pair: &Pair, args: &[&str]) {
+pub(crate) fn both(pair: &Pair, args: &[&str]) {
     let (ours, theirs) = run(pair, args);
     ok(ours);
     ok(theirs);
 }
 
 /// Both stop: on a conflict, or refusing.
-fn stops(pair: &Pair, args: &[&str]) {
+pub(crate) fn stops(pair: &Pair, args: &[&str]) {
     let (ours, theirs) = run(pair, args);
     assert!(
         !ours.status.success() && !theirs.status.success(),
@@ -52,7 +52,7 @@ fn stops(pair: &Pair, args: &[&str]) {
 }
 
 /// Both refuse with `code`, and alt says what git says; what git said.
-fn refuse(pair: &Pair, args: &[&str], code: i32) -> String {
+pub(crate) fn refuse(pair: &Pair, args: &[&str], code: i32) -> String {
     let (ours, theirs) = run(pair, args);
     let (said, git_said) = (fails(ours, code), fails(theirs, code));
     assert!(said.starts_with(&git_said), "alt: {said}\ngit: {git_said}");
@@ -60,7 +60,7 @@ fn refuse(pair: &Pair, args: &[&str], code: i32) -> String {
 }
 
 /// The files and the index are the same in both.
-fn same_tree(pair: &Pair) {
+pub(crate) fn same_tree(pair: &Pair) {
     assert_eq!(
         index(&pair.alt),
         ok(crate::like_git::git(&pair.git, &["ls-files", "-s"]))
@@ -68,7 +68,7 @@ fn same_tree(pair: &Pair) {
     assert_eq!(files(&pair.alt), files(&pair.git));
 }
 
-fn same(pair: &Pair) {
+pub(crate) fn same(pair: &Pair) {
     same_tree(pair);
     assert_eq!(heads(&pair.alt), heads(&pair.git));
 }

@@ -8,6 +8,8 @@ use crate::stopped_trees::{
     TREES, alike, commit, every, operation, remove, succeeded, working_tree,
 };
 
+mod sequence;
+
 /// `side` and `main` both change `f.txt` and both delete `e.txt`; `side`
 /// adds `new.txt` and deletes `d.txt`, and changes `f.txt` once more.
 fn diverged() -> Trees {

@@ -11,14 +11,24 @@ mod resume;
 mod state;
 pub(super) use state::RevertState;
 
-fn rest_of(todo: &[ObjectId], from: usize) -> Vec<ObjectId> {
-    todo[from..].to_vec()
+/// What a sequence remembers that waits `from` that one of `todo` on.
+fn waits_from(todo: &[ObjectId], from: usize, (mainline, orig): Begun) -> RevertState {
+    RevertState {
+        current: None,
+        todo: todo[from..].to_vec(),
+        mainline,
+        orig,
+    }
 }
+
+/// The parent a sequence reverts merges to, and where its branch was.
+type Begun = (Option<usize>, ObjectId);
 
 enum Reverted {
     Committed(ObjectId),
     Conflicted(Vec<BString>),
-    /// it would write over a change that is not staged
+    /// it would write over a change that is not staged, or over a file
+    /// nothing tracks
     Refused(Box<dyn std::error::Error>),
     /// it leaves the tree as it is
     Empty,
@@ -62,40 +72,21 @@ impl NativeRepo<'_> {
     ) -> Res<bool> {
         for (i, &target) in todo.iter().enumerate() {
             // what waits once this one is committed, or stopped at
-            let left = || RevertState {
-                current: None,
-                todo: rest_of(&todo, i + 1),
-                mainline,
-                orig,
-            };
-            let (rest, left) = (left(), left());
-            match self.revert_one(target, rest, dirty)? {
+            let waits = |from: usize| waits_from(&todo, from, (mainline, orig));
+            match self.revert_one(target, waits(i + 1), dirty)? {
                 Reverted::Committed(commit) => {
                     let msg = self.revert_message(target, mainline)?;
                     self.report_revert(commit, &msg, json, out)?;
                 }
                 Reverted::Conflicted(conflicts) => {
-                    if json {
-                        self.report_merge(true, out, "conflicted", None, &conflicts, "")?;
-                    } else {
-                        cherry_pick::say_conflicts(out, "Merge", &conflicts)?;
-                        let short = &target.to_string()[..7];
-                        writeln!(
-                            out,
-                            "error: could not revert {short}; fix the conflicts, `alt add` them \
-                             and run `alt revert --continue` (or `alt revert --abort`)"
-                        )?;
-                    }
+                    self.say_revert_stopped(target, &conflicts, json, out)?;
                     return Ok(true);
                 }
                 Reverted::Empty => {
                     // git's commit finds nothing and says how the tree
                     // stands; what else was to be reverted waits behind it
                     match i + 1 < todo.len() {
-                        true => self.save_revert_refused(&RevertState {
-                            todo: rest_of(&todo, i),
-                            ..left
-                        })?,
+                        true => self.save_revert_refused(&waits(i))?,
                         false => self.clear_revert_state()?,
                     }
                     self.settle_state()?;
@@ -103,10 +94,12 @@ impl NativeRepo<'_> {
                     return Ok(true);
                 }
                 Reverted::Refused(why) => {
-                    // git forgets the revert it refused; it waits here
-                    let todo = rest_of(&todo, i);
-                    self.save_revert_refused(&RevertState { todo, ..left })?;
-                    self.settle_state()?;
+                    // git forgets the revert it refused; it waits here. The
+                    // only one asked for begins no sequence, as for git
+                    if todo.len() > 1 || self.revert_state()?.is_some() {
+                        self.save_revert_refused(&waits(i))?;
+                        self.settle_state()?;
+                    }
                     return Err(why);
                 }
             }
@@ -139,10 +132,14 @@ impl NativeRepo<'_> {
         let subject = self.subject_of(target)?;
         let label = format!("parent of {} ({subject})", &target.to_string()[..7]);
         let resolved = self.merge_trees(&base, &ours, &theirs, &label)?;
-        if let Err(why) = resume::ensure_none_overwritten(&ours, &resolved, dirty, "revert") {
+        // nor over a file nothing tracks: refused the same way
+        let free =
+            resume::ensure_none_overwritten(&ours, &resolved, dirty, "revert").and_then(|()| {
+                self.ensure_resolved_free(&ours, &resolved, "fatal: revert failed\n", 128)
+            });
+        if let Err(why) = free {
             return Ok(Reverted::Refused(why));
         }
-        self.ensure_resolved_free(&ours, &resolved, "fatal: revert failed\n", 128)?;
         self.store.odb.flush()?;
         if resolved.iter().any(|r| r.conflicted) {
             let current = Some(target);

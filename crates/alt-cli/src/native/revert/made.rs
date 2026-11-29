@@ -4,6 +4,27 @@ use super::super::commit::NewCommit;
 use super::super::*;
 
 impl NativeRepo<'_> {
+    /// What a revert of `target` says that stopped in `conflicts`.
+    pub(super) fn say_revert_stopped(
+        &self,
+        target: ObjectId,
+        conflicts: &[BString],
+        json: bool,
+        out: &mut impl Write,
+    ) -> Res<()> {
+        if json {
+            return self.report_merge(true, out, "conflicted", None, conflicts, "");
+        }
+        cherry_pick::say_conflicts(out, "Merge", conflicts)?;
+        let short = &target.to_string()[..7];
+        writeln!(
+            out,
+            "error: could not revert {short}; fix the conflicts, `alt add` them and run `alt \
+             revert --continue` (or `alt revert --abort`)"
+        )?;
+        Ok(())
+    }
+
     /// Records a revert commit on top of `head`, refusing one that changes
     /// nothing (git stops there too).
     pub(in crate::native) fn commit_revert(
