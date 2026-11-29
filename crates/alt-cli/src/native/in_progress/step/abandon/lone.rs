@@ -8,6 +8,7 @@
 //! the first one then closes it, for an older alt as for this one, and a
 //! record that it was abandoned follows, which an undo stops at.
 
+use crate::native::checkout_files::names_control_directory;
 use crate::native::checkout_recovery::{
     COMPLETE_CHECKOUT, CheckoutDone, CheckoutIntent, PREPARE_CHECKOUT,
 };
@@ -147,6 +148,31 @@ impl NativeRepo<'_> {
         }
         self.record_abandoned(op.id)?;
         Ok(Vec::new())
+    }
+
+    /// Removes the directories that were made for the paths the checkouts
+    /// `told` of brought and that hold nothing now that those are taken
+    /// back, as a checkout does that removes a file: one that was there
+    /// before and held nothing goes with them.
+    pub(super) fn leave_no_directory(&self, told: &Told) -> Res<()> {
+        let brought = told.checkouts.iter().flat_map(|c| &c.files);
+        for change in brought.filter(|change| change.before.is_none()) {
+            if change
+                .path
+                .split(|b| *b == b'/')
+                .any(names_control_directory)
+            {
+                continue;
+            }
+            // only directories of the working tree itself: what a symlink
+            // above the path leads to is none of the checkout's
+            if self.steps_above(&change.path)? != Ok(true) {
+                continue;
+            }
+            let at = self.abs(&BString::from(change.path.clone()))?;
+            self.prune_empty_dirs(at.parent());
+        }
+        Ok(())
     }
 
     /// Refuses to give `op` up while an operation of this workspace begun
