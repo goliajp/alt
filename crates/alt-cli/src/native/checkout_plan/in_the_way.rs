@@ -8,9 +8,9 @@ use super::super::*;
 use super::holds_untracked;
 
 /// The ignore rules a checkout asks of what it finds in its way, each
-/// ignore file read once.
+/// ignore file read once, and none before something is found there.
 pub(in crate::native) struct Rules<'r> {
-    hidden: alt_worktree::Hidden<'r>,
+    hidden: Option<alt_worktree::Hidden<'r>>,
     /// which file each tracked path is, read where names fold
     tracked: Option<HashMap<(u64, u64), BString>>,
     listed: Listed,
@@ -44,23 +44,36 @@ impl Standing {
     }
 }
 
-/// What was found standing where the paths `come` with those `leaving`:
-/// one checkout asks more than once, and looks once.
+/// What one checkout found in its way: it asks more than once, and
+/// looks once.
+#[derive(Default)]
 pub(in crate::native) struct Looked {
-    come: Vec<BString>,
-    leaving: Vec<BString>,
-    standing: Standing,
+    /// the paths that come, those leaving, and what stood there
+    asked: Option<(Vec<BString>, Vec<BString>, Standing)>,
+    /// the ignored files in each directory that is to become a file;
+    /// none where it holds what does not give way
+    beneath: HashMap<BString, Option<Vec<BString>>>,
 }
 
 impl NativeRepo<'_> {
-    pub(in crate::native) fn rules(&self) -> Res<Rules<'_>> {
-        let excludes = self.exclude_files(&self.settings()?)?;
-        let excludes: Vec<&Path> = excludes.iter().map(PathBuf::as_path).collect();
-        Ok(Rules {
-            hidden: alt_worktree::Hidden::new(&self.root, &excludes)?,
+    pub(in crate::native) fn rules(&self) -> Rules<'_> {
+        Rules {
+            hidden: None,
             tracked: None,
             listed: Listed::default(),
-        })
+        }
+    }
+
+    /// Whether a rule hides `found`: the settings and the ignore files
+    /// outside the working tree are read when the first file is asked of.
+    fn rule_hides<'r>(&'r self, found: &BString, rules: &mut Rules<'r>) -> Res<bool> {
+        if rules.hidden.is_none() {
+            let excludes = self.exclude_files(&self.settings()?)?;
+            let excludes: Vec<&Path> = excludes.iter().map(PathBuf::as_path).collect();
+            rules.hidden = Some(alt_worktree::Hidden::new(&self.root, &excludes)?);
+        }
+        let hidden = rules.hidden.as_mut().expect("just made");
+        Ok(hidden.by(found)?.is_some())
     }
 
     /// Whether the file at `found` is that of a `tracked` path which the
@@ -99,11 +112,11 @@ impl NativeRepo<'_> {
     /// ignored where a rule says so, and untracked otherwise. What lies
     /// in the control directory of a repository beneath this one is
     /// never ignored: no checkout records or removes it.
-    fn found(
-        &self,
+    fn found<'r>(
+        &'r self,
         found: &BString,
         tracked: &dyn Fn(&[u8]) -> bool,
-        rules: &mut Rules<'_>,
+        rules: &mut Rules<'r>,
     ) -> Res<Found> {
         if found.split(|b| *b == b'/').any(names_control_directory) {
             return Ok(Found::Untracked);
@@ -111,23 +124,48 @@ impl NativeRepo<'_> {
         if self.spells_tracked(found, tracked, rules)? {
             return Ok(Found::Tracked);
         }
-        Ok(match rules.hidden.by(found)? {
-            Some(_) => Found::Ignored,
-            None => Found::Untracked,
+        Ok(match self.rule_hides(found, rules)? {
+            true => Found::Ignored,
+            false => Found::Untracked,
         })
     }
 
     /// The ignored files in the directory at `path`, which is about to
     /// become a file: they go with the directory, as in git; `None` where
     /// it holds an untracked file that is not ignored, or a repository.
-    fn ignored_beneath(
-        &self,
+    /// The directory is walked once for a checkout, whoever asks.
+    fn ignored_beneath<'r>(
+        &'r self,
         path: &BString,
         tracked: &dyn Fn(&[u8]) -> bool,
-        rules: &mut Rules<'_>,
+        rules: &mut Rules<'r>,
     ) -> Res<Option<Vec<BString>>> {
+        let looked = self.looked.borrow();
+        if let Some(known) = looked.as_ref().and_then(|looked| looked.beneath.get(path)) {
+            return Ok(known.clone());
+        }
+        drop(looked);
+        let ignored = self.ignored_in(path, tracked, rules)?;
+        let mut looked = self.looked.borrow_mut();
+        let beneath = &mut looked.get_or_insert_default().beneath;
+        beneath.insert(path.clone(), ignored.clone());
+        Ok(ignored)
+    }
+
+    fn ignored_in<'r>(
+        &'r self,
+        path: &BString,
+        tracked: &dyn Fn(&[u8]) -> bool,
+        rules: &mut Rules<'r>,
+    ) -> Res<Option<Vec<BString>>> {
+        let (files, hollow) = self.beneath(path)?;
+        // a control directory that holds no file is one all the same
+        let control = |dir: &BString| dir.split(|b| *b == b'/').any(names_control_directory);
+        if hollow.iter().any(control) {
+            return Ok(None);
+        }
         let mut ignored = Vec::new();
-        for found in self.files_beneath(path)? {
+        for found in files {
             if tracked(&found) {
                 continue;
             }
@@ -137,19 +175,16 @@ impl NativeRepo<'_> {
                 Found::Ignored => ignored.push(found),
             }
         }
-        // a control directory that holds no file is one all the same
-        let hollow = self.empty_beneath(path)?;
-        let control = |dir: &BString| dir.split(|b| *b == b'/').any(names_control_directory);
-        Ok((!hollow.iter().any(control)).then_some(ignored))
+        Ok(Some(ignored))
     }
 
     /// [`ignored_beneath`](Self::ignored_beneath), refused where the
     /// directory holds an untracked file that is not ignored.
-    pub(in crate::native) fn ignored_in_the_way(
-        &self,
+    pub(in crate::native) fn ignored_in_the_way<'r>(
+        &'r self,
         path: &BString,
         tracked: &dyn Fn(&[u8]) -> bool,
-        rules: &mut Rules<'_>,
+        rules: &mut Rules<'r>,
     ) -> Res<Vec<BString>> {
         let ignored = self.ignored_beneath(path, tracked, rules)?;
         ignored.ok_or_else(|| holds_untracked(path))
@@ -169,18 +204,16 @@ impl NativeRepo<'_> {
     ) -> Res<Standing> {
         let come: Vec<BString> = come.filter(|path| !tracked(path)).cloned().collect();
         let leaving: Vec<BString> = leaving.iter().map(|path| (*path).clone()).collect();
-        if let Some(looked) = self.looked.borrow().as_ref()
-            && looked.come == come
-            && looked.leaving == leaving
+        let looked = self.looked.borrow();
+        if let Some((came, left, standing)) = looked.as_ref().and_then(|l| l.asked.as_ref())
+            && (came, left) == (&come, &leaving)
         {
-            return Ok(looked.standing.clone());
+            return Ok(standing.clone());
         }
+        drop(looked);
         let standing = self.look_where(&come, tracked, &leaving)?;
-        *self.looked.borrow_mut() = Some(Looked {
-            come,
-            leaving,
-            standing: standing.clone(),
-        });
+        let mut looked = self.looked.borrow_mut();
+        looked.get_or_insert_default().asked = Some((come, leaving, standing.clone()));
         Ok(standing)
     }
 
@@ -190,7 +223,7 @@ impl NativeRepo<'_> {
         tracked: &dyn Fn(&[u8]) -> bool,
         leaving: &[BString],
     ) -> Res<Standing> {
-        let mut rules = self.rules()?;
+        let mut rules = self.rules();
         let mut standing = Standing::default();
         for path in come {
             // a file above the path is what stands there

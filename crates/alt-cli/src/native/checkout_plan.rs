@@ -101,7 +101,7 @@ impl NativeRepo<'_> {
         }
         // an ignored file where a directory is needed gives way
         let tracked = |p: &[u8]| tracked(p) || standing.gives_way(p);
-        let mut rules = self.rules()?;
+        let mut rules = self.rules();
         for entry in old.iter().filter(|e| !same.contains(e.path.as_slice())) {
             self.validate_path_among(&entry.path, &tracked)?;
         }
@@ -141,7 +141,7 @@ impl NativeRepo<'_> {
         let respelled = self.respelled_by(&Coming::of(old, target, &same));
         let respelled = respelled.map_err(plainly)?;
         let tracked = |p: &[u8]| old_paths.contains(p) || respelled.contains_key(p);
-        let mut rules = self.rules()?;
+        let mut rules = self.rules();
         // an ignored file where a directory is needed goes as a tracked
         // file that leaves does
         let standing = self.standing_of(old, target, &tracked)?;

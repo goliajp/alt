@@ -90,7 +90,7 @@ impl NativeRepo<'_> {
         // untracked file, or a directory that holds one. A directory that
         // holds only ignored files goes with them, as in git
         let tracked = |p: &[u8]| was.contains_key(&BString::from(p.to_vec()));
-        let mut rules = self.rules()?;
+        let mut rules = self.rules();
         let file = |r: &&Resolved| {
             r.worktree.is_some() || r.entry.as_ref().is_some_and(|e| e.mode != 0o160000)
         };
