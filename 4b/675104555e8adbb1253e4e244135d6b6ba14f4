@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: stop this program's own daemon where it listens and does not say what it is
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/mute.rs
+touched: crates/alt-os/src/socket.rs
+touched: crates/alt-os/src/sys/linux.rs
+touched: crates/alt-os/src/sys/macos.rs
