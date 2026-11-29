@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: have the key that marks a file as seen stay on the file it marked
+author-type: human
+author: doracawl
+touched: workbench/src/diff/pane.tsx
