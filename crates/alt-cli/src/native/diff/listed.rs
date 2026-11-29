@@ -76,6 +76,31 @@ pub(super) fn unmerged_json(path: &BString) -> crate::json::Json {
     Json::Object(fields)
 }
 
+/// A change in place.
+fn plain<'c>(ch: &'c alt_worktree::Change<'c>) -> Pair<'c> {
+    Pair {
+        old_path: ch.path,
+        new_path: ch.path,
+        old: ch.old,
+        new: ch.new,
+        similarity: None,
+    }
+}
+
+/// The files among `changes` that only one side has: those `removed`,
+/// or those added.
+fn of_one_side<'c>(
+    changes: &'c [alt_worktree::Change<'c>],
+    removed: bool,
+) -> Vec<&'c alt_worktree::Change<'c>> {
+    let one_sided = |ch: &&alt_worktree::Change| match (ch.old, ch.new) {
+        (Some(_), None) => removed,
+        (None, Some(_)) => !removed,
+        _ => false,
+    };
+    changes.iter().filter(one_sided).collect()
+}
+
 /// Whether `--diff-filter=<filter>` keeps a file with the status
 /// `letter`: one of the capital letters it names where it names any,
 /// and none of the small ones.
@@ -129,28 +154,11 @@ impl NativeRepo<'_> {
         changes: &'c [alt_worktree::Change<'c>],
         cached: bool,
     ) -> Res<Vec<Pair<'c>>> {
-        let plain = |ch: &'c alt_worktree::Change<'c>| Pair {
-            old_path: ch.path,
-            new_path: ch.path,
-            old: ch.old,
-            new: ch.new,
-            similarity: None,
-        };
         if !cached {
             return Ok(changes.iter().map(plain).collect());
         }
         use alt_diff::rename::File;
-        let side = |removed: bool| -> Vec<&'c alt_worktree::Change<'c>> {
-            changes
-                .iter()
-                .filter(|ch| match (ch.old, ch.new) {
-                    (Some(_), None) => removed,
-                    (None, Some(_)) => !removed,
-                    _ => false,
-                })
-                .collect()
-        };
-        let (removed, added) = (side(true), side(false));
+        let (removed, added) = (of_one_side(changes, true), of_one_side(changes, false));
         let file = |ch: &&'c alt_worktree::Change<'c>| {
             let w = ch.old.or(ch.new).expect("one side exists");
             File {
