@@ -9,6 +9,8 @@ use std::ffi::OsStr;
 use std::io;
 use std::path::Path;
 
+#[cfg(windows)]
+mod nt;
 #[cfg(unix)]
 #[path = "dir/unix.rs"]
 mod os;
