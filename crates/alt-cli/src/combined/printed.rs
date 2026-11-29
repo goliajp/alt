@@ -82,6 +82,37 @@ fn write_line(out: &mut impl Write, text: &[u8]) -> std::io::Result<()> {
     out.write_all(b"\n")
 }
 
+/// The line a hunk begins with: where it lies in each of the `n` parents
+/// and in the result, of which it shows `shown` lines from `at`, and the
+/// `section` it is in.
+fn write_range(
+    out: &mut impl Write,
+    table: &[Line],
+    (at, end, shown): (usize, usize, usize),
+    n: usize,
+    section: Option<&[u8]>,
+) -> Res<()> {
+    out.write_all("@".repeat(n + 1).as_bytes())?;
+    for parent in 0..n {
+        let (from, to) = (
+            table[at].parent_line[parent],
+            table[end].parent_line[parent],
+        );
+        write!(out, " -{from},{}", to - from)?;
+    }
+    write!(out, " +{},{shown} {}", at + 1, "@".repeat(n + 1))?;
+    if let Some(text) = section {
+        // git shows the first 40 bytes, up to but leaving out the
+        // last one that is not a space
+        let last = (0..text.len().min(40)).rfind(|&i| !text[i].is_ascii_whitespace());
+        if let Some(last) = last.filter(|&l| l > 0) {
+            out.write_all(b" ")?;
+            out.write_all(&text[..last])?;
+        }
+    }
+    Ok(out.write_all(b"\n")?)
+}
+
 pub(super) fn write_hunks(
     out: &mut impl Write,
     table: &[Line],
@@ -108,25 +139,7 @@ pub(super) fn write_hunks(
             .unwrap_or(count + 1);
         // the entry past the last line only carries what was lost there
         let shown = end - at - usize::from(count < end);
-        out.write_all("@".repeat(n + 1).as_bytes())?;
-        for parent in 0..n {
-            let (from, to) = (
-                table[at].parent_line[parent],
-                table[end].parent_line[parent],
-            );
-            write!(out, " -{from},{}", to - from)?;
-        }
-        write!(out, " +{},{shown} {}", at + 1, "@".repeat(n + 1))?;
-        if let Some(text) = section {
-            // git shows the first 40 bytes, up to but leaving out the
-            // last one that is not a space
-            let last = (0..text.len().min(40)).rfind(|&i| !text[i].is_ascii_whitespace());
-            if let Some(last) = last.filter(|&l| l > 0) {
-                out.write_all(b" ")?;
-                out.write_all(&text[..last])?;
-            }
-        }
-        out.write_all(b"\n")?;
+        write_range(out, table, (at, end, shown), n, section)?;
         while at < end {
             let line = &table[at];
             at += 1;
