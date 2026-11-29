@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: the credential a caller names for a service is the caller's where a daemon runs its command
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/auth/account.rs
+touched: crates/alt-cli/src/daemon.rs
+touched: crates/alt-cli/src/git_settings.rs
+touched: crates/alt-cli/tests/it/task_remote/shown.rs
