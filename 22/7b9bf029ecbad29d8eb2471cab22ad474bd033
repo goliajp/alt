@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: move what three test files grew by into modules beside them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_said.rs
+touched: crates/alt-cli/tests/it/old_daemon.rs
+touched: crates/alt-cli/tests/it/scan_cache.rs
+touched: crates/alt-cli/tests/it/scan_cache/recorded.rs
+touched: crates/alt-cli/tests/it/scan_daemon.rs
+touched: crates/alt-cli/tests/it/scan_daemon/ran.rs
