@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: six words a request says beside its path are names an account may take
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/schema-accounts.sql
+touched: crates/alt-server-store/src/schema-v25.sql
+touched: crates/alt-server-store/tests/it/database/accounts/constraints.rs
+touched: crates/alt-server-store/tests/it/database/single_copy/baseline.rs
+touched: crates/alt-server/tests/it/database/browser/reserved.rs
