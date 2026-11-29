@@ -448,42 +448,6 @@ fn semantic_validation_rechecks_staged_bytes_and_aggregate_read_budget() {
 }
 
 #[test]
-fn signed_complete_archive_cannot_bless_missing_git_dependencies() {
-    let (mut catalog, mut data) = fixture();
-    let commit = b"tree 1111111111111111111111111111111111111111\nauthor A <a@example.test> 1 +0000\ncommitter A <a@example.test> 1 +0000\n\nmissing tree\n";
-    let oid = alt_git_codec::ObjectId::hash_object(
-        alt_git_codec::HashAlgo::Sha1,
-        alt_git_codec::ObjectKind::Commit,
-        commit,
-    )
-    .to_string();
-    let payload = data.put(commit.to_vec());
-    catalog.publications.clear();
-    catalog.refs = vec![Reference {
-        name: "refs/heads/main".into(),
-        oid: oid.clone(),
-    }];
-    catalog.objects = vec![Object {
-        kind: ContentKind::Commit,
-        oid,
-        payload,
-    }];
-    catalog.blobs = data
-        .0
-        .values()
-        .map(|bytes| alt_portable::Blob::of(bytes))
-        .collect();
-    let envelope = Envelope::sign(catalog, &key(), limits()).unwrap();
-    let mut archive = Vec::new();
-    write_archive(&mut archive, &envelope, &data, limits()).unwrap();
-    unpack(&archive, &envelope).unwrap();
-    let error = semantic(&envelope, &data, verification_limits())
-        .err()
-        .unwrap();
-    assert!(error.to_string().contains("object unavailable"), "{error}");
-}
-
-#[test]
 fn authentic_publication_and_intact_bytes_do_not_replace_task_closure_validation() {
     let (mut catalog, mut data) = fixture();
     let original = &catalog.publications[0];
@@ -1008,4 +972,5 @@ fn archive_inspection_binds_external_source_trust_and_exact_canonical_header() {
 }
 
 mod change_links;
+mod git_objects;
 mod json;

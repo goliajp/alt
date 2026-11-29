@@ -13,6 +13,13 @@ pub trait ObjectSource {
     fn settled(&self, _oid: ObjectId) -> Result<Option<ObjectKind>> {
         Ok(None)
     }
+    /// Whether the repository the source is read from took in before all the
+    /// source has, as what an export reads of an instance was: of what `git
+    /// fsck` refuses, the lines that say who signed its commits and tags are
+    /// then not refused again. Whoever imports the export holds them to it.
+    fn signed_before(&self) -> bool {
+        false
+    }
 }
 pub struct ObjectReader<'a> {
     pub kind: ObjectKind,
