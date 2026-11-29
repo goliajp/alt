@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: have status --no-stat print what it read where it cannot record it, and record it whole over what another wrote
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state.rs
+touched: crates/alt-cli/tests/it/scan_locked.rs
+touched: crates/alt-cli/tests/it/status_no_stat.rs
+touched: crates/alt-worktree/src/snapshot/save.rs
