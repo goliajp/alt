@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: take the scheme of an address in whatever case it is written
+author-type: human
+author: doracawl
+touched: crates/alt-wire-http/src/userinfo.rs
