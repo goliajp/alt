@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: answer a page's path asked for its headers only, and keep sixteen more names from repositories
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/store.rs
+touched: crates/alt-server/src/http/routes.rs
+touched: crates/alt-server/src/http/web.rs
+touched: crates/alt-server/src/web_pages.rs
+touched: crates/alt-server/tests/it/database/browser/accounts.rs
