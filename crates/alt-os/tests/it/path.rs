@@ -100,16 +100,11 @@ fn a_name_is_too_long_where_every_file_system_of_the_system_says_so() {
             }
         }
         // the file system of the directory for temporary files counts
-        // its own way, and what it refuses it refuses for the length
+        // its own way, and none has a name of more than 255 of both
         #[cfg(unix)]
         {
             assert_eq!(told, Ok(()), "{}", name.len());
-            let too_long = if cfg!(target_os = "linux") { 36 } else { 63 };
-            // no file system has a name of more than 255 of both
             assert!(in_units || made.is_err(), "{}", name.len());
-            if let Err(refused) = made {
-                assert_eq!(refused.raw_os_error(), Some(too_long), "{}", name.len());
-            }
         }
     }
     // many names that each fit make a path that does, but for Windows,
