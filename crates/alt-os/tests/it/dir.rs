@@ -130,6 +130,48 @@ fn an_entry_tells_what_the_file_system_keeps_of_it() {
     assert_eq!(file.1.file, same.1.file);
     assert_ne!(file.1.file, other.1.file);
     assert_ne!(file.1.file, sub.1.file);
+    assert_eq!((file.1.kind, sub.1.kind), (Kind::File, Kind::Dir));
+    // what the index of a working tree holds of a file: on Linux and
+    // macOS the device and the bits the file was made with
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let path = root.path().join("other");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o750)).unwrap();
+        let mut asked = None;
+        let each = |entry: alt_os::dir::Entry<'_>| {
+            if entry.name() == "other" {
+                asked = Some(entry.stat().unwrap());
+            }
+        };
+        Dir::open(root.path()).unwrap().each(each).unwrap();
+        let asked = asked.unwrap();
+        let told = std::fs::metadata(&path).unwrap();
+        assert_eq!(asked.permissions, Some(0o750));
+        assert_eq!(asked.device, Some(told.dev()));
+        assert_eq!(asked.file, Some(told.ino()));
+        assert_eq!(file.1.device, asked.device);
+        assert_eq!(file.1.permissions.map(|bits| bits & 0o111), Some(0));
+    }
+    #[cfg(windows)]
+    assert_eq!((file.1.device, file.1.permissions), (None, None));
+}
+
+/// On Linux and macOS an entry is asked about when it is asked for, and
+/// tells what has its name by then.
+#[cfg(unix)]
+fn an_entry_swapped_since_it_was_listed_tells_what_it_is_now() {
+    let root = temp::tempdir().unwrap();
+    std::fs::write(root.path().join("swapped"), b"x").unwrap();
+    let path = root.path().join("swapped");
+    let mut seen = None;
+    let each = |entry: alt_os::dir::Entry<'_>| {
+        std::fs::remove_file(&path).unwrap();
+        std::os::unix::fs::symlink("elsewhere", &path).unwrap();
+        seen = Some((entry.kind(), entry.stat().unwrap().kind));
+    };
+    Dir::open(root.path()).unwrap().each(each).unwrap();
+    assert_eq!(seen, Some((Kind::File, Kind::Link)));
 }
 
 fn a_directory_stays_open_while_its_path_changes() {
@@ -153,6 +195,8 @@ tests![
     a_directory_of_many_entries_is_listed_to_its_end,
     a_directory_under_one_is_opened_by_its_name_and_a_link_is_not_followed,
     an_entry_tells_what_the_file_system_keeps_of_it,
+    #[cfg(unix)]
+    an_entry_swapped_since_it_was_listed_tells_what_it_is_now,
     a_directory_stays_open_while_its_path_changes,
     what_is_no_directory_is_not_opened_as_one,
 ];

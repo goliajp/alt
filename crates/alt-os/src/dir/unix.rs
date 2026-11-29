@@ -40,14 +40,32 @@ fn instant(seconds: i64, nanoseconds: i64) -> SystemTime {
     }
 }
 
+/// What a mode says the file is.
+fn kind(mode: sys::mode_t) -> Kind {
+    match mode & sys::S_IFMT {
+        sys::S_IFDIR => Kind::Dir,
+        sys::S_IFREG => Kind::File,
+        sys::S_IFLNK => Kind::Link,
+        _ => Kind::Other,
+    }
+}
+
 impl More<'_> {
     pub fn stat(&self) -> io::Result<Stat> {
         let told = self.directory.stat_of(self.name)?;
+        // the two fields are narrower where the kernel is not Linux
+        #[cfg(target_os = "linux")]
+        let (device, mode) = (told.st_dev, told.st_mode);
+        #[cfg(target_os = "macos")]
+        let (device, mode) = (told.st_dev as u64, u32::from(told.st_mode));
         Ok(Stat {
+            kind: kind(told.st_mode),
             size: told.st_size as u64,
             modified: Some(instant(told.st_mtime, told.st_mtime_nsec)),
             changed: Some(instant(told.st_ctime, told.st_ctime_nsec)),
             file: Some(told.st_ino),
+            device: Some(device),
+            permissions: Some(mode & 0o7777),
         })
     }
 }
@@ -119,12 +137,7 @@ impl Dir {
     /// What the entry `name` is, asked of the file system where the
     /// directory does not tell.
     fn kind_of(&self, name: &CStr) -> io::Result<Kind> {
-        Ok(match self.stat_of(name)?.st_mode & sys::S_IFMT {
-            sys::S_IFDIR => Kind::Dir,
-            sys::S_IFREG => Kind::File,
-            sys::S_IFLNK => Kind::Link,
-            _ => Kind::Other,
-        })
+        Ok(kind(self.stat_of(name)?.st_mode))
     }
 
     pub fn each(&self, each: &mut dyn FnMut(&OsStr, Kind, More<'_>)) -> io::Result<()> {

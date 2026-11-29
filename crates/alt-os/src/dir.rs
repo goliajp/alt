@@ -34,10 +34,14 @@ pub enum Kind {
     Other,
 }
 
-/// What a file system keeps of an entry besides its name and kind. Of a
-/// link it is what is kept of the link itself.
+/// What a file system keeps of an entry besides its name. Of a link it
+/// is what is kept of the link itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Stat {
+    /// what the entry is. Linux and macOS: when this was asked, which
+    /// may be after another thing took the name the listing told of.
+    /// Windows: as the listing told it
+    pub kind: Kind,
     /// the bytes a file holds
     pub size: u64,
     /// when the content last changed; `None`, as for the next, where the
@@ -50,6 +54,15 @@ pub struct Stat {
     /// names: the inode, on Windows the file identifier in 64 bits;
     /// `None` on a file system that numbers no files
     pub file: Option<u64>,
+    /// the number of the device the file is on (`st_dev`). `None` on
+    /// Windows, where a listing does not tell it: every entry that is no
+    /// [`Kind::Link`] is on the volume of the directory listed
+    pub device: Option<u64>,
+    /// the permission bits (`st_mode` without the kind of file: the
+    /// nine of owner, group and others and the three above them).
+    /// `None` on Windows, which keeps none: who may do what is told by
+    /// a list of its own, and nothing marks a file as a program
+    pub permissions: Option<u32>,
 }
 
 /// An entry of a directory, for as long as the call it is given to runs.

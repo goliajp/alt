@@ -26,6 +26,7 @@ pub struct Dir(OwnedHandle);
 
 /// What the listing held of an entry.
 pub struct More<'a> {
+    kind: Kind,
     size: i64,
     modified: i64,
     changed: i64,
@@ -48,10 +49,13 @@ fn instant(ticks: i64) -> Option<SystemTime> {
 impl More<'_> {
     pub fn stat(&self) -> io::Result<Stat> {
         Ok(Stat {
+            kind: self.kind,
             size: self.size as u64,
             modified: instant(self.modified),
             changed: instant(self.changed),
             file: (self.file != 0).then_some(self.file as u64),
+            device: None,
+            permissions: None,
         })
     }
 }
@@ -225,14 +229,16 @@ impl Dir {
                 };
                 let dots = [u16::from(b'.'); 2];
                 if name != &dots[..1] && name != &dots[..] {
+                    let kind = kind(entry);
                     let more = More {
+                        kind,
                         size: entry.end_of_file,
                         modified: entry.last_write_time,
                         changed: entry.change_time,
                         file: entry.file_id,
                         listing: PhantomData,
                     };
-                    each(&OsString::from_wide(name), kind(entry), more);
+                    each(&OsString::from_wide(name), kind, more);
                 }
                 if entry.next_entry_offset == 0 {
                     break;
