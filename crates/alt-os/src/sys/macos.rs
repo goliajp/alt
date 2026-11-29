@@ -40,6 +40,10 @@ pub const SO_NWRITE: c_int = 0x1024;
 pub const SOL_LOCAL: c_int = 0;
 /// the process the peer of a local socket is
 pub const LOCAL_PEERPID: c_int = 2;
+/// what `proc_pidinfo` tells of a process as `struct proc_bsdinfo`
+pub const PROC_PIDTBSDINFO: c_int = 3;
+/// the state of a process that has ended and waits for its parent
+pub const SZOMB: u32 = 5;
 
 pub const RENAME_EXCL: c_uint = 0x0000_0004;
 
@@ -155,4 +159,13 @@ unsafe extern "C" {
         option_len: *mut super::socklen_t,
     ) -> c_int;
     pub fn renamex_np(from: *const c_char, to: *const c_char, flags: c_uint) -> c_int;
+    /// What the kernel tells of the process `pid`, of the kind `flavor`:
+    /// the bytes it filled in, none where it tells nothing.
+    pub fn proc_pidinfo(
+        pid: c_int,
+        flavor: c_int,
+        arg: u64,
+        buffer: *mut core::ffi::c_void,
+        size: c_int,
+    ) -> c_int;
 }

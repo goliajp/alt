@@ -226,3 +226,30 @@ fn a_process_the_meta_of_another_build_names_is_sent_no_signal_where_it_does_not
         process.wait().unwrap();
     }
 }
+
+/// A daemon of another build whose own command still runs, and has not
+/// asked what became of it: stopped, it is there to be sent a signal
+/// and runs no more. The command that stopped it does not wait out the
+/// time it gives a daemon to stop.
+#[test]
+fn a_daemon_that_was_stopped_and_not_yet_asked_about_is_not_waited_for() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = dir.path().join("r");
+    let alt_dir = repo(&root);
+    let bin = programs(dir.path(), "exit 1");
+    let head = ok(alt(&root, &["rev-parse", "HEAD"]));
+    // this build's daemon, started from where it was built: not the
+    // `altd` beside the `alt` of `bin`, and this test is what started it
+    let mut other = std::process::Command::new(env!("CARGO_BIN_EXE_altd"))
+        .arg(&alt_dir)
+        .env("ALT_DAEMON_IDLE_MS", "60000")
+        .spawn()
+        .unwrap();
+    wait_for(&alt_dir.join("daemon.meta"));
+    let began = Instant::now();
+    let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
+    let took = began.elapsed();
+    assert_eq!(String::from_utf8_lossy(&said.stdout), head);
+    assert!(took < Duration::from_millis(1500), "{took:?}");
+    assert!(!other.wait().unwrap().success());
+}

@@ -32,11 +32,11 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     drop(held);
     let _ = alt_os::sys::kill(named as i32, alt_os::sys::SIGTERM);
     let deadline = Instant::now() + within;
-    while alt_os::sys::kill(named as i32, 0).is_ok() && Instant::now() < deadline {
+    // one that has ended is there to be sent a signal until the process
+    // that started it has asked about it, and that may be long
+    while !alt_os::process::ended(named) && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(20));
     }
-    // asked once: a process that ended and was not waited for is still
-    // there to be sent a signal, and listens no more
     match UnixStream::connect(sock) {
         Ok(_) => Halted::Stays,
         Err(_) => Halted::Gone,

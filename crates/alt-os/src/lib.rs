@@ -9,6 +9,7 @@
 //! - [`heap`]: keeping freed memory with the process
 //! - [`holes`]: where a file holds data and where it has holes
 //! - [`map`]: read-only file mappings
+//! - [`process`]: whether a process has ended
 //! - [`stack`]: reporting a stack overflow of the main thread
 //! - [`stdio`]: `/dev/null` on standard descriptors that start out closed
 //! - [`sys`]: the constants, structures and functions of the C interface that
@@ -34,6 +35,7 @@ pub mod heap;
 pub mod holes;
 pub mod locale;
 pub mod map;
+pub mod process;
 pub mod random;
 pub mod socket;
 pub mod stack;
