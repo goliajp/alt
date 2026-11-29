@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: name the two files of a tree's record exactly where a read may write them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/readers.rs
+touched: crates/alt-cli/tests/it/unconfirmed.rs
