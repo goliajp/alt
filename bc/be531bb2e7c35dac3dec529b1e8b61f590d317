@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: read the inline marks of Markdown in one pass with bounded nesting, and show a text past the bound as its source
+author-type: human
+author: doracawl
+touched: workbench/src/markdown/bounds.test.tsx
+touched: workbench/src/markdown/inline.ts
+touched: workbench/src/markdown/markdown.test.tsx
+touched: workbench/src/markdown/parse.ts
+touched: workbench/src/markdown/render.tsx
+touched: workbench/src/shell/boundary.tsx
