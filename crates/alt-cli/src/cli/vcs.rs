@@ -158,7 +158,7 @@ pub enum RemoteOp {
         /// Remote name (e.g. `origin`)
         #[arg(hint = none)]
         name: String,
-        /// Remote URL
+        /// Remote URL; it is shown with the user before its host and without the password
         #[arg(hint = none)]
         url: String,
     },
