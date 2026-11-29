@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: name an index entry by its path and its stage in cat-file
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/cli/git/staged.rs
+touched: crates/alt-cli/tests/it/cat_file_staged.rs
+touched: crates/alt-cli/tests/it/main.rs
