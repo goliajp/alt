@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: end the daemon a caller started by hand, and wait for none to leave by itself while a command runs
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote/shown.rs
+touched: crates/alt-cli/tests/it/task_remote/shown/beside_daemon.rs
