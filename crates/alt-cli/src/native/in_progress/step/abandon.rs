@@ -10,6 +10,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
+use super::super::super::checkout_files::names_control_directory;
 use super::super::super::checkout_recovery::{CheckoutIntent, FileChange, FileState};
 use super::super::super::notes::notes_moved;
 use super::super::super::recovery::{canonical_index, encode, hash};
@@ -17,6 +18,8 @@ use super::super::super::*;
 use super::mark::{StateText, StepMark};
 use super::recover::Told;
 use super::{STEP_MARK, net_refs, read};
+
+mod lone;
 
 /// A path as the step found it, and every state the step recorded there.
 type Recorded<'a> = (&'a Option<FileState>, Vec<&'a Option<FileState>>);
@@ -77,6 +80,21 @@ impl NativeRepo<'_> {
         let (mut files, mut kept) = (Vec::new(), Vec::new());
         for (path, (found, states)) in &known {
             let named = BString::from(path.to_vec());
+            // no checkout writes in the control directory of a repository
+            if path.split(|b| *b == b'/').any(names_control_directory) {
+                continue;
+            }
+            // a file that came where a directory above the path was stands
+            // for all that was beneath it
+            if let Err(above) = self.steps_above(path)?
+                && !paths.contains(above.as_slice())
+            {
+                if !keep {
+                    return Err(changed(&format!("'{above}'"), begun));
+                }
+                kept.push(above.to_string());
+                continue;
+            }
             let gitlink = states
                 .iter()
                 .any(|s| s.as_ref().is_some_and(|s| s.mode == 0o160000));
@@ -249,52 +267,5 @@ impl NativeRepo<'_> {
         self.give_up(&begun, &mark, &told, checkout)?;
         self.recover_open_step(false)?;
         Ok((made, kept))
-    }
-
-    /// `alt operation abandon <id> [--keep-changes]`: gives up the step
-    /// that was cut short and `id` is a record of.
-    pub fn operation_abandon(
-        &mut self,
-        id: &str,
-        keep: bool,
-        json: bool,
-        out: &mut impl Write,
-    ) -> Res<()> {
-        self.ensure_may_recover()?;
-        let op = self.operation_by_id(id)?;
-        let open = self.last_step_mark()?.filter(|(_, _, closed)| !closed);
-        let nothing = "the operation is no part of an interrupted merge, cherry-pick, revert or \
-                       rebase command of this workspace: there is nothing to give up";
-        let (begun, mark, _) = open.ok_or_else(|| refusal(nothing))?;
-        let ops = self.store.refs.oplog().ops()?;
-        let at = |id: OpId| ops.iter().position(|known| known.id == id);
-        let own = self.operation_info(&op)?.0.as_ref() == Some(&mark.workspace);
-        if !own || at(op.id) < at(begun.id) {
-            return Err(refusal(nothing));
-        }
-        let (_, kept) = self.abandon_open_step(keep)?;
-        if json {
-            use crate::json::Json;
-            let fields = vec![
-                ("operation_id", Json::str(begun.id.to_string())),
-                ("abandoned", Json::Bool(true)),
-                ("kept", Json::Array(kept.iter().map(Json::str).collect())),
-            ];
-            crate::json::emit(out, fields)?;
-        } else {
-            let id = begun.id;
-            let but = match kept.is_empty() {
-                true => String::new(),
-                false => format!(
-                    ", but for what was changed since and is left as it is: {}",
-                    kept.join(", ")
-                ),
-            };
-            writeln!(
-                out,
-                "{id} given up: the workspace is as it was before the command{but}"
-            )?;
-        }
-        Ok(())
     }
 }

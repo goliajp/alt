@@ -13,6 +13,7 @@ use std::process::Output;
 
 use crate::step_crash::bench::{Bench, alt, copy, restore, run, said};
 
+mod alone;
 mod before;
 
 const LARGE: usize = 1 << 20;

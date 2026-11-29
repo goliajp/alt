@@ -76,7 +76,7 @@ impl NativeRepo<'_> {
         Ok(crate::diagnostics::emit(said.as_bytes()).map(|()| true)?)
     }
 
-    fn record_abandoned(&mut self, operation: OpId) -> Res<()> {
+    pub(in crate::native) fn record_abandoned(&mut self, operation: OpId) -> Res<()> {
         let closed = Completion {
             version: 1,
             prepared: operation.to_string(),

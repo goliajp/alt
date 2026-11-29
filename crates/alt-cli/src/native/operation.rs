@@ -109,7 +109,7 @@ impl NativeRepo<'_> {
 
     /// Whether `op` is a prepared index change that was abandoned.
     fn abandoned(&self, op: &alt_oplog::Op) -> Res<bool> {
-        Ok(op.payload.first() == Some(&PREPARE) && self.operation_complete(op.id, ABANDON)?)
+        self.operation_complete(op.id, ABANDON)
     }
 
     fn operation_json(&self, op: &alt_oplog::Op) -> Res<Json> {
@@ -254,7 +254,8 @@ impl NativeRepo<'_> {
         // a step that was cut short is brought to an end as a whole
         self.recover_open_step(true)?;
         if !self.operation_info(&op)?.1 {
-            self.finish_prepared(&op, false)?;
+            let finished = self.finish_prepared(&op, false);
+            finished.map_err(|why| self.or_give_up(&op, why))?;
         }
         self.operation_status(id, json, out)
     }

@@ -38,12 +38,12 @@ pub(super) struct Told {
     pub(super) refs: Vec<RefChange>,
     pub(super) checkouts: Vec<CheckoutIntent>,
     /// records with a checkout that no record completes
-    unfinished: Vec<alt_oplog::Op>,
+    pub(super) unfinished: Vec<alt_oplog::Op>,
     /// those of them the step was given up after: what they had written
     /// is put back and they are not gone on with
-    given_up: Vec<alt_oplog::Op>,
+    pub(super) given_up: Vec<alt_oplog::Op>,
     /// the step was given up: it ends as it began
-    undone: bool,
+    pub(super) undone: bool,
     /// how many of the checkouts are from before it was
     pub(super) own: Option<usize>,
     /// what state files became
@@ -54,7 +54,7 @@ pub(super) struct Told {
     /// the mark, other than an index change
     pub(super) foreign: bool,
     /// an index change that is not the step's own did
-    added: bool,
+    pub(super) added: bool,
 }
 
 impl Told {

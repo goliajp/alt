@@ -2199,7 +2199,7 @@ Commands:
   pending  List incomplete operations belonging to this workspace instance
   status   Show the durable state of one operation
   recover  Finish a prepared operation after checking every affected prestate
-  abandon  Give up the interrupted merge, cherry-pick, revert or rebase command an operation belongs to: the workspace is put back as it was before that command
+  abandon  Give up the interrupted merge, cherry-pick, revert or rebase command an operation belongs to, or a checkout that was cut short: the workspace is put back as it was before that command
 
 Options:
       --json                   
@@ -2243,7 +2243,7 @@ Options:
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
 ### alt operation abandon
-Give up the interrupted merge, cherry-pick, revert or rebase command an operation belongs to: the workspace is put back as it was before that command
+Give up the interrupted merge, cherry-pick, revert or rebase command an operation belongs to, or a checkout that was cut short: the workspace is put back as it was before that command
 
 Usage: alt operation abandon [OPTIONS] <ID>
 
