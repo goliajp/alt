@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: leave no directory behind that a checkout made and that holds nothing once it is given up
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/in_progress/step/abandon.rs
+touched: crates/alt-cli/src/native/in_progress/step/abandon/lone.rs
+touched: crates/alt-cli/tests/it/step_stuck/alone.rs
