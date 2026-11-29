@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: what each page of a repository is bounded to, and the pages that take work made at once
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
