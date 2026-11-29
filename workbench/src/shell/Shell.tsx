@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { Dialog } from '@golia/ui/Dialog';
 import type { Page, Repository } from '../api';
 import { Link, navigate } from '../router/nav';
@@ -47,13 +48,16 @@ function AccountMenu({ signOut }: { signOut: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const close = (event: MouseEvent) => { if (ref.current?.open && event.target instanceof Node && !ref.current.contains(event.target)) ref.current.open = false; };
+    // Escape closes the menu and gives the focus back to what opened it
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape' && ref.current?.open) { ref.current.open = false; ref.current.querySelector('summary')?.focus(); } };
     document.addEventListener('click', close);
-    return () => document.removeEventListener('click', close);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', key); };
   }, []);
   const shut = () => { if (ref.current) ref.current.open = false; };
   const name = session.user.login_name;
   return <details className="who" ref={ref}>
-    <summary>{session.user.display_name}</summary>
+    <summary>{session.user.display_name}<ChevronDown size={14} aria-hidden="true"/></summary>
     <div className="menu" onClick={event => { if (event.target instanceof HTMLAnchorElement) shut(); }}>
       <p className="id">@{name}{session.user.administrator && <>　{t.accountAdministrator}</>}</p><hr/>
       <Link href={`/people/${encodeURIComponent(name)}`}>{t.myPage}</Link>

@@ -14,6 +14,21 @@ import { DiffTable } from './view';
 type Layout = 'split' | 'unified';
 const kinds = { added: ['a', 'kindAdded'], deleted: ['d', 'kindDeleted'], modified: ['m', 'kindModified'], renamed: ['m', 'kindRenamed'] } as const;
 
+const seenIndex = 'alt.seen.index', seenKept = 100;
+/**
+ * Keeps the marks of one commit or review, and of the hundred last marked
+ * only: the marks of the oldest are taken away as new ones come.
+ */
+function keepSeen(key: string, paths: Set<string>) {
+  try {
+    const listed: unknown = JSON.parse(localStorage.getItem(seenIndex) ?? '[]');
+    const keys = (Array.isArray(listed) ? listed.filter((item): item is string => typeof item === 'string') : []).filter(item => item !== key);
+    if (paths.size === 0) localStorage.removeItem(key);
+    else { localStorage.setItem(key, JSON.stringify([...paths])); keys.push(key); }
+    for (const old of keys.splice(0, Math.max(0, keys.length - seenKept))) localStorage.removeItem(old);
+    localStorage.setItem(seenIndex, JSON.stringify(keys));
+  } catch { /* the marks last for this page */ }
+}
 function readSeen(key: string): Set<string> {
   try { const value: unknown = JSON.parse(localStorage.getItem(key) ?? '[]'); return new Set(Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []); } catch { return new Set(); }
 }
@@ -52,7 +67,7 @@ function FileSection({ file, index, layout, noBlank, done, mark, fileHref, more 
     {!done && (hasInvisible(file.path) || file.hunks.some(hunk => hunk.lines.some(line => hasInvisible(line.text)))) && <p className="notice file-note" data-invisible>{t.invisibleNote}</p>}
     {done ? <p className="folded">{t.seenFolded}</p> : <>
       {why && <p className="pad muted small">{why}</p>}
-      {file.hunks.length > 0 && <DiffTable hunks={file.hunks} split={layout === 'split'} noBlank={noBlank}/>}
+      {file.hunks.length > 0 && <DiffTable hunks={file.hunks} split={layout === 'split' && file.kind !== 'added' && file.kind !== 'deleted'} noBlank={noBlank}/>}
       {file.more && more && <p className="pad small"><Button small busy={busy} onClick={async () => { setBusy(true); setFailed(false); try { await more(file); } catch { setFailed(true); } finally { setBusy(false); } }}>{t.diffMoreLines}</Button>{failed && <span className="bad" role="alert">　{t.failed}</span>}</p>}
     </>}
   </section>;
@@ -74,7 +89,7 @@ export function useDiffPane({ files, total, storageKey, fileHref, more, rest }: 
   const mark = (file: FileDiff, value: boolean) => setSeen(current => {
     const paths = new Set(current.paths);
     if (value) paths.add(file.key); else paths.delete(file.key);
-    try { localStorage.setItem(storageKey, JSON.stringify([...paths])); } catch { /* the marks last for this page */ }
+    keepSeen(storageKey, paths);
     return { key: storageKey, paths };
   });
   const tree = useMemo(() => changedTree(files), [files]);
@@ -114,7 +129,9 @@ export function useDiffPane({ files, total, storageKey, fileHref, more, rest }: 
     <Input type="search" className="tree-filter" value={filter} placeholder={t.filterByPath} aria-label={t.filterByPath} onChange={event => setFilter(event.target.value)}/>
     <nav className="tree" aria-label={t.changedFilesLabel}><Tree nodes={tree} seen={marks} mark={mark} only={only} setOnly={setOnly} shown={shown}/></nav>
     {partial && <p className="small rail-hint" data-partial>{loaded}{rest && <>　<Button small busy={rest.busy} onClick={rest.load}>{t.loadRest}</Button></>}</p>}
-    <p className="small muted rail-hint">{t.diffRailHint}　<kbd>n</kbd> <kbd>p</kbd>　<kbd>v</kbd></p>
+    <p className="small muted rail-hint">{t.diffRailHint}</p>
+    <p className="small muted rail-hint"><kbd>n</kbd> <kbd>p</kbd> {t.keysChange}</p>
+    <p className="small muted rail-hint"><kbd>v</kbd> {t.keysSeen}</p>
   </>;
   const toolbar = (extra?: ReactNode): ReactNode => <div className="file-bar">
     <Seg label={t.layout} value={layout} choices={[['split', t.sideBySide], ['unified', t.unified]]} onChange={setLayout}/>

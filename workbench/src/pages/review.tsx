@@ -11,7 +11,7 @@ import { Link } from '../router/nav';
 import { href } from '../router/routes';
 import { errorText, Failure, Shown, useResource } from '../resource';
 import { useApp } from '../shell/context';
-import { Panel, RepoHead, State, Time, Work } from '../shell/parts';
+import { Copy, Panel, RepoHead, State, Time, Work } from '../shell/parts';
 
 const safeDownload = (url: string) => url.startsWith('/web/') && !url.startsWith('//') ? url : undefined;
 
@@ -84,7 +84,7 @@ function RecordBody({ repository, record, t }: { repository: string; record: Rec
   const steps = order.map(step => ({ step, records: step === kind ? [{ kind, id: record.summary.id, title: record.summary.title }] : record.related.filter(item => item.kind === step) }));
   return <>
     <h1 className="page-title">{shown(record.summary.title)}</h1>
-    <p className="small muted record-line">{t[kind]}　<span className="mono">{record.summary.id.slice(0, 8)}</span>　{t.publishedBy} <span className="mono">{record.summary.published_by}</span>　<Time ms={Number(record.summary.published_at)}/></p>
+    <p className="small muted record-line">{t[kind]}　<span className="mono" title={record.summary.id}>{record.summary.id.slice(0, 8)}</span><Copy text={record.summary.id}/>　{t.publishedBy} <span className="mono">{record.summary.published_by}</span>　<Time ms={Number(record.summary.published_at)}/></p>
     <dl className="chain">{steps.map(({ step, records }) => <div key={step} className={step === kind ? 'here' : undefined} aria-current={step === kind ? 'step' : undefined}><dt>{t[step]}</dt>
       <dd>{records.length === 0 ? <span className="muted">—</span> : records.map(item => step === kind ? <span key={item.id}>{item.title}</span> : <Link key={item.id} className="chain-link" href={href({ page: 'record', repository, recordKind: item.kind, id: item.id })}>{item.title || item.id.slice(0, 8)}</Link>)}</dd></div>)}</dl>
     <div className="two">

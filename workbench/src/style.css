@@ -88,7 +88,7 @@ a.button { text-decoration: none; }
 .who { position: relative; }
 .who summary { list-style: none; cursor: pointer; padding: 5px 10px; border-radius: 6px; white-space: nowrap; }
 .who summary::-webkit-details-marker { display: none; }
-.who summary::after { content: ""; display: inline-block; margin-left: 6px; border: 4px solid transparent; border-top-color: var(--muted); vertical-align: -2px; }
+.who summary svg { margin-left: 4px; vertical-align: -2px; color: var(--muted); }
 .who summary:hover { background: var(--hover); }
 .who .menu { position: absolute; right: 0; top: 38px; z-index: 20; min-width: 220px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; padding: 6px; box-shadow: 0 8px 24px var(--ui-shadow); }
 .menu a, .menu button { display: block; width: 100%; text-align: left; padding: 6px 10px; border: 0; background: none; border-radius: 5px; color: var(--ink); cursor: pointer; }

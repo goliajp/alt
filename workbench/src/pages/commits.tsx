@@ -62,7 +62,10 @@ function CommitRow({ repo, commit, merged, open, toggle }: { repo: Repo; commit:
 function Preview({ repo, commit }: { repo: Repo; commit: Commit | undefined }) {
   const { t } = useApp();
   const [revision, refresh] = useState(0);
-  const changes = useLoad(`preview:${repo.name}:${commit?.oid ?? ''}`, async signal => commit ? browse.changes(repo.name, commit.oid, undefined, signal) : null, revision);
+  // the files are asked for once the cursor has rested on a row: moving through a list asks for nothing
+  const [rested, setRested] = useState<string>();
+  useEffect(() => { const timer = window.setTimeout(() => setRested(commit?.oid), 200); return () => window.clearTimeout(timer); }, [commit?.oid]);
+  const changes = useLoad(`preview:${repo.name}:${rested ?? ''}`, async signal => rested ? browse.changes(repo.name, rested, undefined, signal) : null, revision);
   if (!commit) return <p className="small muted">{t.previewHint}　<kbd>j</kbd> <kbd>k</kbd></p>;
   const { subject, body } = subjectOf(commit.message);
   return <>
@@ -75,7 +78,7 @@ function Preview({ repo, commit }: { repo: Repo; commit: Commit | undefined }) {
       </dl>
       <p className="rail-more"><Link className="button button-secondary button-small" href={commitHref(repo.name, commit.oid)}>{t.open} <kbd>Enter</kbd></Link></p>
     </section>
-    <section><h3>{t.changedFilesLabel}</h3><Shown state={changes} t={t} retry={() => refresh(value => value + 1)} lines={3}>{value => value && <>
+    <section><h3>{t.changedFilesLabel}</h3><Shown state={rested === commit.oid ? changes : {}} t={t} retry={() => refresh(value => value + 1)} lines={3}>{value => value && <>
       <ul className="small mono changed-list">{value.files.slice(0, 40).map(file => <li key={file.key}>{shown(file.path.split('/').slice(-2).join('/'))} <span className="count-add">+{file.additions}</span> <span className="count-del">−{file.deletions}</span></li>)}</ul>
       {value.total > 40 && <p className="small muted">{t.moreFiles.replace('{n}', String(value.total - 40))}</p>}
     </>}</Shown></section>
@@ -116,7 +119,7 @@ function History({ repo, refName, path, author }: { repo: Repo; refName: string;
   const left = <><RailTitle hint={<><kbd>[</kbd> {t.collapse}</>}>{t.filters}</RailTitle>
     <form className="stack rail-form" key={`${path}:${author}`} onSubmit={event => { event.preventDefault(); const fields = new FormData(event.currentTarget); navigate(to({ path: String(fields.get('path') ?? '').trim(), author: String(fields.get('author') ?? '').trim() })); }}>
       <Field label={t.author} hint={t.filterAuthorHint}><Input name="author" defaultValue={author} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={320}/></Field>
-      <Field label={t.path} hint={t.filterPathHint}><Input name="path" className="mono" defaultValue={path} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="crates/alt-server/"/></Field>
+      <Field label={t.path} hint={t.filterPathHint}><Input name="path" className="mono" defaultValue={path} autoComplete="off" autoCapitalize="none" spellCheck={false}/></Field>
       <div className="acts"><Button type="submit" small>{t.applyFilters}</Button>{filtered && <Button small onClick={() => navigate(to({ path: '', author: '' }))}>{t.clearFilters}</Button>}</div>
     </form>
     <p className="small muted rail-hint"><kbd>j</kbd> <kbd>k</kbd>　<kbd>x</kbd> {t.keysMerge}　<kbd>Enter</kbd> {t.keysOpen}</p></>;
