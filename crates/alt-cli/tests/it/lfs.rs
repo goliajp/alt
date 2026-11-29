@@ -258,3 +258,42 @@ fn an_attribute_file_that_is_a_symlink_sends_nothing_through_lfs() {
     let reread = ok(alt(root, &["status", "--no-stat"]));
     assert!(reread.contains("working tree clean"), "{reread}");
 }
+
+/// The content of an LFS file put where its pointer was checked out,
+/// the store not having it: the file is all there is of the content,
+/// and a checkout that changes the attribute file leaves it.
+#[test]
+fn content_the_store_does_not_have_is_not_written_over_with_its_pointer() {
+    let (s, d) = (
+        alt_os::temp::tempdir().unwrap(),
+        alt_os::temp::tempdir().unwrap(),
+    );
+    let (src, dst) = (s.path(), d.path());
+    let content: Vec<u8> = (0..5_000u32).map(|i| (i % 251) as u8).collect();
+    let pointer = Pointer::of(&content).encode();
+    git(src, &["init", "-q", "-b", "main"]);
+    fs::write(src.join(".gitattributes"), "*.bin filter=lfs\n").unwrap();
+    fs::write(src.join("model.bin"), &pointer).unwrap();
+    git(src, &["add", "."]);
+    git(
+        src,
+        &["commit", "-q", "-m", "a pointer whose content is nowhere"],
+    );
+    git(src, &["switch", "-q", "-c", "auto"]);
+    fs::write(
+        src.join(".gitattributes"),
+        "*.bin filter=lfs\n* text=auto\n",
+    )
+    .unwrap();
+    git(src, &["commit", "-q", "-a", "-m", "auto"]);
+    git(src, &["switch", "-q", "main"]);
+    ok(alt(src, &["import", dst.to_str().unwrap()]));
+    assert_eq!(fs::read(dst.join("model.bin")).unwrap(), pointer);
+    fs::write(dst.join("model.bin"), &content).unwrap();
+    assert!(clean(dst));
+    for to in ["auto", "main"] {
+        ok(alt(dst, &["switch", to]));
+        assert_eq!(fs::read(dst.join("model.bin")).unwrap(), content, "on {to}");
+        assert!(clean(dst), "on {to}");
+    }
+}

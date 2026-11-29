@@ -16,7 +16,7 @@ const TEXT: [(&str, &str); 3] = [("a.txt", "a"), ("kept.txt", "k"), ("sub/deep.t
 /// `main` without an attribute file; `crlf` with one at the root and
 /// `deep` with one in `sub`, each of one more commit that changes no
 /// other file `main` has.
-fn branched() -> alt_os::temp::TempDir {
+pub(crate) fn branched() -> alt_os::temp::TempDir {
     ticks_apart();
     let dir = alt_os::temp::tempdir().unwrap();
     let root = dir.path();
@@ -42,7 +42,7 @@ fn branched() -> alt_os::temp::TempDir {
 }
 
 /// Has each text file end its lines with `ends`, CRLF or LF by path.
-fn assert_ends(root: &Path, crlf: &[&str], at: &str) {
+pub(crate) fn assert_ends(root: &Path, crlf: &[&str], at: &str) {
     for (path, body) in TEXT {
         let end = if crlf.contains(&path) { "\r\n" } else { "\n" };
         let held = std::fs::read_to_string(root.join(path)).unwrap();
@@ -53,7 +53,7 @@ fn assert_ends(root: &Path, crlf: &[&str], at: &str) {
 }
 
 /// Has `status` call the tree clean, by what it recorded and without.
-fn assert_clean(root: &Path, daemon: bool, at: &str) {
+pub(crate) fn assert_clean(root: &Path, daemon: bool, at: &str) {
     for args in [
         &["status", "--json"][..],
         &["status", "--no-stat", "--json"],
@@ -63,7 +63,7 @@ fn assert_clean(root: &Path, daemon: bool, at: &str) {
     }
 }
 
-fn both_ways(test: impl Fn(&Path, bool)) {
+pub(crate) fn both_ways(test: impl Fn(&Path, bool)) {
     for daemon in [false, true] {
         let dir = branched();
         let _stop = daemon.then(|| {

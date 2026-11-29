@@ -82,7 +82,7 @@ impl Rescan {
     /// Whether a scan finds `blob` in a file of `entry` that holds
     /// `written`: what it stores of such a file is that blob. A path a
     /// filter command cleans is taken for one it does not.
-    fn restores(&self, entry: &WorkEntry, blob: &[u8], written: &[u8]) -> bool {
+    pub(super) fn restores(&self, entry: &WorkEntry, blob: &[u8], written: &[u8]) -> bool {
         if entry.mode == 0o120000 {
             return true;
         }
@@ -146,14 +146,36 @@ impl NativeRepo<'_> {
         }
         let object = self.store.odb.get(&entry.oid)?;
         let blob = object.ok_or("missing checkout object")?.data;
-        let made = match (entry.mode, alt_lfs::Pointer::parse(&blob)) {
-            (0o120000, _) => None,
-            (_, Some(pointer)) => self.lfs_content(&pointer)?,
-            (_, None) => attrs.to_worktree(&entry.path, &blob)?,
-        };
-        let written = made.as_deref().unwrap_or(&blob);
+        let made = self.made_of(entry, &blob, attrs)?;
+        self.written_state(entry, &blob, made.as_deref().unwrap_or(&blob), rescan)
+    }
+
+    /// What a checkout under `attrs` writes for `entry`, whose blob is
+    /// `blob`; none where it writes the blob as it is.
+    pub(super) fn made_of(
+        &self,
+        entry: &WorkEntry,
+        blob: &[u8],
+        attrs: &convert::Converter,
+    ) -> Res<Option<Vec<u8>>> {
+        match (entry.mode, alt_lfs::Pointer::parse(blob)) {
+            (0o120000, _) => Ok(None),
+            (_, Some(pointer)) => self.lfs_content(&pointer),
+            (_, None) => attrs.to_worktree(&entry.path, blob),
+        }
+    }
+
+    /// The state of the file `written` for `entry`, and that file as one
+    /// planned where `rescan` finds `blob`, the entry's, in it again.
+    pub(super) fn written_state(
+        &self,
+        entry: &WorkEntry,
+        blob: &[u8],
+        written: &[u8],
+        rescan: &Rescan,
+    ) -> Res<(FileState, Option<PlannedFile>)> {
         let contents = self.snapshot(written)?;
-        let planned = rescan.restores(entry, &blob, written).then(|| PlannedFile {
+        let planned = rescan.restores(entry, blob, written).then(|| PlannedFile {
             mode: entry.mode,
             contents: contents.clone(),
             oid: entry.oid,

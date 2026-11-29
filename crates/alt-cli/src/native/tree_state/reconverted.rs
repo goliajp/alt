@@ -1,9 +1,10 @@
 //! Files whose entry a checkout leaves as it is while it changes an
 //! attribute file above them. Where that changes how such a file is
-//! stored, the checkout writes it again as the tree it leaves asks, so
-//! that the file is what a checkout of its entry makes; a file that
-//! holds a change of the user's stays and is read by the next scan. What
-//! was recorded of a file stored as before stands.
+//! stored, the checkout writes the file again as the tree it leaves
+//! asks, so that the file is what a checkout of its entry makes: but
+//! only a file that held, byte for byte, what a checkout wrote before.
+//! Any other stays and is read by the next scan. What was recorded of a
+//! file stored as before stands.
 
 use std::collections::{HashMap, HashSet};
 
@@ -76,33 +77,58 @@ impl NativeRepo<'_> {
                 oid: e.oid,
                 mode: e.mode,
             };
-            let Some(before) = self.held_unchanged(&entry, &was, file_mode)? else {
+            let Some(change) = self.written_again(&entry, &was, attrs, rescan, file_mode)? else {
                 continue;
             };
-            let (after, file) = self.target_state(&entry, attrs, rescan)?;
-            if before != after {
-                files.extend(file.map(|file| (e.path.to_vec(), file)));
-                changes.push(FileChange {
-                    path: e.path.to_vec(),
-                    before: Some(before),
-                    after: Some(after),
-                });
-                again.push(e.path.clone());
-            }
+            files.extend(change.1.map(|file| (e.path.to_vec(), file)));
+            changes.push(change.0);
+            again.push(e.path.clone());
         }
         was.check()?;
         Ok(again)
     }
 
-    /// The file of `entry` as it is found, where a scan under `was` finds
-    /// the blob of the entry in it: none where it holds anything else,
-    /// which writing it again would lose.
-    fn held_unchanged(
+    /// The change that writes the file of `entry` again as `attrs` ask,
+    /// and that file as one planned: none unless the file holds, byte
+    /// for byte, what a checkout of the entry wrote under `was`, and
+    /// other bytes than one writes under `attrs`. A file that holds
+    /// anything else may hold what its blob does not give back, and is
+    /// not written; nor is one of which either cannot be told, a filter
+    /// failing. Nothing is kept of a file that is not written.
+    fn written_again(
         &self,
         entry: &WorkEntry,
         was: &Rescan,
+        attrs: &convert::Converter,
+        rescan: &Rescan,
         file_mode: bool,
-    ) -> Res<Option<FileState>> {
+    ) -> Res<Option<(FileChange, Option<PlannedFile>)>> {
+        let Some((mode, found)) = self.found_file(entry, file_mode)? else {
+            return Ok(None);
+        };
+        let blob = self.blob_bytes(entry.oid)?;
+        let wrote = |under: &convert::Converter| self.made_of(entry, &blob, under);
+        let (Ok(then), Ok(now)) = (wrote(&was.attrs), wrote(attrs)) else {
+            return Ok(None);
+        };
+        let written = now.as_deref().unwrap_or(&blob);
+        if then.as_deref().unwrap_or(&blob) != found || written == found {
+            return Ok(None);
+        }
+        let contents = self.snapshot(&found)?;
+        let (after, file) = self.written_state(entry, &blob, written, rescan)?;
+        let change = FileChange {
+            path: entry.path.to_vec(),
+            before: Some(FileState { mode, contents }),
+            after: Some(after),
+        };
+        Ok(Some((change, file)))
+    }
+
+    /// The mode and the content of the regular file found for `entry`;
+    /// none where there is no such file, or it has another mode than the
+    /// entry and modes count.
+    fn found_file(&self, entry: &WorkEntry, file_mode: bool) -> Res<Option<(u32, Vec<u8>)>> {
         use std::os::unix::fs::PermissionsExt;
         let path = entry.path.as_slice();
         for (at, _) in path.iter().enumerate().filter(|(_, b)| **b == b'/') {
@@ -119,20 +145,10 @@ impl NativeRepo<'_> {
             0 => 0o100644,
             _ => 0o100755,
         };
-        if file_mode && mode != entry.mode {
-            return Ok(None);
+        match file_mode && mode != entry.mode {
+            true => Ok(None),
+            false => Ok(Some((mode, std::fs::read(&abs)?))),
         }
-        let content = std::fs::read(&abs)?;
-        let pointer = was.lfs.as_ref();
-        let pointer = pointer.and_then(|rules| lfs::lfs_clean(rules, path, &content));
-        let stored =
-            pointer.or_else(|| self.stored_form_of(&was.attrs, Some(entry.oid), path, &content));
-        let stored = stored.as_deref().unwrap_or(&content);
-        if ObjectId::hash_object(self.store.algo()?, ObjectKind::Blob, stored) != entry.oid {
-            return Ok(None);
-        }
-        let contents = self.snapshot(&content)?;
-        Ok(Some(FileState { mode, contents }))
     }
 
     /// Takes back from `next` what was recorded of each file that the
