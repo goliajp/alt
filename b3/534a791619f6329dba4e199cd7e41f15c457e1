@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: carry the http status in an lfs error
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-lfs/Cargo.toml
+touched: crates/alt-lfs/src/lib.rs
