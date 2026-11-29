@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: a commit or a tag a push brings without a line git requires is refused as git fsck refuses it
+author-type: human
+author: doracawl
+touched: crates/alt-git-fsck/src/signed.rs
+touched: crates/alt-git-fsck/tests/it/signed_git_interop.rs
+touched: crates/alt-server/tests/it/database/git/fsck/signed.rs
