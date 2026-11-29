@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: feat
+summary: zones are read from a zone database the crate carries, and windows is asked only which it is set to
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-os/LICENSE-UNICODE.md
+touched: crates/alt-os/src/lib.rs
+touched: crates/alt-os/src/zone.rs
+touched: crates/alt-os/src/zone/database.bin
+touched: crates/alt-os/src/zone/database.rs
+touched: crates/alt-os/src/zone/tests.rs
+touched: crates/alt-os/src/zone/tzif.rs
+touched: crates/alt-os/src/zone/windows.rs
+touched: crates/alt-os/tests/it/main.rs
+touched: crates/alt-os/tests/it/zone.rs
+touched: scripts/zone-database.py
