@@ -4,6 +4,7 @@ import * as browse from '../data/browse';
 import type { Located } from '../data/browse';
 import type { Commit, Page } from '../api';
 import { byteSize, subjectOf } from '../format';
+import { hasInvisible, shown } from '../invisible';
 import { languageFor } from '../highlight/languages';
 import { lexLines } from '../highlight/lex';
 import type { Token } from '../highlight/lex';
@@ -23,7 +24,7 @@ const safeDownload = (url: string) => url.startsWith('/web/') && !url.startsWith
 const Lines = memo(function Lines({ lines, tokens, first }: { lines: string[]; tokens: Token[][] | undefined; first: number }) {
   return <tbody className="code-block" style={{ containIntrinsicSize: `auto ${lines.length * 20}px` }}>{lines.map((line, index) => {
     const number = first + index;
-    return <tr key={number} id={`L${number}`}><td className="n"><a href={`#L${number}`}>{number}</a></td><td className="l">{tokens ? <Tokens tokens={tokens[number - 1] ?? []}/> : line}{line === '' ? '\n' : ''}</td></tr>;
+    return <tr key={number} id={`L${number}`}><td className="n"><a href={`#L${number}`}>{number}</a></td><td className="l">{tokens ? <Tokens tokens={tokens[number - 1] ?? []}/> : shown(line)}{line === '' ? '\n' : ''}</td></tr>;
   })}</tbody>;
 });
 
@@ -45,7 +46,7 @@ function FileHistory({ repo, at, path, state, retry }: { repo: Repo; at: At; pat
   const { t } = useApp();
   return <section><h3>{t.fileHistory}</h3><Shown state={state} t={t} retry={retry} lines={4}>{page => <>
     <ul className="timeline">{page.items.slice(0, 12).map((commit, index) => <li key={commit.oid} className={index === 0 ? 'now' : undefined}>
-      <Link className="ink" href={href({ page: 'commit', repository: repo.name, oid: commit.oid })}>{subjectOf(commit.message).subject}</Link>
+      <Link className="ink" href={href({ page: 'commit', repository: repo.name, oid: commit.oid })}>{shown(subjectOf(commit.message).subject)}</Link>
       <span className="meta"><Link className="mono" href={filesHref(repo.name, commit.oid, path)}>{commit.oid.slice(0, 8)}</Link>　<Time ms={Number(commit.timestamp) * 1000}/>　{commit.author.name}</span>
     </li>)}</ul>
     <p className="small rail-more"><Link href={href({ page: 'commits', repository: repo.name, ref: at.ref, path, author: '' })}>{t.fullFileHistory}</Link></p>
@@ -75,7 +76,7 @@ export function FileView({ repo, at, located, left }: { repo: Repo; at: At; loca
   const count = typeof text === 'string' ? text.split('\n').length - (text.endsWith('\n') ? 1 : 0) : undefined;
   return <Work left={left} leftLabel={t.directoryTree} flush right={<FileHistory repo={repo} at={at} path={located.path} state={last} retry={() => refreshHistory(value => value + 1)}/>}>
     <div className="file-bar">
-      <div className="grow small clip-line">{latest && <><Signed signer={latest.author} t={t}/>　<Link className="ink" href={href({ page: 'commit', repository: repo.name, oid: latest.oid })}>{subjectOf(latest.message).subject}</Link>　<Link className="mono" href={href({ page: 'commit', repository: repo.name, oid: latest.oid })}>{latest.oid.slice(0, 8)}</Link>　<Time ms={Number(latest.timestamp) * 1000}/></>}</div>
+      <div className="grow small clip-line">{latest && <><Signed signer={latest.author} t={t}/>　<Link className="ink" href={href({ page: 'commit', repository: repo.name, oid: latest.oid })}>{shown(subjectOf(latest.message).subject)}</Link>　<Link className="mono" href={href({ page: 'commit', repository: repo.name, oid: latest.oid })}>{latest.oid.slice(0, 8)}</Link>　<Time ms={Number(latest.timestamp) * 1000}/></>}</div>
       {state.value && <span className="small muted nowrap">{count !== undefined && <>{t.lineCount.replace('{n}', String(count))}　</>}{byteSize(BigInt(state.value.bytes))}</span>}
       {typeof text === 'string' && <Seg label={t.display} value={wrap} choices={[['off', t.noWrap], ['on', <>{t.wrapLines} <kbd>w</kbd></>]]} onChange={toggleWrap}/>}
       {state.value && <a className="button button-secondary button-small" href={safeDownload(state.value.download_url)} download>{t.downloadFile}</a>}
@@ -84,6 +85,7 @@ export function FileView({ repo, at, located, left }: { repo: Repo; at: At; loca
     <div data-wrap={wrap}>
       <Shown state={state} t={t} retry={() => refresh(value => value + 1)} lines={8}>{value => <>
         {value.truncated && <p className="notice file-note">{t.truncated}</p>}
+        {((value.text !== null && hasInvisible(value.text)) || hasInvisible(located.path)) && <p className="notice file-note" data-invisible>{t.invisibleNote}</p>}
         {value.text === null ? <div className="empty"><h3>{t.binaryTitle}</h3><p>{t.binaryBody.replace('{size}', byteSize(BigInt(value.bytes)))}</p></div> : <Code text={value.text} name={name} lit={lit ? Number(lit) : 0}/>}
       </>}</Shown>
     </div>

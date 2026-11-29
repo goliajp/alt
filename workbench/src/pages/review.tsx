@@ -5,6 +5,7 @@ import type { RecordDetail, Review } from '../api';
 import * as browse from '../data/browse';
 import { useDiffPane } from '../diff/pane';
 import { byteSize } from '../format';
+import { shown } from '../invisible';
 import type { Text } from '../i18n';
 import { Link } from '../router/nav';
 import { href } from '../router/routes';
@@ -35,9 +36,9 @@ function ReviewBody({ repository, review, path, reload }: { repository: string; 
   return <Work left={pane.left} leftLabel={t.changedFiles.replace('{n}', String(files.length))} flush right={<>
     <Decision review={review} path={path} reload={reload}/>
     <section><h3>{t.evidence}</h3>{review.evidence.length === 0 ? <p className="small muted">{t.evidenceNone}</p> : <ul className="evidence panel evidence-list">{review.evidence.map(evidence => <li key={evidence.id}>
-      <p className="cmdline">{evidence.command}</p>
+      <p className="cmdline">{shown(evidence.command)}</p>
       <p className="small"><State tone={evidence.accepted ? 'ok' : 'bad'}>{evidence.accepted ? t.accepted : t.notAccepted}</State>　{evidence.outcome}　{evidence.source}</p>
-      <p className="small muted">{evidence.reason}</p>
+      <p className="small muted">{shown(evidence.reason)}</p>
     </li>)}</ul>}</section>
     <section><h3>{t.reviewBelongs}</h3><dl className="kv record-fields">
       <div className="kv-row"><dt>{t.candidate}</dt><dd><Link className="mono" href={href({ page: 'record', repository, recordKind: 'candidate', id: review.candidate_id })}>{review.candidate_id.slice(0, 12)}</Link></dd></div>
@@ -82,17 +83,17 @@ function RecordBody({ repository, record, t }: { repository: string; record: Rec
   const order = ['task', 'candidate', 'evidence', 'review', 'integration', 'delivery'] as const;
   const steps = order.map(step => ({ step, records: step === kind ? [{ kind, id: record.summary.id, title: record.summary.title }] : record.related.filter(item => item.kind === step) }));
   return <>
-    <h1 className="page-title">{record.summary.title}</h1>
+    <h1 className="page-title">{shown(record.summary.title)}</h1>
     <p className="small muted record-line">{t[kind]}　<span className="mono">{record.summary.id.slice(0, 8)}</span>　{t.publishedBy} <span className="mono">{record.summary.published_by}</span>　<Time ms={Number(record.summary.published_at)}/></p>
     <dl className="chain">{steps.map(({ step, records }) => <div key={step} className={step === kind ? 'here' : undefined} aria-current={step === kind ? 'step' : undefined}><dt>{t[step]}</dt>
       <dd>{records.length === 0 ? <span className="muted">—</span> : records.map(item => step === kind ? <span key={item.id}>{item.title}</span> : <Link key={item.id} className="chain-link" href={href({ page: 'record', repository, recordKind: item.kind, id: item.id })}>{item.title || item.id.slice(0, 8)}</Link>)}</dd></div>)}</dl>
     <div className="two">
-      <Panel title={t.recordContent}><dl className="kv pad record-fields">{record.fields.map(field => <div className="kv-row" key={field.label}><dt>{field.label in t ? t[field.label as keyof Text] : field.label}</dt><dd className="pre-wrap">{field.value}</dd></div>)}</dl>
+      <Panel title={t.recordContent}><dl className="kv pad record-fields">{record.fields.map(field => <div className="kv-row" key={field.label}><dt>{field.label in t ? t[field.label as keyof Text] : field.label}</dt><dd className="pre-wrap">{shown(field.value)}</dd></div>)}</dl>
         {record.fields_truncated && <p className="pad small muted">{t.truncated}</p>}
         {kind === 'delivery' && <p className="pad panel-foot"><Link className="button button-secondary button-small" href={href({ page: 'deliveryLinks', repository, delivery: record.summary.id })}>{t.deliveryLinks}</Link></p>}</Panel>
       <div className="stack-panels">
         <Panel title={t.attachments}>{record.attachments.length === 0 ? <p className="pad small muted">{t.attachmentsNone}</p> : <table className="grid"><tbody>{record.attachments.map(attachment => <tr key={attachment.name}>
-          <td className="mono">{attachment.name}</td><td className="fit num muted">{byteSize(BigInt(attachment.bytes))}</td>
+          <td className="mono">{shown(attachment.name)}</td><td className="fit num muted">{byteSize(BigInt(attachment.bytes))}</td>
           <td className="fit">{attachment.download_url ? <a href={safeDownload(attachment.download_url)} download>{t.download}</a> : <span className="muted">{t.omitted}: {attachment.omitted_reason}</span>}</td>
         </tr>)}</tbody></table>}</Panel>
         <Panel title={t.source}><dl className="kv pad">

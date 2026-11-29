@@ -4,6 +4,7 @@ import { repoPath } from '../api';
 import type { Page, RecordSummary, Repository, RequestSummary } from '../api';
 import { ChangeLinksView } from '../change-links';
 import { MigrationView } from '../migration';
+import { shown } from '../invisible';
 import { Link, navigate } from '../router/nav';
 import { fromDocument, href } from '../router/routes';
 import type { RecordList } from '../router/routes';
@@ -75,7 +76,7 @@ export function RecordsPage({ repository, list }: { repository: string; list: Re
         head={<tr><th>{list === 'task' ? t.task : t.delivery}</th><th className="fit hide-sm">{t.publishedBy}</th><th className="fit">{t.time}</th><th className="fit hide-sm">{t.recordId}</th></tr>}
         empty={filter.trim() ? <Empty title={t.recordsFilteredTitle.replace('{text}', filter.trim())}/> : <Empty title={list === 'task' ? t.tasksEmptyTitle : t.deliveriesEmptyTitle}>{t.recordsEmptyBody}</Empty>}
         row={record => <tr key={record.id} data-row>
-          <td className="subject"><Link href={href({ page: 'record', repository, recordKind: record.kind, id: record.id })}>{record.title}</Link></td>
+          <td className="subject"><Link href={href({ page: 'record', repository, recordKind: record.kind, id: record.id })}>{shown(record.title)}</Link></td>
           <td className="fit hide-sm mono">{record.published_by}</td><td className="fit"><Time ms={Number(record.published_at)}/></td><td className="fit hide-sm mono">{record.id.slice(0, 8)}</td>
         </tr>}/>
       <p className="small muted measure list-note">{t.recordsExplain}</p>

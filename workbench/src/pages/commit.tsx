@@ -6,6 +6,7 @@ import * as browse from '../data/browse';
 import type { FileDiff } from '../diff/model';
 import { useDiffPane } from '../diff/pane';
 import { subjectOf } from '../format';
+import { hasInvisible, shown } from '../invisible';
 import { Link, useAnchor, useLocation } from '../router/nav';
 import { filesHref, href } from '../router/routes';
 import { errorText, Failure, Loading, Shown, useLoad, useResource } from '../resource';
@@ -20,8 +21,9 @@ function CommitTop({ repository, commit }: { repository: string; commit: CommitD
   const { subject, body } = subjectOf(commit.message);
   const same = commit.author.name === commit.committer.name && commit.author.account?.id === commit.committer.account?.id && commit.author.email === commit.committer.email;
   return <div className="commit-top" data-commit={commit.oid}>
-    <h1 className="page-title wide-measure">{subject}</h1>
-    {body && <pre className="message-body">{body}</pre>}
+    <h1 className="page-title wide-measure">{shown(subject)}</h1>
+    {body && <pre className="message-body">{shown(body)}</pre>}
+    {hasInvisible(commit.message) && <p className="notice" data-invisible>{t.invisibleNote}</p>}
     <div className="meta">
       <span data-signed="author">{same ? t.wroteAndCommitted : t.wrote}　<Signed signer={commit.author} t={t} detail/>{commit.author.at !== null && <>　<Time ms={Number(commit.author.at) * 1000}/></>}</span>
       {!same && <span data-signed="committer">{t.committedBy}　<Signed signer={commit.committer} t={t} detail/>{commit.committer.at !== null && <>　<Time ms={Number(commit.committer.at) * 1000}/></>}</span>}
@@ -45,18 +47,19 @@ function CommitChanges({ repository, oid, commit }: { repository: string; oid: s
   const longer = replaced.key === key ? replaced.files : new Map<string, FileDiff>();
   const files = [...(first.value?.files ?? []), ...rest.files].map(file => longer.get(file.key) ?? file);
   const next = rest.next === undefined ? first.value?.next ?? null : rest.next;
-  const pane = useDiffPane({
-    files, total: first.value?.total, storageKey: `alt.seen:${key}`,
-    fileHref: file => file.kind === 'deleted' ? undefined : filesHref(repository, oid, file.path),
-    more: async file => { const whole = await browse.moreLines(repository, oid, file); setReplaced(current => ({ key, files: new Map(current.key === key ? current.files : []).set(file.key, whole) })); },
-  });
-  useAnchor(location.hash, first.value !== undefined);
   const loadMore = async () => {
     if (!next) return;
     setMore({ ...rest, next, busy: true, error: undefined });
     try { const page = await browse.changes(repository, oid, next); setMore(current => current.key === key ? { key, files: [...current.files, ...page.files], next: page.next, busy: false } : current); }
     catch (error) { setMore(current => current.key === key ? { ...current, busy: false, error } : current); }
   };
+  const pane = useDiffPane({
+    files, total: first.value?.total, storageKey: `alt.seen:${key}`,
+    fileHref: file => file.kind === 'deleted' ? undefined : filesHref(repository, oid, file.path),
+    rest: next ? { busy: rest.busy, load: () => void loadMore() } : undefined,
+    more: async file => { const whole = await browse.moreLines(repository, oid, file); setReplaced(current => ({ key, files: new Map(current.key === key ? current.files : []).set(file.key, whole) })); },
+  });
+  useAnchor(location.hash, first.value !== undefined);
   return <Work left={first.value ? pane.left : undefined} leftLabel={t.changedFiles.replace('{n}', String(first.value?.total ?? 0))} flush>
     {commit.value ? <CommitTop repository={repository} commit={commit.value}/> : commit.error === undefined && <div className="commit-top"><Loading t={t} lines={2}/></div>}
     <Shown state={first} t={t} retry={() => refresh(value => value + 1)} lines={10}>{value => <>

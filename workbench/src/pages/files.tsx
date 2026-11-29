@@ -4,6 +4,7 @@ import type { Commit, CommitDetail, Page, RequestSummary } from '../api';
 import * as browse from '../data/browse';
 import type { Entry, LastChange, Located } from '../data/browse';
 import { byteSize, mergedBranch, subjectOf } from '../format';
+import { shown } from '../invisible';
 import { Markdown } from '../markdown/render';
 import { Link } from '../router/nav';
 import { filesHref, href } from '../router/routes';
@@ -24,7 +25,7 @@ function Latest({ repo, at }: { repo: Repo; at: At }) {
   if (!commit.value) return null;
   const { subject } = subjectOf(commit.value.message);
   return <Panel className="latest-panel" tools={<>
-    <div className="latest"><Signed signer={commit.value.author} t={t}/><Link className="ink" href={commitHref(repo.name, commit.value.oid)}>{subject}</Link></div>
+    <div className="latest"><Signed signer={commit.value.author} t={t}/><Link className="ink" href={commitHref(repo.name, commit.value.oid)}>{shown(subject)}</Link></div>
     <div className="small muted nowrap"><Link className="mono" href={commitHref(repo.name, commit.value.oid)}>{commit.value.oid.slice(0, 8)}</Link>{commit.value.committer.at !== null && <>　<Time ms={Number(commit.value.committer.at) * 1000}/></>}　<Link href={href({ page: 'commits', repository: repo.name, ref: at.ref, path: '', author: '' })}>{t.allCommits}</Link></div>
   </>}>{null}</Panel>;
 }
@@ -51,8 +52,8 @@ function FileList({ repo, at, path, entries, hexPath }: { repo: Repo; at: At; pa
       const change = known?.get(entry.name);
       const target = path ? `${path}/${entry.name}` : entry.name;
       return <tr key={entry.path} data-row>
-        <td className={known ? 'fit' : undefined}>{entry.kind === 'gitlink' ? <span className="name muted" title={t.gitlink}>{entry.name}</span> : <Link className="name" href={filesHref(repo.name, at.ref, target)}>{entry.name}{entry.kind === 'tree' ? '/' : ''}</Link>}</td>
-        {known && <><td className="clip subject hide-sm">{change ? <Link href={commitHref(repo.name, change.commit)}>{change.summary}</Link> : <span className="muted">—</span>}</td><td className="fit hide-sm">{change ? <Time ms={change.at * 1000}/> : <span className="muted">—</span>}</td></>}
+        <td className={known ? 'fit' : undefined}>{entry.kind === 'gitlink' ? <span className="name muted" title={t.gitlink}>{shown(entry.name)}</span> : <Link className="name" href={filesHref(repo.name, at.ref, target)}>{shown(entry.name)}{entry.kind === 'tree' ? '/' : ''}</Link>}</td>
+        {known && <><td className="clip subject hide-sm">{change ? <Link href={commitHref(repo.name, change.commit)}>{shown(change.summary)}</Link> : <span className="muted">—</span>}</td><td className="fit hide-sm">{change ? <Time ms={change.at * 1000}/> : <span className="muted">—</span>}</td></>}
         {sizes && <td className="fit num muted right">{entry.kind === 'tree' ? '' : byteSize(entry.bytes)}</td>}
       </tr>;
     })}
@@ -69,7 +70,7 @@ function Readme({ repo, at, path, entries }: { repo: Repo; at: At; path: string;
   const file = path ? `${path}/${entry.name}` : entry.name;
   const markdown = !/\.txt$/i.test(entry.name) && /\./.test(entry.name);
   return <Panel title={<span className="mono">{entry.name}</span>} tools={<Link className="small" href={filesHref(repo.name, at.ref, file)}>{t.viewSource}</Link>}>
-    {markdown ? <Markdown source={state.value.text} directory={path} pathHref={target => filesHref(repo.name, at.ref, target)}/> : <pre className="readme plain">{state.value.text}</pre>}
+    {markdown ? <Markdown source={state.value.text} directory={path} pathHref={target => filesHref(repo.name, at.ref, target)} tooLarge={t.markdownTooLarge}/> : <pre className="readme plain">{state.value.text}</pre>}
     {state.value.truncated && <p className="pad small muted">{t.truncated}</p>}
   </Panel>;
 }

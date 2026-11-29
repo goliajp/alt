@@ -7,6 +7,7 @@ import type { Entry, Refs, RepositoryInfo } from '../data/browse';
 import { Link, navigate } from '../router/nav';
 import { filesHref, splitRef } from '../router/routes';
 import { Failure, Loading, Shown, useLoad } from '../resource';
+import { shown } from '../invisible';
 import { useApp } from '../shell/context';
 import { RepoHead, Work } from '../shell/parts';
 import type { Crumb } from '../shell/parts';
@@ -61,11 +62,11 @@ function TreeLevel({ repo, at, parent, hexPath, current, open, toggle }: { repo:
       const path = parent ? `${parent}/${entry.name}` : entry.name;
       const isOpen = entry.kind === 'tree' && open.has(path);
       const here = path === current;
-      if (entry.kind === 'gitlink') return <li key={entry.path}><span className="row muted"><span className="tw"/><span className="t">{entry.name}</span></span></li>;
+      if (entry.kind === 'gitlink') return <li key={entry.path}><span className="row muted"><span className="tw"/><span className="t">{shown(entry.name)}</span></span></li>;
       return <li key={entry.path}>
         <span className="tree-row">
           {entry.kind === 'tree' ? <button type="button" className="tw" aria-label={isOpen ? t.collapse : t.expand} aria-expanded={isOpen} onClick={() => toggle(path)}>{isOpen ? <ChevronDown size={12} aria-hidden="true"/> : <ChevronRight size={12} aria-hidden="true"/>}</button> : <span className="tw"/>}
-          <Link className={entry.kind === 'tree' ? 'dir' : undefined} href={filesHref(repo.name, at.ref, path)} aria-current={here ? 'page' : undefined} onClick={() => { if (entry.kind === 'tree' && !isOpen) toggle(path); }}><span className="t">{entry.name}{entry.kind === 'tree' ? '/' : ''}</span></Link>
+          <Link className={entry.kind === 'tree' ? 'dir' : undefined} href={filesHref(repo.name, at.ref, path)} aria-current={here ? 'page' : undefined} onClick={() => { if (entry.kind === 'tree' && !isOpen) toggle(path); }}><span className="t">{shown(entry.name)}{entry.kind === 'tree' ? '/' : ''}</span></Link>
         </span>
         {isOpen && <TreeLevel repo={repo} at={at} parent={path} hexPath={entry.path} current={current} open={open} toggle={toggle}/>}
       </li>;

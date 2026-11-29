@@ -4,6 +4,7 @@ import { Button, Field, Input } from '@golia/ui/controls';
 import type { Commit } from '../api';
 import * as browse from '../data/browse';
 import { mergedBranch, subjectOf } from '../format';
+import { shown } from '../invisible';
 import { Link, navigate } from '../router/nav';
 import { href } from '../router/routes';
 import { Empty, errorText, Failure, Loading, Shown, useLoad } from '../resource';
@@ -49,7 +50,7 @@ function CommitRow({ repo, commit, merged, open, toggle }: { repo: Repo; commit:
   return <tr data-row data-oid={commit.oid} className={merged ? 'merged' : commit.parents.length > 1 ? 'merge' : undefined} aria-expanded={toggle ? open : undefined}>
     <td className="clip subject">
       {toggle && <button type="button" className="tw-btn" data-twist aria-label={open ? t.collapse : t.expand} onClick={toggle}>{open ? <ChevronDown size={12} aria-hidden="true"/> : <ChevronRight size={12} aria-hidden="true"/>}</button>}
-      <Link href={commitHref(repo.name, commit.oid)}>{branch ? <>{t.mergeOf} <span className="mono">{branch}</span></> : subject}</Link>
+      <Link href={commitHref(repo.name, commit.oid)}>{branch ? <>{t.mergeOf} <span className="mono">{shown(branch)}</span></> : shown(subject)}</Link>
     </td>
     <td className="fit hide-sm"><Signed signer={commit.author} t={t} brief/></td>
     <td className="fit num"><Time ms={Number(commit.timestamp) * 1000} kind={merged ? 'moment' : 'clock'}/></td>
@@ -65,7 +66,7 @@ function Preview({ repo, commit }: { repo: Repo; commit: Commit | undefined }) {
   if (!commit) return <p className="small muted">{t.previewHint}　<kbd>j</kbd> <kbd>k</kbd></p>;
   const { subject, body } = subjectOf(commit.message);
   return <>
-    <section><h3>{t.previewTitle}</h3><p className="preview-subject">{subject}</p>{body && <pre className="message-body">{body}</pre>}
+    <section><h3>{t.previewTitle}</h3><p className="preview-subject">{shown(subject)}</p>{body && <pre className="message-body">{shown(body)}</pre>}
       <dl className="kv">
         <div className="kv-row"><dt>{t.commitId}</dt><dd className="mono">{commit.oid.slice(0, 8)}</dd></div>
         <div className="kv-row"><dt>{t.author}</dt><dd><Signed signer={commit.author} t={t}/></dd></div>
@@ -75,7 +76,7 @@ function Preview({ repo, commit }: { repo: Repo; commit: Commit | undefined }) {
       <p className="rail-more"><Link className="button button-secondary button-small" href={commitHref(repo.name, commit.oid)}>{t.open} <kbd>Enter</kbd></Link></p>
     </section>
     <section><h3>{t.changedFilesLabel}</h3><Shown state={changes} t={t} retry={() => refresh(value => value + 1)} lines={3}>{value => value && <>
-      <ul className="small mono changed-list">{value.files.slice(0, 40).map(file => <li key={file.key}>{file.path.split('/').slice(-2).join('/')} <span className="count-add">+{file.additions}</span> <span className="count-del">−{file.deletions}</span></li>)}</ul>
+      <ul className="small mono changed-list">{value.files.slice(0, 40).map(file => <li key={file.key}>{shown(file.path.split('/').slice(-2).join('/'))} <span className="count-add">+{file.additions}</span> <span className="count-del">−{file.deletions}</span></li>)}</ul>
       {value.total > 40 && <p className="small muted">{t.moreFiles.replace('{n}', String(value.total - 40))}</p>}
     </>}</Shown></section>
   </>;

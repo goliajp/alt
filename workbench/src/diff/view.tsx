@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { shown } from '../invisible';
 import { blankOnly, changedSpan, pairRows, rowBlocks, withoutBlankChanges } from './model';
 import type { Hunk, Line, Row } from './model';
 
@@ -34,8 +35,8 @@ function Rows({ count, columns, children }: { count: number; columns: number; ch
 
 function marked(text: string, other: string | undefined): ReactNode {
   const span = changedSpan(text, other);
-  if (!span) return text;
-  return <>{text.slice(0, span[0])}<mark>{text.slice(span[0], span[1])}</mark>{text.slice(span[1])}</>;
+  if (!span) return shown(text);
+  return <>{shown(text.slice(0, span[0]))}<mark>{shown(text.slice(span[0], span[1]))}</mark>{shown(text.slice(span[1]))}</>;
 }
 const sign = { ' ': '', '-': '−', '+': '+' } as const;
 
@@ -43,13 +44,13 @@ function SplitRow({ row }: { row: Row }) {
   const cell = (line: Line | null, other: Line | null, side: 'del' | 'add', mid: string) => {
     if (!line) return <><td className={`n none${mid}`}/><td className="s none"/><td className="none"/></>;
     const tone = line.kind === ' ' ? '' : ` ${side}`;
-    return <><td className={`n${tone}${mid}`}>{side === 'del' ? line.old : line.new}</td><td className={`s${tone}`}>{line.kind === ' ' ? '' : sign[line.kind]}</td><td className={tone.trim() || undefined}>{line.kind === ' ' ? line.text : marked(line.text, other?.text)}</td></>;
+    return <><td className={`n${tone}${mid}`}>{side === 'del' ? line.old : line.new}</td><td className={`s${tone}`}>{line.kind === ' ' ? '' : sign[line.kind]}</td><td className={tone.trim() || undefined}>{line.kind === ' ' ? shown(line.text) : marked(line.text, other?.text)}</td></>;
   };
   return <tr>{cell(row[0], row[1], 'del', '')}{cell(row[1], row[0], 'add', ' mid')}</tr>;
 }
 function UnifiedRows({ row }: { row: Row }) {
   const [left, right] = row;
-  if (left && right && left.kind === ' ') return <tr><td className="n">{left.old}</td><td className="n">{left.new}</td><td className="s"/><td>{left.text}</td></tr>;
+  if (left && right && left.kind === ' ') return <tr><td className="n">{left.old}</td><td className="n">{left.new}</td><td className="s"/><td>{shown(left.text)}</td></tr>;
   return <>
     {left && <tr className="del"><td className="n">{left.old}</td><td className="n"/><td className="s">−</td><td>{marked(left.text, right?.text)}</td></tr>}
     {right && <tr className="add"><td className="n"/><td className="n">{right.new}</td><td className="s">+</td><td>{marked(right.text, left?.text)}</td></tr>}
@@ -72,7 +73,7 @@ export const DiffTable = memo(function DiffTable({ hunks, split, noBlank }: { hu
 });
 function HunkRows({ header, rows, split, columns }: { header: string; rows: Row[]; split: boolean; columns: number }) {
   return <>
-    {header && <tbody><tr className="hunk" data-hunk><td className="n"/>{split ? <td className="s"/> : <td className="n"/>}<td colSpan={columns - 2}>{header}</td></tr></tbody>}
+    {header && <tbody><tr className="hunk" data-hunk><td className="n"/>{split ? <td className="s"/> : <td className="n"/>}<td colSpan={columns - 2}>{shown(header)}</td></tr></tbody>}
     {rowBlocks(rows, blockSize).map((block, index) => <Rows key={index} count={split ? block.length : block.reduce((count, row) => count + (row[0] && row[1] && row[0].kind !== ' ' ? 2 : 1), 0)} columns={columns}>
       {() => block.map((row, at) => split ? <SplitRow key={at} row={row}/> : <UnifiedRows key={at} row={row}/>)}
     </Rows>)}

@@ -3,6 +3,7 @@ import { NativeSelect } from '@golia/ui/controls';
 import type { Page, Profile, Repository, Signer } from './api';
 import * as browse from './data/browse';
 import { subjectOf } from './format';
+import { shown } from './invisible';
 import type { Text } from './i18n';
 import { Link } from './router/nav';
 import { href } from './router/routes';
@@ -18,15 +19,15 @@ export function Signed({ signer, t, detail, brief }: { signer: Signer; t: Text; 
   const account = signer.account;
   // an account that goes by no name any more is asked for and shown by its id
   const named = account && (account.login_name ?? account.id);
-  const name = account ? <Link href={`/people/${encodeURIComponent(named!)}`}>{signer.name || named}</Link> : <span>{signer.name}</span>;
+  const name = account ? <Link href={`/people/${encodeURIComponent(named!)}`}>{shown(signer.name || named!)}</Link> : <span>{shown(signer.name)}</span>;
   if (brief) return <span className="signed" data-account={named}>{name}</span>;
   return <span className="signed" data-account={named}>
     {name}
     {account?.login_name && <span className="signed-login">@{account.login_name}</span>}
-    {signer.email && <span className="signed-email">{signer.email}</span>}
+    {signer.email && <span className="signed-email">{shown(signer.email)}</span>}
     {signer.email_withheld && <span className="signed-withheld" data-withheld>{t.emailWithheld}</span>}
     {account?.disabled && <span className="signed-disabled">{t.stateDisabled}</span>}
-    {detail && signer.written && <span className="signed-written" title={t.writtenNote}>{t.writtenAs}: {signer.written.name} &lt;{signer.written.email}&gt;</span>}
+    {detail && signer.written && <span className="signed-written" title={t.writtenNote}>{t.writtenAs}: {shown(signer.written.name)} &lt;{shown(signer.written.email)}&gt;</span>}
   </span>;
 }
 
@@ -46,7 +47,7 @@ function PersonCommits({ name }: { name: string }) {
     <Panel><Shown state={commits} t={t} retry={() => refresh(value => value + 1)}>{page => !page || page.items.length === 0 ? <Empty title={t.personNoCommitsTitle.replace('{repository}', repository)}>{t.personNoCommitsBody}</Empty> : <table className="grid">
       <thead><tr><th>{t.message}</th><th className="fit hide-sm">{t.repository}</th><th className="fit">{t.time}</th><th className="fit">{t.commitId}</th></tr></thead>
       <tbody>{page.items.map(commit => <tr key={commit.oid} data-row>
-        <td className="clip subject"><Link href={href({ page: 'commit', repository, oid: commit.oid })}>{subjectOf(commit.message).subject}</Link></td>
+        <td className="clip subject"><Link href={href({ page: 'commit', repository, oid: commit.oid })}>{shown(subjectOf(commit.message).subject)}</Link></td>
         <td className="fit hide-sm"><Link className="mono" href={href({ page: 'repo', repository })}>{repository}</Link></td>
         <td className="fit"><Time ms={Number(commit.timestamp) * 1000}/></td>
         <td className="fit"><Link className="mono" href={href({ page: 'commit', repository, oid: commit.oid })}>{commit.oid.slice(0, 8)}</Link></td>

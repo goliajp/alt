@@ -16,6 +16,7 @@ import type { Route } from './router/routes';
 import { SettingsView } from './settings';
 import { AppContext, browserLocale, save, saved } from './shell/context';
 import type { App as AppValue, Theme } from './shell/context';
+import { Boundary } from './shell/boundary';
 import { Work } from './shell/parts';
 import { Brand, Shell } from './shell/Shell';
 import { CommitPage } from './pages/commit';
@@ -132,7 +133,7 @@ export function App() {
     <Shell key={`${session.installation_id}:${session.user.actor_id}`} route={route} location={location} notice={error} toast={toast} signOut={async () => {
       try { await api.request('/web/logout', {}); api.setSession(null); setSession(null); }
       catch (failure) { setError(failure); refreshSession(); }
-    }}><PageFor key={route.page === 'repo' || route.page === 'files' ? `files:${route.repository}` : location.pathname} route={route} t={t}/></Shell>
+    }}><Boundary title={t.brokenTitle} body={t.brokenBody} retry={t.retry} resetKey={location.pathname}><PageFor key={route.page === 'repo' || route.page === 'files' ? `files:${route.repository}` : location.pathname} route={route} t={t}/></Boundary></Shell>
   </AppContext.Provider>;
   return <>
     {error !== undefined || configuration.error !== undefined ? <div className="signin-state"><Failure error={error ?? configuration.error} t={t} retry={refreshSession}/></div>

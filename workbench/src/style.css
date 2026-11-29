@@ -57,6 +57,8 @@ a.button { text-decoration: none; }
 .state.ok { border-color: var(--add-strong); color: var(--add); background: var(--add-bg); }
 .state.wait { border-color: transparent; color: var(--warn); background: var(--warn-bg); }
 .state.bad { border-color: var(--del-strong); color: var(--del); background: var(--del-bg); }
+.ctl { display: inline-block; padding: 0 3px; margin: 0 1px; border: 1px solid var(--del); border-radius: 3px; background: var(--del-bg); color: var(--del); font-family: var(--font-code); font-size: 11px; line-height: 1.3; white-space: nowrap; unicode-bidi: isolate; }
+.path, .signed, .grid .name, .diff-head .file, .tree .t, .page-title, .message-body, .preview-subject { unicode-bidi: isolate; }
 .copy { flex: none; white-space: nowrap; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 4px; font-size: 12px; text-align: center; }
 .copy:hover { color: var(--action); }
 
