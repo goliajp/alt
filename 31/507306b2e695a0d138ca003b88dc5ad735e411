@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: drop the answer held for a watched tree when another process wrote its snapshot
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state.rs
+touched: crates/alt-cli/tests/it/status_no_stat.rs
