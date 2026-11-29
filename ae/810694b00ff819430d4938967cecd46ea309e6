@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: a directory is opened on a file system that knows no reparse tag
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/dir/nt.rs
+touched: crates/alt-os/src/dir/windows.rs
+touched: crates/alt-os/src/win.rs
+touched: crates/alt-os/tests/it/main.rs
+touched: crates/alt-os/tests/it/plain.rs
