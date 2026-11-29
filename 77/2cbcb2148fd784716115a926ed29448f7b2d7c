@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: count the files of the connections as each is opened and before it is closed
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/http/counted.rs
+touched: crates/alt-cli/src/bin/altd_server/http/mod.rs
+touched: crates/alt-cli/src/bin/altd_server/http/paced.rs
+touched: crates/alt-cli/src/bin/altd_server/http/request.rs
+touched: crates/alt-cli/src/bin/altd_server/http/room.rs
+touched: crates/alt-cli/src/bin/altd_server/http/tests/workers/sources.rs
