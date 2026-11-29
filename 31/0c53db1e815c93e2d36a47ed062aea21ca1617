@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: drop a property the page of a record never read
+author-type: human
+author: doracawl
+touched: workbench/src/pages/review.tsx
