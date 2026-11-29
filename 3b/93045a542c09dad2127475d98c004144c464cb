@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: where the directory for temporary files is not on ntfs a file with holes is held to be data all through
+author-type: human
+author: doracawl
+touched: crates/alt-os/tests/it/holes.rs
