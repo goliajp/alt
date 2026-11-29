@@ -139,7 +139,10 @@ impl Run {
             12 => vec!["add", "-A"],
             13 => vec!["add", "--", name],
             14 | 15 => vec!["commit", "-m", "step"],
-            16 => vec!["commit", "-a", "-m", "all"],
+            16 => {
+                self.alt(&["add", "-u"]);
+                vec!["commit", "-m", "all tracked"]
+            }
             17 => vec!["commit", "--amend", "-m", "amended"],
             18 => vec!["stash"],
             19 => vec!["stash", "-u"],
