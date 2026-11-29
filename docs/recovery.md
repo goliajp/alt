@@ -1019,6 +1019,30 @@ command that writes rebuilds it. When it reports a damaged record, put the
 indexes back from the copy: an index can still locate the records behind a
 damaged one.
 
+### A changed file that `status` does not list
+
+`alt status`, `alt diff` and `alt add` read a tracked file only when its
+size, times or inode differ from those recorded when it was last found to
+hold what the index names; a file that still shows them is taken for
+unchanged. The builds of 0.1.0 that have `alt stash` or `alt restore` and
+do not have `alt status --no-stat` recorded them for a file that
+`alt stash pop`, `alt stash apply` or `alt restore --source` had just
+written with other content than the index names there. Such a file was reported as unchanged from then on:
+`alt status` called the tree clean, and `alt add -A` and `alt commit` left
+the change out, until something else touched the file.
+
+To check a working tree that such a build ran in, with a current build:
+
+```sh
+alt status --no-stat
+```
+
+It reads every tracked file, lists each one that differs from the index, and
+records anew what it found, so that the commands after it list the same.
+Stage and commit what it lists. Each workspace has a record of its own: run
+it once in each (`--workspace NAME`). In a tree nothing was hidden in, it
+prints what `alt status` prints.
+
 ## Preserve data and exit to Git
 
 A complete recovery copy must preserve the native `.alt` store, its private

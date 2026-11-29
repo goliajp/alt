@@ -230,7 +230,23 @@ impl NativeRepo<'_> {
     /// HEAD, index and working tree compared. `untracked` says which of
     /// the files the index does not have are looked for.
     pub(super) fn tree_state(&self, untracked: Untracked) -> Res<TreeState> {
+        self.tree_state_by(self.worktree_snapshot()?, untracked)
+    }
+
+    /// [`tree_state`](Self::tree_state) that takes no file for unchanged
+    /// by its stat: every tracked file is read, and the stat of each
+    /// that holds what the index names is recorded anew.
+    pub(super) fn tree_state_reread(&self, untracked: Untracked) -> Res<TreeState> {
         let mut snapshot = self.worktree_snapshot()?;
+        for entry in 0..snapshot.entries.len() {
+            snapshot.set_stat(entry, None);
+        }
+        // an answer held for a watched tree went by those stats
+        watching::forget(&self.root);
+        self.tree_state_by(snapshot, untracked)
+    }
+
+    fn tree_state_by(&self, mut snapshot: Snapshot, untracked: Untracked) -> Res<TreeState> {
         snapshot.fill_trees();
         let staged = snapshot.staged(&self.store.odb, self.head_tree()?)?;
         let delta = self.scan_delta(&mut snapshot, untracked)?;

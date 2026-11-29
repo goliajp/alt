@@ -44,6 +44,12 @@ pub struct Status {
     /// Emit a stable JSON object instead of the human-readable view
     #[arg(long)]
     pub json: bool,
+    /// Read every tracked file and compare what it holds, instead of
+    /// taking a file for unchanged while its size and times are those
+    /// last recorded for it; what is recorded is made anew from what
+    /// is read
+    #[arg(long = "no-stat")]
+    pub no_stat: bool,
 }
 
 impl Status {

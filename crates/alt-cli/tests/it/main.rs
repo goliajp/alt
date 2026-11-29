@@ -230,6 +230,7 @@ mod stash_roundtrip;
 mod status_exact;
 mod status_json;
 mod status_labels;
+mod status_no_stat;
 mod status_replaced;
 mod status_untracked;
 // the points to be killed at are in a debug build only
