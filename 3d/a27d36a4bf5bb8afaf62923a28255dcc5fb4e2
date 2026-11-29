@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: tell the characters that reorder or hide text apart from the text around them
+author-type: human
+author: doracawl
+touched: workbench/src/invisible.test.ts
+touched: workbench/src/invisible.tsx
