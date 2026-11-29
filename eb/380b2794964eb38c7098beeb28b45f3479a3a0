@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: wait for a stopped daemon to have ended, not to be asked about by what started it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/halted.rs
+touched: crates/alt-cli/tests/it/daemon_started/mute.rs
+touched: crates/alt-os/src/lib.rs
+touched: crates/alt-os/src/process.rs
+touched: crates/alt-os/src/sys/macos.rs
