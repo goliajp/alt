@@ -17,7 +17,8 @@ pub(super) fn cannot_start() -> bool {
 /// Starts the daemon of `alt_dir` and waits for it to answer on `sock`
 /// as this program's own: it listens before it writes its meta, and the
 /// request waits for both, five seconds at most. A daemon that answers
-/// in its place and is another's is not waited for.
+/// in its place and is another's is not waited for, nor is one that
+/// listened in its place and is gone.
 pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
     // what the meta says now was written before the daemon started here
     let before = daemon_meta::text(alt_dir);
@@ -30,6 +31,8 @@ pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
         if !gone && !matches!(child.try_wait(), Ok(None)) {
             (stream, gone) = (None, true);
         }
+        // nor does the one in its place stay for certain
+        stream = stream.filter(|stream| !gone || listens(stream));
         stream = stream.or_else(|| UnixStream::connect(sock).ok());
         match stream.as_ref().map(|_| daemon_meta::read(alt_dir)) {
             Some(Daemon::Ours) => return stream,
@@ -55,6 +58,17 @@ pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
         }
         std::thread::sleep(Duration::from_millis(2));
     }
+}
+
+/// Whether the daemon `stream` is connected to is still there: it says
+/// nothing before it is asked, and a read finds the end where it is gone.
+fn listens(stream: &UnixStream) -> bool {
+    use std::io::Read;
+    let waits = |read: std::io::Result<usize>| matches!(read, Err(e) if e.kind() == std::io::ErrorKind::WouldBlock);
+    let mut stream = stream;
+    stream.set_nonblocking(true).is_ok()
+        && waits(stream.read(&mut [0]))
+        && stream.set_nonblocking(false).is_ok()
 }
 
 /// A daemon this process started was gone at once and none answered
