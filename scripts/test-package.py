@@ -87,6 +87,19 @@ class PackageTests(unittest.TestCase):
         M["manage"](self.prefix, "uninstall")
         self.assertFalse(self.prefix.exists())
 
+    def test_a_package_of_the_format_before_the_data_licences_still_verifies(self):
+        earlier = self.make_package("three", "0.1.0-internal.3", "alt-internal-package-v3")
+        self.assertFalse((earlier / "LICENSE-THIRD-PARTY.md").exists())
+        self.assertTrue((self.package / "LICENSE-THIRD-PARTY.md").is_file())
+        M["install"](earlier, self.prefix)
+        after = M["install"](self.package, self.prefix)
+        self.assertEqual(len(after["releases"]), 2)
+        self.assertTrue((self.prefix / "current/LICENSE-THIRD-PARTY.md").is_file())
+        # and one of the present format without them is refused
+        (self.package / "LICENSE-THIRD-PARTY.md").unlink()
+        with self.assertRaises(ValueError):
+            M["verify_package"](self.package)
+
     def test_new_payload_cannot_claim_the_legacy_format(self):
         path = self.package / "manifest.json"
         manifest = json.loads(path.read_text())
@@ -237,6 +250,8 @@ class ServerBundleTests(unittest.TestCase):
             files |= {"docs/task-remote.md", "docs/change-links.md"}
         if version >= 3:
             files.add("image_identity.py")
+        if version >= 4:
+            files.add("LICENSE-THIRD-PARTY.md")
         hashes = {}
         for name in files:
             path = root / name
@@ -254,9 +269,16 @@ class ServerBundleTests(unittest.TestCase):
         return root
 
     def test_all_formats_verify_and_new_document_tampering_is_refused(self):
-        for version in [1, 2, 3]:
+        for version in [1, 2, 3, 4]:
             root = self.make_bundle(version)
             self.assertEqual(self.manager["bundle"](root)["format"], version)
+        # a bundle of binaries goes with the licences of the data in them
+        root = self.root / "4"
+        manifest = json.loads((root / "bundle.json").read_text())
+        del manifest["files"]["LICENSE-THIRD-PARTY.md"]
+        (root / "bundle.json").write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, "bundle file set is incomplete"):
+            self.manager["bundle"](root)
         root = self.root / "2"
         (root / "docs/change-links.md").write_text("modified")
         with self.assertRaisesRegex(ValueError, "bundle file changed"):

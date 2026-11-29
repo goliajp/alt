@@ -27,6 +27,7 @@ PAYLOAD = {
     "README.md": "README.md",
     "LICENSE-MIT": "LICENSE-MIT",
     "LICENSE-APACHE": "LICENSE-APACHE",
+    "LICENSE-THIRD-PARTY.md": "LICENSE-THIRD-PARTY.md",
     "docs/internal-install.md": "docs/internal-install.md",
     "docs/recovery.md": "docs/recovery.md",
     "docs/task-walkthrough.md": "docs/task-walkthrough.md",

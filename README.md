@@ -407,6 +407,11 @@ Dual-licensed under either of
 
 at your option.
 
+The programs carry data of the IANA Time Zone Database, which is in the
+public domain, and data of Unicode under the Unicode License V3; what and
+where is listed in [LICENSE-THIRD-PARTY.md](LICENSE-THIRD-PARTY.md), which
+goes with every package of the programs.
+
 ## Contributing
 
 The project is solo-maintained. Bug reports and feature requests via GitHub

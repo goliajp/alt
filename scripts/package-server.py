@@ -91,12 +91,12 @@ def build(args):
         raw = (ROOT / source).read_bytes()
         destination.write_bytes(SOURCE['document_bytes'](source, raw) if name.endswith('.md') else raw)
         files[name] = sha(destination)
-    for name in ['LICENSE-MIT', 'LICENSE-APACHE']:
+    for name in ['LICENSE-MIT', 'LICENSE-APACHE', 'LICENSE-THIRD-PARTY.md']:
         shutil.copyfile(ROOT / name, output / name)
         files[name] = sha(output / name)
     if SOURCE['inputs']() != before:
         raise ValueError('source changed during bundle creation; no completion manifest published')
-    manifest = {'format': 3, 'product': 'alt-server', 'architecture': args.architecture,
+    manifest = {'format': 4, 'product': 'alt-server', 'architecture': args.architecture,
                 'source_digest': digest, 'build_id': build_id, 'native_build_info_checked': runtime_checked,
                 **named, 'images': images, 'files': files}
     # The completion manifest is last; a half-written directory is not a bundle.
