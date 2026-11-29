@@ -23,7 +23,9 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use super::counted::{Held, Taken};
-use super::{Open, Response, Shared, connection, paced, peers};
+use super::{Open, Shared, peers};
+
+mod threads;
 
 /// The files of a connection that is served.
 const SERVED: usize = 3;
@@ -35,6 +37,8 @@ const WAITING: usize = 1;
 const A_REQUEST: usize = 4;
 /// How long what was counted of the open files holds.
 const COUNTED_FOR: Duration = Duration::from_millis(50);
+/// How long the line waits at the most before it looks again.
+const AGAIN: Duration = Duration::from_secs(1);
 
 /// What decides how many connections are served at once.
 pub(super) struct Room {
@@ -49,7 +53,7 @@ pub(super) struct Room {
 }
 
 /// A connection that waits for room, and until when.
-struct Waits {
+pub(super) struct Waits {
     taken: Taken,
     peer: IpAddr,
     until: Instant,
@@ -59,8 +63,8 @@ struct Waits {
 /// no room: each of them is a file as well.
 #[derive(Default)]
 pub(super) struct Line {
-    waiting: VecDeque<Waits>,
-    refused: usize,
+    pub(super) waiting: VecDeque<Waits>,
+    pub(super) refused: usize,
 }
 
 /// The files the process has open.
@@ -123,63 +127,56 @@ fn served_of(files: usize, others: usize, kept: usize, most: usize) -> usize {
     (free / (SERVED + WAITING)).clamp(1, most.max(1))
 }
 
-/// What a connection from an address is told once the server has no room.
-fn refuse(shared: Arc<Shared>, taken: Taken) {
-    let told = move || {
-        let refusal = Response::from_string("the server has no room for another connection\n");
-        let (stream, counted) = taken.apart();
-        let mut source = paced::Source::new(stream, shared.limits, None);
-        source.counted = Some(Box::new(counted));
-        let sent = refusal.with_status_code(503).outgoing(true, false);
-        let _ = sent.send(&mut source);
-        source.close();
-        shared.line.0.lock().expect("line").refused -= 1;
-        shared.line.1.notify_all();
-    };
-    let thread = std::thread::Builder::new().stack_size(64 * 1024);
-    // one that cannot be started lets go of the connection
-    let _ = thread.name("refused".into()).spawn(told);
+/// What becomes of a connection, done once the line is let go of.
+enum Due {
+    Serve(Open, Taken),
+    Refuse(Taken),
+}
+
+impl Due {
+    fn done(self, shared: &Arc<Shared>) {
+        match self {
+            Due::Serve(open, taken) => threads::serve(open, taken),
+            Due::Refuse(taken) => threads::refuse(shared, taken),
+        }
+    }
 }
 
 impl Shared {
-    /// Serves the connection `stream` from `peer` where there is room for
-    /// it, has it wait where the line has, and refuses it otherwise.
+    /// Serves the connection from `peer` where there is room for it, has
+    /// it wait where the line has, and refuses it otherwise.
     fn take(self: &Arc<Self>, taken: Taken, peer: IpAddr) {
+        // the line is let go of before a thread is started
+        let due = self.placed(taken, peer);
+        if let Some(due) = due {
+            due.done(self);
+        }
+    }
+
+    /// What is to be done with a connection that came, unless it stands
+    /// in the line now or is closed without a word.
+    fn placed(self: &Arc<Self>, taken: Taken, peer: IpAddr) -> Option<Due> {
         let mut line = self.line.0.lock().expect("line");
         let lined = line.waiting.len() + line.refused;
         let room = self.room_now();
         // none passes those that wait
         if line.waiting.is_empty() {
             match self.open(peer, room) {
-                Ok(open) => return serve(open, taken),
+                Ok(open) => return Some(Due::Serve(open, taken)),
                 Err(true) => {}
-                Err(false) => return self.refused(line, taken, room),
+                Err(false) => return line.turned_away(taken, room),
             }
         }
         // nor does one address take the line
         let counted = peers::counted(peer, self.here).is_some();
         let its = line.waiting.iter().filter(|waits| waits.peer == peer);
         if lined >= room || (counted && its.count() >= self.part(room)) {
-            return self.refused(line, taken, room);
+            return line.turned_away(taken, room);
         }
         let until = Instant::now() + self.limits.grace;
         line.waiting.push_back(Waits { taken, peer, until });
         self.line.1.notify_all();
-    }
-
-    /// Tells `stream` there is no room, unless as many are being told so
-    /// as there is room for: then it is closed without a word.
-    fn refused(
-        self: &Arc<Self>,
-        mut line: std::sync::MutexGuard<'_, Line>,
-        taken: Taken,
-        room: usize,
-    ) {
-        if line.waiting.len() + line.refused < room.saturating_mul(2) {
-            line.refused += 1;
-            drop(line);
-            refuse(Arc::clone(self), taken);
-        }
+        None
     }
 
     /// How many connections may be served at once as the files stand.
@@ -194,33 +191,30 @@ impl Shared {
         self.limits.each.min((room / 4).max(1))
     }
 
-    /// Serves those of the `line` there is room for, oldest first, and
-    /// refuses those that have waited their time. How long until the
-    /// next has.
-    fn advance(self: &Arc<Self>, line: &mut Line) -> Option<Duration> {
-        loop {
-            let room = self.room_now();
-            let first = line.waiting.front()?;
-            let left = first.until.checked_duration_since(Instant::now());
-            let Some(left) = left.filter(|left| !left.is_zero()) else {
-                let late = line.waiting.pop_front().expect("the first");
+    /// The next of the `line` to be served, as there is room for it, or
+    /// to be refused, as it has waited its time; with none, how long
+    /// until the first has.
+    fn next(self: &Arc<Self>, line: &mut Line) -> Result<Due, Option<Duration>> {
+        let room = self.room_now();
+        let first = line.waiting.front().ok_or(None)?;
+        let left = first.until.checked_duration_since(Instant::now());
+        let left = left.filter(|left| !left.is_zero());
+        let open = match left {
+            Some(left) => match self.open(first.peer, room) {
+                Ok(open) => Some(open),
+                Err(true) => return Err(Some(left)),
+                Err(false) => None,
+            },
+            None => None,
+        };
+        let first = line.waiting.pop_front().expect("the first");
+        Ok(match open {
+            Some(open) => Due::Serve(open, first.taken),
+            None => {
                 line.refused += 1;
-                refuse(Arc::clone(self), late.taken);
-                continue;
-            };
-            match self.open(first.peer, room) {
-                Ok(open) => {
-                    let next = line.waiting.pop_front().expect("the first");
-                    serve(open, next.taken);
-                }
-                Err(true) => return Some(left),
-                Err(false) => {
-                    let over = line.waiting.pop_front().expect("the first");
-                    line.refused += 1;
-                    refuse(Arc::clone(self), over.taken);
-                }
+                Due::Refuse(first.taken)
             }
-        }
+        })
     }
 
     /// Tells the line that a connection has ended.
@@ -228,13 +222,25 @@ impl Shared {
         let _line = self.line.0.lock().expect("line");
         self.line.1.notify_all();
     }
+
+    /// One of the refused has been told.
+    fn told(&self) {
+        self.line.0.lock().expect("line").refused -= 1;
+        self.line.1.notify_all();
+    }
 }
 
-fn serve(open: Open, taken: Taken) {
-    let serve = move || connection(open, taken);
-    let thread = std::thread::Builder::new().stack_size(256 * 1024);
-    // one that cannot be started lets go of the connection
-    let _ = thread.name("connection".into()).spawn(serve);
+impl Line {
+    /// Counts a connection among those told there is no room, unless as
+    /// many are being told so as there is `room` for: then it is closed
+    /// without a word.
+    fn turned_away(&mut self, taken: Taken, room: usize) -> Option<Due> {
+        if self.waiting.len() + self.refused >= room.saturating_mul(2) {
+            return None;
+        }
+        self.refused += 1;
+        Some(Due::Refuse(taken))
+    }
 }
 
 /// Takes the connections that come to `listener`, and has the line move
@@ -246,10 +252,19 @@ pub(super) fn listen(listener: TcpListener, shared: Arc<Shared>) -> std::io::Res
         .spawn(move || {
             let mut line = moved.line.0.lock().expect("line");
             loop {
-                // the files are counted again before long, whatever ends
-                let wait = moved.advance(&mut line).unwrap_or(Duration::from_secs(1));
-                let wait = wait.min(Duration::from_secs(1));
-                line = moved.line.1.wait_timeout(line, wait).expect("line").0;
+                match moved.next(&mut line) {
+                    // the line is let go of before a thread is started
+                    Ok(due) => {
+                        drop(line);
+                        due.done(&moved);
+                        line = moved.line.0.lock().expect("line");
+                    }
+                    // the files are counted again before long, whatever ends
+                    Err(wait) => {
+                        let wait = wait.map_or(AGAIN, |wait| wait.min(AGAIN));
+                        line = moved.line.1.wait_timeout(line, wait).expect("line").0;
+                    }
+                }
             }
         })?;
     std::thread::Builder::new()
@@ -277,23 +292,4 @@ pub(super) fn listen(listener: TcpListener, shared: Arc<Shared>) -> std::io::Res
 }
 
 #[cfg(test)]
-mod tests {
-    use super::served_of;
-
-    /// With the files a shell gives by default on macOS and on Linux, and
-    /// with as many as a service is given: twenty-three open at rest, the
-    /// server's own and one repository, and four workers.
-    #[test]
-    fn the_connections_served_are_what_the_files_leave_room_for() {
-        let (others, kept) = (23, 4 * super::A_REQUEST);
-        assert_eq!(served_of(256, others, kept, 256), 54);
-        assert_eq!(served_of(1024, others, kept, 256), 246);
-        assert_eq!(served_of(65536, others, kept, 256), 256);
-        assert_eq!(served_of(65536, others, kept, 100_000), 16374);
-        // sixteen repositories kept open leave less
-        assert_eq!(served_of(1024, 5 + 16 * 18, kept, 256), 178);
-        // and where they leave nothing, one connection is served all the same
-        assert_eq!(served_of(256, 5 + 16 * 18, kept, 256), 1);
-        assert_eq!(served_of(48, others, kept, 256), 2);
-    }
-}
+mod tests;

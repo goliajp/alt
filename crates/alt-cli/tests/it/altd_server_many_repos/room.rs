@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 
 use super::{listed, repository};
 
+mod tasks;
+
 /// How long the head of a request may take to come, and a connection
 /// may wait for room.
 const GRACE: Duration = Duration::from_millis(2500);
@@ -31,7 +33,12 @@ impl Drop for Started {
 }
 
 fn started(files: u32, repo: &Path, told: &[(&str, &str)]) -> Started {
-    let start = format!("ulimit -n {files} && exec \"$0\" --bind 127.0.0.1:0");
+    started_as(&format!("ulimit -n {files} && exec"), repo, told)
+}
+
+/// The server started by a shell that says `how` before its name.
+fn started_as(how: &str, repo: &Path, told: &[(&str, &str)]) -> Started {
+    let start = format!("{how} \"$0\" --bind 127.0.0.1:0");
     let mut child = crate::apart_command("sh")
         .args(["-c", &start, env!("CARGO_BIN_EXE_altd-server")])
         .env("ALT_SERVER_REPO", repo)

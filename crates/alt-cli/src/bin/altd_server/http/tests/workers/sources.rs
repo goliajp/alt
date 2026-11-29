@@ -262,6 +262,7 @@ fn an_address_has_so_many_connections_open_and_no_more() {
         limits: within(GRACE),
         here: &LOOPBACK,
         proxies: &LOOPBACK,
+        unstarted: false.into(),
     });
     let open = |address: &str| shared.open(address.parse().unwrap(), 8).ok();
     let two = [open("203.0.113.7"), open("::ffff:203.0.113.7")];

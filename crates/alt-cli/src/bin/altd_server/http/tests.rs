@@ -10,6 +10,7 @@ use super::*;
 const GRACE: Duration = Duration::from_secs(20);
 const LINGER: Duration = Duration::from_secs(2);
 
+mod unstarted;
 mod workers;
 
 /// the bytes on the wire a body may have for the one worker

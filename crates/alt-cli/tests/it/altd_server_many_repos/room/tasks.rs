@@ -1,0 +1,57 @@
+//! A server that may have no more threads: a connection it can start no
+//! thread for is told there is no room, and the next is taken.
+
+use super::*;
+
+/// The tasks the server may have, threads all of them.
+const TASKS: usize = 16;
+/// Its threads at rest: the first, the one that takes the connections,
+/// the one that moves the line, and four workers.
+const REST: usize = 7;
+
+impl Started {
+    fn threads(&self) -> usize {
+        let status = fs::read_to_string(format!("/proc/{}/status", self.child.id())).unwrap();
+        let threads = status
+            .lines()
+            .find_map(|line| line.strip_prefix("Threads:"));
+        threads.unwrap().trim().parse().unwrap()
+    }
+
+    fn has_threads(&self, threads: usize) {
+        let until = Instant::now() + Duration::from_secs(30);
+        while self.threads() != threads {
+            let now = self.threads();
+            assert!(Instant::now() < until, "{now} threads, and not {threads}");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+}
+
+#[test]
+#[ignore = "bounds the tasks of the server with a scope of systemd, which root alone starts"]
+fn a_server_that_can_start_no_thread_tells_the_connection_so_and_takes_the_next() {
+    let tmp = alt_os::temp::tempdir().unwrap();
+    let origin = tmp.path().join("origin");
+    repository(&origin);
+    let scope = format!("exec systemd-run --scope --quiet -p TasksMax={TASKS}");
+    // a connection that says nothing keeps its thread this long
+    let server = started_as(&scope, &origin, &[("ALT_SERVER_IO_TIMEOUT_MS", "60000")]);
+    server.has_threads(REST);
+    let free = TASKS - REST;
+    let occupants: Vec<TcpStream> = (0..free)
+        .map(|_| TcpStream::connect(&server.address).unwrap())
+        .collect();
+    server.has_threads(TASKS);
+    // one more has no thread, nor is there one to tell it so
+    for _ in 0..3 {
+        let answer = answered(TcpStream::connect(&server.address).unwrap());
+        assert!(answer.starts_with("HTTP/1.1 503 "), "{answer}");
+        assert!(answer.ends_with("the server has no room for another connection\n"));
+    }
+    server.settles_at(1 + 2 * free);
+    drop(occupants);
+    server.has_threads(REST);
+    let answered = listed(&format!("http://{}/", server.address));
+    assert!(answered.contains("refs/heads/main"), "{answered}");
+}

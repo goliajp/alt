@@ -70,6 +70,9 @@ struct Shared {
     here: &'static [Network],
     /// those of them whose peers say whose a request is
     proxies: &'static [Network],
+    /// no thread is started for a connection while this is set
+    #[cfg(test)]
+    unstarted: std::sync::atomic::AtomicBool,
 }
 
 pub(crate) struct Server {
@@ -154,6 +157,8 @@ impl Server {
             limits,
             here,
             proxies,
+            #[cfg(test)]
+            unstarted: false.into(),
         });
         let server = Server {
             address: listener.local_addr()?,
