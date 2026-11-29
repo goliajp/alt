@@ -80,7 +80,10 @@ cd /path/to/alt && scripts/with-test-postgres.sh \
 
 The wrapper starts its own loopback-only PostgreSQL container, records the exact
 image identity and removes only that container afterward. Tests create uniquely
-named databases within it. The disk-full case requires Linux mount permission
+named databases within it. The server runs without autovacuum: a worker in the
+database of a test holds back what a `VACUUM` there removes to the oldest
+transaction of any database of the server, and the test that holds a table to
+its size after each `VACUUM` refuses a server that has it on. The disk-full case requires Linux mount permission
 and creates/removes only its own private 64 KiB tmpfs. The crash case kills only
 child PIDs returned by its own process launcher. Full closing gates also run
 inside this wrapper, with the real corpus path preserved.

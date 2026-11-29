@@ -42,9 +42,16 @@ as_owner "$bin/initdb" -D "$run/data" -U alt_test --auth=trust --no-locale > "$r
 # background work have up to seven connections at once between them. A
 # connection past the limit fails whichever test opens it, so there are twelve
 # for each thread.
+# There is no autovacuum. A worker that comes by the database of a test takes
+# snapshots there, and a snapshot reaches back to the oldest transaction still
+# running in any database of the server: another test dropping its database
+# has one for as long as it waits for a checkpoint. A VACUUM in the database
+# the worker is in removes nothing newer than that, and the tests that hold a
+# table to its size after a VACUUM, or count the backends of their database,
+# then fail for what another test did.
 . "$(dirname "$0")/test-postgres-threads.sh"
 connections=$((threads * 12 + 20))
-as_owner "$bin/pg_ctl" -D "$run/data" -l "$run/server.log" -o "-h '' -k $run -c max_connections=$connections -c max_locks_per_transaction=512" -w start
+as_owner "$bin/pg_ctl" -D "$run/data" -l "$run/server.log" -o "-h '' -k $run -c max_connections=$connections -c max_locks_per_transaction=512 -c autovacuum=off" -w start
 started=1
 "$bin/postgres" --version
 ALT_SERVER_TEST_ADMIN_DSN="host=$run user=alt_test dbname=postgres connect_timeout=5"
