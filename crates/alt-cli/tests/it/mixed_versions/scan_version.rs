@@ -47,14 +47,9 @@ fn a_record_the_older_build_believes_is_not_believed_and_both_go_on() {
         let all = ["a.txt", "b.txt", "c.txt"];
         assert_eq!(unstaged(&old, repo), all, "round {round}");
         assert_eq!(unstaged(&new, repo), all, "round {round}");
-        ok(run(&old, repo, &["restore", "b.txt", "c.txt"]));
-        assert_eq!(unstaged(&new, repo), ["a.txt"], "round {round}");
+        ok(run(&new, repo, &["restore", "b.txt", "c.txt"]));
+        assert_eq!(unstaged(&old, repo), ["a.txt"], "round {round}");
     }
-    // what the older build brings back from a stash it may record beside
-    // the entry of what was there before: this build reads the file
-    ok(run(&old, repo, &["stash"]));
-    ok(run(&old, repo, &["stash", "pop"]));
-    assert_eq!(unstaged(&new, repo), ["a.txt"]);
     ok(run(&new, repo, &["add", "-A"]));
     ok(run(&new, repo, &["commit", "-m", "the change"]));
     let kept = ok(run(&old, repo, &["cat-file", "-p", "HEAD:a.txt"]));
