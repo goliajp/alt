@@ -16,6 +16,8 @@ pub(super) struct TreeEdit {
     pub(super) index: Vec<IndexEntry>,
     /// what is put at each path written
     pub(super) files: Vec<(BString, Put)>,
+    /// whether it makes the tree that of a commit
+    pub(super) whole: bool,
 }
 
 /// What an edit puts at a path of the working tree.
@@ -37,6 +39,7 @@ impl TreeEdit {
         TreeEdit {
             index: index.entries,
             files: Vec::new(),
+            whole: false,
         }
     }
 
@@ -130,6 +133,7 @@ impl NativeRepo<'_> {
         &self,
         files: &[(BString, Put)],
         index: &Index,
+        whole: bool,
     ) -> Res<(convert::Converter, tree_state::Rescan)> {
         let mut coming = Vec::new();
         for (path, put) in files {
@@ -158,7 +162,7 @@ impl NativeRepo<'_> {
             .iter()
             .filter_map(|(d, c)| Some((d.as_slice(), c.as_deref()?)));
         let attrs = self.converter_under(&held.collect::<Vec<_>>())?;
-        Ok((attrs, self.rescan(&coming)?))
+        Ok((attrs, self.rescan(&coming, whole)?))
     }
 
     /// What making `edit` changes, as the intent of a checkout: the index
@@ -182,7 +186,7 @@ impl NativeRepo<'_> {
         }
         // the index to come may name blobs this command stored
         self.store.odb.flush_synced()?;
-        let (attrs, rescan) = self.edit_attributes(&edit.files, &index)?;
+        let (attrs, rescan) = self.edit_attributes(&edit.files, &index, edit.whole)?;
         let among: HashSet<&[u8]> = edit.files.iter().map(|(p, _)| p.as_slice()).collect();
         let coming = coming(&edit.files, &index);
         let respelled = self.kept_apart(&coming)?;

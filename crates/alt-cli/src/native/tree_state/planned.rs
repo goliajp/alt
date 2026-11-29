@@ -76,6 +76,9 @@ pub(in crate::native) struct Rescan {
     pub(super) lfs: Option<PathMatcher>,
     /// the directories whose attribute file the checkout changes
     pub(super) dirs: Vec<Vec<u8>>,
+    /// whether the checkout makes the tree that of a commit, and so
+    /// writes again the files that change stores another way
+    pub(in crate::native) whole: bool,
 }
 
 impl Rescan {
@@ -113,8 +116,9 @@ impl NativeRepo<'_> {
     }
 
     /// How a scan stores the files of the tree once a checkout has left
-    /// the attribute files `coming` in it.
-    pub(in crate::native) fn rescan(&self, coming: &[Attributes]) -> Res<Rescan> {
+    /// the attribute files `coming` in it; `whole` of a checkout that
+    /// makes the tree that of a commit.
+    pub(in crate::native) fn rescan(&self, coming: &[Attributes], whole: bool) -> Res<Rescan> {
         let root = coming.iter().find(|(dir, _)| dir.is_empty());
         let lfs = match root {
             Some((_, content)) => content.as_deref().and_then(lfs_rules_in),
@@ -122,7 +126,12 @@ impl NativeRepo<'_> {
         };
         let attrs = self.converter_beside(coming)?;
         let dirs = coming.iter().map(|(dir, _)| dir.clone()).collect();
-        Ok(Rescan { attrs, lfs, dirs })
+        Ok(Rescan {
+            attrs,
+            lfs,
+            dirs,
+            whole,
+        })
     }
 
     /// The working-tree state `entry` is checked out as under the

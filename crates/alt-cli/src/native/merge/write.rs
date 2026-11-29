@@ -152,7 +152,7 @@ impl NativeRepo<'_> {
             };
             coming.push((dir.to_vec(), content));
         }
-        self.rescan(&coming)
+        self.rescan(&coming, true)
     }
 
     /// What writing a merge that stopped changes, as the intent of a

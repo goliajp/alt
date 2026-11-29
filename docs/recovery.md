@@ -1099,14 +1099,24 @@ and `core.eol` settings of the moment it was read, as it does for git: after
 one of them is edited by hand, a file whose line endings would now be
 stored otherwise is listed only once it is read again.
 
-A command that itself changes a `.gitattributes` file in the working tree
-(`alt switch`, `alt reset --hard`, `alt merge`, `alt stash pop` and the
-like) also writes again each tracked file beneath it that the change has
-stored another way and that held no change of yours, as the file left in
-the tree asks: afterwards the tree is the one a fresh checkout makes and
-`alt status` lists none of them. Git leaves such a file with the line
-endings it had and calls it unchanged until something makes it read the
-file. A file that held a change of yours is not written and is listed.
+A command that makes the working tree that of a commit (`alt switch`,
+`alt checkout`, `alt reset --hard`, `alt merge`, `alt rebase`,
+`alt cherry-pick`, `alt revert`, `alt flow`) and changes a `.gitattributes`
+file by it also writes again each tracked file beneath that the change has
+stored another way, as the file left in the tree asks: afterwards the tree
+is the one a fresh checkout makes and `alt status` lists none of them. Git
+leaves such a file with the line endings it had and calls it unchanged
+until something makes it read the file.
+
+Only a file that is, byte for byte, what a checkout wrote before is written
+again. One that holds anything else is left as it is and read by the next
+`alt status`: a file with a change of yours, one whose filter takes out of
+what is stored something the file still holds, and the content of an LFS
+file that the store does not have. `alt stash`, `alt stash pop`,
+`alt stash apply` and `alt restore` write the paths they were given or the
+stash holds and no other file, whatever `.gitattributes` file they bring;
+what is recorded of the files beneath it is taken back, and the next
+`alt status` reads them.
 
 ## Preserve data and exit to Git
 

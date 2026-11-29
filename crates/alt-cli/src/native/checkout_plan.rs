@@ -118,7 +118,7 @@ impl NativeRepo<'_> {
                 coming.push((dir.to_vec(), content.transpose()?.flatten()));
             }
         }
-        self.rescan(&coming)
+        self.rescan(&coming, true)
     }
 
     pub(super) fn prepare_checkout(

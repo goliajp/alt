@@ -1,10 +1,12 @@
 //! Files whose entry a checkout leaves as it is while it changes an
 //! attribute file above them. Where that changes how such a file is
-//! stored, the checkout writes the file again as the tree it leaves
-//! asks, so that the file is what a checkout of its entry makes: but
-//! only a file that held, byte for byte, what a checkout wrote before.
-//! Any other stays and is read by the next scan. What was recorded of a
-//! file stored as before stands.
+//! stored, a checkout that makes the tree that of a commit writes the
+//! file again as the tree it leaves asks, so that the file is what a
+//! checkout of its entry makes: but only a file that held, byte for
+//! byte, what a checkout wrote before. Any other stays and is read by
+//! the next scan, as every such file is after a command that writes the
+//! paths it was given. What was recorded of a file stored as before
+//! stands.
 
 use std::collections::{HashMap, HashSet};
 
@@ -61,10 +63,10 @@ impl NativeRepo<'_> {
         changes: &mut Vec<FileChange>,
     ) -> Res<Vec<BString>> {
         let mut again = Vec::new();
-        if rescan.dirs.is_empty() {
+        if rescan.dirs.is_empty() || !rescan.whole {
             return Ok(again);
         }
-        let was = self.rescan(&[])?;
+        let was = self.rescan(&[], true)?;
         let index = Index::parse(&self.read_snapshot(index)?, self.store.algo()?)?;
         let file_mode = self.scan_inputs()?.file_mode;
         let listed: HashSet<Vec<u8>> = changes.iter().map(|c| c.path.clone()).collect();
@@ -172,8 +174,8 @@ impl NativeRepo<'_> {
         if before.is_empty() {
             return Ok(false);
         }
-        let was = self.rescan(&before)?;
-        let mut now = self.rescan(&[])?;
+        let was = self.rescan(&before, true)?;
+        let mut now = self.rescan(&[], true)?;
         now.dirs = before.into_iter().map(|(dir, _)| dir).collect();
         let mut any = false;
         for at in 0..next.entries.len() {

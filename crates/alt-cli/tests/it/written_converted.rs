@@ -234,8 +234,9 @@ fn a_stash_that_changes_the_attribute_file_brings_its_files_back_under_it() {
     same_files(&both, &ALL, "stashed");
     both.same_unstaged("stashed");
     both.run(&["stash", "pop"]);
-    same_files(&both, &[".gitattributes", "plain.txt"], "brought back");
-    // a file the stash does not hold, beneath the attribute file it does
-    left_by_git_written_by_alt(&both, "kept.txt", "k\r\n", "k\n");
+    // a file the stash does not hold, beneath the attribute file it
+    // does, is left by both
+    same_files(&both, &ALL, "brought back");
+    assert_eq!(both.same_file("kept.txt", "brought back"), b"k\r\n");
     both.same_unstaged("brought back");
 }
