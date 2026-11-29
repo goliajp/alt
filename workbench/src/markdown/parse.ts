@@ -1,4 +1,4 @@
-import { label, parseInline, plain } from './inline';
+import { label, parseInline, plain, work } from './inline';
 import type { Definitions, Inline } from './inline';
 
 export type Align = 'left' | 'center' | 'right' | null;
@@ -11,13 +11,18 @@ export type Block =
   | { type: 'rule' }
   | { type: 'table'; align: Align[]; head: Inline[][]; rows: Inline[][][] };
 
+/** A Markdown text longer than this many characters is not parsed: it is shown as its source. */
+export const maxSource = 256 * 1024;
+
 const fence = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/;
-const heading = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
+const heading = /^ {0,3}(#{1,6})(?:[ \t]+(.*))?$/;
 const rule = /^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/;
 const quote = /^ {0,3}>[ ]?/;
 const item = /^( {0,3})([-*+]|\d{1,9}[.)])(?:( +)(.*)|\s*)$/;
 const definition = /^ {0,3}\[([^\]\n]+)\]:\s*(?:<([^<>\n]*)>|(\S+))(?:\s+(?:"([^"\n]*)"|'([^'\n]*)'|\(([^()\n]*)\)))?\s*$/;
-const delimiterRow = /^ {0,3}\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+const delimiterRow = /^\|?:?-+:?(?:\|:?-+:?)*\|?$/;
+/** Whether a line is the row of dashes under the head of a table: read with its blanks taken out, so no blank is weighed twice. */
+const isDelimiterRow = (line: string) => indentOf(line) <= 3 && line.length <= 2000 && delimiterRow.test(line.replace(/[ \t]+/g, ''));
 const blank = (line: string) => line.trim() === '';
 const indentOf = (line: string) => /^ */.exec(line)![0].length;
 
@@ -34,12 +39,15 @@ function cells(line: string): string[] {
   return out;
 }
 
+/** What the id of every heading begins with, so that none is an id the page has of its own or an address it once had. */
+export const headingPrefix = 'md-';
+
 /** An id for a heading from its text: letters and digits of any script kept, runs of the rest one hyphen. */
 function slug(text: string, used: Map<string, number>): string {
   const base = text.trim().toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'section';
   const count = used.get(base) ?? 0;
   used.set(base, count + 1);
-  return count ? `${base}-${count}` : base;
+  return `${headingPrefix}${count ? `${base}-${count}` : base}`;
 }
 
 type Context = { definitions: Definitions; slugs: Map<string, number>; depth: number };
@@ -52,7 +60,14 @@ function interrupts(line: string): boolean {
   return !!list && list[4] !== undefined && (/^[-*+]$/.test(list[2]) || /^1[.)]$/.test(list[2]));
 }
 
-function parseList(lines: string[], from: number, context: Context): { block: Block; next: number } {
+/** For each line, where the next line that is not blank is, itself counted: asked for once, not at every blank line. */
+function nextFilled(lines: string[]): number[] {
+  const next = new Array<number>(lines.length + 1).fill(lines.length);
+  for (let index = lines.length - 1; index >= 0; index--) next[index] = blank(lines[index]) ? next[index + 1] : index;
+  return next;
+}
+
+function parseList(lines: string[], from: number, context: Context, filled: number[]): { block: Block; next: number } {
   const first = item.exec(lines[from])!;
   const ordered = /\d/.test(first[2]);
   const kind = ordered ? first[2].slice(-1) : first[2];
@@ -68,7 +83,7 @@ function parseList(lines: string[], from: number, context: Context): { block: Bl
     while (index < lines.length) {
       const line = lines[index];
       if (blank(line)) {
-        const after = lines.slice(index).find(next => !blank(next));
+        const after = lines[filled[index]];
         if (after === undefined || indentOf(after) < width) break;
         body.push(''); index++;
       } else if (indentOf(line) >= width) { body.push(line.slice(width)); index++; }
@@ -79,8 +94,7 @@ function parseList(lines: string[], from: number, context: Context): { block: Bl
     if (task) body[0] = body[0].slice(task[0].length);
     items.push({ checked: task ? task[1] !== ' ' : null, children: parseBlocks(body, context) });
     // blank lines between two items belong to the list
-    let ahead = index;
-    while (ahead < lines.length && blank(lines[ahead])) ahead++;
+    const ahead = filled[index];
     if (ahead < lines.length && item.test(lines[ahead])) index = ahead;
   }
   return { block: { type: 'list', ordered, start: ordered ? Number.parseInt(first[2], 10) : 1, items }, next: index };
@@ -91,9 +105,11 @@ function parseBlocks(lines: string[], outer: Context): Block[] {
   if (outer.depth > 12) return [{ type: 'code', language: '', text: lines.join('\n') }];
   const context = { ...outer, depth: outer.depth + 1 };
   const blocks: Block[] = [];
+  const filled = nextFilled(lines);
   for (let index = 0; index < lines.length;) {
+    work.steps++;
     const line = lines[index];
-    if (blank(line)) { index++; continue; }
+    if (blank(line)) { index = filled[index]; continue; }
     const fenced = fence.exec(line);
     if (fenced) {
       const close = new RegExp(`^ {0,3}${fenced[1][0]}{${fenced[1].length},}\\s*$`);
@@ -106,13 +122,13 @@ function parseBlocks(lines: string[], outer: Context): Block[] {
     }
     if (indentOf(line) >= 4) {
       const body: string[] = [];
-      while (index < lines.length && (indentOf(lines[index]) >= 4 || (blank(lines[index]) && lines.slice(index).some(next => !blank(next)) && indentOf(lines.slice(index).find(next => !blank(next))!) >= 4))) { body.push(lines[index].slice(4)); index++; }
+      while (index < lines.length && (indentOf(lines[index]) >= 4 || (blank(lines[index]) && filled[index] < lines.length && indentOf(lines[filled[index]]) >= 4))) { body.push(lines[index].slice(4)); index++; }
       blocks.push({ type: 'code', language: '', text: body.join('\n') });
       continue;
     }
-    const head = heading.exec(line);
+    const head = heading.exec(line.trimEnd());
     if (head) {
-      const children = parseInline((head[2] ?? '').trim(), context.definitions);
+      const children = parseInline((head[2] ?? '').trim().replace(/(^|[ \t])#+$/, '').trimEnd(), context.definitions);
       blocks.push({ type: 'heading', level: head[1].length, id: slug(plain(children), context.slugs), children });
       index++;
       continue;
@@ -124,8 +140,8 @@ function parseBlocks(lines: string[], outer: Context): Block[] {
       blocks.push({ type: 'quote', children: parseBlocks(body, context) });
       continue;
     }
-    if (item.test(line)) { const list = parseList(lines, index, context); blocks.push(list.block); index = list.next; continue; }
-    if (line.includes('|') && index + 1 < lines.length && delimiterRow.test(lines[index + 1]) && cells(lines[index + 1]).length === cells(line).length) {
+    if (item.test(line)) { const list = parseList(lines, index, context, filled); blocks.push(list.block); index = list.next; continue; }
+    if (line.includes('|') && index + 1 < lines.length && isDelimiterRow(lines[index + 1]) && cells(lines[index + 1]).length === cells(line).length) {
       const align = cells(lines[index + 1]).map((cell): Align => cell.startsWith(':') && cell.endsWith(':') ? 'center' : cell.endsWith(':') ? 'right' : cell.startsWith(':') ? 'left' : null);
       const head = cells(line).map(cell => parseInline(cell, context.definitions));
       const rows: Inline[][][] = [];

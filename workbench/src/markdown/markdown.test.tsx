@@ -5,20 +5,20 @@ import { parseMarkdown } from './parse';
 import { resolveTarget } from './links';
 import { Markdown } from './render';
 
-const html = (source: string, directory = 'docs') => renderToStaticMarkup(<Markdown source={source} directory={directory} pathHref={path => `/alt/files/develop/${path}`}/>).replace(/^<article class="readme">|<\/article>$/g, '');
+const html = (source: string, directory = 'docs') => renderToStaticMarkup(<Markdown source={source} directory={directory} pathHref={path => `/alt/files/develop/${path}`} tooLarge="too large"/>).replace(/^<article class="readme">|<\/article>$/g, '');
 const none = new Map();
 
 test('headings, paragraphs, emphasis and code spans', () => {
-  expect(html('# alt\n\nA *version* control **system** in `Rust`.')).toBe('<h1 id="alt">alt</h1><p>A <em>version</em> control <strong>system</strong> in <code>Rust</code>.</p>');
-  expect(html('Title\n=====\n\nSub\n---')).toBe('<h1 id="title">Title</h1><h2 id="sub">Sub</h2>');
-  expect(html('## Why ##\n## Why')).toBe('<h2 id="why">Why</h2><h2 id="why-1">Why</h2>');
-  expect(html('## 为什么 重做')).toBe('<h2 id="为什么-重做">为什么 重做</h2>');
+  expect(html('# alt\n\nA *version* control **system** in `Rust`.')).toBe('<h1 id="md-alt">alt</h1><p>A <em>version</em> control <strong>system</strong> in <code>Rust</code>.</p>');
+  expect(html('Title\n=====\n\nSub\n---')).toBe('<h1 id="md-title">Title</h1><h2 id="md-sub">Sub</h2>');
+  expect(html('## Why ##\n## Why')).toBe('<h2 id="md-why">Why</h2><h2 id="md-why-1">Why</h2>');
+  expect(html('## 为什么 重做')).toBe('<h2 id="md-为什么-重做">为什么 重做</h2>');
   expect(html('a  \nb\\\nc\nd')).toBe('<p>a<br/>b<br/>c\nd</p>');
 });
 test('emphasis nests, and marks inside words or without a partner stay text', () => {
   expect(html('*a **b** c*')).toBe('<p><em>a <strong>b</strong> c</em></p>');
   expect(html('**a *b* c**')).toBe('<p><strong>a <em>b</em> c</strong></p>');
-  expect(html('***x***')).toBe('<p><strong><em>x</em></strong></p>');
+  expect(html('***x***')).toBe('<p><em><strong>x</strong></em></p>');
   expect(html('snake_case_name and 2 * 3 * 4 and ~~gone~~')).toBe('<p>snake_case_name and 2 * 3 * 4 and <del>gone</del></p>');
   expect(html('a \\*b\\* `*c*` *d')).toBe('<p>a *b* <code>*c*</code> *d</p>');
   expect(html('``a ` b`` and ` `` `')).toBe('<p><code>a ` b</code> and <code>``</code></p>');
@@ -55,7 +55,7 @@ test('a link is one only where its target is http, https, mailto or a path of th
   expect(html('[x](javascript:alert(1)) [y](<javascript:alert(1)>) <javascript:alert(1)>')).toBe('<p><span>x</span> <span>y</span> &lt;javascript:alert(1)&gt;</p>');
   expect(html('[x]: javascript:alert(1)\n\n[x] ![i](data:image/svg+xml,x)')).toBe('<p><span>x</span> <span>i</span></p>');
   expect(html('[a](https://a.test/x?y=1 "t") <mailto:a@b.c> https://b.test/z.')).toBe('<p><a href="https://a.test/x?y=1" title="t" target="_blank" rel="noopener noreferrer">a</a> <a href="mailto:a@b.c" target="_blank" rel="noopener noreferrer">a@b.c</a> <a href="https://b.test/z" target="_blank" rel="noopener noreferrer">https://b.test/z</a>.</p>');
-  expect(html('[i](install.md#build) [up](../README.md) [root](/LICENSE) [here](#why) ![shot](img/a.png)')).toBe('<p><a href="/alt/files/develop/docs/install.md#build">i</a> <a href="/alt/files/develop/README.md">up</a> <a href="/alt/files/develop/LICENSE">root</a> <a href="#why">here</a> <a href="/alt/files/develop/docs/img/a.png">shot</a></p>');
+  expect(html('[i](install.md#build) [up](../README.md) [root](/LICENSE) [here](#why) ![shot](img/a.png)')).toBe('<p><a href="/alt/files/develop/docs/install.md#build">i</a> <a href="/alt/files/develop/README.md">up</a> <a href="/alt/files/develop/LICENSE">root</a> <a href="#md-why">here</a> <a href="/alt/files/develop/docs/img/a.png">shot</a></p>');
   expect(html('[ref][R] and [R]\n\n[r]: other.md "T"')).toBe('<p><a title="T" href="/alt/files/develop/docs/other.md">ref</a> and <a title="T" href="/alt/files/develop/docs/other.md">R</a></p>');
   expect(resolveTarget('a/./b/../c.md?raw=1#L3', '')).toEqual({ kind: 'path', path: 'a/c.md', fragment: 'L3' });
 });

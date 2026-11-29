@@ -1,8 +1,9 @@
 import { Fragment, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { shown } from '../invisible';
 import { Link } from '../router/nav';
 import { Highlighted } from '../highlight/view';
-import { parseMarkdown } from './parse';
+import { headingPrefix, maxSource, parseMarkdown } from './parse';
 import type { Block } from './parse';
 import type { Inline } from './inline';
 import { resolveTarget } from './links';
@@ -12,8 +13,8 @@ type Links = { directory: string; pathHref: (path: string) => string };
 function inline(nodes: Inline[], links: Links): ReactNode {
   return nodes.map((node, index) => {
     switch (node.type) {
-      case 'text': return <Fragment key={index}>{node.text}</Fragment>;
-      case 'code': return <code key={index}>{node.text}</code>;
+      case 'text': return <Fragment key={index}>{shown(node.text)}</Fragment>;
+      case 'code': return <code key={index}>{shown(node.text)}</code>;
       case 'break': return <br key={index}/>;
       case 'strong': return <strong key={index}>{inline(node.children, links)}</strong>;
       case 'em': return <em key={index}>{inline(node.children, links)}</em>;
@@ -28,7 +29,7 @@ function anchor(target: string, title: string, children: ReactNode, links: Links
   const resolved = resolveTarget(target, links.directory);
   if (!resolved) return <span key={key}>{children}</span>;
   if (resolved.kind === 'external') return <a key={key} href={resolved.href} title={title || undefined} target="_blank" rel="noopener noreferrer">{children}</a>;
-  if (resolved.kind === 'anchor') return <a key={key} href={`#${encodeURIComponent(resolved.id)}`} title={title || undefined}>{children}</a>;
+  if (resolved.kind === 'anchor') return <a key={key} href={`#${encodeURIComponent(headingPrefix + resolved.id)}`} title={title || undefined}>{children}</a>;
   return <Link key={key} href={links.pathHref(resolved.path) + (resolved.fragment ? `#${encodeURIComponent(resolved.fragment)}` : '')} title={title || undefined}>{children}</Link>;
 }
 
@@ -62,8 +63,10 @@ function block(node: Block, links: Links, key: number): ReactNode {
  * every element here is made from a parsed node, and a link is one only where
  * its target may be followed.
  */
-export function Markdown({ source, directory, pathHref }: { source: string; directory: string; pathHref: (path: string) => string }) {
-  const blocks = useMemo(() => parseMarkdown(source), [source]);
+export function Markdown({ source, directory, pathHref, tooLarge }: { source: string; directory: string; pathHref: (path: string) => string; tooLarge: string }) {
+  const blocks = useMemo(() => source.length > maxSource ? undefined : parseMarkdown(source), [source]);
   const links = { directory, pathHref };
+  // a text past the bound is shown as it is written, and said to be
+  if (!blocks) return <><p className="notice file-note">{tooLarge}</p><pre className="readme plain">{source}</pre></>;
   return <article className="readme">{blocks.map((node, index) => block(node, links, index))}</article>;
 }
