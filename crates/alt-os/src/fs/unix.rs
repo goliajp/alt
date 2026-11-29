@@ -1,3 +1,4 @@
+use super::Flushed;
 use crate::sys;
 use std::ffi::CString;
 use std::fs::File;
@@ -53,8 +54,32 @@ pub fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
     }
 }
 
-pub fn sync_dir(directory: &Path) -> io::Result<()> {
-    File::open(directory)?.sync_all()
+/// Whether the file system answered a flush by saying it has none.
+fn unsupported(error: &io::Error) -> bool {
+    matches!(error.raw_os_error(), Some(sys::EINVAL | sys::ENOTSUP))
+}
+
+pub fn sync_dir(directory: &Path) -> io::Result<Flushed> {
+    let directory = File::open(directory)?;
+    let asked = directory.sync_all();
+    // where the drive cannot be made to write out its cache, the file
+    // system is still asked for what it holds itself
+    #[cfg(target_os = "macos")]
+    let asked = match asked {
+        Err(error) if unsupported(&error) => {
+            // SAFETY: the descriptor is open through the call
+            match unsafe { sys::fsync(directory.as_raw_fd()) } {
+                0 => Ok(()),
+                _ => Err(io::Error::last_os_error()),
+            }
+        }
+        asked => asked,
+    };
+    match asked {
+        Ok(()) => Ok(Flushed::Done),
+        Err(error) if unsupported(&error) => Ok(Flushed::Unsupported),
+        Err(error) => Err(error),
+    }
 }
 
 pub fn identity(file: &File) -> io::Result<(u64, u128)> {

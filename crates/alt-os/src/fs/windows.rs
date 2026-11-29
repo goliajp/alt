@@ -1,3 +1,4 @@
+use super::Flushed;
 use crate::win;
 use std::fs::File;
 use std::io;
@@ -132,7 +133,7 @@ pub fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
     }
 }
 
-pub fn sync_dir(directory: &Path) -> io::Result<()> {
+pub fn sync_dir(directory: &Path) -> io::Result<Flushed> {
     let directory = win::wide(directory)?;
     // SAFETY: the name ends in NUL; no template and no security are given
     let handle = unsafe {
@@ -149,7 +150,13 @@ pub fn sync_dir(directory: &Path) -> io::Result<()> {
     };
     let handle = win::owned(handle)?;
     // SAFETY: the handle is open
-    win::checked(unsafe { win::FlushFileBuffers(handle.as_raw_handle()) })
+    match win::checked(unsafe { win::FlushFileBuffers(handle.as_raw_handle()) }) {
+        Ok(()) => Ok(Flushed::Done),
+        Err(error) if error.raw_os_error() == Some(win::ERROR_INVALID_FUNCTION) => {
+            Ok(Flushed::Unsupported)
+        }
+        Err(error) => Err(error),
+    }
 }
 
 pub fn identity(file: &File) -> io::Result<(u64, u128)> {

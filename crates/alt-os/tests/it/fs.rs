@@ -111,12 +111,31 @@ fn the_identity_of_a_file_is_one_by_every_name_and_no_other_files() {
 fn a_directory_is_flushed_to_the_disk() {
     let parent = temp::tempdir().unwrap();
     std::fs::write(parent.path().join("made"), b"x").unwrap();
-    fs::sync_dir(parent.path()).unwrap();
+    assert_eq!(fs::sync_dir(parent.path()).unwrap(), fs::Flushed::Done);
     let nested = parent.path().join("a").join("b");
     std::fs::create_dir_all(&nested).unwrap();
-    fs::sync_dir(&nested).unwrap();
+    assert_eq!(fs::sync_dir(&nested).unwrap(), fs::Flushed::Done);
     let error = fs::sync_dir(&parent.path().join("missing")).unwrap_err();
     assert_eq!(error.kind(), io::ErrorKind::NotFound);
+    let error = fs::sync_dir(&parent.path().join("made").join("under")).unwrap_err();
+    assert_ne!(error.kind(), io::ErrorKind::Unsupported);
+}
+
+/// The file system of the processes answers `EINVAL`.
+#[cfg(target_os = "linux")]
+fn a_file_system_with_no_flush_of_a_directory_says_so_and_fails_nothing() {
+    let proc = std::path::Path::new("/proc");
+    assert_eq!(fs::sync_dir(proc).unwrap(), fs::Flushed::Unsupported);
+    let own = std::path::Path::new("/proc/self");
+    assert_eq!(fs::sync_dir(own).unwrap(), fs::Flushed::Unsupported);
+}
+
+/// The file system of the devices cannot have a drive write out its
+/// cache (`ENOTSUP`), and takes the flush that asks for less.
+#[cfg(target_os = "macos")]
+fn a_file_system_with_no_drive_to_flush_is_asked_for_what_it_has() {
+    let devices = std::path::Path::new("/dev");
+    assert_eq!(fs::sync_dir(devices).unwrap(), fs::Flushed::Done);
 }
 
 fn a_disk_tells_the_room_it_has_left() {
@@ -140,5 +159,9 @@ tests![
     an_exclusive_rename_leaves_a_name_that_is_taken,
     the_identity_of_a_file_is_one_by_every_name_and_no_other_files,
     a_directory_is_flushed_to_the_disk,
+    #[cfg(target_os = "linux")]
+    a_file_system_with_no_flush_of_a_directory_says_so_and_fails_nothing,
+    #[cfg(target_os = "macos")]
+    a_file_system_with_no_drive_to_flush_is_asked_for_what_it_has,
     a_disk_tells_the_room_it_has_left,
 ];

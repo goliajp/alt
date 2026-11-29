@@ -195,7 +195,9 @@ pub fn update<S: Slot>(path: &Path, next: impl Fn(&Marker<S>) -> Option<S>) -> s
     file.write_all(&bytes)?;
     file.sync_data()?;
     if let (true, Some(dir)) = (created, path.parent()) {
-        alt_os::fs::sync_dir(dir)?;
+        // a file system with no flush of a directory keeps the name as
+        // well as it keeps any
+        let _: alt_os::fs::Flushed = alt_os::fs::sync_dir(dir)?;
     }
     Ok(())
 }

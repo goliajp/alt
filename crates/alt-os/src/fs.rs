@@ -45,13 +45,37 @@ pub fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
     os::rename_exclusive(from, to)
 }
 
+/// What a file system made of a request to flush a directory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Flushed {
+    /// it took the request and reported no error
+    Done,
+    /// it has no such operation for a directory: nothing was flushed and
+    /// nothing failed, and asking again will be answered the same
+    Unsupported,
+}
+
 /// Asks the file system to bring what `directory` holds of names to the
-/// disk. What the names are worth after a power cut that comes after the
-/// call returned differs by system:
+/// disk.
 ///
-/// - Linux and macOS: `fsync` of the directory, on macOS with the drive
-///   made to write out its cache. A file made in the directory, renamed
-///   in it or removed from it before the call is so afterwards.
+/// A file system that answers that it has no such operation is no error
+/// but [`Flushed::Unsupported`], on every system: the names in such a
+/// directory are as durable as that file system makes them, which no
+/// caller can better, and a caller that has written and flushed its files
+/// goes on. The answers taken for that are `EINVAL` and `ENOTSUP` on
+/// Linux and macOS and `ERROR_INVALID_FUNCTION` on Windows, which a
+/// network share gives. Every other failure is an error, among them a
+/// directory that is not there or may not be opened and an error of the
+/// disk.
+///
+/// What [`Flushed::Done`] says of the names after a power cut that comes
+/// after the call returned differs by system:
+///
+/// - Linux: `fsync` of the directory. A file made in the directory,
+///   renamed in it or removed from it before the call is so afterwards.
+/// - macOS: the same, and the drive is made to write out its cache
+///   (`F_FULLFSYNC`). A file system that cannot ask that of its drive, as
+///   a network share cannot, is asked for `fsync` alone.
 /// - Windows: `FlushFileBuffers` on a handle of the directory opened for
 ///   writing, which the caller must be allowed to open. The request is
 ///   one the file systems of Windows take for a directory, and nothing
@@ -59,14 +83,17 @@ pub fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
 ///   it. NTFS journals every change of a name, which keeps a volume
 ///   whole and is no word on when a change is on the disk. FAT writes
 ///   nothing of a directory that is not the root of its volume and has
-///   the drive write out its cache. A network share refuses the request
-///   (`ERROR_INVALID_FUNCTION`), which is the error returned.
+///   the drive write out its cache.
 ///
 /// So on Windows a name that has to outlast a power cut is not made to
-/// by this call alone: the file of that name is flushed as well
-/// (`File::sync_all`), which FAT answers by writing the entry of the
-/// file in its directory.
-pub fn sync_dir(directory: &Path) -> io::Result<()> {
+/// by this call alone. For a file made or renamed, the file of that name
+/// is flushed as well (`File::sync_all`) after it has the name: FAT
+/// answers that by writing the entry of the file in its directory, as
+/// its published source shows; that NTFS writes its journal up to the
+/// rename by it is how NTFS is understood to work and is written
+/// nowhere by Microsoft. For a file removed there is nothing to flush,
+/// and no way to have the removal outlast a power cut is known.
+pub fn sync_dir(directory: &Path) -> io::Result<Flushed> {
     os::sync_dir(directory)
 }
 

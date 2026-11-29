@@ -135,7 +135,8 @@ pub fn read_exact_at(file: &File, mut buf: &mut [u8], mut offset: u64) -> io::Re
 }
 
 /// Durability of file creation/rename needs the directory entry on disk.
-pub fn fsync_dir(dir: &Path) -> io::Result<()> {
+/// A file system that has no flush of a directory is not failed for it.
+pub fn fsync_dir(dir: &Path) -> io::Result<alt_os::fs::Flushed> {
     alt_os::fs::sync_dir(dir)
 }
 
