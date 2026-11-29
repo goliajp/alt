@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: open an object out of a view of a repository the caller holds
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/packs.rs
