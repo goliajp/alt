@@ -3,6 +3,15 @@
 //! Every name is a prefix (`.tmp` unless a [`Builder`] sets one) followed by
 //! twelve random letters and digits, and is created exclusively, so a name
 //! that already exists is never reused.
+//!
+//! What is made "for its owner alone" is made with mode 0700 or 0600, and
+//! on Windows with a list of who may use it that has one entry, for the
+//! owner, and takes nothing from the directory above. The owner of what
+//! a process of Windows makes is its account, and for a process that
+//! runs elevated as an administrator it is the group of administrators:
+//! every elevated process of an administrator is then among those the
+//! entry is for. An administrator, like root, can take any file of the
+//! machine for its own in any case.
 
 use std::{
     ffi::{OsStr, OsString},
