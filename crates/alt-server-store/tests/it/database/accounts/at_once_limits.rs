@@ -7,7 +7,8 @@ use alt_server_store::{Error, Store, UNVERIFIED_EMAILS};
 
 /// Runs `first` and `second` at once, each with a store of its own, while a
 /// third connection holds what `held` locks: it lets go only when both wait
-/// for it, so that neither is done before the other began.
+/// for it, so that neither is done before the other began. `second` begins
+/// once `first` waits: they are let on in the order they came to wait.
 fn both<A: Send, B: Send>(
     f: &Fixture,
     held: &str,
@@ -19,20 +20,29 @@ fn both<A: Send, B: Send>(
     other.email_keys(Some(email_keys()));
     let (mut holder, mut watching) = (f.client(), f.client());
     holder.batch_execute(&format!("BEGIN; {held}")).unwrap();
-    std::thread::scope(|scope| {
-        let first = scope.spawn(move || first(&mut one));
-        let second = scope.spawn(move || second(&mut other));
-        let waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'";
+    let waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'";
+    let mut waits = |many: i64| {
         let mut waits = 0i64;
         for _ in 0..3000 {
             waits = watching.query_one(waiting, &[]).unwrap().get(0);
-            if waits == 2 {
+            if waits == many {
                 break;
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
+        waits
+    };
+    std::thread::scope(|scope| {
+        let first = scope.spawn(move || first(&mut one));
+        let one_waits = waits(1);
+        let second = scope.spawn(move || second(&mut other));
+        let both_wait = waits(2);
         holder.batch_execute("COMMIT").unwrap();
-        assert_eq!(waits, 2, "both wait for what is held before either goes on");
+        assert_eq!(
+            (one_waits, both_wait),
+            (1, 2),
+            "both wait for what is held before either goes on"
+        );
         (first.join().unwrap(), second.join().unwrap())
     })
 }
@@ -189,8 +199,7 @@ fn two_switches_of_whether_an_address_counts_at_once_are_not_one_more_than_a_day
             .unwrap();
     }
     // It does not count now. One asks for it to count, which is the fourth
-    // switch; the other for it not to, which is no switch before that one and
-    // a fifth after it.
+    // switch; the other, let on after it, for it not to, which is a fifth.
     let switch = |counts: bool| {
         let (own, o) = (own.clone(), o.clone());
         move |store: &mut Store| {
@@ -200,7 +209,7 @@ fn two_switches_of_whether_an_address_counts_at_once_are_not_one_more_than_a_day
     let (on, off) = both(&f, &account(&alice.id), switch(true), switch(false));
     on.unwrap();
     assert!(
-        matches!(off, Ok(_) | Err(Error::Attempts(_))),
+        matches!(off, Err(Error::Attempts(left)) if left > 0),
         "{:?}",
         off.map(drop)
     );
