@@ -309,6 +309,7 @@ mod sequence_resumed;
 mod stack_overflow;
 mod value_hints;
 
+mod flow_finish_kept;
 mod flow_finish_merge;
 mod for_each_ref;
 mod harness;

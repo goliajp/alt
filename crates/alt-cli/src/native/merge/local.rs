@@ -2,6 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use super::run::Plan;
 use super::*;
 
 /// A path a merge writes at.
@@ -157,5 +158,32 @@ impl NativeRepo<'_> {
             true => Ok(()),
             false => Err(said::refused(&format!("{said}Aborting\n{FAILED}"), 2)),
         }
+    }
+
+    /// Computes how merging `theirs` into `ours` resolves, for a command
+    /// that applies the outcome itself, as the atomic `flow finish` does:
+    /// the merged blobs, the tree and the merge commit are stored, and no
+    /// ref or file is touched. `into` is the short name of the branch
+    /// merged into, which the message of the merge commit names as git
+    /// does. `index` is what is staged as the merge finds it: a merge that
+    /// would write over what is not committed is refused, as
+    /// [`ensure_merge_keeps`](Self::ensure_merge_keeps) refuses it, before
+    /// a commit is stored for it.
+    pub(in crate::native) fn compute_merge_beside(
+        &mut self,
+        (ours, theirs): (ObjectId, ObjectId),
+        (label, into): (&str, &str),
+        index: &[WorkEntry],
+    ) -> Res<MergeOutcome> {
+        let brought = Brought::branch(label, theirs);
+        let plan = self.plan_merge(ours, &brought, FastForward::Never)?;
+        match &plan {
+            Plan::Theirs(entries) => self.ensure_merge_keeps(written(index, entries))?,
+            Plan::Resolved(merged) if !merged.iter().any(|r| r.conflicted) => {
+                self.ensure_merge_keeps(resolved(index, merged))?;
+            }
+            _ => {}
+        }
+        self.conclude_merge(plan, ours, &brought, into)
     }
 }

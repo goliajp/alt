@@ -95,7 +95,7 @@ pub(in crate::native) struct Words {
     pub move_first: &'static str,
 }
 
-pub(super) const SWITCH: Words = Words {
+pub(in crate::native) const SWITCH: Words = Words {
     verb: "checkout",
     commit_first: "Please commit your changes or stash them before you switch branches.",
     move_first: "Please move or remove them before you switch branches.",

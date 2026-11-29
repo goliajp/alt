@@ -1,0 +1,104 @@
+//! A flow branch finished with changes that are not committed: they go
+//! along as they do through the switch and the merge git-flow makes of a
+//! finish, and where one of those two would write over a change the
+//! finish is refused in git's words and nothing is done.
+
+use crate::flow_tags::started;
+use crate::like_git::{Pair, alt, files, git, heads, index};
+
+/// What git-flow does of a finish in git, as far as it gets: the status
+/// and the words of the command that stopped it.
+fn finish_in_git(pair: &Pair, kind: &str) -> (i32, String) {
+    let topic = format!("{kind}/1.0");
+    let merged = ["merge", "-q", "--no-ff", &topic];
+    let steps: &[&[&str]] = match kind {
+        "feature" => &[&["switch", "-q", "develop"], &merged],
+        _ => &[
+            &["switch", "-q", "main"],
+            &merged,
+            &["switch", "-q", "develop"],
+            &["merge", "-q", "--no-ff", "main"],
+        ],
+    };
+    for step in steps {
+        let done = git(&pair.git, step);
+        if !done.status.success() {
+            let said = String::from_utf8_lossy(&done.stderr).into_owned();
+            return (done.status.code().unwrap(), said);
+        }
+    }
+    assert!(
+        git(&pair.git, &["branch", "-q", "-D", &topic])
+            .status
+            .success()
+    );
+    (0, String::new())
+}
+
+/// Finishes the topic of `kind` with `leave` done before, in both. Where
+/// git gets through, the two end alike; where it does not, alt says what
+/// git said, ends as git did, and has changed nothing.
+fn finished_alike(kind: &str, moved: bool, leave: &dyn Fn(&Pair)) -> i32 {
+    let pair = started(kind);
+    if moved {
+        // the branch the topic lands on has gone on since
+        let (base, topic) = match kind {
+            "hotfix" => ("main", "hotfix/1.0"),
+            _ => ("develop", &*format!("{kind}/1.0")),
+        };
+        pair.both(&["switch", base]);
+        pair.write("moved.txt", "since\n");
+        pair.commit_all("the base moves");
+        pair.both(&["switch", topic]);
+    }
+    leave(&pair);
+    let before = (heads(&pair.alt), index(&pair.alt), files(&pair.alt));
+    // a feature is never tagged; a release and a hotfix here are not
+    let untagged: &[&str] = if kind == "feature" { &[] } else { &["--notag"] };
+    let done = alt(
+        &pair.alt,
+        &[&["flow", kind, "finish", "1.0"], untagged].concat(),
+    );
+    let (code, git_said) = finish_in_git(&pair, kind);
+    let said = String::from_utf8_lossy(&done.stderr);
+    assert_eq!(done.status.code(), Some(code), "{kind}: {said}{git_said}");
+    match code {
+        0 => {
+            assert_eq!(files(&pair.alt), files(&pair.git), "{kind}");
+            pair.same(&["status", "--porcelain"]);
+            pair.same(&["rev-parse", "--abbrev-ref", "HEAD"]);
+        }
+        _ => {
+            assert!(said.starts_with(&git_said), "alt: {said}\ngit: {git_said}");
+            let after = (heads(&pair.alt), index(&pair.alt), files(&pair.alt));
+            assert_eq!(after, before, "{kind}");
+        }
+    }
+    code
+}
+
+#[test]
+fn a_finish_goes_on_beside_what_it_does_not_write() {
+    for kind in ["feature", "release", "hotfix"] {
+        for moved in [false, true] {
+            let went = |leave: &dyn Fn(&Pair)| finished_alike(kind, moved, leave);
+            // a file no branch differs in, changed and not staged
+            assert_eq!(went(&|pair| pair.write("app.txt", "local\n")), 0);
+            assert_eq!(went(&|pair| pair.remove("app.txt")), 0);
+            assert_eq!(went(&|pair| pair.write("loose.txt", "loose\n")), 0);
+            // the file the topic added, which the switch away takes
+            assert_eq!(went(&|pair| pair.write("version.txt", "local\n")), 1);
+            // anything staged stops the merge commit
+            let staged = |pair: &Pair| {
+                pair.write("app.txt", "local\n");
+                pair.both(&["add", "app.txt"]);
+            };
+            assert_eq!(went(&staged), 2);
+            // a file nothing tracks where the base has one since
+            if moved {
+                let in_the_way = |pair: &Pair| pair.write("moved.txt", "loose\n");
+                assert_eq!(went(&in_the_way), 1);
+            }
+        }
+    }
+}

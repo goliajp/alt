@@ -129,40 +129,14 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
-    /// Computes how merging `theirs` into `ours` resolves, writing any merged
-    /// blobs / tree / merge commit to the object store but touching no refs or
-    /// working tree. The caller applies the outcome (advancing refs, checking
-    /// out, or recording a conflict) — which lets both `alt merge` and the
-    /// atomic `flow finish` share one merge engine. `into` is the short name
-    /// of the branch merged into, which the message of a merge commit names
-    /// as git does.
-    pub(in crate::native) fn compute_merge(
-        &mut self,
-        ours: ObjectId,
-        theirs: ObjectId,
-        label: &str,
-        into: &str,
-        ff: FastForward,
-    ) -> Res<MergeOutcome> {
-        self.compute_merge_of(ours, &Brought::branch(label, theirs), into, ff)
-    }
-
-    /// [`compute_merge`](Self::compute_merge) of what the command line
-    /// named, which need not be a branch.
-    fn compute_merge_of(
+    /// What merging `brought` into `ours` comes to, before any commit is
+    /// stored for it.
+    pub(super) fn plan_merge(
         &mut self,
         ours: ObjectId,
         brought: &Brought,
-        into: &str,
         ff: FastForward,
-    ) -> Res<MergeOutcome> {
-        let plan = self.plan_merge(ours, brought, ff)?;
-        self.conclude_merge(plan, ours, brought, into)
-    }
-
-    /// What merging `brought` into `ours` comes to, before any commit is
-    /// stored for it.
-    fn plan_merge(&mut self, ours: ObjectId, brought: &Brought, ff: FastForward) -> Res<Plan> {
+    ) -> Res<Plan> {
         let (theirs, label) = (brought.commit, brought.label.as_str());
         let bases = self.merge_bases(&[ours], &[theirs])?;
         if bases == [theirs] {
@@ -193,7 +167,7 @@ impl NativeRepo<'_> {
 
     /// The outcome of `plan`, with the merge commit stored where it makes
     /// one.
-    fn conclude_merge(
+    pub(super) fn conclude_merge(
         &mut self,
         plan: Plan,
         ours: ObjectId,
@@ -254,7 +228,7 @@ pub enum FastForward {
 
 /// What a merge comes to, with nothing stored for it but the blobs of
 /// the files it merged.
-enum Plan {
+pub(super) enum Plan {
     /// `theirs` is already an ancestor of `ours`
     UpToDate,
     /// `ours` is an ancestor of `theirs`, which the branch advances to
