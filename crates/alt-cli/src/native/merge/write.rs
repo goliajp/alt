@@ -27,18 +27,14 @@ fn untouched(r: &Resolved, was: &Whole) -> bool {
 impl NativeRepo<'_> {
     /// The attribute files among `resolved`, each with the directory it
     /// is in.
-    fn merged_attribute_files<'a>(
+    pub(in crate::native) fn merged_attribute_files<'a>(
         &self,
         resolved: &'a [Resolved],
     ) -> Res<Vec<(&'a [u8], Vec<u8>)>> {
         let mut files: Vec<(&[u8], Vec<u8>)> = Vec::new();
         for r in resolved {
-            let dir = match r.path.as_slice() {
-                b".gitattributes" => &b""[..],
-                p => match p.strip_suffix(b"/.gitattributes") {
-                    Some(dir) => dir,
-                    None => continue,
-                },
+            let Some(dir) = tree_state::attributes_dir(&r.path) else {
+                continue;
             };
             match (&r.worktree, &r.entry) {
                 (Some(bytes), _) => files.push((dir, bytes.clone())),
@@ -146,6 +142,19 @@ impl NativeRepo<'_> {
         let files = self.merged_attribute_files(resolved)?;
         let files: Vec<(&[u8], &[u8])> = files.iter().map(|(d, c)| (*d, c.as_slice())).collect();
         let attrs = self.converter_under(&files)?;
+        let mut coming = Vec::new();
+        for r in resolved.iter().filter(|r| !untouched(r, was)) {
+            let Some(dir) = tree_state::attributes_dir(&r.path) else {
+                continue;
+            };
+            let content = match (&r.worktree, &r.entry) {
+                (Some(bytes), _) => Some(bytes.clone()),
+                (None, Some(e)) => self.attributes_of(e)?,
+                (None, None) => None,
+            };
+            coming.push((dir.to_vec(), content));
+        }
+        let rescan = self.rescan(&coming)?;
         let among: std::collections::HashSet<&[u8]> =
             changed.iter().map(|path| path.as_slice()).collect();
         let mut changes = Vec::new();
@@ -170,8 +179,8 @@ impl NativeRepo<'_> {
                     Some(FileState { mode, contents })
                 }
                 (None, Some(e)) => {
-                    let state = self.target_state(e, &attrs)?;
-                    planned.insert(r.path.to_vec(), (state.mode, state.contents.clone()));
+                    let (state, file) = self.target_state(e, &attrs, &rescan)?;
+                    planned.extend(file.map(|file| (r.path.to_vec(), file)));
                     Some(state)
                 }
                 (None, None) => None,
@@ -205,10 +214,8 @@ impl NativeRepo<'_> {
             extensions: Vec::new(),
         };
         let index_after = self.snapshot(&canonical_index(index, algo))?;
-        *self.planned.borrow_mut() = Some(tree_state::Planned {
-            index: index_after.clone(),
-            files: planned,
-        });
+        rescan.check()?;
+        self.plan(index_after.clone(), planned);
         Ok(CheckoutIntent {
             version: 1,
             workspace: self.workspace_identity()?,

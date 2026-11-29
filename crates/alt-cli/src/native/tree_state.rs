@@ -12,19 +12,13 @@ use super::*;
 
 mod held;
 mod lists;
+mod planned;
 mod watching;
 pub(super) use watching::wrote_file;
 
 use held::HELD;
 pub use held::hold_snapshots;
-
-/// A checkout worked out from the entries of a tree.
-pub(super) struct Planned {
-    /// the snapshot id of the index it ends with
-    pub(super) index: String,
-    /// the mode and the content snapshot it writes at each path
-    pub(super) files: std::collections::HashMap<Vec<u8>, (u32, String)>,
-}
+pub(super) use planned::{Attributes, Planned, Rescan, attributes_dir, lfs_rules_in};
 
 /// What a scan found, the moment it began, and the converter it read
 /// files with when it read any.
@@ -187,35 +181,6 @@ impl NativeRepo<'_> {
             watching::index_replaced(&self.root, prior, next, options, settings);
             Ok(())
         });
-    }
-
-    /// After a checkout put `index` in place: the snapshot of that index,
-    /// with the stat of each file the checkout wrote. A file written in the
-    /// current tick of the clock is left out and read by the next scan.
-    pub(super) fn snapshot_checked_out(&self, index: &[u8]) -> Res<()> {
-        let algo = self.store.algo()?;
-        let mut written = std::mem::take(&mut *self.written.borrow_mut());
-        // only where this is the index the planned checkout ends with do
-        // the files it wrote hold what the entries name
-        let planned = self.planned.borrow_mut().take();
-        if !planned.is_some_and(|p| p.index == recovery::hash(index)) {
-            written.clear();
-        }
-        let parsed = Index::parse(index, algo)?;
-        let prior = self.snapshot_last_kept(algo);
-        let id = &index[index.len() - algo.raw_len()..];
-        let mut next = Snapshot::of_index(&parsed, id, algo, prior.as_ref());
-        let control = self.index_path.parent().ok_or("index has no directory")?;
-        let clock = alt_worktree::Clock::read(control).unwrap_or(alt_worktree::Clock::UNREADABLE);
-        for (path, stat) in written {
-            next.settle_path(&path, stat, &clock);
-        }
-        next.fill_trees();
-        if let Some(prior) = &prior {
-            self.follow_index(prior, &mut next);
-        }
-        self.keep_snapshot(&mut next);
-        Ok(())
     }
 
     /// The tree of the commit HEAD names; `None` when there is no commit yet.

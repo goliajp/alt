@@ -95,7 +95,11 @@ impl NativeRepo<'_> {
             }
         }
         self.store.odb.flush()?;
-        let attrs = self.converter()?;
+        // converted under the attribute files the entry merges to, as
+        // the other files it brings back are
+        let files = self.merged_attribute_files(&resolved)?;
+        let files: Vec<(&[u8], &[u8])> = files.iter().map(|(d, c)| (*d, c.as_slice())).collect();
+        let attrs = self.converter_under(&files)?;
         for r in &changed {
             match &r.worktree {
                 Some(bytes) if r.conflicted => {

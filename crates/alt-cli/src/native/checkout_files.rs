@@ -97,40 +97,6 @@ impl NativeRepo<'_> {
         self.observed(&path, false, gitlink, &|p| paths.contains(p))
     }
 
-    /// The working-tree state `entry` is checked out as, under the
-    /// attributes of the tree it belongs to.
-    pub(super) fn target_state(
-        &self,
-        entry: &WorkEntry,
-        attrs: &convert::Converter,
-    ) -> Res<FileState> {
-        if entry.mode == 0o160000 {
-            return Ok(FileState {
-                mode: entry.mode,
-                contents: String::new(),
-            });
-        }
-        let object = self
-            .store
-            .odb
-            .get(&entry.oid)?
-            .ok_or("missing checkout object")?;
-        let bytes = if entry.mode != 0o120000 {
-            match alt_lfs::Pointer::parse(&object.data) {
-                Some(pointer) => self.lfs_content(&pointer)?.unwrap_or(object.data),
-                None => attrs
-                    .to_worktree(&entry.path, &object.data)?
-                    .unwrap_or(object.data),
-            }
-        } else {
-            object.data
-        };
-        Ok(FileState {
-            mode: entry.mode,
-            contents: self.snapshot(&bytes)?,
-        })
-    }
-
     /// Applies recorded changes. What leaves goes first: a path can only
     /// turn from a file or a symlink into a directory, or back, once the
     /// old side is out of the way. A file that only moves is renamed
@@ -260,7 +226,7 @@ impl NativeRepo<'_> {
     fn note_written(&self, path: &BString, abs: &Path, state: &FileState) -> Res<()> {
         let planned = self.planned.borrow();
         let as_planned = planned.as_ref().and_then(|p| p.files.get(path.as_slice()));
-        if as_planned == Some(&(state.mode, state.contents.clone())) {
+        if as_planned.is_some_and(|f| f.mode == state.mode && f.contents == state.contents) {
             let stat = alt_worktree::FileStat::of(&std::fs::symlink_metadata(abs)?);
             self.written.borrow_mut().push((path.clone(), stat));
         }

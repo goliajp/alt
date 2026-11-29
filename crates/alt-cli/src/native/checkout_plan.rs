@@ -130,6 +130,14 @@ impl NativeRepo<'_> {
             .map(|e| &e.path)
             .collect();
         let attrs = self.converter_for(target)?;
+        let mut coming = Vec::new();
+        for path in &paths {
+            if let Some(dir) = tree_state::attributes_dir(path) {
+                let content = targets.get(path).map(|t| self.attributes_of(t));
+                coming.push((dir.to_vec(), content.transpose()?.flatten()));
+            }
+        }
+        let rescan = self.rescan(&coming)?;
         // paths found as a file or symlink: the preflight has made sure
         // nothing but a tracked path stands above another as a non-directory
         let mut files_on_disk: std::collections::HashSet<&[u8]> = std::collections::HashSet::new();
@@ -154,11 +162,11 @@ impl NativeRepo<'_> {
             }
             let after = targets
                 .get(path)
-                .map(|t| self.target_state(t, &attrs))
-                .transpose()?;
-            if let Some(state) = &after {
-                planned.insert(path.to_vec(), (state.mode, state.contents.clone()));
-            }
+                .map(|t| self.target_state(t, &attrs, &rescan));
+            let after = after.transpose()?.map(|(state, file)| {
+                planned.extend(file.map(|file| (path.to_vec(), file)));
+                state
+            });
             // the directory of a submodule goes with its entry while it is
             // empty; what it holds is not this checkout's to remove
             if before.as_ref().is_some_and(|s| s.mode == 0o160000)
@@ -188,10 +196,8 @@ impl NativeRepo<'_> {
         self.settle_changes(&mut files, come, ignored)?;
         let index_after = target_index(target)?;
         let index_after = self.snapshot(&canonical_index(index_after, self.store.algo()?))?;
-        *self.planned.borrow_mut() = Some(super::tree_state::Planned {
-            index: index_after.clone(),
-            files: planned,
-        });
+        rescan.check()?;
+        self.plan(index_after.clone(), planned);
         Ok(CheckoutIntent {
             version: 1,
             workspace: self.workspace_identity()?,

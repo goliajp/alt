@@ -104,26 +104,6 @@ fn coming<'a>(files: &'a [(BString, Put)], index: &'a Index) -> Coming<'a> {
     }
 }
 
-/// The file `state` that `entry` is checked out as at `path`, as one a
-/// checkout planned from the entries of `index`, which are in the order
-/// of their paths: only where the index has that entry there and no
-/// other. A file written from anything else is not known by its stat to
-/// hold what the index names at its path.
-fn planned_as(
-    index: &Index,
-    path: &BString,
-    entry: &WorkEntry,
-    state: &FileState,
-) -> Option<(Vec<u8>, (u32, String))> {
-    let from = index.entries.partition_point(|e| e.path < *path);
-    let mut there = index.entries[from..].iter().take_while(|e| e.path == *path);
-    let named = matches!(
-        (there.next(), there.next()),
-        (Some(e), None) if e.stage() == 0 && e.oid == entry.oid && e.mode == entry.mode
-    );
-    named.then(|| (path.to_vec(), (state.mode, state.contents.clone())))
-}
-
 impl NativeRepo<'_> {
     /// What an edit finds at `path`, where it leaves `after`: looked at
     /// as a directory that holds nothing where the edit is of one,
@@ -140,6 +120,45 @@ impl NativeRepo<'_> {
             true => self.observed_directory(path, true, owned),
             false => self.observed(path, true, of(0o160000), owned),
         }
+    }
+
+    /// What the files of an edit are written under, and how a scan
+    /// stores them afterwards. They are written, as by git, under the
+    /// attribute files the edit itself puts into the tree and, in a
+    /// directory where it puts none, the one the index to come has.
+    fn edit_attributes(
+        &self,
+        files: &[(BString, Put)],
+        index: &Index,
+    ) -> Res<(convert::Converter, tree_state::Rescan)> {
+        let mut coming = Vec::new();
+        for (path, put) in files {
+            let Some(dir) = tree_state::attributes_dir(path) else {
+                continue;
+            };
+            let content = match put {
+                Put::Entry(entry) => self.attributes_of(entry)?,
+                Put::Found(state) if state.mode & 0o170000 == 0o100000 => {
+                    Some(self.read_snapshot(&state.contents)?)
+                }
+                Put::Found(_) | Put::Nothing | Put::NoDirectory => None,
+            };
+            coming.push((dir.to_vec(), content));
+        }
+        let mut under = coming.clone();
+        for e in index.entries.iter().filter(|e| e.stage() == 0) {
+            let dir = tree_state::attributes_dir(&e.path);
+            let put = |dir: &&[u8]| coming.iter().any(|(at, c)| at == dir && c.is_some());
+            let dir = dir.filter(|dir| !put(dir));
+            if let (Some(dir), 0o100644 | 0o100755) = (dir, e.mode) {
+                under.push((dir.to_vec(), Some(self.blob_bytes(e.oid)?)));
+            }
+        }
+        let held = under
+            .iter()
+            .filter_map(|(d, c)| Some((d.as_slice(), c.as_deref()?)));
+        let attrs = self.converter_under(&held.collect::<Vec<_>>())?;
+        Ok((attrs, self.rescan(&coming)?))
     }
 
     /// What making `edit` changes, as the intent of a checkout: the index
@@ -163,7 +182,7 @@ impl NativeRepo<'_> {
         }
         // the index to come may name blobs this command stored
         self.store.odb.flush_synced()?;
-        let attrs = self.converter()?;
+        let (attrs, rescan) = self.edit_attributes(&edit.files, &index)?;
         let among: HashSet<&[u8]> = edit.files.iter().map(|(p, _)| p.as_slice()).collect();
         let coming = coming(&edit.files, &index);
         let respelled = self.kept_apart(&coming)?;
@@ -173,8 +192,8 @@ impl NativeRepo<'_> {
         for (path, put) in &edit.files {
             let after = match put {
                 Put::Entry(entry) => {
-                    let state = self.target_state(entry, &attrs)?;
-                    planned.extend(planned_as(&index, path, entry, &state));
+                    let (state, file) = self.target_state(entry, &attrs, &rescan)?;
+                    planned.extend(file.map(|file| (path.to_vec(), file)));
                     Some(state)
                 }
                 Put::Found(state) => Some(state.clone()),
@@ -195,10 +214,8 @@ impl NativeRepo<'_> {
         self.keep_respelled(&mut changes, coming.come.iter().map(|(path, _)| *path))?;
         let algo = self.store.algo()?;
         let index_after = self.snapshot(&canonical_index(index, algo))?;
-        *self.planned.borrow_mut() = Some(tree_state::Planned {
-            index: index_after.clone(),
-            files: planned,
-        });
+        rescan.check()?;
+        self.plan(index_after.clone(), planned);
         let intent = CheckoutIntent {
             version: 1,
             workspace: self.workspace_identity()?,
@@ -275,53 +292,5 @@ impl NativeRepo<'_> {
             revision: |word: &str| self.names_commit(word),
             file: |word: &str| self.file_named(word),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn entry(path: &str, content: &[u8]) -> WorkEntry {
-        WorkEntry {
-            path: path.into(),
-            oid: ObjectId::hash_object(HashAlgo::Sha1, ObjectKind::Blob, content),
-            mode: 0o100644,
-        }
-    }
-
-    fn index(entries: Vec<IndexEntry>) -> Index {
-        Index {
-            version: 2,
-            entries,
-            extensions: Vec::new(),
-        }
-    }
-
-    #[test]
-    fn only_a_file_written_from_the_entry_the_index_has_is_planned() {
-        let (a, b) = (entry("a", b"one"), entry("b", b"two"));
-        let state = FileState {
-            mode: 0o100644,
-            contents: "written".to_owned(),
-        };
-        let held = index(vec![stage_entry(&a, 0), stage_entry(&b, 0)]);
-        let planned = |index: &Index, written: &WorkEntry| {
-            planned_as(index, &written.path, written, &state).map(|(path, _)| path)
-        };
-        assert_eq!(planned(&held, &a), Some(b"a".to_vec()));
-        assert_eq!(planned(&held, &b), Some(b"b".to_vec()));
-        // other content than the index names there, as a stash brings back
-        assert_eq!(planned(&held, &entry("a", b"edited")), None);
-        let mut executable = a.clone();
-        executable.mode = 0o100755;
-        assert_eq!(planned(&held, &executable), None);
-        // a path the index does not have
-        assert_eq!(planned(&held, &entry("c", b"one")), None);
-        // a path in conflict, whichever side is written
-        let stages = index(vec![stage_entry(&a, 2), stage_entry(&a, 3)]);
-        assert_eq!(planned(&stages, &a), None);
-        let one_side = index(vec![stage_entry(&a, 2)]);
-        assert_eq!(planned(&one_side, &a), None);
     }
 }

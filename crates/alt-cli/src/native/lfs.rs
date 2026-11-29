@@ -20,16 +20,7 @@ impl NativeRepo<'_> {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(e.into()),
         };
-        let patterns: Vec<&[u8]> = text
-            .split(|b| *b == b'\n')
-            .filter(|l| !l.trim_ascii_start().starts_with(b"#"))
-            .filter_map(|l| {
-                let mut words = l.split(u8::is_ascii_whitespace).filter(|w| !w.is_empty());
-                let pattern = words.next()?;
-                words.any(|w| w == b"filter=lfs").then_some(pattern)
-            })
-            .collect();
-        Ok((!patterns.is_empty()).then(|| PathMatcher::new(patterns)))
+        Ok(tree_state::lfs_rules_in(&text))
     }
 
     /// Scans the working tree against `index`, each file seen as it would
