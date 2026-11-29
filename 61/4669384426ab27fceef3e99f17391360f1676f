@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: what the fixture repository is on windows besides its objects
+author-type: human
+author: doracawl
+touched: crates/alt-testutil/src/lib.rs
