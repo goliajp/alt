@@ -145,6 +145,23 @@ fn a_file_has_no_identity_where_files_have_no_numbers() {
     assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
     let error = file.reopen().unwrap_err();
     assert_eq!(error.raw_os_error(), Some(ERROR_INVALID_PARAMETER));
+    // and a listing, which holds a number made of where each entry lies,
+    // tells none: under the root and in a directory below it
+    let parent = temp::tempdir_in(&volume).unwrap();
+    std::fs::write(parent.path().join("file"), b"12345").unwrap();
+    for directory in [&volume, &parent.path().to_path_buf()] {
+        let mut told = Vec::new();
+        let each = |entry: alt_os::dir::Entry<'_>| told.push(entry.stat().unwrap());
+        Dir::open(directory).unwrap().each(each).unwrap();
+        assert!(!told.is_empty());
+        for stat in &told {
+            assert_eq!(stat.file, None);
+        }
+    }
+    let mut size = None;
+    let each = |entry: alt_os::dir::Entry<'_>| size = Some(entry.stat().unwrap().size);
+    Dir::open(parent.path()).unwrap().each(each).unwrap();
+    assert_eq!(size, Some(5));
 }
 
 tests![

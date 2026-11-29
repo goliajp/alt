@@ -51,8 +51,11 @@ pub struct Stat {
     /// attributes
     pub changed: Option<SystemTime>,
     /// the number the file system knows the file by, one for all its
-    /// names: the inode, on Windows the file identifier in 64 bits;
-    /// `None` on a file system that numbers no files
+    /// names: the inode, on Windows the file identifier in 64 bits.
+    /// `None` on a file system that numbers no files, which are those
+    /// [`crate::fs::identity`] is an error on (FAT, exFAT). ReFS knows
+    /// its files by longer numbers and tells 64 bits made of one, which
+    /// Microsoft does not promise to differ for every two files
     pub file: Option<u64>,
     /// the number of the device the file is on (`st_dev`). `None` on
     /// Windows, where a listing does not tell it: every entry that is no

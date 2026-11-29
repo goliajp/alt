@@ -3,10 +3,10 @@ use super::{Kind, Stat};
 use crate::win;
 use std::ffi::{OsStr, OsString};
 use std::io;
-use std::marker::PhantomData;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::Path;
+use std::sync::OnceLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// The bit of a reparse tag that says what bears it stands for another
@@ -22,7 +22,11 @@ fn link(attributes: u32, tag: u32) -> bool {
 }
 
 #[derive(Debug)]
-pub struct Dir(OwnedHandle);
+pub struct Dir {
+    handle: OwnedHandle,
+    /// whether the file system numbers its files, once it was asked
+    numbered: OnceLock<bool>,
+}
 
 /// What the listing held of an entry.
 pub struct More<'a> {
@@ -31,7 +35,7 @@ pub struct More<'a> {
     modified: i64,
     changed: i64,
     file: i64,
-    listing: PhantomData<&'a Dir>,
+    listed: &'a Dir,
 }
 
 /// The instant of a time of Windows, which counts tenths of a microsecond
@@ -53,7 +57,10 @@ impl More<'_> {
             size: self.size as u64,
             modified: instant(self.modified),
             changed: instant(self.changed),
-            file: (self.file != 0).then_some(self.file as u64),
+            file: match self.file != 0 && self.listed.numbered()? {
+                true => Some(self.file as u64),
+                false => None,
+            },
             device: None,
             permissions: None,
         })
@@ -61,6 +68,40 @@ impl More<'_> {
 }
 
 impl Dir {
+    fn of(handle: OwnedHandle) -> Dir {
+        Dir {
+            handle,
+            numbered: OnceLock::new(),
+        }
+    }
+
+    /// Whether the file system the directory is on numbers its files.
+    /// FAT and exFAT put a number in a listing all the same, made of
+    /// where the entry lies in its directory: it is another once the file
+    /// is renamed, and is not the file's.
+    fn numbered(&self) -> io::Result<bool> {
+        if let Some(numbered) = self.numbered.get() {
+            return Ok(*numbered);
+        }
+        let mut told = win::FILE_ID_INFO::default();
+        // SAFETY: the handle is open, and the call writes one structure
+        // of the size given
+        let asked = win::checked(unsafe {
+            win::GetFileInformationByHandleEx(
+                self.handle.as_raw_handle(),
+                win::FileIdInfo,
+                (&raw mut told).cast(),
+                size_of_val(&told) as u32,
+            )
+        });
+        let numbered = match asked {
+            Ok(()) => true,
+            Err(error) if error.raw_os_error() == Some(win::ERROR_INVALID_PARAMETER) => false,
+            Err(error) => return Err(error),
+        };
+        Ok(*self.numbered.get_or_init(|| numbered))
+    }
+
     /// The attributes of the open directory, and its reparse tag where
     /// it is a reparse point.
     fn told(&self) -> io::Result<(u32, u32)> {
@@ -69,7 +110,7 @@ impl Dir {
         // of the size given
         win::checked(unsafe {
             win::GetFileInformationByHandleEx(
-                self.0.as_raw_handle(),
+                self.handle.as_raw_handle(),
                 win::FileBasicInfo,
                 (&raw mut basic).cast(),
                 size_of_val(&basic) as u32,
@@ -84,7 +125,7 @@ impl Dir {
         // SAFETY: as above
         win::checked(unsafe {
             win::GetFileInformationByHandleEx(
-                self.0.as_raw_handle(),
+                self.handle.as_raw_handle(),
                 win::FileAttributeTagInfo,
                 (&raw mut told).cast(),
                 size_of_val(&told) as u32,
@@ -108,7 +149,7 @@ impl Dir {
                 std::ptr::null_mut(),
             )
         };
-        let directory = Dir(win::owned(handle)?);
+        let directory = Dir::of(win::owned(handle)?);
         // a file is opened by the same call
         if directory.told()?.0 & win::FILE_ATTRIBUTE_DIRECTORY == 0 {
             return Err(io::ErrorKind::NotADirectory.into());
@@ -128,7 +169,7 @@ impl Dir {
         };
         let attributes = ObjectAttributes {
             length: size_of::<ObjectAttributes>() as u32,
-            root_directory: self.0.as_raw_handle(),
+            root_directory: self.handle.as_raw_handle(),
             object_name: &name,
             attributes: 0,
             security_descriptor: std::ptr::null(),
@@ -176,7 +217,7 @@ impl Dir {
             _ => {}
         }
         // SAFETY: the call succeeded and opened the handle for its caller
-        let child = Dir(unsafe { OwnedHandle::from_raw_handle(handle) });
+        let child = Dir::of(unsafe { OwnedHandle::from_raw_handle(handle) });
         let (attributes, tag) = child.told()?;
         Ok((!link(attributes, tag)).then_some(child))
     }
@@ -191,7 +232,7 @@ impl Dir {
             // `size` bytes to the block, which is that long
             let filled = win::checked(unsafe {
                 win::GetFileInformationByHandleEx(
-                    self.0.as_raw_handle(),
+                    self.handle.as_raw_handle(),
                     class,
                     block.as_mut_ptr().cast(),
                     size,
@@ -236,7 +277,7 @@ impl Dir {
                         modified: entry.last_write_time,
                         changed: entry.change_time,
                         file: entry.file_id,
-                        listing: PhantomData,
+                        listed: self,
                     };
                     each(&OsString::from_wide(name), kind, more);
                 }
