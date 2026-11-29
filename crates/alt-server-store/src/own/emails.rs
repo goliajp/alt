@@ -64,11 +64,12 @@ impl Store {
     ) -> Result<Account> {
         self.public_email_set(Changing::Own(credential, origin), email)
     }
-    /// Whether a commit by this verified address counts as the account's from
-    /// now on. The fact tables say from when until when it did: every time it
-    /// is switched is a fact of the address for good, read with every page
-    /// that shows a commit by it, and so an address is switched
-    /// [`SWITCHES`] times in a day and no more.
+    /// Whether commits by this verified address count as the account's.
+    /// While it is switched off none does, whenever it says it was signed;
+    /// switched on again, all do as before. Every time it is switched is a
+    /// fact of the address for good, read with every page that shows a
+    /// commit by it, and so an address is switched [`SWITCHES`] times in a
+    /// day and no more.
     pub fn set_own_email_attributes_commits(
         &mut self,
         credential: &Credential,

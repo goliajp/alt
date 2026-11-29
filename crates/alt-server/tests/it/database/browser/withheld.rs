@@ -1,6 +1,8 @@
 //! An address an account holds and does not show, in a commit that counts as
 //! nobody's: over HTTP it is left out for everyone but that account and an
-//! administrator, and nothing says whose it is.
+//! administrator, and nothing says whose it is. While the account has the
+//! address not count, that is every commit by it, whenever it says it was
+//! signed.
 use super::settings::{post, served};
 use super::*;
 use crate::database::git::{ok, text};
@@ -9,7 +11,7 @@ const PRIVATE: &str = "private@example.com";
 
 #[test]
 #[ignore = "requires isolated PostgreSQL, loopback HTTP and real Git; exercised by browser acceptance and closing gate"]
-fn an_address_an_account_does_not_show_is_left_out_of_a_commit_that_counts_as_nobodys() {
+fn an_address_an_account_does_not_show_and_has_not_count_is_left_out_of_every_commit_by_it() {
     let mut f = Fixture::new();
     let server = served(&mut f);
     for reader in ["alice", "mallory", "root-of-here"] {
@@ -22,15 +24,18 @@ fn an_address_an_account_does_not_show_is_left_out_of_a_commit_that_counts_as_no
         login(&server, "mallory"),
         login(&server, "root-of-here"),
     );
-    // she stops her private address from counting: what is signed with it from now on is nobody's
-    let off = json!({"email":PRIVATE,"attributes_commits":false});
-    let switched = post(
-        &server,
-        "/web/account/emails/attributes-commits",
-        &alice,
-        off,
-    );
-    assert_eq!(switched.0, 200, "{}", switched.1);
+    // she stops her private address from counting: nothing signed with it is hers
+    let switch = |on: bool| {
+        let to = json!({"email":PRIVATE,"attributes_commits":on});
+        let switched = post(
+            &server,
+            "/web/account/emails/attributes-commits",
+            &alice,
+            to,
+        );
+        assert_eq!(switched.0, 200, "{}", switched.1);
+    };
+    switch(false);
     let temp = alt_os::temp::tempdir().unwrap();
     let work = temp.path();
     let url = format!("{}/git/repository", server.url);
@@ -42,7 +47,9 @@ fn an_address_an_account_does_not_show_is_left_out_of_a_commit_that_counts_as_no
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_secs();
-    // one commit signed a day before she had the address, and one a day after it stopped counting
+    // One commit that says it was signed a day before she had the address,
+    // and one a day after it stopped counting: whoever writes a commit says
+    // when, and neither time tells whose the address is.
     let signed = |parent: &str, at: u64| {
         let made = format!(
             "tree {tree}\n{parent}author Her Own Name <Private@Example.com> {at} +0000\ncommitter A Stranger <stranger@example.com> {at} +0000\n\nsigned at {at}\n"
@@ -65,25 +72,24 @@ fn an_address_an_account_does_not_show_is_left_out_of_a_commit_that_counts_as_no
     let history = "/web/repositories/repository/commits".to_owned();
     let one = format!("/web/repositories/repository/commits/{after}");
     let text_of = |value: &Value| alt_json::to_string(value).unwrap();
-    // Another account: the commit that counts as nobody's has the name the
-    // object has and no address, with nothing of an account; the one that
-    // counts as hers is the account's, as before.
+    // Another account: both commits have the name the object has and no
+    // address, with nothing of an account.
     let page = get(&server, &history, &mallory.0).1;
     assert_eq!(page["items"][0]["oid"], after.as_str());
+    assert_eq!(page["items"][1]["oid"], before.as_str());
     let detail = get(&server, &one, &mallory.0).1;
-    for author in [&page["items"][0]["author"], &detail["author"]] {
+    let authors = [
+        &page["items"][0]["author"],
+        &page["items"][1]["author"],
+        &detail["author"],
+    ];
+    for author in authors {
         let mut author = author.clone();
         author.as_object_mut().unwrap().remove("at");
         let left_out =
             json!({"name":"Her Own Name","email":null,"email_withheld":true,"account":null});
         assert_eq!(author, left_out);
     }
-    let hers = &page["items"][1]["author"];
-    assert_eq!(
-        (&hers["name"], &hers["account"]["login_name"]),
-        (&json!("alice"), &json!("alice"))
-    );
-    assert!(hers.get("email_withheld").is_none(), "{hers}");
     let told = text_of(&page) + &text_of(&detail);
     assert!(!told.to_lowercase().contains(PRIVATE), "{told}");
     // an address of nobody is as the object has it, and is not said to be left out
@@ -104,6 +110,19 @@ fn an_address_an_account_does_not_show_is_left_out_of_a_commit_that_counts_as_no
         );
         assert!(author.get("email_withheld").is_none(), "{author}");
     }
+    // counting again, both commits are the account's, as if it had never stopped
+    switch(true);
+    let page = get(&server, &history, &mallory.0).1;
+    for item in 0..2 {
+        let hers = &page["items"][item]["author"];
+        assert_eq!(
+            (&hers["name"], &hers["account"]["login_name"]),
+            (&json!("alice"), &json!("alice"))
+        );
+        assert!(hers.get("email_withheld").is_none(), "{hers}");
+    }
+    assert!(!text_of(&page).to_lowercase().contains(PRIVATE));
+    switch(false);
     // once she removes the address it is no address of hers, and is left out for nobody
     let primary = json!({"email":"shown@example.com"});
     let moved = post(&server, "/web/account/emails/primary", &alice, primary);

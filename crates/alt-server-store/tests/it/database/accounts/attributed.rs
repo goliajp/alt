@@ -93,22 +93,32 @@ fn a_commit_is_of_the_account_that_had_its_address_when_it_was_signed() {
     );
     assert_eq!(whose(&mut f, &by, &[]), some(&[]));
 
-    // She stops b from counting: what was signed until then is hers, what is
-    // signed from then on is nobody's, until it counts again.
+    // She stops b from counting: nothing signed with it is hers while it does
+    // not, whenever it says it was signed. Counting again, all of it is.
     let own = session(&mut f, "alice");
     let o = origin();
     proved(&mut f, &own, PASSWORD);
     (f.store)
         .set_own_email_attributes_commits(&own, &o, "b@example.com", false)
         .unwrap();
-    let asked = [("b@example.com", then), ("b@example.com", now(&f) + DAY)];
-    assert_eq!(whose(&mut f, &by, &asked), some(&["alice", ""]));
+    let asked = [
+        ("b@example.com", then),
+        ("b@example.com", 0),
+        ("b@example.com", now(&f) + DAY),
+        ("a@example.com", then),
+    ];
+    assert_eq!(whose(&mut f, &by, &asked), some(&["", "", "", "alice"]));
+    let off = now(&f);
     (f.store)
         .set_own_email_attributes_commits(&own, &o, "b@example.com", true)
         .unwrap();
-    // the facts are in milliseconds, and a commit of this second is before the one that follows
-    let asked = [("b@example.com", then), ("b@example.com", now(&f) + 1)];
-    assert_eq!(whose(&mut f, &by, &asked), some(&["alice", "alice"]));
+    // what says it was signed while it did not count is hers as the rest is
+    let asked = [
+        ("b@example.com", then),
+        ("b@example.com", off),
+        ("b@example.com", now(&f) + 1),
+    ];
+    assert_eq!(whose(&mut f, &by, &asked), some(&["alice"; 3]));
 
     // She removes b and keeps it: it is nobody's from then on. She removes c
     // and lets it go, and eve verifies it: it is eve's from then on, and what
