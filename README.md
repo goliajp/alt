@@ -69,7 +69,10 @@ Requires a compatible Rust toolchain; the internal build baseline is Rust/Cargo
 1.99.1. The default Rust dependencies do not require separately installed C
 libraries, but executables can depend on platform runtimes. Internal packages
 cover macOS arm64/APFS and Linux x86_64/ext4, and record their actual build
-environment. Public remotes may lag local internal candidates until an explicitly
+environment. Windows is not supported yet: of the workspace, the operating
+system layer and the packages that need nothing else of the system build and
+pass their tests there, on Windows 10 version 1903 or Windows Server 2022 and
+later. Public remotes may lag local internal candidates until an explicitly
 authorized push.
 
 ### zsh
