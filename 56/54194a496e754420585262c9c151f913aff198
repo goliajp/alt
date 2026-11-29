@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: the zone asked of windows and the tests of a zone have files of their own
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/zone.rs
+touched: crates/alt-os/src/zone/tests.rs
+touched: crates/alt-os/src/zone/windows.rs
