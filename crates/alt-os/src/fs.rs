@@ -151,9 +151,11 @@ pub struct Identity {
 
 /// The identity of `file`. Linux and macOS: its device and inode.
 /// Windows: the serial number of its volume and its file identifier,
-/// which NTFS and ReFS have and a network share hands on; on a file
-/// system that numbers no files (FAT, exFAT) an error of the kind
-/// `InvalidInput`.
+/// which NTFS and ReFS have and a share of a Windows server hands on.
+/// Where the system has no such answer the call is an error of the kind
+/// `InvalidInput`: on a file system that numbers no files (FAT, exFAT),
+/// and on a share of a Samba server, which numbers its files and tells
+/// no volume apart from another.
 pub fn identity(file: &File) -> io::Result<Identity> {
     let (volume, file) = os::identity(file)?;
     Ok(Identity { volume, file })
