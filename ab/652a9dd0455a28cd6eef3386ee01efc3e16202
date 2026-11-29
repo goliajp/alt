@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: the log is locked through the lock of every system, and has no stand-ins where it is not built
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/Cargo.toml
+touched: crates/alt-oplog/src/lock.rs
+touched: crates/alt-oplog/src/note.rs
+touched: crates/alt-oplog/src/read.rs
+touched: crates/alt-oplog/src/settle.rs
