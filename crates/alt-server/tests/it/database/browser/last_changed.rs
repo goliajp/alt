@@ -111,7 +111,13 @@ fn the_last_change_of_each_entry_is_the_commit_git_names() {
                 continue;
             }
             let (by, summary, at) = logged(work, &f.token, commit, &path);
-            let told = (&entry["commit"], &entry["summary"], &entry["at"]);
+            // the commit is told once, beside the entries it changed
+            let by_it = |told: &&Value| told["commit"] == entry["commit"];
+            let commits: Vec<&Value> = (page["commits"].as_array().unwrap().iter())
+                .filter(by_it)
+                .collect();
+            assert_eq!(commits.len(), 1, "{page}");
+            let told = (&entry["commit"], &commits[0]["summary"], &commits[0]["at"]);
             assert_eq!(
                 told,
                 (&json!(by), &json!(summary), &json!(at)),
@@ -124,8 +130,10 @@ fn the_last_change_of_each_entry_is_the_commit_git_names() {
     let (_, root) = changed(&last, b"", "");
     let never =
         (root["entries"].as_array().unwrap().iter()).find(|entry| entry["name"] == "never.txt");
-    assert_eq!(never.unwrap()["summary"], "first");
     assert_eq!(never.unwrap()["commit"], first.as_str());
+    let said =
+        (root["commits"].as_array().unwrap().iter()).find(|told| told["commit"] == first.as_str());
+    assert_eq!(said.unwrap()["summary"], "first");
 
     // what is not there, and who is not answered
     assert_eq!(changed(&last, b"never.txt", "").0, 409);
@@ -196,7 +204,18 @@ fn a_last_change_further_down_than_one_answer_goes_is_asked_for_again() {
             .collect()
     };
 
-    // what the tip changed is found at once; the rest is two thousand commits further down
+    // how far below the tip a commit is
+    let below = |commit: &str| -> usize {
+        let counted = ok(
+            work,
+            &f.token,
+            &["rev-list", "--count", &format!("{commit}..main")],
+        );
+        text(counted).parse().unwrap()
+    };
+    // What the tip changed is found at once. The rest is further down than
+    // one answer goes, which says the commit to go on from: one below the tip
+    // as far as the work of an answer takes it, and no further.
     let first = changed("");
     assert_eq!(names(&first), [("tick.txt".to_owned(), tip.clone())]);
     assert_eq!(
@@ -204,7 +223,9 @@ fn a_last_change_further_down_than_one_answer_goes_is_asked_for_again() {
         (&json!(2), &Value::Null)
     );
     let more = first["more"].as_str().unwrap();
-    assert_eq!(more, format!("{}:0.2", rev("main~2000")));
+    let (at, sought) = more.split_once(':').unwrap();
+    assert_eq!(sought, "0.2");
+    assert!((1000..2400).contains(&below(at)), "{} below", below(at));
     let second = changed(&format!("&more={more}"));
     assert_eq!(
         names(&second),
@@ -217,22 +238,27 @@ fn a_last_change_further_down_than_one_answer_goes_is_asked_for_again() {
         (&second["pending"], &second["more"]),
         (&json!(0), &Value::Null)
     );
-    assert_eq!(second["entries"][0]["at"], "1700000001");
+    assert_eq!(
+        second["commits"],
+        json!([{"commit":root,"summary":"commit 1","at":"1700000001"}])
+    );
 
-    // the directory of four hundred and fifty files, two hundred to a window
+    // the directory of four hundred and fifty files, two hundred to a window:
+    // each window is asked for until nothing of it is sought any more
     let wide = format!("&path={}", hex(b"wide"));
-    let (mut after, mut found) = (0, Vec::new());
+    let (mut after, mut found, mut answers) = (0, Vec::new(), 0);
     loop {
-        let begun = changed(&format!("{wide}&after={after}"));
-        assert_eq!(begun["entries"], json!([]));
-        let rest = changed(&format!(
-            "{wide}&after={after}&more={}",
-            begun["more"].as_str().unwrap()
-        ));
-        assert_eq!((&rest["pending"], &rest["more"]), (&json!(0), &Value::Null));
-        assert_eq!(rest["next"], begun["next"]);
-        found.extend(names(&rest));
-        match rest["next"].as_str() {
+        let mut page = changed(&format!("{wide}&after={after}"));
+        answers += 1;
+        while let Some(more) = page["more"].as_str() {
+            assert_eq!(page["entries"], json!([]));
+            assert!(below(more.split_once(':').unwrap().0) < 2501);
+            page = changed(&format!("{wide}&after={after}&more={more}"));
+            answers += 1;
+        }
+        assert_eq!(page["pending"], 0);
+        found.extend(names(&page));
+        match page["next"].as_str() {
             Some(next) => after = next.parse().unwrap(),
             None => break,
         }
@@ -242,4 +268,5 @@ fn a_last_change_further_down_than_one_answer_goes_is_asked_for_again() {
         .collect();
     assert_eq!(found, all);
     assert_eq!(after, 400);
+    assert!((6..=12).contains(&answers), "{answers} answers");
 }

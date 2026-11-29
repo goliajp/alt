@@ -1,8 +1,14 @@
+mod changed;
 mod changes;
+mod costly;
 mod filtered;
 mod history;
 mod last;
+mod last_cursor;
+mod last_told;
 mod listing;
+#[cfg(test)]
+mod made;
 mod reached;
 mod reader;
 mod signed;
@@ -10,6 +16,7 @@ mod text;
 mod treediff;
 mod trees;
 pub use changes::changes;
+pub use costly::Costly;
 #[cfg(test)]
 use history::CommitSummary;
 pub use history::{Sought, commit, history};
@@ -92,7 +99,10 @@ fn shown_in(
 ) -> Result<PackView> {
     let raw_path = path_bytes(&within.path)?;
     let view = reached::led_to(store, credential, repository, (within.commit, gone))?;
-    let (commit, at, _) = Reader::new(store, &view).at(within.commit, &raw_path)?;
+    let (commit, at, _) = {
+        let stored = reader::Stored(store, &view);
+        Reader::new(&stored, gone).at(within.commit, &raw_path)?
+    };
     match oid == at || (raw_path.is_empty() && oid == commit) {
         true => Ok(view),
         false => Err(Error::Unauthorized),
@@ -137,6 +147,8 @@ pub fn blob(
         ),
     })
 }
+#[cfg(test)]
+mod bounds_tests;
 #[cfg(test)]
 mod json_tests;
 #[cfg(test)]

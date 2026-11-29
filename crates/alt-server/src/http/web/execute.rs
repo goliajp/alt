@@ -16,6 +16,7 @@ pub(super) struct Call {
     pub(super) claim: Arc<login::Claim>,
     pub(super) attempt: Option<alt_server_store::PasswordAttempt>,
     pub(super) reviews: Arc<crate::web_review::Reviews>,
+    pub(super) costly: Arc<crate::browse::Costly>,
     /// of the room responses have on disk, for what is written out to be sent
     pub(super) sending: alt_shares::Share,
     /// set once nobody waits for the answer
@@ -40,6 +41,7 @@ impl Call {
             claim,
             attempt,
             reviews,
+            costly,
             sending,
             gone,
         } = self;
@@ -65,7 +67,7 @@ impl Call {
         let credential = factory.authenticate(&mut store, &token)?;
         // Repeat membership/account checks for every browser operation. Business
         // methods additionally recheck the credential inside their transaction.
-        store.browser_session(&credential, &browser.origin)?;
+        let signed_in = store.browser_session(&credential, &browser.origin)?;
         match route {
             WebRoute::ChangeLink(selected) => {
                 crate::change_links::api::request_bytes(&mut store, &credential, &selected)?;
@@ -186,8 +188,11 @@ impl Call {
                 let page = crate::web_review::inspect(&mut store, &credential, &options, &key)?;
                 Ok((output(page)?, None))
             }
-            route => execute(&mut store, &credential, (&options, &gone), route, &raw)
-                .map(|out| (out, None)),
+            route => {
+                let beside = (&*costly, signed_in.user.id.as_str(), &raw[..]);
+                execute(&mut store, &credential, (&options, &gone), route, beside)
+                    .map(|out| (out, None))
+            }
         }
     }
 }
@@ -212,8 +217,11 @@ fn execute(
     credential: &Credential,
     (options, gone): (&NativeOptions, &std::sync::atomic::AtomicBool),
     route: WebRoute,
-    raw: &[u8],
+    (costly, account, raw): (&crate::browse::Costly, &str, &[u8]),
 ) -> Result<Output> {
+    // a page that takes work has a place among those made at once
+    let place = crate::browse::Costly::is(&route).then(|| costly.begin(account));
+    let _place = place.transpose()?;
     match route {
         WebRoute::InstanceStatus => output(store.instance_status(credential)?),
         WebRoute::InstanceAudit { before } => output(store.instance_audit(credential, before, 50)?),

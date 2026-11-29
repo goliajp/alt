@@ -41,6 +41,18 @@ pub(super) fn run(
                 after,
             )?)
         }
+        route => directories(store, credential, gone, route),
+    }
+}
+
+/// the pages of directories and of the files in them
+fn directories(
+    store: &mut Store,
+    credential: &Credential,
+    gone: Option<&AtomicBool>,
+    route: WebRoute,
+) -> Result<Output> {
+    match route {
         WebRoute::Tree(repository, commit, path, after) => {
             let asked = (commit, gone);
             output(browse::tree(

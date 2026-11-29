@@ -91,6 +91,7 @@ struct App {
     browser: Option<WebOptions>,
     passwords: hashers::Hashers,
     reviews: Arc<crate::web_review::Reviews>,
+    costly: Arc<crate::browse::Costly>,
 }
 pub fn authorization(headers: &HeaderMap) -> Option<String> {
     if headers.get_all(header::AUTHORIZATION).iter().count() != 1 {
@@ -182,6 +183,7 @@ pub async fn serve_with_browser(
         sources: sources::Sources::new(options.connections_each, &options.trusted_proxies),
         passwords: hashers::Hashers::new(options.password_places),
         reviews: Arc::new(crate::web_review::Reviews::of(options.workers)),
+        costly: Arc::new(crate::browse::Costly::of(options.workers)),
         options,
         browser,
     });

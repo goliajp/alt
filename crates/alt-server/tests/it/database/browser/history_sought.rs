@@ -223,22 +223,34 @@ fn a_history_sought_further_than_one_answer_goes_is_asked_for_page_after_page() 
         }
     };
 
+    // how far below the tip a commit is
+    let below = |commit: &str| -> usize {
+        let counted = ok(
+            work,
+            &f.token,
+            &["rev-list", "--count", &format!("{commit}..main")],
+        );
+        text(counted).parse().unwrap()
+    };
     // the one commit of a file is past what the first answer goes through:
-    // that page holds nothing and says where the next begins
+    // that page holds nothing and says where the next begins, which is as far
+    // below the tip as the work of an answer takes it and no further
     let rare = format!("?path={}", hex(b"rare.txt"));
     let first = history(&rare);
-    assert_eq!(
-        (&first["items"], &first["next"]),
-        (&json!([]), &json!(rev("main~2000")))
-    );
-    assert_eq!(all(&rare), (vec![rev("main~2099")], 2));
-    // forty commits to a page, as the history of everything has
+    assert_eq!(first["items"], json!([]));
+    let next = below(first["next"].as_str().unwrap());
+    assert!((1000..2099).contains(&next), "{next} below");
+    let (found, pages) = all(&rare);
+    assert_eq!(found, [rev("main~2099")]);
+    assert!((2..=3).contains(&pages), "{pages} pages");
+    // forty commits to a page at the most, as the history of everything has
     let often = format!("?path={}", hex(b"often.txt"));
     let first = history(&often);
-    assert_eq!(oids(&first).len(), 40);
+    assert!((20..=40).contains(&oids(&first).len()), "{first}");
     let (found, pages) = all(&often);
     assert_eq!(found, logged(work, &f.token, "often.txt"));
-    assert_eq!((found.len(), pages), (42, 2));
+    assert_eq!(found.len(), 42);
+    assert!((2..=3).contains(&pages), "{pages} pages");
 
     // by an author, of whom every commit is: forty to a page, each page from
     // where the last ended

@@ -50,6 +50,48 @@ fn text(line: &[u8]) -> &[u8] {
     line.strip_suffix(b"\n").unwrap_or(line)
 }
 
+/// what is told of the hunks of a file so far, and within what
+struct Telling {
+    told: usize,
+    written: usize,
+    most: (usize, usize),
+    /// how many lines were told up to where the telling ended, once it has
+    next: Option<String>,
+}
+impl Telling {
+    /// The lines of `hunk` after its first `skipped`, as far as there is room:
+    /// a hunk of them that says the lines it begins at. `before` lines of the
+    /// hunks were gone through before this one.
+    fn part(&mut self, hunk: &alt_diff::Hunk, before: usize, skipped: usize) -> Result<Hunk> {
+        let gone = |tags: &[u8]| {
+            let within = |line: &&(u8, Vec<u8>)| tags.contains(&line.0);
+            hunk.lines[..skipped].iter().filter(within).count() as u64
+        };
+        let mut part = Hunk {
+            old_start: hunk.old_start as u64 + gone(b" -"),
+            old_lines: 0,
+            new_start: hunk.new_start as u64 + gone(b" +"),
+            new_lines: 0,
+            section: (hunk.section.as_deref())
+                .map(|section| String::from_utf8_lossy(section).into_owned()),
+            lines: Vec::new(),
+        };
+        for (at, (tag, line)) in hunk.lines.iter().enumerate().skip(skipped) {
+            let line = lossy(text(line), *tag);
+            self.written += alt_json::to_vec(&line)?.len() + 1;
+            if self.told == self.most.0 || (self.written > self.most.1 && self.told > 0) {
+                self.next = Some((before + at).to_string());
+                break;
+            }
+            self.told += 1;
+            part.old_lines += u64::from(*tag != b'+');
+            part.new_lines += u64::from(*tag != b'-');
+            part.lines.push(line);
+        }
+        Ok(part)
+    }
+}
+
 /// What changed from `before` to `after`, a version that is not there counted
 /// as an empty one. All of it is counted. Of the lines of its hunks those
 /// after the first `given` are told, until `lines` of them are told or what is
@@ -59,7 +101,7 @@ pub fn compare(
     before: Option<&[u8]>,
     after: Option<&[u8]>,
     given: usize,
-    (lines, bound): (usize, usize),
+    most: (usize, usize),
 ) -> Result<Compared> {
     let (old, new) = (before.unwrap_or_default(), after.unwrap_or_default());
     if alt_diff::is_binary(old) || alt_diff::is_binary(new) {
@@ -70,45 +112,28 @@ pub fn compare(
         after_unterminated: !new.is_empty() && !new.ends_with(b"\n"),
         ..Compared::default()
     };
-    let (mut seen, mut told, mut written) = (0, 0, 0);
+    let mut telling = Telling {
+        told: 0,
+        written: 0,
+        most,
+        next: None,
+    };
+    let mut seen = 0;
     for hunk in alt_diff::hunks(old, new, CONTEXT) {
         let count = |tag: u8| hunk.lines.iter().filter(|line| line.0 == tag).count() as u64;
         compared.additions += count(b'+');
         compared.deletions += count(b'-');
         let skipped = given.saturating_sub(seen).min(hunk.lines.len());
         seen += hunk.lines.len();
-        if skipped == hunk.lines.len() || compared.hunks_next.is_some() {
+        if skipped == hunk.lines.len() || telling.next.is_some() {
             continue;
         }
-        let before = |tags: &[u8]| {
-            let within = |line: &&(u8, Vec<u8>)| tags.contains(&line.0);
-            hunk.lines[..skipped].iter().filter(within).count() as u64
-        };
-        let mut part = Hunk {
-            old_start: hunk.old_start as u64 + before(b" -"),
-            old_lines: 0,
-            new_start: hunk.new_start as u64 + before(b" +"),
-            new_lines: 0,
-            section: (hunk.section.as_deref())
-                .map(|section| String::from_utf8_lossy(section).into_owned()),
-            lines: Vec::new(),
-        };
-        for (at, (tag, line)) in hunk.lines.iter().enumerate().skip(skipped) {
-            let line = lossy(text(line), *tag);
-            written += alt_json::to_vec(&line)?.len() + 1;
-            if told == lines || (written > bound && told > 0) {
-                compared.hunks_next = Some((seen - hunk.lines.len() + at).to_string());
-                break;
-            }
-            told += 1;
-            part.old_lines += u64::from(*tag != b'+');
-            part.new_lines += u64::from(*tag != b'-');
-            part.lines.push(line);
-        }
+        let part = telling.part(&hunk, seen - hunk.lines.len(), skipped)?;
         if !part.lines.is_empty() {
             compared.hunks.push(part);
         }
     }
+    compared.hunks_next = telling.next;
     Ok(compared)
 }
 

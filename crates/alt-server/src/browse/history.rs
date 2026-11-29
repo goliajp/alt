@@ -1,4 +1,5 @@
 //! First-parent history, a page at a time.
+use super::reader::Stored;
 use super::signed::{self, Line, Signer};
 use super::{READ, Reader, STRUCTURED};
 use alt_git_codec::{Commit, ObjectId};
@@ -32,7 +33,10 @@ pub fn commit(
     (asked, gone): (ObjectId, Option<&std::sync::atomic::AtomicBool>),
 ) -> Result<CommitDetail> {
     let view = super::reached::led_to(store, credential, repository, (asked, gone))?;
-    let (oid, commit) = Reader::new(store, &view).commit(asked)?;
+    let (oid, commit) = {
+        let stored = Stored(store, &view);
+        Reader::new(&stored, gone).commit(asked)?
+    };
     let lines = signed::lines(&commit).into();
     let mut shown = signed::shown(store, credential, lines)?.into_iter();
     let mut next = || shown.next().expect("two lines were asked");
@@ -83,8 +87,11 @@ pub fn history(
     if *sought != Sought::default() {
         return super::filtered::page(store, credential, &view, (start, gone), sought, limit);
     }
-    let mut reader = Reader::new(store, &view);
-    let (mut page, lines) = page(start, limit, STRUCTURED, |oid| reader.commit(oid))?;
+    let (mut page, lines) = {
+        let stored = Stored(store, &view);
+        let mut reader = Reader::new(&stored, gone);
+        page(start, limit, STRUCTURED, |oid| reader.commit(oid))?
+    };
     // whose the commits of the page are is asked once, for all of them
     let mut shown = signed::shown(store, credential, lines)?.into_iter();
     for item in &mut page.items {

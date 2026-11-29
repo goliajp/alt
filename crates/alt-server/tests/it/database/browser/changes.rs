@@ -73,6 +73,35 @@ fn counts(work: &Path, token: &str, range: &[&str]) -> Counts {
     all.sort();
     all
 }
+/// The hunks `git diff` writes for the paths `of` between two commits, each
+/// as a page tells one: where it begins in either version and how many lines
+/// of each it has, what it is part of, and its lines. Where a hunk has no
+/// line of a version Git counts the line before it and a page the line after.
+fn diffed(work: &Path, token: &str, of: &[&str]) -> Vec<Value> {
+    let said = String::from_utf8(ok(work, token, &[&["diff", "-M", "-U3"], of].concat())).unwrap();
+    let mut hunks: Vec<Value> = Vec::new();
+    for line in said.lines().skip_while(|line| !line.starts_with("@@")) {
+        if let Some(header) = line.strip_prefix("@@ -") {
+            let (ranges, section) = header.split_once(" @@").unwrap();
+            let range = |text: &str| -> (u64, u64) {
+                let (start, lines) = text.split_once(',').unwrap_or((text, "1"));
+                let (start, lines): (u64, u64) = (start.parse().unwrap(), lines.parse().unwrap());
+                (start + u64::from(lines == 0), lines)
+            };
+            let (old, new) = ranges.split_once(" +").unwrap();
+            let ((old_start, old_lines), (new_start, new_lines)) = (range(old), range(new));
+            let section = section.strip_prefix(' ').map(str::to_owned);
+            hunks.push(
+                json!({"old_start":old_start,"old_lines":old_lines,"new_start":new_start,
+                "new_lines":new_lines,"section":section,"lines":[]}),
+            );
+        } else if !line.starts_with('\\') {
+            let lines = hunks.last_mut().unwrap()["lines"].as_array_mut().unwrap();
+            lines.push(json!(line));
+        }
+    }
+    hunks
+}
 /// the same of a page of changes
 fn told(page: &Value) -> Status {
     let path = |value: &Value| unhex(value.as_str().unwrap());
@@ -372,6 +401,22 @@ fn what_changed_in_a_file_is_told_as_its_kind_has_it() {
             &json!(size(&second, "kept.txt"))
         )
     );
+    // the hunks of every kind of change of text are those `git diff` writes,
+    // line for line and number for number
+    for paths in [
+        vec!["kept.txt"],
+        vec!["added.txt"],
+        vec!["gone.txt"],
+        vec![SPECIAL],
+        vec!["link"],
+        vec!["moved/old name.txt", "new name.txt"],
+    ] {
+        let range = [&[first.as_str(), second.as_str(), "--"][..], &paths].concat();
+        let change = change(&page, paths.last().unwrap().as_bytes());
+        let hunks = diffed(work, &f.token, &range);
+        assert!(!hunks.is_empty(), "{paths:?}");
+        assert_eq!(change["compared"]["hunks"], json!(hunks), "{paths:?}");
+    }
     // a renamed file, with where it was and what changed in it
     let renamed = change(&page, b"new name.txt");
     assert_eq!(

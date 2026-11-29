@@ -1,4 +1,5 @@
 //! A directory a page at a time, and what a ref has at a path.
+use super::reader::Stored;
 use super::trees::Trees;
 use super::{ENTRIES, Reader, STRUCTURED, display, hex, path_bytes, reached};
 use alt_git_codec::{ObjectId, ObjectKind, Tree};
@@ -96,7 +97,8 @@ pub fn tree(
 ) -> Result<TreePage> {
     let raw_path = path_bytes(path)?;
     let view = reached::led_to(store, credential, repository, (commit, gone))?;
-    let mut reader = Reader::new(store, &view);
+    let stored = Stored(store, &view);
+    let mut reader = Reader::new(&stored, gone);
     let (commit_id, oid, directory) = reader.at(commit, &raw_path)?;
     if !directory {
         return Err(Error::Precondition("tree path is not a directory"));
@@ -156,6 +158,37 @@ fn named(view: &PackView, name: &str) -> Result<(Option<String>, ObjectId)> {
         .ok_or(Error::Precondition("reference absent"))
 }
 
+/// Fills in what a page of an entry has by its kind: of a directory a page of
+/// it, of a file its size and where its content is asked for. A link names a
+/// commit of another repository: nothing of this one is at it.
+fn filled(
+    page: &mut EntryPage,
+    reader: &mut Reader,
+    raw_path: &[u8],
+    repository: &str,
+    after: usize,
+) -> Result<()> {
+    let oid: ObjectId = (page.oid.parse()).map_err(|_| Error::Integrity("entry id"))?;
+    match page.kind {
+        "tree" => {
+            let tree = reader.tree(oid)?;
+            let sized = |oid| reader.sized(oid).map(|(_, bytes)| bytes);
+            let listed = listed(raw_path, tree, after, (ENTRIES, STRUCTURED), sized)?;
+            page.entries = Some(listed.0);
+            page.next = listed.1.map(|index| index.to_string());
+        }
+        "gitlink" => {}
+        _ => {
+            page.bytes = Some(reader.sized(oid)?.1);
+            let (commit, path) = (&page.commit, &page.path);
+            page.object_url = Some(format!(
+                "/web/repositories/{repository}/objects/{oid}?commit={commit}&path={path}"
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub fn entry(
     store: &mut Store,
     credential: &Credential,
@@ -172,7 +205,8 @@ pub fn entry(
     if reference.is_none() {
         reached::held(store, &view, (asked, gone))?;
     }
-    let mut reader = Reader::new(store, &view);
+    let stored = Stored(store, &view);
+    let mut reader = Reader::new(&stored, gone);
     let (commit, read) = reader.commit(asked)?;
     let root = read.tree().ok_or(Error::Integrity("commit tree"))?;
     let (oid, mode) = (Trees::default().at(&mut reader, root, &raw_path)?)
@@ -191,25 +225,9 @@ pub fn entry(
         next: None,
         object_url: None,
     };
-    match page.kind {
-        "tree" => {
-            let tree = reader.tree(oid)?;
-            let sized = |oid| reader.sized(oid).map(|(_, bytes)| bytes);
-            let listed = listed(&raw_path, tree, after, (ENTRIES, STRUCTURED), sized)?;
-            page.entries = Some(listed.0);
-            page.next = listed.1.map(|index| index.to_string());
-        }
-        // a link names a commit of another repository: nothing of this one is at it
-        "gitlink" => {}
-        _ => {
-            page.bytes = Some(reader.sized(oid)?.1);
-            page.object_url = Some(format!(
-                "/web/repositories/{repository}/objects/{oid}?commit={commit}&path={path}"
-            ));
-        }
-    }
     if page.kind != "tree" && after != 0 {
         return Err(Error::Precondition("tree page"));
     }
+    filled(&mut page, &mut reader, &raw_path, repository, after)?;
     Ok(page)
 }

@@ -156,6 +156,11 @@ fn the_pages_of_changes_of_an_entry_and_of_last_changes_are_written_as_recorded(
                     name: any(rng),
                     path: any(rng),
                     commit: any(rng),
+                })
+                .collect(),
+            commits: (0..rng.below(3))
+                .map(|_| last::Told {
+                    commit: any(rng),
                     summary: any(rng),
                     at: any(rng),
                 })

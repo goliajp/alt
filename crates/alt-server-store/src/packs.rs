@@ -225,18 +225,20 @@ impl Store {
         Ok((object_kind(kind), size, stream))
     }
 
-    /// What kind of object a view holds under `oid` and how many bytes it is,
-    /// with none of them read.
+    /// What kind of object a view holds under `oid`, how many bytes it is, and
+    /// whether it is stored as a delta, which is restored whole to be opened:
+    /// told by the index of its segment, with nothing of the object read.
     pub fn viewed_object(
         &self,
         view: &crate::PackView,
         oid: ObjectId,
-    ) -> Result<(ObjectKind, u64)> {
+    ) -> Result<(ObjectKind, u64, bool)> {
         let key: [u8; 20] = oid.as_bytes().try_into().map_err(|_| Error::Unauthorized)?;
         let record = (view.segments.record(&key))
             .map_err(crate::transport::restoring_error)?
             .ok_or(Error::Unauthorized)?;
-        Ok((object_kind(record.kind), record.size))
+        let delta = record.delta != alt_pack_segment::Delta::Plain;
+        Ok((object_kind(record.kind), record.size, delta))
     }
 
     /// live segments of a repository, read inside the caller's transaction

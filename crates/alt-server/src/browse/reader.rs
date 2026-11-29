@@ -1,51 +1,109 @@
 //! The objects of a repository as one view of it holds them, read within what
-//! an answer may read.
+//! an answer may read and do.
 use super::{READ, STRUCTURED, WORK};
 use alt_git_codec::{Commit, HashAlgo, ObjectId, ObjectKind, Tag, Tree};
+use alt_pack_segment::{CommitInfo, Oid};
 use alt_server_store::{Error, PackView, Result, Store};
 use std::io::Read;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+
+/// what an answer is ended with that did all the work one answer does
+pub(super) const STEPS: &str = "browse work steps";
+/// An object stored as a delta is restored whole to be opened: one larger
+/// than this is not opened for its beginning alone.
+const RESTORED: u64 = 8 * 1024 * 1024;
+
+/// Where the objects of an answer are: the segments of a view, or in the
+/// tests of this crate a handful made in memory.
+pub(super) trait Objects {
+    /// the kind of an object, its size and whether it is stored as a delta,
+    /// with nothing of it read
+    fn sized(&self, oid: ObjectId) -> Result<(ObjectKind, u64, bool)>;
+    fn open(&self, oid: ObjectId) -> Result<(ObjectKind, u64, Box<dyn Read + '_>)>;
+    /// the tree and the parents of a commit, as the commit graph has them
+    fn known(&self, oid: &Oid) -> Option<CommitInfo>;
+}
+
+/// the objects of a view of a store
+pub(super) struct Stored<'a>(pub(super) &'a Store, pub(super) &'a PackView);
+impl Objects for Stored<'_> {
+    fn sized(&self, oid: ObjectId) -> Result<(ObjectKind, u64, bool)> {
+        self.0.viewed_object(self.1, oid)
+    }
+    fn open(&self, oid: ObjectId) -> Result<(ObjectKind, u64, Box<dyn Read + '_>)> {
+        let (kind, size, stream) = self.0.open_viewed_object(self.1, oid)?;
+        Ok((kind, size, Box::new(stream)))
+    }
+    fn known(&self, oid: &Oid) -> Option<CommitInfo> {
+        self.1.segments.commit(oid)
+    }
+}
 
 pub(super) struct Reader<'a> {
-    store: &'a Store,
-    pub(super) view: &'a PackView,
+    objects: &'a dyn Objects,
+    /// set once nobody waits for the answer
+    gone: Option<&'a AtomicBool>,
+    /// the bytes of objects that may be read still
     remaining: u64,
+    /// the steps of work that may be done still
+    steps: u64,
 }
 impl<'a> Reader<'a> {
-    pub(super) fn new(store: &'a Store, view: &'a PackView) -> Self {
-        Self::with(store, view, WORK)
-    }
-    /// one that reads `remaining` bytes at the most
-    pub(super) fn with(store: &'a Store, view: &'a PackView, remaining: u64) -> Self {
+    pub(super) fn new(objects: &'a dyn Objects, gone: Option<&'a AtomicBool>) -> Self {
         Reader {
-            store,
-            view,
-            remaining,
+            objects,
+            gone,
+            remaining: WORK,
+            steps: u64::MAX,
         }
+    }
+    /// one that does `steps` of work at the most
+    pub(super) fn within_steps(mut self, steps: u64) -> Self {
+        self.steps = steps;
+        self
+    }
+    /// Counts `steps` of work done: an answer nobody waits for is ended, and
+    /// one that did all the work an answer does.
+    pub(super) fn spend(&mut self, steps: u64) -> Result<()> {
+        if self.gone.is_some_and(|gone| gone.load(Relaxed)) {
+            return Err(Error::Busy("the request is waited for no longer"));
+        }
+        self.steps = (self.steps.checked_sub(steps)).ok_or(Error::Limit(STEPS))?;
+        Ok(())
+    }
+    pub(super) fn known(&self, oid: &Oid) -> Result<CommitInfo> {
+        let known = self.objects.known(oid);
+        known.ok_or(Error::Integrity("commit of a history"))
     }
     /// what kind of object `oid` is and its size, which takes nothing of what is read
     pub(super) fn sized(&self, oid: ObjectId) -> Result<(ObjectKind, u64)> {
-        self.store.viewed_object(self.view, oid)
+        let (kind, size, _) = self.objects.sized(oid)?;
+        Ok((kind, size))
+    }
+    /// takes `bytes` of what may be read, before anything is opened for them
+    fn take(&mut self, bytes: u64) -> Result<()> {
+        self.spend(1)?;
+        self.remaining = (self.remaining.checked_sub(bytes)).ok_or(Error::Limit(READ))?;
+        Ok(())
     }
     pub(super) fn object(&mut self, oid: ObjectId) -> Result<(ObjectKind, Vec<u8>)> {
         self.within(oid, STRUCTURED as u64)?
             .ok_or(Error::Limit(READ))
     }
     /// The object `oid` where it is `most` bytes or fewer, and none where it is
-    /// larger: an object stored as a delta is restored whole to be opened, so
-    /// its size is asked before.
+    /// larger. Its size is told by the index, and held against what is left
+    /// to read before the object is opened.
     pub(super) fn within(
         &mut self,
         oid: ObjectId,
         most: u64,
     ) -> Result<Option<(ObjectKind, Vec<u8>)>> {
-        if self.sized(oid)?.1 > most {
+        let (_, size, _) = self.objects.sized(oid)?;
+        if size > most {
             return Ok(None);
         }
-        let (kind, size, file) = self.store.open_viewed_object(self.view, oid)?;
-        if size > self.remaining {
-            return Err(Error::Limit(READ));
-        }
-        self.remaining -= size;
+        self.take(size)?;
+        let (kind, size, file) = self.objects.open(oid)?;
         let mut raw = Vec::new();
         file.take(size + 1).read_to_end(&mut raw)?;
         if raw.len() as u64 != size || ObjectId::hash_object(HashAlgo::Sha1, kind, &raw) != oid {
@@ -53,17 +111,20 @@ impl<'a> Reader<'a> {
         }
         Ok(Some((kind, raw)))
     }
-    /// the first `most` bytes of the object `oid`, or all of it where it is shorter
-    pub(super) fn beginning(&mut self, oid: ObjectId, most: u64) -> Result<Vec<u8>> {
-        let (_, size, file) = self.store.open_viewed_object(self.view, oid)?;
-        let read = size.min(most);
-        if read > self.remaining {
-            return Err(Error::Limit(READ));
+    /// The first `most` bytes of the object `oid`, or all of it where it is
+    /// shorter; none of one that would be restored whole for them and is too
+    /// large for that. What is counted as read is what opening it takes: all
+    /// of an object stored as a delta.
+    pub(super) fn beginning(&mut self, oid: ObjectId, most: u64) -> Result<Option<Vec<u8>>> {
+        let (_, size, delta) = self.objects.sized(oid)?;
+        if delta && size > RESTORED {
+            return Ok(None);
         }
-        self.remaining -= read;
+        self.take(if delta { size } else { size.min(most) })?;
+        let (_, _, file) = self.objects.open(oid)?;
         let mut raw = Vec::new();
-        file.take(read).read_to_end(&mut raw)?;
-        Ok(raw)
+        file.take(most).read_to_end(&mut raw)?;
+        Ok(Some(raw))
     }
     /// What is at `path` in the tree of `commit`, with the commit a tag was
     /// followed to and whether it is a directory; the tree itself where the
