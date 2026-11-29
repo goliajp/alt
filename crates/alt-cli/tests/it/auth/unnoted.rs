@@ -9,7 +9,9 @@ use std::time::Duration;
 
 fn reply(server: &tiny_http::Server, path: &str, value: Value) {
     let request = server.recv_timeout(Duration::from_secs(30));
-    let request = request.unwrap().unwrap();
+    let request = request
+        .unwrap()
+        .unwrap_or_else(|| panic!("no request for {path}"));
     assert_eq!(request.url(), path);
     let json = tiny_http::Header::from_bytes("Content-Type", "application/json").unwrap();
     let response = tiny_http::Response::from_string(value.to_string()).with_header(json);
@@ -32,9 +34,10 @@ fn a_login_and_a_logout_are_done_where_the_record_of_saved_credentials_is_not_wr
     let origin = format!("http://{}", server.server_addr());
     let root = alt_os::temp::tempdir().unwrap();
     let file = root.path().join("credential.json");
-    // a configuration directory that is a file: nothing is made under it
-    let no_directory = root.path().join("config-file");
-    std::fs::write(&no_directory, "").unwrap();
+    // where the record would be kept there is a file: nothing is made under it
+    let no_directory = root.path().join("unwritable");
+    std::fs::create_dir(&no_directory).unwrap();
+    std::fs::write(no_directory.join("alt"), "").unwrap();
     let alt = |config: &std::path::Path, args: &[&str]| {
         let mut alt = crate::alt_command();
         alt.current_dir(root.path()).args(args).arg(&file);
@@ -52,7 +55,7 @@ fn a_login_and_a_logout_are_done_where_the_record_of_saved_credentials_is_not_wr
         "--credential-file",
     ];
     let signing = alt(&no_directory, &login);
-    let device = json!({"device_code":"c".repeat(64),"user_code":"ABCD-2345","verification_uri":format!("{origin}/#device"),"verification_uri_complete":format!("{origin}/#device?user_code=ABCD-2345"),"expires_in":300,"interval":1});
+    let device = json!({"device_code":"c".repeat(64),"user_code":"ABCD-2345","verification_uri":format!("{origin}/#device"),"verification_uri_complete":format!("{origin}/#device?user_code=ABCD-2345"),"expires_in":300,"interval":5});
     reply(&server, "/oauth/device/code", device);
     let token = super::credential().access_token;
     let issued =
