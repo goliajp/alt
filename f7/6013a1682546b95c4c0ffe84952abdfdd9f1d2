@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: walk the last lists of the acceptance in a window of their own
+author-type: human
+author: doracawl
+touched: workbench/scripts/acceptance.mjs
