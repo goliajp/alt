@@ -13,14 +13,12 @@ use alt_worktree::PathMatcher;
 use super::*;
 
 impl NativeRepo<'_> {
-    /// The paths the root `.gitattributes` sends through LFS, if any.
+    /// The paths the root `.gitattributes` sends through LFS, if any. A
+    /// symlink there is no attribute file, to git and to every other
+    /// reading of it here.
     pub(super) fn lfs_rules(&self) -> Res<Option<PathMatcher>> {
-        let text = match std::fs::read(self.root.join(".gitattributes")) {
-            Ok(t) => t,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-            Err(e) => return Err(e.into()),
-        };
-        Ok(tree_state::lfs_rules_in(&text))
+        let text = crate::git_settings::read_if_file(self.root.join(".gitattributes"))?;
+        Ok(text.as_deref().and_then(tree_state::lfs_rules_in))
     }
 
     /// Scans the working tree against `index`, each file seen as it would
