@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: hunks of a review that are cut are told by a word of their own
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/web_review.rs
