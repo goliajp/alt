@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a daemon that does not stop is left the two connections a command makes to it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started/mute.rs
