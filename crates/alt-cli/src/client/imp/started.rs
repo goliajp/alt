@@ -6,7 +6,7 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use crate::daemon_meta::{self, Greeted};
+use crate::daemon_meta::{self, Daemon, Greeted, Halted};
 
 /// Whether a daemon this process started was gone at once with none
 /// answering in its place.
@@ -41,31 +41,72 @@ pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
     }
 }
 
-/// The process to stop where this program's own daemon, as `daemon.meta`
-/// has it, listens and did not say what it is in the time given: the one
-/// the meta names, where it is the process that listens on `held`. It is
-/// said either way, and where another process listens there none is
-/// stopped: every command then waits for it and runs without a daemon.
-pub(super) fn mute(alt_dir: &Path, held: &UnixStream) -> Option<u32> {
-    let named = daemon_meta::process(alt_dir);
-    let listens = alt_os::socket::peer_process(held).ok();
-    let (stopped, then) = match named.filter(|named| Some(*named) == listens) {
-        Some(named) => (
-            Some(named),
-            format!("process {named} is stopped and another started"),
-        ),
-        None => (
-            None,
-            "another process listens in its place and is left alone".to_owned(),
-        ),
-    };
+/// What became of a daemon that listened in the way of this program's
+/// own.
+pub(super) enum Way {
+    /// nothing listens there now
+    Clear,
+    /// so, because this program's own daemon, the process named, said
+    /// nothing of what it is and was stopped
+    Cleared(u32),
+    /// one listens there and stays: the command runs without a daemon
+    Held,
+}
+
+fn say(of_the_mute: &str) {
     let said = format!(
         "warning: the daemon of this repository did not say what it is within {} seconds: \
-         {then}\n",
+         {of_the_mute}\n",
         super::STARTS_WITHIN.as_secs()
     );
     let _ = crate::diagnostics::emit(said.as_bytes());
-    stopped
+}
+
+/// Has the daemon that listens on `sock` stop where `daemon.meta` says
+/// it is `running` as another build's, or as this program's own that
+/// was `mute` when asked what it is: the process the meta names, where
+/// it is the one that listens. Any other that listens is left alone.
+/// What came of a mute one is said, here or once another is started.
+pub(super) fn make_way(alt_dir: &Path, sock: &Path, running: &Daemon, mute: bool) -> Way {
+    let named = match running {
+        Daemon::Other(named) => Some(*named),
+        Daemon::Ours if mute => daemon_meta::process(alt_dir),
+        _ => None,
+    };
+    let Some(named) = named else {
+        return match UnixStream::connect(sock) {
+            Ok(_) => Way::Held,
+            Err(_) => Way::Clear,
+        };
+    };
+    match (daemon_meta::halt(sock, named, Duration::from_secs(2)), mute) {
+        (Halted::Gone, true) => Way::Cleared(named),
+        (Halted::Gone, false) => Way::Clear,
+        (Halted::Another, true) => {
+            say("another process listens in its place and is left alone");
+            Way::Held
+        }
+        (Halted::Stays, true) => {
+            say(&format!(
+                "process {named} was sent SIGTERM and has not stopped"
+            ));
+            Way::Held
+        }
+        (_, false) => Way::Held,
+    }
+}
+
+/// Says what came of stopping the mute daemon `stopped`, now that
+/// another was to be `started` in its place.
+pub(super) fn say_cleared(stopped: u32, started: bool) {
+    match started {
+        true => say(&format!(
+            "process {stopped} was stopped and another started"
+        )),
+        false => say(&format!(
+            "process {stopped} was stopped, and no other could be started"
+        )),
+    }
 }
 
 /// A daemon this process started was gone at once and none answered

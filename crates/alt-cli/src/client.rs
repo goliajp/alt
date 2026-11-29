@@ -218,10 +218,11 @@ mod imp {
     /// connection, and which process it is by `daemon.meta`
     /// ([`daemon_meta`]). A daemon of another build, or one that does not
     /// declare what this program needs of it, is sent SIGTERM and given
-    /// two seconds to stop answering; so is this program's own daemon
-    /// where it listens and does not say what it is in the time it has.
-    /// One that left no meta is not known and is left alone, as is this
-    /// program's own daemon when it looks for locales elsewhere.
+    /// two seconds to be gone; so is this program's own daemon where it
+    /// listens and does not say what it is in the time it has. Only the
+    /// process that listens is sent it. One that left no meta is not
+    /// known and is left alone, as is this program's own daemon when it
+    /// looks for locales elsewhere.
     fn connect_or_spawn(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
         let running = daemon_meta::read(alt_dir);
         let mut mute = false;
@@ -231,28 +232,19 @@ mod imp {
                 greeted => mute = matches!(greeted, Greeted::Mute),
             }
         }
-        if let Ok(held) = UnixStream::connect(sock) {
-            let pid = match running {
-                Daemon::Other(pid) => pid,
-                // its own daemon that does not answer is in the way of
-                // every command until it is stopped
-                Daemon::Ours if mute => started::mute(alt_dir, &held)?,
-                _ => return None,
-            };
-            let _ = alt_os::sys::kill(pid as i32, alt_os::sys::SIGTERM);
-            let deadline = Instant::now() + Duration::from_secs(2);
-            while UnixStream::connect(sock).is_ok() {
-                if Instant::now() >= deadline {
-                    return None;
-                }
-                std::thread::sleep(Duration::from_millis(20));
-            }
+        let way = started::make_way(alt_dir, sock, &running, mute);
+        if matches!(way, started::Way::Held) {
+            return None;
         }
         // a daemon cannot listen at a path longer than a socket address
         // holds, and one that could not start is not started over and over
         if sock.as_os_str().len() >= started::SOCKET_PATH_MAX || started::cannot_start() {
             return None;
         }
-        started::started(alt_dir, sock)
+        let stream = started::started(alt_dir, sock);
+        if let started::Way::Cleared(stopped) = way {
+            started::say_cleared(stopped, stream.is_some());
+        }
+        stream
     }
 }

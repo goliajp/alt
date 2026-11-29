@@ -1,0 +1,92 @@
+//! A daemon stopped by the process its meta names: only where that is
+//! the process which listens on the socket, so that a meta left by a
+//! daemon that is gone names no process to send a signal to.
+
+use std::os::unix::net::UnixStream;
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+/// What came of stopping the daemon that listens on a socket.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Halted {
+    /// nothing listens there, before or after
+    Gone,
+    /// the process that listens is not the one named: none was signalled
+    Another,
+    /// the process named was sent SIGTERM and goes on, or something
+    /// listens there all the same
+    Stays,
+}
+
+/// Sends SIGTERM to the process `named` where it is the one that listens
+/// on `sock`, and waits for it to be gone, no longer than `within`. The
+/// process is looked for, not the socket: a connection made to see
+/// whether one still listens stays in its queue until it is taken.
+pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
+    let Ok(held) = UnixStream::connect(sock) else {
+        return Halted::Gone;
+    };
+    if alt_os::socket::peer_process(&held).ok() != Some(named) {
+        return Halted::Another;
+    }
+    drop(held);
+    let _ = alt_os::sys::kill(named as i32, alt_os::sys::SIGTERM);
+    let deadline = Instant::now() + within;
+    while alt_os::sys::kill(named as i32, 0).is_ok() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    // asked once: a process that ended and was not waited for is still
+    // there to be sent a signal, and listens no more
+    match UnixStream::connect(sock) {
+        Ok(_) => Halted::Stays,
+        Err(_) => Halted::Gone,
+    }
+}
+
+/// Stops the daemon that answers for `alt_dir`, of whichever build:
+/// what it holds of the store in memory is about to be out of date in a
+/// way it does not look for. Refused with the reason where one goes on
+/// answering, or answers and its meta does not tell which process it is.
+pub fn stop(alt_dir: &Path) -> Result<(), String> {
+    let sock = alt_dir.join("daemon.sock");
+    if UnixStream::connect(&sock).is_err() {
+        return Ok(());
+    }
+    let Some(named) = super::process(alt_dir) else {
+        return Err("it left no meta that tells which process it is".to_owned());
+    };
+    match halt(&sock, named, Duration::from_secs(5)) {
+        Halted::Gone => Ok(()),
+        Halted::Another => Err(format!(
+            "process {named}, which its meta names, is not the one that listens, and was sent \
+             no signal"
+        )),
+        Halted::Stays => Err(format!("process {named} was sent SIGTERM and goes on")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_process_that_does_not_listen_on_the_socket_is_sent_no_signal() {
+        let dir = alt_os::temp::tempdir().unwrap();
+        let sock = dir.path().join("s");
+        assert_eq!(
+            halt(&sock, std::process::id(), Duration::ZERO),
+            Halted::Gone
+        );
+        let _listener = std::os::unix::net::UnixListener::bind(&sock).unwrap();
+        let mut other = std::process::Command::new("sleep")
+            .arg("60")
+            .spawn()
+            .unwrap();
+        let within = Duration::from_millis(300);
+        assert_eq!(halt(&sock, other.id(), within), Halted::Another);
+        std::thread::sleep(within);
+        assert!(other.try_wait().unwrap().is_none());
+        other.kill().unwrap();
+        other.wait().unwrap();
+    }
+}
