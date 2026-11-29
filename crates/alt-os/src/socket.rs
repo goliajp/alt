@@ -50,3 +50,42 @@ pub fn peer_closed(socket: &impl AsRawFd) -> bool {
         _ => io::Error::last_os_error().kind() != io::ErrorKind::WouldBlock,
     }
 }
+
+/// The process at the other end of the local socket `socket`: for a
+/// socket that connected, the one that listened there.
+pub fn peer_process(socket: &impl AsRawFd) -> io::Result<u32> {
+    // the process, the user and the group, of which the first is asked
+    let mut peer: [sys::c_int; 3] = [0; 3];
+    #[cfg(target_os = "linux")]
+    let (level, name, length) = (sys::SOL_SOCKET, sys::SO_PEERCRED, size_of_val(&peer));
+    #[cfg(target_os = "macos")]
+    let (level, name, length) = (sys::SOL_LOCAL, sys::LOCAL_PEERPID, size_of_val(&peer[0]));
+    let mut length = length as sys::socklen_t;
+    // SAFETY: the value pointer and its length describe `peer`
+    let result = unsafe {
+        sys::getsockopt(
+            socket.as_raw_fd(),
+            level,
+            name,
+            (&raw mut peer).cast(),
+            &raw mut length,
+        )
+    };
+    match result {
+        0 if peer[0] > 0 => Ok(peer[0] as u32),
+        0 => Err(io::ErrorKind::NotFound.into()),
+        _ => Err(io::Error::last_os_error()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_peer_of_a_socket_that_connected_is_the_process_that_listens() {
+        let dir = crate::temp::tempdir().unwrap();
+        let listener = std::os::unix::net::UnixListener::bind(dir.path().join("s")).unwrap();
+        let connected = std::os::unix::net::UnixStream::connect(dir.path().join("s")).unwrap();
+        assert_eq!(super::peer_process(&connected).unwrap(), std::process::id());
+        drop(listener);
+    }
+}

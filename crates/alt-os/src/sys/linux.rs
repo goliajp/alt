@@ -40,6 +40,8 @@ pub const SOL_SOCKET: c_int = 1;
 /// `recv` waits for nothing
 pub const MSG_DONTWAIT: c_int = 0x40;
 pub const SO_RCVBUF: c_int = 8;
+/// who the peer of a socket was when it connected or listened
+pub const SO_PEERCRED: c_int = 17;
 /// the request of `ioctl` for the bytes of a socket not yet acknowledged
 pub const SIOCOUTQ: c_ulong = 0x5411;
 
@@ -165,6 +167,13 @@ unsafe extern "C" {
     pub fn errno_location() -> *mut c_int;
 
     pub fn ioctl(fd: c_int, request: c_ulong, ...) -> c_int;
+    pub fn getsockopt(
+        socket: c_int,
+        level: c_int,
+        name: c_int,
+        value: *mut core::ffi::c_void,
+        option_len: *mut super::socklen_t,
+    ) -> c_int;
     pub fn renameat2(
         olddirfd: c_int,
         oldpath: *const c_char,

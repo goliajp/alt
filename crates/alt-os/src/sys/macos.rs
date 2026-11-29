@@ -36,6 +36,10 @@ pub const MSG_DONTWAIT: c_int = 0x80;
 pub const SO_RCVBUF: c_int = 0x1002;
 /// the option of a socket that tells the bytes in its send buffer
 pub const SO_NWRITE: c_int = 0x1024;
+/// the level of what a local socket alone has
+pub const SOL_LOCAL: c_int = 0;
+/// the process the peer of a local socket is
+pub const LOCAL_PEERPID: c_int = 2;
 
 pub const RENAME_EXCL: c_uint = 0x0000_0004;
 

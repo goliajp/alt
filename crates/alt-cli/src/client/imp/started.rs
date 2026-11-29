@@ -30,7 +30,7 @@ pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
         let left = deadline.saturating_duration_since(Instant::now());
         match daemon_meta::greet(sock, left) {
             Greeted::Ours(stream) => return Some(stream),
-            Greeted::Other => return None,
+            Greeted::Other | Greeted::Mute => return None,
             Greeted::Silent if gone => {
                 CANNOT_START.store(true, Ordering::Relaxed);
                 return None;
@@ -39,6 +39,33 @@ pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
             Greeted::Silent => std::thread::sleep(Duration::from_millis(2)),
         }
     }
+}
+
+/// The process to stop where this program's own daemon, as `daemon.meta`
+/// has it, listens and did not say what it is in the time given: the one
+/// the meta names, where it is the process that listens on `held`. It is
+/// said either way, and where another process listens there none is
+/// stopped: every command then waits for it and runs without a daemon.
+pub(super) fn mute(alt_dir: &Path, held: &UnixStream) -> Option<u32> {
+    let named = daemon_meta::process(alt_dir);
+    let listens = alt_os::socket::peer_process(held).ok();
+    let (stopped, then) = match named.filter(|named| Some(*named) == listens) {
+        Some(named) => (
+            Some(named),
+            format!("process {named} is stopped and another started"),
+        ),
+        None => (
+            None,
+            "another process listens in its place and is left alone".to_owned(),
+        ),
+    };
+    let said = format!(
+        "warning: the daemon of this repository did not say what it is within {} seconds: \
+         {then}\n",
+        super::STARTS_WITHIN.as_secs()
+    );
+    let _ = crate::diagnostics::emit(said.as_bytes());
+    stopped
 }
 
 /// A daemon this process started was gone at once and none answered

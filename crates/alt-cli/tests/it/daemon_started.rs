@@ -12,6 +12,8 @@ use alt_cli::daemon_meta::{CALLER_SIGNING, EXACT_STATS, HELLO, SYNCED_MARKERS};
 
 use crate::like_git::{alt, ok};
 
+mod mute;
+
 /// A directory with this build's `alt` in it and, for its `altd`, a
 /// script of `lines`, which is given the directory of the store.
 fn programs(dir: &Path, lines: &str) -> PathBuf {

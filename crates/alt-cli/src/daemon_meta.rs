@@ -86,8 +86,10 @@ pub fn asked(stream: &mut (impl std::io::Read + std::io::Write)) -> std::io::Res
 pub enum Greeted {
     /// a connection to a daemon that said it is [`Daemon::Ours`]
     Ours(std::os::unix::net::UnixStream),
-    /// a daemon answers there that said anything else, or nothing
+    /// a daemon answers there that said anything else, or hung up
     Other,
+    /// one listens there that did not say what it is in the time given
+    Mute,
     /// nothing listens there
     Silent,
 }
@@ -118,15 +120,24 @@ pub fn greet(sock: &Path, within: std::time::Duration) -> Greeted {
     };
     let until = std::time::Instant::now() + within;
     let said = (|| {
-        crate::daemon::write_frame(&mut stream, HELLO).ok()?;
-        let said = crate::daemon::read_frame(&mut Until(&stream, until)).ok()?;
-        stream.set_read_timeout(None).ok()?;
-        String::from_utf8(said).ok()
+        crate::daemon::write_frame(&mut stream, HELLO)?;
+        let said = crate::daemon::read_frame(&mut Until(&stream, until))?;
+        stream.set_read_timeout(None)?;
+        Ok::<_, std::io::Error>(String::from_utf8(said).ok())
     })();
-    match said.map(|said| told(&said)) {
-        Some(Daemon::Ours) => Greeted::Ours(stream),
+    use std::io::ErrorKind::{TimedOut, WouldBlock};
+    match said.map(|said| said.map(|said| told(&said))) {
+        Ok(Some(Daemon::Ours)) => Greeted::Ours(stream),
+        Err(e) if matches!(e.kind(), TimedOut | WouldBlock) => Greeted::Mute,
         _ => Greeted::Other,
     }
+}
+
+/// The process `daemon.meta` under `alt_dir` names.
+#[cfg(unix)]
+pub fn process(alt_dir: &Path) -> Option<u32> {
+    let said = std::fs::read_to_string(alt_dir.join("daemon.meta")).ok()?;
+    said.lines().next()?.parse().ok()
 }
 
 /// Records the running daemon next to its socket. Best-effort: without
@@ -277,7 +288,7 @@ mod tests {
         });
         let began = std::time::Instant::now();
         let greeted = greet(&sock, std::time::Duration::from_millis(300));
-        assert!(matches!(greeted, Greeted::Other));
+        assert!(matches!(greeted, Greeted::Mute));
         assert!(began.elapsed() < std::time::Duration::from_millis(1500));
         slow.join().unwrap();
     }

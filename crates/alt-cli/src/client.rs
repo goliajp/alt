@@ -218,19 +218,26 @@ mod imp {
     /// connection, and which process it is by `daemon.meta`
     /// ([`daemon_meta`]). A daemon of another build, or one that does not
     /// declare what this program needs of it, is sent SIGTERM and given
-    /// two seconds to stop answering. One that left no meta is not known
-    /// and is left alone, as is this program's own daemon when it looks
-    /// for locales elsewhere.
+    /// two seconds to stop answering; so is this program's own daemon
+    /// where it listens and does not say what it is in the time it has.
+    /// One that left no meta is not known and is left alone, as is this
+    /// program's own daemon when it looks for locales elsewhere.
     fn connect_or_spawn(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
         let running = daemon_meta::read(alt_dir);
-        if running == Daemon::Ours
-            && let Greeted::Ours(stream) = daemon_meta::greet(sock, STARTS_WITHIN)
-        {
-            return Some(stream);
+        let mut mute = false;
+        if running == Daemon::Ours {
+            match daemon_meta::greet(sock, STARTS_WITHIN) {
+                Greeted::Ours(stream) => return Some(stream),
+                greeted => mute = matches!(greeted, Greeted::Mute),
+            }
         }
-        if UnixStream::connect(sock).is_ok() {
-            let Daemon::Other(pid) = running else {
-                return None;
+        if let Ok(held) = UnixStream::connect(sock) {
+            let pid = match running {
+                Daemon::Other(pid) => pid,
+                // its own daemon that does not answer is in the way of
+                // every command until it is stopped
+                Daemon::Ours if mute => started::mute(alt_dir, &held)?,
+                _ => return None,
             };
             let _ = alt_os::sys::kill(pid as i32, alt_os::sys::SIGTERM);
             let deadline = Instant::now() + Duration::from_secs(2);
