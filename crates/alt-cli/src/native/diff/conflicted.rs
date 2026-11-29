@@ -70,7 +70,7 @@ impl NativeRepo<'_> {
             &conflict.path,
             &sides,
             &mut parent,
-            held.as_ref(),
+            (held.as_ref(), conflict.directory),
             style,
         )
     }

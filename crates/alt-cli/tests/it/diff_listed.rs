@@ -193,4 +193,16 @@ fn the_file_of_a_path_both_sides_have_is_shown_against_the_two() {
         std::os::unix::fs::symlink("elsewhere", root.join("text")).unwrap();
     }
     compare("a link where the file was");
+    // a directory where the file was: the lines of both sides are gone
+    for root in [&pair.alt, &pair.git] {
+        std::fs::remove_file(root.join("text")).unwrap();
+        std::fs::create_dir(root.join("text")).unwrap();
+        std::fs::create_dir(root.join("binary")).unwrap();
+    }
+    let patch = pair.same(&["diff"]);
+    assert!(patch.contains("\n--l1\n- topic2\n -side2\n"), "{patch}");
+    compare("a directory where the file was");
+    pair.write("text/in", "in\n");
+    pair.write("added/in", "in\n");
+    compare("a directory that holds a file where the file was");
 }

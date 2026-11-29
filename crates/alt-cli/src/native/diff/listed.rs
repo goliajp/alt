@@ -27,6 +27,8 @@ pub(super) struct Conflict {
     /// against the files: the file of the path as it would be stored,
     /// where one is there
     pub(super) file: Option<WorkEntry>,
+    /// a directory is where its file was
+    pub(super) directory: bool,
 }
 
 impl Conflict {
@@ -155,10 +157,13 @@ impl NativeRepo<'_> {
                 None => None,
             };
             let against = |side: Option<WorkEntry>| side.filter(|_| of == OfIndex::Old);
+            let at = path.to_path().map(|path| self.root.join(path));
+            let directory = at.is_ok_and(|at| at.symlink_metadata().is_ok_and(|m| m.is_dir()));
             conflicts.push(Conflict {
                 ours: against(ours),
                 theirs: against(theirs),
                 file,
+                directory: directory && of == OfIndex::Old && disk.is_some(),
                 path,
             });
         }
