@@ -3,6 +3,7 @@ use std::process::Command;
 
 tests![
     an_instant_has_one_offset_on_every_system,
+    a_name_is_the_zone_of_the_system_where_it_has_one_and_else_the_one_carried,
     a_name_no_release_has_is_no_zone_on_any_system,
     the_directory_tzdir_names_stands_before_the_zones_of_the_system,
     the_database_is_the_file_its_sums_name_of_the_sources_the_script_names,
@@ -66,15 +67,40 @@ fn noon((year, month, day): (i64, i64, i64)) -> i64 {
     days_from_civil(year, month, day) * 86_400 + 12 * 3600
 }
 
+/// The offsets are those of the release carried, whatever release the
+/// system has files of and however they were compiled.
 fn an_instant_has_one_offset_on_every_system() {
     for (name, day, offset) in OFFSETS {
         let carried = Zone::carried(name).unwrap_or_else(|| panic!("{name}"));
         assert_eq!(carried.offset_at(noon(*day)), *offset, "{name} {day:?}");
-        // the files of the system where it has them
-        let found = Zone::within(Some(name), None);
-        assert_eq!(found.offset_at(noon(*day)), *offset, "{name} {day:?}");
-        assert!(!found.approximate());
+        assert!(!carried.approximate());
     }
+}
+
+/// Where the system keeps the zone database, on the systems that keep
+/// one.
+const KEPT: &str = "/usr/share/zoneinfo";
+
+fn a_name_is_the_zone_of_the_system_where_it_has_one_and_else_the_one_carried() {
+    // a directory `TZDIR` names that has nothing in it changes nothing
+    let nothing = alt_os::temp::tempdir().unwrap();
+    let mut of_the_system = 0;
+    let mut names: Vec<&str> = OFFSETS.iter().map(|(name, ..)| *name).collect();
+    names.dedup();
+    for name in names {
+        let found = Zone::within(Some(name), None);
+        assert_eq!(found, Zone::within(Some(name), Some(nothing.path())));
+        let kept = std::path::Path::new(KEPT).join(name);
+        let expected = if cfg!(unix) && kept.is_file() {
+            of_the_system += 1;
+            // a whole path names the file at it
+            Zone::within(kept.to_str(), None)
+        } else {
+            Zone::carried(name).unwrap()
+        };
+        assert_eq!(found, expected, "{name}");
+    }
+    println!("     {of_the_system} of the names are files of the system");
 }
 
 fn a_name_no_release_has_is_no_zone_on_any_system() {
