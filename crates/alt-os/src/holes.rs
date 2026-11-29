@@ -131,7 +131,7 @@ mod os {
     /// of a file that may have holes until the file was flushed, and of
     /// no other file system is anything known.
     pub(super) fn tells_what_is_written(file_system: &[u16]) -> bool {
-        file_system == [b'N', b'T', b'F', b'S'].map(u16::from)
+        file_system == b"NTFS".map(u16::from)
     }
 
     /// Whether what the file system of `file` tells of its blocks is
