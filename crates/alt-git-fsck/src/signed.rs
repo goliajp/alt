@@ -1,7 +1,8 @@
 //! What `git fsck` refuses in the lines a commit or a tag is signed with: an
 //! `author`, `committer` or `tagger` line that is not a name, an address in
-//! angle brackets, a date and a zone, each after one space. Every tool reads
-//! such a line its own way, and so whose the object is.
+//! angle brackets, a date and a zone, each after one space, and a commit or a
+//! tag without a line Git requires of it where Git looks for it. Every tool
+//! reads such an object its own way, and so whose it is.
 
 const BEFORE_EMAIL: &str =
     "missingNameBeforeEmail: invalid author/committer line - missing space before email";
@@ -22,6 +23,13 @@ const AUTHORS: &str = "multipleAuthors: invalid format - multiple 'author' lines
 /// Git takes a second line of these: which of the two a tool reads is its own choice
 const COMMITTERS: &str = "multipleCommitters: invalid format - multiple 'committer' lines";
 const TAGGERS: &str = "multipleTaggers: invalid format - multiple 'tagger' lines";
+const UNTERMINATED: &str = "unterminatedHeader: unterminated header";
+const NO_TREE: &str = "missingTree: invalid format - expected 'tree' line";
+const NO_AUTHOR: &str = "missingAuthor: invalid format - expected 'author' line";
+const NO_COMMITTER: &str = "missingCommitter: invalid format - expected 'committer' line";
+const NO_OBJECT: &str = "missingObject: invalid format - expected 'object' line";
+const NO_TYPE: &str = "missingTypeEntry: invalid format - expected 'type' line";
+const NO_TAG: &str = "missingTagEntry: invalid format - expected 'tag' line";
 
 /// What `git fsck` says of `line`, what follows `author `, `committer ` or
 /// `tagger ` up to the end of the line, where it refuses it.
@@ -81,31 +89,90 @@ pub fn ident_fault(line: &[u8]) -> Option<&'static str> {
 }
 
 /// What `git fsck` refuses first in the lines the commit `object`, or the tag
-/// where `tag`, is signed with: a NUL among its headers, or a line of them
-/// that says who and is not as Git writes one. A second line of a committer
-/// or of a tagger is refused as Git refuses a second of an author.
+/// where `tag`, is signed with: a NUL among its headers, headers that do not
+/// end, a line Git requires that is not where Git looks for it (the tree, the
+/// parents, one author and the committer of a commit, in this order; the
+/// object, the type and the name of a tag), or a line of them that says who
+/// and is not as Git writes one. A tag need have no tagger. A second line of
+/// a committer or of a tagger is refused as Git refuses a second of an author.
 pub fn signed_fault(tag: bool, object: &[u8]) -> Option<&'static str> {
-    let headers =
-        (object.windows(2).position(|pair| pair == b"\n\n")).map_or(object, |end| &object[..end]);
+    let end = object.windows(2).position(|pair| pair == b"\n\n");
+    let headers = end.map_or(object, |end| &object[..end]);
     if headers.contains(&0) {
         return Some(NUL);
     }
-    let names: &[(&[u8], &str)] = match tag {
-        true => &[(b"tagger ", TAGGERS)],
-        false => &[(b"author ", AUTHORS), (b"committer ", COMMITTERS)],
+    if end.is_none() && object.last() != Some(&b'\n') {
+        return Some(UNTERMINATED);
+    }
+    let lines: Vec<&[u8]> = headers.split(|byte| *byte == b'\n').collect();
+    match tag {
+        true => tag_fault(&mut &lines[..]),
+        false => commit_fault(&mut &lines[..]),
+    }
+}
+
+type Lines<'a, 'b, 'c> = &'c mut &'b [&'a [u8]];
+
+/// what follows `name` in the next of `lines`, where that line begins with it
+fn next<'a>(lines: Lines<'a, '_, '_>, name: &[u8]) -> Option<&'a [u8]> {
+    let (line, rest) = lines.split_first()?;
+    let line = line.strip_prefix(name)?;
+    *lines = rest;
+    Some(line)
+}
+
+fn commit_fault(lines: Lines<'_, '_, '_>) -> Option<&'static str> {
+    if next(lines, b"tree ").is_none() {
+        return Some(NO_TREE);
+    }
+    while next(lines, b"parent ").is_some() {}
+    let mut authors = 0;
+    while let Some(line) = next(lines, b"author ") {
+        if let Some(why) = ident_fault(line) {
+            return Some(why);
+        }
+        authors += 1;
+    }
+    match authors {
+        0 => return Some(NO_AUTHOR),
+        1 => {}
+        _ => return Some(AUTHORS),
+    }
+    let Some(line) = next(lines, b"committer ") else {
+        return Some(NO_COMMITTER);
     };
-    let mut seen = [false; 2];
-    for line in headers.split(|byte| *byte == b'\n') {
-        for (index, (name, twice)) in names.iter().enumerate() {
-            let Some(line) = line.strip_prefix(*name) else {
-                continue;
-            };
-            if std::mem::replace(&mut seen[index], true) {
-                return Some(twice);
-            }
-            if let Some(why) = ident_fault(line) {
-                return Some(why);
-            }
+    if let Some(why) = ident_fault(line) {
+        return Some(why);
+    }
+    // Git looks no further, and reads the last line of a kind
+    lines.iter().find_map(|line| match line {
+        line if line.starts_with(b"author ") => Some(AUTHORS),
+        line if line.starts_with(b"committer ") => Some(COMMITTERS),
+        _ => None,
+    })
+}
+
+fn tag_fault(lines: Lines<'_, '_, '_>) -> Option<&'static str> {
+    for (name, missing) in [
+        (&b"object "[..], NO_OBJECT),
+        (b"type ", NO_TYPE),
+        (b"tag ", NO_TAG),
+    ] {
+        if next(lines, name).is_none() {
+            return Some(missing);
+        }
+    }
+    // Git holds a tagger to it only where it follows the name
+    let mut seen = false;
+    for line in lines.iter() {
+        let Some(line) = line.strip_prefix(b"tagger ") else {
+            continue;
+        };
+        if std::mem::replace(&mut seen, true) {
+            return Some(TAGGERS);
+        }
+        if let Some(why) = ident_fault(line) {
+            return Some(why);
         }
     }
     None
@@ -176,9 +243,41 @@ mod tests {
             Some(SPACE_BEFORE_DATE)
         );
         assert_eq!(said(false, &commit(fine, "A <a> <b> 7 +0000")), Some(DATE));
-        // a line of the headers, wherever among them, and no second of a kind
-        let late = format!("tree 1\nencoding x\ncommitter A\nauthor {fine}\n\n");
-        assert_eq!(said(false, &late), Some(NO_EMAIL));
+        // the lines Git requires, where it looks for them
+        for (headers, why) in [
+            (format!("author {fine}\ncommitter {fine}"), NO_TREE),
+            (format!("tree 1\ncommitter {fine}"), NO_AUTHOR),
+            (
+                format!("tree 1\ncommitter {fine}\nauthor {fine}"),
+                NO_AUTHOR,
+            ),
+            (
+                format!("tree 1\nencoding x\nauthor {fine}\ncommitter {fine}"),
+                NO_AUTHOR,
+            ),
+            (format!("tree 1\nauthor\ncommitter {fine}"), NO_AUTHOR),
+            (format!("tree 1\nauthor {fine}"), NO_COMMITTER),
+            (
+                format!("tree 1\nauthor {fine}\nencoding x\ncommitter {fine}"),
+                NO_COMMITTER,
+            ),
+            (
+                format!("tree 1\nauthor {fine}\nparent 2\ncommitter {fine}"),
+                NO_COMMITTER,
+            ),
+            (format!("tree 1\nauthor {fine}\ncommitter A"), NO_EMAIL),
+        ] {
+            assert_eq!(
+                said(false, &format!("{headers}\n\nwritten\n")),
+                Some(why),
+                "{headers}"
+            );
+        }
+        let ended = format!("tree 1\nauthor {fine}\ncommitter {fine}");
+        assert_eq!(said(false, &format!("{ended}\n")), None);
+        assert_eq!(said(false, &format!("{ended}\nencoding x\n\n")), None);
+        assert_eq!(said(false, &ended), Some(UNTERMINATED));
+        assert_eq!(said(false, ""), Some(UNTERMINATED));
         let twice = |name: &str| {
             let commit = format!("tree 1\nauthor {fine}\ncommitter {fine}\n{name} {fine}\n\n");
             signed_fault(false, commit.as_bytes())
@@ -200,6 +299,27 @@ mod tests {
             Some(PADDED)
         );
         assert_eq!(said(true, &tag("author A\n")), None);
+        assert_eq!(said(true, &tag("encoding x\ntagger A\n")), Some(NO_EMAIL));
+        for (headers, why) in [
+            ("type commit\ntag t", NO_OBJECT),
+            ("type commit\nobject 1\ntag t", NO_OBJECT),
+            ("object 1\ntag t", NO_TYPE),
+            ("object 1\ntype commit", NO_TAG),
+            (
+                "object 1\ntype commit\ntagger A <a@example.com> 7 +0000\ntag t",
+                NO_TAG,
+            ),
+        ] {
+            assert_eq!(
+                said(true, &format!("{headers}\n\nwritten\n")),
+                Some(why),
+                "{headers}"
+            );
+        }
+        assert_eq!(
+            said(true, "object 1\ntype commit\ntag t"),
+            Some(UNTERMINATED)
+        );
         let twice = format!("tagger {fine}\ntagger {fine}\n");
         assert_eq!(said(true, &tag(&twice)), Some(TAGGERS));
     }

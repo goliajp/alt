@@ -145,3 +145,79 @@ fn a_push_is_refused_for_a_signed_line_git_fsck_refuses_only_where_it_brings_the
     let main = git(&["ls-remote", &url, "refs/heads/main"]);
     assert!(main.starts_with(&next), "{main}");
 }
+
+/// A commit without its author or its committer where Git looks for it is
+/// refused where a push brings it, with what `git fsck` says, and a commit
+/// the repository holds without one is built upon.
+#[test]
+#[ignore = "requires isolated PostgreSQL, loopback HTTP and real Git; exercised by server acceptance and closing gate"]
+fn a_push_is_refused_for_a_commit_without_a_line_git_requires_only_where_it_brings_it() {
+    use alt_pack_segment::Kind;
+    let f = Fixture::new();
+    let x = b"x\n".as_slice();
+    let root = tree(&[("100644", b"f", id(ObjectKind::Blob, x))]);
+    let root_id = id(ObjectKind::Tree, &root);
+    let signed = "A <a@example.test> 1 +0000";
+    // held from before: a commit with no committer
+    let first = format!("tree {root_id}\nauthor {signed}\n\ntaken before\n");
+    let first_id = id(ObjectKind::Commit, first.as_bytes());
+    let objects = [
+        (Kind::Blob, x),
+        (Kind::Tree, &root[..]),
+        (Kind::Commit, first.as_bytes()),
+    ];
+    planted(&f, &objects, first_id);
+    let server = Running::start(&f);
+    let temp = alt_os::temp::tempdir().unwrap();
+    let url = format!("{}/git/repository", server.url);
+    let token = f.token.clone();
+    let cloning = ["clone", "-q", "--bare", &url, "work"];
+    ok(temp.path(), &token, &cloning);
+    let work = temp.path().join("work");
+    let work = work.as_path();
+    let git = |args: &[&str]| text(ok(work, &token, args));
+    let pushed = |name: &str, lines: &str| {
+        let made = format!("tree {root_id}\nparent {first_id}\n{lines}\n{name}\n");
+        std::fs::write(work.join(name), made).unwrap();
+        let made = git(&["hash-object", "-t", "commit", "--literally", "-w", name]);
+        let to = format!("{made}:refs/heads/main");
+        let pushing = super::super::git(work, &token, &["push", &url, &to]);
+        let said = String::from_utf8_lossy(&pushing.stderr).into_owned();
+        (made, pushing.status.success(), said)
+    };
+    let (author, committer) = (
+        format!("author {signed}\n"),
+        format!("committer {signed}\n"),
+    );
+    for (name, lines, why) in [
+        (
+            "unauthored",
+            committer.clone(),
+            "missingAuthor: invalid format - expected 'author' line",
+        ),
+        (
+            "uncommitted",
+            author.clone(),
+            "missingCommitter: invalid format - expected 'committer' line",
+        ),
+        (
+            "turned",
+            format!("{committer}{author}"),
+            "missingAuthor: invalid format - expected 'author' line",
+        ),
+        (
+            "parted",
+            format!("{author}encoding UTF-8\n{committer}"),
+            "missingCommitter: invalid format - expected 'committer' line",
+        ),
+    ] {
+        let (made, taken, said) = pushed(name, &lines);
+        assert!(!taken, "{name}");
+        let expected = format!("remote: error: object {made}: {why}");
+        assert!(said.contains(&expected), "{said}");
+    }
+    let (made, taken, said) = pushed("whole", &format!("{author}{committer}encoding UTF-8\n"));
+    assert!(taken, "{said}");
+    let main = git(&["ls-remote", &url, "refs/heads/main"]);
+    assert!(main.starts_with(&made), "{main}");
+}
