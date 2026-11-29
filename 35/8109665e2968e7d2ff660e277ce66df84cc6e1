@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: take no file for free where the open files cannot be listed, and leave files for the connections being told there is no room
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-cli/src/bin/altd_server/http/room.rs
+touched: crates/alt-cli/src/bin/altd_server/http/room/tests.rs
+touched: crates/alt-cli/src/bin/altd_server/http/room/threads.rs
+touched: crates/alt-cli/tests/it/altd_server_many_repos/room.rs
