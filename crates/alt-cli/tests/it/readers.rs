@@ -29,14 +29,18 @@ const RUN_DIRS: [&str; 4] = [
     "map.alt.idx",
 ];
 
+/// Whether `path` is the snapshot of a working tree or its lock file.
+pub(crate) fn scan_record(path: &Path) -> bool {
+    let name = path.file_name();
+    name.is_some_and(|name| name == "index.scan" || name == "index.scan.lock")
+}
+
 /// What a command that only reads may write under `.alt`: the ref
 /// snapshot, a cache of the refs as the log gives them, index runs, and
 /// the snapshot of the working tree kept beside an index.
 fn cache(path: &Path) -> bool {
     path == Path::new("refs/snapshot")
-        || path
-            .file_name()
-            .is_some_and(|name| name == "index.scan" || name == "index.scan.lock")
+        || scan_record(path)
         || RUN_DIRS.iter().any(|dir| path.starts_with(dir))
 }
 

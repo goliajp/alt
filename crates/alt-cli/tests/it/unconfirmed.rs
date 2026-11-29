@@ -158,7 +158,7 @@ fn a_commit_the_log_kept_and_the_store_lost_is_passed_over_cut_and_made_again() 
         let dir = tmp.path();
         let (first, second) = power_cut(dir, lost);
         // the snapshot beside the index is a cache a status brings up to date
-        let cache = |(path, _): &(PathBuf, Vec<u8>)| path.to_string_lossy().contains("index.scan");
+        let cache = |(path, _): &(PathBuf, Vec<u8>)| crate::readers::scan_record(path);
         let before = files(&dir.join(".alt"));
 
         // commands that read: the repository as it was before the commit
