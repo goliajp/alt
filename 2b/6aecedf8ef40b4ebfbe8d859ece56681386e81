@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: a tagger line is said to be held to it wherever it is among the headers, as what shows who tagged reads it
+author-type: human
+author: doracawl
+touched: crates/alt-git-fsck/src/signed.rs
+touched: crates/alt-git-fsck/tests/it/signed_git_interop.rs
+touched: crates/alt-server/README.md
