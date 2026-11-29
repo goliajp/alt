@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: a reparse point that stands for no other name is opened as the directory it is listed as
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/dir.rs
+touched: crates/alt-os/src/dir/windows.rs
+touched: crates/alt-os/tests/it/main.rs
+touched: crates/alt-os/tests/it/reparse.rs
