@@ -198,19 +198,22 @@ await run('browser', async current => {
   await page.locator('.approval').getByText('Approved', { exact: true }).waitFor();
   check('refresh queries existing approval', await approve.isDisabled());
 
-  // the other lists of the frame
+  // the other lists of the frame, in a window of their own
+  const lists = await context.newPage();
+  lists.setDefaultTimeout(20000);
+  current.page = lists;
   for (const [name, path, shown] of [['reviews', '/reviews', '.panel'], ['records', '/repository/records', '.panel'], ['repos', '/repos', 'tr[data-row]'], ['person', '/people/reviewer', '[data-person]'], ['settings-account', '/settings/account', '[data-own=account]']]) {
-    await page.goto(origin + path);
-    await page.locator(shown).first().waitFor();
-    await settled(page);
-    const wide = await fits(page, [390, 1440, 1920]);
+    await lists.goto(origin + path);
+    await lists.locator(shown).first().waitFor();
+    await settled(lists);
+    const wide = await fits(lists, [390, 1440, 1920]);
     check(`${name} fits: ${wide.join(' ')}`, wide.length === 0);
-    await shots(page, shotsDirectory, name);
+    await shots(lists, shotsDirectory, name);
   }
-  await page.goto(`${origin}/repository/records`);
-  await page.locator('.seg button').nth(1).click();
-  await page.waitForURL(`${origin}/repository/records/delivery`);
-  check('tasks and deliveries are parts of the repository with addresses of their own', await page.locator('.seg button[aria-pressed=true]').innerText() === 'Deliveries');
-  await signOut(page);
-  check('signing out leaves nothing of the workbench on the page', await page.locator('.top, .work').count() === 0);
+  await lists.goto(`${origin}/repository/records`);
+  await lists.locator('.seg button').nth(1).click();
+  await lists.waitForURL(`${origin}/repository/records/delivery`);
+  check('tasks and deliveries are parts of the repository with addresses of their own', await lists.locator('.seg button[aria-pressed=true]').innerText() === 'Deliveries');
+  await signOut(lists);
+  check('signing out leaves nothing of the workbench on the page', await lists.locator('.top, .work').count() === 0);
 });
