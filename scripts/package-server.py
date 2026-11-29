@@ -96,7 +96,7 @@ def build(args):
         files[name] = sha(output / name)
     if SOURCE['inputs']() != before:
         raise ValueError('source changed during bundle creation; no completion manifest published')
-    manifest = {'format': 4, 'product': 'alt-server', 'architecture': args.architecture,
+    manifest = {'format': 5, 'product': 'alt-server', 'architecture': args.architecture,
                 'source_digest': digest, 'build_id': build_id, 'native_build_info_checked': runtime_checked,
                 **named, 'images': images, 'files': files}
     # The completion manifest is last; a half-written directory is not a bundle.

@@ -33,7 +33,7 @@ def sha(path):
 
 def bundle(directory):
     manifest = json.loads(regular(directory / 'bundle.json').read_text())
-    if manifest['format'] not in (1, 2, 3, 4) or manifest['product'] != 'alt-server':
+    if manifest['format'] not in (1, 2, 3, 4, 5) or manifest['product'] != 'alt-server':
         raise ValueError('unsupported server bundle')
     required = {'images.tar', 'compose.yaml', 'Caddyfile', 'manage.py', 'example-config.json', 'README.md', 'dependencies.json', 'LICENSE-MIT', 'LICENSE-APACHE', 'server-operator.md'}
     if manifest['format'] >= 2:
@@ -41,7 +41,9 @@ def bundle(directory):
     if manifest['format'] >= 3:
         required.add('image_identity.py')
     if manifest['format'] >= 4:
-        required |= {'edge_network.py', 'LICENSE-THIRD-PARTY.md'}
+        required.add('edge_network.py')
+    if manifest['format'] >= 5:
+        required.add('LICENSE-THIRD-PARTY.md')
     if set(manifest['files']) != required:
         raise ValueError('bundle file set is incomplete')
     for name in required:

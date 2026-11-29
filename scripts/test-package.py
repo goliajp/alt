@@ -252,7 +252,7 @@ class ServerBundleTests(unittest.TestCase):
                  "README.md", "dependencies.json", "LICENSE-MIT", "LICENSE-APACHE", "server-operator.md"}
         if version >= 2:
             files |= {"docs/task-remote.md", "docs/change-links.md"}
-        added = [(3, "image_identity.py"), (4, "edge_network.py"), (4, "LICENSE-THIRD-PARTY.md")]
+        added = [(3, "image_identity.py"), (4, "edge_network.py"), (5, "LICENSE-THIRD-PARTY.md")]
         files |= {name for since, name in added if version >= since}
         hashes = {}
         for name in files:
@@ -271,13 +271,25 @@ class ServerBundleTests(unittest.TestCase):
         return root
 
     def test_all_formats_verify_and_new_document_tampering_is_refused(self):
-        for version in [1, 2, 3, 4]:
+        for version in [1, 2, 3, 4, 5]:
             root = self.make_bundle(version)
             self.assertEqual(self.manager["bundle"](root)["format"], version)
-        # a bundle of binaries goes with the licences of the data in them
-        root = self.root / "4"
+        # format 4 is the bundle without the licences of the data in the
+        # binaries, as it was built before there was a format 5
+        self.assertFalse((self.root / "4/LICENSE-THIRD-PARTY.md").exists())
+        self.assertTrue((self.root / "4/edge_network.py").is_file())
+        # and format 5 is refused without them
+        root = self.root / "5"
         manifest = json.loads((root / "bundle.json").read_text())
         del manifest["files"]["LICENSE-THIRD-PARTY.md"]
+        (root / "bundle.json").write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, "bundle file set is incomplete"):
+            self.manager["bundle"](root)
+        # a format 4 that names them is a file set no format has
+        root = self.root / "4"
+        (root / "LICENSE-THIRD-PARTY.md").write_bytes(b"x")
+        manifest = json.loads((root / "bundle.json").read_text())
+        manifest["files"]["LICENSE-THIRD-PARTY.md"] = hashlib.sha256(b"x").hexdigest()
         (root / "bundle.json").write_text(json.dumps(manifest))
         with self.assertRaisesRegex(ValueError, "bundle file set is incomplete"):
             self.manager["bundle"](root)
