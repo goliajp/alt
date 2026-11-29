@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: a portable export does not refuse the commits and tags the instance holds for the lines that say who signed them
+author-type: human
+author: doracawl
+touched: crates/alt-portable/src/semantic.rs
+touched: crates/alt-portable/tests/it/git_objects.rs
+touched: crates/alt-portable/tests/it/main.rs
+touched: crates/alt-repository-service/src/graph.rs
+touched: crates/alt-repository-service/src/verify.rs
+touched: crates/alt-server-store/src/portable.rs
