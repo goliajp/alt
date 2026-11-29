@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: say that a checkout was given up where the command that gave it up was cut short before it did
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/in_progress/step/abandon/lone.rs
+touched: crates/alt-cli/src/native/operation.rs
+touched: crates/alt-cli/tests/it/step_stuck/alone.rs
