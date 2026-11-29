@@ -73,16 +73,26 @@ fn fields_are_filled_in_as_git_fills_them_in() {
         "%(refname)%00%(objecttype)%0a%%|%7c",
         "%+1|%41|%4|%-2|%zz|%",
         "%(refname:short)%00%(objecttype)%00%(*objectname)%00%(objectname)%00%(taggerdate:unix)",
+        // the edges of a byte written as two digits
+        "%ff|%FF|%7f|%80|%0A|%aB",
+        "%4g|%g4|%0|%f|%%41|%%%41|%0%41",
+        "%(refname)%|%(refname)%4|%(refname)%",
+        "%41%42%43%(objecttype)%2c%20%09x",
+        "% |%.|%(|%)|%41)",
     ];
+    let mut differing = String::new();
     for format in formats {
-        let said = pair.same(&[
-            "for-each-ref",
-            &format!("--format={format}"),
-            "refs/heads",
-            "refs/tags",
-        ]);
-        assert!(said.lines().count() >= 5, "{format}: {said}");
+        let format = format!("--format={format}");
+        differing.extend(pair.differs(&["for-each-ref", &format, "refs/heads", "refs/tags"]));
     }
+    assert!(differing.is_empty(), "{differing}");
+    let listed = pair.same(&[
+        "for-each-ref",
+        "--format=%(refname)",
+        "refs/heads",
+        "refs/tags",
+    ]);
+    assert!(listed.lines().count() >= 5, "{listed}");
     let said = pair.same_failure(&["for-each-ref", "--format=%(nosuch)"], 128);
     assert_eq!(said, "fatal: unknown field name: nosuch\n");
 }

@@ -118,7 +118,14 @@ pub(super) fn describe(after: &[u8]) -> Option<(describe::Options, usize)> {
             } else if let Some((value, after)) = args::value(rest, b"abbrev") {
                 let digits = std::str::from_utf8(value.filter(|v| !v.is_empty())?).ok()?;
                 let digits: i64 = digits.parse().ok()?;
-                (options.abbrev, rest) = (Some(digits.clamp(0, 64) as usize), after);
+                // a number below zero is the least there is
+                let digits = if digits < 0 { 1 } else { digits.min(64) };
+                (options.abbrev, rest) = (Some(digits as usize), after);
+            } else if let Some((Some(_), after)) = args::value(rest, b"tags") {
+                // as in git, a value that is no yes or no is passed over,
+                // and nothing after it is read
+                rest = after;
+                break;
             } else if let Some((value, after)) = args::value(rest, b"exclude") {
                 options
                     .excludes

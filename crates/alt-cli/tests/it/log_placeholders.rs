@@ -82,6 +82,44 @@ fn every_placeholder_is_filled_in_as_git_fills_it_in() {
     }
 }
 
+/// The edges of the placeholders: widths of nothing and of more than a
+/// line, a byte half written, a placeholder cut short, and options that
+/// are empty or given twice.
+const EDGES: [&str; 20] = [
+    "[%<(0)%s]|[%<(1)%s]|[%<(1,trunc)%s]|[%<(2,ltrunc)%s]|[%<(3,mtrunc)%s]",
+    "[%>(0)%s]|[%>(300)%h]|[%><(1)%s]|[%><(200)%an]",
+    "[%<|(0)%s]|[%<|(1)%s]|[%>|(1)%s]|[%>>|(2)%s]",
+    "[%<(-5)%s]|[%<(x)%s]|[%<()%s]|[%<(5,)%s]|[%<(5%s",
+    "ab%>>(1)%s|abcdef%>>(3)%s|   %>>(9)%s",
+    "%w(0)%b|%w(1)%s|%w(1,0,0)%s|%w(5,9,9)%s",
+    "%w(,,)%s|%w(3,4)%s|%w(x)%s|%w(10,2,3,4)%s|%w(10%s",
+    "%x00|%x7f|%x80|%xff|%xFF|%x4|%xzz|%x|%x4g",
+    "%|%%|%%%|%%s|%n%n|%",
+    "%h%x09%s%x0a%an",
+    "%a|%c|%G|%g|%C|%(|%)|%<|%>|%w",
+    "%Cnothing%s|%Credx%Cresetx|%C()%s|%C(always)%s|%C(always,)%s",
+    "%C(always,bold bold red)a|%C(always,red red)b|%C(always,255 0)c|%C(always,256)d",
+    "%(trailers:key=Signed-off-by,valueonly,separator=%x2C )|%(trailers:key=)|%(trailers:only=no)",
+    "%(trailers:separator=)|%(trailers:key=reviewed-by,key=signed-off-by,keyonly)|%(trailers:unfold=false,only)",
+    "%(trailers:nothing)|%(trailers|%(trailers:)",
+    "%(decorate:prefix=[,suffix=],separator=;,pointer=>)|%(decorate:)|%(decorate:tag=,prefix=)",
+    "%(decorate:prefix=%x28)|%(decorate:nothing=1)|%(decorate",
+    "%(describe:abbrev=1)|%(describe:abbrev=41)|%(describe:abbrev=-1)|%(describe:tags=maybe)",
+    "%+s|%-s|% s|%+|%-|% |%+%|%-n|% n",
+];
+
+#[test]
+fn the_edges_of_the_placeholders_are_as_in_git() {
+    let pair = told();
+    let mut differing = String::new();
+    for format in EDGES {
+        let format = format!("--format={format}");
+        differing.extend(pair.differs(&["log", "-3", &format]));
+        differing.extend(pair.differs(&["show", "-s", &format, "main~3"]));
+    }
+    assert!(differing.is_empty(), "{differing}");
+}
+
 #[test]
 fn a_commit_is_named_by_what_the_log_started_from() {
     let pair = told();
