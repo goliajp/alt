@@ -4,7 +4,6 @@
 //! in which the next scan finds the blob of that entry again.
 
 use std::collections::HashMap;
-use std::time::Duration;
 
 use alt_worktree::{PathMatcher, Snapshot};
 
@@ -215,6 +214,7 @@ impl NativeRepo<'_> {
         let planned = self.planned.borrow_mut().take();
         let planned = planned.filter(|p| p.index == recovery::hash(index));
         let parsed = Index::parse(index, algo)?;
+        let lock = self.lock_converted(changes);
         let prior = self.snapshot_last_kept(algo);
         let id = &index[index.len() - algo.raw_len()..];
         let mut next = Snapshot::of_index(&parsed, id, algo, prior.as_ref());
@@ -236,14 +236,10 @@ impl NativeRepo<'_> {
             // an answer held for a watched tree went by the stats taken back
             _ => watching::forget(&self.root),
         }
-        // a stat taken back is not to stay in the file: where another
-        // process is writing the file, that is waited for
-        let upto = if taken_back {
-            super::REREAD_WAITS
-        } else {
-            Duration::ZERO
-        };
-        let _ = self.keep_snapshot_within(&mut next, upto);
+        match lock {
+            Some(lock) => self.keep_converted(&mut next, lock),
+            None => drop(self.keep_snapshot(&mut next)),
+        }
         Ok(())
     }
 }

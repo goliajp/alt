@@ -10,7 +10,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use alt_worktree::Snapshot;
+use alt_worktree::{Locked, Snapshot};
 
 use super::super::checkout_recovery::{FileChange, FileState};
 use super::super::*;
@@ -150,6 +150,30 @@ impl NativeRepo<'_> {
         match file_mode && mode != entry.mode {
             true => Ok(None),
             false => Ok(Some((mode, std::fs::read(&abs)?))),
+        }
+    }
+
+    /// Where a checkout that made `changes` changed an attribute file:
+    /// the lock on the snapshot, taken before the snapshot is read, so
+    /// that no other process writes it until this one has. What was
+    /// recorded of a file under the attribute file before would
+    /// otherwise stay in what such a process wrote in between.
+    pub(super) fn lock_converted(&self, changes: &[FileChange]) -> Option<Option<Locked>> {
+        let converts = |change: &FileChange| attributes_dir(&change.path).is_some();
+        let lock = || Snapshot::lock(&self.snapshot_path(), super::REREAD_WAITS);
+        changes.iter().any(converts).then(|| lock().ok()?.ok())
+    }
+
+    /// Keeps `next`, the snapshot of such a checkout, under `lock`.
+    /// Where it has no lock or cannot write, the snapshot file is
+    /// removed: it is a cache, and none says less than one that says of
+    /// a file what held under the attribute file before.
+    pub(super) fn keep_converted(&self, next: &mut Snapshot, lock: Option<Locked>) {
+        let path = self.snapshot_path();
+        let kept = lock.is_some_and(|lock| matches!(next.save_under(&path, &lock), Ok(true)));
+        match kept {
+            true => super::HELD.put(&path, next),
+            false => drop(std::fs::remove_file(&path)),
         }
     }
 

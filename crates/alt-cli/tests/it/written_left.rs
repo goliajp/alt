@@ -1,12 +1,13 @@
 //! What a checkout that changes an attribute file leaves alone: a file
 //! that is not, byte for byte, what a checkout wrote; every file where
 //! the command was given paths or brings back a stash; and the bytes of
-//! a file it does not write, of which it keeps no copy either.
+//! a file it does not write, of which it keeps no copy either. And what
+//! it leaves of the record where it cannot write the record.
 
 use std::path::Path;
 
-use crate::scan_daemon::{run, write};
-use crate::written_again::{assert_clean, assert_ends, both_ways};
+use crate::scan_daemon::{run, ticks_apart, write};
+use crate::written_again::{assert_clean, assert_ends, both_ways, branched};
 use crate::written_unstaged::listed;
 
 /// A file may hold more than its blob gives back: here a filter takes
@@ -105,4 +106,47 @@ fn a_file_that_is_not_written_again_is_not_copied() {
         copies(root) - before
     };
     assert_eq!(kept_by_a_switch(12), kept_by_a_switch(1));
+}
+
+/// `kept.txt` on `crlf` with the line ends `main` has: a switch to
+/// `main` does not write it, and takes back what is recorded of it.
+fn recorded_under_the_attribute_file_to_go() -> alt_os::temp::TempDir {
+    let dir = branched();
+    let root = dir.path();
+    run(root, &["switch", "crlf"], false);
+    write(root, "kept.txt", "k\n");
+    assert_clean(root, false, "ending its lines as main has them");
+    dir
+}
+
+/// Where the lock on the record is not had in time, or cannot be had,
+/// the switch leaves no record at all: none says of a file what held
+/// under the attribute file that is gone.
+#[test]
+fn a_switch_that_cannot_write_the_record_leaves_none() {
+    ticks_apart();
+    for held in [true, false] {
+        let dir = recorded_under_the_attribute_file_to_go();
+        let root = dir.path();
+        let record = root.join(".alt/index.scan");
+        assert!(record.exists());
+        let lock = match held {
+            true => Some(crate::scan_locked::held_lock(root)),
+            false => {
+                let lock = root.join(".alt/index.scan.lock");
+                std::fs::remove_file(&lock).unwrap();
+                std::fs::create_dir(&lock).unwrap();
+                None
+            }
+        };
+        let switched = crate::scan_locked::ended(root, &["switch", "main"]);
+        assert!(switched.status.success(), "{switched:?}");
+        assert!(!record.exists(), "lock held {held}");
+        drop(lock);
+        if !held {
+            std::fs::remove_dir(root.join(".alt/index.scan.lock")).unwrap();
+        }
+        assert_clean(root, false, "on main");
+        assert_ends(root, &[], "on main");
+    }
 }
