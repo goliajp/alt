@@ -44,17 +44,23 @@ fn identity(path: &Path) -> Option<(u128, u64)> {
     Some((since.as_nanos(), meta.len()))
 }
 
-/// What this process says of itself as a daemon.
-fn declaration() -> Option<String> {
-    let altd = std::env::current_exe().ok()?;
-    let (mtime, size) = identity(&altd)?;
-    let pid = std::process::id();
-    Some(format!(
-        "{pid}\n{}\n{mtime}\n{size}\n{}\n{}\n",
-        altd.display(),
-        NEEDED.join(" "),
-        crate::daemon::locale_path()
-    ))
+/// What this process says of itself as a daemon: of its binary, what
+/// the file was when this was first asked, which is as the daemon
+/// starts. The file may be another by the time a client asks.
+fn declaration() -> Option<&'static str> {
+    static SAID: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    let said = SAID.get_or_init(|| {
+        let altd = std::env::current_exe().ok()?;
+        let (mtime, size) = identity(&altd)?;
+        let pid = std::process::id();
+        Some(format!(
+            "{pid}\n{}\n{mtime}\n{size}\n{}\n{}\n",
+            altd.display(),
+            NEEDED.join(" "),
+            crate::daemon::locale_path()
+        ))
+    });
+    said.as_deref()
 }
 
 /// What a client sends first on a connection to be told what the daemon
@@ -86,18 +92,34 @@ pub enum Greeted {
     Silent,
 }
 
+/// A stream read until a moment: a read that would go on past it fails,
+/// however many reads came before.
+#[cfg(unix)]
+struct Until<'s>(&'s std::os::unix::net::UnixStream, std::time::Instant);
+
+#[cfg(unix)]
+impl std::io::Read for Until<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let left = self.1.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() {
+            return Err(std::io::ErrorKind::TimedOut.into());
+        }
+        self.0.set_read_timeout(Some(left))?;
+        (&mut &*self.0).read(buf)
+    }
+}
+
 /// Connects to the daemon on `sock` and asks it what it is, waiting no
-/// longer than `within` for it to say.
+/// longer than `within`, all told, for it to have said.
 #[cfg(unix)]
 pub fn greet(sock: &Path, within: std::time::Duration) -> Greeted {
     let Ok(mut stream) = std::os::unix::net::UnixStream::connect(sock) else {
         return Greeted::Silent;
     };
-    let within = within.max(std::time::Duration::from_millis(1));
+    let until = std::time::Instant::now() + within;
     let said = (|| {
-        stream.set_read_timeout(Some(within)).ok()?;
         crate::daemon::write_frame(&mut stream, HELLO).ok()?;
-        let said = crate::daemon::read_frame(&mut stream).ok()?;
+        let said = crate::daemon::read_frame(&mut Until(&stream, until)).ok()?;
         stream.set_read_timeout(None).ok()?;
         String::from_utf8(said).ok()
     })();
