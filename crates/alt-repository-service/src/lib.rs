@@ -7,11 +7,13 @@ mod graph;
 mod object;
 mod policy;
 mod publication;
+mod source;
 mod verify;
 
 pub use graph::*;
 pub use object::{parse_node, verify_object};
 pub use publication::*;
+pub use source::{ObjectReader, ObjectSource};
 pub use verify::{
     MadeFrom, verify_graph, verify_graph_made_from, verify_graph_to_send, verify_new_graph,
 };
