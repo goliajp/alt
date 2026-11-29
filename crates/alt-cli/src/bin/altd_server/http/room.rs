@@ -17,11 +17,12 @@
 //! address at the part an address may have, is told so at once.
 
 use std::collections::VecDeque;
-use std::net::{IpAddr, TcpListener, TcpStream};
+use std::net::{IpAddr, TcpListener};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
+use super::counted::{Held, Taken};
 use super::{Open, Response, Shared, connection, paced, peers};
 
 /// The files of a connection that is served.
@@ -49,7 +50,7 @@ pub(super) struct Room {
 
 /// A connection that waits for room, and until when.
 struct Waits {
-    stream: TcpStream,
+    taken: Taken,
     peer: IpAddr,
     until: Instant,
 }
@@ -90,16 +91,22 @@ impl Room {
         }
     }
 
-    /// How many connections may be served at once now, where the
-    /// connections there are have `own` files open; the files of the
-    /// process are counted again once the last count is old.
-    pub(super) fn now(&mut self, own: usize) -> usize {
+    /// How many connections may be served at once now, where `own` tells
+    /// how many files the connections have open; the files of the process
+    /// are counted again once the last count is old. A file is counted
+    /// as a connection's from after it is opened until before it is
+    /// closed, and `own` is asked before and after the files are listed:
+    /// what is taken for a file of no connection is never too little
+    /// but where connections came and went both while they were listed.
+    pub(super) fn now(&mut self, own: &dyn Fn() -> usize) -> usize {
         let counted = Instant::now();
         let fresh = |(_, at): &(usize, Instant)| counted.duration_since(*at) < COUNTED_FOR;
         let others = match self.others.filter(fresh) {
             Some((others, _)) => others,
             None => {
-                let others = open_files().saturating_sub(own);
+                let before = own();
+                let open = open_files();
+                let others = open.saturating_sub(before.min(own()));
                 self.others = Some((others, counted));
                 others
             }
@@ -116,28 +123,13 @@ fn served_of(files: usize, others: usize, kept: usize, most: usize) -> usize {
     (free / (SERVED + WAITING)).clamp(1, most.max(1))
 }
 
-/// A connection that has a body received into a file, for as long as
-/// its request is not answered.
-pub(super) struct Receives(Arc<Shared>);
-
-impl Receives {
-    pub(super) fn of(shared: &Arc<Shared>) -> Self {
-        shared.receiving.fetch_add(1, Ordering::AcqRel);
-        Receives(Arc::clone(shared))
-    }
-}
-
-impl Drop for Receives {
-    fn drop(&mut self) {
-        self.0.receiving.fetch_sub(1, Ordering::AcqRel);
-    }
-}
-
 /// What a connection from an address is told once the server has no room.
-fn refuse(shared: Arc<Shared>, stream: TcpStream) {
+fn refuse(shared: Arc<Shared>, taken: Taken) {
     let told = move || {
         let refusal = Response::from_string("the server has no room for another connection\n");
+        let (stream, counted) = taken.apart();
         let mut source = paced::Source::new(stream, shared.limits, None);
+        source.counted = Some(Box::new(counted));
         let sent = refusal.with_status_code(503).outgoing(true, false);
         let _ = sent.send(&mut source);
         source.close();
@@ -152,30 +144,26 @@ fn refuse(shared: Arc<Shared>, stream: TcpStream) {
 impl Shared {
     /// Serves the connection `stream` from `peer` where there is room for
     /// it, has it wait where the line has, and refuses it otherwise.
-    fn take(self: &Arc<Self>, stream: TcpStream, peer: IpAddr) {
+    fn take(self: &Arc<Self>, taken: Taken, peer: IpAddr) {
         let mut line = self.line.0.lock().expect("line");
         let lined = line.waiting.len() + line.refused;
-        let room = self.room.lock().expect("room").now(self.own(lined));
+        let room = self.room_now();
         // none passes those that wait
         if line.waiting.is_empty() {
             match self.open(peer, room) {
-                Ok(open) => return serve(open, stream),
+                Ok(open) => return serve(open, taken),
                 Err(true) => {}
-                Err(false) => return self.refused(line, stream, room),
+                Err(false) => return self.refused(line, taken, room),
             }
         }
         // nor does one address take the line
         let counted = peers::counted(peer, self.here).is_some();
         let its = line.waiting.iter().filter(|waits| waits.peer == peer);
         if lined >= room || (counted && its.count() >= self.part(room)) {
-            return self.refused(line, stream, room);
+            return self.refused(line, taken, room);
         }
         let until = Instant::now() + self.limits.grace;
-        line.waiting.push_back(Waits {
-            stream,
-            peer,
-            until,
-        });
+        line.waiting.push_back(Waits { taken, peer, until });
         self.line.1.notify_all();
     }
 
@@ -184,23 +172,20 @@ impl Shared {
     fn refused(
         self: &Arc<Self>,
         mut line: std::sync::MutexGuard<'_, Line>,
-        stream: TcpStream,
+        taken: Taken,
         room: usize,
     ) {
         if line.waiting.len() + line.refused < room.saturating_mul(2) {
             line.refused += 1;
             drop(line);
-            refuse(Arc::clone(self), stream);
+            refuse(Arc::clone(self), taken);
         }
     }
 
-    /// The files the connections have open, those `lined` among them:
-    /// two of each that is served, the file its body is received into
-    /// where it has one, and one of each that waits or is refused.
-    fn own(&self, lined: usize) -> usize {
-        let served = self.open.load(Ordering::Acquire);
-        let receiving = self.receiving.load(Ordering::Acquire);
-        served * (SERVED - 1) + receiving + lined * WAITING
+    /// How many connections may be served at once as the files stand.
+    fn room_now(&self) -> usize {
+        let own = || self.files.load(Ordering::Acquire);
+        self.room.lock().expect("room").now(&own)
     }
 
     /// The connections an address that is not of this host may have of
@@ -214,26 +199,25 @@ impl Shared {
     /// next has.
     fn advance(self: &Arc<Self>, line: &mut Line) -> Option<Duration> {
         loop {
-            let lined = line.waiting.len() + line.refused;
-            let room = self.room.lock().expect("room").now(self.own(lined));
+            let room = self.room_now();
             let first = line.waiting.front()?;
             let left = first.until.checked_duration_since(Instant::now());
             let Some(left) = left.filter(|left| !left.is_zero()) else {
                 let late = line.waiting.pop_front().expect("the first");
                 line.refused += 1;
-                refuse(Arc::clone(self), late.stream);
+                refuse(Arc::clone(self), late.taken);
                 continue;
             };
             match self.open(first.peer, room) {
                 Ok(open) => {
                     let next = line.waiting.pop_front().expect("the first");
-                    serve(open, next.stream);
+                    serve(open, next.taken);
                 }
                 Err(true) => return Some(left),
                 Err(false) => {
                     let over = line.waiting.pop_front().expect("the first");
                     line.refused += 1;
-                    refuse(Arc::clone(self), over.stream);
+                    refuse(Arc::clone(self), over.taken);
                 }
             }
         }
@@ -246,8 +230,8 @@ impl Shared {
     }
 }
 
-fn serve(open: Open, stream: TcpStream) {
-    let serve = move || connection(open, stream);
+fn serve(open: Open, taken: Taken) {
+    let serve = move || connection(open, taken);
     let thread = std::thread::Builder::new().stack_size(256 * 1024);
     // one that cannot be started lets go of the connection
     let _ = thread.name("connection".into()).spawn(serve);
@@ -282,8 +266,10 @@ pub(super) fn listen(listener: TcpListener, shared: Arc<Shared>) -> std::io::Res
                     continue;
                 };
                 pause = Duration::ZERO;
-                if let Ok(peer) = stream.peer_addr() {
-                    shared.take(stream, peer.ip());
+                let peer = stream.peer_addr();
+                let counted = Held::of(&shared, 1);
+                if let Ok(peer) = peer {
+                    shared.take(Taken::of(counted, stream), peer.ip());
                 }
             }
         })?;

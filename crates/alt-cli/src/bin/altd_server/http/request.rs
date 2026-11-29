@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 use super::back::{Back, Way};
 use super::chunks::{Chunks, chunk_size, line};
+use super::counted::Made;
 use super::head::{Framing, Head, Header, Method};
 use super::paced::{Sent, Source};
 use super::response::Response;
@@ -25,6 +26,7 @@ use super::{Share, Shares};
 /// with it, counts against what bodies may take between them for as long
 /// as this is there.
 struct Spool {
+    _made: Box<dyn Send>,
     file: File,
     _dir: alt_os::temp::TempDir,
     failed: Option<io::Error>,
@@ -97,7 +99,7 @@ impl Read for Body {
 impl Body {
     /// Takes the body off the wire, `most` bytes of it at most, into a
     /// file. `held` is what the bodies received take between them.
-    fn receive(&mut self, most: u64, held: &Arc<Shares>) -> io::Result<()> {
+    fn receive(&mut self, most: u64, held: &Arc<Shares>, made: Made<'_>) -> io::Result<()> {
         self.most = self.most.min(most);
         let dir = alt_os::temp::tempdir()?;
         let mut file = File::options()
@@ -105,6 +107,7 @@ impl Body {
             .write(true)
             .create_new(true)
             .open(dir.path().join("body"))?;
+        let _made = made();
         let mut share = held.share(self.source.from);
         let mut piece = vec![0u8; 64 * 1024];
         let failed = loop {
@@ -126,6 +129,7 @@ impl Body {
         };
         file.rewind()?;
         self.spool = Some(Spool {
+            _made,
             file,
             _dir: dir,
             failed,
@@ -240,9 +244,9 @@ impl Request {
     }
 
     /// Receives the body: see [`Self::receive`].
-    pub(super) fn spool(&mut self, most: u64, held: &Arc<Shares>) -> io::Result<()> {
+    pub(super) fn spool(&mut self, most: u64, held: &Arc<Shares>, at: Made<'_>) -> io::Result<()> {
         let body = self.body.as_mut().expect("a request not yet answered");
-        body.receive(most, held)
+        body.receive(most, held, at)
     }
 
     /// Set once the peer has closed its side: nobody waits for an answer.

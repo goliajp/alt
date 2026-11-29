@@ -254,7 +254,7 @@ fn an_address_has_so_many_connections_open_and_no_more() {
         waiting: Mutex::default(),
         arrived: Condvar::new(),
         open: AtomicUsize::new(0),
-        receiving: AtomicUsize::new(0),
+        files: AtomicUsize::new(0),
         room: Mutex::new(super::super::super::room::Room::of(8, 1)),
         line: Default::default(),
         from: Mutex::default(),

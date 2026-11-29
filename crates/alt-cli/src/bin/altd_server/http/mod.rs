@@ -18,6 +18,7 @@
 
 mod back;
 mod chunks;
+mod counted;
 mod head;
 mod kept;
 mod paced;
@@ -28,7 +29,7 @@ mod room;
 
 use std::collections::{HashMap, VecDeque};
 use std::io;
-use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
+use std::net::{IpAddr, SocketAddr, TcpListener};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
@@ -54,8 +55,8 @@ struct Shared {
     waiting: Mutex<Waiting>,
     arrived: Condvar,
     open: AtomicUsize,
-    /// those of them that have a body received into a file
-    receiving: AtomicUsize,
+    /// the files the connections have open: sockets and received bodies
+    files: AtomicUsize,
     /// how many connections the process has files for
     room: Mutex<room::Room>,
     /// those that wait for room, told of each connection that ends
@@ -145,7 +146,7 @@ impl Server {
             waiting: Mutex::default(),
             arrived: Condvar::new(),
             open: AtomicUsize::new(0),
-            receiving: AtomicUsize::new(0),
+            files: AtomicUsize::new(0),
             room: Mutex::new(room::Room::of(most, workers)),
             line: Default::default(),
             from: Mutex::default(),
@@ -168,7 +169,8 @@ impl Server {
 
     /// How many connections are served at once, as the files stand now.
     pub(crate) fn room(&self) -> usize {
-        self.shared.room.lock().expect("room").now(0)
+        let own = self.shared.files.load(Ordering::Acquire);
+        self.shared.room.lock().expect("room").now(&|| own)
     }
 
     /// The next request whose head was read, or an error for a call that
@@ -206,7 +208,8 @@ impl Server {
 
 /// Reads the requests of one connection, one behind the other, hands
 /// each to the workers and writes what they answer.
-fn connection(open: Open, stream: TcpStream) {
+fn connection(open: Open, taken: counted::Taken) {
+    let (stream, counted) = taken.apart();
     // an answer is written in a few pieces, and none waits for the peer to
     // acknowledge the one before
     if stream.set_nodelay(true).is_err() {
@@ -216,7 +219,10 @@ fn connection(open: Open, stream: TcpStream) {
         return;
     };
     let shared = &open.0;
+    // declared after the handle, and so let go of before it is closed
+    let _watched = counted::Held::of(shared, 1);
     let mut source = paced::Source::new(stream, shared.limits, open.1);
+    source.counted = Some(Box::new(counted));
     loop {
         let head = match head::Head::read(&mut source) {
             Ok(Some(head)) => head,
@@ -242,15 +248,14 @@ fn connection(open: Open, stream: TcpStream) {
         let (way, returned) = back::Way::new();
         shared.enqueue(Request::new(head, source, way.clone()));
         let mut kept: Option<kept::Kept> = None;
-        let mut receives = None;
         let (back, answer) = loop {
             match way.returned(&returned, &watched, kept.as_ref().and_then(kept::Kept::due)) {
                 Heard::Back(Back::Answer(answered)) => break *answered,
                 Heard::Back(Back::Receive(mut request, most)) => {
                     // one whose body has no file to go to is let go of,
                     // and answers itself
-                    receives.get_or_insert_with(|| room::Receives::of(shared));
-                    if request.spool(most, &shared.held).is_ok() {
+                    let mut made = || -> Box<dyn Send> { Box::new(counted::Held::of(shared, 1)) };
+                    if request.spool(most, &shared.held, &mut made).is_ok() {
                         shared.enqueue(*request);
                     }
                 }
