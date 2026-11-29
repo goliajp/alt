@@ -113,11 +113,12 @@ fn a_commit_or_a_tag_without_a_line_git_requires_is_refused_as_git_refuses_it() 
     // what Git says of an object it reads, and that it does not read another
     let theirs = |kind: &str, id: &str| {
         let fault = format!("error in {kind} {id}: ");
-        let unread = format!("error: {id}: object corrupt or missing");
+        // Git 2.56 says "object corrupt or missing", Git 2.47 "object could not be parsed"
+        let unread = format!("error: {id}: object c");
         said.lines()
             .find_map(|line| match line.strip_prefix(&fault) {
                 Some(why) => Some(why.split(':').next().unwrap().to_owned()),
-                None => (line == unread).then(|| "unread".to_owned()),
+                None => line.starts_with(&unread).then(|| "unread".to_owned()),
             })
     };
     let ours = |tag, object: &String| {
