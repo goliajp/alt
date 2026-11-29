@@ -71,6 +71,27 @@ impl Helper {
             .output()
             .unwrap()
     }
+
+    /// What `alt` with `args` prints, run in `dir` and to end well.
+    pub(crate) fn said(&self, dir: &Path, args: &[&str]) -> String {
+        let done = self.alt(dir, args, &[]);
+        let stderr = String::from_utf8_lossy(&done.stderr);
+        assert!(done.status.success(), "{args:?}: {stderr}");
+        String::from_utf8(done.stdout).unwrap()
+    }
+
+    /// The remotes a shell is offered in `dir` for `alt fetch <typed>`.
+    pub(crate) fn offered(&self, dir: &Path, typed: &str) -> String {
+        let asked = ["complete", "--shell", "zsh", "--current", "2", "--"];
+        self.said(dir, &[&asked[..], &["alt", "fetch", typed]].concat())
+    }
+}
+
+/// None of `parts` is in any of `shown`.
+pub(crate) fn nowhere(parts: &[&str], shown: &[&str]) {
+    for shown in shown {
+        assert!(!parts.iter().any(|part| shown.contains(part)), "{shown}");
+    }
 }
 
 /// Both streams of a command that was to fail.

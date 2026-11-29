@@ -86,8 +86,11 @@ fn an_lfs_fetch_asks_the_helper_for_the_user_of_the_address_at_its_host() {
     assert!(asked.contains(&format!("host={host}\n")), "{asked}");
     assert!(asked.contains("username=alice\n"), "{asked}");
     assert!(!asked.contains('@'), "{asked}");
-    let wanted = format!("Basic {}", alt_base64::STANDARD.encode("alice:tok-alice"));
-    assert_eq!(*seen.lock().unwrap(), [(host, Some(wanted))]);
+    // as Git does: the user alone first, a helper once that is refused
+    let sent = |as_: &str| Some(format!("Basic {}", alt_base64::STANDARD.encode(as_)));
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen[0], (host.clone(), sent("alice:")));
+    assert_eq!(seen[1..], [(host, sent("alice:tok-alice"))]);
 }
 
 #[test]
@@ -125,5 +128,5 @@ fn a_refusal_where_the_content_is_points_at_no_credentials_of_the_remote() {
     let refused = format!("LFS request to http://{host}/content failed: status 401");
     assert!(said.contains(&refused), "{said}");
     assert!(!said.contains("hint:"), "{said}");
-    assert_eq!(seen.lock().unwrap().len(), 1);
+    assert_eq!(seen.lock().unwrap().len(), 2);
 }

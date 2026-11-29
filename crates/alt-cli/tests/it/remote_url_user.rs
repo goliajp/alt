@@ -10,6 +10,7 @@ use crate::wire_test_server::spawn_guarded;
 
 mod helper;
 mod refused;
+use helper::nowhere;
 pub(crate) use helper::{Helper, failed};
 
 /// A git repository with one commit on `main`; returns it and the commit.
@@ -49,10 +50,12 @@ fn a_fetch_asks_the_helper_for_the_user_of_the_address_at_its_host() {
     assert!(asked.contains(&format!("host={host}\n")), "{asked}");
     assert!(asked.contains("username=alice\n"), "{asked}");
     assert!(!asked.contains('@'), "{asked}");
+    // as Git does: the user alone first, a helper once that is refused
     let seen = guard.seen();
-    assert!(!seen.is_empty());
-    for (named, sent_as) in seen {
-        assert_eq!(named, host);
+    assert_eq!(seen[0], (host.clone(), Some("alice:".to_owned())));
+    assert!(seen.len() > 1);
+    for (named, sent_as) in &seen[1..] {
+        assert_eq!(*named, host);
         assert_eq!(sent_as.as_deref(), Some("alice:tok-alice"));
     }
 }
@@ -85,8 +88,10 @@ fn a_push_asks_the_helper_for_the_user_of_the_address_at_its_host() {
     let asked = helper.asked();
     assert!(asked.contains(&format!("host={host}\n")), "{asked}");
     assert!(asked.contains("username=alice\n"), "{asked}");
-    for (named, sent_as) in guard.seen() {
-        assert_eq!(named, host);
+    let seen = guard.seen();
+    assert_eq!(seen[0], (host.clone(), Some("alice:".to_owned())));
+    for (named, sent_as) in &seen[1..] {
+        assert_eq!(*named, host);
         assert_eq!(sent_as.as_deref(), Some("alice:tok-alice"));
     }
 }
@@ -103,9 +108,8 @@ fn a_user_no_password_is_found_for_is_sent_with_an_empty_password() {
         let fetched = helper.alt(repo.path(), &["fetch", "origin", "--json"], env);
         assert!(ok("alt fetch", fetched).contains(&main));
     }
-    // asked once: the second fetch has the helpers off
-    let asked = helper.asked();
-    assert_eq!(asked.matches("username=ghp_token\n").count(), 1, "{asked}");
+    // nobody is asked for a password the server does not want
+    assert_eq!(helper.asked(), "");
     for (named, sent_as) in guard.seen() {
         assert_eq!(named, host);
         assert_eq!(sent_as.as_deref(), Some("ghp_token:"));
@@ -141,32 +145,21 @@ fn a_clone_uses_the_password_of_the_address_and_shows_it_nowhere() {
     assert!(stored.contains(&format!("url={url}\n")), "{stored}");
     ok("alt fetch", helper.alt(&clone, &["fetch", "origin"], &[]));
 
-    let list = ok("list", helper.alt(&clone, &["remote", "list"], &[]));
+    let list = helper.said(&clone, &["remote", "list"]);
     assert_eq!(list, format!("origin\thttp://carol@{host}\n"));
-    let json = helper.alt(&clone, &["remote", "list", "--json"], &[]);
-    let json = ok("list --json", json);
+    let json = helper.said(&clone, &["remote", "list", "--json"]);
     assert!(json.contains(&format!("http://carol@{host}")), "{json}");
-    let added = helper.alt(&clone, &["remote", "add", "again", &url], &[]);
-    let added = ok("remote add", added);
-    let fetch = ["complete", "--shell", "zsh", "--current", "2", "--"];
-    let offered = helper.alt(&clone, &[&fetch[..], &["alt", "fetch", "o"]].concat(), &[]);
-    let offered = ok("complete", offered);
-    assert!(
-        offered.contains(&format!("origin\thttp://carol@{host}\n")),
-        "{offered}"
+    let added = helper.said(&clone, &["remote", "add", "again", &url]);
+    let offered = helper.offered(&clone, "o");
+    let origin = format!("origin\thttp://carol@{host}\n");
+    assert!(offered.contains(&origin), "{offered}");
+    let again = helper.said(parent.path(), &["clone", &url, "again", "--json"]);
+    let shown = format!("\"url\":\"http://carol@{host}\"");
+    assert!(again.contains(&shown), "{again}");
+    nowhere(
+        &["p%40ss", "p@ss"],
+        &[&said, &json, &added, &offered, &again],
     );
-    let again = helper.alt(parent.path(), &["clone", &url, "again", "--json"], &[]);
-    let again = ok("clone --json", again);
-    assert!(
-        again.contains(&format!("\"url\":\"http://carol@{host}\"")),
-        "{again}"
-    );
-    for shown in [&said, &json, &added, &offered, &again] {
-        assert!(
-            !shown.contains("p%40ss") && !shown.contains("p@ss"),
-            "{shown}"
-        );
-    }
 }
 
 #[test]

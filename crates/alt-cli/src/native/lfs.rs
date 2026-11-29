@@ -188,13 +188,7 @@ impl NativeRepo<'_> {
                 .ok_or_else(|| format!("no such remote '{remote}'"))?;
             let url = self.store.git_view()?.rewrite_url(&r.url)?;
             let found = http_auth::credentials(remote, &url)?;
-            let unauthorized = found.unauthorized(remote);
-            let auth = found.auth.map(|a| (a.username, a.token));
-            let endpoint = alt_lfs::endpoint_for(&found.url);
-            let batch = format!("{endpoint}/objects/batch");
-            let client = alt_lfs::Client::new(endpoint, auth);
-            let contents = client.download(&missing);
-            let contents = contents.map_err(|e| http_auth::lfs_told(e, &batch, &unauthorized))?;
+            let contents = found.lfs_download(remote, &missing)?;
             for (_, content) in contents {
                 self.lfs_store(&content)?;
             }

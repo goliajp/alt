@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-use super::{Helper, failed, repo_with_origin, server_repo};
+use super::{Helper, failed, nowhere, repo_with_origin, server_repo};
 use crate::push::ok;
 use crate::wire_test_server::spawn_guarded;
 
@@ -102,6 +102,23 @@ fn a_user_with_a_line_break_is_asked_of_no_helper_and_sent_nowhere() {
     assert_eq!(guard.seen(), []);
 }
 
+/// What `remote add`, `clone` and, written by hand, `fetch` say of the
+/// address of `alice` with each of `passwords` at `host`, all to fail. The
+/// remotes are `r0`, `r1`, … .
+fn refusals(helper: &Helper, root: &Path, host: &str, passwords: &[&str]) -> String {
+    let mut all = String::new();
+    for (n, password) in passwords.iter().enumerate() {
+        let url = format!("http://alice:{password}@{host}/r");
+        let name = format!("r{n}");
+        all += &failed(helper.alt(root, &["remote", "add", &name, &url], &[]));
+        assert!(!root.join(".alt/remotes").join(&name).exists());
+        all += &failed(helper.alt(root, &["clone", &url], &[]));
+        written(root, &name, &url);
+        all += &failed(helper.alt(root, &["fetch", &name], &[]));
+    }
+    all
+}
+
 /// A `/`, `?` or `#` in a password ends the host for every reader of the
 /// address, Git too, and the rest of the password stands in the path: such
 /// an address is refused, and shown up to where the password starts.
@@ -112,55 +129,54 @@ fn a_password_that_ends_the_host_is_refused_and_no_part_of_it_shown() {
     let helper = Helper::at(&host);
     let repo = repo_with_origin(&helper, &format!("http://{host}"));
     let root = repo.path();
-    let mut all = String::new();
-    for (n, password) in ["zq/xk7", "zq?xk7", "zq#xk7", "zq%ffxk7"]
-        .into_iter()
-        .enumerate()
-    {
-        let url = format!("http://alice:{password}@{host}/r");
-        let name = format!("r{n}");
-        all += &failed(helper.alt(root, &["remote", "add", &name, &url], &[]));
-        assert!(!root.join(".alt/remotes").join(&name).exists());
-        all += &failed(helper.alt(root, &["clone", &url], &[]));
-        written(root, &name, &url);
-        all += &failed(helper.alt(root, &["fetch", &name], &[]));
-    }
-    assert_eq!(
-        all.matches("that no port number follows").count(),
-        9,
-        "{all}"
-    );
-    assert_eq!(
-        all.matches("is not UTF-8 once its %-escapes").count(),
-        3,
-        "{all}"
-    );
-    let list = ok("remote list", helper.alt(root, &["remote", "list"], &[]));
-    let json = ok(
-        "list --json",
-        helper.alt(root, &["remote", "list", "--json"], &[]),
-    );
+    let passwords = ["zq/xk7", "zq?xk7", "zq#xk7", "zq%ffxk7"];
+    let all = refusals(&helper, root, &host, &passwords);
+    let said = |what: &str| all.matches(what).count();
+    assert_eq!(said("that no port number follows"), 9, "{all}");
+    assert_eq!(said("is not UTF-8 once its %-escapes"), 3, "{all}");
+    let list = helper.said(root, &["remote", "list"]);
+    let json = helper.said(root, &["remote", "list", "--json"]);
     assert!(list.contains("r0\thttp://alice:***\n"), "{list}");
-    assert!(
-        list.contains(&format!("r3\thttp://alice@{host}/r\n")),
-        "{list}"
-    );
-    let fetch = [
-        "complete",
-        "--shell",
-        "zsh",
-        "--current",
-        "2",
-        "--",
-        "alt",
-        "fetch",
-        "r",
-    ];
-    let offered = ok("complete", helper.alt(root, &fetch, &[]));
+    let whole = format!("r3\thttp://alice@{host}/r\n");
+    assert!(list.contains(&whole), "{list}");
+    let offered = helper.offered(root, "r");
     assert!(offered.contains("r1\thttp://alice:***\n"), "{offered}");
-    for shown in [&all, &list, &json, &offered] {
-        assert!(!shown.contains("xk7") && !shown.contains("zq"), "{shown}");
-    }
+    nowhere(&["xk7", "zq"], &[&all, &list, &json, &offered]);
     assert_eq!(helper.asked(), "");
     assert_eq!(guard.seen(), []);
+}
+
+/// A scheme is one in whatever case it is written.
+#[test]
+fn a_password_behind_a_scheme_in_capitals_is_sent_and_not_shown() {
+    let (server, main) = server_repo();
+    let (host, guard) = spawn_guarded(server.path().to_owned(), "carol", "zq-xk7");
+    let helper = Helper::at(&host);
+    let repo = repo_with_origin(&helper, &format!("http://{host}"));
+    let root = repo.path();
+    let mut shown = Vec::new();
+    for (name, scheme) in [("upper", "HTTP"), ("mixed", "Http")] {
+        let url = format!("{scheme}://carol:zq-xk7@{host}");
+        let added = helper.said(root, &["remote", "add", name, &url]);
+        assert!(
+            added.contains(&format!("{scheme}://carol@{host}")),
+            "{added}"
+        );
+        let fetched = helper.said(root, &["fetch", name, "--json"]);
+        assert!(fetched.contains(&main), "{fetched}");
+        shown.extend([added, fetched]);
+    }
+    let list = helper.said(root, &["remote", "list"]);
+    assert!(
+        list.contains(&format!("upper\tHTTP://carol@{host}\n")),
+        "{list}"
+    );
+    shown.extend([list, helper.said(root, &["remote", "list", "--json"])]);
+    shown.push(helper.offered(root, "u"));
+    let shown: Vec<&str> = shown.iter().map(String::as_str).collect();
+    nowhere(&["xk7", "zq"], &shown);
+    for (named, sent_as) in guard.seen() {
+        assert_eq!(named, host);
+        assert_eq!(sent_as.as_deref(), Some("carol:zq-xk7"));
+    }
 }
