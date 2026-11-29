@@ -55,6 +55,15 @@ fn instant(ticks: i64) -> Option<SystemTime> {
     }
 }
 
+/// `FILE_INVALID_FILE_ID`: what stands where a file has no number that
+/// fits the 64 bits of a listing.
+const INVALID_FILE_ID: i64 = -1;
+
+/// The number a listing holds for a file, where it holds one.
+fn number(listed: i64) -> Option<u64> {
+    (listed != 0 && listed != INVALID_FILE_ID).then_some(listed as u64)
+}
+
 impl More<'_> {
     pub fn stat(&self) -> io::Result<Stat> {
         Ok(Stat {
@@ -62,9 +71,9 @@ impl More<'_> {
             size: self.size as u64,
             modified: instant(self.modified),
             changed: instant(self.changed),
-            file: match self.file != 0 && self.listed.numbered()? {
-                true => Some(self.file as u64),
-                false => None,
+            file: match number(self.file) {
+                Some(number) if self.listed.numbered()? => Some(number),
+                _ => None,
             },
             device: None,
             permissions: None,
@@ -308,6 +317,17 @@ fn kind(entry: &Listed) -> Kind {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_listing_holds_no_number_where_it_holds_nothing_or_what_stands_for_none() {
+        assert_eq!(number(0), None);
+        assert_eq!(number(-1), None);
+        assert_eq!(number(0x0034_0000_0006_87F0), Some(0x0034_0000_0006_87F0));
+        // of ReFS, with the highest bits set
+        assert_eq!(number(0x3000_0000_0001_0702), Some(0x3000_0000_0001_0702));
+        assert_eq!(number(i64::MIN), Some(1 << 63));
+        assert_eq!(number(-2), Some(u64::MAX - 1));
+    }
 
     #[test]
     fn a_time_of_windows_is_the_instant_its_count_comes_to() {

@@ -54,9 +54,9 @@ pub struct Stat {
     /// names: the inode, on Windows the file identifier in 64 bits.
     /// `None` wherever [`crate::fs::identity`] is an error: on a file
     /// system that numbers no files (FAT, exFAT) and on a share of a
-    /// Samba server. ReFS knows
-    /// its files by longer numbers and tells 64 bits made of one, which
-    /// Microsoft does not promise to differ for every two files
+    /// Samba server. ReFS knows its files by longer numbers and tells
+    /// 64 bits made of one, which Microsoft does not promise to differ
+    /// for every two files
     pub file: Option<u64>,
     /// the number of the device the file is on (`st_dev`). `None` on
     /// Windows, where a listing does not tell it: every entry that is no
