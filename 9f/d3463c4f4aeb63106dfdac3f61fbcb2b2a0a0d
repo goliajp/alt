@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: a task command speaks to the service as its caller beside a daemon another caller started
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote/shown.rs
+touched: crates/alt-cli/tests/it/task_remote/shown/beside_daemon.rs
