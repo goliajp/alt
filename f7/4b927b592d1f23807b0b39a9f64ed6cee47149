@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: ask the credential helper for the user a remote address names and show no password of it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/complete.rs
+touched: crates/alt-cli/src/native/http_auth.rs
+touched: crates/alt-cli/src/native/lfs.rs
+touched: crates/alt-cli/src/native/remotes.rs
+touched: crates/alt-cli/tests/it/lfs.rs
+touched: crates/alt-cli/tests/it/lfs_credentials.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/remote_url_user.rs
+touched: crates/alt-cli/tests/it/remote_url_user/helper.rs
+touched: crates/alt-cli/tests/it/wire_test_server.rs
+touched: crates/alt-cli/tests/it/wire_test_server/guarded.rs
