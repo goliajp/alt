@@ -51,12 +51,19 @@ fn holes_are_told(file: &File) -> bool {
         ) -> i32;
     }
     let mut name = [0u16; 32];
-    let null = std::ptr::null_mut;
     // SAFETY: the handle is open, and the one thing asked for is written
     // to the room given
     let told = unsafe {
-        let (handle, room) = (file.as_raw_handle(), name.as_mut_ptr());
-        GetVolumeInformationByHandleW(handle, null(), 0, null(), null(), null(), room, 32)
+        GetVolumeInformationByHandleW(
+            file.as_raw_handle(),
+            std::ptr::null_mut(),
+            0,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            name.as_mut_ptr(),
+            name.len() as u32,
+        )
     };
     assert_ne!(told, 0);
     let name = String::from_utf16_lossy(&name);
