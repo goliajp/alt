@@ -30,8 +30,9 @@ fn is_back(repo: &Path, when: &str) {
 
 /// `main` ignores `*.ign`. `side` tracks `x.ign` all the same, and adds
 /// `b` after that; `without` goes on from there and removes first the
-/// one, then the other. `topic` leaves `main` with two commits. `large`
-/// leaves `main` with `x.ign` and a file of a mebibyte.
+/// one, then the other. `topic` leaves `main` with two commits, and
+/// `clashes` goes on from it with a `b` of its own. `large` leaves
+/// `main` with `x.ign` and a file of a mebibyte.
 fn scene() -> Bench {
     let bench = Bench::new();
     let repo = bench.repo();
@@ -56,6 +57,10 @@ fn scene() -> Bench {
         bench.write(file, "of topic\n");
         bench.commit(file);
     }
+    run(&repo, &["switch", "topic"], 0);
+    run(&repo, &["switch", "-c", "clashes"], 0);
+    bench.write("b", "b of clashes\n");
+    bench.commit("another b");
     run(&repo, &["switch", "main"], 0);
     run(&repo, &["switch", "-c", "large"], 0);
     bench.write("x.ign", "x of large\n");
@@ -183,4 +188,63 @@ fn a_record_of_permissions_that_cannot_be_read_stops_no_checkout() {
     // in the record alone
     let there = std::fs::read_to_string(repo.join("x.ign")).unwrap();
     assert_eq!(there, "loose\n");
+}
+
+/// Nor does a record that can be neither read nor written: a directory
+/// stands where it is kept. The switch that takes the file away is made,
+/// says both, and an undo brings the file back as its mode says.
+#[test]
+fn a_record_of_permissions_that_cannot_be_written_stops_no_checkout() {
+    let bench = scene();
+    let repo = bench.repo();
+    std::fs::create_dir_all(repo.join(".alt/kept-modes/in")).unwrap();
+    loose(&repo);
+    let made = alt(&repo, &["switch", "side"], None);
+    assert!(made.status.success(), "{}", said(&made));
+    for warned in ["cannot be read", "cannot be kept: "] {
+        assert!(said(&made).contains(warned), "{}", said(&made));
+    }
+    assert_eq!(pending(&repo), [""; 0]);
+    let undone = alt(&repo, &["undo"], None);
+    assert!(undone.status.success(), "{}", said(&undone));
+    let at = repo.join("x.ign");
+    assert_eq!(std::fs::read_to_string(&at).unwrap(), "loose\n");
+    assert_eq!(mode(&at), 0o644);
+}
+
+/// A rebase that stops has taken the file away with its first checkout:
+/// an undo takes the rebase back and brings the file as it was. Gone on
+/// with instead, no undo reaches the command that took the file away:
+/// one takes back the command that went on, and the next brings that
+/// command again.
+#[test]
+fn what_gave_way_to_a_rebase_that_stopped_comes_back_with_the_undo_of_it_alone() {
+    let stopped = || {
+        let bench = scene();
+        let repo = bench.repo();
+        run(&repo, &["switch", "clashes"], 0);
+        loose(&repo);
+        let done = alt(&repo, &["rebase", "side"], None);
+        assert!(!done.status.success(), "{}", said(&done));
+        assert_eq!(mode(&repo.join("x.ign")), 0o644);
+        bench
+    };
+    let bench = stopped();
+    run(&bench.repo(), &["undo"], 0);
+    is_back(&bench.repo(), "the rebase that stopped, undone");
+
+    let bench = stopped();
+    let repo = bench.repo();
+    let head = || run(&repo, &["rev-parse", "HEAD"], 0);
+    bench.write("b", "resolved\n");
+    run(&repo, &["add", "b"], 0);
+    let waited = head();
+    run(&repo, &["rebase", "--continue"], 0);
+    let rebased = head();
+    for back in [&waited, &rebased, &waited] {
+        run(&repo, &["undo"], 0);
+        assert_eq!(head(), *back);
+        let there = std::fs::read_to_string(repo.join("x.ign")).unwrap();
+        assert_eq!(there, "x of side\n");
+    }
 }

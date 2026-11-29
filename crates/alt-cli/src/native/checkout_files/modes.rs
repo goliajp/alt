@@ -133,23 +133,38 @@ impl NativeRepo<'_> {
         Ok(back)
     }
 
+    /// Writes what is kept. The checkout is under way by now: where the
+    /// record cannot be written that is said, and the files come back as
+    /// their modes say.
     fn write_modes(&self, kept: Modes) -> Res<()> {
         let place = self.index_path.with_file_name(KEPT);
-        if kept.is_empty() {
-            return match std::fs::remove_file(place) {
-                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
-                _ => Ok(()),
-            };
-        }
-        let mut files: Vec<_> = kept.into_iter().collect();
-        files.sort();
-        let files = files
-            .into_iter()
-            .map(|((path, content), mode)| (path, content, mode));
-        let kept = Kept {
-            version: 1,
-            files: files.collect(),
+        let Err(e) = written(&place, kept) else {
+            return Ok(());
         };
-        Ok(durable_write(&place, &alt_json::to_vec(&kept)?)?)
+        let said = format!(
+            "warning: the permissions of the files that give way to this checkout cannot be \
+             kept: '{}': {e}\n",
+            place.display()
+        );
+        Ok(crate::diagnostics::emit(said.as_bytes())?)
     }
+}
+
+fn written(place: &Path, kept: Modes) -> Res<()> {
+    if kept.is_empty() {
+        return match std::fs::remove_file(place) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+            _ => Ok(()),
+        };
+    }
+    let mut files: Vec<_> = kept.into_iter().collect();
+    files.sort();
+    let files = files.into_iter();
+    let kept = Kept {
+        version: 1,
+        files: files
+            .map(|((path, content), mode)| (path, content, mode))
+            .collect(),
+    };
+    Ok(durable_write(place, &alt_json::to_vec(&kept)?)?)
 }
