@@ -68,7 +68,7 @@ function Preview({ repo, commit }: { repo: Repo; commit: Commit | undefined }) {
     <section><h3>{t.previewTitle}</h3><p className="preview-subject">{subject}</p>{body && <pre className="message-body">{body}</pre>}
       <dl className="kv">
         <div className="kv-row"><dt>{t.commitId}</dt><dd className="mono">{commit.oid.slice(0, 8)}</dd></div>
-        <div className="kv-row"><dt>{t.author}</dt><dd><Signed signer={commit.author} t={t} brief/></dd></div>
+        <div className="kv-row"><dt>{t.author}</dt><dd><Signed signer={commit.author} t={t}/></dd></div>
         <div className="kv-row"><dt>{t.time}</dt><dd><Time ms={Number(commit.timestamp) * 1000}/></dd></div>
         {commit.parents.length > 0 && <div className="kv-row"><dt>{t.parent}</dt><dd className="mono">{commit.parents.map(parent => <Link key={parent} href={commitHref(repo.name, parent)}>{parent.slice(0, 8)} </Link>)}</dd></div>}
       </dl>

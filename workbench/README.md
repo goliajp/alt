@@ -8,7 +8,9 @@ bun run check
 bun run build
 ```
 
-API calls use the same origin and server sessions. Browser credentials are not stored in local storage. Each open document retains its original repository; changing the resource selector does not retarget an existing review. A lost mutation response remains unconfirmed and is never automatically replayed.
+API calls use the same origin and server sessions. Browser credentials are not stored in local storage. A lost mutation response remains unconfirmed and is never automatically replayed.
+
+Every page has a path of its own (`/repos`, `/{repository}`, `/{repository}/files/{ref}/{path}`, `/{repository}/commits/{ref or commit}`, `/settings/{page}`, ...), and `alt-server` answers each of them with the document of the bundle. The addresses of the earlier workbench (`#document=...`, `#settings/...`, `#account/...`) are still read and lead to the page that took their place. The router, the Markdown renderer, the syntax colouring and the rendering of changes are modules of this directory (`src/router`, `src/markdown`, `src/highlight`, `src/diff`), each with its unit tests; there is no dependency for any of them.
 
 This directory is under active server integration. The existing `frontend/` product and repository-browser site remains a separate application until migration is accepted.
 
@@ -20,6 +22,10 @@ chromium`, then provide absolute `ALT_WORKBENCH_ASSETS` and
 integration test. `ALT_WORKBENCH_REPORT` selects the output directory for results
 and screenshots. This fixture creates isolated accounts and data and does not
 connect to a production instance.
+
+`ALT_WORKBENCH_SHOTS` names a directory for the pictures of each page the
+acceptances take in both themes at 1440, 1920 and 390 wide; without it they are
+kept beside the report.
 
 The settings pages have an acceptance of their own, `scripts/settings-acceptance.mjs`.
 Provide its absolute path as `ALT_WORKBENCH_SETTINGS`, with `ALT_WORKBENCH_ASSETS`,
