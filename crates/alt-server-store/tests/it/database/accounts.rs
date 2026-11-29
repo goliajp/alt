@@ -19,6 +19,7 @@ mod listed;
 mod lost_key;
 mod made;
 mod made_of_actor;
+mod name_facts_at_once;
 mod names;
 mod no_change;
 mod one_text;

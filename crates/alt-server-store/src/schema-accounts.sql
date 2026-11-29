@@ -214,7 +214,14 @@ CREATE FUNCTION alt_name_events_in_turn() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   last alt_name_events%ROWTYPE;
 BEGIN
+  -- the last fact of the name is read as it is committed once the lock is held: a
+  -- transaction that sees only what was there when it began is refused
+  IF current_setting('transaction_isolation') <> 'read committed' THEN
+    RAISE EXCEPTION 'the facts of a name are written at read committed, not at %', current_setting('transaction_isolation') USING ERRCODE = '0A000', CONSTRAINT = 'alt_name_events_read_committed';
+  END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('alt_name_events ' || NEW.name, 0));
+  -- numbered once the lock is held, so that the facts of a name are in the order they were let in
+  NEW.sequence := nextval(pg_get_serial_sequence('alt_name_events', 'sequence'));
   SELECT * INTO last FROM alt_name_events WHERE name = NEW.name ORDER BY sequence DESC LIMIT 1;
   IF FOUND AND (last.account IS DISTINCT FROM NEW.account OR last.organization IS DISTINCT FROM NEW.organization) THEN
     RAISE EXCEPTION 'the name % is of another holder', NEW.name USING ERRCODE = '23505', CONSTRAINT = 'alt_name_events_holder';
