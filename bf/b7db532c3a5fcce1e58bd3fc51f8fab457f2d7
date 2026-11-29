@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: a read-only file is replaced on a file system that has only the plain rename
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/fs.rs
+touched: crates/alt-os/src/fs/windows.rs
+touched: crates/alt-os/src/temp/file.rs
+touched: crates/alt-os/src/win.rs
+touched: crates/alt-os/tests/it/plain.rs
