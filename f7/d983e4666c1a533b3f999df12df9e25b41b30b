@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: have the directories a checkout made removed beside the giving up of a checkout
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/in_progress/step/abandon.rs
+touched: crates/alt-cli/src/native/in_progress/step/abandon/lone.rs
