@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: send a daemon its signal only where it is the process that listens, wait for the process and not the socket, and say what came of it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/daemon_meta/halted.rs
+touched: crates/alt-cli/src/fsck/lost.rs
+touched: crates/alt-cli/tests/it/daemon_started/mute.rs
