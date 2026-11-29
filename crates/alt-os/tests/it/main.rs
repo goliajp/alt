@@ -26,6 +26,8 @@ mod map;
 mod path;
 mod process;
 mod random;
+#[cfg(windows)]
+mod reparse;
 #[cfg(unix)]
 mod sys;
 mod temp;
@@ -259,6 +261,8 @@ pub extern "C" fn main(
         ("path", path::TESTS),
         ("process", process::TESTS),
         ("random", random::TESTS),
+        #[cfg(windows)]
+        ("reparse", reparse::TESTS),
         #[cfg(unix)]
         ("sys", sys::TESTS),
         ("temp", temp::TESTS),

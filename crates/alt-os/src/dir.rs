@@ -21,8 +21,11 @@ mod os;
 pub enum Kind {
     Dir,
     File,
-    /// A symbolic link, whatever it points to. On Windows a junction as
-    /// well.
+    /// A symbolic link, whatever it points to. On Windows every reparse
+    /// point that stands for another name: a symbolic link, a junction, a
+    /// mount point. A reparse point of another kind (a placeholder of a
+    /// cloud or projected file system, a deduplicated file) is the
+    /// directory or the file it is.
     Link,
     /// A FIFO, a socket or a device.
     Other,
@@ -59,8 +62,10 @@ impl Dir {
 
     /// The directory `name` in this one; `None` when there is no such
     /// directory: when nothing has the name, or what has it is a file or
-    /// a link, which is not followed. A name that is more than one name,
-    /// `.` or `..` is an error of the kind `InvalidInput`.
+    /// a link, which is not followed. What [`Dir::each`] tells to be a
+    /// [`Kind::Dir`] is opened, or the call is an error. A name that is
+    /// more than one name, `.` or `..` is an error of the kind
+    /// `InvalidInput`.
     pub fn open_child(&self, name: &OsStr) -> io::Result<Option<Dir>> {
         let bytes = name.as_encoded_bytes();
         let more = bytes.contains(&b'/') || cfg!(windows) && bytes.contains(&b'\\');

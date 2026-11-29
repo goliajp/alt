@@ -18,8 +18,17 @@ const FILE_SYNCHRONOUS_IO_NONALERT: u32 = 0x20;
 const FILE_OPEN_FOR_BACKUP_INTENT: u32 = 0x4000;
 const FILE_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
 
-const IO_REPARSE_TAG_MOUNT_POINT: u32 = 0xA000_0003;
-const IO_REPARSE_TAG_SYMLINK: u32 = 0xA000_000C;
+/// The bit of a reparse tag that says what bears it stands for another
+/// name: a symbolic link, a junction, a mount point.
+const NAME_SURROGATE: u32 = 0x2000_0000;
+
+/// Whether what has these attributes and this reparse tag is a link. A
+/// reparse point of another kind, such as a placeholder of a file system
+/// that brings its content from elsewhere, is the directory or the file
+/// its attributes say.
+fn link(attributes: u32, tag: u32) -> bool {
+    attributes & win::FILE_ATTRIBUTE_REPARSE_POINT != 0 && tag & NAME_SURROGATE != 0
+}
 
 /// `UNICODE_STRING`: lengths in bytes
 #[repr(C)]
@@ -92,7 +101,7 @@ unsafe extern "system" {
 pub struct Dir(OwnedHandle);
 
 impl Dir {
-    fn attributes(&self) -> io::Result<u32> {
+    fn told(&self) -> io::Result<win::FILE_ATTRIBUTE_TAG_INFO> {
         let mut told = win::FILE_ATTRIBUTE_TAG_INFO::default();
         let size = size_of_val(&told) as u32;
         // SAFETY: the handle is open, and the call writes one structure
@@ -105,7 +114,7 @@ impl Dir {
                 size,
             )
         })?;
-        Ok(told.FileAttributes)
+        Ok(told)
     }
 
     pub fn open(path: &Path) -> io::Result<Dir> {
@@ -125,7 +134,7 @@ impl Dir {
         };
         let directory = Dir(win::owned(handle)?);
         // a file is opened by the same call
-        if directory.attributes()? & win::FILE_ATTRIBUTE_DIRECTORY == 0 {
+        if directory.told()?.FileAttributes & win::FILE_ATTRIBUTE_DIRECTORY == 0 {
             return Err(io::ErrorKind::NotADirectory.into());
         }
         Ok(directory)
@@ -167,7 +176,8 @@ impl Dir {
                 0,
                 win::FILE_SHARE_ALL,
                 FILE_OPEN,
-                // a link is opened itself, to be told from a directory
+                // a reparse point is opened itself, to be told from a
+                // directory where it is a link
                 FILE_DIRECTORY_FILE
                     | FILE_SYNCHRONOUS_IO_NONALERT
                     | FILE_OPEN_FOR_BACKUP_INTENT
@@ -191,8 +201,8 @@ impl Dir {
         }
         // SAFETY: the call succeeded and opened the handle for its caller
         let child = Dir(unsafe { OwnedHandle::from_raw_handle(handle) });
-        let link = child.attributes()? & win::FILE_ATTRIBUTE_REPARSE_POINT != 0;
-        Ok((!link).then_some(child))
+        let told = child.told()?;
+        Ok((!link(told.FileAttributes, told.ReparseTag)).then_some(child))
     }
 
     pub fn each(&self, each: &mut dyn FnMut(&OsStr, Kind)) -> io::Result<()> {
@@ -244,9 +254,7 @@ impl Dir {
 }
 
 fn kind(entry: &Listed) -> Kind {
-    let reparse = entry.file_attributes & win::FILE_ATTRIBUTE_REPARSE_POINT != 0;
-    let link = [IO_REPARSE_TAG_SYMLINK, IO_REPARSE_TAG_MOUNT_POINT].contains(&entry.ea_size);
-    if reparse && link {
+    if link(entry.file_attributes, entry.ea_size) {
         return Kind::Link;
     }
     match entry.file_attributes & win::FILE_ATTRIBUTE_DIRECTORY {
