@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: the file number the system keeps for none is told as none
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/dir.rs
+touched: crates/alt-os/src/dir/windows.rs
