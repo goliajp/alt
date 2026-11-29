@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: what a checkout does to files beneath an attribute file it changes, and status --no-stat where the record cannot be written
+author-type: human
+author: doracawl
+touched: docs/recovery.md
