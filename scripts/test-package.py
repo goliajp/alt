@@ -97,7 +97,11 @@ class PackageTests(unittest.TestCase):
         self.assertTrue((self.prefix / "current/LICENSE-THIRD-PARTY.md").is_file())
         # and one of the present format without them is refused
         (self.package / "LICENSE-THIRD-PARTY.md").unlink()
-        with self.assertRaises(ValueError):
+        path = self.package / "manifest.json"
+        manifest = json.loads(path.read_text())
+        del manifest["files"]["LICENSE-THIRD-PARTY.md"]
+        path.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, "payload inventory"):
             M["verify_package"](self.package)
 
     def test_new_payload_cannot_claim_the_legacy_format(self):
