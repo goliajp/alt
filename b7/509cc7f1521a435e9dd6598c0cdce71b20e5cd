@@ -1,0 +1,27 @@
+schema: alt-meta/1
+type: test
+summary: start the daemons, the servers and the shells of the tests apart from the files of the user
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server.rs
+touched: crates/alt-cli/tests/it/altd_server/served.rs
+touched: crates/alt-cli/tests/it/altd_server_many_repos.rs
+touched: crates/alt-cli/tests/it/altd_server_told.rs
+touched: crates/alt-cli/tests/it/altd_server_users.rs
+touched: crates/alt-cli/tests/it/closed_fds.rs
+touched: crates/alt-cli/tests/it/daemon_server.rs
+touched: crates/alt-cli/tests/it/mixed_versions/completed_late.rs
+touched: crates/alt-cli/tests/it/monorepo_bench.rs
+touched: crates/alt-cli/tests/it/pack_repeated.rs
+touched: crates/alt-cli/tests/it/past_damage.rs
+touched: crates/alt-cli/tests/it/safe_directory.rs
+touched: crates/alt-cli/tests/it/shell.rs
+touched: crates/alt-cli/tests/it/step_stuck.rs
+touched: crates/alt-cli/tests/it/wire_test_server/ended.rs
+touched: crates/alt-server/tests/it/database/operator.rs
+touched: crates/alt-server/tests/it/database/operator/provision.rs
+touched: crates/alt-server/tests/it/database/operator/schema_21.rs
+touched: crates/alt-server/tests/it/database/operator/schema_21/sequenced.rs
+touched: crates/alt-server/tests/it/database/operator/serving.rs
+touched: crates/alt-server/tests/it/database/operator/upgrade.rs
+touched: crates/alt-server/tests/it/database/portable/cloud.rs
