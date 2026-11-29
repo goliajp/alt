@@ -75,33 +75,42 @@ fn a_path_no_repository_has_is_refused_on_every_system() {
     }
 }
 
-/// A name is as long as the system has names, and no longer: counted in
-/// bytes on Linux, in UTF-16 units on macOS and Windows.
-fn a_name_longer_than_the_system_has_names_is_refused_as_the_system_refuses_it() {
+/// Windows has names of 255 UTF-16 units and no longer, on every file
+/// system of its own. On Linux and macOS each file system has its own
+/// count, and what is too long is refused by it and not here.
+fn a_name_is_too_long_where_every_file_system_of_the_system_says_so() {
     let root = alt_os::temp::tempdir().unwrap();
     let (longest, longer) = ("a".repeat(255), "a".repeat(256));
     // two bytes and one unit each, and three bytes and one unit each
     let (accented, wide) = ("\u{e9}".repeat(128), "\u{540d}".repeat(255));
     // four bytes and two units each
     let (paired, pairs) = ("\u{1f600}".repeat(127), "\u{1f600}".repeat(128));
-    let in_units = cfg!(not(target_os = "linux"));
-    for (name, fits) in [
-        (&longest, true),
-        (&longer, false),
-        (&accented, in_units),
-        (&wide, in_units),
-        (&paired, in_units),
-        (&pairs, false),
-    ] {
+    let units = [true, false, true, true, true, false];
+    let names = [&longest, &longer, &accented, &wide, &paired, &pairs];
+    for (name, in_units) in names.into_iter().zip(units) {
         let kept = format!("dir/{name}");
         let told = path::fits(kept.as_bytes());
-        assert_eq!(told.is_ok(), fits, "{}", name.len());
-        if !fits {
-            assert_eq!(told, Err(Unfit::TooLong));
-        }
-        // and so the file system has it
         let made = std::fs::write(root.path().join(name), b"x");
-        assert_eq!(made.is_ok(), fits, "{} {made:?}", name.len());
+        #[cfg(windows)]
+        {
+            assert_eq!(told.is_ok(), in_units, "{}", name.len());
+            assert_eq!(made.is_ok(), in_units, "{} {made:?}", name.len());
+            if !in_units {
+                assert_eq!(told, Err(Unfit::TooLong));
+            }
+        }
+        // the file system of the directory for temporary files counts
+        // its own way, and what it refuses it refuses for the length
+        #[cfg(unix)]
+        {
+            assert_eq!(told, Ok(()), "{}", name.len());
+            let too_long = if cfg!(target_os = "linux") { 36 } else { 63 };
+            // no file system has a name of more than 255 of both
+            assert!(in_units || made.is_err(), "{}", name.len());
+            if let Err(refused) = made {
+                assert_eq!(refused.raw_os_error(), Some(too_long), "{}", name.len());
+            }
+        }
     }
     // many names that each fit make a path that does, but for Windows,
     // which has no path of 32767 units
@@ -249,7 +258,7 @@ tests![
     bytes_that_are_not_utf8_are_a_path_where_a_path_is_bytes,
     a_path_of_a_repository_is_one_of_the_system_and_back,
     a_path_no_repository_has_is_refused_on_every_system,
-    a_name_longer_than_the_system_has_names_is_refused_as_the_system_refuses_it,
+    a_name_is_too_long_where_every_file_system_of_the_system_says_so,
     #[cfg(unix)]
     every_path_of_a_repository_is_a_path_where_a_path_is_bytes,
     #[cfg(windows)]

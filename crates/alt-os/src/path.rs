@@ -50,7 +50,7 @@ pub fn bytes(path: &Path) -> Option<&[u8]> {
 }
 
 /// Why bytes are no path inside a repository that this system holds a
-/// file under. The first four reasons are reasons on every system, the
+/// file under. The first three reasons are reasons on every system, the
 /// rest on Windows alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unfit {
@@ -64,9 +64,8 @@ pub enum Unfit {
     /// `:`, which makes of a name a drive or a stream of a file, one of
     /// `" * < > ? |`, or a control character below a space
     Character(char),
-    /// a name is longer than a name may be (255 bytes on Linux, 255
-    /// UTF-16 units on macOS and Windows), or on Windows the path longer
-    /// than any path (32767 units)
+    /// a name is longer than Windows has names (255 UTF-16 units), or
+    /// the path longer than it has paths (32767 units)
     TooLong,
     /// the bytes are not UTF-8
     NotUtf8,
@@ -97,26 +96,12 @@ impl std::fmt::Display for Unfit {
 
 impl std::error::Error for Unfit {}
 
-/// The most a name is long, in what the system counts names in.
-const NAME: usize = 255;
-
-/// How long a name is to the system: its bytes on Linux, and its UTF-16
-/// units on macOS and Windows. A name that is not UTF-8, which macOS
-/// may hold on a file system that is not its own, is counted in bytes.
-fn length(name: &[u8]) -> usize {
-    match std::str::from_utf8(name) {
-        Ok(text) if cfg!(not(target_os = "linux")) => text.encode_utf16().count(),
-        _ => name.len(),
-    }
-}
-
 /// What is amiss with a name on every system.
 fn amiss(name: &[u8]) -> Result<(), Unfit> {
     match name {
         b"" => Err(Unfit::EmptyName),
         b"." | b".." => Err(Unfit::Dots),
         _ if name.contains(&0) => Err(Unfit::Character('\0')),
-        _ if length(name) > NAME => Err(Unfit::TooLong),
         _ => Ok(()),
     }
 }
@@ -125,12 +110,14 @@ fn amiss(name: &[u8]) -> Result<(), Unfit> {
 /// a file under: names in bytes with a `/` between them, none before the
 /// first and none after the last, each a name a file can have here.
 ///
-/// What is refused everywhere: an empty name, the names `.` and `..`, a
-/// NUL, and a name longer than names are. Windows refuses besides what
-/// it would keep under another name or not as a file at all, which
-/// [`Unfit`] lists. What a repository must not hold for other reasons,
-/// such as a name that is `.git` to the file system, is not looked at
-/// here.
+/// What is refused everywhere: an empty name, the names `.` and `..`, and
+/// a NUL. Windows refuses besides what it would keep under another name
+/// or not as a file at all, which [`Unfit`] lists, among it a name or a
+/// path longer than it has any. How long a name may be on Linux and macOS
+/// is for each file system to say, in bytes on one and in UTF-16 units on
+/// another: there a name too long fits, and making the file fails with
+/// `ENAMETOOLONG`. What a repository must not hold for other reasons, such
+/// as a name that is `.git` to the file system, is not looked at here.
 pub fn fits(path: &[u8]) -> Result<(), Unfit> {
     #[cfg(windows)]
     let text = std::str::from_utf8(path).map_err(|_| Unfit::NotUtf8)?;
@@ -220,6 +207,8 @@ mod windows {
     /// A path of this many UTF-16 units or more is longer than Windows
     /// has paths.
     pub const LONGEST: usize = 32_767;
+    /// The most UTF-16 units a name has on every file system of Windows.
+    const NAME: usize = 255;
 
     /// Whether Windows holds a file of this name, of this very name.
     pub fn fits(name: &str) -> Result<(), Unfit> {
@@ -236,6 +225,9 @@ mod windows {
         }
         if device(name) {
             return Err(Unfit::Device);
+        }
+        if name.encode_utf16().count() > NAME {
+            return Err(Unfit::TooLong);
         }
         Ok(())
     }
