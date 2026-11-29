@@ -87,23 +87,6 @@ class PackageTests(unittest.TestCase):
         M["manage"](self.prefix, "uninstall")
         self.assertFalse(self.prefix.exists())
 
-    def test_a_package_of_the_format_before_the_data_licences_still_verifies(self):
-        earlier = self.make_package("three", "0.1.0-internal.3", "alt-internal-package-v3")
-        self.assertFalse((earlier / "LICENSE-THIRD-PARTY.md").exists())
-        self.assertTrue((self.package / "LICENSE-THIRD-PARTY.md").is_file())
-        M["install"](earlier, self.prefix)
-        after = M["install"](self.package, self.prefix)
-        self.assertEqual(len(after["releases"]), 2)
-        self.assertTrue((self.prefix / "current/LICENSE-THIRD-PARTY.md").is_file())
-        # and one of the present format without them is refused
-        (self.package / "LICENSE-THIRD-PARTY.md").unlink()
-        path = self.package / "manifest.json"
-        manifest = json.loads(path.read_text())
-        del manifest["files"]["LICENSE-THIRD-PARTY.md"]
-        path.write_text(json.dumps(manifest))
-        with self.assertRaisesRegex(ValueError, "payload inventory"):
-            M["verify_package"](self.package)
-
     def test_new_payload_cannot_claim_the_legacy_format(self):
         path = self.package / "manifest.json"
         manifest = json.loads(path.read_text())
@@ -252,8 +235,7 @@ class ServerBundleTests(unittest.TestCase):
                  "README.md", "dependencies.json", "LICENSE-MIT", "LICENSE-APACHE", "server-operator.md"}
         if version >= 2:
             files |= {"docs/task-remote.md", "docs/change-links.md"}
-        added = [(3, "image_identity.py"), (4, "edge_network.py"), (5, "LICENSE-THIRD-PARTY.md")]
-        files |= {name for since, name in added if version >= since}
+        files |= {name for since, name in [(3, "image_identity.py"), (4, "edge_network.py"), (5, "LICENSE-THIRD-PARTY.md")] if version >= since}
         hashes = {}
         for name in files:
             path = root / name
@@ -274,25 +256,6 @@ class ServerBundleTests(unittest.TestCase):
         for version in [1, 2, 3, 4, 5]:
             root = self.make_bundle(version)
             self.assertEqual(self.manager["bundle"](root)["format"], version)
-        # format 4 is the bundle without the licences of the data in the
-        # binaries, as it was built before there was a format 5
-        self.assertFalse((self.root / "4/LICENSE-THIRD-PARTY.md").exists())
-        self.assertTrue((self.root / "4/edge_network.py").is_file())
-        # and format 5 is refused without them
-        root = self.root / "5"
-        manifest = json.loads((root / "bundle.json").read_text())
-        del manifest["files"]["LICENSE-THIRD-PARTY.md"]
-        (root / "bundle.json").write_text(json.dumps(manifest))
-        with self.assertRaisesRegex(ValueError, "bundle file set is incomplete"):
-            self.manager["bundle"](root)
-        # a format 4 that names them is a file set no format has
-        root = self.root / "4"
-        (root / "LICENSE-THIRD-PARTY.md").write_bytes(b"x")
-        manifest = json.loads((root / "bundle.json").read_text())
-        manifest["files"]["LICENSE-THIRD-PARTY.md"] = hashlib.sha256(b"x").hexdigest()
-        (root / "bundle.json").write_text(json.dumps(manifest))
-        with self.assertRaisesRegex(ValueError, "bundle file set is incomplete"):
-            self.manager["bundle"](root)
         root = self.root / "2"
         (root / "docs/change-links.md").write_text("modified")
         with self.assertRaisesRegex(ValueError, "bundle file changed"):

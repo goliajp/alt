@@ -70,6 +70,7 @@ def inputs():
     paths.update(ROOT / name for name in ["Cargo.toml", "Cargo.lock", "scripts/package-internal.py",
                                          "scripts/gate.sh", "scripts/test-gate.py", "scripts/test-package.py",
                                          "scripts/test-package-images.py",
+                                         "scripts/test-package-licenses.py",
                                          "scripts/test-package-manage.py",
                                          "scripts/test-package-shell.py",
                                          "scripts/with-test-postgres.sh",
