@@ -192,3 +192,31 @@ fn what_was_recorded_of_a_file_stored_as_before_stands() {
         assert!(every.iter().all(|path| recorded(root, path)), "from {to}");
     }
 }
+
+/// A file that is as the attribute file to come asks already is not
+/// written, and what was recorded of it under the one before is taken
+/// back: also where another process holds the lock on the record while
+/// the switch ends, which a scan would not wait for.
+#[test]
+fn what_is_taken_back_of_a_file_is_not_left_in_a_record_another_is_writing() {
+    let dir = branched();
+    let root = dir.path();
+    run(root, &["switch", "crlf"], false);
+    write(root, "kept.txt", "k\n");
+    assert_clean(root, false, "ending its lines as main has them");
+    let stat = || {
+        let scan = root.join(".alt/index.scan");
+        let held = alt_worktree::Snapshot::load(&scan, alt_git_codec::HashAlgo::Sha1).unwrap();
+        held.entries[held.find(b"kept.txt").unwrap()].stat
+    };
+    assert!(stat().is_some());
+    let lock = crate::scan_locked::held_lock(root);
+    let mut switch = crate::alt_command();
+    switch.current_dir(root).env("ALT_NO_DAEMON", "1");
+    let mut switch = switch.args(["switch", "main"]).spawn().unwrap();
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    drop(lock);
+    assert!(switch.wait().unwrap().success());
+    assert_eq!(stat(), None);
+    assert_clean(root, false, "on main");
+}
