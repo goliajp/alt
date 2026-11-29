@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: write times as the language of the page writes them, and name a device by its browser and system
+author-type: human
+author: doracawl
+touched: workbench/src/format.test.ts
+touched: workbench/src/format.ts
