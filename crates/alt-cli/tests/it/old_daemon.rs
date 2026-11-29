@@ -266,3 +266,42 @@ fn this_builds_daemon_beside_the_older_alt_makes_no_committer_up() {
     let commit = ok(run(new, &repo, &["cat-file", "-p", "HEAD"], false));
     assert!(commit.contains("\nauthor tester <t@e> "), "{commit}");
 }
+
+/// An `altd` from before a snapshot was believed by its version holds a
+/// record that hides a change, and declares all that was asked of a
+/// daemon then: it is the `altd` beside this build's `alt` where `alt`
+/// alone was replaced. It is stopped, and the daemon that serves
+/// instead reads the snapshot from the file, of which it believes
+/// nothing.
+#[test]
+fn a_daemon_that_may_hold_a_record_hiding_a_change_is_stopped() {
+    use std::os::unix::fs::MetadataExt;
+
+    let root = alt_os::temp::tempdir().unwrap();
+    let repo = root.path();
+    let older = served_by_the_older_daemon(repo);
+    std::fs::write(repo.join("a.txt"), "changed since\n").unwrap();
+    crate::scan_version::deny_change(repo, &repo.join(".alt"), "a.txt", 1);
+    let hidden = ok(run(&old_alt(), repo, &["status"], true));
+    assert!(hidden.contains("nothing to commit"), "{hidden}");
+    let altd = new_altd().canonicalize().unwrap();
+    let file = std::fs::metadata(&altd).unwrap();
+    let mtime = file.mtime() as u128 * 1_000_000_000 + file.mtime_nsec() as u128;
+    let claimed = format!(
+        "{older}\n{}\n{mtime}\n{}\nsynced-markers caller-signing\n{}\n",
+        altd.display(),
+        file.len(),
+        alt_cli::daemon::locale_path()
+    );
+    std::fs::write(repo.join(".alt/daemon.meta"), claimed).unwrap();
+
+    let new = Path::new(env!("CARGO_BIN_EXE_alt"));
+    let said = ok(run(new, repo, &["status"], true));
+    assert!(said.contains("\tmodified:   a.txt\n"), "{said}");
+    assert_served_by_this_builds_daemon(repo, older);
+    let declared = &meta(repo).unwrap()[4];
+    assert!(
+        declared.split(' ').any(|word| word == "exact-stats"),
+        "{declared}"
+    );
+}

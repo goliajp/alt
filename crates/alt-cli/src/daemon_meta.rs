@@ -22,8 +22,14 @@ pub const SYNCED_MARKERS: &str = "synced-markers";
 /// the caller never named: no request is given to such a daemon.
 pub const CALLER_SIGNING: &str = "caller-signing";
 
+/// Declared by a daemon that records the stat of a file it wrote only
+/// beside the entry the file was written from, and believes no snapshot
+/// of a daemon that recorded more. One that does not may take a changed
+/// file for unchanged by its stat: no request is given to such a daemon.
+pub const EXACT_STATS: &str = "exact-stats";
+
 /// What this program needs a daemon to declare.
-const NEEDED: [&str; 2] = [SYNCED_MARKERS, CALLER_SIGNING];
+const NEEDED: [&str; 3] = [SYNCED_MARKERS, CALLER_SIGNING, EXACT_STATS];
 
 /// The mtime in nanoseconds and the size of the file at `path`.
 fn identity(path: &Path) -> Option<(u128, u64)> {
