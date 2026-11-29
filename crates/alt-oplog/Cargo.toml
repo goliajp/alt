@@ -9,8 +9,6 @@ publish = false
 [dependencies]
 alt-hash.workspace = true
 alt-marker.workspace = true
-
-[target.'cfg(unix)'.dependencies]
 alt-os.workspace = true
 
 [features]
