@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: show an annotated tag before what it points to, and a tree by its entries
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/tagged.rs
+touched: crates/alt-cli/src/log_cmd/written.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/show.rs
+touched: crates/alt-cli/tests/it/show_tagged.rs
