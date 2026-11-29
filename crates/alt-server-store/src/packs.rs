@@ -202,6 +202,17 @@ impl Store {
         oid: ObjectId,
     ) -> Result<(ObjectKind, u64, alt_pack_segment::ObjectStream)> {
         let view = self.pack_view(credential, repository)?;
+        self.open_viewed_object(&view, oid)
+    }
+
+    /// [`Self::open_published_object`] out of a view the caller was given: the
+    /// objects of one answer are read as of one instant, and whether the caller
+    /// reads the repository is asked once.
+    pub fn open_viewed_object(
+        &self,
+        view: &crate::PackView,
+        oid: ObjectId,
+    ) -> Result<(ObjectKind, u64, alt_pack_segment::ObjectStream)> {
         let key: [u8; 20] = oid.as_bytes().try_into().map_err(|_| Error::Unauthorized)?;
         let (kind, size, stream) = view
             .segments
@@ -212,6 +223,20 @@ impl Store {
             return Err(Error::Limit("published object read bytes"));
         }
         Ok((object_kind(kind), size, stream))
+    }
+
+    /// What kind of object a view holds under `oid` and how many bytes it is,
+    /// with none of them read.
+    pub fn viewed_object(
+        &self,
+        view: &crate::PackView,
+        oid: ObjectId,
+    ) -> Result<(ObjectKind, u64)> {
+        let key: [u8; 20] = oid.as_bytes().try_into().map_err(|_| Error::Unauthorized)?;
+        let record = (view.segments.record(&key))
+            .map_err(crate::transport::restoring_error)?
+            .ok_or(Error::Unauthorized)?;
+        Ok((object_kind(record.kind), record.size))
     }
 
     /// live segments of a repository, read inside the caller's transaction
