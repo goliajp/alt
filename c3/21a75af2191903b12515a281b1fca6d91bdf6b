@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: an import of what is held signed as git fsck refuses is refused over http as what cannot be taken in
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/git/fsck/held.rs
