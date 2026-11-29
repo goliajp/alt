@@ -10,6 +10,7 @@ pub(super) mod apart;
 mod asked;
 mod directories;
 mod folded;
+mod modes;
 mod moves;
 mod paths;
 mod spelled;
@@ -141,10 +142,11 @@ impl NativeRepo<'_> {
         changes: impl Iterator<Item = &'c FileChange> + Clone,
     ) -> Res<()> {
         let removed = |c: &&FileChange| c.after.is_none();
+        let modes = self.kept_modes()?;
         let apply = |change: &FileChange| -> Res<()> {
             crash_point!("checkout-file:before");
             let path = BString::from(change.path.clone());
-            let applied = self.apply_file_state(&path, &change.after);
+            let applied = self.apply_file_state(&path, &change.after, &modes);
             applied.map_err(|e| format!("cannot write '{path}': {e}").into())
         };
         let all: Vec<&FileChange> = changes.collect();
@@ -197,7 +199,12 @@ impl NativeRepo<'_> {
         }
     }
 
-    fn apply_file_state(&self, path: &BString, state: &Option<FileState>) -> Res<()> {
+    fn apply_file_state(
+        &self,
+        path: &BString,
+        state: &Option<FileState>,
+        modes: &modes::Modes,
+    ) -> Res<()> {
         super::tree_state::wrote_file(&self.root);
         let abs = self.abs(path)?;
         match state {
@@ -240,10 +247,10 @@ impl NativeRepo<'_> {
                     use std::os::unix::fs::PermissionsExt;
                     let mut tmp = alt_os::temp::NamedTempFile::new_in(parent)?;
                     tmp.write_all(&bytes)?;
-                    tmp.as_file()
-                        .set_permissions(std::fs::Permissions::from_mode(
-                            if state.mode == 0o100755 { 0o755 } else { 0o644 },
-                        ))?;
+                    let kept = modes.get(&(path.to_vec(), state.contents.clone()));
+                    let mode = kept.copied().unwrap_or(modes::plain(state.mode));
+                    let mode = std::fs::Permissions::from_mode(mode);
+                    tmp.as_file().set_permissions(mode)?;
                     tmp.as_file().sync_all()?;
                     tmp.persist(&abs)?;
                     self.note_written(path, &abs, state)?;

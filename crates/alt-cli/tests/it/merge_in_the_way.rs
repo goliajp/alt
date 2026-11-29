@@ -111,26 +111,45 @@ fn a_merge_that_stops_in_conflict_is_stopped_before_by_what_is_not_ignored() {
 }
 
 /// An ignored file a merge wrote over, and one it removed for a
-/// directory, are there again once the merge is taken back.
+/// directory, are there again once the merge is taken back: with what
+/// they held, the permissions they had, and a symlink as a symlink.
 #[test]
 fn what_gave_way_to_a_merge_comes_back_with_an_undo() {
+    use std::os::unix::fs::PermissionsExt;
+    const GAVE_WAY: [(&str, u32); 4] = [
+        ("x.ign", 0o600),
+        ("m.ign", 0o640),
+        ("d/loose.ign", 0o700),
+        ("d/plain.ign", 0o644),
+    ];
     for (branch, args) in [
         ("behind", &["merge", "side"][..]),
         ("main", &["merge", "side"]),
+        ("behind", &["switch", "side"]),
     ] {
         let pair = scene();
         pair.both(&["switch", branch]);
-        for file in ["x.ign", "m.ign", "d/loose.ign"] {
-            pair.write(file, "loose\n");
+        let at = |file: &str| pair.alt.join(file);
+        let mode = |file: &str| at(file).metadata().unwrap().permissions().mode() & 0o7777;
+        for (file, mode) in GAVE_WAY {
+            std::fs::write(at(file), "loose\n").unwrap();
+            std::fs::set_permissions(at(file), std::fs::Permissions::from_mode(mode)).unwrap();
         }
+        std::os::unix::fs::symlink("../keep", at("d/link.ign")).unwrap();
         assert!(alt(&pair.alt, args).status.success(), "{branch}");
-        let there = |file: &str| std::fs::read_to_string(pair.alt.join(file));
+        let there = |file: &str| std::fs::read_to_string(at(file));
         assert_eq!(there("x.ign").unwrap(), "x.ign of side\n");
         assert_eq!(there("m.ign/f").unwrap(), "m.ign/f of side\n");
         assert_eq!(there("d").unwrap(), "d of side\n");
+        assert_eq!(mode("x.ign"), 0o644, "{branch}");
         assert!(alt(&pair.alt, &["undo"]).status.success(), "{branch}");
-        for file in ["x.ign", "m.ign", "d/loose.ign"] {
+        for (file, had) in GAVE_WAY {
             assert_eq!(there(file).unwrap(), "loose\n", "{branch} {file}");
+            assert_eq!(mode(file), had, "{branch} {file}");
         }
+        let link = std::fs::read_link(at("d/link.ign")).unwrap();
+        assert_eq!(link.to_str(), Some("../keep"), "{branch}");
+        // a tracked file comes back as the tree has it
+        assert_eq!(mode("d/f"), 0o644, "{branch}");
     }
 }

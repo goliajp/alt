@@ -192,6 +192,7 @@ impl NativeRepo<'_> {
             .into());
         }
         self.ensure_directories_replaceable(intent)?;
+        self.keep_modes(intent)?;
         self.step_checkout(intent);
         // a state file that holds with this checkout is there before its files
         self.apply_state(false)?;
