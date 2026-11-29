@@ -8,7 +8,8 @@
 //! under way have made), less what its workers may yet open for a request
 //! each. What is left is for connections, three files each (the socket,
 //! the handle it is watched through and the file a body is received into)
-//! and one more for a connection that waits in line behind it.
+//! and two more: as many connections as are served may wait in line, and
+//! as many again may be being told that there is no room, a socket each.
 //!
 //! A connection beyond that is taken all the same, so that it is not left
 //! to wait unanswered: it stands in the line, oldest first, for as long as
@@ -17,25 +18,28 @@
 //! address at the part an address may have, is told so at once.
 
 use std::collections::VecDeque;
-use std::net::{IpAddr, TcpListener};
+use std::net::IpAddr;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use super::counted::{Held, Taken};
+use super::counted::Taken;
 use super::{Open, Shared, peers};
 
 mod threads;
 
+pub(super) use threads::listen;
+
 /// The files of a connection that is served.
 const SERVED: usize = 3;
-/// The files of one that waits in line.
-const WAITING: usize = 1;
+/// Those of one that waits in line and of one that is being told there
+/// is no room: there may be one of each for each that is served.
+const WAITING: usize = 2;
 /// The files a request under way has open at the most beside those of its
 /// connection and of its repository: a fetch writes its response and the
 /// pack in it, and has both open again to send them.
 const A_REQUEST: usize = 4;
-/// How long what was counted of the open files holds.
+/// How long the count of the open files holds.
 const COUNTED_FOR: Duration = Duration::from_millis(50);
 /// How long the line waits at the most before it looks again.
 const AGAIN: Duration = Duration::from_secs(1);
@@ -67,11 +71,12 @@ pub(super) struct Line {
     pub(super) refused: usize,
 }
 
-/// The files the process has open.
-fn open_files() -> usize {
+/// The files the process has open; with none left to open, they cannot
+/// be listed.
+fn open_files() -> Option<usize> {
     let listed = std::fs::read_dir("/proc/self/fd").or_else(|_| std::fs::read_dir("/dev/fd"));
     // the listing is a file of its own while it is read
-    listed.map_or(0, |listed| listed.count().saturating_sub(1))
+    Some(listed.ok()?.count().saturating_sub(1))
 }
 
 impl Room {
@@ -97,20 +102,26 @@ impl Room {
 
     /// How many connections may be served at once now, where `own` tells
     /// how many files the connections have open; the files of the process
-    /// are counted again once the last count is old. A file is counted
+    /// are counted again once the last count is old.
+    pub(super) fn now(&mut self, own: &dyn Fn() -> usize) -> usize {
+        self.with(own, &open_files)
+    }
+
+    /// As [`Room::now`], where `open` tells the files the process has
+    /// open: where it cannot, none is taken to be free. A file is counted
     /// as a connection's from after it is opened until before it is
     /// closed, and `own` is asked before and after the files are listed:
     /// what is taken for a file of no connection is never too little
     /// but where connections came and went both while they were listed.
-    pub(super) fn now(&mut self, own: &dyn Fn() -> usize) -> usize {
+    fn with(&mut self, own: &dyn Fn() -> usize, open: &dyn Fn() -> Option<usize>) -> usize {
         let counted = Instant::now();
         let fresh = |(_, at): &(usize, Instant)| counted.duration_since(*at) < COUNTED_FOR;
         let others = match self.others.filter(fresh) {
             Some((others, _)) => others,
             None => {
                 let before = own();
-                let open = open_files();
-                let others = open.saturating_sub(before.min(own()));
+                let ours = |open: usize| open.saturating_sub(before.min(own()));
+                let others = open().map_or(self.files, ours);
                 self.others = Some((others, counted));
                 others
             }
@@ -241,54 +252,6 @@ impl Line {
         self.refused += 1;
         Some(Due::Refuse(taken))
     }
-}
-
-/// Takes the connections that come to `listener`, and has the line move
-/// as connections end and as those in it have waited their time.
-pub(super) fn listen(listener: TcpListener, shared: Arc<Shared>) -> std::io::Result<()> {
-    let moved = Arc::clone(&shared);
-    std::thread::Builder::new()
-        .name("line".into())
-        .spawn(move || {
-            let mut line = moved.line.0.lock().expect("line");
-            loop {
-                match moved.next(&mut line) {
-                    // the line is let go of before a thread is started
-                    Ok(due) => {
-                        drop(line);
-                        due.done(&moved);
-                        line = moved.line.0.lock().expect("line");
-                    }
-                    // the files are counted again before long, whatever ends
-                    Err(wait) => {
-                        let wait = wait.map_or(AGAIN, |wait| wait.min(AGAIN));
-                        line = moved.line.1.wait_timeout(line, wait).expect("line").0;
-                    }
-                }
-            }
-        })?;
-    std::thread::Builder::new()
-        .name("accept".into())
-        .spawn(move || {
-            // a connection that cannot be taken is most often one too
-            // many files open, and stays in the queue: the next try
-            // waits, longer each time, for one to be closed
-            let mut pause = Duration::ZERO;
-            loop {
-                let Ok((stream, _)) = listener.accept() else {
-                    pause = (pause * 2).clamp(Duration::from_millis(5), Duration::from_secs(1));
-                    std::thread::sleep(pause);
-                    continue;
-                };
-                pause = Duration::ZERO;
-                let peer = stream.peer_addr();
-                let counted = Held::of(&shared, 1);
-                if let Ok(peer) = peer {
-                    shared.take(Taken::of(counted, stream), peer.ip());
-                }
-            }
-        })?;
-    Ok(())
 }
 
 #[cfg(test)]

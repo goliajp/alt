@@ -1,6 +1,6 @@
 //! The arithmetic of the room.
 
-use super::served_of;
+use super::{Room, served_of};
 
 /// With the files a shell gives by default on macOS and on Linux, and
 /// with as many as a service is given: twenty-three open at rest, the
@@ -8,13 +8,30 @@ use super::served_of;
 #[test]
 fn the_connections_served_are_what_the_files_leave_room_for() {
     let (others, kept) = (23, 4 * super::A_REQUEST);
-    assert_eq!(served_of(256, others, kept, 256), 54);
-    assert_eq!(served_of(1024, others, kept, 256), 246);
+    assert_eq!(served_of(256, others, kept, 256), 43);
+    assert_eq!(served_of(1024, others, kept, 256), 197);
     assert_eq!(served_of(65536, others, kept, 256), 256);
-    assert_eq!(served_of(65536, others, kept, 100_000), 16374);
+    assert_eq!(served_of(65536, others, kept, 100_000), 13099);
     // sixteen repositories kept open leave less
-    assert_eq!(served_of(1024, 5 + 16 * 18, kept, 256), 178);
+    assert_eq!(served_of(1024, 5 + 16 * 18, kept, 256), 143);
     // and where they leave nothing, one connection is served all the same
     assert_eq!(served_of(256, 5 + 16 * 18, kept, 256), 1);
-    assert_eq!(served_of(48, others, kept, 256), 2);
+    assert_eq!(served_of(48, others, kept, 256), 1);
+}
+
+/// A process that cannot list its files has none left to open: it is
+/// taken to have room for the one connection it always serves, and
+/// for what the files leave once they are listed again.
+#[test]
+fn files_that_cannot_be_listed_leave_room_for_no_more_than_one() {
+    let room = || Room {
+        files: 1024,
+        kept: 4 * super::A_REQUEST,
+        most: 256,
+        others: None,
+    };
+    assert_eq!(room().with(&|| 0, &|| None), 1);
+    assert_eq!(room().with(&|| 0, &|| Some(23)), 197);
+    // the files of the connections are none of the others
+    assert_eq!(room().with(&|| 100, &|| Some(123)), 197);
 }

@@ -128,7 +128,7 @@ fn answered(mut stream: TcpStream) -> String {
 
 /// The room the server said it has is what its files leave: those it may
 /// have open, less those open at rest, less four for each of its four
-/// workers, a quarter of the rest. That many connections are served; the
+/// workers, a fifth of the rest. That many connections are served; the
 /// next wait in line and are told after the grace that there is no room;
 /// once the others are gone the server answers.
 fn served_within(files: u32) -> usize {
@@ -139,7 +139,7 @@ fn served_within(files: u32) -> usize {
     let (sockets, bodies, rest) = server.files();
     assert_eq!((sockets, bodies), (1, 0));
     let left = (files as usize).saturating_sub(sockets + rest + 4 * 4);
-    assert_eq!(server.room, (left / 4).clamp(1, 256), "{files} files");
+    assert_eq!(server.room, (left / 5).clamp(1, 256), "{files} files");
 
     let room = server.room;
     let occupants: Vec<TcpStream> = (0..room).map(|_| server.occupant()).collect();
@@ -172,7 +172,7 @@ fn the_files_a_shell_gives_on_macos_leave_room_for_so_many_connections() {
 #[test]
 fn the_files_a_shell_gives_on_linux_leave_room_for_so_many_connections() {
     let room = served_within(1024);
-    assert!((230..250).contains(&room), "{room}");
+    assert!((185..200).contains(&room), "{room}");
 }
 
 #[test]
@@ -232,9 +232,9 @@ fn a_server_with_few_files_is_not_filled_by_connections() {
     repository(&origin);
     let server = started(48, &origin, &[]);
     let (sockets, _, rest) = server.files();
-    let room = (48 - sockets - rest - 4 * 4) / 4;
+    let room = (48 - sockets - rest - 4 * 4) / 5;
     assert_eq!(server.room, room);
-    assert!((2..=3).contains(&room), "{room}");
+    assert!((1..=2).contains(&room), "{room}");
     let held = (0..120).filter_map(|_| TcpStream::connect(&server.address).ok());
     let held: Vec<TcpStream> = held.collect();
     // as many wait as are served; none is being refused any more
