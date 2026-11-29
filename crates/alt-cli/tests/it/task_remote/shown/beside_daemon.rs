@@ -22,8 +22,6 @@ fn a_task_command_speaks_to_the_service_as_its_caller_beside_a_daemon_another_st
         "http://127.0.0.1:1",
     );
     let elsewhere = credential(temp.path(), &key, elsewhere);
-    let socket = work.join(".alt/daemon.sock");
-    let listens = || std::os::unix::net::UnixStream::connect(&socket).is_ok();
     let connect = |name: &'static str| {
         let (url, key) = (server.url.as_str(), key.as_str());
         let to = ["task", "remote", "connect", name, "--url", url];
@@ -32,15 +30,11 @@ fn a_task_command_speaks_to_the_service_as_its_caller_beside_a_daemon_another_st
     };
     // a daemon started by a caller that names one credential, then a caller that names the other
     for (theirs, hers, name) in [(&elsewhere, &own, "first"), (&own, &elsewhere, "second")] {
-        let begun = std::time::Instant::now();
-        while socket.exists() {
-            assert!(begun.elapsed().as_secs() < 20, "the daemon stays");
-            std::thread::sleep(std::time::Duration::from_millis(100));
-        }
         asked(&work, Some(theirs), &["commit", "-m", "first"], true);
-        assert!(listens(), "no daemon served the command");
+        let daemon = started(&work);
         let (connected, said) = asked(&work, Some(hers), &connect(name), true);
-        assert!(listens(), "the daemon is gone");
+        assert_eq!(daemon_pid(&work), daemon.0, "another daemon was started");
+        assert!(crate::old_daemon::alive(daemon.0), "the daemon is gone");
         assert_eq!(connected, hers == &own, "{said}");
         let binding = work.join(".alt/task-remotes").join(format!("{name}.json"));
         assert_eq!(binding.exists(), connected);

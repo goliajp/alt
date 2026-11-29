@@ -8,6 +8,8 @@ use alt_server_store::{AccountKind, Authority, NewAccount};
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
+use crate::scan_daemon::{Stop, daemon_pid};
+
 mod beside_daemon;
 
 /// `alt` in `root` with nothing that names an author, and what it said. What
@@ -15,14 +17,15 @@ mod beside_daemon;
 fn unnamed(root: &Path, credential: Option<&Path>, args: &[&str]) -> (bool, String) {
     asked(root, credential, args, false)
 }
-/// [`unnamed`], through the daemon of the repository where `daemon`
+/// [`unnamed`], through the daemon of the repository where `daemon`: one
+/// that stays until [`started`] ends it, however long a command takes
 fn asked(root: &Path, credential: Option<&Path>, args: &[&str], daemon: bool) -> (bool, String) {
     let mut alt = crate::alt_command();
     alt.current_dir(root).args(args);
     match daemon {
         true => alt
             .env_remove("ALT_NO_DAEMON")
-            .env("ALT_DAEMON_IDLE_MS", "1500"),
+            .env_remove("ALT_DAEMON_IDLE_MS"),
         false => alt.env("ALT_NO_DAEMON", "1"),
     };
     alt.env("XDG_CONFIG_HOME", root.parent().unwrap().join("config"));
@@ -42,6 +45,14 @@ fn asked(root: &Path, credential: Option<&Path>, args: &[&str], daemon: bool) ->
     let output = alt.output().unwrap();
     let said = String::from_utf8_lossy(&output.stderr).into_owned();
     (output.status.success(), said)
+}
+
+/// The daemon a command through one has just started in `root`, ended
+/// when this is dropped: the next command there starts another.
+fn started(root: &Path) -> Stop {
+    let listens = std::os::unix::net::UnixStream::connect(root.join(".alt/daemon.sock"));
+    assert!(listens.is_ok(), "no daemon served the command");
+    Stop(daemon_pid(root), false)
 }
 
 /// A service with the account `example-user` of the actor `alice`, which
@@ -265,17 +276,10 @@ fn the_credential_a_caller_names_is_asked_with_whichever_the_daemon_was_started_
     let plain = |said: &str| {
         said.contains("alt config user.name \"Your Name\"") && !said.contains(&server.url)
     };
-    let socket = work.join(".alt/daemon.sock");
-    let listens = || std::os::unix::net::UnixStream::connect(&socket).is_ok();
     // a daemon started by a caller that names each credential, then callers that name the other and none
     for (theirs, hers) in [(&bare, false), (&own, true)] {
-        let begun = std::time::Instant::now();
-        while socket.exists() {
-            assert!(begun.elapsed().as_secs() < 20, "the daemon stays");
-            std::thread::sleep(std::time::Duration::from_millis(100));
-        }
         let (made, said) = asked(&work, Some(theirs), &commit, true);
-        assert!(listens(), "no daemon served the command");
+        let daemon = started(&work);
         assert!(!made && offered(&said) == hers, "{said}");
         let (_, said) = asked(&work, Some(&own), &commit, true);
         assert!(offered(&said), "{said}");
@@ -283,6 +287,7 @@ fn the_credential_a_caller_names_is_asked_with_whichever_the_daemon_was_started_
         assert!(plain(&said), "{said}");
         let (_, said) = asked(&work, None, &commit, true);
         assert!(plain(&said), "{said}");
-        assert!(listens(), "the daemon is gone");
+        assert_eq!(daemon_pid(&work), daemon.0, "another daemon was started");
+        assert!(crate::old_daemon::alive(daemon.0), "the daemon is gone");
     }
 }
