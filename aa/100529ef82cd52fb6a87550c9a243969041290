@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: docs
+summary: the flush of a directory promises on each system what is known of it there
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/fs.rs
+touched: crates/alt-os/src/lib.rs
+touched: crates/alt-os/tests/it/fs.rs
