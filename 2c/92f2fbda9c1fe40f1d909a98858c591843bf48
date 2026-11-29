@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: the times of an entry are passed on without a cast
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/dir/unix.rs
