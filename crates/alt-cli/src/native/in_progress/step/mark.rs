@@ -185,14 +185,6 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
-    /// Whether a checkout made now goes on with what the command began:
-    /// it has made one already.
-    pub(in crate::native) fn step_goes_on(&self) -> bool {
-        let step = self.step.borrow();
-        step.as_ref()
-            .is_some_and(|tracked| !tracked.checkouts.is_empty())
-    }
-
     /// After that record is in the log: what was planned with it holds.
     pub(in crate::native) fn step_effected(&self) {
         if let Some(tracked) = self.step.borrow_mut().as_mut() {

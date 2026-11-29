@@ -48,26 +48,24 @@ fn read(kept: &[u8]) -> Res<Modes> {
 type Tracked = std::collections::HashSet<BString>;
 
 impl NativeRepo<'_> {
-    /// What is kept, and whether it could be read: a record that cannot
-    /// is said to be taken for none, and stops nothing. The permissions
-    /// are all that is lost with it.
-    fn kept_modes(&self) -> Res<(Modes, bool)> {
-        let place = self.index_path.with_file_name(KEPT);
-        let failed = match std::fs::read(&place) {
+    /// What is kept, and why it could not be read where it could not: it
+    /// is then taken for none, and stops nothing. The permissions are
+    /// all that is lost with it.
+    fn kept_modes(&self) -> (Modes, Option<String>) {
+        match std::fs::read(self.index_path.with_file_name(KEPT)) {
             Ok(kept) => match read(&kept) {
-                Ok(modes) => return Ok((modes, true)),
-                Err(e) => e.to_string(),
+                Ok(modes) => (modes, None),
+                Err(e) => (Modes::new(), Some(e.to_string())),
             },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok((Modes::new(), true)),
-            Err(e) => e.to_string(),
-        };
-        let said = format!(
-            "warning: the permissions kept of the files that gave way to a checkout cannot be \
-             read, and none are taken to be kept: '{}': {failed}\n",
-            place.display()
-        );
-        crate::diagnostics::emit(said.as_bytes())?;
-        Ok((Modes::new(), false))
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Modes::new(), None),
+            Err(e) => (Modes::new(), Some(e.to_string())),
+        }
+    }
+
+    /// Whether what a file held is still there to bring it back with.
+    fn held(&self, content: &str) -> bool {
+        let objects = self.store.alt_dir.join("recovery/objects");
+        objects.join(content).exists()
     }
 
     fn tracked_in(&self, index: &str) -> Res<Tracked> {
@@ -77,21 +75,20 @@ impl NativeRepo<'_> {
 
     /// Keeps, before the first of the `changes` of `intent` is made, the
     /// permissions of each file nothing tracks that they take away and
-    /// that its mode does not tell. What was kept before stays where
-    /// the checkout `goes_on` with what others began, a later one of a
-    /// command or one that is finished after it was cut short: all of
-    /// that is taken back together. Otherwise only what this checkout
-    /// puts back stays. Given: the
-    /// permissions of the files it puts back that nothing tracks after it.
+    /// that its mode does not tell. What was kept before stays, whatever
+    /// command kept it: which commands an undo can still reach is not
+    /// known here, and a file is never brought back with more
+    /// permissions than it had. Only what is kept of a content that is
+    /// no longer there to bring back is let go. Given: the permissions
+    /// of the files the changes put back that nothing tracks after them.
     pub(in crate::native) fn keep_modes<'c>(
         &self,
         intent: &CheckoutIntent,
         changes: impl Iterator<Item = &'c FileChange>,
-        goes_on: bool,
     ) -> Res<Modes> {
-        let (had, readable) = self.kept_modes()?;
+        let (had, unread) = self.kept_modes();
         let (mut before, mut after) = (None::<Tracked>, None::<Tracked>);
-        let mut kept = if goes_on { had.clone() } else { Modes::new() };
+        let mut kept = had.clone();
         let mut back = Modes::new();
         for change in changes {
             let path = BString::from(change.path.clone());
@@ -127,25 +124,33 @@ impl NativeRepo<'_> {
                 kept.insert(key(found), mode);
             }
         }
-        if kept != had || !readable {
-            self.write_modes(kept)?;
+        if kept != had || unread.is_some() {
+            kept.retain(|(_, content), _| self.held(content));
+            self.write_modes(kept, unread)?;
         }
         Ok(back)
     }
 
     /// Writes what is kept. The checkout is under way by now: where the
     /// record cannot be written that is said, and the files come back as
-    /// their modes say.
-    fn write_modes(&self, kept: Modes) -> Res<()> {
+    /// their modes say. So is, in the same line, that it could not be
+    /// read, for the reason `unread`.
+    fn write_modes(&self, kept: Modes, unread: Option<String>) -> Res<()> {
         let place = self.index_path.with_file_name(KEPT);
-        let Err(e) = written(&place, kept) else {
-            return Ok(());
+        let said = match (written(&place, kept), unread) {
+            (Ok(()), None) => return Ok(()),
+            (Ok(()), Some(why)) => format!(
+                "warning: the permissions kept of the files that gave way to a checkout cannot \
+                 be read, and none are taken to be kept: '{}': {why}\n",
+                place.display()
+            ),
+            (Err(e), _) => format!(
+                "warning: the permissions of the files that give way to a checkout cannot be \
+                 kept, and such a file comes back as its mode says: '{}': {e}; move what is \
+                 there away\n",
+                place.display()
+            ),
         };
-        let said = format!(
-            "warning: the permissions of the files that give way to this checkout cannot be \
-             kept: '{}': {e}\n",
-            place.display()
-        );
         Ok(crate::diagnostics::emit(said.as_bytes())?)
     }
 }

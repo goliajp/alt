@@ -32,7 +32,8 @@ fn is_back(repo: &Path, when: &str) {
 /// `b` after that; `without` goes on from there and removes first the
 /// one, then the other. `topic` leaves `main` with two commits, and
 /// `clashes` goes on from it with a `b` of its own. `large` leaves
-/// `main` with `x.ign` and a file of a mebibyte.
+/// `main` with `x.ign` and a file of a mebibyte, and `wide` goes on
+/// from `side` with such a file, and with a commit that removes it.
 fn scene() -> Bench {
     let bench = Bench::new();
     let repo = bench.repo();
@@ -61,6 +62,12 @@ fn scene() -> Bench {
     run(&repo, &["switch", "-c", "clashes"], 0);
     bench.write("b", "b of clashes\n");
     bench.commit("another b");
+    run(&repo, &["switch", "side"], 0);
+    run(&repo, &["switch", "-c", "wide"], 0);
+    bench.write("z", &"z".repeat(1 << 20));
+    bench.commit("wide");
+    run(&repo, &["rm", "z"], 0);
+    run(&repo, &["commit", "-m", "no z"], 0);
     run(&repo, &["switch", "main"], 0);
     run(&repo, &["switch", "-c", "large"], 0);
     bench.write("x.ign", "x of large\n");
@@ -201,9 +208,19 @@ fn a_record_of_permissions_that_cannot_be_written_stops_no_checkout() {
     loose(&repo);
     let made = alt(&repo, &["switch", "side"], None);
     assert!(made.status.success(), "{}", said(&made));
-    for warned in ["cannot be read", "cannot be kept: "] {
-        assert!(said(&made).contains(warned), "{}", said(&made));
-    }
+    // said once, with what to do about it
+    let warned: Vec<_> = said(&made)
+        .lines()
+        .filter(|l| l.starts_with("warning: "))
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(warned.len(), 1, "{}", said(&made));
+    assert!(warned[0].contains("cannot be kept"), "{}", warned[0]);
+    assert!(
+        warned[0].ends_with("move what is there away"),
+        "{}",
+        warned[0]
+    );
     assert_eq!(pending(&repo), [""; 0]);
     let undone = alt(&repo, &["undo"], None);
     assert!(undone.status.success(), "{}", said(&undone));
@@ -247,4 +264,30 @@ fn what_gave_way_to_a_rebase_that_stopped_comes_back_with_the_undo_of_it_alone()
         let there = std::fs::read_to_string(repo.join("x.ign")).unwrap();
         assert_eq!(there, "x of side\n");
     }
+}
+
+/// A command that came after the one which took the file away, was cut
+/// short at its first checkout and was given up, leaves the undo to
+/// reach the command before it: the file comes back as it was.
+#[test]
+fn what_gave_way_comes_back_as_it_was_past_a_command_that_was_given_up() {
+    let bench = scene();
+    let repo = bench.repo();
+    loose(&repo);
+    run(&repo, &["switch", "wide"], 0);
+    // the first of the reverts brings the large file, and fails as it
+    // writes it: a step, which an undo passes over once it is given up
+    let failed = limited(&repo, &["revert", "HEAD", "HEAD~1"], None);
+    assert_eq!(failed.status.code(), Some(75), "{}", said(&failed));
+    let waiting = pending(&repo);
+    assert!(!waiting.is_empty());
+    let given_up = limited(&repo, &["operation", "abandon", &waiting[0]], None);
+    assert!(given_up.status.success(), "{}", said(&given_up));
+    assert_eq!(pending(&repo), [""; 0]);
+    run(&repo, &["undo"], 0);
+    assert_eq!(
+        run(&repo, &["rev-parse", "--abbrev-ref", "HEAD"], 0),
+        "main\n"
+    );
+    is_back(&repo, "past the revert that was given up");
 }
