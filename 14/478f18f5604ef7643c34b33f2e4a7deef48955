@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: take the lock on a snapshot apart from writing under it
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/lib.rs
+touched: crates/alt-worktree/src/snapshot/save.rs
