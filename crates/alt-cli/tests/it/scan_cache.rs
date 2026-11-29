@@ -408,11 +408,17 @@ fn recorded(root: &Path, path: &str) -> bool {
     snapshot.entries[at].stat == Some(now)
 }
 
+/// A file is recorded by the stat it has right after the switch wrote
+/// it where it took its name in a later tick of the clock than it was
+/// written in, and the switch ended in a later one still: here the
+/// switch waits for each, which a debug build can be told to. One that
+/// is written and named within a tick is left for the next scan.
 #[test]
+#[cfg(debug_assertions)]
 fn a_switch_records_the_stat_of_the_files_it_writes() {
     let dir = repo();
     let root = dir.path();
-    let files: Vec<String> = (0..400).map(|f| format!("many/f{f}.txt")).collect();
+    let files: Vec<String> = (0..40).map(|f| format!("many/f{f}.txt")).collect();
     for file in &files {
         write(root, file, "main\n");
     }
@@ -424,20 +430,22 @@ fn a_switch_records_the_stat_of_the_files_it_writes() {
     }
     ok(alt(root, &["add", "."]));
     ok(alt(root, &["commit", "-m", "other"]));
-    // a file written within the tick of the clock the switch ends in is
-    // left for the next scan to record; writing these takes many ticks
     for to in ["main", "other"] {
-        ok(alt(root, &["switch", to]));
+        let mut switch = crate::alt_command();
+        switch
+            .current_dir(root)
+            .env("ALT_NO_DAEMON", "1")
+            .env("ALT_TICKS", "named,end")
+            .args(["switch", to]);
+        ok(switch.output().unwrap());
         let recorded = files.iter().filter(|file| recorded(root, file)).count();
-        assert!(recorded > 0, "switch to {to} recorded no stat");
-        if recorded == files.len() {
-            // the status that follows has nothing to learn
-            let scan = std::fs::read(root.join(".alt/index.scan")).unwrap();
-            assert_eq!(
-                status(root),
-                format!("On branch {to}\nnothing to commit, working tree clean\n")
-            );
-            assert_eq!(std::fs::read(root.join(".alt/index.scan")).unwrap(), scan);
-        }
+        assert_eq!(recorded, files.len(), "switch to {to}");
+        // the status that follows has nothing to learn
+        let scan = std::fs::read(root.join(".alt/index.scan")).unwrap();
+        assert_eq!(
+            status(root),
+            format!("On branch {to}\nnothing to commit, working tree clean\n")
+        );
+        assert_eq!(std::fs::read(root.join(".alt/index.scan")).unwrap(), scan);
     }
 }
