@@ -107,7 +107,7 @@ function Files({ repo, rest }: { repo: Repo; rest: string[] }) {
   const { t } = useApp();
   const [revision, refresh] = useState(0);
   const resolved = resolveFiles(repo, rest);
-  const state = useLoad(`locate:${repo.name}:${resolved?.at.commit ?? ''}:${resolved?.path ?? ''}`, async signal => resolved ? browse.locate(repo.name, resolved.at.commit, resolved.path, signal) : null, revision);
+  const state = useLoad(`locate:${repo.name}:${resolved?.at.commit ?? ''}:${resolved?.path ?? ''}`, async () => resolved ? browse.locate(repo.name, resolved.at.commit, resolved.path) : null, revision);
   if (!resolved) {
     const empty = repo.refs.all.length === 0;
     return <><RepoHead repository={repo.name} tab="files" crumbs={[]}/><Work>

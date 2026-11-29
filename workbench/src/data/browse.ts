@@ -29,16 +29,28 @@ export function repository(name: string, signal?: AbortSignal) {
 export function tree(name: string, commit: string, hexPath: string, after: string | undefined, signal?: AbortSignal) {
   return api.request<Tree>(repoPath(name, '/tree') + query({ commit, path: hexPath, after }), undefined, signal);
 }
+// what a commit has at a path never changes, so a directory asked for once is kept for the page's life
+const trees = new Map<string, Promise<Tree>>();
 /** Every entry of a directory, its pages asked for one after another. */
-export async function wholeTree(name: string, commit: string, hexPath: string, signal?: AbortSignal): Promise<Tree> {
-  const first = await tree(name, commit, hexPath, undefined, signal);
-  let next = first.next;
-  while (next) {
-    const page = await tree(name, commit, hexPath, next, signal);
-    first.entries.push(...page.entries);
-    next = page.next;
+export function wholeTree(name: string, commit: string, hexPath: string): Promise<Tree> {
+  const key = `${name}:${commit}:${hexPath}`;
+  let whole = trees.get(key);
+  if (!whole) {
+    whole = (async () => {
+      const first = await tree(name, commit, hexPath, undefined);
+      let next = first.next;
+      while (next) {
+        const page = await tree(name, commit, hexPath, next);
+        first.entries.push(...page.entries);
+        next = page.next;
+      }
+      return { ...first, next: null };
+    })();
+    trees.set(key, whole);
+    // an answer that failed is asked for again the next time
+    whole.catch(() => { if (trees.get(key) === whole) trees.delete(key); });
   }
-  return { ...first, next: null };
+  return whole;
 }
 
 export type Located =
@@ -50,14 +62,14 @@ export type Located =
  * directory above is asked for, and the entry found in it by its name, which is
  * how a name that is no text is still reached from its directory.
  */
-export async function locate(name: string, commit: string, path: string, signal?: AbortSignal): Promise<Located> {
-  if (path === '') return { kind: 'directory', path, hexPath: '', listing: await wholeTree(name, commit, '', signal) };
+export async function locate(name: string, commit: string, path: string): Promise<Located> {
+  if (path === '') return { kind: 'directory', path, hexPath: '', listing: await wholeTree(name, commit, '') };
   const parts = path.split('/');
   const last = parts.pop()!;
-  const above = await wholeTree(name, commit, pathToHex(parts.join('/')), signal);
+  const above = await wholeTree(name, commit, pathToHex(parts.join('/')));
   const entry = above.entries.find(candidate => candidate.name === last);
   if (!entry) return { kind: 'missing', path };
-  if (entry.kind === 'tree') return { kind: 'directory', path, hexPath: entry.path, listing: await wholeTree(name, commit, entry.path, signal) };
+  if (entry.kind === 'tree') return { kind: 'directory', path, hexPath: entry.path, listing: await wholeTree(name, commit, entry.path) };
   return { kind: 'file', path, hexPath: entry.path, entry, siblings: above.entries };
 }
 export function blob(name: string, commit: string, entry: { oid: string; path: string }, signal?: AbortSignal) {

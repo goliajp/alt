@@ -55,7 +55,7 @@ export function sorted(entries: Entry[]): Entry[] {
 function TreeLevel({ repo, at, parent, hexPath, current, open, toggle }: { repo: Repo; at: At; parent: string; hexPath: string; current: string; open: Set<string>; toggle: (path: string) => void }) {
   const { t } = useApp();
   const [revision, refresh] = useState(0);
-  const state = useLoad(`tree:${repo.name}:${at.commit}:${hexPath}`, signal => browse.wholeTree(repo.name, at.commit, hexPath, signal), revision);
+  const state = useLoad(`tree:${repo.name}:${at.commit}:${hexPath}`, () => browse.wholeTree(repo.name, at.commit, hexPath), revision);
   return <Shown state={state} t={t} retry={() => refresh(value => value + 1)} lines={3}>{listing => <ul>
     {sorted(listing.entries).map(entry => {
       const path = parent ? `${parent}/${entry.name}` : entry.name;
@@ -72,17 +72,21 @@ function TreeLevel({ repo, at, parent, hexPath, current, open, toggle }: { repo:
     })}
   </ul>}</Shown>;
 }
+// the directories a reader opened stay open while the page is drawn anew around the tree
+const opened = new Map<string, Set<string>>();
 /** The directories of a commit as a tree that opens a level at a time; the directories above the page shown are open. */
 export function TreeNav({ repo, at, current }: { repo: Repo; at: At; current: string }) {
   const { t } = useApp();
   const above = () => new Set(current.split('/').map((_, index, parts) => parts.slice(0, index + 1).join('/')).filter(Boolean));
-  const [state, setState] = useState({ commit: at.commit, current, open: above() });
+  const kept = `${repo.name}:${at.commit}`;
+  const [state, setState] = useState(() => ({ commit: at.commit, current, open: new Set([...(opened.get(kept) ?? []), ...above()]) }));
   // another page of the same tree keeps what was opened, and opens what leads to it
   const open = state.commit !== at.commit ? above() : state.current !== current ? new Set([...state.open, ...above()]) : state.open;
   if (open !== state.open) setState({ commit: at.commit, current, open });
   const toggle = (path: string) => setState(value => {
     const next = new Set(value.open);
     if (next.has(path)) next.delete(path); else next.add(path);
+    opened.set(kept, next);
     return { ...value, open: next };
   });
   return <nav className="tree" aria-label={t.directoryTree}><TreeLevel repo={repo} at={at} parent="" hexPath="" current={current} open={open} toggle={toggle}/></nav>;
