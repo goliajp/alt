@@ -130,3 +130,27 @@ fn a_refusal_where_the_content_is_points_at_no_credentials_of_the_remote() {
     assert!(!said.contains("hint:"), "{said}");
     assert_eq!(seen.lock().unwrap().len(), 2);
 }
+
+/// A password a helper gives is sent once: refused as well, the fetch ends
+/// there, and the helper is not asked again.
+#[test]
+fn a_refused_password_of_a_helper_ends_the_lfs_fetch_after_two_requests() {
+    let (repo, _, host, seen, helper) = lacking(200);
+    let url = format!("http://wrong@{host}/team/repo");
+    ok(helper.alt(repo.path(), &["remote", "add", "origin", &url], &[]));
+
+    let said = failed(helper.alt(repo.path(), &["lfs", "fetch"], &[]));
+    assert!(said.contains("status 401"), "{said}");
+    assert!(
+        said.contains("hint: the request was sent as user 'wrong'"),
+        "{said}"
+    );
+    let asked = helper.asked();
+    assert_eq!(asked.matches("username=wrong\n").count(), 1, "{asked}");
+    let sent = |as_: &str| Some(format!("Basic {}", alt_base64::STANDARD.encode(as_)));
+    let wanted = [
+        (host.clone(), sent("wrong:")),
+        (host, sent("wrong:tok-wrong")),
+    ];
+    assert_eq!(*seen.lock().unwrap(), wanted);
+}

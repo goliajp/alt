@@ -15,8 +15,8 @@ pub(crate) struct Helper {
 
 impl Helper {
     /// The helper for `host`: asked for `alice` there it answers with her
-    /// password, asked for nobody it answers with `bob` and his, and asked
-    /// of another host or user it answers nothing.
+    /// password, for `wrong` with one, for `shared` or for nobody with `bob`
+    /// and his, and asked of another host or user it answers nothing.
     pub(crate) fn at(host: &str) -> Helper {
         let dir = alt_os::temp::tempdir().unwrap();
         let script = dir.path().join("helper.sh");
@@ -31,6 +31,8 @@ impl Helper {
                  printf '%s\\n' \"$asked\" | grep -qxF 'host={host}' || exit 0\n\
                  case \"$asked\" in\n\
                  *username=alice*) echo password=tok-alice ;;\n\
+                 *username=wrong*) echo password=tok-wrong ;;\n\
+                 *username=shared*) echo username=bob; echo password=tok-bob ;;\n\
                  *username=*) ;;\n\
                  *) echo username=bob; echo password=tok-bob ;;\n\
                  esac\n",

@@ -116,6 +116,47 @@ fn a_user_no_password_is_found_for_is_sent_with_an_empty_password() {
     }
 }
 
+/// A password a helper gives is sent once: refused as well, the command
+/// ends there, and the helper is not asked again.
+#[test]
+fn a_refused_password_of_a_helper_ends_the_command_after_two_requests() {
+    let (server, _) = server_repo();
+    let (host, guard) = spawn_guarded(server.path().to_owned(), "alice", "tok-alice");
+    let helper = Helper::at(&host);
+    let repo = repo_with_origin(&helper, &format!("http://wrong@{host}"));
+
+    let said = failed(helper.alt(repo.path(), &["fetch", "origin"], &[]));
+    assert!(said.contains("http 401: Authentication required"), "{said}");
+    let hint = "hint: the request was sent as user 'wrong'; for the credentials of remote 'origin'";
+    assert!(said.contains(hint), "{said}");
+    let asked = helper.asked();
+    assert_eq!(asked.matches("username=wrong\n").count(), 1, "{asked}");
+    let sent = |as_: &str| (host.clone(), Some(as_.to_owned()));
+    assert_eq!(guard.seen(), [sent("wrong:"), sent("wrong:tok-wrong")]);
+}
+
+/// A helper asked for the user of the address may answer with another: the
+/// requests after the refused one are sent as the user it gave.
+#[test]
+fn the_user_a_helper_gives_is_taken_over_the_user_of_the_address() {
+    let (server, main) = server_repo();
+    let (host, guard) = spawn_guarded(server.path().to_owned(), "bob", "tok-bob");
+    let helper = Helper::at(&host);
+    let repo = repo_with_origin(&helper, &format!("http://shared@{host}"));
+
+    let fetched = helper.said(repo.path(), &["fetch", "origin", "--json"]);
+    assert!(fetched.contains(&main), "{fetched}");
+    let asked = helper.asked();
+    assert_eq!(asked.matches("username=shared\n").count(), 1, "{asked}");
+    let seen = guard.seen();
+    assert_eq!(seen[0], (host.clone(), Some("shared:".to_owned())));
+    assert!(seen.len() > 1);
+    for (named, sent_as) in &seen[1..] {
+        assert_eq!(*named, host);
+        assert_eq!(sent_as.as_deref(), Some("bob:tok-bob"));
+    }
+}
+
 /// Git sends the user and the password of an address as they are, decoded,
 /// and asks no helper. The address is stored as given, so a later fetch goes
 /// out the same way, and is shown without the password.
