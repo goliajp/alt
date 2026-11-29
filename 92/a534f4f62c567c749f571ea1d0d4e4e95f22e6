@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: close the account menu on Escape, ask for a commit's files once the cursor rests, keep the marks of the last hundred changes only, and draw a file one version has in one column
+author-type: human
+author: doracawl
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/pages/commits.tsx
+touched: workbench/src/pages/review.tsx
+touched: workbench/src/shell/Shell.tsx
+touched: workbench/src/style.css
