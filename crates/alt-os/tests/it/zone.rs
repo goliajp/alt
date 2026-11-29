@@ -5,6 +5,7 @@ tests![
     an_instant_has_one_offset_on_every_system,
     a_name_no_release_has_is_no_zone_on_any_system,
     the_directory_tzdir_names_stands_before_the_zones_of_the_system,
+    the_database_is_the_file_its_sums_name_of_the_sources_the_script_names,
 ];
 
 /// Noon UTC of a day in a zone, and the seconds the zone was, is or by
@@ -130,4 +131,40 @@ fn the_directory_tzdir_names_stands_before_the_zones_of_the_system() {
     let within = Zone::within(Some("Asia/Tokyo"), Some(directory.path()));
     assert_eq!(within.offset_at(noon((2024, 7, 1))), -14_400);
     assert_eq!(within.offset_at(noon((2024, 1, 1))), -18_000);
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn the_database_is_the_file_its_sums_name_of_the_sources_the_script_names() {
+    let database = include_bytes!("../../src/zone/database.bin");
+    let sums = include_str!("../../src/zone/database.sums");
+    let lines: Vec<Vec<&str>> = sums.lines().map(|line| line.split(' ').collect()).collect();
+    let [sources @ .., last] = lines.as_slice() else {
+        panic!("{sums}");
+    };
+    let digest = hex(&alt_hash::sha256(database));
+    assert_eq!(last[..], ["sha256", &digest, "", "database.bin"]);
+    // the script spells a digest as two strings on two lines
+    let script = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../scripts/zone-database.py"
+    );
+    let mut script = std::fs::read_to_string(script).unwrap();
+    script.retain(|character| !character.is_whitespace() && character != '"');
+    let release = alt_os::zone::CARRIED;
+    let named = [
+        format!("tzcode{release}.tar.gz"),
+        format!("tzdata{release}.tar.gz"),
+        format!("windowsZones-{}.xml", alt_os::zone::CLDR),
+    ];
+    assert_eq!(sources.len(), named.len());
+    for (source, name) in sources.iter().zip(named) {
+        let [kind, digest, "", file] = source[..] else {
+            panic!("{source:?}");
+        };
+        assert_eq!((kind, file, digest.len()), ("sha512", name.as_str(), 128));
+        assert!(script.contains(digest), "{name}");
+    }
 }

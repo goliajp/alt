@@ -409,6 +409,9 @@ dependencies = [
 [[package]]
 name = "alt-os"
 version = "0.1.0"
+dependencies = [
+ "alt-hash",
+]
 
 [[package]]
 name = "alt-pack-segment"

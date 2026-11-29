@@ -48,6 +48,11 @@ class GateTests(unittest.TestCase):
             "sys.exit(int(os.environ.get('GATE_PACKAGE_EXIT', '0')))\n"
         )
         (self.root / "scripts/test-package-shell.py").write_text("")
+        (self.root / "scripts/zone-database.py").write_text(
+            "from pathlib import Path\nimport os,sys\n"
+            "Path('zones-called').write_text(' '.join(sys.argv[1:]))\n"
+            "sys.exit(int(os.environ.get('GATE_ZONES_EXIT', '0')))\n"
+        )
         for name in ("crates", "vendor", "fuzz", ".dev/corpus", "bin"):
             (self.root / name).mkdir(parents=True)
         cargo = self.root / "bin/cargo"
@@ -56,7 +61,8 @@ class GateTests(unittest.TestCase):
         self.log = self.root / "calls.jsonl"
         self.env = dict(os.environ, PATH=f"{cargo.parent}:{os.environ['PATH']}",
                         GATE_CALLS=str(self.log))
-        for name in ("ALT_CORPUS", "GATE_FAIL", "GATE_PACKAGE_EXIT", "GATE_HTTP_OWNER", "GATE_LLM_OWNER",
+        for name in ("ALT_CORPUS", "GATE_FAIL", "GATE_PACKAGE_EXIT", "GATE_ZONES_EXIT",
+                     "GATE_HTTP_OWNER", "GATE_LLM_OWNER",
                      "ALT_OLD_BIN", "ALT_CASEFOLD_DIR"):
             self.env.pop(name, None)
         # whether names that differ in case are one name where the tests run
@@ -83,10 +89,17 @@ class GateTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls, [])
         self.assertTrue((self.root / "package-called").exists())
+        self.assertEqual((self.root / "zones-called").read_text(), "--check --offline")
         for options in (["-p", "alt-cli"], ["--workspace"], ["--release"]):
             result, calls = self.run_gate("package", *options)
             self.assertEqual(result.returncode, 2)
             self.assertEqual(calls, [])
+
+    def test_a_zone_database_that_is_not_what_its_sums_name_fails_the_package_class(self):
+        self.env["GATE_ZONES_EXIT"] = "23"
+        result, calls = self.run_gate("package")
+        self.assertEqual(result.returncode, 23)
+        self.assertNotIn(": OK", result.stdout)
 
     def test_package_failure_stops_full_gate_before_integration(self):
         self.env["GATE_PACKAGE_EXIT"] = "19"

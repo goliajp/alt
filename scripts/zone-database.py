@@ -5,16 +5,24 @@ The database is the IANA time zone database compiled by the zic of the same
 release, every zone as the TZif file zic writes for it (`-b slim`), and
 beside it the table of CLDR that tells which zone a time zone of Windows is.
 
-    scripts/zone-database.py [--sources DIR] [--check]
+    scripts/zone-database.py [--sources DIR] [--check [--offline]]
 
 The three sources are taken from DIR where they are there and fetched to it
-where they are not; each is held against the digest written below. With
---check the file in the tree is compared with what the sources give and left
-as it is. Needs make and a C compiler, for zic.
+where they are not; each is held against the digest written below. Beside
+the database goes `database.sums`, which names the digest of each source and
+that of the database made from them, so that the file in the tree is held
+to its sources without fetching anything.
+
+With --check nothing is written: the file in the tree is held against
+`database.sums` and that against the digests below, and then the database is
+made again from the sources and compared. With --offline the last step,
+which fetches the sources and needs make and a C compiler for zic, is left
+out.
 
 To move to a newer release, change the versions and the digests here, run
 this, and change the version `crates/alt-os/src/zone/database.rs` says it
-carries; its tests hold the file against that version.
+carries; its tests hold the file against that version and against
+`database.sums`.
 
 The layout of the file, every number big-endian:
 
@@ -90,6 +98,7 @@ REGIONS = [
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATABASE = ROOT / "crates/alt-os/src/zone/database.bin"
+SUMS = DATABASE.with_name("database.sums")
 
 
 def source(directory, name, url, digest):
@@ -172,11 +181,37 @@ def packed(zones, windows):
     return whole + struct.pack(">Q", fnv(whole))
 
 
+def sums(database):
+    """What `database.sums` says of a database made from the sources."""
+    lines = [f"sha512 {digest}  {name}\n" for name, _, digest in SOURCES]
+    lines.append(f"sha256 {hashlib.sha256(database).hexdigest()}  {DATABASE.name}\n")
+    return "".join(lines)
+
+
+def held():
+    """Fails unless the file in the tree is the one its sums name."""
+    database = DATABASE.read_bytes()
+    if SUMS.read_text() != sums(database):
+        sys.exit(f"{SUMS} does not name {DATABASE} and the sources of this script")
+    if database[8:24].rstrip(b"\0") != TZ.encode():
+        sys.exit(f"{DATABASE} is not of release {TZ}")
+    if database[24:40].rstrip(b"\0") != CLDR.encode():
+        sys.exit(f"{DATABASE} is not of CLDR {CLDR}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--sources", type=pathlib.Path)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--offline", action="store_true")
     arguments = parser.parse_args()
+    if arguments.offline and not arguments.check:
+        parser.error("--offline goes with --check")
+    if arguments.check:
+        held()
+        print(f"{DATABASE.name} is the file {SUMS.name} names")
+    if arguments.offline:
+        return
     with tempfile.TemporaryDirectory() as work:
         work = pathlib.Path(work)
         directory = arguments.sources or work
@@ -191,6 +226,7 @@ def main():
             sys.exit(f"{DATABASE} is not what the sources give")
     else:
         DATABASE.write_bytes(database)
+        SUMS.write_text(sums(database))
 
 
 if __name__ == "__main__":
