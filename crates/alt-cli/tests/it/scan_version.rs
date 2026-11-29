@@ -31,7 +31,11 @@ pub(crate) fn deny_change(root: &Path, control: &Path, path: &str, version: u32)
     bytes[8..12].copy_from_slice(&version.to_le_bytes());
     let sum = alt_hash::blake3::hash(&bytes[..body]);
     bytes[body..].copy_from_slice(sum.as_bytes());
-    std::fs::write(control.join("index.scan"), bytes).unwrap();
+    // as another file, which a process that holds a copy of the one
+    // before tells from it whatever the clock says
+    let beside = control.join("index.scan.put");
+    std::fs::write(&beside, bytes).unwrap();
+    std::fs::rename(beside, control.join("index.scan")).unwrap();
 }
 
 /// A repository with `a.txt` and `sub/b.txt` committed.
