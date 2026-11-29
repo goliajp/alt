@@ -61,14 +61,19 @@ pub(crate) fn refused(data: &[u8]) -> Option<&'static str> {
 /// Fails with what `git fsck` refuses that the pack of `ingested` brings
 /// anew, published as a segment of `set` behind the segments `before`: a
 /// fault of one of its trees, or of a file one of them names, that a tree at
-/// the same place in a parent of its commit did not have. What `before`
-/// already held is no tree of the push. The trees are walked within `steps`.
+/// the same place in a parent of its commit did not have, or a line that says
+/// who signed one of its commits or tags. What `before` already held is no
+/// object of the push. The trees are walked within `steps`.
 /// A segment of `set` that is not read is told as [`Error::Stored`].
 pub fn refused_anew(
     ingested: &Ingested,
     (before, set): (&SegmentSet, &SegmentSet),
     steps: usize,
 ) -> Result<(), Error> {
+    let anew = |(object, _): &&(Oid, &str)| !before.locate_any(object);
+    if let Some((object, why)) = ingested.unsigned.iter().find(anew) {
+        return Err(Error::Unsafe(*object, why));
+    }
     let flagged: BTreeMap<Oid, Flagged<Oid>> = (ingested.flagged.iter())
         .filter(|(tree, _)| !before.locate_any(tree))
         .cloned()

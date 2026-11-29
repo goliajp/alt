@@ -20,6 +20,9 @@ pub struct Ingested {
     pub(crate) leans_whole: bool,
     /// the trees `git fsck` looks at again, each once, in the order of the ids
     pub(crate) flagged: Vec<(Oid, alt_git_fsck::Flagged<Oid>)>,
+    /// the commits and tags `git fsck` refuses for a line that says who
+    /// signed them, each once, in the order of the ids
+    pub(crate) unsigned: Vec<(Oid, &'static str)>,
     pub(crate) flags: u32,
     pub(crate) pack_len: u64,
     pub(crate) work: IndexWork,

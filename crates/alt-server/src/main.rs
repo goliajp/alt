@@ -2,6 +2,7 @@ use alt_args::Parser;
 use alt_json::{Value, json};
 use alt_remote_protocol::{ActorKind, Attribution};
 use alt_server::operator::{self, Config, Error, Result};
+mod accounts;
 mod action;
 mod administered;
 mod grants;
@@ -32,11 +33,6 @@ struct Args {
 fn json_file<T: alt_json::FromJson>(path: &Path) -> Result<T> {
     alt_json::from_slice(&operator::read_regular(path, 4 * 1024 * 1024, false)?)
         .map_err(|_| Error::Config("operator input JSON"))
-}
-fn password_file(path: &Path) -> Result<String> {
-    let raw = operator::read_regular(path, 1025, true)?;
-    let value = std::str::from_utf8(&raw).map_err(|_| Error::Config("password encoding"))?;
-    Ok(value.strip_suffix('\n').unwrap_or(value).to_owned())
 }
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -74,8 +70,9 @@ fn execute(args: &Args) -> Result<Value> {
         Action::Migrate {
             from_schema,
             output_config,
+            email_key_file,
         } => {
-            let next = config.migrate(*from_schema, output_config)?;
+            let next = config.migrate(*from_schema, output_config, email_key_file.as_deref())?;
             return Ok(
                 json!({"migrated":true,"instance":next.instance,"configuration":output_config,"schema":alt_server_store::SCHEMA_VERSION}),
             );
@@ -88,8 +85,15 @@ fn execute(args: &Args) -> Result<Value> {
         } => {
             let manifest =
                 operator::backup::create(&config, *schema, recipient, output, *with_unread)?;
+            let email_key = manifest.has_email_key();
+            if config.email_key_file.is_some() && !email_key {
+                // the backup is whole without it, and whoever restores it has to know
+                eprintln!(
+                    "alt-server: the email key file the configuration names is not there: this backup holds no email key, and an instance restored from it finds no address by the digests it has until the key is put back"
+                );
+            }
             return Ok(
-                json!({"backup_created":true,"restored":false,"operation_id":manifest.operation_id,"output":output,"catalog":manifest.catalog,"payload":manifest.payload,"unread":manifest.unread}),
+                json!({"backup_created":true,"restored":false,"operation_id":manifest.operation_id,"output":output,"catalog":manifest.catalog,"payload":manifest.payload,"unread":manifest.unread,"email_key":email_key}),
             );
         }
         Action::Restore {
@@ -122,9 +126,9 @@ fn execute(args: &Args) -> Result<Value> {
         }
         // read alone, with no credential: it is run with this version against
         // an instance of an older schema, before that is upgraded
-        Action::RefusedTrees { repository } => {
+        Action::RefusedObjects { repository } | Action::RefusedTrees { repository } => {
             let mut store = operator::scrub::opened_as_it_is(&config)?;
-            return operator::scrub::refused_trees(&mut store, repository.as_deref());
+            return operator::scrub::refused_objects(&mut store, repository.as_deref());
         }
         _ => (),
     }
@@ -161,14 +165,8 @@ fn execute(args: &Args) -> Result<Value> {
         }
         _ => (),
     }
-    if let Action::RecoverLocalAdministrator {
-        actor,
-        password_file: path,
-        reason,
-    } = &args.command
-    {
-        store.recover_local_administrator(actor, &password_file(path)?, reason)?;
-        return Ok(json!({"actor":actor,"recovered":true,"old_credentials_revoked":true}));
+    if let Some(done) = accounts::execute(args, &mut store)? {
+        return Ok(done);
     }
     if let Action::RecoverLocalToken {
         actor,
@@ -177,12 +175,12 @@ fn execute(args: &Args) -> Result<Value> {
         reason,
     } = &args.command
     {
-        store.recover_local_token(
+        accounts::named(store.recover_local_token(
             actor,
             &operator::read_token(secret)?,
             *expires_unix_ms,
             reason,
-        )?;
+        ))?;
         return Ok(
             json!({"actor":actor,"recovered":true,"old_credentials_revoked":true,"expires_unix_ms":expires_unix_ms.to_string()}),
         );
@@ -248,6 +246,7 @@ fn main() -> ExitCode {
                     | Action::Status
                     | Action::Audit { .. }
                     | Action::BackupVerify { .. }
+                    | Action::RefusedObjects { .. }
                     | Action::RefusedTrees { .. }
             );
             let unknown = matches!(error, Error::Unknown | Error::RestoreStage(_))

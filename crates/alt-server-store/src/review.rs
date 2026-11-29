@@ -15,6 +15,35 @@ use alt_repository_service::{RepositorySnapshot, VerifiedGraph};
 use alt_task_service::VerifiedTaskGraph;
 use std::collections::BTreeMap;
 
+/// Whoever has the review grant of the repository, by the actor it is. Reading
+/// what waits for review changes nothing and is open to a reviewer whose
+/// account only reads; deciding it, or taking its lease, is not.
+pub(crate) fn reviewer(
+    tx: &mut crate::database::Transaction<'_>,
+    spec: &InstanceSpec,
+    credential: &Credential,
+    current: &RepositorySnapshot,
+    decides: bool,
+) -> Result<String> {
+    if crate::delegation::parent(tx, &credential.digest)?.is_some() {
+        return Err(Error::Unauthorized);
+    }
+    let auth = match decides {
+        true => crate::store::authorize_change(tx, spec, credential, current)?,
+        false => crate::store::authorize(tx, spec, credential, current)?,
+    };
+    if tx
+        .query_opt(
+            "SELECT 1 FROM alt_review_grants WHERE repository=$1 AND actor_id=$2 AND can_review",
+            &[&current.scope.repository_instance_id, &auth.actor_id],
+        )?
+        .is_none()
+    {
+        return Err(Error::Unauthorized);
+    }
+    Ok(auth.actor_id)
+}
+
 /// The request a current reviewer may read, and its repository, as the read sees them.
 pub(crate) fn request(
     tx: &mut crate::database::Transaction<'_>,
@@ -24,7 +53,7 @@ pub(crate) fn request(
 ) -> Result<(alt_pg::Row, RepositorySnapshot)> {
     key.validate()?;
     let current = reading::snapshot(tx, spec, &key.scope.repository_instance_id)?;
-    crate::tasks::reviewer(tx, spec, credential, &current)?;
+    reviewer(tx, spec, credential, &current, false)?;
     if current.scope != key.scope {
         return Err(Error::Unauthorized);
     }

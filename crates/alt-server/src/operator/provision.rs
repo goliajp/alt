@@ -4,6 +4,10 @@
 use super::*;
 use alt_json_serde::Serde;
 use golia_platform_contract::{Product, lifecycle::ProvisionSpec};
+use std::{
+    fs::OpenOptions,
+    os::unix::fs::{OpenOptionsExt, PermissionsExt},
+};
 
 fn ensure(path: &Path, bytes: &[u8]) -> Result<()> {
     if path.symlink_metadata().is_ok() {

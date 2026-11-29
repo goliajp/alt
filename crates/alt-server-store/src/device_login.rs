@@ -151,6 +151,10 @@ impl Store {
         {
             return Err(Error::Unauthorized);
         }
+        // a credential is made only a while after the session proved to be its account
+        if allow && self.spec.deployment_mode == DeploymentMode::SelfHosted {
+            crate::own::confirmed(&mut tx, credential)?;
+        }
         let next = if allow { "approved" } else { "denied" };
         if row.get::<_, String>("state") != "pending" {
             if row.get::<_, String>("state") == next

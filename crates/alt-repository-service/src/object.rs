@@ -16,11 +16,16 @@ fn parse_oid(bytes: &[u8], algo: HashAlgo) -> Result<ObjectId> {
     check_oid(oid, algo)?;
     Ok(oid)
 }
-pub fn verify_object(
+pub fn verify_object(oid: ObjectId, object: ObjectReader<'_>, limits: GraphLimits) -> Result<Node> {
+    verify_signed(oid, object, limits).map(|(node, _)| node)
+}
+/// [`verify_object`], and what `git fsck` refuses in the lines that say who
+/// signed the object, where it is a commit or a tag and has such a line.
+pub(crate) fn verify_signed(
     oid: ObjectId,
     mut object: ObjectReader<'_>,
     limits: GraphLimits,
-) -> Result<Node> {
+) -> Result<(Node, Option<&'static str>)> {
     if object.bytes > limits.object_bytes {
         return Err(Error::Limit("object bytes"));
     }
@@ -63,7 +68,12 @@ pub fn verify_object(
     if actual != oid {
         return Err(Error::Integrity("object hash mismatch"));
     }
-    parse_node(object.kind, &data, oid.algo())
+    let unsigned = match object.kind {
+        ObjectKind::Commit => alt_git_fsck::signed_fault(false, &data),
+        ObjectKind::Tag => alt_git_fsck::signed_fault(true, &data),
+        ObjectKind::Blob | ObjectKind::Tree => None,
+    };
+    Ok((parse_node(object.kind, &data, oid.algo())?, unsigned))
 }
 fn single_header<'a>(
     headers: &'a [(alt_bytes::BString, alt_bytes::BString)],

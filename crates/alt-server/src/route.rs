@@ -21,6 +21,8 @@ pub enum Route {
     Metrics,
     Capabilities,
     Principal,
+    /// what the account of the credential shows of itself
+    Identity,
     Delegations(Option<String>),
     IssueAgent,
     Delegation(String),
@@ -126,6 +128,7 @@ pub fn parse_route(
             ("GET", ["", "healthz"]) => return Some(Route::Health),
             ("GET", ["", "v1", "capabilities"]) => return Some(Route::Capabilities),
             ("GET", ["", "v1", "principal"]) => return Some(Route::Principal),
+            ("GET", ["", "v1", "identity"]) => return Some(Route::Identity),
             ("GET", ["", "v1", "repositories", repository]) if id(repository) => {
                 return Some(Route::Repository((*repository).into()));
             }

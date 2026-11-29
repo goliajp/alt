@@ -36,7 +36,7 @@ impl Store {
             &self.spec,
             &publication.key.scope.repository_instance_id,
         )?;
-        let auth = authorize(&mut tx, &self.spec, credential, &snapshot)?;
+        let auth = crate::store::authorize_change(&mut tx, &self.spec, credential, &snapshot)?;
         let time = now(&mut tx)?;
         let digest = authorize_intent(publication, &snapshot, &auth, self.limits, time)?;
         if let Some(row) = request_row(&mut tx, &publication.key)? {
@@ -239,7 +239,7 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let current = snapshot(&mut tx, &self.spec, &key.scope.repository_instance_id)?;
-        let auth = authorize(&mut tx, &self.spec, credential, &current)?;
+        let auth = crate::store::authorize_change(&mut tx, &self.spec, credential, &current)?;
         check_key(key, &current.scope, &auth.actor_id)?;
         let row = upload_request_row(&mut tx, key)?
             .ok_or(Error::Precondition("request not registered"))?;

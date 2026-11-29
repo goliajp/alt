@@ -6,9 +6,11 @@
 use alt_git_config::Config;
 use alt_worktree::Sig;
 
-use super::{NativeRepo, Res, now_ms};
+use super::Res;
 
 mod date;
+mod own;
+mod shown;
 #[cfg(test)]
 mod test_zones;
 
@@ -141,7 +143,7 @@ fn configured(settings: &Config, section: &str, key: &str) -> Res<Option<String>
 
 /// Ends the command that would have written the name or the address
 /// nothing gives.
-fn unknown(role: &str, name: bool, email: bool) -> Box<dyn std::error::Error> {
+fn unknown(role: &str, name: bool, email: bool, hint: &str) -> Box<dyn std::error::Error> {
     let lacking = match (name, email) {
         (true, true) => "name and email are",
         (true, false) => "name is",
@@ -151,7 +153,7 @@ fn unknown(role: &str, name: bool, email: bool) -> Box<dyn std::error::Error> {
         "the {role}'s {lacking} not set, and nothing was written\n\n\
          Say who you are in this repository:\n\n  \
          alt config user.name \"Your Name\"\n  \
-         alt config user.email \"you@example.com\"\n"
+         alt config user.email \"you@example.com\"\n{hint}"
     );
     let refusal = crate::machine::Failure::refusal("precondition_failed", message);
     Box::new(crate::machine::Failure {
@@ -174,7 +176,15 @@ fn read_date(said: &Said, date: &str, now: i64) -> Res<(i64, String)> {
         .ok_or_else(|| crate::git_settings::fatal(format!("invalid date format: {date}")))
 }
 
-fn resolve(said: &Said, role: Role, settings: &Config, now: i64) -> Res<Signature> {
+/// `hint` is asked for what to add to the refusal where nothing names the
+/// author or the committer, and only then.
+fn resolve(
+    said: &Said,
+    role: Role,
+    settings: &Config,
+    now: i64,
+    hint: &dyn Fn() -> String,
+) -> Res<Signature> {
     let (word, variables, own) = role.names();
     let told = |what: &str| said.get(&format!("{variables}_{what}"));
     let mut name = told("NAME").and_then(clean);
@@ -190,7 +200,7 @@ fn resolve(said: &Said, role: Role, settings: &Config, now: i64) -> Res<Signatur
     let email = email.or_else(|| said.get("EMAIL").and_then(clean));
     let (name, email) = match (name, email) {
         (Some(name), Some(email)) => (name, email),
-        (name, email) => return Err(unknown(word, name.is_none(), email.is_none())),
+        (name, email) => return Err(unknown(word, name.is_none(), email.is_none(), &hint())),
     };
     let (when, tz) = match told("DATE").filter(|date| !date.is_empty()) {
         Some(date) => read_date(said, date, now)?,
@@ -202,56 +212,6 @@ fn resolve(said: &Said, role: Role, settings: &Config, now: i64) -> Res<Signatur
         when,
         tz,
     })
-}
-
-impl NativeRepo<'_> {
-    /// Whom a commit made now is by.
-    pub(super) fn author(&self) -> Res<Signature> {
-        self.signature(Role::Author)
-    }
-
-    /// Who writes a commit or a tag now.
-    pub(super) fn committer(&self) -> Res<Signature> {
-        self.signature(Role::Committer)
-    }
-
-    /// Ends a command that is to write commits of its own making where
-    /// nothing names their author or their committer.
-    pub(super) fn ensure_signing(&self) -> Res<()> {
-        self.author().and(self.committer()).map(drop)
-    }
-
-    /// This moment in the caller's zone, as the end of an author's or a
-    /// committer's line.
-    pub(super) fn moment(&self) -> String {
-        let (seconds, zone) = in_zone(&self.id.said, (now_ms() / 1000) as i64);
-        format!("{seconds} {zone}")
-    }
-
-    /// The moment `date`, given on the command line, names.
-    pub(super) fn date_said(&self, date: &str) -> Res<(i64, String)> {
-        read_date(&self.id.said, date, (now_ms() / 1000) as i64)
-    }
-
-    /// When a commit made now is authored: the date the caller's
-    /// environment gives, or this moment.
-    pub(super) fn author_moment(&self) -> Res<(i64, String)> {
-        let now = (now_ms() / 1000) as i64;
-        match self.id.said.get("GIT_AUTHOR_DATE") {
-            Some(date) if !date.is_empty() => read_date(&self.id.said, date, now),
-            _ => Ok(in_zone(&self.id.said, now)),
-        }
-    }
-
-    fn signature(&self, role: Role) -> Res<Signature> {
-        let applying = self.applying()?;
-        resolve(
-            &self.id.said,
-            role,
-            &applying.config,
-            (now_ms() / 1000) as i64,
-        )
-    }
 }
 
 #[cfg(test)]
@@ -294,7 +254,13 @@ mod tests {
         ] {
             for role in [Role::Author, Role::Committer] {
                 let tz = zones.tz(tz);
-                let signature = resolve(&said(&[("TZ", &tz)]), role, &settings(USER), instant);
+                let signature = resolve(
+                    &said(&[("TZ", &tz)]),
+                    role,
+                    &settings(USER),
+                    instant,
+                    &String::new,
+                );
                 assert_eq!(signature.unwrap().line(), written, "{tz}");
             }
         }
@@ -307,9 +273,11 @@ mod tests {
     }
 
     fn line(pairs: &[(&str, &str)], role: Role, config: &str) -> Result<String, String> {
-        resolve(&said(pairs), role, &settings(config), 7)
-            .map(|signature| signature.line())
-            .map_err(|error| error.to_string())
+        resolve(&said(pairs), role, &settings(config), 7, &|| {
+            "\nhinted\n".to_owned()
+        })
+        .map(|signature| signature.line())
+        .map_err(|error| error.to_string())
     }
 
     const USER: &str = "[user]\n\tname = U\n\temail = u@x\n";

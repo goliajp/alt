@@ -164,6 +164,11 @@ pub fn execute_native(
             empty(source)?;
             json(&store.principal(credential)?)
         }
+        Route::Identity => {
+            empty(source)?;
+            let identity = store.public_identity(credential)?;
+            json(&alt_remote_protocol::PublicIdentityResponse { identity })
+        }
         Route::Repository(repository) => {
             empty(source)?;
             json(&store.repository_info(credential, &repository)?)

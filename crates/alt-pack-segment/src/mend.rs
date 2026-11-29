@@ -42,26 +42,29 @@ pub fn unread_holding(
     read_through(segment, older, kept, &mut || ())
 }
 
-/// The trees of `segment`, read behind `older`, that a push is now refused
-/// for, each with why in the words of `git fsck`. A tree that is not read is
-/// none of them: [`unread`] tells of it.
-pub fn refused_trees(
+/// The trees, commits and tags of `segment`, read behind `older`, that a push
+/// is now refused for, each with why in the words of `git fsck`: a tree for
+/// what is in it, a commit or a tag for the lines that say who signed it. An
+/// object that is not read is none of them: [`unread`] tells of it.
+pub fn refused_objects(
     segment: &Arc<Segment>,
     older: &SegmentSet,
     each: &mut dyn FnMut(),
-) -> Result<Vec<(Oid, &'static str)>, Error> {
+) -> Result<Vec<(Oid, Kind, &'static str)>, Error> {
     let mut all = older.segments().to_vec();
     all.push(Arc::clone(segment));
     let mut refused = Vec::new();
     SegmentSet::new(all).each_of_the_newest(KEPT, |record, read| {
-        if let (Kind::Tree, Ok(data)) = (record.kind, read)
-            && let Some(why) = crate::unsafe_names::refused(data)
-        {
-            refused.push((record.oid, why));
-        }
+        let why = read.ok().and_then(|data| match record.kind {
+            Kind::Tree => crate::unsafe_names::refused(data),
+            Kind::Commit => alt_git_fsck::signed_fault(false, data),
+            Kind::Tag => alt_git_fsck::signed_fault(true, data),
+            Kind::Blob => None,
+        });
+        refused.extend(why.map(|why| (record.oid, record.kind, why)));
         each();
     })?;
-    refused.sort_unstable_by_key(|(oid, _)| *oid);
+    refused.sort_unstable_by_key(|(oid, ..)| *oid);
     Ok(refused)
 }
 

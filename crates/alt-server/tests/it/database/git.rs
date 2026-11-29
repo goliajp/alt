@@ -1,4 +1,5 @@
 use super::*;
+mod commit_rules;
 mod digests;
 mod fsck;
 mod fsck_anew;
@@ -198,10 +199,10 @@ fn real_git_protected_branch_rejects_entire_atomic_push_and_force_without_review
             &f.credential,
             "repository",
             &[alt_repository_service::RefPolicy {
-                refs: RefSelector::Exact("refs/heads/main".into()),
-                allow_force: false,
-                allow_delete: false,
                 require_review: true,
+                ..alt_repository_service::RefPolicy::over(RefSelector::Exact(
+                    "refs/heads/main".into(),
+                ))
             }],
         )
         .unwrap();
@@ -231,12 +232,9 @@ fn real_git_protected_branch_rejects_entire_atomic_push_and_force_without_review
         .set_policies(
             &f.credential,
             "repository",
-            &[alt_repository_service::RefPolicy {
-                refs: RefSelector::Exact("refs/heads/main".into()),
-                allow_force: false,
-                allow_delete: false,
-                require_review: false,
-            }],
+            &[alt_repository_service::RefPolicy::over(RefSelector::Exact(
+                "refs/heads/main".into(),
+            ))],
         )
         .unwrap();
     ok(temp.path(), &f.token, &["push", "origin", "main"]);

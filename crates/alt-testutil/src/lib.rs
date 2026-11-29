@@ -9,6 +9,8 @@ use alt_git_codec::{LooseStore, ObjectId, RawObject};
 
 mod apart;
 pub use apart::{apart, empty_home, git_at, git_command};
+mod idents;
+pub use idents::{asked, commit_signed, ident_lines, tag_signed, written};
 
 pub fn git(repo: &Path, args: &[&str]) -> String {
     let out = crate::git_command()

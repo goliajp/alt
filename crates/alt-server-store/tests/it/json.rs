@@ -31,13 +31,43 @@ fn audit_entry(rng: &mut Rng) -> InstanceAuditEntry {
 
 fn local_user(rng: &mut Rng) -> LocalUser {
     LocalUser {
+        id: any(rng),
         actor_id: any(rng),
         login_name: any(rng),
         display_name: any(rng),
+        kind: any(rng),
+        state: any(rng),
         administrator: any(rng),
-        disabled: any(rng),
         generation: any(rng),
     }
+}
+
+fn account(rng: &mut Rng) -> Account {
+    Account {
+        id: any(rng),
+        actor_id: any(rng),
+        login_name: any(rng),
+        display_name: any(rng),
+        kind: any(rng),
+        parent: any(rng),
+        state: any(rng),
+        administrator: any(rng),
+        generation: any(rng),
+        password_login: any(rng),
+        public_email: any(rng),
+        created_at_unix_ms: any(rng),
+    }
+}
+
+fn account_emails(rng: &mut Rng) -> Vec<AccountEmail> {
+    let email = |rng: &mut Rng| AccountEmail {
+        email: any(rng),
+        verified_at_unix_ms: any(rng),
+        primary: any(rng),
+        public: any(rng),
+        attributes_commits: any(rng),
+    };
+    (0..rng.below(3)).map(|_| email(rng)).collect()
 }
 
 fn scope(rng: &mut Rng) -> Scope {
@@ -119,6 +149,8 @@ fn responses_are_written_as_recorded() {
         });
         lines += &written_line(&ActiveBrowserSession {
             id: any(rng),
+            device: Some("a browser of a test".into()),
+            last_used_at_unix_ms: None,
             created_at_unix_ms: any(rng),
             expires_at_unix_ms: any(rng),
             current: any(rng),
@@ -153,6 +185,10 @@ fn responses_are_written_as_recorded() {
             },
             eligible: any(rng),
             reason: "current",
+        });
+        lines += &written_line(&AccountDetail {
+            account: account(rng),
+            emails: rng.chance(2).then(|| account_emails(rng)),
         });
     }
     assert_stored(&format!("{DIR}/responses.txt"), &lines);

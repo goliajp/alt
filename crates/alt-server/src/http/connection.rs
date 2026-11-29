@@ -106,7 +106,7 @@ pub(super) async fn serve(socket: TcpStream, peer: SocketAddr, router: Router, s
         });
         async move {
             let Ok((response, asked, (head, ended), place)) = asked else {
-                let refused = super::respond::crowded().map(Body::new);
+                let refused = crowded().map(Body::new);
                 return Ok(outgoing(false, bodiless, refused, None));
             };
             let response = response.await?;
@@ -228,4 +228,20 @@ impl hyper::body::Body for Outgoing {
             None => self.body.size_hint(),
         }
     }
+}
+
+/// the answer to a request of an address that has as many under way as one may
+fn crowded() -> Response<super::ResponseBody> {
+    let mut output = super::respond::failure(
+        429,
+        alt_remote_protocol::ErrorCode::TemporarilyUnavailable,
+        "Too many requests of this address are under way",
+        None,
+        alt_remote_protocol::Retry::SameRequest,
+    );
+    // a place is there again when any request of the address ends, and most
+    // end within the second
+    let soon = header::HeaderValue::from_static("1");
+    output.headers_mut().insert(header::RETRY_AFTER, soon);
+    output
 }

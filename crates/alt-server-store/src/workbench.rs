@@ -52,7 +52,8 @@ impl Store {
         if crate::delegation::parent(&mut tx, &credential.digest)?.is_some() {
             return Err(Error::Unauthorized);
         }
-        let rows=tx.query("SELECT r.id,r.recovery_epoch,r.default_branch,r.writes_enabled,g.publish_records,COALESCE(v.can_review,false) FROM alt_repositories r JOIN alt_grants g ON g.repository=r.id AND g.actor_id=$1 LEFT JOIN alt_review_grants v ON v.repository=r.id AND v.actor_id=$1 WHERE g.can_read AND r.id>$2 ORDER BY r.id LIMIT $3", &[&actor,&after,&bound])?;
+        // an account that only reads publishes nothing and decides no review, whatever it was granted
+        let rows=tx.query(concat!("SELECT r.id,r.recovery_epoch,r.default_branch,r.writes_enabled,g.publish_records AND w.writes,COALESCE(v.can_review,false) AND w.writes FROM (SELECT COALESCE(", crate::account::standing_of!("$1"), "<>'read_only',true) AS writes) w,alt_repositories r JOIN alt_grants g ON g.repository=r.id AND g.actor_id=$1 LEFT JOIN alt_review_grants v ON v.repository=r.id AND v.actor_id=$1 WHERE g.can_read AND r.id>$2 ORDER BY r.id LIMIT $3"), &[&actor,&after,&bound])?;
         let service_writes = crate::cloud::writes_enabled(&mut tx, &self.spec)?;
         let has_more = rows.len() > limit;
         let items = rows

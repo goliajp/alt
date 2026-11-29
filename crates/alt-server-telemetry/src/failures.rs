@@ -33,3 +33,12 @@ pub fn segment_gone(repository: &str, segment: &str) {
     let trace_id = trace.as_ref().map(crate::Trace::id);
     tracing::warn!(target: "alt_server_telemetry", event = "segment.gone", trace_id, repository, segment);
 }
+
+/// Reports that a sign-in was failed for the attempts made on the account it
+/// names, and not for its password. Whoever made it is answered as for a wrong
+/// password; the account is named neither there nor here.
+pub fn sign_in_held() {
+    let trace = crate::Trace::current();
+    let trace_id = trace.as_ref().map(crate::Trace::id);
+    tracing::warn!(target: "alt_server_telemetry", event = "sign_in.held", trace_id);
+}

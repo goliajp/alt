@@ -2,6 +2,7 @@
 //! it sends only in cases its own client makes hard to reach.
 
 use super::*;
+mod reads_only;
 
 /// Posts `body` to the repository's receive-pack; the status and the report.
 pub(super) fn receive(url: &str, token: &str, body: &[u8]) -> (u16, String) {
