@@ -8,6 +8,21 @@ pub(crate) use crate::daemon_stop::Stop;
 use std::path::Path;
 use std::process::Output;
 
+thread_local! {
+    /// whether the commands of this test wait for the clock to tick
+    static TICKS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// From here on the commands this test runs, and the daemon it starts,
+/// have a file take its name in a later tick of the clock than it was
+/// written in, and end a checkout in a later tick than its last file:
+/// what a checkout records of the files it wrote does not depend on how
+/// fast it wrote them. A debug build does that, a release build none
+/// of it.
+pub(crate) fn ticks_apart() {
+    TICKS.set(true);
+}
+
 /// Runs `alt` in `repo`, through its daemon or not. The user's settings
 /// are looked for inside the control directory, where a test can put them
 /// and no test finds those of whoever runs it.
@@ -26,6 +41,9 @@ pub(crate) fn output(repo: &Path, args: &[&str], daemon: bool) -> Output {
         .env("GIT_COMMITTER_EMAIL", "t@e")
         .env("XDG_CONFIG_HOME", config)
         .args(args);
+    if TICKS.get() {
+        command.env("ALT_TICKS", "named,end");
+    }
     match daemon {
         true => command
             .env_remove("ALT_NO_DAEMON")

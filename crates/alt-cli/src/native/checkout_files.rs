@@ -12,6 +12,8 @@ mod directories;
 mod folded;
 mod moves;
 mod paths;
+#[cfg(debug_assertions)]
+mod racing;
 mod spelled;
 
 pub(super) use asked::clear_left;
@@ -111,6 +113,8 @@ impl NativeRepo<'_> {
             crash_point!("checkout-file:before");
             let path = BString::from(change.path.clone());
             let applied = self.apply_file_state(&path, &change.after);
+            #[cfg(debug_assertions)]
+            let applied = applied.and_then(|()| self.changed_in_its_tick(&path, &change.after));
             applied.map_err(|e| format!("cannot write '{path}': {e}").into())
         };
         let all: Vec<&FileChange> = changes.collect();
@@ -197,8 +201,11 @@ impl NativeRepo<'_> {
                     let temp = alt_os::temp::tempdir_in(parent)?;
                     let link = temp.path().join("link");
                     symlink_to(&bytes, &link)?;
+                    let made = alt_worktree::FileStat::of(&link.symlink_metadata()?);
+                    #[cfg(debug_assertions)]
+                    crate::crash::tick_past("named", &self.index_path, made.mtime);
                     crate::durable::rename(link, &abs)?;
-                    self.note_written(path, &abs, state)?;
+                    self.note_written(path, &abs, state, &made)?;
                     std::fs::File::open(parent)?.sync_all()?;
                 } else {
                     use std::os::unix::fs::PermissionsExt;
@@ -209,8 +216,11 @@ impl NativeRepo<'_> {
                             if state.mode == 0o100755 { 0o755 } else { 0o644 },
                         ))?;
                     tmp.as_file().sync_all()?;
+                    let made = alt_worktree::FileStat::of(&tmp.as_file().metadata()?);
+                    #[cfg(debug_assertions)]
+                    crate::crash::tick_past("named", &self.index_path, made.mtime);
                     tmp.persist(&abs)?;
-                    self.note_written(path, &abs, state)?;
+                    self.note_written(path, &abs, state, &made)?;
                     std::fs::File::open(parent)?.sync_all()?;
                 }
             }
@@ -222,13 +232,23 @@ impl NativeRepo<'_> {
     /// for the snapshot of the index the checkout ends with. Only a file
     /// written as the checkout planned from a tree's entries counts: an
     /// undo or a recovery writes back what it once found there, which
-    /// need not be what the index holds.
-    fn note_written(&self, path: &BString, abs: &Path, state: &FileState) -> Res<()> {
+    /// need not be what the index holds. Nor does a file count whose
+    /// stat would not show a change made to it since it was written,
+    /// when its stat was `made`.
+    fn note_written(
+        &self,
+        path: &BString,
+        abs: &Path,
+        state: &FileState,
+        made: &alt_worktree::FileStat,
+    ) -> Res<()> {
         let planned = self.planned.borrow();
         let as_planned = planned.as_ref().and_then(|p| p.files.get(path.as_slice()));
         if as_planned.is_some_and(|f| f.mode == state.mode && f.contents == state.contents) {
             let stat = alt_worktree::FileStat::of(&std::fs::symlink_metadata(abs)?);
-            self.written.borrow_mut().push((path.clone(), stat));
+            if stat.shows_changes_since(made) {
+                self.written.borrow_mut().push((path.clone(), stat));
+            }
         }
         Ok(())
     }

@@ -58,6 +58,21 @@ impl Clock {
     }
 }
 
+impl FileStat {
+    /// Whether this, the stat of a file right after it took its name,
+    /// shows any change made to the file since it was written, when it
+    /// had the stat `written` under the name it was written by: it is
+    /// that file as it was written, and it took its name in a later tick
+    /// of the clock than it was written in. A change after that moves
+    /// its mtime to that tick or past it. One made in the tick the file
+    /// was written in could leave every part of its stat as it is.
+    pub fn shows_changes_since(&self, written: &FileStat) -> bool {
+        let same = (self.dev, self.ino, self.size, self.mtime)
+            == (written.dev, written.ino, written.size, written.mtime);
+        same && self.ctime > self.mtime
+    }
+}
+
 impl Snapshot {
     /// Records `stat` as what the file of entry `at` looked like when it
     /// held the entry's content, unless a later change could leave that
@@ -120,6 +135,24 @@ mod tests {
         let far = (997, 499);
         assert!(CLOCK.settled(&stat(8, far, far)));
         assert!(CLOCK.settled(&stat(8, (0, 0), far)));
+    }
+
+    #[test]
+    fn a_file_named_in_the_tick_it_was_written_in_shows_no_change_made_in_that_tick() {
+        let written = stat(7, (1000, 100), (1000, 100));
+        // named in a later tick: a change from then on moves the mtime
+        assert!(stat(7, (1000, 100), (1000, 104)).shows_changes_since(&written));
+        assert!(stat(7, (1000, 100), (1001, 0)).shows_changes_since(&written));
+        // named in the same tick: a change in it may leave all as it is
+        assert!(!stat(7, (1000, 100), (1000, 100)).shows_changes_since(&written));
+        // changed between its naming and the look at it
+        assert!(!stat(7, (1000, 104), (1000, 108)).shows_changes_since(&written));
+        let mut other = stat(7, (1000, 100), (1000, 104));
+        other.size = 2;
+        assert!(!other.shows_changes_since(&written));
+        let mut replaced = stat(7, (1000, 100), (1000, 104));
+        replaced.ino = 2;
+        assert!(!replaced.shows_changes_since(&written));
     }
 
     #[test]

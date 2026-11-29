@@ -1,14 +1,15 @@
 //! A command that writes a file with other content than the index names
 //! at its path leaves a file that differs from the index: `status` lists
-//! it right after, and for as long as it stays that way. Each test writes
-//! many files in one command, so that the first of them are older than
-//! the moment the command ends at, however coarse the clock.
+//! it right after, and for as long as it stays that way. The commands
+//! wait for the clock to tick where a file written faster than a tick
+//! would have no stat recorded, so that a stat recorded wrongly shows
+//! on any file system.
 
 use std::path::Path;
 
-use crate::scan_daemon::{Stop, daemon_pid, run, write};
+use crate::scan_daemon::{Stop, daemon_pid, run, ticks_apart, write};
 
-const FILES: usize = 200;
+const FILES: usize = 24;
 
 fn name(n: usize) -> String {
     format!("dir{}/f{n:03}", n % 4)
@@ -57,6 +58,7 @@ fn all() -> Vec<String> {
 
 /// Runs `test` without a daemon and with one, which is ended after.
 fn both_ways(test: impl Fn(&Path, bool)) {
+    ticks_apart();
     for daemon in [false, true] {
         let dir = repo();
         let root = dir.path();
@@ -127,4 +129,49 @@ fn files_restored_from_another_commit_are_listed() {
         run(root, &["restore", "--source", "HEAD~1", "."], daemon);
         assert_all_changed(root, daemon, false, "restore --source");
     });
+}
+
+/// A file changed by another process in the tick of the clock a
+/// checkout wrote it in, to content of the same length, has the stat the
+/// checkout saw: that stat is not recorded, and the change is listed.
+/// Where the clock ticks between any two writes there is no such file.
+#[test]
+#[cfg(debug_assertions)]
+fn a_file_changed_in_the_tick_it_was_written_in_is_listed() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = dir.path();
+    let stamped = |name: &str| {
+        std::fs::write(root.join(name), "x").unwrap();
+        std::fs::metadata(root.join(name))
+            .unwrap()
+            .modified()
+            .unwrap()
+    };
+    if (0..100).all(|_| stamped("first") != stamped("second")) {
+        return;
+    }
+    run(root, &["init"], false);
+    for content in ["one\n", "two\n"] {
+        write(root, "f.txt", content);
+        write(root, "g.txt", content);
+        run(root, &["add", "-A"], false);
+        run(root, &["commit", "-m", content.trim()], false);
+    }
+    let mut reset = crate::alt_command();
+    reset
+        .current_dir(root)
+        .env("ALT_NO_DAEMON", "1")
+        .env("ALT_TICKS", "end")
+        .env("ALT_REWRITE_WRITTEN", "f.txt")
+        .args(["reset", "--hard", "HEAD~1"]);
+    let done = reset.output().unwrap();
+    assert!(
+        done.status.success(),
+        "{}",
+        String::from_utf8_lossy(&done.stderr)
+    );
+    assert_eq!(std::fs::read(root.join("f.txt")).unwrap(), b"#ne\n");
+    assert_eq!(std::fs::read(root.join("g.txt")).unwrap(), b"one\n");
+    let json = run(root, &["status", "--json"], false);
+    assert_eq!(listed(&json, "unstaged"), ["f.txt"], "{json}");
 }

@@ -201,6 +201,10 @@ impl NativeRepo<'_> {
             }
         }
         let control = self.index_path.parent().ok_or("index has no directory")?;
+        #[cfg(debug_assertions)]
+        if let Some(last) = written.iter().map(|(_, stat)| stat.ctime).max() {
+            crate::crash::tick_past("end", &self.index_path, last);
+        }
         let clock = alt_worktree::Clock::read(control).unwrap_or(alt_worktree::Clock::UNREADABLE);
         for (path, stat) in written {
             if let Some(at) = planned.as_ref().and_then(|p| p.written_from(&next, &path)) {
