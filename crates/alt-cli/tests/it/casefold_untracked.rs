@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use crate::casefold::{place, same_state};
-use crate::like_git::{Pair, alt, fails, git, ok};
+use crate::like_git::{Pair, alt, fails, ok};
 
 /// The names at the top of the tree at `root`, as the directory spells
 /// them.
@@ -21,14 +21,12 @@ pub(crate) fn spelled(root: &Path) -> Vec<String> {
 /// The switch to `branch`, which has a file at `file`, is refused over
 /// the file at `mine`; once that file is gone it is made.
 fn refused_then_made(pair: &Pair, branch: &str, file: &str, mine: &str, names: [&[&str]; 2]) {
-    let ours = alt(&pair.alt, &["switch", branch]);
-    let said = String::from_utf8_lossy(&ours.stderr).into_owned();
-    assert!(!ours.status.success(), "{said}");
-    let why = format!("checkout target '{file}' is a directory holding untracked files");
-    assert!(said.contains(&why), "{said}");
-    let theirs = fails(git(&pair.git, &["switch", branch]), 1);
     let why = format!("would lose untracked files in them:\n\t{file}\n");
-    assert!(theirs.contains(&why), "{theirs}");
+    let (ours, theirs) = pair.run(&["switch", branch]);
+    for refused in [ours, theirs] {
+        let said = fails(refused, 1);
+        assert!(said.contains(&why), "{said}");
+    }
     for root in [&pair.alt, &pair.git] {
         assert_eq!(std::fs::read_to_string(root.join(mine)).unwrap(), "mine\n");
         assert_eq!(spelled(root), names[0]);
