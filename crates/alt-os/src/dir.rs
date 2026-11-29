@@ -45,7 +45,7 @@ pub struct Stat {
     /// the bytes a file holds
     pub size: u64,
     /// when the content last changed; `None`, as for the next, where the
-    /// file system keeps no such time
+    /// file system keeps no such time or tells one no instant stands for
     pub modified: Option<SystemTime>,
     /// when the entry itself last changed: its content, name or
     /// attributes

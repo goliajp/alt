@@ -39,14 +39,19 @@ pub struct More<'a> {
 }
 
 /// The instant of a time of Windows, which counts tenths of a microsecond
-/// from the first day of 1601; `None` for a time that was not kept.
+/// from the first day of 1601; `None` for a time that was not kept, and
+/// for a count no instant stands for.
 fn instant(ticks: i64) -> Option<SystemTime> {
     const EPOCH: i64 = 116_444_736_000_000_000;
-    let since = |ticks: i64| Duration::from_nanos(ticks.unsigned_abs() * 100);
-    match ticks {
-        0 => None,
-        ticks if ticks >= EPOCH => Some(UNIX_EPOCH + since(ticks - EPOCH)),
-        ticks => Some(UNIX_EPOCH - since(EPOCH - ticks)),
+    const SECOND: u64 = 10_000_000;
+    if ticks == 0 {
+        return None;
+    }
+    let since = ticks.abs_diff(EPOCH);
+    let since = Duration::new(since / SECOND, (since % SECOND) as u32 * 100);
+    match ticks >= EPOCH {
+        true => UNIX_EPOCH.checked_add(since),
+        false => UNIX_EPOCH.checked_sub(since),
     }
 }
 
@@ -297,5 +302,34 @@ fn kind(entry: &Listed) -> Kind {
     match entry.file_attributes & win::FILE_ATTRIBUTE_DIRECTORY {
         0 => Kind::File,
         _ => Kind::Dir,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_time_of_windows_is_the_instant_its_count_comes_to() {
+        const EPOCH: i64 = 116_444_736_000_000_000;
+        assert_eq!(instant(0), None);
+        assert_eq!(instant(EPOCH), Some(UNIX_EPOCH));
+        let later = UNIX_EPOCH + Duration::new(1_000_000_000, 123_456_700);
+        assert_eq!(instant(EPOCH + 10_000_000_001_234_567), Some(later));
+        assert_eq!(
+            instant(EPOCH - 5),
+            Some(UNIX_EPOCH - Duration::from_nanos(500))
+        );
+        let first = UNIX_EPOCH - Duration::from_secs(11_644_473_600);
+        assert_eq!(instant(1), Some(first + Duration::from_nanos(100)));
+        // what a file system holds of a time may be anything
+        for ticks in [i64::MAX, i64::MIN, -1] {
+            let told = instant(ticks);
+            let far = EPOCH.abs_diff(ticks) / 10_000_000;
+            assert!(told.is_none_or(|told| told != UNIX_EPOCH), "{ticks} {far}");
+        }
+        let last = instant(i64::MAX).unwrap();
+        let since = last.duration_since(UNIX_EPOCH).unwrap();
+        assert_eq!(since.as_secs(), (i64::MAX - EPOCH) as u64 / 10_000_000);
     }
 }
