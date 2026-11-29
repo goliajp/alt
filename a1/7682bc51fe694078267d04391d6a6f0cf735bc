@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: refuse an address whose user or password cannot be sent, and tell a 401 by what was sent
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/http_auth.rs
+touched: crates/alt-cli/src/native/lfs.rs
+touched: crates/alt-cli/src/native/remotes.rs
+touched: crates/alt-cli/tests/it/lfs_credentials.rs
+touched: crates/alt-cli/tests/it/remote_url_user.rs
+touched: crates/alt-cli/tests/it/remote_url_user/refused.rs
