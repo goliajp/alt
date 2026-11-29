@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a switch records its files where each took its name a tick after it was written
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/scan_cache.rs
