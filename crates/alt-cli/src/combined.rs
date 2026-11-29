@@ -139,15 +139,14 @@ pub(crate) struct Held {
 
 /// Writes the combined diff of the file at `path`, `held` where it is
 /// there, against what the sides of a merge have for the path, each read
-/// with `parent`. A file is no object: it is named whether or not it
-/// reads as any side, and one that is gone has no lines to show. Where a
-/// `directory` is in its place, the lines of the sides are shown as gone.
+/// with `parent`. It is named whether or not it reads as any side. Gone, it
+/// has no lines; with no `file` there but a directory, the sides' are gone.
 pub(crate) fn write_held(
     out: &mut impl Write,
     path: &BString,
     sides: &[Option<TreeFile>],
     parent: &mut dyn FnMut(Option<TreeFile>) -> Res<Vec<u8>>,
-    (held, directory): (Option<&Held>, bool),
+    (held, file): (Option<&Held>, bool),
     style: &Style<'_>,
 ) -> Res<()> {
     let shown = Shown {
@@ -155,7 +154,6 @@ pub(crate) fn write_held(
         oid: None,
     };
     let bytes = held.map_or(&[][..], |held| &held.bytes);
-    let file = !directory;
     write_against(out, path, (sides, parent), (shown, bytes), file, style)
 }
 

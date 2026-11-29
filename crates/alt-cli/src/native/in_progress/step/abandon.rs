@@ -58,6 +58,19 @@ fn kept_out_of_the_way(files: &[FileChange], kept: &[String]) -> Res<()> {
     Ok(())
 }
 
+/// Each path the checkouts `told` of wrote, as the first of them found it
+/// and with every state they recorded there.
+fn recorded(told: &Told) -> BTreeMap<&[u8], Recorded<'_>> {
+    let mut known: BTreeMap<&[u8], Recorded> = BTreeMap::new();
+    for change in told.checkouts.iter().flat_map(|c| &c.files) {
+        let path = known
+            .entry(&change.path)
+            .or_insert((&change.before, Vec::new()));
+        path.1.extend([&change.before, &change.after]);
+    }
+    known
+}
+
 impl NativeRepo<'_> {
     /// Each file the step wrote, from what is there now to what the step
     /// found. A file that is none of the states the step recorded was
@@ -69,13 +82,7 @@ impl NativeRepo<'_> {
         begun: OpId,
         keep: bool,
     ) -> Res<(Vec<FileChange>, Vec<String>)> {
-        let mut known: BTreeMap<&[u8], Recorded> = BTreeMap::new();
-        for change in told.checkouts.iter().flat_map(|c| &c.files) {
-            let path = known
-                .entry(&change.path)
-                .or_insert((&change.before, Vec::new()));
-            path.1.extend([&change.before, &change.after]);
-        }
+        let known = recorded(told);
         let paths: HashSet<&[u8]> = known.keys().copied().collect();
         let (mut files, mut kept) = (Vec::new(), Vec::new());
         for (path, (found, states)) in &known {

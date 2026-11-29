@@ -211,6 +211,19 @@ impl Server {
     }
 }
 
+/// Tells the peer why the head of its request is not taken, where it
+/// sent one that can be answered, and ends the connection.
+fn head_refused(error: &io::Error, mut source: paced::Source) {
+    let status = match error.kind() {
+        io::ErrorKind::InvalidData => 400,
+        io::ErrorKind::TimedOut => 408,
+        _ => return,
+    };
+    let refusal = Response::from_string(error.to_string()).with_status_code(status);
+    let _ = refusal.outgoing(true, false).send(&mut source);
+    source.close();
+}
+
 /// Reads the requests of one connection, one behind the other, hands
 /// each to the workers and writes what they answer.
 fn connection(open: Open, taken: counted::Taken) {
@@ -232,16 +245,7 @@ fn connection(open: Open, taken: counted::Taken) {
         let head = match head::Head::read(&mut source) {
             Ok(Some(head)) => head,
             Ok(None) => return,
-            Err(error) => {
-                let status = match error.kind() {
-                    io::ErrorKind::InvalidData => 400,
-                    io::ErrorKind::TimedOut => 408,
-                    _ => return,
-                };
-                let refusal = Response::from_string(error.to_string()).with_status_code(status);
-                let _ = refusal.outgoing(true, false).send(&mut source);
-                return source.close();
-            }
+            Err(error) => return head_refused(&error, source),
         };
         // a proxy says whose the request is
         let forwarded = head
