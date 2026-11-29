@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: an entry of a directory tells its kind, its device and its permission bits
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/dir.rs
+touched: crates/alt-os/src/dir/unix.rs
+touched: crates/alt-os/src/dir/windows.rs
+touched: crates/alt-os/tests/it/dir.rs
