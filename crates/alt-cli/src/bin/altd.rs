@@ -85,8 +85,10 @@ mod unix {
         let listener = bind(&sock_path)?;
         // tells clients which `altd` this is and what it declares: one
         // whose own `altd` is another build stops this daemon and starts
-        // its own
-        let _ = alt_cli::daemon_meta::write(&alt_dir);
+        // its own. A daemon that cannot tell does not serve: its clients
+        // would wait for it to
+        let told = alt_cli::daemon_meta::write(&alt_dir);
+        told.ok_or("altd could not write its daemon.meta")?;
         // the held store serves native commands; the held repository serves
         // git-layer reads (`log`) — both opened once and refreshed per request,
         // and shared across request threads behind one Mutex

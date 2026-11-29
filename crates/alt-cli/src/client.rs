@@ -245,7 +245,8 @@ mod imp {
 
     /// Waits for the daemon `child` to answer on `sock` as this
     /// program's own: it listens before it writes its meta, and the
-    /// request waits for both, five seconds at most.
+    /// request waits for both, five seconds at most. A daemon that
+    /// answers in the place of `child` and is another's is not waited for.
     fn started(mut child: std::process::Child, alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
         let deadline = Instant::now() + Duration::from_secs(5);
         let (mut stream, mut gone) = (None, false);
@@ -256,8 +257,12 @@ mod imp {
                 (stream, gone) = (None, true);
             }
             stream = stream.or_else(|| UnixStream::connect(sock).ok());
-            if stream.is_some() && daemon_meta::read(alt_dir) == Daemon::Ours {
-                return stream;
+            match stream.as_ref().map(|_| daemon_meta::read(alt_dir)) {
+                Some(Daemon::Ours) => return stream,
+                // the daemon that listens in the place of the one that is
+                // gone says it is not this program's: it never will be
+                Some(Daemon::Other(_) | Daemon::Elsewhere) if gone => return None,
+                _ => {}
             }
             // one that could not start, with none in its place, is not
             // waited for

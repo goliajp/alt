@@ -118,6 +118,49 @@ fn a_client_whose_daemon_gave_way_waits_for_the_one_that_listens() {
     assert_eq!(other, ["rev-parse", "HEAD"]);
 }
 
+/// The daemon another build started listens where this client's own gave
+/// way: the client runs the command itself, and does not wait out the
+/// time a daemon of its own has to say which it is.
+#[test]
+fn a_client_whose_daemon_gave_way_to_another_build_does_not_wait_for_it() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = dir.path().join("r");
+    let alt_dir = repo(&root);
+    let bin = programs(
+        dir.path(),
+        ": > \"$1/spawned\"\nwhile [ ! -e \"$1/listening\" ]; do sleep 0.01; done\nexit 0",
+    );
+    // the process the other daemon is: alive, and not this test
+    let mut other = std::process::Command::new("sleep")
+        .arg("60")
+        .spawn()
+        .unwrap();
+    let head = ok(alt(&root, &["rev-parse", "HEAD"]));
+    let (said, took) = std::thread::scope(|scope| {
+        scope.spawn(|| {
+            wait_for(&alt_dir.join("spawned"));
+            let listener = UnixListener::bind(alt_dir.join("daemon.sock")).unwrap();
+            // it declares nothing this build needs of a daemon
+            let meta = format!("{}\n/another/altd\n1\n1\n\n\n", other.id());
+            std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
+            std::fs::write(alt_dir.join("listening"), "").unwrap();
+            wait_for(&alt_dir.join("answered"));
+            drop(listener);
+        });
+        let started = Instant::now();
+        let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
+        let took = started.elapsed();
+        std::fs::write(alt_dir.join("answered"), "").unwrap();
+        (said, took)
+    });
+    other.kill().unwrap();
+    other.wait().unwrap();
+    assert_eq!(String::from_utf8_lossy(&said.stdout), head);
+    // a client that waited for the daemon to become its own waited five
+    // seconds before it ran the command
+    assert!(took < Duration::from_secs(5), "{took:?}");
+}
+
 #[test]
 fn a_daemon_that_cannot_start_is_started_once_while_a_write_waits() {
     let dir = alt_os::temp::tempdir().unwrap();

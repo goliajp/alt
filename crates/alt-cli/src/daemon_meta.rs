@@ -33,8 +33,8 @@ fn identity(path: &Path) -> Option<(u128, u64)> {
     Some((since.as_nanos(), meta.len()))
 }
 
-/// Records the running daemon next to its socket. Best-effort: without
-/// the file no client gives this daemon a request.
+/// Records the running daemon next to its socket; `None` where it could
+/// not be. Without the file no client gives this daemon a request.
 pub fn write(alt_dir: &Path) -> Option<()> {
     let altd = std::env::current_exe().ok()?;
     let (mtime, size) = identity(&altd)?;
