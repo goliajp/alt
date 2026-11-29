@@ -2,8 +2,8 @@
 //! files and renames none over a file that is open: FAT and exFAT.
 //!
 //! The one who runs the tests names the root of a volume of such a file
-//! system in `ALT_OS_TEST_PLAIN_VOLUME`; without it the tests here say so
-//! and test nothing.
+//! system in `ALT_OS_TEST_PLAIN_VOLUME`; without it the tests here are
+//! reported as not run.
 
 use alt_os::dir::{Dir, Kind};
 use alt_os::{fs, temp};
@@ -14,13 +14,18 @@ use std::path::PathBuf;
 const ERROR_ACCESS_DENIED: i32 = 5;
 const ERROR_INVALID_PARAMETER: i32 = 87;
 
-fn volume() -> Option<PathBuf> {
-    let named = std::env::var_os("ALT_OS_TEST_PLAIN_VOLUME").map(PathBuf::from);
-    match &named {
-        Some(volume) => println!("     on the volume {}", volume.display()),
-        None => println!("     not run: ALT_OS_TEST_PLAIN_VOLUME names no volume"),
-    }
-    named
+const NAMED_IN: &str = "ALT_OS_TEST_PLAIN_VOLUME";
+
+/// Why the tests here cannot run, where they cannot.
+pub fn unmet() -> Option<&'static str> {
+    let named = std::env::var_os(NAMED_IN).is_some();
+    (!named).then_some("ALT_OS_TEST_PLAIN_VOLUME names no volume of FAT or exFAT")
+}
+
+fn volume() -> PathBuf {
+    let volume = PathBuf::from(std::env::var_os(NAMED_IN).unwrap());
+    println!("     on the volume {}", volume.display());
+    volume
 }
 
 fn listed(directory: &Dir) -> Vec<(OsString, Kind)> {
@@ -35,7 +40,7 @@ fn listed(directory: &Dir) -> Vec<(OsString, Kind)> {
 /// To be the first test here to run: the others make directories in the
 /// root.
 fn the_root_of_a_volume_is_listed_as_the_system_lists_it() {
-    let Some(volume) = volume() else { return };
+    let volume = volume();
     let mut expected: Vec<OsString> = std::fs::read_dir(&volume)
         .unwrap()
         .map(|entry| entry.unwrap().file_name())
@@ -52,7 +57,7 @@ fn the_root_of_a_volume_is_listed_as_the_system_lists_it() {
 }
 
 fn a_directory_is_walked_from_the_root_of_the_volume_down() {
-    let Some(volume) = volume() else { return };
+    let volume = volume();
     let parent = temp::tempdir_in(&volume).unwrap();
     std::fs::create_dir_all(parent.path().join("sub").join("deeper")).unwrap();
     std::fs::write(parent.path().join("sub").join("file"), b"x").unwrap();
@@ -80,7 +85,7 @@ fn set_read_only(path: &std::path::Path) {
 }
 
 fn a_file_is_replaced_where_no_open_file_can_be() {
-    let Some(volume) = volume() else { return };
+    let volume = volume();
     let parent = temp::tempdir_in(&volume).unwrap();
     let (from, to) = (parent.path().join("from"), parent.path().join("to"));
     std::fs::write(&from, b"new").unwrap();
@@ -119,7 +124,7 @@ fn a_file_is_replaced_where_no_open_file_can_be() {
 }
 
 fn an_exclusive_rename_leaves_a_name_that_is_taken() {
-    let Some(volume) = volume() else { return };
+    let volume = volume();
     let parent = temp::tempdir_in(&volume).unwrap();
     let (from, to) = (parent.path().join("from"), parent.path().join("to"));
     std::fs::write(&from, b"new").unwrap();
@@ -133,7 +138,7 @@ fn an_exclusive_rename_leaves_a_name_that_is_taken() {
 }
 
 fn a_file_has_no_identity_where_files_have_no_numbers() {
-    let Some(volume) = volume() else { return };
+    let volume = volume();
     let file = temp::NamedTempFile::new_in(&volume).unwrap();
     let error = fs::identity(file.as_file()).unwrap_err();
     assert_eq!(error.raw_os_error(), Some(ERROR_INVALID_PARAMETER));
