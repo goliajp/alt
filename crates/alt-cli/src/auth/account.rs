@@ -30,7 +30,7 @@ fn connected(alt_dir: &Path) -> Vec<String> {
 /// the server has not said within two seconds: nobody is kept waiting for it,
 /// and nothing is said of why.
 pub fn shown_identity(alt_dir: &Path) -> Option<(String, PublicIdentity)> {
-    let credential = match std::env::var_os("ALT_SERVER_CREDENTIAL") {
+    let credential = match crate::git_settings::var("ALT_SERVER_CREDENTIAL") {
         Some(named) => PathBuf::from(named),
         None => (connected(alt_dir).iter()).find_map(|origin| saved::credential_of(origin))?,
     };
