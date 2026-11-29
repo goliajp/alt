@@ -45,8 +45,8 @@ impl More<'_> {
         let told = self.directory.stat_of(self.name)?;
         Ok(Stat {
             size: told.st_size as u64,
-            modified: Some(instant(told.st_mtime as i64, told.st_mtime_nsec as i64)),
-            changed: Some(instant(told.st_ctime as i64, told.st_ctime_nsec as i64)),
+            modified: Some(instant(told.st_mtime, told.st_mtime_nsec)),
+            changed: Some(instant(told.st_ctime, told.st_ctime_nsec)),
             file: Some(told.st_ino),
         })
     }
