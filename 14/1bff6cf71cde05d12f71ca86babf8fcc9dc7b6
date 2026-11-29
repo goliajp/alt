@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: an included path that is not utf-8 names on windows the file git for windows reads
+author-type: human
+author: doracawl
+touched: crates/alt-git-config/src/include.rs
+touched: crates/alt-git-config/src/include/legacy.rs
+touched: crates/alt-git-config/src/lib.rs
+touched: crates/alt-git-config/tests/it/config_interop.rs
