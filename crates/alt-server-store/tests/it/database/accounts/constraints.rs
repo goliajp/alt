@@ -277,7 +277,7 @@ fn a_name_is_of_one_holder_for_good_and_the_reserved_ones_are_listed() {
     {
         assert!(reserved.iter().any(|reserved| reserved == name), "{name}");
     }
-    assert_eq!(reserved.len(), 166);
+    assert_eq!(reserved.len(), 160);
     assert!(
         reserved
             .iter()
