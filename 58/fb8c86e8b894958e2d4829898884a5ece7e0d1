@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: the test that asks windows for the file system of a file passes it pointers of the kinds it takes
+author-type: human
+author: doracawl
+touched: crates/alt-os/tests/it/holes.rs
