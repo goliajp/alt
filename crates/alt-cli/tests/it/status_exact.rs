@@ -14,6 +14,7 @@ use crate::scan_daemon::{Stop, daemon_pid, run, ticks_apart, write};
 
 mod held;
 mod steps;
+mod stopped;
 
 use steps::{Rng, Run};
 

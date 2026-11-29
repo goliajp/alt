@@ -154,7 +154,10 @@ impl Run {
             32 | 33 => vec!["cherry-pick", branch],
             34 => vec!["cherry-pick", "--abort"],
             35 => vec!["cherry-pick", "--continue"],
-            36 => vec!["revert", "HEAD"],
+            36 => vec![
+                "revert",
+                rng.of(&["HEAD", "HEAD~1", "HEAD~2", "side", "other"]),
+            ],
             37 => vec!["revert", "--abort"],
             38 | 39 => vec!["rebase", branch],
             40 => vec!["rebase", "--abort"],
