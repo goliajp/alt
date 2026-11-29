@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the login whose record is not written is one the service lets wait as it does, and only the record is out of reach
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/auth/unnoted.rs
