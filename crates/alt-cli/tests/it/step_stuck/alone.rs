@@ -252,6 +252,8 @@ fn a_file_changed_after_a_switch_was_cut_short_is_not_written_back() {
     assert_eq!(there("a.txt"), "changed since\n");
     assert_eq!(there("in/b.txt"), "in/b.txt\n");
     assert_eq!(there("gone.txt"), "gone.txt\n");
+    // the directory the switch made for a file it did not come to write
+    assert!(!repo.join("in/deep").exists());
     assert_eq!(pending(&repo), [""; 0]);
     assert_eq!(
         run(&repo, &["rev-parse", "--abbrev-ref", "HEAD"], 0),

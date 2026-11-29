@@ -126,6 +126,26 @@ impl NativeRepo<'_> {
         Ok((files, kept))
     }
 
+    /// Removes the directories that were made for the paths the checkouts
+    /// `told` of brought and that hold nothing now that those are taken
+    /// back, as a checkout does that removes a file: one that was there
+    /// before and held nothing goes with them.
+    fn leave_no_directory(&self, told: &Told) -> Res<()> {
+        let brought = told.checkouts.iter().flat_map(|c| &c.files);
+        for change in brought.filter(|change| change.before.is_none()) {
+            if change
+                .path
+                .split(|b| *b == b'/')
+                .any(names_control_directory)
+            {
+                continue;
+            }
+            let at = self.abs(&BString::from(change.path.clone()))?;
+            self.prune_empty_dirs(at.parent());
+        }
+        Ok(())
+    }
+
     /// The checkout that puts each file the step wrote, and the index, as
     /// the step found them, from what is there now, none where they are
     /// so already; and what is left as it
@@ -273,6 +293,7 @@ impl NativeRepo<'_> {
             .collect();
         self.give_up(&begun, &mark, &told, checkout)?;
         self.recover_open_step(false)?;
+        self.leave_no_directory(&told)?;
         Ok((made, kept))
     }
 }

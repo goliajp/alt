@@ -100,6 +100,7 @@ impl NativeRepo<'_> {
             }
         };
         self.apply_prepared_checkout(prepared, &back)?;
+        self.leave_no_directory(&told)?;
         self.record_checkout_done(GIVEN_UP, op.id)?;
         crash_point!("checkout-abandoned:before");
         self.record_abandoned(op.id)?;
