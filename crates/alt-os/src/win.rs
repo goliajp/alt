@@ -23,6 +23,7 @@ pub type BOOL = i32;
 pub const INVALID_HANDLE_VALUE: HANDLE = -1isize as HANDLE;
 
 pub const ERROR_INVALID_FUNCTION: i32 = 1;
+pub const ERROR_FILE_NOT_FOUND: i32 = 2;
 pub const ERROR_NO_MORE_FILES: i32 = 18;
 pub const ERROR_LOCK_VIOLATION: i32 = 33;
 pub const ERROR_NOT_SUPPORTED: i32 = 50;

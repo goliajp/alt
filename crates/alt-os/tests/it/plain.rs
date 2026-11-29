@@ -28,6 +28,25 @@ fn listed(directory: &Dir) -> Vec<(OsString, Kind)> {
     entries
 }
 
+/// To be the first test here to run: the others make directories in the
+/// root.
+fn the_root_of_a_volume_is_listed_as_the_system_lists_it() {
+    let Some(volume) = volume() else { return };
+    let mut expected: Vec<OsString> = std::fs::read_dir(&volume)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    expected.sort();
+    // a root with nothing in it has not even the two names of itself and
+    // of what is above it, and is the one directory listed as nothing
+    println!("     the root holds {} entries", expected.len());
+    let found: Vec<OsString> = listed(&Dir::open(&volume).unwrap())
+        .into_iter()
+        .map(|entry| entry.0)
+        .collect();
+    assert_eq!(found, expected);
+}
+
 fn a_directory_is_walked_from_the_root_of_the_volume_down() {
     let Some(volume) = volume() else { return };
     let parent = temp::tempdir_in(&volume).unwrap();
@@ -50,4 +69,7 @@ fn a_directory_is_walked_from_the_root_of_the_volume_down() {
     assert_eq!(listed(&by_path).len(), 2);
 }
 
-tests![a_directory_is_walked_from_the_root_of_the_volume_down];
+tests![
+    the_root_of_a_volume_is_listed_as_the_system_lists_it,
+    a_directory_is_walked_from_the_root_of_the_volume_down,
+];

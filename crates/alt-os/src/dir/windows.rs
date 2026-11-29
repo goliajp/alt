@@ -198,6 +198,14 @@ impl Dir {
                 Err(error) if error.raw_os_error() == Some(win::ERROR_NO_MORE_FILES) => {
                     return Ok(());
                 }
+                // a directory with not even itself in it, as the root of
+                // a volume may be, answers the first call so
+                Err(error)
+                    if class == win::FileIdBothDirectoryRestartInfo
+                        && error.raw_os_error() == Some(win::ERROR_FILE_NOT_FOUND) =>
+                {
+                    return Ok(());
+                }
                 Err(error) => return Err(error),
             }
             class = win::FileIdBothDirectoryInfo;
