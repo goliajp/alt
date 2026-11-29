@@ -62,10 +62,19 @@ fn four(address: std::net::SocketAddr) -> Vec<(TcpStream, BufReader<TcpStream>)>
 }
 
 /// Nothing is left counted of the connections that were told: `open`
-/// are served, each with its socket and the handle it is watched through.
+/// are served, each with its socket and, once its thread has it, the
+/// handle it is watched through.
 fn counted_out(shared: &Shared, open: usize) {
     assert_eq!(shared.open.load(Ordering::Acquire), open);
-    assert_eq!(shared.files.load(Ordering::Acquire), 2 * open);
+    let until = Instant::now() + Duration::from_secs(30);
+    while shared.files.load(Ordering::Acquire) != 2 * open {
+        let files = shared.files.load(Ordering::Acquire);
+        assert!(
+            Instant::now() < until,
+            "{files} files of {open} connections"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }
 
 #[test]
