@@ -294,8 +294,11 @@ the names in `alt_reserved_names` are given only by this command with
 `--reserved-name`: every fixed segment of a path the server answers, at
 whatever depth (`web`, `v1`, `git`, `commits`, `tree`, `emails`, …), the first
 segments of the pages of the package registry (`explore`, `search`, `share`,
-`v2`, …), and what reads as the instance itself (`admin`, `owner`, `root`, …). The list holds back names that are taken from
-now on: an account that has one of them already keeps it.
+`v2`, …), and what reads as the instance itself (`admin`, `owner`, `root`, …).
+What a request says beside its path, the name of an argument of a query or a
+kind of content (`after`, `path`, `json`, …), is no segment and is not held
+back. The list holds back names that are taken from now on: an account that
+has one of them already keeps it.
 
 `--kind` is `human` (the default), `service` or `agent`. An agent account stands
 under the account of a person, named with `--parent`, and has no password and is
@@ -550,12 +553,14 @@ Each verified address has a switch, "counts for commits" (`attributes_commits`,
 on unless switched off), and the page says what it means. On: a commit signed
 with the address is shown as the account, which is also how anyone who can push
 a commit to a repository they can read learns that the address belongs to the
-account, public or not (see "Commits and accounts"). Off: commits signed from
-then on are not shown as the account's; while the account holds the address
-and does not show it, the address is still left out of those commits for
-everyone else. Each switch is a fact of the address for good, so an address is
-switched four times in 24 hours at most; the fifth is answered `409` with
-`Retry-After`.
+account, public or not (see "Commits and accounts"). Off: no commit signed
+with the address is shown as the account's, whatever time the commit says it
+was signed at; while the account holds the address and does not show it, the
+address is left out of those commits for everyone else ("Email not public").
+The switch goes by what it is set to now: switched on again, every commit by
+the address is the account's as before. Each switch is a fact of the address
+for good, so an address is switched four times in 24 hours at most; the fifth
+is answered `409` with `Retry-After`.
 
 #### Commits and accounts
 
@@ -581,10 +586,9 @@ counts as no account and that some account holds verified and does not show
 now is not handed out either. `name` is what the object has, `email` is null,
 `email_withheld` is true (the field is absent everywhere else), and `account`
 is null: neither the address nor whose it is is told. The account itself and
-super administrators are shown such a line as the object has it. This holds
-whether or not the address counts for commits and whenever the line was
-signed; once the account removes the address, it is no address of the account
-and is shown as the object has it.
+super administrators are shown such a line as the object has it. Once the
+account removes the address, it is no address of the account and is shown as
+the object has it.
 
 The `author` and `committer` lines are read as Git reads them, so that the
 page and `git log` name the same person: the last line of the headers that
@@ -594,16 +598,21 @@ the time after the last `>`, counted only where digits are followed by a zone
 that begins with `+` or `-` and a digit. A line that does not say when has
 `at` null and is asked about as one signed before anyone had its address.
 
-Which account an address counted as is read from the attribution history
-(`alt_email_attribution_events`), by the time of the line:
+Which account an address counts as is decided in two steps. First, what the
+account that holds the address has set now: while "counts for commits" is off
+for a verified address, the address counts as no account, for every commit,
+whenever the line says it was signed. Otherwise it is read from the attribution
+history (`alt_email_attribution_events`), by the time of the line:
 
-- within a period in which an account had the address verified and counting:
-  that account; before the first such period of the address: the account of
-  that period, since an address is verified after the commits it signed;
-- after the account removed the address, or switched "counts for commits" off:
-  no account, until an account has it again. What was signed before stays the
-  account's. An address that was released and verified by another account
-  counts as that one from then on;
+- within a period in which an account had the address verified: that account;
+  before the first such period of the address: the account of that period,
+  since an address is verified after the commits it signed. The time the
+  switch was off in between is no gap once it is on again;
+- after the account removed the address: no account, until an account has it
+  again. What was signed before the removal stays the account's, whatever the
+  switch was set to when the address was removed: that is what "the commits
+  it counted for stay yours" means. An address that was released and verified
+  by another account counts as that one from then on;
 - a disabled account is still whose its commits are, shown by its names and
   without its public address. So is an account that goes by no login name any
   more: `login_name` is null and its page is asked for by its id;
@@ -621,9 +630,19 @@ That answers "is this address a verified address of an account here, and of
 which one" for public and private addresses alike, as often as it is asked,
 with no rule set on the repository. It is how verified addresses work on other
 forges too, and it is what switching "counts for commits" off for an address
-stops: the address then counts for no commit signed from then on, and a guess
-at it is answered as an address of nobody is, except that it is left out
-(`email_withheld`), which says that some account holds it and not which.
+stops: the address then counts for no commit, whatever time the guess puts in
+the commit, and a guess at it is answered as an address of nobody is, except
+that it is left out (`email_withheld`), which says that some account holds it
+and not which.
+
+An address an account removed is another matter. What it counted for before
+the removal stays the account's by the attribution history, so whoever knows
+the address can still write a commit with it, dated before the removal, and
+be shown whose it was. Releasing the address with the removal does not change
+that: it lets another account verify it. Cutting that last tie would take
+removing the stretch of the attribution history that names the account, by a
+super administrator, after the account released the address. This version has
+no such operation.
 
 Attribution changes what is shown, and no object. What hiding an address on
 the pages does not hide:
@@ -681,8 +700,21 @@ first push after a rule is set on a repository with a history is held to what
 it adds, and the history as it was stays. A deleted ref comes to reach
 nothing. The commits are found by the commit graph the segments keep, without
 reading the history that was already reached; the walk is bounded by the
-`walk_steps` limit of the instance. A refused push changes no ref. Git shows
-the object and the rule, and no address:
+`walk_steps` limit of the instance. A refused push changes no ref.
+
+Two things follow from asking by policy, and say where to set a rule. A rule
+on a policy over the tags alone (`refs/tags/`) asks about the whole history
+the first tag that names an existing commit comes to reach, since no ref
+under that policy reached it before, and refuses the tag for any commit in it
+by someone else: `committer_is_pusher` fits a policy over the branches, or
+over `refs/` as a whole. And where the last ref
+under a policy is deleted and made again, or renamed, nothing under the policy
+reached its history any more, and all of it is asked about again. Each
+annotated tag under the policy is read at every push to a ref under it, to
+find the commit it names: a policy with rules over thousands of annotated
+tags costs every such push that many reads.
+
+Git shows the object and the rule, and no address:
 
 ```
 remote: error: object 3f…: its committer address is not a verified address of the account that pushes (rule committer_is_pusher)
@@ -707,9 +739,13 @@ Git writes one, with what `git fsck` says of it: `missingEmail`, `badName`,
 errors, and a second `committer` or `tagger` line, which Git takes and which
 each tool then reads its own way. So a line with two addresses in angle
 brackets, which different tools would read as two different people, does not
-enter a repository by a push. As with the names of trees, this holds for the
+enter a repository by a push. Neither does a commit without its `author` or
+its `committer` line where Git looks for it, after the tree and the parents
+and in this order (`missingAuthor`, `missingCommitter`), nor one whose headers
+do not end (`unterminatedHeader`); a tag without a `tagger` line is taken, as
+Git takes it with a warning. As with the names of trees, this holds for the
 objects a push brings: what a repository already holds is kept and read as
-Git reads it.
+Git reads it. There is no setting that lets such an object in.
 
 **What a client is offered to commit as.** `GET /v1/identity`, with a token,
 answers `{"identity": {"login_name", "name", "email"}}`: the display name and
@@ -724,7 +760,10 @@ connect`. `ALT_SERVER_CREDENTIAL`, where set, names the credential file
 instead. `alt` then adds the two `alt config` commands to the refusal. It
 waits two seconds for the answer at most; where there is no such credential,
 no account, or no answer in time, the refusal is what it is without it. It
-writes no configuration.
+writes no configuration. `credentials.json` is only how this hint is found:
+where `alt auth login` or `alt auth logout` cannot read or write it, the login
+or the logout is done all the same, with its own status, and one line on the
+standard error says that the record was not updated.
 
 Repository and task pages expose published content only. Review pages separately
 show original provenance and the current policy decision; approval binds the
@@ -977,18 +1016,27 @@ of as a repository without unread objects. A pack is indexed anew within
 once, whatever the length of its chains; the objects kept for the deltas made of
 them take 256 MiB at the most.
 
-`refused-trees [repository]` reads the trees of the live pack segments, of one
-repository or of all, and lists those a push is now refused for: a name that is
-`.git` or `.alt` (in any case, and as NTFS and HFS+ read a name), `.`, `..`,
-empty or holding `/`, a name twice in one tree, or a mode of more than sixteen
-digits. Each is told with its repository, segment, tree id and the reason in
-the words of `git fsck`. It changes nothing. Where there are any, or a
-repository could not be read, the command ends with status 1. Versions before
-this one took such trees in; run it before upgrading, with the new version
-against the instance as it is: it needs no credential, and reads nothing of
-the database that schema 21 does not have. A tree it lists is still served; a portable export of its
-repository fails on it, and `scrub --mend` cannot index anew a segment that
-holds it.
+`refused-objects [repository]` reads the trees, commits and tags of the live
+pack segments, of one repository or of all, and lists those a push is now
+refused for. A tree: a name that is `.git` or `.alt` (in any case, and as NTFS
+and HFS+ read a name), `.`, `..`, empty or holding `/`, a name twice in one
+tree, or a mode of more than sixteen digits. A commit or a tag: an `author`,
+`committer` or `tagger` line `git fsck` counts as an error, a second
+`committer` or `tagger` line, or a missing line Git requires (see "Rules for
+pushes"). Each is told under `refused` with its `repository`, `segment`,
+`object` id, `kind` (`tree`, `commit` or `tag`) and the `reason` in the words
+of `git fsck`; `refused_objects` counts them all and `refused_trees` the trees
+among them. It changes nothing. Where there are any, or a repository could not
+be read, the command ends with status 1. Versions before this one took such
+objects in; run it before upgrading, with the new version against the
+instance as it is: it needs no credential, and reads nothing of the database
+that schema 21 does not have. What it lists is still served, cloned and
+pushed on top of. A tree it lists makes a portable export of its repository
+fail, and `scrub --mend` cannot index anew a segment that holds it. A commit
+or a tag it lists is exported as it is, and the export is refused by the
+instance that imports it, to which every object of it is new. The command
+was called `refused-trees` while it listed trees alone, and still answers to
+that name.
 
 `backup` reads the instance through in the same way before it copies anything.
 Where a segment does not give all of its objects back it makes no backup, ends

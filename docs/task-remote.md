@@ -21,7 +21,10 @@ under `$XDG_CONFIG_HOME/alt` (or `~/.config/alt`), and that credential is the
 one asked with; `ALT_SERVER_CREDENTIAL`, where set, names the file instead.
 The server is waited for two seconds at most, and where there is nothing to
 offer the refusal says nothing more. Nothing is written to the configuration
-for you.
+for you. Where `credentials.json` cannot be read or written, the login or the
+logout is done all the same and says in one line on the standard error that
+the record was not updated; `ALT_SERVER_CREDENTIAL` still names a credential
+for the hint.
 
 ```sh
 alt task remote connect origin --url https://alt.example.test \
