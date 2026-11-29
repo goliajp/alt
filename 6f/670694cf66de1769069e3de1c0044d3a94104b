@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: let no tracked file take the place of the permissions kept of one that gave way
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/modes.rs
+touched: crates/alt-cli/tests/it/merge_in_the_way/modes.rs
+touched: crates/alt-cli/tests/it/merge_in_the_way/modes/tracked.rs
