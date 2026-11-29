@@ -11,9 +11,6 @@
 //! The whole part of a file is never written again: records come after
 //! it, and a snapshot written whole is another file under the same name.
 
-use std::os::unix::fs::{FileExt, MetadataExt};
-use std::path::Path;
-
 use alt_git_codec::{HashAlgo, ObjectId};
 
 use super::{Dir, Entry, FileStat, Snapshot};
@@ -203,55 +200,9 @@ impl Snapshot {
             dirs,
             changed: false,
             origin: None,
+            read_as: None,
             noted: Vec::new(),
         })
-    }
-
-    /// Has the file at `path` say what this says: with one more record
-    /// where the file is still as this left it and the record is small
-    /// beside it, else written whole in one step. Nothing is synced.
-    pub fn save(&mut self, path: &Path) -> std::io::Result<()> {
-        if !self.add_record(path)? {
-            let bytes = self.encode();
-            let meta = crate::control::put(path, &bytes)?;
-            self.origin = Some(Origin {
-                dev: meta.dev(),
-                ino: meta.ino(),
-                whole: bytes.len() as u64,
-                len: bytes.len() as u64,
-                chain: bytes[bytes.len() - CHECKSUM..].try_into().unwrap(),
-            });
-        }
-        self.noted.clear();
-        self.changed = false;
-        Ok(())
-    }
-
-    /// Adds what was noted as a record of the file at `path`, unless that
-    /// file is not, or no more, the one this stands for up to its end.
-    /// Two processes that add a record at the same moment leave one of
-    /// the two, or one and a rest that fails its checksum.
-    fn add_record(&mut self, path: &Path) -> std::io::Result<bool> {
-        let Some(origin) = &mut self.origin else {
-            return Ok(false);
-        };
-        if self.noted.is_empty() {
-            return Ok(true);
-        }
-        let file = match std::fs::OpenOptions::new().write(true).open(path) {
-            Ok(file) => file,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-            Err(e) => return Err(e),
-        };
-        let meta = file.metadata()?;
-        if (meta.dev(), meta.ino(), meta.len()) != (origin.dev, origin.ino, origin.len) {
-            return Ok(false);
-        }
-        let (record, sum) = super::journal::sealed(&self.noted, &origin.chain);
-        file.write_all_at(&record, origin.len)?;
-        origin.len += record.len() as u64;
-        origin.chain = sum;
-        Ok(true)
     }
 }
 

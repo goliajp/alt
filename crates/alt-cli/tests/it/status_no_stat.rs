@@ -112,3 +112,86 @@ fn a_tree_that_is_as_recorded_reads_the_same() {
         run(root, &["status", "-uno"], false)
     );
 }
+
+/// `alt status` with `args`, made to wait before it keeps what it
+/// learned until the file it then makes is removed.
+#[cfg(debug_assertions)]
+fn held_before_it_keeps(root: &Path, args: &[&str], hold: &Path) -> std::process::Child {
+    let mut command = crate::alt_command();
+    command
+        .current_dir(root)
+        .env("ALT_NO_DAEMON", "1")
+        .env("ALT_HOLD_AT", format!("snapshot-keep:{}", hold.display()))
+        .args(args)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    let child = command.spawn().unwrap();
+    let began = std::time::Instant::now();
+    while !hold.exists() {
+        assert!(began.elapsed().as_secs() < 60, "it never came to keep");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    child
+}
+
+/// A file the snapshot has no stat of, for a scan to learn one: its
+/// content as committed, written anew, and old enough to be recorded.
+#[cfg(debug_assertions)]
+fn something_to_learn(root: &Path) {
+    write(root, "sub/b.txt", "b\n");
+    let written = std::fs::metadata(root.join("sub/b.txt")).unwrap();
+    let written = written.modified().unwrap();
+    let probe = root.join(".alt/probe");
+    loop {
+        std::fs::write(&probe, "").unwrap();
+        if std::fs::metadata(&probe).unwrap().modified().unwrap() > written {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    std::fs::remove_file(probe).unwrap();
+}
+
+/// A scan that read the snapshot before the record was taken out of it,
+/// and keeps what it learned after, does not put the record back.
+#[test]
+#[cfg(debug_assertions)]
+fn a_scan_under_way_does_not_bring_back_the_record_read_again() {
+    let dir = hidden_change();
+    let root = dir.path();
+    something_to_learn(root);
+    let hold = root.join(".alt/held");
+    let scan = held_before_it_keeps(root, &PLAIN, &hold);
+    assert_eq!(changed(root, &REREAD, false), ["a.txt"]);
+    std::fs::remove_file(&hold).unwrap();
+    let scanned = scan.wait_with_output().unwrap();
+    assert!(scanned.status.success());
+    // it read the record, and said what the record made it say
+    let said = String::from_utf8(scanned.stdout).unwrap();
+    assert!(said.contains("\"clean\":true"), "{said}");
+    assert_eq!(changed(root, &PLAIN, false), ["a.txt"]);
+    assert_eq!(changed(root, &PLAIN, true), ["a.txt"]);
+    let _stop = Stop(daemon_pid(root), false);
+}
+
+/// The other way round: a scan kept what it learned while every file
+/// was read again. What was read again is not recorded over it and the
+/// command says so; run again, it is.
+#[test]
+#[cfg(debug_assertions)]
+fn a_reading_again_that_cannot_be_recorded_is_refused() {
+    let dir = hidden_change();
+    let root = dir.path();
+    something_to_learn(root);
+    let hold = root.join(".alt/held");
+    let reread = held_before_it_keeps(root, &REREAD, &hold);
+    assert!(run(root, &PLAIN, false).contains("\"clean\":true"));
+    std::fs::remove_file(&hold).unwrap();
+    let reread = reread.wait_with_output().unwrap();
+    assert!(!reread.status.success());
+    let said = String::from_utf8(reread.stderr).unwrap();
+    assert!(said.contains("could not be recorded"), "{said}");
+    assert!(run(root, &PLAIN, false).contains("\"clean\":true"));
+    assert_eq!(changed(root, &REREAD, false), ["a.txt"]);
+    assert_eq!(changed(root, &PLAIN, false), ["a.txt"]);
+}

@@ -1,6 +1,7 @@
 //! Points a debug build can be made to die at, as a process that is killed
-//! does: for the tests of what a command cut short leaves. A release build
-//! holds none of this.
+//! does: for the tests of what a command cut short leaves. And places it
+//! can be made to wait at, for the tests of what two commands at once
+//! leave. A release build holds none of this.
 
 use std::io::Write;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -42,5 +43,22 @@ pub(crate) fn point(name: &str) {
     }
     if dies_at == Ok(passed) {
         std::process::abort()
+    }
+}
+
+/// Comes to the place `name`. With `ALT_HOLD_AT=<name>:<file>` the
+/// process makes the file there and goes on once the file is removed.
+pub(crate) fn held(name: &str) {
+    let Some(asked) = std::env::var_os("ALT_HOLD_AT") else {
+        return;
+    };
+    let asked = asked.to_string_lossy();
+    let Some(file) = asked.strip_prefix(name).and_then(|at| at.strip_prefix(':')) else {
+        return;
+    };
+    let file = std::path::Path::new(file);
+    std::fs::write(file, name).expect("cannot tell of the place held at");
+    while file.exists() {
+        std::thread::sleep(std::time::Duration::from_millis(5));
     }
 }

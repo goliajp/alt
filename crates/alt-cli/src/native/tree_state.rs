@@ -71,13 +71,18 @@ impl NativeRepo<'_> {
         Ok(Snapshot::of_index(&index, id, algo, prior.as_ref()))
     }
 
-    /// Keeps what a scan learned. The snapshot is a cache: where it cannot
-    /// be written, the next scan reads the files again.
-    pub(super) fn keep_snapshot(&self, snapshot: &mut Snapshot) {
+    /// Keeps what a scan learned; whether it is kept. The snapshot is a
+    /// cache: where it cannot be written, or another process wrote it in
+    /// the meantime, the next scan reads the files again.
+    pub(super) fn keep_snapshot(&self, snapshot: &mut Snapshot) -> bool {
         let path = self.snapshot_path();
-        if snapshot.changed && snapshot.save(&path).is_ok() {
+        #[cfg(debug_assertions)]
+        crate::crash::held("snapshot-keep");
+        let kept = !snapshot.changed || matches!(snapshot.save(&path), Ok(true));
+        if kept {
             HELD.put(&path, snapshot);
         }
+        kept
     }
 
     /// Scans the working tree against `snapshot`, each file seen as it
@@ -203,12 +208,13 @@ impl NativeRepo<'_> {
     /// HEAD, index and working tree compared. `untracked` says which of
     /// the files the index does not have are looked for.
     pub(super) fn tree_state(&self, untracked: Untracked) -> Res<TreeState> {
-        self.tree_state_by(self.worktree_snapshot()?, untracked)
+        Ok(self.tree_state_by(self.worktree_snapshot()?, untracked)?.0)
     }
 
     /// [`tree_state`](Self::tree_state) that takes no file for unchanged
     /// by its stat: every tracked file is read, and the stat of each
-    /// that holds what the index names is recorded anew.
+    /// that holds what the index names is recorded anew. Refused where
+    /// that could not be recorded: what hid a change then hides it still.
     pub(super) fn tree_state_reread(&self, untracked: Untracked) -> Res<TreeState> {
         let mut snapshot = self.worktree_snapshot()?;
         for entry in 0..snapshot.entries.len() {
@@ -216,19 +222,34 @@ impl NativeRepo<'_> {
         }
         // an answer held for a watched tree went by those stats
         watching::forget(&self.root);
-        self.tree_state_by(snapshot, untracked)
+        match self.tree_state_by(snapshot, untracked)? {
+            (state, true) => Ok(state),
+            (_, false) => Err(crate::machine::Failure::refusal(
+                "precondition_failed",
+                "what was read could not be recorded: another alt command wrote the record \
+                 of this working tree meanwhile, or it cannot be written; run the command again",
+            )
+            .into()),
+        }
     }
 
-    fn tree_state_by(&self, mut snapshot: Snapshot, untracked: Untracked) -> Res<TreeState> {
+    /// The three compared by way of `snapshot`, and whether what the scan
+    /// learned is kept.
+    fn tree_state_by(
+        &self,
+        mut snapshot: Snapshot,
+        untracked: Untracked,
+    ) -> Res<(TreeState, bool)> {
         snapshot.fill_trees();
         let staged = snapshot.staged(&self.store.odb, self.head_tree()?)?;
         let delta = self.scan_delta(&mut snapshot, untracked)?;
-        self.keep_snapshot(&mut snapshot);
-        Ok(TreeState {
+        let kept = self.keep_snapshot(&mut snapshot);
+        let state = TreeState {
             snapshot,
             staged,
             delta,
-        })
+        };
+        Ok((state, kept))
     }
 
     /// HEAD to index alone.
