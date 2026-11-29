@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: say what a server begins with in a function of its own, and no number for a limit of files that is none
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server.rs
+touched: crates/alt-cli/src/bin/altd_server/http/room.rs
+touched: crates/alt-cli/src/bin/altd_server/http/room/tests.rs
