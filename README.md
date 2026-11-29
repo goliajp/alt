@@ -71,7 +71,7 @@ libraries, but executables can depend on platform runtimes. Internal packages
 cover macOS arm64/APFS and Linux x86_64/ext4, and record their actual build
 environment. Windows is not supported yet: of the workspace, the operating
 system layer and the packages that need nothing else of the system build and
-pass their tests there, on Windows 10 version 1903 or Windows Server 2022 and
+pass their tests there, on Windows 10 version 1809 or Windows Server 2019 and
 later. Public remotes may lag local internal candidates until an explicitly
 authorized push.
 

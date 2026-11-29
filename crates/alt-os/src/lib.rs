@@ -29,19 +29,18 @@
 //! x86_64. `sys`, `socket`, `locale` and `users` are the C
 //! interface of the first four and are not there on Windows.
 //!
-//! Windows is Windows 10 version 1903 or Windows Server 2022, or later.
+//! Windows is Windows 10 version 1809 or Windows Server 2019, or later.
 //! What sets that is the newest of what is asked of the system:
 //!
-//! - the ICU library of the system as one file (`icu.dll`), which [`zone`]
-//!   reads the zone database from: version 1903, Server 2022. On the
-//!   versions before it every named zone and the zone of the system are
-//!   UTC, and nothing else here is missing down to the next
 //! - the rename that replaces a file that is read-only ([`fs::replace`]):
 //!   version 1809, Server 2019. On NTFS of a version before it the
 //!   request is refused whole, and files are replaced by the rename that
 //!   fails while the file replaced is open
 //! - the rename that replaces a file that is open, and the removal of
 //!   one: version 1607, Server 2016
+//!
+//! [`zone`] asks the system only which time zone it is set to and reads
+//! the zones from the database it carries, on every version alike.
 
 #[cfg(not(any(
     all(

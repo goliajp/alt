@@ -21,8 +21,7 @@ fn days_and_dates_turn_into_each_other() {
 fn zone(changes: &[(i64, i32)], first: i32) -> Zone {
     Zone {
         changes: changes.to_vec(),
-        first,
-        rule: None,
+        ..Zone::fixed(first)
     }
 }
 
@@ -74,10 +73,25 @@ fn database() -> (crate::temp::TempDir, std::path::PathBuf, std::path::PathBuf) 
     (dir, system, zones)
 }
 
+/// [`Zone::found`] on a system that keeps its zone in the file `system`
+/// and the zone database under `zones`.
+fn found_on(tz: Option<&str>, system: &Path, zones: &Path) -> Zone {
+    let places = Places {
+        given: None,
+        kept: Some(zones),
+        system: Some(system),
+    };
+    Zone::found(tz, &places)
+}
+
+fn carried(name: &str) -> Zone {
+    Zone::carried(name).unwrap()
+}
+
 #[test]
 fn tz_names_a_file_or_spells_a_rule_and_anything_else_is_utc() {
     let (dir, system, zones) = database();
-    let found = |tz: Option<&str>| Zone::found(tz, &system, &zones);
+    let found = |tz: Option<&str>| found_on(tz, &system, &zones);
     let tokyo = tzif::parse(TOKYO).unwrap();
     let by_path = zones.join("Asia/Tokyo").to_str().unwrap().to_owned();
     let after_a_colon = format!(":{by_path}");
@@ -99,12 +113,58 @@ fn tz_names_a_file_or_spells_a_rule_and_anything_else_is_utc() {
 fn the_zone_of_the_system_is_read_where_tz_is_not_set() {
     let (dir, system, zones) = database();
     let new_york = tzif::parse(NEW_YORK).unwrap();
-    assert_eq!(Zone::found(None, &system, &zones), new_york);
+    assert_eq!(found_on(None, &system, &zones), new_york);
     // one that has no such file, or one that is no zone, is in UTC
     std::fs::write(&system, b"not a zone").unwrap();
-    assert_eq!(Zone::found(None, &system, &zones), Zone::utc());
+    assert_eq!(found_on(None, &system, &zones), Zone::utc());
     std::fs::remove_file(&system).unwrap();
-    assert_eq!(Zone::found(None, &system, &zones), Zone::utc());
+    assert_eq!(found_on(None, &system, &zones), Zone::utc());
+    drop(dir);
+}
+
+#[test]
+fn a_zone_is_looked_for_where_tzdir_says_then_where_the_system_keeps_it_then_here() {
+    let (dir, system, zones) = database();
+    let given = dir.path().join("given");
+    std::fs::create_dir_all(given.join("Asia")).unwrap();
+    std::fs::write(given.join("Asia/Tokyo"), NEW_YORK).unwrap();
+    std::fs::write(given.join("Asia/Kathmandu"), b"not a zone").unwrap();
+    std::fs::create_dir_all(zones.join("Europe")).unwrap();
+    std::fs::write(zones.join("Europe/Dublin"), KATHMANDU).unwrap();
+    let places = |given| Places {
+        given,
+        kept: Some(&zones),
+        system: Some(&system),
+    };
+    let found = |tz: &str, given| Zone::found(Some(tz), &places(given));
+    let (new_york, tokyo) = (tzif::parse(NEW_YORK).unwrap(), tzif::parse(TOKYO).unwrap());
+    // what the directory given has stands before the system's
+    assert_eq!(found("Asia/Tokyo", Some(&given)), new_york);
+    assert_eq!(found(":Asia/Tokyo", Some(&given)), new_york);
+    assert_eq!(found("Asia/Tokyo", None), tokyo);
+    // what it does not have is the system's
+    let kathmandu = tzif::parse(KATHMANDU).unwrap();
+    assert_eq!(found("Europe/Dublin", Some(&given)), kathmandu);
+    assert_eq!(found("Europe/Dublin", None), kathmandu);
+    // and what neither has, or has no zone under, is the one carried
+    for given in [Some(given.as_path()), None] {
+        assert_eq!(found("Asia/Kathmandu", given), carried("Asia/Kathmandu"));
+        assert_eq!(found("Europe/Paris", given), carried("Europe/Paris"));
+        assert_eq!(found("Nowhere/Zone", given), Zone::utc());
+    }
+    // a system that keeps no zones knows those carried
+    let bare = Places {
+        given: None,
+        kept: None,
+        system: None,
+    };
+    assert_eq!(
+        Zone::found(Some("Asia/Tokyo"), &bare),
+        carried("Asia/Tokyo")
+    );
+    assert_eq!(Zone::found(Some("JST-9"), &bare).offset_at(0), 9 * 3600);
+    assert_eq!(Zone::found(Some("Nowhere/Zone"), &bare), Zone::utc());
+    assert!(!carried("Asia/Tokyo").approximate());
     drop(dir);
 }
 

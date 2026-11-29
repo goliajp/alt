@@ -35,6 +35,7 @@ mod sys;
 mod temp;
 #[cfg(windows)]
 mod windows;
+mod zone;
 
 use std::process::{Command, Stdio};
 
@@ -57,6 +58,9 @@ fn child(mode: &str) -> ! {
     }
     if let Some(mode) = mode.strip_prefix("lock-") {
         lock::child(mode);
+    }
+    if mode == "zone" {
+        zone::child();
     }
     if mode == "sleep" {
         std::thread::sleep(std::time::Duration::from_secs(60));
@@ -272,6 +276,7 @@ pub extern "C" fn main(
         ("temp", temp::TESTS),
         #[cfg(windows)]
         ("windows", windows::TESTS),
+        ("zone", zone::TESTS),
     ];
     for (module, tests) in suites {
         for (name, test) in tests {

@@ -1,12 +1,22 @@
 //! The time zone a caller is in: how far east of UTC its local time is at
-//! each instant. It is read from what the caller's `TZ` names, or from the
-//! system's `/etc/localtime`, without the C library, whose zone is one for
-//! the whole process and cannot be a caller's while another thread asks
-//! for another's.
+//! each instant. It is read from what the caller's `TZ` names, or from what
+//! the system is set to, without the C library, whose zone is one for the
+//! whole process and cannot be a caller's while another thread asks for
+//! another's.
+//!
+//! A zone `TZ` names is a compiled file of the IANA time zone database.
+//! It is looked for in the directory `TZDIR` names, then in the directory
+//! the system keeps the database in (`/usr/share/zoneinfo`; Windows has
+//! none), then in the database this crate carries, which is release
+//! [`CARRIED`] and has every name of it. So a system without the files,
+//! as Windows and many containers are, knows the same zones as one with
+//! them, and a newer release is put before the one carried by naming a
+//! directory of its compiled files in `TZDIR`.
 
 use std::io::Read;
 use std::path::Path;
 
+mod database;
 mod rule;
 mod tzif;
 #[cfg(windows)]
@@ -19,6 +29,19 @@ const ZONES: &str = "/usr/share/zoneinfo";
 #[cfg(unix)]
 const SYSTEM: &str = "/etc/localtime";
 const DAY: i64 = 86_400;
+
+/// The release of the IANA time zone database this crate carries.
+pub const CARRIED: &str = database::RELEASE;
+/// The release of CLDR whose table [`of_windows`] reads.
+pub const CLDR: &str = database::CLDR;
+
+/// The name of the zone of the zone database that stands for the time
+/// zone Windows keeps under the key `name` (`Tokyo Standard Time`),
+/// wherever in the world the machine is; none for a key CLDR does not
+/// list.
+pub fn of_windows(name: &str) -> Option<&'static str> {
+    database::of_windows(name)
+}
 
 /// No file of the zone database is longer than this. The code the
 /// database comes with takes at most 2000 changes, 256 kinds of local
@@ -80,56 +103,121 @@ pub struct Zone {
     first: i32,
     /// what holds from the last of them on, where the zone says
     rule: Option<Rule>,
+    /// whether this is the one offset the system told of the present,
+    /// held for every instant
+    approximate: bool,
+}
+
+/// Where zones are looked for.
+struct Places<'a> {
+    /// the directory `TZDIR` names
+    given: Option<&'a Path>,
+    /// the directory the system keeps the zone database in
+    kept: Option<&'a Path>,
+    /// the file of the zone the system is set to
+    system: Option<&'a Path>,
+}
+
+impl Places<'_> {
+    /// The zone of the zone database under `name`.
+    fn named(&self, name: &str) -> Option<Zone> {
+        let directories = [self.given, self.kept].into_iter().flatten();
+        let mut files = directories.filter_map(|directory| Zone::read(&directory.join(name)));
+        files.next().or_else(|| Zone::carried(name))
+    }
+
+    /// The zone the system is set to.
+    fn local(&self) -> Zone {
+        #[cfg(windows)]
+        if self.system.is_none() {
+            return windows::system(self);
+        }
+        let read = self.system.and_then(Zone::read);
+        read.unwrap_or_else(Zone::utc)
+    }
 }
 
 impl Zone {
     pub fn utc() -> Self {
+        Self::fixed(0)
+    }
+
+    /// The zone that is `offset` seconds east of UTC at every instant.
+    fn fixed(offset: i32) -> Self {
         Zone {
             changes: Vec::new(),
-            first: 0,
+            first: offset,
             rule: None,
+            approximate: false,
         }
     }
 
     /// The zone a process with `tz` for its `TZ` is in, as the C library
     /// reads it: the system's zone where it is not set, UTC where it is
-    /// empty, else the file of the zone database it names, with or
+    /// empty, else the zone of the zone database it names, with or
     /// without a colon before the name, else the POSIX rule it spells.
     /// What names neither is UTC, as it is to the C library.
     ///
-    /// Windows has no files of the zone database. The zone of the system
-    /// and a zone `tz` names are asked of the ICU library of the system,
-    /// which lists the changes of a zone from 1800 to 2200; a file is
-    /// read where `tz` is the whole path of one. The short names that
-    /// library has of its own and the zone database has not (`PST`,
-    /// `JST`, `IST` and 22 more) name no zone, as on the other systems.
-    /// Before Windows 10 1903 there is no such library, and both are
-    /// UTC.
-    #[cfg(unix)]
+    /// A name is looked for as the module says, with the `TZDIR` of this
+    /// process; [`Self::within`] takes another's. A whole path names the
+    /// file at it.
+    ///
+    /// The zone of the system is the file `/etc/localtime` on Linux and
+    /// macOS, and UTC where there is none. On Windows it is the zone of
+    /// the database that CLDR has stand for the time zone the system is
+    /// set to. Where CLDR knows no such time zone, or the system is set
+    /// not to keep summer time, the zone is the one offset the system
+    /// has now, at every instant, and [`Self::approximate`] says so.
     pub fn of(tz: Option<&str>) -> Self {
-        Self::found(tz, Path::new(SYSTEM), Path::new(ZONES))
+        let given = std::env::var_os("TZDIR").filter(|given| !given.is_empty());
+        Self::within(tz, given.as_deref().map(Path::new))
     }
 
-    /// As on the other systems; see there.
-    #[cfg(windows)]
-    pub fn of(tz: Option<&str>) -> Self {
-        windows::of(tz)
+    /// [`Self::of`] for a caller whose `TZDIR` names `directory`, or is
+    /// not set.
+    pub fn within(tz: Option<&str>, directory: Option<&Path>) -> Self {
+        let places = Places {
+            given: directory,
+            #[cfg(unix)]
+            kept: Some(Path::new(ZONES)),
+            #[cfg(unix)]
+            system: Some(Path::new(SYSTEM)),
+            #[cfg(windows)]
+            kept: None,
+            #[cfg(windows)]
+            system: None,
+        };
+        Self::found(tz, &places)
     }
 
-    /// [`Self::of`], with the file of the system's zone at `system` and
-    /// the files of the zone database under `zones`.
-    #[cfg(any(unix, test))]
-    fn found(tz: Option<&str>, system: &Path, zones: &Path) -> Self {
+    fn found(tz: Option<&str>, places: &Places) -> Self {
         let Some(tz) = tz else {
-            return Self::read(system).unwrap_or_else(Self::utc);
+            return places.local();
         };
         let name = tz.strip_prefix(':').unwrap_or(tz);
         if name.is_empty() {
             return Self::utc();
         }
-        let named = Self::read(&zones.join(name));
+        let whole = Path::new(name).is_absolute();
+        let named = match whole {
+            true => Self::read(Path::new(name)),
+            false => places.named(name),
+        };
         let spelled = || Some(Self::ruled(rule::parse(name)?));
         named.or_else(spelled).unwrap_or_else(Self::utc)
+    }
+
+    /// The zone this crate carries under `name`, whatever the system has
+    /// under it.
+    pub fn carried(name: &str) -> Option<Self> {
+        tzif::parse(database::zone(name)?)
+    }
+
+    /// Whether the zone is one offset held for every instant because the
+    /// system told no more than the offset it has now: its past and its
+    /// summer time are not known.
+    pub fn approximate(&self) -> bool {
+        self.approximate
     }
 
     /// The zone the file at `path` is of. What `TZ` names may be a pipe,
@@ -151,10 +239,10 @@ impl Zone {
     }
 
     fn ruled(rule: Rule) -> Self {
+        let standard = rule.standard();
         Zone {
-            first: rule.standard(),
-            changes: Vec::new(),
             rule: Some(rule),
+            ..Self::fixed(standard)
         }
     }
 
