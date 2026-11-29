@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the time a pattern may take to compile is held against the processor time of the thread
+author-type: human
+author: doracawl
+touched: crates/alt-regex/tests/it/limits.rs
