@@ -38,7 +38,7 @@ fn one(f: &mut Fixture, by: &Credential, email: &str, at: i64) -> Option<Attribu
     (f.store.attributed(by, &[(email, at)]).unwrap().remove(0)).account()
 }
 /// one more fact of `email` under key 1, as the tests digest, at `at` milliseconds
-fn fact(f: &Fixture, email: &str, account: &str, event: &str, at: i64) {
+pub(super) fn fact(f: &Fixture, email: &str, account: &str, event: &str, at: i64) {
     let digest = (alt_hash::blake3::keyed_hash(&[7u8; 32], email.as_bytes()).to_hex()).to_string();
     (f.client())
         .execute(

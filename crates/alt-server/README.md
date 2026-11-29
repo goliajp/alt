@@ -613,6 +613,11 @@ history (`alt_email_attribution_events`), by the time of the line:
   switch was set to when the address was removed: that is what "the commits
   it counted for stay yours" means. An address that was released and verified
   by another account counts as that one from then on;
+- an account that removed an address and verifies it again: who the time in
+  between counts as depends on whether another account had the address
+  verified meanwhile. Where none had, that time is the account's too, as the
+  time the switch was off is. Where another had, its period is its own, and
+  the time from each removal to the next verification is no account's;
 - a disabled account is still whose its commits are, shown by its names and
   without its public address. So is an account that goes by no login name any
   more: `login_name` is null and its page is asked for by its id;
