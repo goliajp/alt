@@ -217,7 +217,6 @@ pub fn last_changed(
         "" => vec![(commit, window.clone().collect())],
         more => read(more, &window)?,
     };
-    drop(reader);
     for (commit, _) in &begun {
         reached::held(store, &view, (*commit, gone))?;
     }
