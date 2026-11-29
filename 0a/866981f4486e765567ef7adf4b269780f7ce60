@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: run the command at once where the daemon that listens is another build's, and serve from no daemon that left no meta
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
