@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: a listing tells no file number where the file system numbers no files
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/dir.rs
+touched: crates/alt-os/src/dir/windows.rs
+touched: crates/alt-os/tests/it/plain.rs
