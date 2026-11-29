@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: the upgrade to schema 25 reads what is committed whatever the database would have a transaction be
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/schema.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/schema_25_isolation.rs
