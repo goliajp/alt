@@ -50,6 +50,18 @@ fn set_to(key: &str, offset: i32, fixed: bool, places: &Places) -> Zone {
     })
 }
 
+impl Told {
+    /// The seconds local time is east of UTC by, when the system
+    /// answered `now` for which of its two times holds.
+    fn east(&self, now: u32) -> i32 {
+        let added = match now {
+            TIME_ZONE_ID_DAYLIGHT if self.fixed == 0 => self.daylight_bias,
+            _ => self.standard_bias,
+        };
+        self.bias.saturating_add(added).saturating_mul(-60)
+    }
+}
+
 /// The zone the system is set to.
 pub(super) fn system(places: &Places) -> Zone {
     // SAFETY: the structure is one of numbers, for which all zeros are
@@ -63,15 +75,9 @@ pub(super) fn system(places: &Places) -> Zone {
             ..Zone::utc()
         };
     }
-    let fixed = told.fixed != 0;
-    let behind = told.bias
-        + match now {
-            TIME_ZONE_ID_DAYLIGHT if !fixed => told.daylight_bias,
-            _ => told.standard_bias,
-        };
     let length = told.key.iter().position(|unit| *unit == 0);
     let key = String::from_utf16_lossy(&told.key[..length.unwrap_or(told.key.len())]);
-    set_to(&key, behind.saturating_mul(-60), fixed, places)
+    set_to(&key, told.east(now), told.fixed != 0, places)
 }
 
 #[cfg(test)]
@@ -132,6 +138,22 @@ mod tests {
         let pacific = set_to("Pacific Standard Time", -8 * 3600, true, &NOWHERE);
         assert!(pacific.approximate());
         assert_eq!(pacific.offset_at(july), -8 * 3600);
+    }
+
+    #[test]
+    fn the_offset_the_system_has_now_is_that_of_the_time_that_holds() {
+        // SAFETY: the structure is one of numbers
+        let mut pacific: Told = unsafe { std::mem::zeroed() };
+        (pacific.bias, pacific.daylight_bias) = (480, -60);
+        assert_eq!(pacific.east(1), -8 * 3600);
+        assert_eq!(pacific.east(TIME_ZONE_ID_DAYLIGHT), -7 * 3600);
+        assert_eq!(pacific.east(0), -8 * 3600);
+        pacific.fixed = 1;
+        assert_eq!(pacific.east(TIME_ZONE_ID_DAYLIGHT), -8 * 3600);
+        // SAFETY: as above
+        let mut kathmandu: Told = unsafe { std::mem::zeroed() };
+        kathmandu.bias = -345;
+        assert_eq!(kathmandu.east(1), 20_700);
     }
 
     /// `TIME_ZONE_INFORMATION`, of which the three numbers are read.
