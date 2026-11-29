@@ -135,14 +135,8 @@ pub fn read_exact_at(file: &File, mut buf: &mut [u8], mut offset: u64) -> io::Re
 }
 
 /// Durability of file creation/rename needs the directory entry on disk.
-#[cfg(unix)]
 pub fn fsync_dir(dir: &Path) -> io::Result<()> {
-    File::open(dir)?.sync_all()
-}
-
-#[cfg(not(unix))]
-pub fn fsync_dir(_dir: &Path) -> io::Result<()> {
-    Ok(())
+    alt_os::fs::sync_dir(dir)
 }
 
 /// Runs `f` holding a shared advisory lock on the file at `path`, through a
