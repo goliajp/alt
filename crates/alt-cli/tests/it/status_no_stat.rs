@@ -77,6 +77,24 @@ fn the_daemon_lists_a_change_another_process_read_again() {
     );
 }
 
+/// A command that writes files without a scan before it finds the
+/// snapshot another process wrote as well, and the answer the daemon
+/// held goes with the copy it held.
+#[test]
+fn the_daemon_lists_it_after_a_command_that_scans_nothing_came_first() {
+    let dir = hidden_change();
+    let root = dir.path();
+    for _ in 0..2 {
+        assert!(run(root, &PLAIN, true).contains("\"clean\":true"));
+    }
+    let _stop = Stop(daemon_pid(root), false);
+    write(root, "sub/b.txt", "edited\n");
+    assert_eq!(changed(root, &PLAIN, true), ["sub/b.txt"]);
+    assert_eq!(changed(root, &REREAD, false), ["a.txt", "sub/b.txt"]);
+    run(root, &["restore", "sub/b.txt"], true);
+    assert_eq!(changed(root, &PLAIN, true), ["a.txt"]);
+}
+
 #[test]
 fn a_tree_that_is_as_recorded_reads_the_same() {
     let dir = alt_os::temp::tempdir().unwrap();

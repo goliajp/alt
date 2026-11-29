@@ -44,19 +44,26 @@ impl NativeRepo<'_> {
         self.index_path.with_file_name("index.scan")
     }
 
+    /// The snapshot last kept beside the index: the copy held of it while
+    /// its file is the one the copy was taken from, else what the file
+    /// says. Another process wrote that file then, and an answer held for
+    /// a watched tree went by the copy: it is dropped with it.
+    fn snapshot_last_kept(&self, algo: HashAlgo) -> Option<Snapshot> {
+        let path = self.snapshot_path();
+        HELD.get(&path).or_else(|| {
+            watching::forget(&self.root);
+            let read = Snapshot::load(&path, algo)?;
+            HELD.put(&path, &read);
+            Some(read)
+        })
+    }
+
     /// The snapshot of the index as it is now: the one on disk when it was
     /// built from this index, else a new one that takes over what the old
     /// one knows about unchanged entries.
     pub(super) fn worktree_snapshot(&self) -> Res<Snapshot> {
         let algo = self.store.algo()?;
-        let path = self.snapshot_path();
-        let prior = HELD.get(&path).or_else(|| {
-            // an answer held for a watched tree went by the snapshot held
-            watching::forget(&self.root);
-            let read = Snapshot::load(&path, algo)?;
-            HELD.put(&path, &read);
-            Some(read)
-        });
+        let prior = self.snapshot_last_kept(algo);
         if let Some(snapshot) = &prior
             && index_checksum(&self.index_path, algo.raw_len())?.as_ref()
                 == Some(&snapshot.index_id)
@@ -195,8 +202,7 @@ impl NativeRepo<'_> {
             written.clear();
         }
         let parsed = Index::parse(index, algo)?;
-        let path = self.snapshot_path();
-        let prior = HELD.get(&path).or_else(|| Snapshot::load(&path, algo));
+        let prior = self.snapshot_last_kept(algo);
         let id = &index[index.len() - algo.raw_len()..];
         let mut next = Snapshot::of_index(&parsed, id, algo, prior.as_ref());
         let control = self.index_path.parent().ok_or("index has no directory")?;
