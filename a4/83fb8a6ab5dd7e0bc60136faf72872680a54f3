@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: draw the lines of a file only near the window, by the rows that draw a difference
+author-type: human
+author: doracawl
+touched: workbench/src/diff/view.tsx
+touched: workbench/src/pages/file.test.tsx
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/style-pages.css
