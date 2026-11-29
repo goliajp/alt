@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: the query of what volume a file is on has a file of its own
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/win.rs
+touched: crates/alt-os/src/win/volume.rs
