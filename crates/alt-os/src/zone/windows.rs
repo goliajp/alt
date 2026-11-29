@@ -80,11 +80,20 @@ pub(super) fn system(places: &Places) -> Zone {
     set_to(&key, told.east(now), told.fixed != 0, places)
 }
 
+/// Whether `file` is a file of a disk: no pipe, whose reader waits for
+/// its writer, and no console or other device.
+pub(super) fn on_disk(file: &std::fs::File) -> bool {
+    use std::os::windows::io::AsRawHandle;
+    // SAFETY: the handle is open for the duration of the borrow
+    unsafe { crate::win::GetFileType(file.as_raw_handle()) == crate::win::FILE_TYPE_DISK }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::zone::{DAY, days_from_civil};
     use std::mem::offset_of;
+    use std::path::Path;
 
     const NOWHERE: Places = Places {
         given: None,
@@ -188,5 +197,57 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap();
         assert_eq!(zone.offset_at(instant.as_secs() as i64), -behind * 60);
+    }
+
+    /// What `TZ` names is opened and read; a pipe with nobody writing
+    /// to it, and a console, would be read without end.
+    #[test]
+    fn what_is_no_file_of_a_disk_is_not_read_and_not_waited_on() {
+        use core::ffi::c_void;
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn CreateNamedPipeW(
+                name: *const u16,
+                open_mode: u32,
+                pipe_mode: u32,
+                instances: u32,
+                out_size: u32,
+                in_size: u32,
+                timeout: u32,
+                security: *const c_void,
+            ) -> *mut c_void;
+        }
+        const PIPE_ACCESS_DUPLEX: u32 = 3;
+        let pipe = format!(r"\\.\pipe\alt-os-zone-{}", std::process::id());
+        let name: Vec<u16> = pipe.encode_utf16().chain([0]).collect();
+        // ends enough for every opening the reading may make
+        let ends: Vec<_> = (0..4)
+            .map(|_| {
+                // SAFETY: the name ends in NUL and no security is given
+                let end = unsafe {
+                    let none = std::ptr::null();
+                    CreateNamedPipeW(name.as_ptr(), PIPE_ACCESS_DUPLEX, 0, 8, 4096, 4096, 0, none)
+                };
+                crate::win::owned(end).unwrap()
+            })
+            .collect();
+        // the pipe can be opened, and a reader of it would wait
+        let opened = std::fs::File::open(&pipe).unwrap();
+        assert!(!on_disk(&opened));
+        drop(opened);
+        let (tell, told) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let named = [pipe.as_str(), r"\\.\CONIN$", r"\\.\NUL", r"\\.\CON"];
+            for name in named {
+                assert!(Zone::read(Path::new(name)).is_none(), "{name}");
+                assert_eq!(Zone::within(Some(name), None), Zone::utc(), "{name}");
+            }
+            tell.send(()).unwrap();
+        });
+        let waited = std::time::Duration::from_secs(20);
+        assert_eq!(told.recv_timeout(waited), Ok(()), "a reading still waits");
+        drop(ends);
+        let file = crate::temp::NamedTempFile::new().unwrap();
+        assert!(on_disk(file.as_file()));
     }
 }

@@ -225,6 +225,10 @@ impl Zone {
     /// [`LONGEST`] is read, and nothing else is waited on.
     fn read(path: &Path) -> Option<Self> {
         let plain = |file: &std::fs::Metadata| file.is_file() && file.len() <= LONGEST;
+        // Windows tells a pipe asked about by its name as a plain file,
+        // and takes an end of the pipe to ask: there the file is opened
+        // once and asked what it is then
+        #[cfg(unix)]
         std::fs::metadata(path).ok().filter(plain)?;
         // a pipe put there since is not waited on for its writer
         let mut open = std::fs::File::options();
@@ -232,6 +236,8 @@ impl Zone {
         #[cfg(unix)]
         std::os::unix::fs::OpenOptionsExt::custom_flags(&mut open, crate::sys::O_NONBLOCK);
         let file = open.open(path).ok()?;
+        #[cfg(windows)]
+        windows::on_disk(&file).then_some(())?;
         file.metadata().ok().filter(plain)?;
         let mut bytes = Vec::new();
         file.take(LONGEST + 1).read_to_end(&mut bytes).ok()?;
