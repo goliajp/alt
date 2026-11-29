@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@golia/ui/controls';
 import { api, repoPath } from '../api';
-import type { RecordDetail, Review, Session } from '../api';
+import type { RecordDetail, Review } from '../api';
 import * as browse from '../data/browse';
 import { useDiffPane } from '../diff/pane';
 import { byteSize } from '../format';
@@ -76,7 +76,7 @@ export function RecordPage({ repository, recordKind, id }: { repository: string;
     {resource.error !== undefined ? <Failure error={resource.error} t={t} retry={() => refresh(value => value + 1)} missing={{ title: t.recordMissingTitle, body: t.recordMissingBody }}/> : <Shown state={resource} t={t} retry={() => refresh(value => value + 1)}>{value => <RecordBody repository={repository} record={value} t={t}/>}</Shown>}
   </Work></>;
 }
-function RecordBody({ repository, record, t }: { repository: string; record: RecordDetail; t: Text; session?: Session }) {
+function RecordBody({ repository, record, t }: { repository: string; record: RecordDetail; t: Text }) {
   const kind = record.summary.kind;
   // the steps a task goes through, in their order: this record and those tied to it, each at its step
   const order = ['task', 'candidate', 'evidence', 'review', 'integration', 'delivery'] as const;
