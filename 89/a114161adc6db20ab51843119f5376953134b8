@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: where a file has holes is asked of ntfs alone, which tells of what is written and not flushed
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/holes.rs
+touched: crates/alt-os/src/win.rs
+touched: crates/alt-os/tests/it/windows.rs
