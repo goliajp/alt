@@ -39,7 +39,7 @@ pub(super) fn router(state: Arc<App>) -> Router {
 /// where a password manager sends whoever it tells to change a password
 const CHANGE_PASSWORD: &str = "/.well-known/change-password";
 /// where the signed-in account changes its password, as the browser bundle addresses it
-const SETTINGS: &str = "/#settings/password";
+const SETTINGS: &str = "/settings/signin";
 
 async fn change_password(State(state): State<Arc<App>>, request: Request) -> Reply {
     let trace = start(&state, request.method(), MetricRoute::Browser);
@@ -127,6 +127,13 @@ async fn native(
 async fn resource(State(state): State<Arc<App>>, request: Request) -> Reply {
     if is_asset(&state, &request) {
         return asset(state, request).await;
+    }
+    if state.browser.is_some()
+        && request.method() == Method::GET
+        && crate::web_pages::is_page(request.uri().path())
+    {
+        let trace = start(&state, request.method(), MetricRoute::Asset);
+        return respond(trace, async move { web::page(&state) }).await;
     }
     let trace = start(&state, request.method(), MetricRoute::Unknown);
     respond(trace, async { unknown() }).await

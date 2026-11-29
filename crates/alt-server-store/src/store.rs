@@ -77,6 +77,14 @@ pub struct Store {
     /// what the addresses of accounts are digested with, where the instance has it
     pub(crate) email_keys: crate::EmailKeyFile,
 }
+/// The first segments of the paths the instance answers for itself, its
+/// services and the pages of its browser bundle. A repository has its pages at
+/// the path of its name, so none is given one of these.
+pub const RESERVED_REPOSITORY_NAMES: [&str; 16] = [
+    "repos", "reviews", "people", "settings", "admin", "search", "web", "git", "v1", "api",
+    "oauth", "cloud", "livez", "healthz", "assets", "device",
+];
+
 impl Store {
     /// Explicit first initialization, never invoked as a fallback from open.
     /// The caller supplies a dedicated database connection and persisted key.
@@ -203,6 +211,9 @@ impl Store {
             recovery_epoch: 1,
         };
         scope.validate()?;
+        if RESERVED_REPOSITORY_NAMES.contains(&repository) {
+            return Err(Error::Precondition("repository name is reserved"));
+        }
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         require_admin(&mut tx, &self.spec, admin)?;
