@@ -61,8 +61,10 @@ pub enum Unfit {
     Character(char),
     /// a name ends in a dot or a space, which the system takes off
     EndsInDotOrSpace,
-    /// a name is that of a device, such as `NUL`, `CON` or `COM1`, with
-    /// or without an extension
+    /// a name is that of a device, with or without an extension: `CON`,
+    /// `PRN`, `AUX`, `NUL`, `CONIN$`, `CONOUT$`, and `COM` or `LPT` with
+    /// one of `1` to `9` or `¹ ² ³` after it. `COM0` and `LPT0` are
+    /// names of files
     Device,
 }
 
@@ -133,9 +135,11 @@ mod windows {
     /// The names Windows reads as devices in every directory, whatever
     /// their case and whatever follows a dot after them.
     const DEVICES: [&str; 6] = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"];
-    /// And these followed by one of the digits.
+    /// And these followed by one of the digits a port is numbered by,
+    /// which begin at one; the three raised ones count as digits to
+    /// Windows.
     const NUMBERED: [&str; 2] = ["COM", "LPT"];
-    const DIGITS: &str = "0123456789\u{b9}\u{b2}\u{b3}";
+    const DIGITS: &str = "123456789\u{b9}\u{b2}\u{b3}";
 
     fn device(name: &str) -> bool {
         // up to the first dot, less the spaces before it

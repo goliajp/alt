@@ -97,7 +97,15 @@ fn a_path_of_a_repository_windows_cannot_hold_is_refused_with_the_reason() {
         assert_eq!(path::from_repo(kept), Err(reason), "{shown}");
     }
     for device in [
-        "CON", "prn.txt", "Aux", "COM9", "LPT0.x.y", "conin$", "CONOUT$",
+        "CON",
+        "prn.txt",
+        "Aux",
+        "COM9",
+        "LPT1.x.y",
+        "conin$",
+        "CONOUT$",
+        "com\u{b2}",
+        "Lpt\u{b3}.txt",
     ] {
         assert_eq!(path::from_repo(device.as_bytes()), Err(Unfit::Device));
     }
@@ -120,6 +128,10 @@ fn a_path_of_a_repository_windows_cannot_hold_is_refused_with_the_reason() {
         "a b",
         "a\u{7f}b",
         "\u{7f}",
+        "COM0",
+        "lpt0",
+        "com0.txt",
+        "LPT0.x.y",
     ] {
         assert!(path::from_repo(fits.as_bytes()).is_ok(), "{fits}");
     }
@@ -147,7 +159,10 @@ fn what_is_refused_is_what_windows_does_not_keep_under_its_name() {
 #[cfg(windows)]
 fn what_is_taken_is_what_windows_keeps_under_its_name() {
     let root = alt_os::temp::tempdir().unwrap();
-    for name in ["a\u{7f}b", "\u{7f}", "com10", "null", ".nul", "a b", "a..b"] {
+    let taken = [
+        "a\u{7f}b", "\u{7f}", "com10", "null", ".nul", "a b", "a..b", "COM0", "lpt0", "com0.txt",
+    ];
+    for name in taken {
         let native = path::from_repo(name.as_bytes()).unwrap();
         std::fs::write(root.path().join(&native), name).unwrap();
         let kept: Vec<_> = std::fs::read_dir(root.path())
