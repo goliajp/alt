@@ -24,7 +24,7 @@ export const settingsEn = {
   refusedEmailElsewhere: 'This address is verified by another account.', refusedEmailHeld: 'This address is held by the account it was removed from.', refusedReadOnly: 'This account is read only and changes nothing of itself.', refusedNoKey: 'This instance cannot take email addresses yet. Ask its operator.',
   refusedLastAdministrator: 'The last active super administrator stays one.', refusedOwnState: 'You cannot disable your own account.', tooManyAttempts: 'Too many attempts.', tryAgainMinutes: 'Try again in {n} min.', tryAgainHours: 'Try again in {n} h.', tryAgainDays: 'Try again in {n} days.',
   renamedOften: 'A login name is changed twice in 30 days at most.', passwordChangedOften: 'A password is changed five times an hour at most.', emailSwitchedOften: 'Whether an address counts for commits is switched four times a day at most.',
-  emailAttributesNote: 'Counting for commits: commits signed with the address are shown as your account, so anyone who can push a commit to a repository they can read can learn that the address is yours, also where you do not show it. Not counting: commits signed from then on are not shown as yours; while you hold the address and do not show it, it is still left out of those commits for everyone else. Each address is switched four times a day at most.',
+  emailAttributesNote: 'Counting for commits: commits signed with the address are shown as your account, so anyone who can push a commit to a repository they can read can learn that the address is yours, also where you do not show it. Not counting: no commit signed with the address is shown as yours, whatever date the commit carries; while you hold the address and do not show it, others see “Email not public” in its place. Counting again brings all of them back. If you remove the address, the commits it counted for before stay yours, and anyone who knows the address can still tell it was yours. Each address is switched four times a day at most.',
   refusedEmailWaiting: 'Five addresses of your account wait to be verified. Remove one, or wait until one is verified.', refusedClosed: 'This account is closed or was merged into another.', refusedUnknownAccount: 'There is no such account.',
 } as const;
 type Copy = { [K in keyof typeof settingsEn]: string };
@@ -54,7 +54,7 @@ export const settingsZh: Copy = {
   refusedEmailElsewhere: '这个邮箱已被另一个账户验证', refusedEmailHeld: '这个邮箱仍由移除它的账户保留', refusedReadOnly: '这个账户是只读的，不能修改自己', refusedNoKey: '这个实例还不能添加邮箱，请联系运维',
   refusedLastAdministrator: '最后一个可用的超级管理员不能被停用或设为只读', refusedOwnState: '不能停用自己的账户', tooManyAttempts: '尝试次数过多', tryAgainMinutes: '请 {n} 分钟后再试', tryAgainHours: '请 {n} 小时后再试', tryAgainDays: '请 {n} 天后再试',
   renamedOften: '登录名 30 天内最多改 2 次', passwordChangedOften: '密码每小时最多改 5 次', emailSwitchedOften: '每个邮箱是否用于提交归属，一天最多切换 4 次',
-  emailAttributesNote: '用于提交归属：用这个邮箱签的提交显示成你的账户；能往自己读得到的仓库推送提交的人，可以借此得知这个邮箱是你的，没有公开的邮箱也一样。不用于提交归属：从这时起签的提交不再显示成你的；只要这个邮箱还在你的账户上而且没有公开，它在这些提交里对别人仍然不显示。每个邮箱一天最多切换 4 次。',
+  emailAttributesNote: '用于提交归属：用这个邮箱签的提交显示成你的账户；能往自己读得到的仓库推送提交的人，可以借此得知这个邮箱是你的，没有公开的邮箱也一样。不用于提交归属：用这个邮箱签的提交都不显示成你的，不论提交里写的是什么时间；只要这个邮箱还在你的账户上而且没有公开，别人在这些提交里看到的是「邮箱未公开」。重新打开后全部恢复。如果移除这个邮箱，移除前归属到你的提交仍然归你，知道这个邮箱的人仍能看出它曾经是你的。每个邮箱一天最多切换 4 次。',
   refusedEmailWaiting: '你的账户已有 5 个邮箱在等待验证，请先移除一个或等其中一个验证通过', refusedClosed: '这个账户已注销或已合并到另一个账户', refusedUnknownAccount: '没有这个账户',
 };
 export const settingsJa: Copy = {
@@ -83,6 +83,6 @@ export const settingsJa: Copy = {
   refusedEmailElsewhere: 'このアドレスは別のアカウントで確認済みです', refusedEmailHeld: 'このアドレスは削除元のアカウントが保持しています', refusedReadOnly: 'このアカウントは読み取り専用のため変更できません', refusedNoKey: 'このインスタンスではまだメールアドレスを追加できません。運用担当者に連絡してください',
   refusedLastAdministrator: '最後の有効なスーパー管理者は無効化や読み取り専用にできません', refusedOwnState: '自分のアカウントは無効にできません', tooManyAttempts: '試行回数が多すぎます', tryAgainMinutes: '{n} 分後にもう一度お試しください', tryAgainHours: '{n} 時間後にもう一度お試しください', tryAgainDays: '{n} 日後にもう一度お試しください',
   renamedOften: 'ログイン名の変更は 30 日間に 2 回までです', passwordChangedOften: 'パスワードの変更は 1 時間に 5 回までです', emailSwitchedOften: 'コミットの帰属に使用するかどうかの切り替えは、メールアドレスごとに 1 日 4 回までです',
-  emailAttributesNote: 'コミットの帰属に使用する場合、このメールアドレスで署名されたコミットはあなたのアカウントとして表示されます。読み取れるリポジトリにコミットをプッシュできる人は、公開していないアドレスでも、それがあなたのものだと知ることができます。使用しない場合、それ以降に署名されたコミットはあなたのものとして表示されません。アドレスがあなたのアカウントにあり公開されていない間は、それらのコミットでも他の人には表示されません。切り替えはメールアドレスごとに 1 日 4 回までです。',
+  emailAttributesNote: 'コミットの帰属に使用する場合、このメールアドレスで署名されたコミットはあなたのアカウントとして表示されます。読み取れるリポジトリにコミットをプッシュできる人は、公開していないアドレスでも、それがあなたのものだと知ることができます。使用しない場合、このアドレスで署名されたコミットは、コミットに記録された日時にかかわらず、あなたのものとして表示されません。アドレスがあなたのアカウントにあり公開されていない間は、他の人にはそれらのコミットで「メールアドレス非公開」と表示されます。再び使用すると、すべて元に戻ります。アドレスを削除した場合、削除前に帰属したコミットは引き続きあなたのものであり、このアドレスを知っている人は、それがあなたのものだったと分かります。切り替えはメールアドレスごとに 1 日 4 回までです。',
   refusedEmailWaiting: '確認待ちのメールアドレスが 5 件あります。1 件削除するか、確認されるまでお待ちください', refusedClosed: 'このアカウントは閉鎖されたか、別のアカウントに統合されました', refusedUnknownAccount: 'このアカウントはありません',
 };

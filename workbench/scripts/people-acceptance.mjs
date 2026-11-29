@@ -104,15 +104,18 @@ try {
     await own.context.close();
   }
 
-  // She stops her private address from counting for commits. The commit signed
-  // with it after that counts as nobody's: another account is shown the name
-  // the object has, that an address is not public, and no account.
+  // She stops her private address from counting for commits. Every commit
+  // signed with it counts as nobody's, whatever time it says: another account
+  // is shown the name the object has, that an address is not public, and no
+  // account.
   const ada = await opened();
   page = ada.page;
   await page.goto(`${origin}/#settings/emails`);
   await signIn(page, 'ada');
   await page.locator('[data-note=attributes-commits]').waitFor();
-  check('the page of her addresses says what counting for commits shows of her', (await page.locator('[data-note=attributes-commits]').innerText()).includes('can learn that the address is yours'));
+  const note = await page.locator('[data-note=attributes-commits]').innerText();
+  check('the page of her addresses says what counting for commits shows of her', note.includes('can learn that the address is yours'));
+  check('and that not counting holds whatever date a commit carries, and what stays after a removal', note.includes('whatever date the commit carries') && note.includes('can still tell it was yours'));
   const address = page.locator('.email-row[data-email="private@example.com"]');
   await address.getByRole('button', { name: 'Stop counting for commits', exact: true }).click();
   await address.getByText('Does not count for commits', { exact: true }).waitFor();
@@ -125,8 +128,26 @@ try {
   const later = page.locator('.commit-row').nth(2);
   await later.locator('[data-withheld]').first().waitFor();
   check('a commit by a private address that counts as nobody is shown without the address and without an account', (await later.innerText()).includes('Ada Later') && (await later.innerText()).includes('Email not public') && await later.locator('.signed a').count() === 0 && !shows(await told(page), ['private@example.com']));
-  check('the commits signed while the address counted are still shown as the account', (await page.locator('.commit-row').nth(1).locator('.signed').innerText()).includes('Ada of Example'));
+  const earlier = page.locator('.commit-row').nth(1);
+  check('so is the commit that says it was signed while the address counted', (await earlier.innerText()).includes('Ada Private') && (await earlier.innerText()).includes('Email not public') && await earlier.locator('.signed a').count() === 0);
   await after.context.close();
+  // counting again, both are the account's
+  const again = await opened();
+  page = again.page;
+  await page.goto(`${origin}/#settings/emails`);
+  await signIn(page, 'ada');
+  const counted = page.locator('.email-row[data-email="private@example.com"]');
+  await counted.getByRole('button', { name: 'Count for commits', exact: true }).click();
+  await counted.getByText('Counts for commits', { exact: true }).waitFor();
+  await again.context.close();
+  const restored = await opened();
+  page = restored.page;
+  await page.goto(history);
+  await signIn(page, 'mallory');
+  await page.locator('.commit-row').nth(2).locator('.signed a').first().waitFor();
+  const both = [await page.locator('.commit-row').nth(1).locator('.signed').first().innerText(), await page.locator('.commit-row').nth(2).locator('.signed').first().innerText()];
+  check('once the address counts again every commit by it is shown as the account', both.every(shown => shown.includes('Ada of Example')) && !shows(await told(page), ['private@example.com']));
+  await restored.context.close();
 
   const anonymous = await opened();
   page = anonymous.page;

@@ -69,9 +69,10 @@ fn commits_are_shown_by_the_accounts_they_count_as_in_a_real_browser() {
         &server.token,
         &["init", "-q", "--initial-branch=main"],
     );
-    // The first commit is signed a day from now with her private address: it
-    // counts as hers while the address counts, and as nobody's once she has
-    // stopped it from counting, which the browser has her do.
+    // The first commit is signed a day from now with her private address, and
+    // one below is signed with it now: both count as hers while the address
+    // counts, and as nobody's while she has it not count, which the browser
+    // has her switch.
     let tree = String::from_utf8(git(work, &server.token, &["write-tree"])).unwrap();
     let later = future() / 1000 + 86_400;
     let first = format!(
