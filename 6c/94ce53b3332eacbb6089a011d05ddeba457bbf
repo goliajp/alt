@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: docs
+summary: the oldest windows the operating system layer runs on and what sets it
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-os/src/lib.rs
