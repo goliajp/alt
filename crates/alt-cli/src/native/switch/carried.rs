@@ -133,13 +133,7 @@ impl NativeRepo<'_> {
             let what = "Your local changes to the following files";
             said += &said::overwritten(what, &lost, words.verb, words.commit_first);
         }
-        if !standing.directories.is_empty() {
-            said += &said::losing(&standing.directories);
-        }
-        if !standing.files.is_empty() {
-            let what = "The following untracked working tree files";
-            said += &said::overwritten(what, &standing.files, words.verb, words.move_first);
-        }
+        said += &said::standing(&standing, words);
         if !said.is_empty() {
             return Err(said::refused(&format!("{said}Aborting\n"), 1));
         }

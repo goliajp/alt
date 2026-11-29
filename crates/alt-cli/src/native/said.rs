@@ -57,6 +57,22 @@ pub(super) fn losing(paths: &[BString]) -> String {
     said
 }
 
+/// git's lines for what stands, tracked by nothing, in the way of the
+/// command `words` name: the directories a file would take the place
+/// of, then the files.
+pub(super) fn standing(standing: &checkout_plan::Standing, words: &switch::Words) -> String {
+    let mut said = String::new();
+    if !standing.directories.is_empty() {
+        said.push_str(&losing(&standing.directories));
+    }
+    if !standing.files.is_empty() {
+        let what = "The following untracked working tree files";
+        let files = &standing.files;
+        said.push_str(&overwritten(what, files, words.verb, words.move_first));
+    }
+    said
+}
+
 /// git's refusal to write over what is not committed at `paths`, for the
 /// command it calls `verb`, with `advice` on what to do first.
 pub(super) fn would_overwrite(

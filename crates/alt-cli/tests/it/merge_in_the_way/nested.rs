@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use super::scene;
-use crate::like_git::{alt, git, ok};
+use crate::like_git::{Pair, alt, git, ok};
 
 /// The repositories made, the files written beside them, and whether
 /// the command goes on.
@@ -160,5 +160,60 @@ fn a_repository_an_ignore_rule_hides_stops_the_file_that_would_take_its_place() 
         assert_eq!(crate::like_git::files(&pair.alt), before);
         assert_eq!(kept_by_repositories(&pair.alt), kept);
         ok(alt(&pair.alt, &["branch", "after"]));
+    }
+}
+
+/// A repository with a file of its own where `nf` comes, one with its own
+/// `n/f`, and one with a directory there.
+const STOPPING: [Nested; 3] = [NESTED[1], NESTED[5], NESTED[6]];
+
+/// The same command in both, stopped by `nested` with `code`: in git's
+/// words, and with nothing changed.
+fn stopped(pair: &Pair, nested: Nested, args: &[&str], code: i32) {
+    for root in [&pair.alt, &pair.git] {
+        stand(root, nested);
+    }
+    let kept = kept_by_repositories(&pair.alt);
+    let before = crate::like_git::files(&pair.alt);
+    pair.same_failure(args, code);
+    pair.assert_same_state();
+    assert_eq!(
+        crate::like_git::files(&pair.alt),
+        before,
+        "{nested:?} {args:?}"
+    );
+    assert_eq!(kept_by_repositories(&pair.alt), kept, "{nested:?} {args:?}");
+    ok(alt(&pair.alt, &["branch", "after"]));
+}
+
+#[test]
+fn a_pick_a_rebase_a_revert_and_a_stash_meet_a_repository_as_in_git() {
+    for nested in STOPPING {
+        for (args, code) in [
+            (&["cherry-pick", "side"][..], 128),
+            (&["rebase", "side"], 1),
+        ] {
+            let pair = scene();
+            pair.both(&["switch", "main"]);
+            stopped(&pair, nested, args, code);
+        }
+        // a revert brings back what the last commit took away
+        let pair = scene();
+        pair.both(&["switch", "side"]);
+        pair.remove("nf");
+        pair.remove("n/f");
+        pair.commit_all_at("gone", 1_700_000_005);
+        for root in [&pair.alt, &pair.git] {
+            std::fs::remove_dir(root.join("n")).unwrap();
+        }
+        stopped(&pair, nested, &["revert", "--no-edit", "HEAD"], 128);
+        // a stash, what was put away
+        let pair = scene();
+        pair.both(&["switch", "behind"]);
+        pair.write("nf", "put away\n");
+        pair.write("n/f", "put away\n");
+        pair.both(&["add", "nf", "n/f"]);
+        pair.both(&["stash"]);
+        stopped(&pair, nested, &["stash", "pop"], 1);
     }
 }

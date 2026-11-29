@@ -43,13 +43,8 @@ fn refused(trees: &Trees, command: &[&str], file: &str) {
     assert_eq!(operation(trees), "null", "{command:?}");
     let said = crate::scan_daemon::output(&trees.at("direct"), command, false);
     let said = String::from_utf8_lossy(&said.stderr).into_owned();
-    // a merge says it as git does, with the files listed
-    let why = match command[0] {
-        "merge" => {
-            format!("untracked working tree files would be overwritten by merge:\n\t{file}\n")
-        }
-        _ => format!("untracked working tree file '{file}' would be overwritten"),
-    };
+    // each says it as git does, with the files listed
+    let why = format!("untracked working tree files would be overwritten by merge:\n\t{file}\n");
     assert!(said.contains(&why), "{said}");
 }
 
@@ -95,11 +90,8 @@ fn a_merge_or_a_pick_that_would_stop_is_refused_over_a_directory_holding_an_untr
         for (tree, daemon) in [("direct", false), ("served", true)] {
             let said = crate::scan_daemon::output(&trees.at(tree), command, daemon);
             let said = String::from_utf8_lossy(&said.stderr).into_owned();
-            // a merge says it as git does, a pick as a checkout of alt's
-            let why = match command[0] {
-                "merge" => "would lose untracked files in them:\n\tnew.txt\n",
-                _ => "checkout target 'new.txt' is a directory holding untracked files",
-            };
+            // each says it as git does
+            let why = "would lose untracked files in them:\n\tnew.txt\n";
             assert!(said.contains(why), "{said}");
             // nothing waits to be recovered, and the next command writes
             let pending =

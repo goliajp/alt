@@ -49,6 +49,7 @@ impl NativeRepo<'_> {
         // the side picked is named in a conflict as git names it
         let theirs = format!("{} ({})", &label[..7], self.subject_of(target_oid)?);
         let resolved = self.merge_trees(&base_entries, &ours_entries, &theirs_entries, &theirs)?;
+        self.ensure_resolved_free(&ours_entries, &resolved, "fatal: cherry-pick failed\n", 128)?;
         self.store.odb.flush()?;
 
         if resolved.iter().any(|r| r.conflicted) {

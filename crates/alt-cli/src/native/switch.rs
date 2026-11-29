@@ -6,7 +6,7 @@ use super::*;
 
 mod carried;
 mod made;
-pub(super) use carried::{MERGE, SWITCH};
+pub(super) use carried::{MERGE, SWITCH, Words};
 
 /// How a switch makes the branch it goes to.
 #[derive(Clone, Copy)]

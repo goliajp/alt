@@ -52,6 +52,12 @@ impl NativeRepo<'_> {
         commits: impl Iterator<Item = ObjectId>,
     ) -> Res<(Vec<WorkEntry>, Vec<WorkEntry>)> {
         let (old, target) = (self.commit_entries(orig)?, self.commit_entries(onto)?);
+        // git checks the base out first, and says what stops that
+        let staged = index_entries(&self.index()?);
+        if let Err(stopped) = self.carry(&old, &target, &staged, &switch::SWITCH) {
+            crate::diagnostics::emit(b"error: could not detach HEAD\n")?;
+            return Err(stopped);
+        }
         self.preflight_checkout(&old, &target)?;
         if self.caps.path_allow.is_empty() {
             return Ok((old, target));

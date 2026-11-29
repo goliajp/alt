@@ -126,6 +126,7 @@ impl NativeRepo<'_> {
         if let Err(why) = resume::ensure_none_overwritten(&ours, &resolved, dirty, "revert") {
             return Ok(Reverted::Refused(why));
         }
+        self.ensure_resolved_free(&ours, &resolved, "fatal: revert failed\n", 128)?;
         self.store.odb.flush()?;
         if resolved.iter().any(|r| r.conflicted) {
             let current = Some(target);

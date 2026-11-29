@@ -193,6 +193,8 @@ impl NativeRepo<'_> {
                 "Please commit your changes or stash them before you merge.",
             ));
         }
+        let staged: Vec<WorkEntry> = have.values().map(|entry| (*entry).clone()).collect();
+        self.ensure_resolved_free(&staged, changed.iter().copied(), "", 1)?;
         let there = |path: &BString| -> Res<bool> {
             Ok(self
                 .abs(path)?

@@ -45,14 +45,17 @@ pub(super) fn written(old: &[WorkEntry], entries: &[WorkEntry]) -> Written {
 }
 
 /// What a merge that resolved to `resolved` writes over the index `old`.
-pub(super) fn resolved(old: &[WorkEntry], resolved: &[Resolved]) -> Written {
+pub(super) fn resolved<'r>(
+    old: &[WorkEntry],
+    resolved: impl IntoIterator<Item = &'r Resolved>,
+) -> Written {
     let was = by_path(old);
     let untouched = |r: &&Resolved| match (&r.entry, was.get(&r.path)) {
         _ if r.conflicted => false,
         (Some(e), Some(was)) => e.oid == was.oid && e.mode == was.mode,
         (now, was) => now.is_none() && was.is_none(),
     };
-    let writes = resolved.iter().filter(|r| !untouched(r));
+    let writes = resolved.into_iter().filter(|r| !untouched(r));
     let wrote = |r: &Resolved| Wrote {
         path: r.path.clone(),
         comes: r.worktree.is_some() || r.entry.is_some(),
@@ -109,27 +112,14 @@ impl NativeRepo<'_> {
         let changed = state.delta.changed.iter().filter(|w| w.mode != 0o160000);
         let dirty: HashSet<&BString> = changed.map(|w| &w.path).collect();
         let tracked = |path: &[u8]| state.snapshot.find(&BString::from(path)).is_some();
-        let leaving: Vec<&BString> = written
-            .iter()
-            .filter(|w| !w.comes)
-            .map(|w| &w.path)
-            .collect();
         let mut lost: Vec<BString> = written
             .iter()
             .map(|w| &w.path)
             .filter(|path| dirty.contains(path))
             .cloned()
             .collect();
-        let come = written
-            .iter()
-            .filter(|w| w.comes && !dirty.contains(&w.path));
-        // a submodule comes where its directory is, whatever that holds
-        let in_place = |w: &&Wrote| w.submodule && self.abs(&w.path).is_ok_and(|at| at.is_dir());
-        let come = come.filter(|w| !in_place(w)).map(|w| &w.path);
-        let mut standing = self.standing_where(come, &tracked, &leaving)?;
+        let standing = self.standing_at(&written, &dirty, &tracked)?;
         lost.sort();
-        standing.files.sort();
-        standing.directories.sort();
         // in the order git names them in
         let mut said = String::new();
         if !lost.is_empty() {
@@ -141,21 +131,55 @@ impl NativeRepo<'_> {
                 words.commit_first,
             ));
         }
-        if !standing.directories.is_empty() {
-            said.push_str(&said::losing(&standing.directories));
-        }
-        if !standing.files.is_empty() {
-            let what = "The following untracked working tree files";
-            said.push_str(&said::overwritten(
-                what,
-                &standing.files,
-                words.verb,
-                words.move_first,
-            ));
-        }
+        said.push_str(&said::standing(&standing, words));
         match said.is_empty() {
             true => Ok(()),
             false => Err(said::refused(&format!("{said}Aborting\n{FAILED}"), 2)),
+        }
+    }
+
+    /// What nothing tracks that stands where a merge writes at `written`,
+    /// but at the paths `dirty`, which stop it by themselves.
+    fn standing_at(
+        &self,
+        written: &Written,
+        dirty: &HashSet<&BString>,
+        tracked: &dyn Fn(&[u8]) -> bool,
+    ) -> Res<checkout_plan::Standing> {
+        let leaving = written.iter().filter(|w| !w.comes).map(|w| &w.path);
+        let leaving: Vec<&BString> = leaving.collect();
+        let come = written
+            .iter()
+            .filter(|w| w.comes && !dirty.contains(&w.path));
+        // a submodule comes where its directory is, whatever that holds
+        let in_place = |w: &&Wrote| w.submodule && self.abs(&w.path).is_ok_and(|at| at.is_dir());
+        let come = come.filter(|w| !in_place(w)).map(|w| &w.path);
+        let mut standing = self.standing_where(come, tracked, &leaving)?;
+        standing.files.sort();
+        standing.directories.sort();
+        Ok(standing)
+    }
+
+    /// Refuses, before anything is written, what resolved to `resolved`
+    /// over the index `old` where a file nothing tracks and nothing
+    /// ignores stands in its way: in the words git has for a merge, which
+    /// a pick, a revert and a stash brought back are to it, then `tail`,
+    /// and with `code`.
+    pub(in crate::native) fn ensure_resolved_free<'r>(
+        &self,
+        old: &[WorkEntry],
+        resolved: impl IntoIterator<Item = &'r Resolved>,
+        tail: &str,
+        code: u8,
+    ) -> Res<()> {
+        let was = by_path(old);
+        let tracked = |path: &[u8]| was.contains_key(&BString::from(path));
+        let written = self::resolved(old, resolved);
+        let standing = self.standing_at(&written, &HashSet::new(), &tracked)?;
+        let said = said::standing(&standing, &switch::MERGE);
+        match said.is_empty() {
+            true => Ok(()),
+            false => Err(said::refused(&format!("{said}Aborting\n{tail}"), code)),
         }
     }
 
