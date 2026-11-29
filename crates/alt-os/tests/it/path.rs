@@ -76,18 +76,22 @@ fn a_path_no_repository_has_is_refused_on_every_system() {
 }
 
 /// A name is as long as the system has names, and no longer: counted in
-/// bytes on Linux and macOS, in UTF-16 units on Windows.
+/// bytes on Linux, in UTF-16 units on macOS and Windows.
 fn a_name_longer_than_the_system_has_names_is_refused_as_the_system_refuses_it() {
     let root = alt_os::temp::tempdir().unwrap();
     let (longest, longer) = ("a".repeat(255), "a".repeat(256));
     // two bytes and one unit each, and three bytes and one unit each
     let (accented, wide) = ("\u{e9}".repeat(128), "\u{540d}".repeat(255));
-    let in_units = cfg!(windows);
+    // four bytes and two units each
+    let (paired, pairs) = ("\u{1f600}".repeat(127), "\u{1f600}".repeat(128));
+    let in_units = cfg!(not(target_os = "linux"));
     for (name, fits) in [
         (&longest, true),
         (&longer, false),
         (&accented, in_units),
         (&wide, in_units),
+        (&paired, in_units),
+        (&pairs, false),
     ] {
         let kept = format!("dir/{name}");
         let told = path::fits(kept.as_bytes());

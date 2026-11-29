@@ -64,9 +64,9 @@ pub enum Unfit {
     /// `:`, which makes of a name a drive or a stream of a file, one of
     /// `" * < > ? |`, or a control character below a space
     Character(char),
-    /// a name is longer than a name may be (255 bytes on Linux and
-    /// macOS, 255 UTF-16 units on Windows), or on Windows the path
-    /// longer than any path (32767 units)
+    /// a name is longer than a name may be (255 bytes on Linux, 255
+    /// UTF-16 units on macOS and Windows), or on Windows the path longer
+    /// than any path (32767 units)
     TooLong,
     /// the bytes are not UTF-8
     NotUtf8,
@@ -97,8 +97,18 @@ impl std::fmt::Display for Unfit {
 
 impl std::error::Error for Unfit {}
 
-/// The most a name is long, in the units the system counts it in.
+/// The most a name is long, in what the system counts names in.
 const NAME: usize = 255;
+
+/// How long a name is to the system: its bytes on Linux, and its UTF-16
+/// units on macOS and Windows. A name that is not UTF-8, which macOS
+/// may hold on a file system that is not its own, is counted in bytes.
+fn length(name: &[u8]) -> usize {
+    match std::str::from_utf8(name) {
+        Ok(text) if cfg!(not(target_os = "linux")) => text.encode_utf16().count(),
+        _ => name.len(),
+    }
+}
 
 /// What is amiss with a name on every system.
 fn amiss(name: &[u8]) -> Result<(), Unfit> {
@@ -106,7 +116,7 @@ fn amiss(name: &[u8]) -> Result<(), Unfit> {
         b"" => Err(Unfit::EmptyName),
         b"." | b".." => Err(Unfit::Dots),
         _ if name.contains(&0) => Err(Unfit::Character('\0')),
-        _ if cfg!(unix) && name.len() > NAME => Err(Unfit::TooLong),
+        _ if length(name) > NAME => Err(Unfit::TooLong),
         _ => Ok(()),
     }
 }
@@ -213,9 +223,6 @@ mod windows {
 
     /// Whether Windows holds a file of this name, of this very name.
     pub fn fits(name: &str) -> Result<(), Unfit> {
-        if name.encode_utf16().count() > super::NAME {
-            return Err(Unfit::TooLong);
-        }
         let barred = |character: &char| {
             // the characters below a space; the one after `~` is a
             // character of a name to Windows, as it is to git
