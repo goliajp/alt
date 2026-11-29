@@ -1,10 +1,10 @@
-use super::nt::{self, IoStatusBlock, Listed, ObjectAttributes, UnicodeString};
+use super::nt::{self, Listed};
 use super::{Kind, Stat};
 use crate::win;
 use std::ffi::{OsStr, OsString};
 use std::io;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
-use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+use std::os::windows::io::{AsRawHandle, OwnedHandle};
 use std::path::Path;
 use std::sync::OnceLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -173,65 +173,10 @@ impl Dir {
 
     pub fn open_child(&self, name: &OsStr) -> io::Result<Option<Dir>> {
         let name: Vec<u16> = name.encode_wide().collect();
-        let Ok(bytes) = u16::try_from(size_of_val(&name[..])) else {
+        let Some(child) = nt::directory_under(self.handle.as_raw_handle(), &name)? else {
             return Ok(None);
         };
-        let name = UnicodeString {
-            length: bytes,
-            maximum_length: bytes,
-            buffer: name.as_ptr(),
-        };
-        let attributes = ObjectAttributes {
-            length: size_of::<ObjectAttributes>() as u32,
-            root_directory: self.handle.as_raw_handle(),
-            object_name: &name,
-            attributes: 0,
-            security_descriptor: std::ptr::null(),
-            security_quality_of_service: std::ptr::null(),
-        };
-        let mut handle = std::ptr::null_mut();
-        let mut status = IoStatusBlock {
-            status: 0,
-            information: 0,
-        };
-        // SAFETY: the root is open for the duration of the borrow; the
-        // name, the attributes and the two places written to outlive the
-        // call
-        let answer = unsafe {
-            nt::NtCreateFile(
-                &mut handle,
-                win::FILE_LIST_DIRECTORY | win::FILE_READ_ATTRIBUTES | win::SYNCHRONIZE,
-                &attributes,
-                &mut status,
-                std::ptr::null(),
-                0,
-                win::FILE_SHARE_ALL,
-                nt::FILE_OPEN,
-                // a reparse point is opened itself, to be told from a
-                // directory where it is a link
-                nt::FILE_DIRECTORY_FILE
-                    | nt::FILE_SYNCHRONOUS_IO_NONALERT
-                    | nt::FILE_OPEN_FOR_BACKUP_INTENT
-                    | nt::FILE_OPEN_REPARSE_POINT,
-                std::ptr::null(),
-                0,
-            )
-        };
-        match answer {
-            nt::STATUS_OBJECT_NAME_NOT_FOUND
-            | nt::STATUS_OBJECT_PATH_NOT_FOUND
-            | nt::STATUS_OBJECT_NAME_INVALID
-            | nt::STATUS_NOT_A_DIRECTORY => return Ok(None),
-            // a status of the kind "success" is not negative
-            answer if answer < 0 => {
-                // SAFETY: the call takes a number and gives one
-                let code = unsafe { nt::RtlNtStatusToDosError(answer) };
-                return Err(io::Error::from_raw_os_error(code as i32));
-            }
-            _ => {}
-        }
-        // SAFETY: the call succeeded and opened the handle for its caller
-        let child = Dir::of(unsafe { OwnedHandle::from_raw_handle(handle) });
+        let child = Dir::of(child);
         let (attributes, tag) = child.told()?;
         Ok((!link(attributes, tag)).then_some(child))
     }
