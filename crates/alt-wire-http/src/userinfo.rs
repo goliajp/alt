@@ -60,7 +60,8 @@ struct Authority<'a> {
 
 fn authority(url: &str) -> Option<Authority<'_>> {
     let start = url.find("://")? + 3;
-    if !matches!(&url[..start], "http://" | "https://") {
+    let scheme = url[..start].to_ascii_lowercase();
+    if !matches!(scheme.as_str(), "http://" | "https://") {
         return None;
     }
     let end = start
@@ -216,6 +217,11 @@ mod tests {
             user("x\u{1b}y", None),
         );
         split("http://@h.example/r", "http://h.example/r", None);
+        split(
+            "HTTPS://alice:secret@h.example/r",
+            "HTTPS://h.example/r",
+            user("alice", Some("secret")),
+        );
     }
 
     #[test]
@@ -283,6 +289,11 @@ mod tests {
             ),
             ("https://:secret@host.example/r", "https://host.example/r"),
             ("http://alice:pa/ss@host.example/r", "http://alice:***"),
+            (
+                "HTTPS://alice:secret@host.example/r",
+                "HTTPS://alice@host.example/r",
+            ),
+            ("Http://alice:pa/ss@host.example/r", "Http://alice:***"),
             ("http://alice:pa?ss@host.example/r", "http://alice:***"),
             (
                 "http://bob:pw@alice:pa#ss@host.example/r",
