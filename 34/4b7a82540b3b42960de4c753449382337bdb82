@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: a name is as long on macos as its file system counts it, in utf-16 units
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/path.rs
+touched: crates/alt-os/tests/it/path.rs
