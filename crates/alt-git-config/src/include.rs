@@ -138,14 +138,15 @@ fn load_into(
 
 /// `~/x` → home, relative → relative to the including file's directory,
 /// or to the one the file was in before it was moved.
-/// `None` for a path in the home directory when none is known.
+/// `None` for a path in the home directory when none is known, and on
+/// Windows for a path that is not UTF-8, which names no file there.
 fn expand_path(
     value: &BStr,
     base: &Path,
     ctx: &IncludeContext,
     moved: Option<&Moved>,
 ) -> Option<PathBuf> {
-    let s = PathBuf::from(value.to_os_str().expect("unix bytes").to_owned());
+    let s = PathBuf::from(value.to_os_str().ok()?.to_owned());
     if let Ok(rest) = s.strip_prefix("~") {
         return ctx.home.as_ref().map(|home| home.join(rest));
     }
@@ -210,6 +211,29 @@ mod tests {
         assert_eq!(from("sub", "../../../../x"), tree("../../x"));
         // a way back in is not the git directory: its name is not known
         assert_eq!(from("", "../.git/extra"), tree(".git/extra"));
+    }
+
+    #[test]
+    fn an_included_path_that_is_not_utf8_is_a_path_where_a_path_is_bytes() {
+        let dir = alt_os::temp::tempdir().unwrap();
+        let config = dir.path().join("config");
+        std::fs::write(&config, b"[include]\n\tpath = caf\xe9.inc\n[a]\n\tb = c\n").unwrap();
+        let loaded = load_with_includes(&config, &IncludeContext::default(), None);
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            let (entries, files) = loaded.unwrap();
+            assert_eq!(entries.len(), 2);
+            let looked_for = dir.path().join(std::ffi::OsStr::from_bytes(b"caf\xe9.inc"));
+            assert_eq!(files, [config, looked_for]);
+        }
+        #[cfg(windows)]
+        match loaded {
+            Err(ConfigError::IncludePath(path, file)) => {
+                assert_eq!((path.as_str(), file), ("caf\u{fffd}.inc", config));
+            }
+            other => panic!("{other:?}"),
+        }
     }
 
     #[test]

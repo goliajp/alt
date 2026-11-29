@@ -195,8 +195,9 @@ pub enum ConfigError {
     IncludeDepth,
     /// A line of a file that is no configuration.
     Line(usize, std::path::PathBuf),
-    /// An included path in a home directory nobody has, and the file
-    /// that includes it.
+    /// An included path that names no file, and the file that includes
+    /// it: one in a home directory nobody has, or on Windows one that is
+    /// not UTF-8.
     IncludePath(String, std::path::PathBuf),
 }
 
