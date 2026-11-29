@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a switch stopped by a directory spelled otherwise is refused in the words of git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_untracked.rs
