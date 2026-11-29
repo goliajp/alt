@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: give every page of the workbench a path, and lead the addresses it had before to them
+author-type: human
+author: doracawl
+touched: workbench/src/documents.test.ts
+touched: workbench/src/documents.ts
+touched: workbench/src/router/nav.tsx
+touched: workbench/src/router/routes.test.ts
+touched: workbench/src/router/routes.ts
