@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: the files of a page and of a review are compared within lines that bound what comparing takes, and a search for renames within what it reads
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/browse/bounds_tests.rs
+touched: crates/alt-server/src/browse/changed.rs
+touched: crates/alt-server/src/browse/changes.rs
+touched: crates/alt-server/src/browse/last.rs
+touched: crates/alt-server/src/browse/reader.rs
+touched: crates/alt-server/src/browse/trees.rs
+touched: crates/alt-server/src/compared.rs
+touched: crates/alt-server/src/web_review.rs
