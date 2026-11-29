@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: remove no directory a symlink leads to once a checkout is given up
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/in_progress/step/abandon.rs
+touched: crates/alt-cli/tests/it/step_stuck/finished.rs
