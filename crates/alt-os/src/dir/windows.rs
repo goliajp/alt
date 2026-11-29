@@ -23,20 +23,36 @@ fn link(attributes: u32, tag: u32) -> bool {
 pub struct Dir(OwnedHandle);
 
 impl Dir {
-    fn told(&self) -> io::Result<win::FILE_ATTRIBUTE_TAG_INFO> {
-        let mut told = win::FILE_ATTRIBUTE_TAG_INFO::default();
-        let size = size_of_val(&told) as u32;
+    /// The attributes of the open directory, and its reparse tag where
+    /// it is a reparse point.
+    fn told(&self) -> io::Result<(u32, u32)> {
+        let mut basic = nt::Basic::default();
         // SAFETY: the handle is open, and the call writes one structure
         // of the size given
         win::checked(unsafe {
             win::GetFileInformationByHandleEx(
                 self.0.as_raw_handle(),
-                win::FileAttributeTagInfo,
-                (&raw mut told).cast(),
-                size,
+                win::FileBasicInfo,
+                (&raw mut basic).cast(),
+                size_of_val(&basic) as u32,
             )
         })?;
-        Ok(told)
+        if basic.file_attributes & win::FILE_ATTRIBUTE_REPARSE_POINT == 0 {
+            return Ok((basic.file_attributes, 0));
+        }
+        // asked only of what has a tag: a file system without reparse
+        // points (FAT) does not know the question
+        let mut told = win::FILE_ATTRIBUTE_TAG_INFO::default();
+        // SAFETY: as above
+        win::checked(unsafe {
+            win::GetFileInformationByHandleEx(
+                self.0.as_raw_handle(),
+                win::FileAttributeTagInfo,
+                (&raw mut told).cast(),
+                size_of_val(&told) as u32,
+            )
+        })?;
+        Ok((told.FileAttributes, told.ReparseTag))
     }
 
     pub fn open(path: &Path) -> io::Result<Dir> {
@@ -56,7 +72,7 @@ impl Dir {
         };
         let directory = Dir(win::owned(handle)?);
         // a file is opened by the same call
-        if directory.told()?.FileAttributes & win::FILE_ATTRIBUTE_DIRECTORY == 0 {
+        if directory.told()?.0 & win::FILE_ATTRIBUTE_DIRECTORY == 0 {
             return Err(io::ErrorKind::NotADirectory.into());
         }
         Ok(directory)
@@ -123,8 +139,8 @@ impl Dir {
         }
         // SAFETY: the call succeeded and opened the handle for its caller
         let child = Dir(unsafe { OwnedHandle::from_raw_handle(handle) });
-        let told = child.told()?;
-        Ok((!link(told.FileAttributes, told.ReparseTag)).then_some(child))
+        let (attributes, tag) = child.told()?;
+        Ok((!link(attributes, tag)).then_some(child))
     }
 
     pub fn each(&self, each: &mut dyn FnMut(&OsStr, Kind)) -> io::Result<()> {

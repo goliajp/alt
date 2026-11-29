@@ -64,6 +64,17 @@ pub struct Listed {
 
 pub const NAME_AT: usize = size_of::<Listed>();
 
+/// `FILE_BASIC_INFO`
+#[repr(C)]
+#[derive(Default)]
+pub struct Basic {
+    pub creation_time: i64,
+    pub last_access_time: i64,
+    pub last_write_time: i64,
+    pub change_time: i64,
+    pub file_attributes: u32,
+}
+
 #[link(name = "ntdll")]
 unsafe extern "system" {
     pub fn NtCreateFile(
@@ -97,6 +108,8 @@ mod tests {
         assert_eq!(offset_of!(ObjectAttributes, attributes), 24);
         assert_eq!(offset_of!(ObjectAttributes, security_descriptor), 32);
         assert_eq!(size_of::<IoStatusBlock>(), 16);
+        assert_eq!(size_of::<Basic>(), 40);
+        assert_eq!(offset_of!(Basic, file_attributes), 32);
         assert_eq!(offset_of!(Listed, end_of_file), 40);
         assert_eq!(offset_of!(Listed, file_attributes), 56);
         assert_eq!(offset_of!(Listed, file_name_length), 60);

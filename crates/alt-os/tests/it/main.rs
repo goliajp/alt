@@ -24,6 +24,8 @@ mod layout;
 mod lock;
 mod map;
 mod path;
+#[cfg(windows)]
+mod plain;
 mod process;
 mod random;
 #[cfg(windows)]
@@ -259,6 +261,8 @@ pub extern "C" fn main(
         ("lock", lock::TESTS),
         ("map", map::TESTS),
         ("path", path::TESTS),
+        #[cfg(windows)]
+        ("plain", plain::TESTS),
         ("process", process::TESTS),
         ("random", random::TESTS),
         #[cfg(windows)]

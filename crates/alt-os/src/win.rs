@@ -52,6 +52,7 @@ pub const FILE_FLAG_DELETE_ON_CLOSE: u32 = 0x0400_0000;
 
 /// the classes of `GetFileInformationByHandleEx` and
 /// `SetFileInformationByHandle`
+pub const FileBasicInfo: u32 = 0;
 pub const FileRenameInfo: u32 = 3;
 pub const FileAttributeTagInfo: u32 = 9;
 pub const FileIdBothDirectoryInfo: u32 = 10;
