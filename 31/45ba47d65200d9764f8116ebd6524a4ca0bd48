@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: the tests of the licences a package carries have a script of their own
+author-type: human
+author: doracawl
+touched: scripts/package-internal.py
+touched: scripts/test-package-licenses.py
+touched: scripts/test-package.py
