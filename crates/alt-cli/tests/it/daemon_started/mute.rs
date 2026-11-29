@@ -192,8 +192,8 @@ fn a_daemon_that_answers_nothing_and_does_not_stop_is_left_no_queue_of_connectio
             }
             std::thread::sleep(Duration::from_millis(5));
         };
-        // the one it was asked on, and the one its process was told by
-        assert!(waiting <= 3, "{waiting} connections left waiting");
+        // the one it was asked on, and the one its process was found by
+        assert!(waiting <= 2, "{waiting} connections left waiting");
     }
     stuck.kill().unwrap();
     stuck.wait().unwrap();
