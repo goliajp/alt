@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: keep the styles of the frame from those of the shared controls, and the rails as tall as the window
+author-type: human
+author: doracawl
+touched: workbench/scripts/acceptance.mjs
+touched: workbench/src/settings-emails.tsx
+touched: workbench/src/shell-copy.ts
+touched: workbench/src/shell/Shell.tsx
+touched: workbench/src/shell/parts.tsx
+touched: workbench/src/style.css
