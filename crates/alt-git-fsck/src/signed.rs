@@ -230,42 +230,59 @@ mod tests {
         }
     }
 
+    const FINE: &str = "A <a@example.com> 7 +0000";
+
+    fn said(tag: bool, object: &str) -> Option<&'static str> {
+        signed_fault(tag, object.as_bytes())
+    }
+
     #[test]
-    fn the_lines_of_a_commit_and_of_a_tag_that_say_who_are_each_held_to_it() {
-        let fine = "A <a@example.com> 7 +0000";
+    fn the_lines_of_a_commit_that_say_who_are_each_held_to_it() {
         let commit = |author: &str, committer: &str| {
             format!("tree 1\nparent 2\nauthor {author}\ncommitter {committer}\n\nauthor <b> x\n")
         };
-        let said = |tag, object: &str| signed_fault(tag, object.as_bytes());
-        assert_eq!(said(false, &commit(fine, fine)), None);
+        assert_eq!(said(false, &commit(FINE, FINE)), None);
         assert_eq!(
-            said(false, &commit("A <a@example.com>", fine)),
+            said(false, &commit("A <a@example.com>", FINE)),
             Some(SPACE_BEFORE_DATE)
         );
-        assert_eq!(said(false, &commit(fine, "A <a> <b> 7 +0000")), Some(DATE));
-        // the lines Git requires, where it looks for them
+        assert_eq!(said(false, &commit(FINE, "A <a> <b> 7 +0000")), Some(DATE));
+        let twice = |name: &str| {
+            let headers = format!("tree 1\nauthor {FINE}\ncommitter {FINE}\n{name} {FINE}");
+            said(false, &format!("{headers}\n\n"))
+        };
+        assert_eq!(twice("author"), Some(AUTHORS));
+        assert_eq!(twice("committer"), Some(COMMITTERS));
+        assert_eq!(twice("tagger"), None);
+        assert_eq!(
+            said(false, &commit("A\0 <a@example.com> 7 +0000", FINE)),
+            Some(NUL)
+        );
+        assert_eq!(said(false, &format!("{}\0", commit(FINE, FINE))), None);
+    }
+
+    #[test]
+    fn a_commit_is_held_to_the_lines_git_requires_where_git_looks_for_them() {
+        let (author, committer) = (format!("author {FINE}"), format!("committer {FINE}"));
         for (headers, why) in [
-            (format!("author {fine}\ncommitter {fine}"), NO_TREE),
-            (format!("tree 1\ncommitter {fine}"), NO_AUTHOR),
+            (format!("{author}\n{committer}"), NO_TREE),
+            (format!("tree 1\n{committer}"), NO_AUTHOR),
+            (format!("tree 1\n{committer}\n{author}"), NO_AUTHOR),
             (
-                format!("tree 1\ncommitter {fine}\nauthor {fine}"),
+                format!("tree 1\nencoding x\n{author}\n{committer}"),
                 NO_AUTHOR,
             ),
+            (format!("tree 1\nauthor\n{committer}"), NO_AUTHOR),
+            (format!("tree 1\n{author}"), NO_COMMITTER),
             (
-                format!("tree 1\nencoding x\nauthor {fine}\ncommitter {fine}"),
-                NO_AUTHOR,
-            ),
-            (format!("tree 1\nauthor\ncommitter {fine}"), NO_AUTHOR),
-            (format!("tree 1\nauthor {fine}"), NO_COMMITTER),
-            (
-                format!("tree 1\nauthor {fine}\nencoding x\ncommitter {fine}"),
+                format!("tree 1\n{author}\nencoding x\n{committer}"),
                 NO_COMMITTER,
             ),
             (
-                format!("tree 1\nauthor {fine}\nparent 2\ncommitter {fine}"),
+                format!("tree 1\n{author}\nparent 2\n{committer}"),
                 NO_COMMITTER,
             ),
-            (format!("tree 1\nauthor {fine}\ncommitter A"), NO_EMAIL),
+            (format!("tree 1\n{author}\ncommitter A"), NO_EMAIL),
         ] {
             assert_eq!(
                 said(false, &format!("{headers}\n\nwritten\n")),
@@ -273,27 +290,18 @@ mod tests {
                 "{headers}"
             );
         }
-        let ended = format!("tree 1\nauthor {fine}\ncommitter {fine}");
+        let ended = format!("tree 1\n{author}\n{committer}");
         assert_eq!(said(false, &format!("{ended}\n")), None);
         assert_eq!(said(false, &format!("{ended}\nencoding x\n\n")), None);
         assert_eq!(said(false, &ended), Some(UNTERMINATED));
         assert_eq!(said(false, ""), Some(UNTERMINATED));
-        let twice = |name: &str| {
-            let commit = format!("tree 1\nauthor {fine}\ncommitter {fine}\n{name} {fine}\n\n");
-            signed_fault(false, commit.as_bytes())
-        };
-        assert_eq!(twice("author"), Some(AUTHORS));
-        assert_eq!(twice("committer"), Some(COMMITTERS));
-        assert_eq!(twice("tagger"), None);
-        assert_eq!(
-            said(false, &commit("A\0 <a@example.com> 7 +0000", fine)),
-            Some(NUL)
-        );
-        assert_eq!(said(false, &format!("{}\0", commit(fine, fine))), None);
-        // a tag is held to its tagger, and need have none
+    }
+
+    #[test]
+    fn a_tag_is_held_to_its_lines_and_to_its_tagger_and_need_have_none() {
         let tag = |tagger: &str| format!("object 1\ntype commit\ntag t\n{tagger}\nwritten\n");
         assert_eq!(said(true, &tag("")), None);
-        assert_eq!(said(true, &tag(&format!("tagger {fine}\n"))), None);
+        assert_eq!(said(true, &tag(&format!("tagger {FINE}\n"))), None);
         assert_eq!(
             said(true, &tag("tagger A <a@example.com> 07 +0000\n")),
             Some(PADDED)
@@ -320,7 +328,7 @@ mod tests {
             said(true, "object 1\ntype commit\ntag t"),
             Some(UNTERMINATED)
         );
-        let twice = format!("tagger {fine}\ntagger {fine}\n");
+        let twice = format!("tagger {FINE}\ntagger {FINE}\n");
         assert_eq!(said(true, &tag(&twice)), Some(TAGGERS));
     }
 }
