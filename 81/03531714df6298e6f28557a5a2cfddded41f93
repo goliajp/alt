@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: describe a commit as git does where an option of %(describe) is below zero or no yes or no
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/pretty/options.rs
+touched: crates/alt-cli/tests/it/for_each_ref.rs
+touched: crates/alt-cli/tests/it/log_placeholders.rs
