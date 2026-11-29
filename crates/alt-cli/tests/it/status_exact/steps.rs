@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use super::held::check;
 use super::{BODIES, BRANCHES, NAMES, write_bulk};
 use crate::scan_daemon::{output, run, write};
+use crate::written_unstaged::listed;
 
 pub(super) struct Rng(pub(super) u64);
 
@@ -177,6 +178,9 @@ impl Run {
             _ => vec!["flow", "feature", "finish", &open],
         };
         let code = self.alt(&args);
+        if args.starts_with(&["reset", "--hard"]) && code == Some(0) {
+            self.all_as_checked_out(at);
+        }
         match (args.starts_with(&["flow", "feature", "start"]), code) {
             (true, Some(0)) => self.features.push(feature.clone()),
             (false, Some(0)) if args[0] == "flow" => drop(self.features.pop()),
@@ -186,6 +190,20 @@ impl Run {
             "{}{args:?} -> {code:?}",
             if committed { "commit all, " } else { "" }
         )
+    }
+
+    /// After a hard reset every file is the one a checkout of its entry
+    /// makes, whatever attribute file the reset changed: none is listed
+    /// but one stored with CRLF, which a path that is text is not
+    /// stored as again.
+    fn all_as_checked_out(&self, at: &str) {
+        let json = run(&self.root, &["status", "--json"], self.daemon);
+        for path in listed(&json, "unstaged") {
+            let named = format!("HEAD:{path}");
+            let blob = output(&self.root, &["cat-file", "-p", &named], false).stdout;
+            let crlf = blob.windows(2).any(|pair| pair == b"\r\n");
+            assert!(crlf, "{path} is listed after a hard reset, {at}\n{json}");
+        }
     }
 
     fn alt(&self, args: &[&str]) -> Option<i32> {

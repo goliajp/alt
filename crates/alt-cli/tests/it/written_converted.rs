@@ -1,7 +1,9 @@
 //! A file a command writes is converted as the tree it leaves asks, the
 //! way git writes it, and its stat is recorded only where a scan finds
 //! in it the blob the index names: `status` says of the files what a
-//! scan that knows nothing of them says.
+//! scan that knows nothing of them says. Where the command changes an
+//! attribute file, git leaves a file it had no cause to write as the
+//! attribute file before had it; alt writes it again.
 
 use crate::like_git::git;
 use crate::scan_daemon::{run, write};
@@ -70,9 +72,23 @@ impl Both {
         by_alt.unwrap_or_default()
     }
 
+    /// What git holds at `path`, and what alt holds there.
+    pub(crate) fn file_of_each(&self, path: &str) -> (Vec<u8>, Vec<u8>) {
+        let of = |tree: &std::path::Path| std::fs::read(tree.join(path)).unwrap();
+        (of(&self.git), of(&self.alt))
+    }
+
     /// What git lists as changed and not staged once it has forgotten
     /// every stat, which is what alt is to list whatever it recorded.
     fn same_unstaged(&self, at: &str) -> Vec<String> {
+        let (by_git, by_alt) = self.unstaged_of_each(at);
+        assert_eq!(by_alt, by_git, "{at}");
+        by_alt
+    }
+
+    /// What git lists as changed and not staged once it has forgotten
+    /// every stat, and what alt lists, by what it recorded and without.
+    pub(crate) fn unstaged_of_each(&self, at: &str) -> (Vec<String>, Vec<String>) {
         let refreshed = git(&self.git, &["rm", "-r", "-q", "--cached", "."]);
         assert!(refreshed.status.success());
         assert!(git(&self.git, &["reset", "-q"]).status.success());
@@ -81,10 +97,9 @@ impl Both {
         let mut by_git: Vec<String> = by_git.lines().map(str::to_owned).collect();
         by_git.sort();
         let by_alt = listed(&run(&self.alt, &["status", "--json"], false), "unstaged");
-        assert_eq!(by_alt, by_git, "{at}");
         let reread = run(&self.alt, &["status", "--no-stat", "--json"], false);
-        assert_eq!(listed(&reread, "unstaged"), by_git, "read again {at}");
-        by_alt
+        assert_eq!(listed(&reread, "unstaged"), by_alt, "read again {at}");
+        (by_git, by_alt)
     }
 }
 
@@ -110,23 +125,38 @@ fn crlf_since_the_second_commit() -> Both {
     both
 }
 
-fn same_files(both: &Both, at: &str) {
-    for path in [".gitattributes", "plain.txt", "kept.txt", "sub/deep.txt"] {
+const ALL: [&str; 4] = [".gitattributes", "plain.txt", "kept.txt", "sub/deep.txt"];
+
+fn same_files(both: &Both, paths: &[&str], at: &str) {
+    for path in paths {
         both.same_file(path, at);
     }
+}
+
+/// A file whose entry the command left while it changed the attribute
+/// file above: git has it end its lines as before, alt as a checkout of
+/// the tree the command leaves does.
+fn left_by_git_written_by_alt(both: &Both, path: &str, by_git: &str, by_alt: &str) {
+    let (git, alt) = both.file_of_each(path);
+    assert_eq!(git, by_git.as_bytes(), "{path} as git leaves it");
+    assert_eq!(alt, by_alt.as_bytes(), "{path} as alt writes it");
 }
 
 #[test]
 fn a_reset_to_a_commit_without_the_attribute_file_writes_as_that_commit_asks() {
     let both = crlf_since_the_second_commit();
     both.run(&["reset", "-q", "--hard", "HEAD~1"]);
-    same_files(&both, "after the reset");
+    let written = [".gitattributes", "plain.txt", "sub/deep.txt"];
+    same_files(&both, &written, "after the reset");
     assert_eq!(both.same_file("plain.txt", "after the reset"), b"p\n");
     assert_eq!(both.same_file(".gitattributes", "after the reset"), b"");
-    // what the reset had no cause to write still ends its lines as the
-    // attribute file that is gone had it, and is listed as it is
-    assert_eq!(both.same_file("kept.txt", "after the reset"), b"k\r\n");
-    assert_eq!(both.same_unstaged("after the reset"), ["kept.txt"]);
+    // what the reset had no cause to write: git leaves it ending its
+    // lines as the attribute file that is gone had it, and lists it
+    // once it reads it; alt writes it as the commit asks and lists none
+    left_by_git_written_by_alt(&both, "kept.txt", "k\r\n", "k\n");
+    let (by_git, by_alt) = both.unstaged_of_each("after the reset");
+    assert_eq!(by_git, ["kept.txt"]);
+    assert_eq!(by_alt, [""; 0]);
 }
 
 #[test]
@@ -135,7 +165,7 @@ fn files_restored_from_a_commit_are_written_as_the_tree_left_asks() {
     // the attribute file stays: what comes from the first commit ends
     // its lines as it asks
     both.run(&["restore", "--source", "HEAD~1", "--", "plain.txt", "sub"]);
-    same_files(&both, "files of the first commit");
+    same_files(&both, &ALL, "files of the first commit");
     assert_eq!(both.same_file("plain.txt", "restored"), b"p\r\n");
     let changed = ["plain.txt", "sub/deep.txt"];
     assert_eq!(both.same_unstaged("files of the first commit"), changed);
@@ -143,7 +173,8 @@ fn files_restored_from_a_commit_are_written_as_the_tree_left_asks() {
     // the attribute file leaves the tree and stays in the index, by
     // which the files that come with it are written still
     both.run(&["restore", "--source", "HEAD~1", "--", "."]);
-    same_files(&both, "all of the first commit");
+    // by which a file that stays ends its lines as it did
+    same_files(&both, &ALL, "all of the first commit");
     assert_eq!(both.same_file("plain.txt", "all restored"), b"p\r\n");
     assert_eq!(both.same_file(".gitattributes", "all restored"), b"");
     let listed = run(&both.alt, &["status", "--json"], false);
@@ -160,12 +191,17 @@ fn a_switch_between_branches_that_differ_in_the_attribute_file_is_as_gits() {
     both.commit("third");
     both.same_unstaged("on the branch that ends lines with LF");
     both.run(&["switch", "-q", "main"]);
-    same_files(&both, "back on main");
+    same_files(&both, &ALL, "back on main");
     assert_eq!(both.same_file("plain.txt", "back"), b"p\r\nsecond\r\n");
     both.same_unstaged("back on main");
     both.run(&["switch", "-q", "lf"]);
-    same_files(&both, "on lf again");
-    both.same_unstaged("on lf again");
+    same_files(&both, &[".gitattributes", "plain.txt"], "on lf again");
+    assert_eq!(both.same_file("plain.txt", "on lf again"), b"p\nthird\n");
+    // the same blob on both branches: neither lists it, git as it was
+    // written for main and alt as lf asks
+    left_by_git_written_by_alt(&both, "kept.txt", "k\r\n", "k\n");
+    left_by_git_written_by_alt(&both, "sub/deep.txt", "d\r\nsecond\r\n", "d\nsecond\n");
+    assert_eq!(both.same_unstaged("on lf again"), [""; 0]);
 }
 
 #[test]
@@ -195,9 +231,11 @@ fn a_stash_that_changes_the_attribute_file_brings_its_files_back_under_it() {
     both.write(".gitattributes", "* text eol=lf\n");
     both.write("plain.txt", "p\nsecond\nmore\n");
     both.run(&["stash"]);
-    same_files(&both, "stashed");
+    same_files(&both, &ALL, "stashed");
     both.same_unstaged("stashed");
     both.run(&["stash", "pop"]);
-    same_files(&both, "brought back");
+    same_files(&both, &[".gitattributes", "plain.txt"], "brought back");
+    // a file the stash does not hold, beneath the attribute file it does
+    left_by_git_written_by_alt(&both, "kept.txt", "k\r\n", "k\n");
     both.same_unstaged("brought back");
 }

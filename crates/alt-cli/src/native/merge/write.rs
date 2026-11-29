@@ -228,8 +228,7 @@ impl NativeRepo<'_> {
             extensions: Vec::new(),
         };
         let index_after = self.snapshot(&canonical_index(index, algo))?;
-        rescan.check()?;
-        self.plan(index_after.clone(), planned);
+        self.plan(index_after.clone(), planned, (&attrs, rescan), &mut changes)?;
         Ok(CheckoutIntent {
             version: 1,
             workspace: self.workspace_identity()?,

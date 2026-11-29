@@ -214,8 +214,7 @@ impl NativeRepo<'_> {
         self.keep_respelled(&mut changes, coming.come.iter().map(|(path, _)| *path))?;
         let algo = self.store.algo()?;
         let index_after = self.snapshot(&canonical_index(index, algo))?;
-        rescan.check()?;
-        self.plan(index_after.clone(), planned);
+        touched.extend(self.plan(index_after.clone(), planned, (&attrs, rescan), &mut changes)?);
         let intent = CheckoutIntent {
             version: 1,
             workspace: self.workspace_identity()?,

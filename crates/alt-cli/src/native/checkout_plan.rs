@@ -206,8 +206,7 @@ impl NativeRepo<'_> {
         self.settle_changes(&mut files, come, ignored)?;
         let index_after = target_index(target)?;
         let index_after = self.snapshot(&canonical_index(index_after, self.store.algo()?))?;
-        rescan.check()?;
-        self.plan(index_after.clone(), planned);
+        self.plan(index_after.clone(), planned, (&attrs, rescan), &mut files)?;
         Ok(CheckoutIntent {
             version: 1,
             workspace: self.workspace_identity()?,

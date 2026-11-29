@@ -400,7 +400,7 @@ fn an_aborted_rebase_takes_an_edit_away_and_its_undo_brings_it_back() {
 
 /// The stat the snapshot holds for `path`, when it is the one the file
 /// shows now.
-fn recorded(root: &Path, path: &str) -> bool {
+pub(crate) fn recorded(root: &Path, path: &str) -> bool {
     let scan = root.join(".alt/index.scan");
     let snapshot = alt_worktree::Snapshot::load(&scan, alt_git_codec::HashAlgo::Sha1).unwrap();
     let at = snapshot.find(path.as_bytes()).unwrap();

@@ -283,6 +283,7 @@ mod wire_test_server;
 mod workspace;
 mod workspace_branch_guard;
 mod write_json;
+mod written_again;
 mod written_converted;
 mod written_unstaged;
 

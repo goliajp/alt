@@ -24,7 +24,7 @@ pub(in crate::native) struct PlannedFile {
 /// A checkout worked out from the entries of a tree.
 pub(in crate::native) struct Planned {
     /// the snapshot id of the index it ends with
-    pub(in crate::native) index: String,
+    pub(super) index: String,
     /// what it writes at each path a scan would find unchanged
     pub(in crate::native) files: HashMap<Vec<u8>, PlannedFile>,
 }
@@ -34,7 +34,7 @@ impl Planned {
     /// from: the one entry at that path, of the same blob and mode. A
     /// file written from anything else is not known by its stat to hold
     /// what the index names at its path.
-    fn written_from(&self, snapshot: &Snapshot, path: &[u8]) -> Option<usize> {
+    pub(super) fn written_from(&self, snapshot: &Snapshot, path: &[u8]) -> Option<usize> {
         let file = self.files.get(path)?;
         let at = snapshot.find(path)?;
         let entry = &snapshot.entries[at];
@@ -71,8 +71,10 @@ pub(in crate::native) type Attributes = (Vec<u8>, Option<Vec<u8>>);
 /// How the scan after a checkout stores a file: under the attribute
 /// files the working tree holds once the checkout is made.
 pub(in crate::native) struct Rescan {
-    attrs: convert::Converter,
-    lfs: Option<PathMatcher>,
+    pub(super) attrs: convert::Converter,
+    pub(super) lfs: Option<PathMatcher>,
+    /// the directories whose attribute file the checkout changes
+    pub(super) dirs: Vec<Vec<u8>>,
 }
 
 impl Rescan {
@@ -118,7 +120,8 @@ impl NativeRepo<'_> {
             None => self.lfs_rules()?,
         };
         let attrs = self.converter_beside(coming)?;
-        Ok(Rescan { attrs, lfs })
+        let dirs = coming.iter().map(|(dir, _)| dir.clone()).collect();
+        Ok(Rescan { attrs, lfs, dirs })
     }
 
     /// The working-tree state `entry` is checked out as under the
@@ -161,21 +164,13 @@ impl NativeRepo<'_> {
         Ok((state, planned))
     }
 
-    /// Takes the checkout that ends with the index `index` and writes
-    /// `files` for the one this command makes next: nothing written
-    /// before it is a file of this plan.
-    pub(in crate::native) fn plan(&self, index: String, files: HashMap<Vec<u8>, PlannedFile>) {
-        self.written.borrow_mut().clear();
-        *self.planned.borrow_mut() = Some(Planned { index, files });
-    }
-
     /// After a checkout that made `changes` put `index` in place: the
     /// snapshot of that index, with the stat of each file the checkout
     /// wrote from the entry the index has for it. A file written in the
     /// current tick of the clock is left out and read by the next scan.
     /// Where the checkout changed an attribute file, what was recorded
-    /// of the files beneath it went by the file before: they are read
-    /// again.
+    /// of a file it now has stored another way went by the file before:
+    /// that file is read again.
     pub(in crate::native) fn snapshot_checked_out(
         &self,
         index: &[u8],
@@ -191,15 +186,7 @@ impl NativeRepo<'_> {
         let prior = self.snapshot_last_kept(algo);
         let id = &index[index.len() - algo.raw_len()..];
         let mut next = Snapshot::of_index(&parsed, id, algo, prior.as_ref());
-        let converted: Vec<&[u8]> = changes
-            .iter()
-            .filter_map(|change| attributes_dir(&change.path))
-            .collect();
-        for at in 0..next.entries.len() {
-            if converted.iter().any(|dir| beneath(next.path(at), dir)) {
-                next.set_stat(at, None);
-            }
-        }
+        let taken_back = self.forget_converted(&mut next, changes)?;
         let control = self.index_path.parent().ok_or("index has no directory")?;
         #[cfg(debug_assertions)]
         if let Some(last) = written.iter().map(|(_, stat)| stat.ctime).max() {
@@ -212,8 +199,8 @@ impl NativeRepo<'_> {
             }
         }
         next.fill_trees();
-        match (&prior, converted.is_empty()) {
-            (Some(prior), true) => self.follow_index(prior, &mut next),
+        match (&prior, taken_back) {
+            (Some(prior), false) => self.follow_index(prior, &mut next),
             // an answer held for a watched tree went by the stats taken back
             _ => watching::forget(&self.root),
         }
@@ -223,7 +210,7 @@ impl NativeRepo<'_> {
 }
 
 /// Whether `path` lies in the directory `dir`, the root being empty.
-fn beneath(path: &[u8], dir: &[u8]) -> bool {
+pub(super) fn beneath(path: &[u8], dir: &[u8]) -> bool {
     dir.is_empty()
         || path
             .strip_prefix(dir)

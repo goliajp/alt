@@ -13,6 +13,7 @@ use super::*;
 mod held;
 mod lists;
 mod planned;
+mod reconverted;
 mod watching;
 pub(super) use watching::wrote_file;
 
