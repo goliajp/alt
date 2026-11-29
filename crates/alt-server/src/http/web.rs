@@ -1,3 +1,4 @@
+mod account;
 mod admission;
 mod cloud_login;
 mod content;
@@ -146,6 +147,11 @@ async fn handle_inner(request: Request, state: Arc<App>, peer: IpAddr) -> Respon
         Err(_) => return unauthenticated(),
     };
     let login = route == WebRoute::Login;
+    // what an account is refused for of its own names and addresses, it is told
+    let told = matches!(
+        route,
+        WebRoute::Account(_) | WebRoute::CreateUser | WebRoute::UserState(_)
+    );
     let session_request = route == WebRoute::Session;
     if writing {
         let checked = (|| {
@@ -198,13 +204,16 @@ async fn handle_inner(request: Request, state: Arc<App>, peer: IpAddr) -> Respon
             Retry::Never,
         );
     }
+    let agent = (request.headers().get(header::USER_AGENT))
+        .and_then(|agent| agent.to_str().ok())
+        .map(str::to_owned);
     let body = request.into_body();
     let admitted = admission::admitted(&state, &browser, &route, &token, peer, body, writing);
     let (source, permit, password_permit, attempt) = match admitted.await {
         Ok(admitted) => admitted,
         Err(refusal) => return *refusal,
     };
-    let claim = Arc::new(login::Claim::default());
+    let claim = Arc::new(login::Claim::of(agent));
     let waiting = crate::git::Waiting::default();
     let worker = worker::Slot::new(permit, &state.workers);
     let done = worker.until_done();
@@ -261,6 +270,20 @@ async fn handle_inner(request: Request, state: Arc<App>, peer: IpAddr) -> Respon
             response
         }
         Some(Ok(Err(Error::Unauthorized))) if login || session_request => unauthenticated(),
+        Some(Ok(Err(Error::Unconfirmed))) => failure(
+            428,
+            ErrorCode::PreconditionFailed,
+            "Confirm your identity first",
+            None,
+            Retry::SameRequest,
+        ),
+        Some(Ok(Err(Error::Precondition(why)))) if told => failure(
+            409,
+            ErrorCode::PreconditionFailed,
+            why,
+            None,
+            Retry::NewIntent,
+        ),
         Some(Ok(Err(error))) => store_failure(error, None),
         _ => login::unfinished(writing, unopened),
     }

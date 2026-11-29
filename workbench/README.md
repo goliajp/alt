@@ -20,3 +20,10 @@ chromium`, then provide absolute `ALT_WORKBENCH_ASSETS` and
 integration test. `ALT_WORKBENCH_REPORT` selects the output directory for results
 and screenshots. This fixture creates isolated accounts and data and does not
 connect to a production instance.
+
+The settings pages have an acceptance of their own, `scripts/settings-acceptance.mjs`.
+Provide its absolute path as `ALT_WORKBENCH_SETTINGS`, with `ALT_WORKBENCH_ASSETS`,
+to the `task_remote::settings::` integration test of `alt-cli`: it makes the
+accounts, runs the script twice against the live service, and between the two
+runs makes the saved session's proof of identity older than counts, so that the
+second run meets the confirmation dialog.

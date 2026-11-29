@@ -42,13 +42,13 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let current = snapshot(&mut tx, &self.spec, &key.scope.repository_instance_id)?;
-        let auth = authorize(&mut tx, &self.spec, credential, &current)?;
+        let auth = crate::store::authorize_change(&mut tx, &self.spec, credential, &current)?;
         key.validate()?;
         if review {
             if key.scope != current.scope {
                 return Err(Error::Unauthorized);
             }
-            crate::tasks::reviewer(&mut tx, &self.spec, credential, &current)?;
+            crate::review::reviewer(&mut tx, &self.spec, credential, &current, true)?;
         } else {
             check_key(key, &current.scope, &auth.actor_id)?;
         }

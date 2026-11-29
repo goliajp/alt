@@ -42,7 +42,7 @@ fn an_instance_whose_segments_each_have_a_sequence_is_upgraded_as_it_is() {
     assert!(!unique(&f) && f.store.check_connection().is_err());
     migrate(&mut f, 23).unwrap();
     assert!(unique(&f));
-    assert_eq!((schema(&f), live(&f, "repository")), (24, before));
+    assert_eq!((schema(&f), live(&f, "repository")), (25, before));
     f.store.check_connection().unwrap();
     assert!(matches!(
         migrate(&mut f, 23),
@@ -176,6 +176,9 @@ fn a_repository_that_counted_to_less_than_a_live_sequence_counts_to_it() {
     let mut f = Fixture::new();
     let first = Payload::new("first", None);
     first.publish_new(&mut f.store, &f.credential);
+    (f.store)
+        .create_repository(&f.credential, "counted", 100_000_000)
+        .unwrap();
     as_schema_23(&f);
     planted(
         &f,
@@ -184,9 +187,6 @@ fn a_repository_that_counted_to_less_than_a_live_sequence_counts_to_it() {
         3,
         &plain(b"a blob at a sequence not counted to"),
     );
-    (f.store)
-        .create_repository(&f.credential, "counted", 100_000_000)
-        .unwrap();
     assert_eq!(sequences(&f), (vec![1, 3], 1));
     let counted = live(&f, "counted");
 

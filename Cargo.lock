@@ -244,6 +244,8 @@ version = "0.1.0"
 dependencies = [
  "alt-git-codec",
  "alt-git-config",
+ "alt-os",
+ "alt-testutil",
 ]
 
 [[package]]

@@ -8,7 +8,7 @@ use alt_remote_protocol::{ContentEntry, Publication, RequestKey};
 use alt_repository_service::authorize_intent;
 
 use crate::requests::{active, check_key, git_kind, upload_request_row};
-use crate::store::{authorize, instance, integer, now, snapshot, unsigned};
+use crate::store::{authorize_change, instance, integer, now, snapshot, unsigned};
 use crate::{Credential, DurableBytes, Error, Result, Store};
 
 /// Maximum logical entries in one registration transaction. Callers creating
@@ -35,7 +35,7 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let current = snapshot(&mut tx, &self.spec, &key.scope.repository_instance_id)?;
-        let auth = authorize(&mut tx, &self.spec, credential, &current)?;
+        let auth = authorize_change(&mut tx, &self.spec, credential, &current)?;
         check_key(key, &current.scope, &auth.actor_id)?;
         let request = upload_request_row(&mut tx, key)?
             .ok_or(Error::Precondition("request not registered"))?;
@@ -157,7 +157,7 @@ impl Store {
         // must still hold after all checks and writes in this bounded batch.
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let current = snapshot(&mut tx, &self.spec, repository)?;
-        let auth = authorize(&mut tx, &self.spec, credential, &current)?;
+        let auth = authorize_change(&mut tx, &self.spec, credential, &current)?;
         let time = now(&mut tx)?;
         active(&request, time)?;
         authorize_intent(&publication, &current, &auth, self.limits, time)?;

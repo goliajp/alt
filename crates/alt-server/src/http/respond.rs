@@ -63,21 +63,6 @@ fn file(
     output.extensions_mut().insert(connection::DeclaredLength);
     output
 }
-/// the answer to a request of an address that has as many under way as one may
-pub(super) fn crowded() -> Response<ResponseBody> {
-    let mut output = failure(
-        429,
-        ErrorCode::TemporarilyUnavailable,
-        "Too many requests of this address are under way",
-        None,
-        Retry::SameRequest,
-    );
-    // a place is there again when any request of the address ends, and most
-    // end within the second
-    let soon = header::HeaderValue::from_static("1");
-    output.headers_mut().insert(header::RETRY_AFTER, soon);
-    output
-}
 pub(super) fn unknown() -> Response<ResponseBody> {
     failure(
         404,
@@ -164,7 +149,7 @@ fn refused(error: Error, key: Option<RequestKey>) -> Response<ResponseBody> {
             key,
             Retry::SameRequest,
         ),
-        Error::Unauthorized => failure(
+        Error::Unauthorized | Error::Unconfirmed => failure(
             403,
             ErrorCode::Forbidden,
             "Access denied",
@@ -197,14 +182,16 @@ fn refused(error: Error, key: Option<RequestKey>) -> Response<ResponseBody> {
             key,
             Retry::SameRequest,
         ),
-        Error::Repository(alt_repository_service::Error::Forbidden(_)) => failure(
-            403,
-            ErrorCode::Forbidden,
-            "Publication is not permitted by current policy",
-            key,
-            Retry::NewIntent,
-        ),
-        Error::Protocol(_) | Error::Json(_) => failure(
+        Error::Repository(alt_repository_service::Error::Forbidden(_)) | Error::CommitRule(..) => {
+            failure(
+                403,
+                ErrorCode::Forbidden,
+                "Publication is not permitted by current policy",
+                key,
+                Retry::NewIntent,
+            )
+        }
+        Error::Protocol(_) | Error::Json(_) | Error::Ambiguous(_) => failure(
             400,
             ErrorCode::InvalidRequest,
             "Invalid request encoding or protocol fields",

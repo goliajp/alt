@@ -301,8 +301,7 @@ run_corpus() {
 }
 
 run_package() {
-    python3 scripts/test-package.py
-    python3 scripts/test-package-shell.py
+    for tests in scripts/test-package*.py; do python3 "$tests"; done
     # the zone database a binary carries is the file its sums name; made
     # again from its sources by the same script without --offline
     python3 scripts/zone-database.py --check --offline

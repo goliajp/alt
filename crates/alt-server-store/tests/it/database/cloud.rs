@@ -811,7 +811,6 @@ fn cloud_browser_sessions_retain_platform_identity_and_revoke_only_owned_session
             .create_local_user(
                 &owners[2],
                 "local",
-                "local",
                 "Local",
                 "a sufficiently long password",
                 false

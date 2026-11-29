@@ -10,6 +10,7 @@ mod schema_24;
 
 /// makes the database the schema 23 one it stands in for; harmless on one that is
 pub(super) fn as_schema_23(f: &Fixture) {
+    super::accounts::schema_25::as_schema_24(f);
     f.client()
         .batch_execute(
             "DELETE FROM alt_schema WHERE version=24;

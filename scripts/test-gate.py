@@ -123,8 +123,9 @@ class GateTests(unittest.TestCase):
         result, calls = self.run_gate("unit", "--package", "alt-refs",
                                       "--filter", "transaction")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(calls[0]["args"], ["test", "--package", "alt-refs",
-                                         "--lib", "--", "transaction"])
+        # a package whose tests need its hooks is built with them
+        self.assertEqual(calls[0]["args"], ["test", "--package", "alt-refs", "--features",
+                                         "hooks", "--lib", "--", "transaction"])
 
     def test_filters_are_literal_arguments(self):
         literal = 'a b; $(touch injected) `touch injected` *'
@@ -214,12 +215,16 @@ class GateTests(unittest.TestCase):
                 result, calls = self.run_gate("all", *options)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 commands = [c["args"] for c in calls if c["args"][0] != "tree"]
-                self.assertEqual(commands, [
-                    ["fmt", *fmt_scope, "--check"],
-                    ["clippy", *scope, "--all-targets", "--", "-D", "warnings"],
-                    ["test", *scope, "--lib", "--"],
-                    ["test", *scope, "--tests", "--"],
-                    ["test", *scope, "--tests", "--", "--ignored"]])
+                # a run of the workspace runs each package with hooks once more with them
+                hooked = [] if options[:1] == ["-p"] else [
+                    ["--package", name, "--features", "hooks"] for name in ("alt-oplog", "alt-refs")]
+                self.assertEqual(commands, [["fmt", *fmt_scope, "--check"]] + [
+                    [command, *run, *rest] for command, rest in [
+                        ("clippy", ["--all-targets", "--", "-D", "warnings"]),
+                        ("test", ["--lib", "--"]),
+                        ("test", ["--tests", "--"]),
+                        ("test", ["--tests", "--", "--ignored"]),
+                    ] for run in [scope, *hooked]])
                 self.assertEqual(calls[-1]["corpus"], str(self.root.resolve() / ".dev/corpus"))
 
     def test_relative_corpus_override(self):
@@ -275,8 +280,7 @@ class GateTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([c["args"] for c in calls], [
             ["test", "--package", "alt-server-store", "--tests", "--release",
-             "--", "--ignored", "catalog::blocks::"],
-        ])
+             "--", "--ignored", "catalog::blocks::"]])
 
     def test_missing_corpus_fails_before_cargo(self):
         self.env["ALT_CORPUS"] = "missing corpus"
@@ -285,18 +289,13 @@ class GateTests(unittest.TestCase):
         self.assertEqual(calls, [])
 
     def test_invalid_arguments_never_run_cargo(self):
-        cases = [[], ["unknown"], ["unit", "--pakage", "alt-cli"],
-                 ["unit", "alt-cli"], ["unit", "--"], ["unit", "--release=yes"],
-                 ["unit", "--package", "alt-*"], ["unit", "--exact"],
+        cases = [[], ["unknown"], ["unit", "--pakage", "alt-cli"], ["unit", "alt-cli"],
+                 ["unit", "--"], ["unit", "--release=yes"], ["unit", "--package", "alt-*"], ["unit", "--exact"],
                  ["unit", "--filter", "x"], ["it", "--test", "it"],
-                 ["unit", "-p", "a", "--test", "it"],
-                 ["all", "-p", "a", "--filter", "x"],
-                 ["lint", "-p", "a", "--filter", "x"],
-                 ["unit", "-p", "a", "--workspace"],
-                 ["unit", "--workspace", "-p", "a"],
-                 ["unit", "--workspace", "--workspace"],
-                 ["unit", "-p", "a", "-p", "b"],
-                 ["unit", "--release", "--release"],
+                 ["unit", "-p", "a", "--test", "it"], ["all", "-p", "a", "--filter", "x"],
+                 ["lint", "-p", "a", "--filter", "x"], ["unit", "-p", "a", "--workspace"],
+                 ["unit", "--workspace", "-p", "a"], ["unit", "--workspace", "--workspace"],
+                 ["unit", "-p", "a", "-p", "b"], ["unit", "--release", "--release"],
                  ["unit", "-p", "a", "--filter", "x", "--filter", "y"],
                  ["it", "-p", "a", "--test", "it", "--test", "it"],
                  ["unit", "-p", "a", "--filter", "x", "--exact", "--exact"]]

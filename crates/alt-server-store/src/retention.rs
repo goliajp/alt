@@ -16,6 +16,9 @@
 //! is all that tells its token from one never seen. The audit records are facts
 //! and are never removed.
 //!
+//! An address of an account that nobody verified goes a week after it was
+//! added, with a fact that says so.
+//!
 //! Every rule removes a bounded number of rows in a transaction of its own.
 
 mod requests;
@@ -58,6 +61,8 @@ pub struct Removed {
     pub device_authorizations: u64,
     pub cloud_logins: u64,
     pub credentials: u64,
+    /// addresses of accounts that nobody verified in the time they had
+    pub unverified_emails: u64,
     /// some rule removed as many as it may in one round: there is more for the next
     pub more: bool,
 }
@@ -209,6 +214,7 @@ impl Store {
             ),
             cloud_logins: told("cloud logins", self.rule(CLOUD_LOGINS, limit, 0)),
             credentials: told("credentials", self.credentials_over(limit)),
+            unverified_emails: told("unverified emails", self.unverified_emails_over(limit)),
             more: false,
         };
         Removed { more, ..removed }
@@ -234,6 +240,14 @@ impl Store {
         let (mut tx, time) = self.removing()?;
         let before = integer(time.saturating_sub(REQUEST_RETENTION_MS))?;
         let count = unsigned(tx.query_one(UNFINISHED, &[&before, &limit])?.get(0))?;
+        tx.commit().map_err(|_| Error::OutcomeUnknown)?;
+        Ok((count, count >= limit as u64))
+    }
+
+    fn unverified_emails_over(&mut self, limit: i64) -> Result<(u64, bool)> {
+        let (mut tx, time) = self.removing()?;
+        let before = integer(time.saturating_sub(crate::account::UNVERIFIED_EMAIL_MS))?;
+        let count = crate::account::unverified_emails_over(&mut tx, before, limit)?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)?;
         Ok((count, count >= limit as u64))
     }

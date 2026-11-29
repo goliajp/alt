@@ -82,7 +82,7 @@ def build(args):
                 raise ValueError('saved image identity differs from built image')
             image['config_digest'] = identity['config_digest']
     files = {'images.tar': sha(output / 'images.tar')}
-    for name in ['compose.yaml', 'Caddyfile', 'manage.py', 'image_identity.py', 'dependencies.json']:
+    for name in ['compose.yaml', 'Caddyfile', 'manage.py', 'image_identity.py', 'edge_network.py', 'dependencies.json']:
         shutil.copyfile(ROOT / 'self-hosted' / name, output / name)
         files[name] = sha(output / name)
     for name, source in DOCUMENTS.items():

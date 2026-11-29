@@ -201,13 +201,19 @@ fn published(
     limits: alt_remote_protocol::Limits,
     credential: &Credential,
     publication: &Publication,
-    graph: &impl Graph,
+    graph: &SegmentGraph<'_>,
     segment: Option<NewSegment<'_>>,
 ) -> Result<Receipt> {
     let repository = &publication.key.scope.repository_instance_id;
-    let auth = authorize(&mut tx, spec, credential, current)?;
+    let auth = authorize_change(&mut tx, spec, credential, current)?;
     let time = now(&mut tx)?;
     let validated = validate_publication(publication, current, &auth, graph, limits, time)?;
+    let by = (
+        &publication.refs[..],
+        auth.actor_id.as_str(),
+        limits.walk_steps,
+    );
+    crate::commit_rules::held_to(&mut tx, current, by, graph.set)?;
     crate::publication::replace_refs(&mut tx, repository, &validated.updates)?;
     let unreachable = publication
         .refs

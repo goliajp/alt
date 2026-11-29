@@ -4,6 +4,8 @@ use super::{git, git_in, oid, segment, text};
 use alt_pack_segment::{Error, SegmentSet};
 use std::fs;
 
+mod anew;
+
 #[test]
 fn the_commits_said_that_the_tips_lead_to_are_told_and_no_others() {
     let work = alt_os::temp::tempdir().unwrap();

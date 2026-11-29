@@ -8,6 +8,26 @@ fn any<T: Arbitrary>(rng: &mut Rng) -> T {
     T::arbitrary(rng)
 }
 
+fn signer(rng: &mut Rng) -> signed::Signer {
+    let account = |rng: &mut Rng| signed::SignerAccount {
+        id: any(rng),
+        login_name: any(rng),
+        disabled: any(rng),
+    };
+    let written = |rng: &mut Rng| signed::Written {
+        name: any(rng),
+        email: any(rng),
+    };
+    signed::Signer {
+        name: any(rng),
+        email: any(rng),
+        at: any(rng),
+        email_withheld: any(rng),
+        account: (rng.below(2) == 1).then(|| account(rng)),
+        written: (rng.below(2) == 1).then(|| written(rng)),
+    }
+}
+
 #[test]
 fn responses_are_written_as_recorded() {
     let mut rng = Rng::new(0xd700);
@@ -41,7 +61,8 @@ fn responses_are_written_as_recorded() {
         lines += &written_line(&CommitSummary {
             oid: any(rng),
             parents: any(rng),
-            author: any(rng),
+            author: signer(rng),
+            committer: signer(rng),
             timestamp: any(rng),
             message: any(rng),
         });

@@ -79,9 +79,7 @@ fn restored_activation_revokes_old_authority_preserves_receipts_and_marks_old_ga
     let origin = alt_browser_auth::PublicOrigin::parse("https://alt.example.test").unwrap();
     let password = "test restore administrator password";
     f.store.enable_browser(&f.credential, &origin).unwrap();
-    f.store
-        .create_local_user(&f.credential, "owner", "owner", "Owner", password, true)
-        .unwrap();
+    super::accounts::of_actor(&mut f, "owner", password);
     let payload = Payload::new("committed-before-backup", None);
     payload.upload(&mut f.store, &f.credential);
     let work = f
@@ -229,7 +227,6 @@ fn instance_audit_pagination_and_status_require_current_administrator() {
     f.store
         .create_local_user(
             &f.credential,
-            "member",
             "member",
             "Member",
             "test member password for operations",

@@ -50,6 +50,7 @@ pub fn restore(
             "restore requires absent target volume and receipt key",
         ));
     }
+    target.takes_email_key(backup.manifest.files.contains_key(EMAIL_KEY))?;
     let mut client = target.client()?;
     let acquired: bool = client
         .query_one("SELECT pg_try_advisory_lock(715071909111)", &[])
@@ -101,6 +102,9 @@ fn undone(target: &Config) -> Result<()> {
         _ => Ok(()),
     };
     absent(std::fs::remove_file(&target.receipt_key_file))?;
+    if let Some(file) = &target.email_key_file {
+        absent(std::fs::remove_file(file))?;
+    }
     absent(std::fs::remove_dir_all(&target.bytes_directory))?;
     let mut client = target.client()?;
     client.batch_execute(EMPTIED).map_err(|_| Error::Database)
@@ -124,6 +128,15 @@ fn files(target: &Config, backup: &VerifiedBackup) -> Result<ByteStore> {
         &target.receipt_key_file,
         &read_regular(&backup.path().join("receipt.key"), 32, true)?,
     )?;
+    if let (true, Some(file)) = (
+        backup.manifest.files.contains_key(EMAIL_KEY),
+        &target.email_key_file,
+    ) {
+        create_private(
+            file,
+            &read_regular(&backup.path().join(EMAIL_KEY), 4096, true)?,
+        )?;
+    }
     let bytes = ByteStore::open(&target.bytes_directory)?;
     create_private(
         &target.bytes_directory.join("instance.json"),

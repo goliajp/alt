@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 IMAGES = runpy.run_path(str(HERE / 'image_identity.py'))
+NETWORK = runpy.run_path(str(HERE / 'edge_network.py'))
 
 
 def regular(path):
@@ -40,7 +41,7 @@ def bundle(directory):
     if manifest['format'] >= 3:
         required.add('image_identity.py')
     if manifest['format'] >= 4:
-        required.add('LICENSE-THIRD-PARTY.md')
+        required |= {'edge_network.py', 'LICENSE-THIRD-PARTY.md'}
     if set(manifest['files']) != required:
         raise ValueError('bundle file set is incomplete')
     for name in required:
@@ -128,6 +129,7 @@ def prepare(args):
     write(target / 'secrets/database-password', password + '\n', uid, gid)
     write(target / 'secrets/database', f'host=/var/run/postgresql user=alt dbname=alt password={password}\n', uid, gid)
     write(target / 'secrets/receipt.key', secrets.token_bytes(32), uid, gid)
+    write(target / 'secrets/email.key', new_email_key(), uid, gid)
     write(target / 'operator/admin.token', 'alt1_' + secrets.token_hex(32) + '\n', uid, gid)
     write(target / 'operator/initial-password', secrets.token_urlsafe(32) + '\n', uid, gid)
     config = json.loads((source / 'example-config.json').read_text())
@@ -135,6 +137,7 @@ def prepare(args):
     config['instance']['workspace_id'] = 'workspace-' + secrets.token_hex(16)
     config['bytes_directory'] = '/var/lib/alt'
     config['receipt_key_file'] = '/run/alt/receipt.key'
+    config['email_key_file'] = '/run/alt/email.key'
     config['browser'] = {'public_origin': public_origin, 'assets_directory': '/opt/alt/workbench', 'session_ttl_ms': 3_600_000}
     # The memory packs of pushes are verified in is the largest thing the server
     # takes, and the application container has 2g unless ALT_MEMORY says more:
@@ -153,71 +156,48 @@ def prepare(args):
     print(json.dumps({'prepared': str(target), 'initialized': False, 'installation_id': config['instance']['installation_id'], 'login': 'owner', 'password_file': str(target / 'operator/initial-password')}))
 
 
-def compose(directory, *args, image=None):
+def new_email_key():
+    # the first key the addresses of accounts are digested with: its number and the key
+    return '1 ' + secrets.token_hex(32) + '\n'
+
+
+def email_key(args):
+    # For an installation made before accounts had addresses: the key its
+    # upgrade is told of. One that is there is never written over.
+    directory = args.directory.resolve(strict=True)
+    owner = regular(directory / 'secrets/receipt.key').stat()
+    if (directory / 'secrets/email.key').is_dir():
+        # what Docker made where an earlier Compose file mounted a file that was not there
+        raise ValueError(f'{directory / "secrets/email.key"} is a directory: remove it (rmdir) and run this again')
+    write(directory / 'secrets/email.key', new_email_key(), owner.st_uid, owner.st_gid)
+    print(json.dumps({'created': str(directory / 'secrets/email.key'), 'kind': 'email_key'}))
+
+
+def compose(directory, *args, image=None, stdin=None):
     directory = directory.resolve(strict=True)
     regular(directory / '.env')
-    regular(directory / 'compose.yaml')
+    # Compose would make a directory in the place of a mounted file that is not there
+    if 'secrets/email.key' in regular(directory / 'compose.yaml').read_text() and not (directory / 'secrets/email.key').is_file():
+        raise ValueError(f'{directory / "secrets/email.key"} is not there: make it with `manage.py email-key --directory {directory}` (an installation made before accounts had addresses has none), or put it back from a backup')
     # what the environment of Compose has is taken before the file of the installation
     environment = {**os.environ, 'ALT_IMAGE': image} if image else None
-    subprocess.run(['docker', 'compose', '--project-directory', str(directory), '--env-file', str(directory / '.env'), '-f', str(directory / 'compose.yaml'), *args], check=True, env=environment)
+    subprocess.run(['docker', 'compose', '--project-directory', str(directory), '--env-file', str(directory / '.env'), '-f', str(directory / 'compose.yaml'), *args], check=True, env=environment, stdin=stdin)
 
 
-def operator(directory, arguments, mounts=(), image=None):
+def operator(directory, arguments, mounts=(), image=None, stdin=None):
     # This directory is mounted only for explicit operator jobs, never serve.
     options = ['run', '--rm', '--no-deps', '-v', f'{directory.resolve() / "operator"}:/operator:ro']
+    # A command that is given a password or an address reads it from its standard
+    # input, which a terminal of the container would stand in the place of.
+    if stdin is not None or not sys.stdin.isatty():
+        options.append('-T')
     for mount in mounts:
         options += ['-v', mount]
-    compose(directory, *options, 'app', '--credential', '/operator/admin.token', *arguments, image=image)
-
-
-def network_of(directory):
-    """The project, the subnet and gateway of its default network as the files of the installation have them, and the subnets and gateways of that network as Docker has them (None where there is none)."""
-    values = dict(line.split('=', 1) for line in regular(directory / '.env').read_text().splitlines() if '=' in line and not line.startswith('#'))
-    project = values.get('COMPOSE_PROJECT_NAME') or directory.name
-    written = (values.get('ALT_SUBNET') or '172.30.91.0/24', values.get('ALT_GATEWAY') or '172.30.91.1')
-    found = subprocess.run(['docker', 'network', 'inspect', f'{project}_default', '--format', '{{json .IPAM.Config}}'], capture_output=True, text=True)
-    if found.returncode and 'not found' not in found.stderr and 'No such network' not in found.stderr:
-        raise ValueError(f'docker network inspect: {found.stderr.strip()}')
-    if found.returncode:
-        return project, written, None
-    configs = json.loads(found.stdout) or []
-    return project, written, [(config.get('Subnet'), config.get('Gateway')) for config in configs]
-
-
-def strangers_on(directory, project):
-    """The containers on the default network of the project that are not services of its Compose file: Compose cannot take the network down while they are on it, and one started by hand under the name of the project is not taken down with the services."""
-    listed = subprocess.run(['docker', 'compose', '--project-directory', str(directory), '--env-file', str(directory / '.env'), '-f', str(directory / 'compose.yaml'), 'config', '--services'], capture_output=True, text=True, check=True)
-    services = set(listed.stdout.split())
-    found = subprocess.run(['docker', 'network', 'inspect', f'{project}_default', '--format', '{{json .Containers}}'], capture_output=True, text=True, check=True)
-    strangers = []
-    for container, endpoint in (json.loads(found.stdout) or {}).items():
-        labels = subprocess.run(['docker', 'inspect', container, '--format', '{{index .Config.Labels "com.docker.compose.project"}} {{index .Config.Labels "com.docker.compose.service"}}'], capture_output=True, text=True)
-        of, _, service = labels.stdout.strip().partition(' ')
-        if labels.returncode or of != project or service not in services:
-            strangers.append(endpoint.get('Name') or container)
-    return strangers
+    compose(directory, *options, 'app', '--credential', '/operator/admin.token', *arguments, image=image, stdin=stdin)
 
 
 def start(directory, *services):
-    # Compose makes a network anew where its configuration changed only when
-    # the network carries the digest of the configuration it was made from:
-    # one an older Compose made is kept as it is, on a subnet Docker chose,
-    # and the gateway the edge and the application are told of is not where
-    # a proxy on the host connects from. Such a network is taken down first,
-    # and only where nothing but the services of the installation is on it: a
-    # stranger on it would stop the taking down half way, the services down,
-    # and nothing that is not a service is taken down with them.
-    project, written, found = network_of(directory)
-    if found is not None and written not in found:
-        strangers = strangers_on(directory.resolve(strict=True), project)
-        if strangers:
-            raise ValueError(f'the network of the edge is to be made anew, and containers that are not of the installation are on it: {", ".join(strangers)}; disconnect them first')
-        print(json.dumps({'network': found, 'written': written, 'taken_down': True}), file=sys.stderr)
-        compose(directory, 'down')
-    compose(directory, 'up', '-d', '--wait', *services)
-    project, written, found = network_of(directory)
-    if found is None or written not in found:
-        raise ValueError(f'the network of the edge is {found}, where {written} is written down')
+    NETWORK['start'](compose, directory, *services)
 
 
 def initialize(args):
@@ -229,7 +209,9 @@ def initialize(args):
     operator(directory, ['initialize'])
     operator(directory, ['bootstrap', 'owner', '--secret', '/operator/admin.token', '--expires-unix-ms', str(int(time.time()*1000) + 3_600_000)])
     operator(directory, ['browser-enable'])
-    operator(directory, ['user-create', 'owner', '--login', 'owner', '--display-name', 'Owner', '--password-file', '/operator/initial-password', '--administrator'])
+    # the account of the actor the instance was bootstrapped as, its password on standard input
+    with open(directory / 'operator/initial-password', 'rb') as password:
+        operator(directory, ['account-create', '--login', 'owner', '--display-name', 'Owner', '--administrator', '--reserved-name', '--principal', 'owner'], stdin=password)
     compose(directory, 'up', '-d', '--wait', 'app')
     print(json.dumps({'initialized': True, 'password_file': str(directory / 'operator/initial-password'), 'bootstrap_token_lifetime_seconds': 3600}))
 
@@ -256,6 +238,8 @@ def main():
     up.add_argument('--directory', type=Path, required=True)
     init = sub.add_parser('initialize', help='initialize explicitly; never resume or migrate on restart')
     init.add_argument('--directory', type=Path, required=True)
+    key = sub.add_parser('email-key', help='make the key the addresses of accounts are digested with, for an installation that has none (before upgrading to schema 25)')
+    key.add_argument('--directory', type=Path, required=True)
     op = sub.add_parser('operator', help='run explicit server operator commands')
     op.add_argument('--directory', type=Path, required=True)
     op.add_argument('--mount', action='append', default=[], help='explicit Docker bind mount for input/output artifacts')
@@ -276,9 +260,11 @@ def main():
         prepare(args)
     elif args.command == 'initialize':
         initialize(args)
+    elif args.command == 'email-key':
+        email_key(args)
     elif args.command == 'start':
         start(args.directory.resolve(strict=True))
-        print(json.dumps({'started': True, 'network': network_of(args.directory.resolve(strict=True))[2]}))
+        print(json.dumps({'started': True, 'network': NETWORK['network_of'](args.directory.resolve(strict=True))[2]}))
     else:
         arguments = args.arguments[1:] if args.arguments[:1] == ['--'] else args.arguments
         if not arguments:

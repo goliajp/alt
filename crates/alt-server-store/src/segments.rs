@@ -3,7 +3,7 @@
 use crate::Jsonb;
 use crate::database::Transaction;
 use crate::requests::{active, check_key, upload_request_row};
-use crate::store::{authorize, instance, integer, now, snapshot, unsigned};
+use crate::store::{authorize_change, instance, integer, now, snapshot, unsigned};
 use crate::{
     ByteInput, ByteStore, Credential, DurableBytes, Error, InstanceSpec, Result, SegmentLocation,
     Store,
@@ -81,7 +81,7 @@ fn upload_authority(
 ) -> Result<alt_pg::Row> {
     instance(tx, spec, signing_key)?;
     let current = snapshot(tx, spec, &key.scope.repository_instance_id)?;
-    let auth = authorize(tx, spec, credential, &current)?;
+    let auth = authorize_change(tx, spec, credential, &current)?;
     check_key(key, &current.scope, &auth.actor_id)?;
     let request =
         upload_request_row(tx, key)?.ok_or(Error::Precondition("segment request missing"))?;

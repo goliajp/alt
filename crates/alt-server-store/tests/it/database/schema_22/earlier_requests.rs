@@ -159,10 +159,21 @@ fn the_upgrade_is_not_held_to_the_time_a_statement_is_given() {
 /// written over by the next: when all have theirs the table is not a quarter
 /// larger than it was, where one statement over all of them left it twice as
 /// large.
+///
+/// A vacuum removes the versions no snapshot of this database can still see.
+/// Nothing but this test is in its database, and it holds none while it
+/// vacuums; an autovacuum worker would, as old as the oldest transaction of
+/// any database of the server, so the server of these tests runs without.
 #[test]
 #[ignore = "requires isolated PostgreSQL via scripts/with-test-postgres.sh"]
 fn the_table_of_requests_grows_by_the_rows_of_a_round_and_no_more() {
     let mut f = Fixture::new();
+    let autovacuum = "SELECT current_setting('autovacuum')";
+    let autovacuum: String = f.client().query_one(autovacuum, &[]).unwrap().get(0);
+    assert_eq!(
+        autovacuum, "off",
+        "start the server of these tests with -c autovacuum=off"
+    );
     Payload::new("committed", None).publish_new(&mut f.store, &f.credential);
     f.client()
         .batch_execute("INSERT INTO alt_requests SELECT (jsonb_populate_record(q, jsonb_build_object('request_id', 'copy-' || n))).* FROM alt_requests q, generate_series(1, 20000) n")
