@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: bring a file and two functions back within the lengths they had
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/http/mod.rs
+touched: crates/alt-cli/src/combined.rs
+touched: crates/alt-cli/src/native/diff/conflicted.rs
+touched: crates/alt-cli/src/native/in_progress/step/abandon.rs
