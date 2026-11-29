@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: have the browser acceptances walk the rebuilt workbench, its keys and the states of its pages
+author-type: human
+author: doracawl
+touched: workbench/README.md
+touched: workbench/scripts/acceptance-lib.mjs
+touched: workbench/scripts/acceptance.mjs
+touched: workbench/scripts/people-acceptance.mjs
+touched: workbench/scripts/settings-acceptance.mjs
+touched: workbench/src/pages/commits.tsx
