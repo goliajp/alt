@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: a directory on a network share is flushed to no error, and a marker is made there
+author-type: human
+author: doracawl
+touched: crates/alt-marker/src/tests.rs
+touched: crates/alt-os/tests/it/main.rs
+touched: crates/alt-os/tests/it/share.rs
