@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: take back the files a finish merged where the finish is refused
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/flow/kept.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/tests/it/flow_finish_kept.rs
+touched: crates/alt-cli/tests/it/flow_tags.rs
