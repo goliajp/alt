@@ -123,6 +123,7 @@ fn what_is_held_signed_as_git_fsck_refuses_is_listed_and_exported_and_refused_wh
     let Err(refused) = b.portable_import_activate(&intent, package) else {
         panic!("imported")
     };
-    assert!(refused.to_string().contains("badDate"), "{refused}");
+    // over HTTP the import is refused as what cannot be taken in; why is told where the snapshot is verified
+    assert!(refused.to_string().contains("(422)"), "{refused}");
     assert!(b.repository("repository").unwrap().refs.is_empty());
 }
