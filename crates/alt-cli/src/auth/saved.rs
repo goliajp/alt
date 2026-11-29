@@ -6,6 +6,7 @@
 //! paths and no secret.
 use super::Res;
 use std::collections::BTreeMap;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 #[derive(alt_json::ToJson, alt_json::FromJson)]
@@ -60,14 +61,30 @@ fn said(origin: &str, credential: &Path, known: bool) -> Res<()> {
     Ok(crate::durable::write(&file, bytes)?)
 }
 
+/// What is said of `origin` is only what a hint is found by: where it cannot
+/// be changed, the login or the logout it follows is done all the same, and
+/// `progress` is told in one line.
+fn noted(origin: &str, credential: &Path, known: bool, progress: &mut impl Write) {
+    let Err(error) = said(origin, credential, known) else {
+        return;
+    };
+    let file = file().unwrap_or_default();
+    let _ = writeln!(
+        progress,
+        "note: the record of saved credentials at {} was not updated ({error}); it is only how a commit nobody is named for finds this account, and the {} itself is done",
+        file.display(),
+        if known { "login" } else { "logout" },
+    );
+}
+
 /// a login at `origin` saved its credential in `credential`
-pub(super) fn remember(origin: &str, credential: &Path) -> Res<()> {
-    said(origin, credential, true)
+pub(super) fn remember(origin: &str, credential: &Path, progress: &mut impl Write) {
+    noted(origin, credential, true, progress)
 }
 
 /// the credential `credential` of `origin` was revoked and removed
-pub(super) fn forget(origin: &str, credential: &Path) -> Res<()> {
-    said(origin, credential, false)
+pub(super) fn forget(origin: &str, credential: &Path, progress: &mut impl Write) {
+    noted(origin, credential, false, progress)
 }
 
 /// the credential file of the last login at `origin`, where one is said

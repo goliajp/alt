@@ -2,6 +2,7 @@ use alt_remote_protocol::{ActorKind, Attribution, PrincipalInfo, login::SavedCre
 use std::os::unix::fs::PermissionsExt;
 
 mod refused;
+mod unnoted;
 
 fn credential() -> SavedCredential {
     SavedCredential {
@@ -185,10 +186,8 @@ fn auth_resumes_after_process_death_with_issued_token_and_expired_device_request
     // a logout revokes the credential, removes its file, and takes the note with it
     let mut logout = crate::alt_command();
     logout.args(["auth", "logout", "--json", "--credential-file"]);
-    logout
-        .arg(&file)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+    logout.arg(&file).stdout(Stdio::piped());
+    logout.stderr(Stdio::piped());
     logout.env("XDG_CONFIG_HOME", root.path().join("config"));
     let mut logout = Child(Some(logout.spawn().unwrap()));
     reply(receive("/oauth/revoke"), json!({}));

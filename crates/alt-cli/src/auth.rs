@@ -236,7 +236,7 @@ pub fn run(op: &AuthOp, out: &mut impl Write, progress: &mut impl Write) -> Res<
                 unconfirmed("revocation is unconfirmed; keep the credential file and retry logout")
             })?;
             remove_opened(credential_file,&file).map_err(|_|unconfirmed("server revocation is confirmed, but local credential-file removal is unconfirmed; retry logout"))?;
-            saved::forget(&value.origin, credential_file)?;
+            saved::forget(&value.origin, credential_file, progress);
             json!({"schema_version":1,"revoked":true,"origin":value.origin,"credential_file_removed":credential_file})
         }
     };
@@ -393,9 +393,7 @@ fn login(
             unconfirmed("credential-file save is unconfirmed; resume the same login journal")
         })?;
     }
-    saved::remember(&value.origin, path).map_err(|_| {
-        unconfirmed("the credential is saved; where it is was not noted for the repositories connected to its server; resume the same login journal")
-    })?;
+    saved::remember(&value.origin, path, progress);
     let mut result = summary(&value, path);
     result["pending_state_removed"] = json!(clean_journal(&directory));
     Ok(result)
