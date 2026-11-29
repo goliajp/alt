@@ -36,7 +36,7 @@ fn edit(root: &Path, with: &str) {
 }
 
 /// The paths `status --json` has in the list `section`.
-fn listed(json: &str, section: &str) -> Vec<String> {
+pub(crate) fn listed(json: &str, section: &str) -> Vec<String> {
     let from = json.find(&format!("\"{section}\":[")).unwrap();
     let list = &json[from..];
     let list = &list[..list.find(']').unwrap()];
