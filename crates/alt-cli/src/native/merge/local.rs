@@ -4,8 +4,16 @@ use std::collections::{HashMap, HashSet};
 
 use super::*;
 
-/// The paths a merge writes at, each with whether it leaves a file there.
-pub(super) type Written = Vec<(BString, bool)>;
+/// A path a merge writes at.
+pub(super) struct Wrote {
+    path: BString,
+    /// it leaves a file or a submodule there
+    comes: bool,
+    submodule: bool,
+}
+
+/// The paths a merge writes at.
+pub(super) type Written = Vec<Wrote>;
 
 /// git's last line where a merge that needs a commit gives up.
 const FAILED: &str = "Merge with strategy ort failed.\n";
@@ -21,12 +29,18 @@ pub(super) fn written(old: &[WorkEntry], entries: &[WorkEntry]) -> Written {
         let had = was.get(&e.path);
         had.is_none_or(|w| w.oid != e.oid || w.mode != e.mode)
     };
-    let come = entries
-        .iter()
-        .filter(differs)
-        .map(|e| (e.path.clone(), true));
+    let come = entries.iter().filter(differs).map(|e| Wrote {
+        path: e.path.clone(),
+        comes: true,
+        submodule: e.mode == 0o160000,
+    });
     let leave = old.iter().filter(|w| !now.contains_key(&w.path));
-    come.chain(leave.map(|w| (w.path.clone(), false))).collect()
+    let leave = leave.map(|w| Wrote {
+        path: w.path.clone(),
+        comes: false,
+        submodule: false,
+    });
+    come.chain(leave).collect()
 }
 
 /// What a merge that resolved to `resolved` writes over the index `old`.
@@ -38,8 +52,12 @@ pub(super) fn resolved(old: &[WorkEntry], resolved: &[Resolved]) -> Written {
         (now, was) => now.is_none() && was.is_none(),
     };
     let writes = resolved.iter().filter(|r| !untouched(r));
-    let file = |r: &Resolved| r.worktree.is_some() || r.entry.is_some();
-    writes.map(|r| (r.path.clone(), file(r))).collect()
+    let wrote = |r: &Resolved| Wrote {
+        path: r.path.clone(),
+        comes: r.worktree.is_some() || r.entry.is_some(),
+        submodule: r.entry.as_ref().is_some_and(|e| e.mode == 0o160000),
+    };
+    writes.map(wrote).collect()
 }
 
 /// Refuses, as git does, a merge that needs a commit while anything is
@@ -79,7 +97,9 @@ impl NativeRepo<'_> {
     /// Refuses, as git does and before anything is stored, a merge that
     /// needs a commit and writes at `written`: where anything is staged,
     /// where a file it writes has a change that is not staged, and where a
-    /// file nothing tracks stands in the place of one it brings.
+    /// file nothing tracks and nothing ignores stands in the place of one
+    /// it brings, or of a directory it needs, or in a directory it makes a
+    /// file of.
     pub(super) fn ensure_merge_keeps(&self, written: Written) -> Res<()> {
         let words = &switch::MERGE;
         let state = self.tree_state(alt_worktree::Untracked::No)?;
@@ -87,40 +107,51 @@ impl NativeRepo<'_> {
         // what a submodule has checked out is nothing a merge writes over
         let changed = state.delta.changed.iter().filter(|w| w.mode != 0o160000);
         let dirty: HashSet<&BString> = changed.map(|w| &w.path).collect();
-        let tracked = |path: &BString| state.snapshot.find(path).is_some();
-        let leaving = || written.iter().filter(|w| !w.1).map(|w| &w.0);
-        let (mut lost, mut in_the_way) = (Vec::new(), Vec::new());
-        for (path, comes) in &written {
-            if dirty.contains(path) {
-                lost.push(path.clone());
-            } else if *comes
-                && !tracked(path)
-                && self
-                    .abs(path)?
-                    .symlink_metadata()
-                    .is_ok_and(|m| !m.is_dir())
-                && !self.respells(path, leaving())?
-            {
-                in_the_way.push(path.clone());
-            }
-        }
+        let tracked = |path: &[u8]| state.snapshot.find(&BString::from(path)).is_some();
+        let leaving: Vec<&BString> = written
+            .iter()
+            .filter(|w| !w.comes)
+            .map(|w| &w.path)
+            .collect();
+        let mut lost: Vec<BString> = written
+            .iter()
+            .map(|w| &w.path)
+            .filter(|path| dirty.contains(path))
+            .cloned()
+            .collect();
+        let come = written
+            .iter()
+            .filter(|w| w.comes && !dirty.contains(&w.path));
+        // a submodule comes where its directory is, whatever that holds
+        let in_place = |w: &&Wrote| w.submodule && self.abs(&w.path).is_ok_and(|at| at.is_dir());
+        let come = come.filter(|w| !in_place(w)).map(|w| &w.path);
+        let mut visible = checkout_plan::Visible::default();
+        let mut standing = self.standing_where(come, &tracked, &leaving, &mut visible)?;
+        lost.sort();
+        standing.files.sort();
+        standing.directories.sort();
+        // in the order git names them in
         let mut said = String::new();
-        for (what, paths, advice) in [
-            (
-                "Your local changes to the following files",
-                &mut lost,
+        if !lost.is_empty() {
+            let what = "Your local changes to the following files";
+            said.push_str(&said::overwritten(
+                what,
+                &lost,
+                words.verb,
                 words.commit_first,
-            ),
-            (
-                "The following untracked working tree files",
-                &mut in_the_way,
+            ));
+        }
+        if !standing.directories.is_empty() {
+            said.push_str(&said::losing(&standing.directories));
+        }
+        if !standing.files.is_empty() {
+            let what = "The following untracked working tree files";
+            said.push_str(&said::overwritten(
+                what,
+                &standing.files,
+                words.verb,
                 words.move_first,
-            ),
-        ] {
-            paths.sort();
-            if !paths.is_empty() {
-                said.push_str(&said::overwritten(what, paths, words.verb, advice));
-            }
+            ));
         }
         match said.is_empty() {
             true => Ok(()),

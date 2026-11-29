@@ -8,7 +8,7 @@ use recovery::canonical_index;
 
 mod in_the_way;
 
-pub(super) use in_the_way::Visible;
+pub(super) use in_the_way::{Standing, Visible};
 
 /// The paths whose content and mode are the same in both trees. A checkout
 /// leaves them alone, whatever the working tree holds there.
@@ -27,6 +27,10 @@ fn unchanged<'a>(
         })
         .map(|t| t.path.as_slice())
         .collect()
+}
+
+fn by_path(entries: &[WorkEntry]) -> std::collections::HashSet<&BString> {
+    entries.iter().map(|e| &e.path).collect()
 }
 
 impl NativeRepo<'_> {
@@ -51,6 +55,26 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
+    /// What nothing tracks that stands where the checkout from `old` to
+    /// `target` brings a path.
+    fn standing_of(
+        &self,
+        old: &[WorkEntry],
+        target: &[WorkEntry],
+        tracked: &dyn Fn(&[u8]) -> bool,
+        visible: &mut Visible,
+    ) -> Res<Standing> {
+        let (same, stays) = (unchanged(old, target), by_path(target));
+        let leaving = old.iter().map(|e| &e.path);
+        let leaving: Vec<&BString> = leaving.filter(|p| !stays.contains(p)).collect();
+        // a submodule comes where its directory is, whatever that holds
+        let in_place =
+            |e: &&WorkEntry| e.mode == 0o160000 && self.abs(&e.path).is_ok_and(|at| at.is_dir());
+        let come = target.iter().filter(|e| !same.contains(e.path.as_slice()));
+        let come = come.filter(|e| !in_place(e)).map(|e| &e.path);
+        self.standing_where(come, tracked, &leaving, visible)
+    }
+
     /// What refuses a checkout before anything is written.
     pub(super) fn preflight_checkout(&self, old: &[WorkEntry], target: &[WorkEntry]) -> Res<()> {
         self.preflight_paths(old, target)?;
@@ -69,6 +93,16 @@ impl NativeRepo<'_> {
         let respelled = self.respelled_by(&coming).map_err(plainly)?;
         let tracked = |p: &[u8]| old_paths.contains(p) || respelled.contains_key(p);
         let mut visible = Visible::default();
+        let standing = self.standing_of(old, target, &tracked, &mut visible)?;
+        if let Some(file) = standing.files.first() {
+            let tracked = old.iter().map(|e| &e.path);
+            return Err(self.why_in_the_way(file, tracked)?.into());
+        }
+        if let Some(directory) = standing.directories.first() {
+            return Err(holds_untracked(directory));
+        }
+        // an ignored file where a directory is needed gives way
+        let tracked = |p: &[u8]| tracked(p) || standing.gives_way(p);
         for entry in old.iter().filter(|e| !same.contains(e.path.as_slice())) {
             self.validate_path_among(&entry.path, &tracked)?;
         }
@@ -82,15 +116,6 @@ impl NativeRepo<'_> {
             match on_disk {
                 Some(m) if m.is_dir() && entry.mode != 0o160000 => {
                     self.ignored_in_the_way(&entry.path, &tracked, &mut visible)?;
-                }
-                Some(m) if !m.is_dir() && !old_paths.contains(entry.path.as_slice()) => {
-                    let stays: std::collections::HashSet<&BString> =
-                        target.iter().map(|e| &e.path).collect();
-                    let leaving = old.iter().map(|e| &e.path).filter(|p| !stays.contains(p));
-                    if !self.respells(&entry.path, leaving)? {
-                        let tracked = old.iter().map(|e| &e.path);
-                        return Err(self.why_in_the_way(&entry.path, tracked)?.into());
-                    }
                 }
                 _ => {}
             }
@@ -117,12 +142,14 @@ impl NativeRepo<'_> {
         let respelled = self.respelled_by(&Coming::of(old, target, &same));
         let respelled = respelled.map_err(plainly)?;
         let tracked = |p: &[u8]| old_paths.contains(p) || respelled.contains_key(p);
-        let paths: std::collections::BTreeSet<_> = old
-            .iter()
-            .chain(target)
-            .map(|e| &e.path)
-            .filter(|p| !same.contains(p.as_slice()))
-            .collect();
+        let mut visible = Visible::default();
+        // an ignored file where a directory is needed goes as a tracked
+        // file that leaves does
+        let standing = self.standing_of(old, target, &tracked, &mut visible)?;
+        let tracked = |p: &[u8]| tracked(p) || standing.gives_way(p);
+        let changed = old.iter().chain(target).map(|e| &e.path);
+        let changed = changed.filter(|p| !same.contains(p.as_slice()));
+        let paths: std::collections::BTreeSet<_> = changed.chain(&standing.given_way).collect();
         let gitlinks: std::collections::HashSet<&BString> = old
             .iter()
             .chain(target)
@@ -133,7 +160,6 @@ impl NativeRepo<'_> {
         // paths found as a file or symlink: the preflight has made sure
         // nothing but a tracked path stands above another as a non-directory
         let mut files_on_disk: std::collections::HashSet<&[u8]> = std::collections::HashSet::new();
-        let mut visible = Visible::default();
         let mut ignored = Vec::new();
         let mut files = Vec::new();
         let mut planned = std::collections::HashMap::new();

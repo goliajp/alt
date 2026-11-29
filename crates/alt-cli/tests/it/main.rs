@@ -316,6 +316,7 @@ mod log_format;
 mod log_placeholders;
 mod ls_remote;
 mod merge_base;
+mod merge_in_the_way;
 mod merge_local;
 mod merge_said;
 mod places;

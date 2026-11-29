@@ -126,16 +126,19 @@ impl NativeRepo<'_> {
         let dirty: HashSet<&BString> = changed.map(|w| &w.path).collect();
         let gone: HashSet<&BString> = state.delta.deleted.iter().collect();
         let (kept, lost) = carried(head, target, old, &dirty);
-        let in_the_way = self.in_the_way_of(old, &kept)?;
-        // git names both kinds before it gives up
+        let standing = self.standing_in_the_way_of(old, &kept)?;
+        // git names every kind before it gives up
         let mut said = String::new();
         if !lost.is_empty() {
             let what = "Your local changes to the following files";
             said += &said::overwritten(what, &lost, words.verb, words.commit_first);
         }
-        if !in_the_way.is_empty() {
+        if !standing.directories.is_empty() {
+            said += &said::losing(&standing.directories);
+        }
+        if !standing.files.is_empty() {
             let what = "The following untracked working tree files";
-            said += &said::overwritten(what, &in_the_way, words.verb, words.move_first);
+            said += &said::overwritten(what, &standing.files, words.verb, words.move_first);
         }
         if !said.is_empty() {
             return Err(said::refused(&format!("{said}Aborting\n"), 1));
@@ -144,28 +147,29 @@ impl NativeRepo<'_> {
         Ok((kept, changes))
     }
 
-    /// The files nothing tracks that stand where `kept` has a path the
-    /// index `old` has not.
-    fn in_the_way_of(&self, old: &[WorkEntry], kept: &[WorkEntry]) -> Res<Vec<BString>> {
+    /// What nothing tracks that stands where `kept` has a path the index
+    /// `old` has not.
+    fn standing_in_the_way_of(
+        &self,
+        old: &[WorkEntry],
+        kept: &[WorkEntry],
+    ) -> Res<checkout_plan::Standing> {
         let staged = by_path(old);
-        let mut in_the_way = Vec::new();
         let both = old.iter().map(|e| e.path.as_slice()).collect();
         let coming = Coming::of(old, kept, &both);
         let respelled = self.kept_apart(&coming)?;
         let tracked =
             |path: &[u8]| staged.contains_key(&BString::from(path)) || respelled.contains_key(path);
-        for entry in kept.iter().filter(|e| !staged.contains_key(&e.path)) {
-            // nothing is beneath a tracked file or symlink that gives way
-            let beneath_tracked = self.validate_path_among(&entry.path, &tracked)?;
-            let found = self.abs(&entry.path)?.symlink_metadata();
-            if !beneath_tracked
-                && found.is_ok_and(|m| !m.is_dir())
-                && !self.respells(&entry.path, coming.leave.iter().copied())?
-            {
-                in_the_way.push(entry.path.clone());
-            }
-        }
-        self.ensure_apart(&in_the_way, staged.keys().copied())?;
-        Ok(in_the_way)
+        let new = kept.iter().filter(|e| !staged.contains_key(&e.path));
+        // a submodule comes where its directory is, whatever that holds
+        let in_place =
+            |e: &&WorkEntry| e.mode == 0o160000 && self.abs(&e.path).is_ok_and(|at| at.is_dir());
+        let come = new.filter(|e| !in_place(e)).map(|e| &e.path);
+        let mut visible = checkout_plan::Visible::default();
+        let mut standing = self.standing_where(come, &tracked, &coming.leave, &mut visible)?;
+        standing.files.sort();
+        standing.directories.sort();
+        self.ensure_apart(&standing.files, staged.keys().copied())?;
+        Ok(standing)
     }
 }

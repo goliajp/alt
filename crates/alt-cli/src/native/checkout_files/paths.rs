@@ -126,7 +126,7 @@ impl NativeRepo<'_> {
     /// What stands above `path` right now: every step a directory of the
     /// working tree itself, or a step that is not there yet, or `Err`
     /// with the step that is a file or a symlink.
-    pub(super) fn steps_above(&self, path: &[u8]) -> Res<Result<bool, BString>> {
+    pub(in crate::native) fn steps_above(&self, path: &[u8]) -> Res<Result<bool, BString>> {
         for at in (0..path.len()).filter(|at| path[*at] == b'/') {
             let step = BString::from(&path[..at]);
             match self.abs(&step)?.symlink_metadata() {

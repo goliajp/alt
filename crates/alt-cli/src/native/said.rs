@@ -44,6 +44,19 @@ pub(super) fn overwritten(what: &str, paths: &[BString], verb: &str, advice: &st
     said
 }
 
+/// git's lines for the directories at `paths`, which a file would take
+/// the place of while they hold files nothing tracks.
+pub(super) fn losing(paths: &[BString]) -> String {
+    let mut said =
+        "error: Updating the following directories would lose untracked files in them:\n"
+            .to_owned();
+    for path in paths {
+        said.push_str(&format!("\t{path}\n"));
+    }
+    said.push('\n');
+    said
+}
+
 /// git's refusal to write over what is not committed at `paths`, for the
 /// command it calls `verb`, with `advice` on what to do first.
 pub(super) fn would_overwrite(

@@ -91,27 +91,35 @@ impl NativeRepo<'_> {
         // holds only ignored files goes with them, as in git
         let tracked = |p: &[u8]| was.contains_key(&BString::from(p.to_vec()));
         let mut visible = checkout_plan::Visible::default();
-        let mut ignored = Vec::new();
-        for r in &changed {
-            let file = r.worktree.is_some() || r.entry.as_ref().is_some_and(|e| e.mode != 0o160000);
-            match self.abs(&r.path)?.symlink_metadata() {
-                Ok(m) if m.is_dir() && file => {
-                    ignored.extend(self.ignored_in_the_way(&r.path, &tracked, &mut visible)?);
-                }
-                Ok(m) if !m.is_dir() && !was.contains_key(&r.path) => {
-                    let leaves = |r: &&&Resolved| {
-                        !r.conflicted && r.entry.is_none() && was.contains_key(&r.path)
-                    };
-                    if self.respells(&r.path, changed.iter().filter(leaves).map(|r| &r.path))? {
-                        continue;
-                    }
-                    let why = self.why_in_the_way(&r.path, was.keys())?;
-                    return Err(crate::machine::Failure::refusal("precondition_failed", why).into());
-                }
-                _ => {}
+        let file = |r: &&Resolved| {
+            r.worktree.is_some() || r.entry.as_ref().is_some_and(|e| e.mode != 0o160000)
+        };
+        let leaves =
+            |r: &&&Resolved| !r.conflicted && r.entry.is_none() && was.contains_key(&r.path);
+        let leaving: Vec<&BString> = changed.iter().filter(leaves).map(|r| &r.path).collect();
+        let come = changed.iter().copied().filter(file).map(|r| &r.path);
+        let standing = self.standing_where(come, &tracked, &leaving, &mut visible)?;
+        if let Some(found) = standing.files.first() {
+            let why = self.why_in_the_way(found, was.keys())?;
+            return Err(crate::machine::Failure::refusal("precondition_failed", why).into());
+        }
+        if let Some(directory) = standing.directories.first() {
+            return Err(checkout_plan::holds_untracked(directory));
+        }
+        // what is ignored gives way: the files of a directory that becomes
+        // a file, and a file where a directory is needed
+        let mut ignored = standing.given_way.clone();
+        for r in changed.iter().copied().filter(file) {
+            if self
+                .abs(&r.path)?
+                .symlink_metadata()
+                .is_ok_and(|m| m.is_dir())
+            {
+                ignored.extend(self.ignored_in_the_way(&r.path, &tracked, &mut visible)?);
             }
         }
-        let changed: Vec<&BString> = changed.iter().map(|r| &r.path).collect();
+        let changed = changed.iter().map(|r| &r.path);
+        let changed: Vec<&BString> = changed.chain(&standing.given_way).collect();
         let mut intent = self.merged_checkout(resolved, &was, &changed)?;
         for path in ignored {
             intent.files.push(FileChange {

@@ -260,7 +260,11 @@ fn nothing_written(bench: &Bench, command: &[&str], path: &str) {
         "{}",
         said(&tried)
     );
-    let why = format!("checkout target '{path}' is a directory holding untracked files");
+    // a merge says it as git does, a pick and a revert as a checkout of alt's
+    let why = match command[0] {
+        "merge" => format!("would lose untracked files in them:\n\t{path}\n"),
+        _ => format!("checkout target '{path}' is a directory holding untracked files"),
+    };
     assert!(said(&tried).contains(&why), "{command:?}: {}", said(&tried));
     assert_eq!(bench.shape(), before, "{command:?}");
     assert_eq!(pending(&repo), [""; 0], "{command:?}");
