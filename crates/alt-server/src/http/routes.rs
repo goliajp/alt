@@ -30,11 +30,31 @@ pub(super) fn router(state: Arc<App>) -> Router {
     if state.browser.is_some() {
         router = router
             .route("/web/", any(browser))
-            .route("/web/{*rest}", any(browser));
+            .route("/web/{*rest}", any(browser))
+            .route(CHANGE_PASSWORD, any(change_password));
     }
     router.with_state(state)
 }
 
+/// where a password manager sends whoever it tells to change a password
+const CHANGE_PASSWORD: &str = "/.well-known/change-password";
+/// where the signed-in account changes its password, as the browser bundle addresses it
+const SETTINGS: &str = "/#settings/password";
+
+async fn change_password(State(state): State<Arc<App>>, request: Request) -> Reply {
+    let trace = start(&state, request.method(), MetricRoute::Browser);
+    let asked = request.method() == Method::GET && request.uri().query().is_none();
+    respond(trace, async move {
+        if !asked {
+            return unknown();
+        }
+        let mut redirect = response(303, "text/plain; charset=utf-8", full(""));
+        let settings = header::HeaderValue::from_static(SETTINGS);
+        redirect.headers_mut().insert(header::LOCATION, settings);
+        redirect
+    })
+    .await
+}
 async fn livez(State(state): State<Arc<App>>, request: Request) -> Reply {
     let trace = start(&state, request.method(), MetricRoute::Health);
     let alive = request.method() == Method::GET && request.uri().query().is_none();

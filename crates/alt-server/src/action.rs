@@ -3,6 +3,9 @@
 use alt_args::{Subcommand, ValueEnum};
 use std::path::PathBuf;
 
+mod account;
+pub(crate) use account::AccountCreate;
+
 #[derive(Subcommand)]
 pub(crate) enum Action {
     /// Restore or reconcile one frozen Cloud recovery into a new incarnation
@@ -42,6 +45,9 @@ pub(crate) enum Action {
         kind: SecretKind,
         #[arg(long)]
         output: PathBuf,
+        /// The number of an email key: above every key the instance had
+        #[arg(long, default_value_t = 1)]
+        number: u32,
     },
     /// Initialize a dedicated database and empty byte volume explicitly
     Initialize {
@@ -88,6 +94,9 @@ pub(crate) enum Action {
         from_schema: u32,
         #[arg(long)]
         output_config: PathBuf,
+        /// The email key file the new configuration names; see `secret email-key`
+        #[arg(long)]
+        email_key_file: Option<PathBuf>,
     },
     /// Encrypted physical backup, including credentials and the receipt key
     Backup {
@@ -136,7 +145,7 @@ pub(crate) enum Action {
         #[arg(long)]
         quota_bytes: u64,
     },
-    /// Replace the named actor's explicit repository grants from a JSON file
+    /// Replace the grants of an account or actor (id:, name: or principal: says which) from a JSON file
     Grants {
         repository: String,
         actor: String,
@@ -176,28 +185,67 @@ pub(crate) enum Action {
     },
     /// Persist the configured origin before enabling browser traffic
     BrowserEnable,
-    /// Create a local browser user from a private password file
-    UserCreate {
-        actor: String,
+    /// Make an account; its password is read from standard input, and nowhere else
+    AccountCreate(AccountCreate),
+    /// Add the address read from standard input to an account, by id or login name
+    AccountEmailAdd {
+        account: String,
+        /// Count the address as verified, on the word of the operator
         #[arg(long)]
-        login: String,
-        #[arg(long)]
-        display_name: String,
-        #[arg(long)]
-        password_file: PathBuf,
-        #[arg(long)]
-        administrator: bool,
+        verified: bool,
     },
-    UserResetPassword {
-        actor: String,
-        #[arg(long)]
-        password_file: PathBuf,
+    /// Count the address read from standard input as verified, on the word of the operator
+    AccountEmailVerify {
+        account: String,
     },
-    /// Recover an existing local administrator with physical instance access
+    /// Make the verified address read from standard input the primary one of an account
+    AccountEmailPrimary {
+        account: String,
+    },
+    /// Make the verified address read from standard input the one an account shows to everyone
+    AccountEmailPublic {
+        account: String,
+        /// The account shows no address, and none is read
+        #[arg(long)]
+        none: bool,
+    },
+    /// Change an account to human, agent or service
+    AccountKind {
+        account: String,
+        kind: String,
+        #[arg(long)]
+        parent: Option<String>,
+    },
+    /// Change an account to active, read_only or disabled
+    AccountState {
+        account: String,
+        state: String,
+    },
+    AccountList {
+        #[arg(long, default_value = "")]
+        after: String,
+        #[arg(long, default_value_t = 50)]
+        limit: u32,
+    },
+    AccountShow {
+        account: String,
+        /// Tell every address of the account, not only its public one
+        #[arg(long)]
+        private_emails: bool,
+    },
+    /// Tell the instance that the email key of this number is gone for good; the
+    /// key file the configuration names has a key of a higher number by then
+    EmailKeyLost {
+        number: u32,
+    },
+    /// Give an account the password read from standard input, as an administrator
+    AccountPasswordReset {
+        account: String,
+    },
+    /// Recover an existing local administrator with physical instance access;
+    /// the password is read from standard input
     RecoverLocalAdministrator {
-        actor: String,
-        #[arg(long)]
-        password_file: PathBuf,
+        account: String,
         #[arg(long)]
         reason: String,
     },
@@ -220,8 +268,13 @@ pub(crate) enum Action {
         #[arg(long, default_value = "100")]
         limit: u32,
     },
-    /// List the trees a push is now refused for, of one repository or all; changes nothing and
-    /// needs no credential
+    /// List the trees, commits and tags a push is now refused for, of one repository or all;
+    /// changes nothing and needs no credential
+    RefusedObjects {
+        repository: Option<String>,
+    },
+    /// The name refused-objects had while it listed trees alone
+    #[command(hide)]
     RefusedTrees {
         repository: Option<String>,
     },
@@ -236,5 +289,6 @@ pub(crate) enum Action {
 #[derive(Clone, ValueEnum)]
 pub(crate) enum SecretKind {
     ReceiptKey,
+    EmailKey,
     Token,
 }

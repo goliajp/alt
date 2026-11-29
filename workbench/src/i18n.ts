@@ -1,11 +1,15 @@
 import { changeEn, changeZh, changeJa } from './change-copy';
 import { migrationEn, migrationZh, migrationJa } from './migration-copy';
 import { aboutEn, aboutZh, aboutJa } from './about-copy';
+import { settingsEn, settingsZh, settingsJa } from './settings-copy';
+import { peopleEn, peopleZh, peopleJa } from './people-copy';
 export type Locale = 'en' | 'zh' | 'ja';
 const en = {
   ...migrationEn,
   ...aboutEn,
   ...changeEn,
+  ...settingsEn,
+  ...peopleEn,
   productsUnavailable:"Product navigation is unavailable. Your current document remains open.",switchProduct:"Switch product",continueProduct:"Continue",switchProductHint:"Save any unsubmitted changes before leaving this workbench. The destination checks your access again.",cloudAccount:"GOLIA Cloud",retryProducts:"Retry products",
   agentCredentials:'Agent credentials',agentScopeNote:'Each agent is limited to one repository and at most one hour. Access also requires its human parent credential and current repository permissions.',recoveryEpoch:'Recovery epoch',revoked:'Revoked',agentRecorded:'Issued · current access is checked on each request',agentRecords:'May publish task records',agentNoRecords:'Cannot publish task records',agentCreate:'Create',agentUpdate:'Update',agentDelete:'Delete',agentForce:'Force update',agentAllPaths:'All paths',agentNoPaths:'No changed paths',
 
@@ -17,7 +21,7 @@ const en = {
   firstParentHistory: 'History · first parent', purpose: 'Purpose', authority: 'Authority', allowedPaths: 'Allowed paths', baseline: 'Baseline', tree: 'Tree', runner: 'Runner', command: 'Command', outcome: 'Outcome', provenance: 'Original provenance', reason: 'Rationale', message: 'Message', before: 'Before', destination: 'Destination', inbox: 'Inbox', repositories: 'Repositories', repository: 'Repository', tasks: 'Tasks', reviews: 'Reviews', deliveries: 'Deliveries', settings: 'Settings', history: 'History', files: 'Files',
   explorer: 'Explorer', inspector: 'Inspector', activity: 'Activity', workspace: 'Workspace', product: 'Product', account: 'Account',
   close: 'Close', reset: 'Reset layout', resize: 'Resize', toggle: 'Toggle', tabs: 'Documents', tabHint: 'Arrow keys select; Alt + arrows reorder', moved: 'Moved',
-  signIn: 'Sign in', signOut: 'Sign out', loginName: 'Login name', password: 'Password', localLogin: 'Sign in to this instance',
+  signIn: 'Sign in', signOut: 'Sign out', loginName: 'Login name', loginNameOrEmail: 'Login name or email', password: 'Password', localLogin: 'Sign in to this instance',
   loading: 'Loading…', retry: 'Retry', refresh: 'Refresh', next: 'Load more', empty: 'No entries', selectRepository: 'Select a repository',
   selfHosted: 'Self-hosted', cloud: 'Cloud', language: 'Language', theme: 'Theme', light: 'Light', dark: 'Dark',
   search: 'Find a document or repository', commands: 'Commands', open: 'Open', confirm: 'Confirm', cancel: 'Cancel',
@@ -26,7 +30,7 @@ const en = {
   expired: 'Your session has ended. Sign in again.',
   conflict: 'The resource changed. Refresh and inspect the current state before trying again.',
   unknown: 'The outcome is not yet confirmed. Refresh the original request before taking another action.',
-  failed: 'The request could not be completed.', invalidLogin: 'The login name or password was not accepted.',
+  failed: 'The request could not be completed.', invalidLogin: 'The login name, email or password was not accepted.',
   source: 'Source', publishedBy: 'Published by', candidate: 'Candidate', evidence: 'Evidence', changes: 'Changes',
   accepted: 'Accepted by current policy', notAccepted: 'Needs attention', historicalReview: 'Historical reviewer', currentDecision: 'Current decision',
   approve: 'Approve this selection', approveHint: 'Approve the exact candidate, evidence, target and policy shown here.', approved: 'Approval recorded',
@@ -46,6 +50,8 @@ const zh: Messages = {
   ...migrationZh,
   ...aboutZh,
   ...changeZh,
+  ...settingsZh,
+  ...peopleZh,
   productsUnavailable:"产品导航暂时不可用，当前文档保持打开。",switchProduct:"切换产品",continueProduct:"继续",switchProductHint:"离开工作台前请保存尚未提交的内容，目标产品会重新检查访问权限。",cloudAccount:"GOLIA Cloud",retryProducts:"重试产品导航",
   agentCredentials:'Agent 凭据',agentScopeNote:'每个 agent 仅限一个仓库，最长一小时。访问还需父级人类凭据有效，并符合仓库当前权限。',recoveryEpoch:'恢复代次',revoked:'已撤销',agentRecorded:'已签发 · 每次请求重新检查权限',agentRecords:'可发布任务记录',agentNoRecords:'不可发布任务记录',agentCreate:'创建',agentUpdate:'更新',agentDelete:'删除',agentForce:'强制更新',agentAllPaths:'所有路径',agentNoPaths:'不可修改路径',
 
@@ -57,12 +63,12 @@ const zh: Messages = {
   firstParentHistory:'历史 · 第一父提交',purpose:'目的',authority:'授权依据',allowedPaths:'允许路径',baseline:'基线',tree:'目录树',runner:'执行器',command:'命令',outcome:'结果',provenance:'原始来源声明',reason:'理由',message:'说明',before:'前态',destination:'交付目标',inbox:'收件箱',repositories:'仓库',repository:'仓库',tasks:'任务',reviews:'审查',deliveries:'交付',settings:'设置',history:'历史',files:'文件',
   explorer:'资源',inspector:'检查器',activity:'活动',workspace:'工作空间',product:'产品',account:'账号',
   close:'关闭',reset:'重置布局',resize:'调整大小',toggle:'显示或隐藏',tabs:'文档',tabHint:'方向键切换；Alt + 方向键调整顺序',moved:'已移动',
-  signIn:'登录',signOut:'退出登录',loginName:'登录名',password:'密码',localLogin:'登录此实例',
+  signIn:'登录',signOut:'退出登录',loginName:'登录名',loginNameOrEmail:'登录名或邮箱',password:'密码',localLogin:'登录此实例',
   loading:'加载中…',retry:'重试',refresh:'刷新',next:'加载更多',empty:'暂无条目',selectRepository:'选择仓库',
   selfHosted:'自托管',cloud:'Cloud',language:'语言',theme:'主题',light:'浅色',dark:'深色',
   search:'查找文档或仓库',commands:'命令',open:'打开',confirm:'确认',cancel:'取消',
   connection:'无法连接服务器。请检查连接后重试。',denied:'你没有查看或修改此资源的权限。',expired:'会话已结束，请重新登录。',
-  conflict:'资源已变化。请刷新并查看当前状态后再试。',unknown:'结果尚未确认。请先刷新原请求，再进行后续操作。',failed:'请求未能完成。',invalidLogin:'登录名或密码未被接受。',
+  conflict:'资源已变化。请刷新并查看当前状态后再试。',unknown:'结果尚未确认。请先刷新原请求，再进行后续操作。',failed:'请求未能完成。',invalidLogin:'登录名、邮箱或密码未被接受。',
   source:'来源',publishedBy:'发布者',candidate:'候选',evidence:'证据',changes:'差异',accepted:'当前策略接受',notAccepted:'需要处理',historicalReview:'历史审查者',currentDecision:'当前决定',
   approve:'批准此选择',approveHint:'批准这里展示的确切候选、证据、目标和策略。',approved:'批准已记录',pending:'待审查',committed:'已发布',receiving:'上传中',ready:'已就绪',rejected:'已拒绝',expiredRequest:'已过期',
   record:'记录',task:'任务',review:'审查',integration:'集成',delivery:'交付',attachments:'附件',related:'关联记录',download:'下载原始内容',omitted:'未发布',binary:'二进制内容',truncated:'预览内容受限，可下载原始内容查看全文。',
@@ -73,6 +79,8 @@ const ja: Messages = {
   ...migrationJa,
   ...aboutJa,
   ...changeJa,
+  ...settingsJa,
+  ...peopleJa,
   productsUnavailable:"製品ナビゲーションを取得できません。現在のドキュメントは開いたままです。",switchProduct:"製品を切り替える",continueProduct:"続ける",switchProductHint:"このワークベンチを離れる前に未送信の変更を保存してください。移動先でアクセス権限を再確認します。",cloudAccount:"GOLIA Cloud",retryProducts:"製品一覧を再取得",
   agentCredentials:'エージェント認証情報',agentScopeNote:'各エージェントは一つのリポジトリに限定され、有効期間は最大一時間です。親となる人間の認証情報と現在の権限も毎回確認します。',recoveryEpoch:'復元世代',revoked:'取り消し済み',agentRecorded:'発行済み · アクセスごとに権限を確認',agentRecords:'タスク記録の公開が可能',agentNoRecords:'タスク記録の公開は不可',agentCreate:'作成',agentUpdate:'更新',agentDelete:'削除',agentForce:'強制更新',agentAllPaths:'すべてのパス',agentNoPaths:'変更できるパスなし',
 
@@ -84,12 +92,12 @@ const ja: Messages = {
   firstParentHistory:'履歴 · 最初の親',purpose:'目的',authority:'権限の根拠',allowedPaths:'許可されたパス',baseline:'ベースライン',tree:'ツリー',runner:'実行環境',command:'コマンド',outcome:'結果',provenance:'元の出所の申告',reason:'根拠',message:'メッセージ',before:'変更前',destination:'配信先',inbox:'受信トレイ',repositories:'リポジトリ',repository:'リポジトリ',tasks:'タスク',reviews:'レビュー',deliveries:'デリバリー',settings:'設定',history:'履歴',files:'ファイル',
   explorer:'エクスプローラー',inspector:'インスペクター',activity:'アクティビティ',workspace:'ワークスペース',product:'製品',account:'アカウント',
   close:'閉じる',reset:'レイアウトをリセット',resize:'サイズ変更',toggle:'表示を切り替え',tabs:'ドキュメント',tabHint:'矢印キーで選択、Alt + 矢印キーで並べ替え',moved:'移動しました',
-  signIn:'ログイン',signOut:'ログアウト',loginName:'ログイン名',password:'パスワード',localLogin:'このインスタンスにログイン',
+  signIn:'ログイン',signOut:'ログアウト',loginName:'ログイン名',loginNameOrEmail:'ログイン名またはメールアドレス',password:'パスワード',localLogin:'このインスタンスにログイン',
   loading:'読み込み中…',retry:'再試行',refresh:'更新',next:'さらに読み込む',empty:'項目がありません',selectRepository:'リポジトリを選択',
   selfHosted:'セルフホスト',cloud:'Cloud',language:'言語',theme:'テーマ',light:'ライト',dark:'ダーク',
   search:'ドキュメントやリポジトリを検索',commands:'コマンド',open:'開く',confirm:'確認',cancel:'キャンセル',
   connection:'サーバーに接続できません。接続を確認して再試行してください。',denied:'このリソースを表示または変更する権限がありません。',expired:'セッションが終了しました。再度ログインしてください。',
-  conflict:'リソースが変更されました。更新して現在の状態を確認してください。',unknown:'結果はまだ確認できていません。元のリクエストを更新してから次の操作を行ってください。',failed:'リクエストを完了できませんでした。',invalidLogin:'ログイン名またはパスワードが正しくありません。',
+  conflict:'リソースが変更されました。更新して現在の状態を確認してください。',unknown:'結果はまだ確認できていません。元のリクエストを更新してから次の操作を行ってください。',failed:'リクエストを完了できませんでした。',invalidLogin:'ログイン名、メールアドレスまたはパスワードが正しくありません。',
   source:'出所',publishedBy:'公開者',candidate:'候補',evidence:'エビデンス',changes:'差分',accepted:'現在のポリシーで受理',notAccepted:'対応が必要',historicalReview:'過去のレビュアー',currentDecision:'現在の判断',
   approve:'この選択を承認',approveHint:'ここに表示された候補、エビデンス、対象、ポリシーを承認します。',approved:'承認を記録しました',pending:'レビュー待ち',committed:'公開済み',receiving:'アップロード中',ready:'準備完了',rejected:'拒否',expiredRequest:'期限切れ',
   record:'記録',task:'タスク',review:'レビュー',integration:'統合',delivery:'デリバリー',attachments:'添付ファイル',related:'関連記録',download:'原本をダウンロード',omitted:'未公開',binary:'バイナリ内容',truncated:'プレビューには制限があります。全文は原本をダウンロードしてください。',

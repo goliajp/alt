@@ -60,6 +60,10 @@ pub(super) fn parse(
             WebRoute::Record(identity(repo)?, root)
         }
         ("GET", ["commits"]) => browse::history(repo, after()?)?,
+        ("GET", ["commits", oid]) => {
+            none()?;
+            WebRoute::Commit(identity(repo)?, super::id(oid)?)
+        }
         ("GET", ["tree"]) => browse::tree(repo, query)?,
         ("GET", ["objects", oid]) => browse::object(repo, oid, query, false)?,
         ("GET", ["objects", oid, "download"]) => browse::object(repo, oid, query, true)?,

@@ -3,7 +3,9 @@ use alt_remote_protocol::{RecordKind, RecordRoot, RequestKey, Scope};
 use alt_server_store::{Error, Result};
 use std::collections::BTreeMap;
 
+mod account;
 mod browse;
+pub use account::AccountRoute;
 mod repository;
 
 /// Where an object is shown: under a commit, at a path of its tree. The path is
@@ -18,6 +20,7 @@ pub struct Within {
 pub enum WebRoute {
     Portable(crate::PortableRoute),
     ChangeLink(crate::change_links::route::ChangeRoute),
+    Account(AccountRoute),
     Config,
     InstanceStatus,
     InstanceAudit {
@@ -50,6 +53,8 @@ pub enum WebRoute {
     Records(String, RecordKind, String),
     Record(String, RecordRoot),
     History(String, Option<ObjectId>),
+    /// one commit, as its page shows it
+    Commit(String, ObjectId),
     Tree(String, ObjectId, String, usize),
     /// an object, where it is shown, and whether it is downloaded
     Object(String, ObjectId, Within, bool),
@@ -126,6 +131,18 @@ pub fn parse(
     let none = || arguments(query, &[]).map(|_| ());
     let after =
         || arguments(query, &["after"]).map(|mut args| args.remove("after").unwrap_or_default());
+    if let ["", "web", rest @ ..] = parts.as_slice()
+        && let Some(route) = account::parse(method, rest)?
+    {
+        // a page of what waits is asked for after a cursor; nothing else here takes a query
+        return Ok(WebRoute::Account(match route {
+            AccountRoute::UnverifiedEmails(_) => AccountRoute::UnverifiedEmails(after()?),
+            route => {
+                none()?;
+                route
+            }
+        }));
+    }
     Ok(match (method, parts.as_slice()) {
         ("GET", ["", "web", "instance"]) => {
             none()?;

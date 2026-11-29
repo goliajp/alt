@@ -142,7 +142,7 @@ impl Store {
             let stored = result.stored(limits.package)?;
             let before = result.stamps(&self.bytes, &stored)?;
             if !ready {
-                VerifiedSnapshot::verify(
+                VerifiedSnapshot::verify_to_export(
                     &result.envelope,
                     scope,
                     self.signing_key.verifying_key().as_bytes(),

@@ -17,6 +17,9 @@ pub(crate) struct Told<'a> {
     /// the trees `git fsck` looks at again, with what it looks at: whether
     /// the push brings it anew is told once the pack is a segment
     pub flagged: Mutex<Vec<(Oid, Flagged<Oid>)>>,
+    /// the commits and tags `git fsck` refuses for a line that says who
+    /// signed them, with what it says
+    pub unsigned: Mutex<Vec<(Oid, &'static str)>>,
     parents: AtomicUsize,
     most_parents: usize,
 }
@@ -33,6 +36,7 @@ impl<'a> Told<'a> {
         Told {
             wanted: Wanted::new(existing, led, entries),
             flagged: Mutex::default(),
+            unsigned: Mutex::default(),
             parents: AtomicUsize::new(0),
             most_parents: entries.saturating_mul(2).saturating_add(parents_beside),
         }
@@ -54,6 +58,13 @@ impl<'a> Told<'a> {
                 self.flagged.lock().expect("flagged").push((*oid, flagged));
             }
             return Ok(None);
+        }
+        let signed = matches!(kind, Kind::Commit | Kind::Tag);
+        if let Some(why) = signed.then(|| alt_git_fsck::signed_fault(kind == Kind::Tag, data)) {
+            self.unsigned
+                .lock()
+                .expect("unsigned")
+                .extend(why.map(|why| (*oid, why)));
         }
         match object::parse(kind, data)? {
             Parsed::Commit { tree, parents } => {

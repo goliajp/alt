@@ -3,8 +3,12 @@ use alt_crypto::ed25519::SigningKey;
 use alt_pg::{Client, GenericClient};
 use alt_remote_protocol::Limits;
 
-/// the whole current layout, for a database that is being created
-const BASELINE: &str = include_str!("schema.sql");
+/// the whole current layout, for a database that is being created: the accounts
+/// and what stands on them come after everything else
+const BASELINE: [&str; 2] = [
+    include_str!("schema.sql"),
+    include_str!("schema-accounts.sql"),
+];
 /// what takes schema 18 to 19, ahead of the data step in `schema_v19`
 const VERSION_19: &str = include_str!("schema-v19.sql");
 /// what takes schema 19 to 20, ahead of the data step in `schema_v20`
@@ -17,12 +21,16 @@ const VERSION_22: &str = include_str!("schema-v22.sql");
 const VERSION_23: &str = include_str!("schema-v23.sql");
 /// what takes schema 23 to 24, after the data step in `schema_v24`
 const VERSION_24: &str = include_str!("schema-v24.sql");
+/// what takes schema 24 to 25, around the data step in `schema_v25`
+const VERSION_25: &str = include_str!("schema-v25.sql");
+/// the line of that file the data step runs at
+const VERSION_25_DATA_STEP: &str = "-- after the data step\n";
 
 /// The oldest schema this release reads: it upgrades an instance of that schema,
 /// and takes and restores backups from it on.
 pub const OLDEST_SCHEMA: u32 = 18;
-pub const UNSUPPORTED_SOURCE_SCHEMA: &str = "unsupported source schema: this release upgrades from schema 18, 19, 20, 21, 22 and 23 only; upgrade an older instance to schema 18 with the last release that carries those migrations first";
-const UNSUPPORTED_BACKUP_SCHEMA: &str = "unsupported schema: this release backs up and restores schema 18, 19, 20, 21, 22, 23 and 24 only; restore or upgrade an older instance to schema 18 with the last release that carries those migrations first";
+pub const UNSUPPORTED_SOURCE_SCHEMA: &str = "unsupported source schema: this release upgrades from schema 18, 19, 20, 21, 22, 23 and 24 only; upgrade an older instance to schema 18 with the last release that carries those migrations first";
+const UNSUPPORTED_BACKUP_SCHEMA: &str = "unsupported schema: this release backs up and restores schema 18, 19, 20, 21, 22, 23, 24 and 25 only; restore or upgrade an older instance to schema 18 with the last release that carries those migrations first";
 /// The publication documents are stored with lz4 compression, which a PostgreSQL
 /// server has only when it was built with it. Without it the first large document
 /// would fail to be written.
@@ -67,7 +75,7 @@ const HISTORY: [&str; 18] = [
 fn checksums() -> Vec<String> {
     let mut all: Vec<String> = HISTORY.iter().map(|checksum| (*checksum).into()).collect();
     for version in [
-        VERSION_19, VERSION_20, VERSION_21, VERSION_22, VERSION_23, VERSION_24,
+        VERSION_19, VERSION_20, VERSION_21, VERSION_22, VERSION_23, VERSION_24, VERSION_25,
     ] {
         all.push(
             alt_hash::blake3::hash(version.as_bytes())
@@ -130,7 +138,9 @@ fn record(client: &mut impl GenericClient, version: usize, checksum: &str) -> Re
 /// the current schema in a database that has none
 pub(crate) fn create(client: &mut impl GenericClient) -> Result<()> {
     require_lz4(client)?;
-    client.batch_execute(BASELINE)?;
+    for part in BASELINE {
+        client.batch_execute(part)?;
+    }
     for (index, checksum) in checksums().iter().enumerate() {
         record(client, index + 1, checksum)?;
     }
@@ -142,7 +152,7 @@ impl Store {
     /// validated; historical checksums, request identities and immutable content
     /// stay as they are. Runtime open never migrates silently.
     ///
-    /// The sources are schema 18 to 23, and every version between the source and
+    /// The sources are schema 18 to 24, and every version between the source and
     /// the current one is applied in turn. From 18 the published Git objects that
     /// version kept in the content store move into pack segments; see `schema_v19`.
     /// From 19 the stored state of committed requests and their outbox events give
@@ -153,7 +163,8 @@ impl Store {
     /// `earlier_requests`. From 22 the manifests of committed requests and of
     /// archived publications are indexed for what they name. From 23 each live
     /// pack segment of a repository has a sequence of its own, which an index
-    /// holds from then on; see `schema_v24`.
+    /// holds from then on; see `schema_v24`. From 24 every browser account is an
+    /// account with an id of its own; see `schema_v25`.
     pub fn migrate(
         mut client: Client,
         bytes: ByteStore,
@@ -171,6 +182,8 @@ impl Store {
         let mut written = Vec::new();
         let migrated: Result<u64> = (|| {
             let mut tx = crate::database::Transaction::uncached(client.transaction()?);
+            // the names of the accounts are written, which is done at read committed alone
+            crate::account::committed(&mut tx)?;
             // an index is built over every request there is, which takes the time
             // it takes: the instance is stopped, and nothing waits for this
             tx.batch_execute("SET LOCAL statement_timeout=0")?;
@@ -183,9 +196,13 @@ impl Store {
             crate::store::instance(&mut tx, &spec, &signing_key)?;
             tx.batch_execute("LOCK TABLE alt_repositories,alt_requests IN ACCESS EXCLUSIVE MODE")?;
             earlier(&mut tx, &bytes, &spec, from, &mut written)?;
-            crate::schema_v24::separate(&mut tx, &bytes)?;
-            tx.batch_execute(VERSION_24)?;
-            record(tx.raw_mut(), 24, &checksums()[23])?;
+            let (before, after) = VERSION_25
+                .split_once(VERSION_25_DATA_STEP)
+                .ok_or(Error::Integrity("schema 25 migration"))?;
+            tx.batch_execute(before)?;
+            crate::schema_v25::accounts(&mut tx)?;
+            tx.batch_execute(after)?;
+            record(tx.raw_mut(), 25, &checksums()[24])?;
             tx.execute("UPDATE alt_requests SET fence=fence+1,worker_lease_until=0 WHERE state IN ('receiving','ready')", &[])?;
             let generation = spec
                 .runtime_generation
@@ -213,7 +230,7 @@ impl Store {
     }
 }
 
-/// The steps of the versions from `from` to 23, which only an instance older
+/// The steps of the versions from `from` to 24, which only an instance older
 /// than that goes through. Segment files the data step of 19 writes are put
 /// in `written`.
 fn earlier(
@@ -244,6 +261,11 @@ fn earlier(
     if from <= 22 {
         tx.batch_execute(VERSION_23)?;
         record(tx.raw_mut(), 23, &checksums()[22])?;
+    }
+    if from <= 23 {
+        crate::schema_v24::separate(tx, bytes)?;
+        tx.batch_execute(VERSION_24)?;
+        record(tx.raw_mut(), 24, &checksums()[23])?;
     }
     Ok(())
 }

@@ -9,6 +9,8 @@ pub enum Error {
     /// the database server cannot hold this schema, whatever the instance is
     Unsupported(&'static str),
     Unknown,
+    /// what was asked of accounts, tokens or grants and refused, and what for
+    Refused(String),
     RestoreStage(&'static str),
     /// a restoration that failed before it was activated, and left nothing
     RestoreUndone(&'static str),
@@ -31,6 +33,7 @@ impl std::fmt::Display for Error {
             Self::Unknown => f.write_str(
                 "operator action outcome is unknown; inspect the same instance before retrying",
             ),
+            Self::Refused(v) => write!(f, "operator action was refused: {v}"),
             Self::RestoreStage(v) => write!(
                 f,
                 "restoration incomplete at {v}; inspect the isolated destination before retrying"
@@ -50,6 +53,8 @@ impl From<alt_server_store::Error> for Error {
     fn from(error: alt_server_store::Error) -> Self {
         match error {
             alt_server_store::Error::OutcomeUnknown => Self::Unknown,
+            // whoever wrote a name that is two things has to write which was meant
+            alt_server_store::Error::Ambiguous(told) => Self::Refused(told),
             // the operator has to change the server, so this refusal is named
             alt_server_store::Error::Precondition(alt_server_store::LZ4_REQUIRED) => {
                 Self::Unsupported(alt_server_store::LZ4_REQUIRED)

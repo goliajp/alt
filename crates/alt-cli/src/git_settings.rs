@@ -22,8 +22,9 @@ pub(crate) use files::{outer_attributes, read_if_file, user_attributes, user_exc
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
 /// The variables that say where the configuration outside a repository
-/// lies and which character set texts are in. A command run for another
-/// process reads them from that process.
+/// lies, which character set texts are in, and which credential of a service
+/// the caller names. A command run for another process reads them from that
+/// process.
 pub const CALLER_ENV: &[&str] = &[
     "HOME",
     "XDG_CONFIG_HOME",
@@ -33,6 +34,7 @@ pub const CALLER_ENV: &[&str] = &[
     "LC_ALL",
     "LC_CTYPE",
     "LANG",
+    "ALT_SERVER_CREDENTIAL",
 ];
 
 /// Variables by name, shared with whoever named them.

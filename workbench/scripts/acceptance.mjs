@@ -39,7 +39,7 @@ try {
   check('full review download is authenticated and byte preserving', original.ok() && (await original.json()).changes.some(change => change.after?.utf8 === 'second-client\n'));
   await page.getByRole('combobox', { name: 'Repository', exact: true }).selectOption('repository');
   await page.getByRole('button', { name: 'History', exact: true }).click();
-  await page.locator('.resource-row').first().click();
+  await page.locator('.commit-row .row-open').first().click();
   await page.locator('.resource-row').filter({ hasText: 'wide' }).click();
   await page.locator('.resource-row').filter({ hasText: 'f0000' }).waitFor();
   const wide = page.locator('.resource-row').filter({ hasText: /f0\d{3}/ });

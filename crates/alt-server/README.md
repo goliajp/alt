@@ -14,7 +14,10 @@ idempotent and never revive revoked tokens or change their claims.
 
 Copy [example-config.json](example-config.json) into a private instance directory.
 Choose stable installation/workspace IDs and bounds appropriate to that instance.
-Relative paths resolve against the configuration file. Supply the explicitly
+Relative paths resolve against the configuration file. A self-hosted instance
+also names the file of its email key, `"email_key_file": "email.key"`, beside
+`receipt_key_file`: the addresses of its accounts are digested with it (see the
+account commands below). Supply the explicitly
 named database environment variable with a dedicated PostgreSQL database and
 role. The current operator accepts a Unix socket or literal loopback database
 address, and listens on loopback behind an HTTPS edge.
@@ -31,6 +34,7 @@ SELECT 'lz4' = ANY(enumvals) FROM pg_settings WHERE name = 'default_toast_compre
 
 ```sh
 alt-server secret receipt-key --output receipt.key
+alt-server secret email-key --output email.key
 alt-server secret token --output admin.token
 alt-server --config server.json initialize
 alt-server --config server.json bootstrap owner \
@@ -239,31 +243,210 @@ run for a second longer than that: one the database ends for its own time
 (SQLSTATE `57014`) waited for nothing, so it is told as a failure of the
 server, not as a repository held by other work.
 
-Enable the configured origin and create a local browser account explicitly:
+Enable the configured origin and make the first account explicitly:
 
 ```sh
 alt-server --config server.json --credential admin.token browser-enable
-alt-server --config server.json --credential admin.token user-create owner \
-  --login owner --display-name Owner --password-file owner.password --administrator
+alt-server --config server.json account-create --login owner --display-name Owner \
+  --administrator --reserved-name --principal owner < owner.password
 ```
 
-`owner.password` is a private UTF-8 file (mode 0600 or stricter); one trailing
-newline is removed. Passwords must contain 12–256 bytes. The password is never
-accepted in a URL or printed in an operator result. The browser account must
-receive separate repository grants. After enablement, removing the browser
-configuration prevents the service from starting; it cannot silently rebind
-existing sessions to another origin.
+The account commands are done by whoever has the configuration, the receipt key
+and the database of a self-hosted instance: they take no credential and are not
+available over HTTP or in Cloud mode. Each prints the account it changed.
+
+A password is read from standard input and from nowhere else: one line of 12 to
+1024 bytes, without its line end. No argument, no variable of the environment
+and no file names one, and a terminal as standard input is refused, since it
+would show what is typed. It is not printed, not in the instance audit and not
+in the log.
+
+An account has an id, `acct_` and 32 hexadecimal digits, that never changes and
+is never given to another account. Its login name, its display name and its
+addresses can change; its tokens, grants and sessions belong to the id. What the
+account is called in a token, a grant, a request and a signed receipt is its
+`actor_id`, which is the id itself. `--principal owner` is for the account of an
+actor that tokens and grants were already issued to, as the first token of an
+instance is: the account then goes by that actor, and what was issued to it is
+the account's.
+
+One text names one identity. A login name is never a text another actor goes
+by: `account-create` refuses a name that is what another account is called on
+the protocol, or that tokens or grants were issued to, and `--principal`
+refuses an actor that is the login name of another account; a new actor
+without an account is refused the login name of an account, also one that was
+given up. Where a command takes an actor (`grants`, `review-grant`,
+`token-issue`, `recover-local-token`) or an account, the text is the id of an
+account, the login name an account has now, or what an actor is called on the
+protocol, whichever it is; a text that is none of them is, for the commands
+that take an actor, a new actor of its own, without an account. Write
+`id:acct_…`, `name:alice` or `principal:ci` to say which is meant. A text that
+is the login name of one account and the actor of another identity, which only
+tables written by hand hold, is refused with both named and nothing is done
+until it is written one of these ways. A text that begins like an account id
+and is none is `unknown account`, not a new actor. `local-operator` is the name
+the instance audit keeps for these commands: no token is issued to it and no
+account is made of it.
+
+A login name is 1 to 39 lower-case letters, digits and hyphens, with no hyphen
+at either end. A name that was ever taken is not given to another account, and
+the names in `alt_reserved_names` are given only by this command with
+`--reserved-name`: every fixed segment of a path the server answers, at
+whatever depth (`web`, `v1`, `git`, `commits`, `tree`, `emails`, …), the first
+segments of the pages of the package registry (`explore`, `search`, `share`,
+`v2`, …), and what reads as the instance itself (`admin`, `owner`, `root`, …).
+What a request says beside its path, the name of an argument of a query or a
+kind of content (`after`, `path`, `json`, …), is no segment and is not held
+back. The list holds back names that are taken from now on: an account that
+has one of them already keeps it.
+
+`--kind` is `human` (the default), `service` or `agent`. An agent account stands
+under the account of a person, named with `--parent`, and has no password and is
+no administrator; `--no-password` makes an account that does not sign in with a
+password, and then nothing is read. `managed` accounts belong to an
+organization, and this version has no organizations: none can be made.
+
+```sh
+alt-server --config server.json account-email-add example-user --verified < address
+alt-server --config server.json account-email-verify example-user < address
+alt-server --config server.json account-email-primary example-user < address
+alt-server --config server.json account-email-public example-user < address
+alt-server --config server.json account-email-public example-user --none
+alt-server --config server.json account-kind owner service
+alt-server --config server.json account-state example-user read_only
+alt-server --config server.json account-list --limit 100
+alt-server --config server.json account-show example-user --private-emails
+```
+
+`account-list` prints a page of up to `--limit` accounts (1 to 100, 50 where
+none is given) and, as `next`, what to give as `--after` for the page that
+follows, where one does.
+
+An address is read from standard input like a password, so that it is in no
+argument a process list shows. Only ASCII is taken: a name of printable
+characters, one `@`, and a domain of letters, digits, hyphens and dots, with an
+internationalized domain written in its `xn--` form. It is held in lower case.
+An address with a letter outside ASCII, a space or a character that is not
+shown is refused, and the refusal says so: the server has no rule yet that
+makes one form of the ways such an address is written, and without it one
+mailbox could be verified by two accounts under two spellings.
+
+An address nobody verified holds nothing: any number of accounts may add the
+same one, and none is told whether another has it. Verified, an address is of
+one account of the instance; when one account verifies it, what the others had
+of it is removed, each with a fact. An address that stays unverified is removed
+seven days after it was added. `--verified`, and
+`account-email-verify` for an address added before, count it as verified on the
+word of the operator, which the facts of the account say; this is how an
+address is verified on an instance that sends no mail. The first verified
+address of an account is its primary one, and an account with a verified
+address always has exactly one primary address, which the database holds also
+between two changes made at once. The public address is the one
+the account shows to everyone; `--none` shows none. An account is signed in to
+by its login name or by any verified address, in whatever case it is typed.
+
+Sign-in attempts are counted twice. What is told to whoever attempts is the
+count for the text that was typed and the address it comes from: past ten a
+minute from one address the answer is 409 with `Retry-After`, whether or not
+the text names an account. The attempts on one account, by its login name and
+every address of it together, are counted as well and told to nobody: past the
+same numbers an attempt is answered exactly like a wrong password, with a 401,
+after its password was checked, and opens no session even where the password
+was the right one. Were that count told, ten attempts by a login name followed
+by one by an address would say whose address it is. The price is paid by the
+owner: for the minute in which someone else has used up the attempts on an
+account, its owner signing in from the same address or network with the right
+password is told that the password is wrong, not to try again later. The
+server logs `sign_in.held`, without the account, each time it fails a sign-in
+this way.
+
+An address that is not the public one of its account is told by
+`account-show --private-emails` to the operator, by `GET /web/account/emails`
+to the account itself, and by the two lists of `/web/users` to super
+administrators; a commit page tells the account and super administrators what
+a commit object says. No other command, no other response of the server, no
+line of the log, no entry of the instance audit and no fact of an account has
+one: the facts name an address by a digest, and name an account by its id
+alone, never by a login name. A backup has every address, in the database dump
+that is encrypted to the recipient of the backup; its manifest and what
+`backup` and `restore` print have none.
+
+The digests are keyed with the email key of the instance, a key of its own in
+the file the configuration names as `email_key_file`; `secret email-key` makes
+one. It is not the receipt key, so that the receipt key can be replaced one day
+without the facts losing what they name. The file has a line for each key, its
+number and 64 hexadecimal digits, and each digest is kept with the number of
+its key: a later key, added as another line with the next number, makes the
+digests from then on, and the earlier lines stay so that earlier digests are
+still found. An instance without an email key adds and verifies no address,
+and says so. A file that holds another key under a number the instance has
+digested with is refused; `secret email-key --number N` makes a file whose key
+has the number `N`. `backup` takes the email key as an entry of its own
+in the encrypted archive, and `restore` writes it to the `email_key_file` of
+the target configuration, which must name one and whose file must be absent; a
+backup without an email key is restored to a configuration that names none.
+
+Where the email key file is gone, put it back from a backup: every backup
+made while the file was there has it. `backup` prints `"email_key": true` for a
+backup that holds the key. One made while the file is gone holds none: it
+succeeds, prints `"email_key": false`, and says so in a line on standard error.
+Until the file is back the instance is opened and served as before: `health`,
+`account-list`, `account-show`, `account-state`, `recover-local-token`,
+`recover-local-administrator`, `backup` and sign-in need no digest and go on.
+Commit pages do not: they would show what accounts do not show, and are
+refused until the key is there. Whatever changes the addresses of
+an account is refused and says what to do. Where no backup has the key, it is
+lost for good, and the instance is told so:
+
+```sh
+alt-server secret email-key --output email.key --number 2   # above every number the instance had
+alt-server --config server.json email-key-lost 1
+```
+
+`email-key-lost` marks the key lost, with an `email_key.lost` record in the
+instance audit, takes the new key, and digests every address an account has
+anew with it, with an `email.digest_changed` fact that names the old and the
+new digest. It prints how many addresses that were (`addresses`) and how many
+facts are left that name an address no account has any more
+(`history_unmatched`). Those stay as they are and are found by nothing from
+then on: an address that was removed from an account is no longer kept from
+other accounts, and a commit by such an address is no longer counted as that
+account's. Run again, the command changes nothing. A key that was marked lost
+makes no digest again, even if its file is found. Then restart the service: it
+reads the key file once, when it starts, and until it is restarted it refuses
+every change of an address with the keys it read before.
+
+`account-state` makes an account `active`, `read_only` or `disabled`. A
+read-only account keeps what it may read and changes nothing: it begins no
+publication and uploads nothing, a push of it is refused before its body is
+taken, it decides no review, and it administers nothing. It still signs in and
+out, and an agent it hands a credential to can read and no more. A disabled
+account has every token and session revoked and signs in to nothing. Every
+change of state ends the sessions of the account. The last administrator
+account that can act cannot be disabled or made read-only. An agent account is
+no more than the account of the person it stands under: while that account is
+read-only the agent only reads, and while it is disabled the tokens of the
+agent are refused; they are not revoked, and are good again when the person is
+active again. `account-kind` ends the sessions of the account and revokes its
+tokens, which say what kind it was. A command that asks for what is so already
+changes nothing and records nothing.
+
+A password must contain 12 to 1024 bytes. The account must receive separate
+repository grants. After enablement, removing the browser configuration
+prevents the service from starting; it cannot silently rebind existing sessions
+to another origin.
 
 The workbench uses HttpOnly, host-only sessions and exact Origin plus CSRF checks
 for mutations. Passwords are not Git HTTPS credentials. Users can inspect their
-active sessions and revoke other sessions from Settings; signing out revokes the
-current session. Disabling an account or resetting its password revokes its
-existing credentials, including CLI/agent tokens. Changes are recorded in the
-instance audit. The explicit administrative reset command is:
+signed-in devices and sign them out from Settings; signing out revokes the
+current session. Disabling an account, or an administrator resetting its
+password, revokes its existing credentials, including CLI/agent tokens. Changes are recorded in the
+instance audit. The explicit administrative reset command, with the password
+on standard input:
 
 ```sh
-alt-server --config server.json --credential admin.token user-reset-password owner \
-  --password-file replacement.password
+alt-server --config server.json --credential admin.token account-password-reset owner \
+  < replacement.password
 ```
 
 If all administrator credentials are lost or revoked, an operator with physical
@@ -272,12 +455,323 @@ local administrator. This operation is unavailable over HTTP and in Cloud mode:
 
 ```sh
 alt-server --config server.json recover-local-administrator owner \
-  --password-file replacement.password --reason "Recovered a locked administrator"
+  --reason "Recovered a locked administrator" < replacement.password
 ```
 
 Recovery re-enables that account, advances its account generation, revokes its old
 credentials, and records the reason under `local-operator`. It never creates a
 Cloud login or claims another account by matching an email address.
+
+#### Settings of an account
+
+A signed-in account manages itself in the workbench. Each page has an address
+that does not change and can be linked to and bookmarked:
+
+| Address | Page |
+|---|---|
+| `/#settings/account` | id, login name, display name, kind, state; change the display name and the login name |
+| `/#settings/password` | change the password; `/.well-known/change-password` redirects here |
+| `/#settings/emails` | the addresses of the account and their marks |
+| `/#settings/sessions` | signed-in devices; sign one out, or all others |
+| `/#settings/tokens` | terminal credentials and agent credentials, with revocation |
+| `/#settings/accounts` | super administrators: accounts, their states, addresses waiting for verification |
+| `/#settings/instance` | super administrators: instance status and operation history |
+
+`/#settings` is the account page. The pages call these endpoints, all under the
+session cookie, and with the origin and CSRF checks where they change something:
+
+| Endpoint | What it does |
+|---|---|
+| `GET /web/account` | the account, until when its identity counts as confirmed, and the ways to confirm it |
+| `POST /web/account/display-name` `{display_name}` | change the display name |
+| `POST /web/account/login-name` `{login_name}` | change the login name (confirmed) |
+| `POST /web/account/confirm` `{method:"password",password}` | confirm identity |
+| `POST /web/account/password` `{current_password?,new_password}` | change the password |
+| `GET /web/account/emails` | every address of the account, with its marks |
+| `POST /web/account/emails` `{email}` | add an address, unverified (confirmed) |
+| `POST /web/account/emails/remove` `{email,release}` | remove an address (confirmed) |
+| `POST /web/account/emails/primary` `{email}` | make a verified address the primary one (confirmed) |
+| `POST /web/account/emails/public` `{email}` | show a verified address publicly, or none with `null` (confirmed) |
+| `POST /web/account/emails/attributes-commits` `{email,attributes_commits}` | switch whether commits signed with the address count as the account's (confirmed) |
+| `GET /web/sessions`, `POST /web/sessions/{id}/revoke` | list devices; sign one out (another than the asking one: confirmed) |
+| `POST /web/sessions/revoke-others` | sign out every other device (confirmed) |
+| `GET /web/users`, `POST /web/users`, `POST /web/users/{id}/state` `{state}` | super administrators: list accounts with their primary address, make one, set `active`, `read_only` or `disabled` |
+| `GET /web/users/unverified-emails?after=`, `POST /web/users/{id}/emails/verify` `{email}` | super administrators: a page of the addresses that wait (`items`, and `next` to ask the following page after), and marking one verified |
+| `GET /web/accounts/{login name or id}` | what an account shows of itself; see "Commits and accounts" |
+
+An address is never part of a path: it is in the body of the request.
+
+**Confirming identity.** What whoever took over an open session could not undo
+is done only within 15 minutes of the session proving to be its account: the
+endpoints marked "confirmed" above, and approving a terminal login, which makes
+a credential. Signing in is such a proof. Later the endpoint answers `428`, the
+workbench asks for the password and repeats the request. A wrong password is
+answered `403`. The attempts are counted for the account and the address the
+session asks from, ten a minute, apart from the sign-in attempts: no count of
+the sign-ins is read or written, so nobody who is not signed in to an account
+keeps it from confirming by guessing at its login. Past the number the answer
+is `409` with `Retry-After`; whoever is told is signed in to the account. `GET /web/account` lists the ways to confirm in `confirmation`, the one
+to offer first at the front; a password is the only one now, and the `method`
+field of the request is where another is named once accounts have one.
+
+**Password.** A password is changed with the current one, or without it inside
+the 15 minutes, five times an hour at most either way: the sixth is answered
+`409` with `Retry-After`. Every other session of the account ends at once and the one
+that made the change stays. Tokens are not revoked: each was issued for a use
+of its own with an expiry of its own, is listed and revoked on the tokens page,
+and a client holding one would otherwise stop working for no reason it could
+tell. (An administrator's `account-password-reset` and the operator's recovery
+do revoke everything: they are for an account someone else may have got into.)
+The forms carry the `autocomplete` values password managers go by: `username`
+and `current-password` on the sign-in and confirmation forms, and `username`,
+`current-password` and `new-password` on the change form.
+
+**Login name.** A new login name follows the rules of a new account: its form,
+the reserved names, and that no other identity of the instance goes by the
+text. The earlier name stays with the account: nobody else is given it, it does
+not sign in, and the account can take it back. Because every name an account
+had is its own for good, an account takes another name twice in 30 days at
+most; the third time is answered `409` with `Retry-After`, the seconds until it
+may. Each time a name is taken or given up is a row of `alt_name_events`, which
+is only added to and has the name and the id of its holder in it: who went by
+a name at a time is read there. The rows of `alt_names` are derived from
+these facts and can be emptied and made of them again.
+
+**Addresses.** An address an account adds is unverified, and five of one
+account wait at once: a sixth is refused until one is verified or removed. This instance sends no
+mail, so the page says that it waits for an administrator: a super
+administrator sees it under `/#settings/accounts` and marks it verified, and
+the `email.verified` fact names the administrator who did. The primary address
+cannot be removed. Removing a verified address ends what it counted for in the
+attribution history and keeps it from every other account, unless the account
+releases it with the removal. An address that is not the public one of its
+account is returned only by `GET /web/account/emails` to the account itself and
+by the two super-administrator lists; no other response, error, log line, audit
+entry or fact has one.
+
+Each verified address has a switch, "counts for commits" (`attributes_commits`,
+on unless switched off), and the page says what it means. On: a commit signed
+with the address is shown as the account, which is also how anyone who can push
+a commit to a repository they can read learns that the address belongs to the
+account, public or not (see "Commits and accounts"). Off: no commit signed
+with the address is shown as the account's, whatever time the commit says it
+was signed at; while the account holds the address and does not show it, the
+address is left out of those commits for everyone else ("Email not public").
+The switch goes by what it is set to now: switched on again, every commit by
+the address is the account's as before. Each switch is a fact of the address
+for good, so an address is switched four times in 24 hours at most; the fifth
+is answered `409` with `Retry-After`.
+
+#### Commits and accounts
+
+The commit list (`GET /web/repositories/{repository}/commits`) and the page of
+one commit (`GET /web/repositories/{repository}/commits/{id}`) show who a
+commit is by through one function. `author` and `committer` are each
+
+```json
+{"name": "…", "email": "… or null", "at": "seconds or null",
+ "email_withheld": true,
+ "account": {"id": "acct_…", "login_name": "… or null", "disabled": false},
+ "written": {"name": "…", "email": "…"}}
+```
+
+Where the address of the line counted as an account when the line was signed,
+`name` is the display name of the account, `email` its public address (null
+where it shows none), and `account` leads to its page. Nothing in the response
+is what the object says then, neither the address nor the name, except
+`written`, which is there only for the account itself and for super
+administrators. Where the address counts as no account, `name` and `email` are
+what the object has, and `account` is null. One case apart: an address that
+counts as no account and that some account holds verified and does not show
+now is not handed out either. `name` is what the object has, `email` is null,
+`email_withheld` is true (the field is absent everywhere else), and `account`
+is null: neither the address nor whose it is is told. The account itself and
+super administrators are shown such a line as the object has it. Once the
+account removes the address, it is no address of the account and is shown as
+the object has it.
+
+The `author` and `committer` lines are read as Git reads them, so that the
+page and `git log` name the same person: the last line of the headers that
+begins with `author ` or `committer `; the name up to the first `<`, the
+address between that `<` and the first `>` after it, with no blanks removed;
+the time after the last `>`, counted only where digits are followed by a zone
+that begins with `+` or `-` and a digit. A line that does not say when has
+`at` null and is asked about as one signed before anyone had its address.
+
+Which account an address counts as is decided in two steps. First, what the
+account that holds the address has set now: while "counts for commits" is off
+for a verified address, the address counts as no account, for every commit,
+whenever the line says it was signed. Otherwise it is read from the attribution
+history (`alt_email_attribution_events`), by the time of the line:
+
+- within a period in which an account had the address verified: that account;
+  before the first such period of the address: the account of that period,
+  since an address is verified after the commits it signed. The time the
+  switch was off in between is no gap once it is on again;
+- after the account removed the address: no account, until an account has it
+  again. What was signed before the removal stays the account's, whatever the
+  switch was set to when the address was removed: that is what "the commits
+  it counted for stay yours" means. An address that was released and verified
+  by another account counts as that one from then on;
+- an account that removed an address and verifies it again: who the time in
+  between counts as depends on whether another account had the address
+  verified meanwhile. Where none had, that time is the account's too, as the
+  time the switch was off is. Where another had, its period is its own, and
+  the time from each removal to the next verification is no account's;
+- a disabled account is still whose its commits are, shown by its names and
+  without its public address. So is an account that goes by no login name any
+  more: `login_name` is null and its page is asked for by its id;
+- an address is compared in lower case; one with a character outside ASCII
+  is no account's, and neither is one digested only with a key that was marked
+  lost.
+
+What attribution tells of an address. A verified address counts for commits
+whether the account shows it or not, and the time in a commit is whatever its
+writer put there. So an account that may push to any repository it can read
+can write a commit with an address it guesses as the author, push it, and
+open the commit list: where the address counts for an account the line is
+shown as that account, with a link to its page, and otherwise as written.
+That answers "is this address a verified address of an account here, and of
+which one" for public and private addresses alike, as often as it is asked,
+with no rule set on the repository. It is how verified addresses work on other
+forges too, and it is what switching "counts for commits" off for an address
+stops: the address then counts for no commit, whatever time the guess puts in
+the commit, and a guess at it is answered as an address of nobody is, except
+that it is left out (`email_withheld`), which says that some account holds it
+and not which.
+
+An address an account removed is another matter. What it counted for before
+the removal stays the account's by the attribution history, so whoever knows
+the address can still write a commit with it, dated before the removal, and
+be shown whose it was. Releasing the address with the removal does not change
+that: it lets another account verify it. Cutting that last tie would take
+removing the stretch of the attribution history that names the account, by a
+super administrator, after the account released the address. This version has
+no such operation.
+
+Attribution changes what is shown, and no object. What hiding an address on
+the pages does not hide:
+
+- A clone has every commit with the name and the address it was written with,
+  and so does whoever may read the repository through Git or the `/v1/` content
+  endpoints, and every mirror the repository is pushed to. Taking an address
+  out of a history takes rewriting the history. For the same reason the
+  workbench does not hand out a commit object as a download (`409`); trees and
+  files are downloaded as before.
+- The id of a commit is the hash of its bytes, addresses included. The pages
+  show the id, the tree, the parents, the time and the whole message; what is
+  missing of the object is the name, the address and the zone of two lines. A
+  guess at those is checked against the id without asking the server: hiding
+  the address keeps it from being read off a page, and not from being
+  confirmed by someone who already suspects it.
+- The message of a commit is shown as it is written. A trailer in it
+  (`Signed-off-by:`, `Co-authored-by:`) with an address shows that address to
+  everyone who is shown the commit.
+
+An account has a page at `/#account/<login name>` (`/#account/<account id>`
+leads to the same page), from `GET /web/accounts/{login name or id}`: its login
+name, display name, kind and public address, and whether it is disabled; no
+address it does not show. A name the account gave up leads to it. An account
+that is not there is `{"account": null}`; what is neither a login name nor an
+account id by its form, `acct_` followed by anything but 32 hexadecimal digits
+included, is answered `409`. Whoever is signed in may ask; nobody else is told
+anything, as with every other page of the workbench.
+
+**Rules for pushes.** A ref policy (`branch-policy`) may set two rules, both
+off unless set:
+
+```json
+[{"refs": {"Namespace": "refs/"}, "allow_force": true, "allow_delete": true,
+  "require_review": false,
+  "committer_is_pusher": true, "no_private_addresses": true}]
+```
+
+- `committer_is_pusher`: every commit the refs come to reach is committed
+  with a verified address of the account that pushes, public or not. A token
+  of an actor without an account has none.
+- `no_private_addresses`: no commit the refs come to reach has as its author
+  or committer address, and no annotated tag as its tagger address, a verified
+  address that any account of the instance holds and does not show.
+
+A rule of a policy is asked about what the refs under that policy come to
+reach by the update and did not reach before it: every commit reachable from
+the new value of a ref the update creates or moves under the policy, and not
+from any ref under the same policy as it was before the update, and every
+annotated tag such a ref comes to name. It does not matter which push brought
+the objects: a commit pushed first to a ref no rule holds is asked about when
+a ref under the rule is moved to it, although that push carries no object.
+What the refs under a policy reached before is not asked about again, so the
+first push after a rule is set on a repository with a history is held to what
+it adds, and the history as it was stays. A deleted ref comes to reach
+nothing. The commits are found by the commit graph the segments keep, without
+reading the history that was already reached; the walk is bounded by the
+`walk_steps` limit of the instance. A refused push changes no ref.
+
+Two things follow from asking by policy, and say where to set a rule. A rule
+on a policy over the tags alone (`refs/tags/`) asks about the whole history
+the first tag that names an existing commit comes to reach, since no ref
+under that policy reached it before, and refuses the tag for any commit in it
+by someone else: `committer_is_pusher` fits a policy over the branches, or
+over `refs/` as a whole. And where the last ref
+under a policy is deleted and made again, or renamed, nothing under the policy
+reached its history any more, and all of it is asked about again. Each
+annotated tag under the policy is read at every push to a ref under it, to
+find the commit it names: a policy with rules over thousands of annotated
+tags costs every such push that many reads.
+
+Git shows the object and the rule, and no address:
+
+```
+remote: error: object 3f…: its committer address is not a verified address of the account that pushes (rule committer_is_pusher)
+ ! [remote rejected] main -> main (a commit is refused by a rule of this repository)
+```
+
+A publication over the native protocol is held to the same rules and is
+rejected with the same sentence. Whoever may push to a repository that sets
+`no_private_addresses` can find out by pushing whether an address is a private
+address of some account: that is what the rule refuses. The refusal does not
+say whose; the commit pages do, to anyone who may push to a repository they
+can read, wherever the address counts for commits (see "What attribution tells
+of an address" above). The rule is not counted or slowed for that reason: the
+pages answer more, to the same people.
+
+Both rules read the address of a line as Git reads the line (see above), and
+a commit or a tag a push brings is refused where one of these lines is not as
+Git writes one, with what `git fsck` says of it: `missingEmail`, `badName`,
+`badEmail`, `missingNameBeforeEmail`, `missingSpaceBeforeEmail`,
+`missingSpaceBeforeDate`, `badDate`, `badDateOverflow`, `zeroPaddedDate`,
+`badTimezone`, `nulInHeader` and `multipleAuthors`, all of which Git counts as
+errors, and a second `committer` or `tagger` line, which Git takes and which
+each tool then reads its own way. A `tagger` line is held to this wherever it
+is among the headers of its tag: `git fsck` looks for it right after the `tag`
+line alone, and takes a tag that has it further down with the warning that it
+has no tagger, while `git for-each-ref` and `git show` read it from there. So
+a line with two addresses in angle brackets, which different tools would read
+as two different people, does not enter a repository by a push. Neither does a commit without its `author` or
+its `committer` line where Git looks for it, after the tree and the parents
+and in this order (`missingAuthor`, `missingCommitter`), nor one whose headers
+do not end (`unterminatedHeader`); a tag without a `tagger` line is taken, as
+Git takes it with a warning. As with the names of trees, this holds for the
+objects a push brings: what a repository already holds is kept and read as
+Git reads it. There is no setting that lets such an object in.
+
+**What a client is offered to commit as.** `GET /v1/identity`, with a token,
+answers `{"identity": {"login_name", "name", "email"}}`: the display name and
+the public address of the account of the token (`email` null where it shows
+none, `login_name` null where it goes by none any more; `identity` null for an
+actor without an account). `alt` asks it where a commit is refused because
+nobody is named, with the credential of a server the repository is connected
+to: `alt auth login` notes, in `credentials.json` under `$XDG_CONFIG_HOME/alt`
+(or `~/.config/alt`), the credential file of the last login at each server by
+its origin, and a repository names its servers under `alt task remote
+connect`. `ALT_SERVER_CREDENTIAL`, where set, names the credential file
+instead. `alt` then adds the two `alt config` commands to the refusal. It
+waits two seconds for the answer at most; where there is no such credential,
+no account, or no answer in time, the refusal is what it is without it. It
+writes no configuration. `credentials.json` is only how this hint is found:
+where `alt auth login` or `alt auth logout` cannot read or write it, the login
+or the logout is done all the same, with its own status, and one line on the
+standard error says that the record was not updated.
 
 Repository and task pages expose published content only. Review pages separately
 show original provenance and the current policy decision; approval binds the
@@ -429,7 +923,7 @@ immutable browser journal and explicit file reselection after a reload.
 ### Physical backup, upgrade and recovery
 
 `backup` creates a **disaster recovery backup**, including the receipt signing
-key, password hashes and credential records. It is distinct from portable
+key, the email key, password hashes and credential records. It is distinct from portable
 migration. `age` (X25519 recipient/identity) and PostgreSQL `pg_dump`/`pg_restore`
 matching the database major version must be on the operator's `PATH`. Keep the
 age private identity off the server, and retain the receipt public key from
@@ -459,10 +953,10 @@ operation's isolated scratch directory until investigation finishes, then
 remove that exact directory. Do not expose scratch or backup directories through
 the web server.
 
-This release upgrades from schema 18, 19, 20, 21, 22 and 23, and backs up and
-restores schema 18 to 23 and the current schema 24. A backup of an instance that
-is not yet upgraded requires its schema explicitly, `--schema 18` to
-`--schema 23`. Stop
+This release upgrades from schema 18, 19, 20, 21, 22, 23 and 24, and backs up
+and restores schema 18 to 24 and the current schema 25. A backup of an instance
+that is not yet upgraded requires its schema explicitly, `--schema 18` to
+`--schema 24`. Stop
 the old service, save and verify its backup, then upgrade, naming the schema the
 instance is at:
 
@@ -530,18 +1024,27 @@ of as a repository without unread objects. A pack is indexed anew within
 once, whatever the length of its chains; the objects kept for the deltas made of
 them take 256 MiB at the most.
 
-`refused-trees [repository]` reads the trees of the live pack segments, of one
-repository or of all, and lists those a push is now refused for: a name that is
-`.git` or `.alt` (in any case, and as NTFS and HFS+ read a name), `.`, `..`,
-empty or holding `/`, a name twice in one tree, or a mode of more than sixteen
-digits. Each is told with its repository, segment, tree id and the reason in
-the words of `git fsck`. It changes nothing. Where there are any, or a
-repository could not be read, the command ends with status 1. Versions before
-this one took such trees in; run it before upgrading, with the new version
-against the instance as it is: it needs no credential, and reads nothing of
-the database that schema 21 does not have. A tree it lists is still served; a portable export of its
-repository fails on it, and `scrub --mend` cannot index anew a segment that
-holds it.
+`refused-objects [repository]` reads the trees, commits and tags of the live
+pack segments, of one repository or of all, and lists those a push is now
+refused for. A tree: a name that is `.git` or `.alt` (in any case, and as NTFS
+and HFS+ read a name), `.`, `..`, empty or holding `/`, a name twice in one
+tree, or a mode of more than sixteen digits. A commit or a tag: an `author`,
+`committer` or `tagger` line `git fsck` counts as an error, a `tagger` line
+further down that it would count as one where it looks, a second `committer`
+or `tagger` line, or a missing line Git requires (see "Rules for pushes"). Each is told under `refused` with its `repository`, `segment`,
+`object` id, `kind` (`tree`, `commit` or `tag`) and the `reason` in the words
+of `git fsck`; `refused_objects` counts them all and `refused_trees` the trees
+among them. It changes nothing. Where there are any, or a repository could not
+be read, the command ends with status 1. Versions before this one took such
+objects in; run it before upgrading, with the new version against the
+instance as it is: it needs no credential, and reads nothing of the database
+that schema 21 does not have. What it lists is still served, cloned and
+pushed on top of. A tree it lists makes a portable export of its repository
+fail, and `scrub --mend` cannot index anew a segment that holds it. A commit
+or a tag it lists is exported as it is, and the export is refused by the
+instance that imports it, to which every object of it is new. The command
+was called `refused-trees` while it listed trees alone, and still answers to
+that name.
 
 `backup` reads the instance through in the same way before it copies anything.
 Where a segment does not give all of its objects back it makes no backup, ends
@@ -575,6 +1078,59 @@ four columns that hold these documents are compressed with lz4 for values
 written from then on; values already stored are not rewritten. The upgrade
 needs the lz4 support described above and refuses a server without it. The
 space of the shortened rows is returned by PostgreSQL's own vacuum afterwards.
+
+From schema 24 every browser account becomes an account with an id of its own.
+The actor its tokens, grants and requests were issued to stays what the account
+is called in them (`actor_id`): no credential, no grant, no request, no receipt
+and no audit record is written or changed, a token issued before the upgrade is
+good after it, and a browser session that was open stays open. The login name
+is the one the account signed in with. Login names now are 1 to 39 lower-case
+letters, digits and hyphens: a name that is that already stays as it is, and in
+any other every run of other characters becomes one hyphen, hyphens at the ends
+are dropped and what is left is cut to 39 characters (`bob.smith` becomes
+`bob-smith`; where that is taken, `bob-smith-2`). `account-list` shows the
+names after the upgrade; tell the owners of the ones that changed. A login name
+that is among the reserved ones, as `owner` is, is kept, and the upgrade does
+not fail for it; a name that comes out of the rewriting as a reserved one is
+given a number like one that is taken (`admin.` becomes `admin-2`). The password
+of an account is kept. The upgrade is one transaction: if it fails nothing has
+changed, and it is run again.
+
+From this version one text names one identity, and the upgrade makes it so.
+Earlier, the actor of one account could be the login name of another, and a
+token could be issued to a text that was somebody's login name; `grants`,
+`review-grant`, `token-issue` and `recover-local-token` then took such a text
+as the actor. Now they take it as the account that goes by it. So that no text
+is two things after the upgrade, a login name that is what another account is
+called on the protocol, or that tokens or grants were issued to, is given a
+number as well (`ci` becomes `ci-2`), and the account signs in by that. The
+accounts whose name the upgrade changed:
+
+```sql
+SELECT a.id, a.actor_id, n.name FROM alt_account_events e
+  JOIN alt_accounts a ON a.id = e.account
+  JOIN alt_names n ON n.account = a.id AND n.retired_at IS NULL
+  WHERE e.event = 'account.migrated' AND (e.details->>'renamed')::boolean;
+```
+
+A token that was issued to the actor `local-operator`, the name the audit
+keeps for the operator, is revoked by the upgrade, with a
+`credential.operator_name` record; a browser account of that actor makes the
+upgrade fail before it changes anything.
+
+The addresses of accounts are digested with the email key (above). Make one
+before the upgrade and name it to `migrate`, which writes it into the new
+configuration:
+
+```sh
+alt-server secret email-key --output email.key
+alt-server --config server.json migrate --from-schema 24 \
+  --output-config server-next.json --email-key-file /absolute/path/to/email.key
+```
+
+Without `--email-key-file` the upgrade is the same and the new configuration
+names no key: the instance then adds no address until `email_key_file` is
+added to its configuration.
 
 From schema 20 the transaction removes the foreign key from a ref to its
 repository. The database checked it once for every ref a push created, while a
@@ -640,7 +1196,8 @@ The running server removes what is over, a bounded number of rows at a time:
 
 For disaster recovery, externally stop and fence the old service first. Create
 a dedicated empty PostgreSQL database and a new config pointing to **absent**
-byte-volume and receipt-key paths. Preserve the source installation/workspace
+byte-volume, receipt-key and email-key paths (the last where the backup has an
+email key, and not named where it has none). Preserve the source installation/workspace
 and deployment mode. Select a runtime generation greater than every historical
 repository epoch and at least two greater than the backup's runtime generation.
 Keep the service isolated from clients throughout the drill.

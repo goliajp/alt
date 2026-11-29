@@ -17,6 +17,8 @@ use alt_pack_segment::{Memory, Segment, SegmentSet};
 use std::sync::Arc;
 
 mod mend;
+mod refused;
+pub use refused::RefusedObject;
 
 /// the objects told of by name for one segment; the rest are counted
 const NAMED: usize = 16;
@@ -214,7 +216,7 @@ impl Store {
 
     /// A store of an instance at a schema this release upgrades from, or at
     /// the current one, for what is read of it before it is upgraded: every
-    /// such schema has what [`Self::repositories`] and [`Self::refused_trees`]
+    /// such schema has what [`Self::repositories`] and [`Self::refused_objects`]
     /// read, and nothing else is to be asked of the store.
     pub fn open_older(
         mut client: alt_pg::Client,
@@ -244,6 +246,7 @@ impl Store {
             waited: None,
             restoring: None,
             held: None,
+            email_keys: crate::EmailKeyFile::None,
         })
     }
 
@@ -255,38 +258,5 @@ impl Store {
         let rows = tx.query("SELECT id FROM alt_repositories ORDER BY id", &[])?;
         tx.commit()?;
         Ok(rows.iter().map(|row| row.get(0)).collect())
-    }
-
-    /// The trees of the live segments of `repository` that a push is now
-    /// refused for: each with its segment, its id and why, in the words of
-    /// `git fsck`. Nothing is changed, and nothing is read that schema 21 does
-    /// not have: it is asked before an instance is upgraded.
-    pub fn refused_trees(
-        &mut self,
-        repository: &str,
-        told: Reading<'_>,
-    ) -> Result<Vec<(String, String, &'static str)>> {
-        let mut tx = self.client.transaction()?;
-        instance_unlocked(&mut tx, &self.spec, &self.signing_key)?;
-        let known = tx.query_opt("SELECT 1 FROM alt_repositories WHERE id=$1", &[&repository])?;
-        if known.is_none() {
-            return Err(Error::Precondition(NO_REPOSITORY));
-        }
-        let ids = Self::live_segment_ids(&mut tx, repository)?;
-        tx.commit()?;
-        let set = self.segments_as_they_are(repository, &ids)?;
-        let (mut read, all, mut refused) = (0, set.objects(), Vec::new());
-        let mut each = || {
-            read += 1;
-            told(repository, read, all)
-        };
-        for (at, (part, segment)) in ids.iter().zip(set.segments()).enumerate() {
-            let before = SegmentSet::new(set.segments()[..at].to_vec());
-            let found = alt_pack_segment::refused_trees(segment, &before, &mut each);
-            for (tree, why) in found.map_err(|_| Error::Integrity("pack segment index"))? {
-                refused.push((part.0.clone(), alt_pack_segment::hex(&tree), why));
-            }
-        }
-        Ok(refused)
     }
 }

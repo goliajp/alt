@@ -82,13 +82,14 @@ fn a_commit_no_ref_leads_to_is_shown_to_nobody_who_knows_its_id() {
         let status = send(&server, "GET", &bare, Some(&cookie), None, None, None).status();
         assert_eq!(status, 409);
     }
-    // a commit and its tree are downloaded as the objects they are
+    // A tree is downloaded as the object it is. A commit is not: it says who
+    // signed it, which its page says as the accounts show themselves.
     let root = text(ok(
         work,
         &f.token,
         &["rev-parse", &format!("{main}^{{tree}}")],
     ));
-    assert_eq!(object(&main, &main, "", "/download"), 200);
+    assert_eq!(object(&main, &main, "", "/download"), 409);
     assert_eq!(object(&root, &main, "", "/download"), 200);
     assert_eq!(object(&gone, &gone, "", "/download"), 403);
 

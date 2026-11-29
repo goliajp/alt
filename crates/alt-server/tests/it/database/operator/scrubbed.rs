@@ -58,3 +58,22 @@ fn a_scrub_tells_of_the_repositories_it_read_beside_one_it_could_not_and_fails()
     assert_eq!(failed[0]["repository"], "repository");
     assert_eq!(told(&["sound"]).0, Some(0));
 }
+
+/// What a push is now refused for is listed by the name of the command and by
+/// the name it had while it listed trees alone, with no credential.
+#[test]
+#[ignore = "requires isolated PostgreSQL and a real operator subprocess; exercised by closing gate"]
+fn what_a_push_is_refused_for_is_listed_by_either_name_of_the_command() {
+    let db = OperatorDb::new();
+    let _prepared = maintenance::prepare(&db);
+    let listed = db.ok(&["refused-objects"]);
+    assert_eq!(
+        (&listed["repositories"], &listed["refused_objects"]),
+        (&json!(1), &json!(0))
+    );
+    assert_eq!(listed["refused_trees"], 0);
+    assert_eq!(listed["refused"], json!([]));
+    assert_eq!(db.ok(&["refused-trees"]), listed);
+    let unknown = db.run(&["refused-commits"]);
+    assert!(!unknown.status.success());
+}

@@ -57,6 +57,10 @@ pub fn verify(
         ["database.dump", "receipt.key", "config.json"]
             .map(String::from)
             .into();
+    // a backup of an instance with an email key has it, and says so
+    if manifest.files.contains_key(EMAIL_KEY) {
+        expected.insert(EMAIL_KEY.into());
+    }
     for blob in &manifest.catalog.blobs {
         alt_remote_protocol::Scope {
             installation_id: manifest.catalog.instance.installation_id.clone(),

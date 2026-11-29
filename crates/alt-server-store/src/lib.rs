@@ -16,7 +16,7 @@ mod pack_native;
 mod pack_scrub;
 mod pack_sweep;
 pub use pack_compaction::{MERGE_WRITTEN, MergeWritten, PACK_RETIRED_GRACE_MS};
-pub use pack_scrub::{NO_REPOSITORY, Read, Reading, Scrubbed, Unread};
+pub use pack_scrub::{NO_REPOSITORY, Read, Reading, RefusedObject, Scrubbed, Unread};
 pub use pack_sweep::{Writing, writing};
 mod pack_view;
 pub use pack_view::{
@@ -45,6 +45,7 @@ pub use schema::{LZ4_REQUIRED, OLDEST_SCHEMA, UNSUPPORTED_SOURCE_SCHEMA, check_b
 mod schema_v19;
 mod schema_v20;
 mod schema_v24;
+mod schema_v25;
 mod segments;
 mod serving;
 pub use serving::{SERVED, Serving, UNHEARD};
@@ -65,16 +66,22 @@ pub enum Error {
     Integrity(&'static str),
     /// an object of a pack `git fsck` refuses, and what it says of it
     Fsck([u8; 20], &'static str),
+    /// a commit or a tag a push brings that a rule of its repository refuses, and the rule
+    CommitRule([u8; 20], &'static str),
     Limit(&'static str),
     /// what the request needs is taken by other requests, and was not given back
     /// in the time it had to wait
     Busy(&'static str),
     Precondition(&'static str),
+    /// what was written names two things, and which two
+    Ambiguous(String),
     /// as many sign-ins or device codes were attempted in the minute as may be;
     /// the milliseconds until the minute is over
     Attempts(u64),
     AuthorityUnavailable,
     Unauthorized,
+    /// the session has to prove once more that it is the account before this is done
+    Unconfirmed,
     OutcomeUnknown,
 }
 
@@ -89,10 +96,13 @@ impl std::fmt::Display for Error {
             Self::Repository(e) => write!(f, "repository: {e}"),
             Self::Json(e) => write!(f, "encoding: {e}"),
             Self::Integrity(what) => write!(f, "integrity failure: {what}"),
-            Self::Fsck(oid, what) => write!(f, "object {}: {what}", alt_pack_segment::hex(oid)),
+            Self::Fsck(oid, what) | Self::CommitRule(oid, what) => {
+                write!(f, "object {}: {what}", alt_pack_segment::hex(oid))
+            }
             Self::Limit(what) => write!(f, "storage limit exceeded: {what}"),
             Self::Busy(what) => write!(f, "busy with other requests: {what}"),
             Self::Precondition(what) => write!(f, "precondition failed: {what}"),
+            Self::Ambiguous(what) => write!(f, "ambiguous: {what}"),
             Self::Attempts(left) => {
                 write!(
                     f,
@@ -104,6 +114,7 @@ impl std::fmt::Display for Error {
                 f.write_str("current account authority is temporarily unavailable")
             }
             Self::Unauthorized => f.write_str("access denied"),
+            Self::Unconfirmed => f.write_str("confirm your identity first"),
             Self::OutcomeUnknown => {
                 f.write_str("transaction outcome unknown; query the original request")
             }
@@ -123,12 +134,15 @@ impl std::error::Error for Error {
             Self::Json(e) => Some(e),
             Self::Integrity(_)
             | Self::Fsck(..)
+            | Self::CommitRule(..)
             | Self::Limit(_)
             | Self::Busy(_)
             | Self::Precondition(_)
+            | Self::Ambiguous(_)
             | Self::Attempts(_)
             | Self::AuthorityUnavailable
             | Self::Unauthorized
+            | Self::Unconfirmed
             | Self::OutcomeUnknown => None,
         }
     }
@@ -191,7 +205,7 @@ pub use review::CurrentReviewAssessment;
 pub use workbench::*;
 
 /// Current persisted schema; runtime open validates all migration checksums.
-pub const SCHEMA_VERSION: u32 = 24;
+pub const SCHEMA_VERSION: u32 = 25;
 
 mod change_channel;
 mod link_history;
@@ -201,8 +215,12 @@ mod change_events;
 mod change_repair;
 pub use change_events::*;
 
+mod account;
+pub use account::*;
 mod accounts;
-pub use accounts::*;
+pub mod commit_rules;
+mod own;
+pub use own::{ActiveBrowserSession, CONFIRMED_MS, OwnAccount, SWITCHED_WITHIN_MS, SWITCHES};
 mod maintenance;
 pub use maintenance::*;
 

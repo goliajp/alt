@@ -8,7 +8,7 @@ fn device_consent_is_durable_owner_bound_and_independently_revocable() {
     let mut f = Fixture::new();
     f.store.enable_browser(&f.credential, &origin()).unwrap();
     f.store
-        .create_local_user(&f.credential, "bob", "bob", "Bob", PASSWORD, false)
+        .create_local_user(&f.credential, "bob", "Bob", PASSWORD, false)
         .unwrap();
     let session = login(&mut f);
     let parent = f.store.authenticate(&session.token).unwrap();
@@ -147,7 +147,7 @@ fn device_refusal_expiry_guess_budget_and_account_reset_fail_closed() {
     let mut f = Fixture::new();
     f.store.enable_browser(&f.credential, &origin()).unwrap();
     f.store
-        .create_local_user(&f.credential, "bob", "bob", "Bob", PASSWORD, false)
+        .create_local_user(&f.credential, "bob", "Bob", PASSWORD, false)
         .unwrap();
     let session = login(&mut f);
     let parent = f.store.authenticate(&session.token).unwrap();
@@ -234,7 +234,7 @@ fn an_approved_device_code_is_exchanged_for_its_token_once() {
     let mut f = Fixture::new();
     f.store.enable_browser(&f.credential, &origin()).unwrap();
     f.store
-        .create_local_user(&f.credential, "bob", "bob", "Bob", PASSWORD, false)
+        .create_local_user(&f.credential, "bob", "Bob", PASSWORD, false)
         .unwrap();
     let session = login(&mut f);
     let parent = f.store.authenticate(&session.token).unwrap();
@@ -297,7 +297,7 @@ fn the_attempts_for_a_login_from_one_address_keep_no_other_address_out() {
     let mut f = Fixture::new();
     f.store.enable_browser(&f.credential, &origin()).unwrap();
     f.store
-        .create_local_user(&f.credential, "bob", "bob", "Bob", PASSWORD, false)
+        .create_local_user(&f.credential, "bob", "Bob", PASSWORD, false)
         .unwrap();
     let session = login(&mut f);
     let parent = f.store.authenticate(&session.token).unwrap();
@@ -333,7 +333,7 @@ fn the_attempts_for_a_login_from_one_network_keep_no_other_network_out() {
     let mut f = Fixture::new();
     f.store.enable_browser(&f.credential, &origin()).unwrap();
     f.store
-        .create_local_user(&f.credential, "bob", "bob", "Bob", PASSWORD, false)
+        .create_local_user(&f.credential, "bob", "Bob", PASSWORD, false)
         .unwrap();
     let session = login(&mut f);
     let parent = f.store.authenticate(&session.token).unwrap();

@@ -78,6 +78,7 @@ pub(super) fn web(route: &WebRoute) {
         | WebRoute::Records(repository, ..)
         | WebRoute::Record(repository, ..)
         | WebRoute::History(repository, ..)
+        | WebRoute::Commit(repository, ..)
         | WebRoute::Tree(repository, ..)
         | WebRoute::Object(repository, ..)
         | WebRoute::Content(repository, ..) => trace.identity(Id::new(repository), None, None),
@@ -93,7 +94,7 @@ pub(super) fn category(route: &Route) -> MetricRoute {
     match route {
         Route::Health => MetricRoute::Health,
         Route::Metrics => MetricRoute::Metrics,
-        Route::Capabilities | Route::Principal => MetricRoute::Capabilities,
+        Route::Capabilities | Route::Principal | Route::Identity => MetricRoute::Capabilities,
         Route::Delegations(_)
         | Route::IssueAgent
         | Route::Delegation(_)

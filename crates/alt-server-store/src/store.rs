@@ -8,10 +8,15 @@ use alt_remote_protocol::{Attribution, DeploymentMode, Limits, ObjectFormat, Sco
 use alt_repository_service::{Authorization, Grant, RefPolicy, RepositorySnapshot};
 use std::collections::BTreeSet;
 mod authority;
-pub(crate) use authority::{authorize, authorize_scope, credential_row, require_admin, snapshot};
+mod first;
+pub(crate) use authority::{
+    authorize, authorize_change, authorize_scope, credential_row, require_admin, snapshot,
+};
+mod grants;
 mod tokens;
 use tokens::insert_token;
-pub(crate) use tokens::{insert_known_token, token_digest, validate_token};
+pub(crate) use tokens::{insert_known_token, not_the_operator, token_digest, validate_token};
+mod held;
 mod instance;
 use instance::mode;
 pub(crate) use instance::{instance, instance_unlocked};
@@ -69,6 +74,8 @@ pub struct Store {
     pub(crate) restoring: Option<alt_pack_segment::Restoring>,
     /// what the owner of the store has it hold for as long as it is told
     pub(crate) held: Option<Box<dyn std::any::Any + Send>>,
+    /// what the addresses of accounts are digested with, where the instance has it
+    pub(crate) email_keys: crate::EmailKeyFile,
 }
 impl Store {
     /// Explicit first initialization, never invoked as a fallback from open.
@@ -138,32 +145,8 @@ impl Store {
             waited: None,
             restoring: None,
             held: None,
+            email_keys: crate::EmailKeyFile::None,
         })
-    }
-    /// What the walks of the refs this store is asked for look at to end
-    /// early, until it is told none again: a request that is waited for no
-    /// longer.
-    pub fn waited_for(&mut self, gone: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>) {
-        self.waited = gone;
-    }
-    /// The memory the objects stored as deltas that this store reads whole are
-    /// restored in, until it is told none again.
-    pub fn restoring_within(&mut self, room: Option<alt_pack_segment::Restoring>) {
-        self.restoring = room;
-    }
-    /// Holds `held` in the place of what it held, until it is told again or
-    /// dropped: for an owner that counts the stores in use.
-    pub fn holding(&mut self, held: Option<Box<dyn std::any::Any + Send>>) {
-        self.held = held;
-    }
-    /// How long an answer of the database is waited for, without end where
-    /// none; one that waits longer fails, and the connection with it.
-    pub fn answers_within(&mut self, timeout: Option<std::time::Duration>) -> Result<()> {
-        match timeout {
-            Some(timeout) => self.client.set_read_timeout(timeout)?,
-            None => self.client.clear_read_timeout()?,
-        }
-        Ok(())
     }
     pub fn spec(&self) -> &InstanceSpec {
         &self.spec
@@ -194,84 +177,6 @@ impl Store {
     pub fn limits(&self) -> Limits {
         self.limits
     }
-    /// Local operator bootstrap. It works only for a self-hosted installation
-    /// with no credential rows, and closes permanently after the first token.
-    pub fn bootstrap_admin(&mut self, actor: &str, expires_at_unix_ms: u64) -> Result<String> {
-        let mut tx = self.client.transaction()?;
-        instance(&mut tx, &self.spec, &self.signing_key)?;
-        tx.batch_execute("LOCK TABLE alt_credentials IN EXCLUSIVE MODE")?;
-        if self.spec.deployment_mode != DeploymentMode::SelfHosted
-            || !tx
-                .query("SELECT 1 FROM alt_credentials LIMIT 1", &[])?
-                .is_empty()
-        {
-            return Err(Error::Unauthorized);
-        }
-        let attribution = Attribution {
-            kind: alt_remote_protocol::ActorKind::Human,
-            on_behalf_of: None,
-            delegation_id: None,
-            agent_session: None,
-        };
-        let token = insert_token(
-            &mut tx,
-            actor,
-            &attribution,
-            self.spec.deployment_mode,
-            expires_at_unix_ms,
-            true,
-        )?;
-        tx.commit()?;
-        Ok(token)
-    }
-    /// Explicit operator initialization with a secret already fsynced by the
-    /// caller. Exact replay is allowed; a failed response cannot strand an
-    /// installation with an unknowable randomly generated first credential.
-    pub fn bootstrap_admin_with_token(
-        &mut self,
-        actor: &str,
-        expires_at_unix_ms: u64,
-        token: &str,
-    ) -> Result<()> {
-        validate_token(token)?;
-        let mut tx = self.client.transaction()?;
-        instance(&mut tx, &self.spec, &self.signing_key)?;
-        tx.batch_execute("LOCK TABLE alt_credentials IN EXCLUSIVE MODE")?;
-        if self.spec.deployment_mode != DeploymentMode::SelfHosted {
-            return Err(Error::Unauthorized);
-        }
-        let attribution = Attribution {
-            kind: alt_remote_protocol::ActorKind::Human,
-            on_behalf_of: None,
-            delegation_id: None,
-            agent_session: None,
-        };
-        let rows = tx.query("SELECT token_digest FROM alt_credentials LIMIT 2", &[])?;
-        if !rows.is_empty()
-            && (rows.len() != 1 || rows[0].get::<_, String>(0) != token_digest(token))
-        {
-            return Err(Error::Unauthorized);
-        }
-        insert_known_token(
-            &mut tx,
-            token,
-            actor,
-            &attribution,
-            self.spec.deployment_mode,
-            expires_at_unix_ms,
-            true,
-        )?;
-        crate::browser::audit_details(
-            &mut tx,
-            actor,
-            "instance.bootstrap",
-            actor,
-            &Jsonb(
-                alt_json::json!({"credential_id":token_digest(token),"expires_at_unix_ms":expires_at_unix_ms.to_string()}),
-            ),
-        )?;
-        tx.commit().map_err(|_| Error::OutcomeUnknown)
-    }
     pub fn authenticate(&mut self, token: &str) -> Result<Credential> {
         if token.len() != 69 || !token.starts_with("alt1_") {
             return Err(Error::Unauthorized);
@@ -285,84 +190,6 @@ impl Store {
         credential_row(&mut tx, &self.spec, &credential)?;
         tx.commit()?;
         Ok(credential)
-    }
-    pub fn issue_local_token(
-        &mut self,
-        admin: &Credential,
-        actor: &str,
-        attribution: &Attribution,
-        expires_at_unix_ms: u64,
-        administrator: bool,
-    ) -> Result<String> {
-        let mut tx = self.client.transaction()?;
-        instance(&mut tx, &self.spec, &self.signing_key)?;
-        require_admin(&mut tx, &self.spec, admin)?;
-        if self.spec.deployment_mode != DeploymentMode::SelfHosted
-            || attribution.kind == alt_remote_protocol::ActorKind::Agent
-        {
-            return Err(Error::Unauthorized);
-        }
-        let token = insert_token(
-            &mut tx,
-            actor,
-            attribution,
-            self.spec.deployment_mode,
-            expires_at_unix_ms,
-            administrator,
-        )?;
-        crate::browser::audit_admin(
-            &mut tx,
-            &self.spec,
-            admin,
-            "credential.issue",
-            actor,
-            Jsonb(
-                alt_json::json!({"credential_id":token_digest(&token),"attribution":attribution,"expires_at_unix_ms":expires_at_unix_ms.to_string(),"administrator":administrator}),
-            ),
-        )?;
-        tx.commit()?;
-        Ok(token)
-    }
-    /// Register a separately generated, privately persisted operator secret.
-    /// Reuse with different claims is rejected rather than rotating authority.
-    pub fn issue_local_token_with_secret(
-        &mut self,
-        admin: &Credential,
-        token: &str,
-        actor: &str,
-        attribution: &Attribution,
-        expires_at_unix_ms: u64,
-        administrator: bool,
-    ) -> Result<()> {
-        validate_token(token)?;
-        let mut tx = self.client.transaction()?;
-        instance(&mut tx, &self.spec, &self.signing_key)?;
-        require_admin(&mut tx, &self.spec, admin)?;
-        if self.spec.deployment_mode != DeploymentMode::SelfHosted
-            || attribution.kind == alt_remote_protocol::ActorKind::Agent
-        {
-            return Err(Error::Unauthorized);
-        }
-        insert_known_token(
-            &mut tx,
-            token,
-            actor,
-            attribution,
-            self.spec.deployment_mode,
-            expires_at_unix_ms,
-            administrator,
-        )?;
-        crate::browser::audit_admin(
-            &mut tx,
-            &self.spec,
-            admin,
-            "credential.issue",
-            actor,
-            Jsonb(
-                alt_json::json!({"credential_id":token_digest(token),"attribution":attribution,"expires_at_unix_ms":expires_at_unix_ms.to_string(),"administrator":administrator}),
-            ),
-        )?;
-        tx.commit().map_err(|_| Error::OutcomeUnknown)
     }
     pub fn create_repository(
         &mut self,
@@ -393,40 +220,6 @@ impl Store {
         // the first push then pays no directory creation
         self.pack_directory(repository)?;
         Ok(scope)
-    }
-    pub fn set_grants(
-        &mut self,
-        admin: &Credential,
-        repository: &str,
-        actor: &str,
-        can_read: bool,
-        publish_records: bool,
-        grants: &[Grant],
-    ) -> Result<()> {
-        for grant in grants {
-            grant.validate()?;
-        }
-        let mut tx = self.client.transaction()?;
-        instance(&mut tx, &self.spec, &self.signing_key)?;
-        let _ = snapshot(&mut tx, &self.spec, repository)?;
-        require_admin(&mut tx, &self.spec, admin)?;
-        tx.execute("INSERT INTO alt_grants(actor_id,repository,can_read,publish_records,grants) VALUES($1,$2,$3,$4,$5) ON CONFLICT(actor_id,repository) DO UPDATE SET can_read=excluded.can_read,publish_records=excluded.publish_records,grants=excluded.grants",&[&actor,&repository,&can_read,&publish_records,&Jsonb::from(&grants)?])?;
-        tx.execute(
-            "UPDATE alt_repositories SET revocation_generation=revocation_generation+1 WHERE id=$1",
-            &[&repository],
-        )?;
-        crate::browser::audit_admin(
-            &mut tx,
-            &self.spec,
-            admin,
-            "repository.grants",
-            repository,
-            Jsonb(
-                alt_json::json!({"actor_id":actor,"can_read":can_read,"publish_records":publish_records,"grants":grants}),
-            ),
-        )?;
-        tx.commit()?;
-        Ok(())
     }
     pub fn set_policies(
         &mut self,

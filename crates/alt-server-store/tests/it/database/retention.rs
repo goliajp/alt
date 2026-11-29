@@ -223,9 +223,12 @@ fn a_credential_goes_ninety_days_after_it_ended_once_nothing_names_it() {
     sql += &credential("approver", 91 * DAY, None);
     sql += "INSERT INTO alt_client_credentials(token_digest,client_id,created_at) VALUES('of-a-device','cli',1);";
     sql += "INSERT INTO alt_delegations(token_digest,parent_digest,scope,purpose,delegation_id,created_at) VALUES('delegate','parent','{}','p','one',1),('delegate-over','session','{}','p','two',1);";
-    sql += "INSERT INTO alt_web_accounts(actor_id,login_name,display_name,password_hash,administrator) VALUES('owner','owner','Owner','-',true);";
+    let account = format!("acct_{}", "0".repeat(32));
     sql += &format!(
-        "INSERT INTO alt_web_sessions(token_digest,actor_id,account_generation,expires_at,created_at) VALUES('session','owner',1,{now}-{},1),('session-revoked','owner',1,{now}+{DAY},1);",
+        "INSERT INTO alt_accounts(id,actor_id,kind,administrator,created_at) VALUES('{account}','owner','human',true,1);"
+    );
+    sql += &format!(
+        "INSERT INTO alt_web_sessions(token_digest,account,account_generation,expires_at,created_at,last_used_at,confirmed_at) VALUES('session','{account}',1,{now}-{},1,1,1),('session-revoked','{account}',1,{now}+{DAY},1,1,1);",
         31 * DAY
     );
     sql += &format!(

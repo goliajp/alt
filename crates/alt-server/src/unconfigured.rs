@@ -105,17 +105,27 @@ pub(super) fn execute(args: &Args) -> Result<Option<Value>> {
             json!({"verified":true,"restored":false,"manifest_digest":verified.manifest_digest,"catalog":verified.manifest.catalog}),
         ));
     }
-    if let Action::Secret { kind, output } = &args.command {
+    if let Action::Secret {
+        kind,
+        output,
+        number,
+    } = &args.command
+    {
+        if *number == 0 || *number > i32::MAX as u32 {
+            return Err(Error::Config("--number is 1 or above"));
+        }
         let mut seed = [0u8; 32];
         alt_os::random::fill(&mut seed);
-        let bytes = match kind {
-            SecretKind::ReceiptKey => seed.to_vec(),
-            SecretKind::Token => format!("alt1_{}\n", hex(&seed)).into_bytes(),
+        let (bytes, kind) = match kind {
+            SecretKind::ReceiptKey => (seed.to_vec(), "receipt_key"),
+            SecretKind::EmailKey => (
+                alt_server_store::EmailKeys::generate(*number).into_bytes(),
+                "email_key",
+            ),
+            SecretKind::Token => (format!("alt1_{}\n", hex(&seed)).into_bytes(), "token"),
         };
         operator::create_private(output, &bytes)?;
-        return Ok(Some(
-            json!({"created":output,"kind":match kind {SecretKind::ReceiptKey=>"receipt_key",SecretKind::Token=>"token"}}),
-        ));
+        return Ok(Some(json!({"created":output,"kind":kind})));
     }
     Ok(None)
 }
