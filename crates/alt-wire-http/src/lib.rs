@@ -89,15 +89,17 @@ pub struct GitTransport {
 impl GitTransport {
     /// Build a transport bound to `base_url` — the repository URL, e.g.
     /// `https://github.com/user/repo.git`. Trailing slashes are stripped
-    /// so the caller can be sloppy.
+    /// so the caller can be sloppy. A `user[:password]@` before the host is
+    /// taken off it; with a password, it is the credentials of the requests.
     pub fn new(base_url: impl Into<String>) -> Self {
-        let mut url = base_url.into();
+        let (mut url, user) = split_userinfo(&base_url.into());
         while url.ends_with('/') {
             url.pop();
         }
+        let auth = user.and_then(UrlUser::basic);
         Self {
             base_url: url,
-            auth: None,
+            auth,
             agent: agent(Duration::from_secs(30)),
         }
     }
@@ -391,3 +393,5 @@ mod tests {
 
 pub mod device;
 pub mod native;
+mod userinfo;
+pub use userinfo::{UrlUser, split_userinfo, without_password};

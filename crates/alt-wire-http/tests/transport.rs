@@ -221,6 +221,59 @@ fn with_auth_attaches_basic_authorization_header() {
     );
 }
 
+/// A `user:password@` in the address is what the requests are authorized
+/// with, percent-decoded, and no part of the host they name. A user without a
+/// password authorizes nothing, and `with_auth` is taken over the address.
+#[test]
+fn the_user_and_password_of_an_address_are_its_credentials_and_not_its_host() {
+    let asked = |address: &str, auth: Option<BasicAuth>| {
+        let (base, rx) = spawn_one_shot_server(b"0000".to_vec());
+        let host = base.strip_prefix("http://").unwrap().to_owned();
+        let t = GitTransport::new(format!("http://{address}{host}/repo.git"));
+        let t = match auth {
+            Some(auth) => t.with_auth(auth),
+            None => t,
+        };
+        let _ = t
+            .info_refs(Service::UploadPack, u64::MAX)
+            .expect("info_refs");
+        let req = rx.recv_timeout(Duration::from_secs(5)).expect("request");
+        assert_eq!(req.header("Host"), Some(host.as_str()));
+        assert_eq!(req.path, "/repo.git/info/refs?service=git-upload-pack");
+        req.header("Authorization").map(str::to_owned)
+    };
+    // base64("alice:p@ss") = "YWxpY2U6cEBzcw=="
+    assert_eq!(
+        asked("alice:p%40ss@", None).as_deref(),
+        Some("Basic YWxpY2U6cEBzcw==")
+    );
+    assert_eq!(asked("alice@", None), None);
+    let given = BasicAuth {
+        username: "alice".into(),
+        token: "ghp_secret".into(),
+    };
+    assert_eq!(
+        asked("bob:other@", Some(given)).as_deref(),
+        Some("Basic YWxpY2U6Z2hwX3NlY3JldA==")
+    );
+}
+
+/// An address that cannot be reached is named in the error without the
+/// password it carries.
+#[test]
+fn an_error_names_no_password_of_the_address() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = listener.local_addr().unwrap().port();
+    drop(listener);
+    let t = GitTransport::new(format!("http://alice:hunter2@127.0.0.1:{port}/repo.git"));
+    let err = t
+        .info_refs(Service::UploadPack, u64::MAX)
+        .expect_err("nothing listens");
+    let said = err.to_string();
+    assert!(said.contains(&format!("127.0.0.1:{port}")), "{said}");
+    assert!(!said.contains("hunter2"), "{said}");
+}
+
 /// `ReceivePack` flips the path suffix and the media types — push uses
 /// its own pair.
 #[test]
