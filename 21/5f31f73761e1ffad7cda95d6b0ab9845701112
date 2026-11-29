@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: the zone database is held to its sources by digests kept beside it, checked offline
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-os/Cargo.toml
+touched: crates/alt-os/src/zone/database.sums
+touched: crates/alt-os/tests/it/zone.rs
+touched: scripts/gate.sh
+touched: scripts/test-gate.py
+touched: scripts/zone-database.py
