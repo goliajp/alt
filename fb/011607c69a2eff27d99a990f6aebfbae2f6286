@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: two requests at once are let on in the order they came to wait, and the second switch of an address is the one too many
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/accounts/at_once_limits.rs
