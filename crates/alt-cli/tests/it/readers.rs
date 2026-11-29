@@ -34,7 +34,9 @@ const RUN_DIRS: [&str; 4] = [
 /// the snapshot of the working tree kept beside an index.
 fn cache(path: &Path) -> bool {
     path == Path::new("refs/snapshot")
-        || path.file_name().is_some_and(|name| name == "index.scan")
+        || path
+            .file_name()
+            .is_some_and(|name| name == "index.scan" || name == "index.scan.lock")
         || RUN_DIRS.iter().any(|dir| path.starts_with(dir))
 }
 
