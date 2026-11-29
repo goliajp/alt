@@ -36,6 +36,26 @@ fn a_filter_keeps_the_files_of_its_letters_in_every_form() {
     }
 }
 
+/// Letters git has no status for, the letter that keeps all or none, and
+/// a filter of nothing.
+#[test]
+fn a_filter_of_other_letters_is_what_git_makes_of_it() {
+    let pair = history();
+    let filters = [
+        "", "*", "A*", "*A", "a*", "MA*", "X", "B", "C", "c", "AX", "Ax", "aA", "Aa", "Z", "z",
+        "AZ", "1", "A M", "RT", "t", "mr",
+    ];
+    let mut differing = String::new();
+    for letters in filters {
+        let filter = format!("--diff-filter={letters}");
+        for form in ["--name-status", "--name-only", "--stat"] {
+            differing.extend(pair.differs(&["diff", &filter, form, "main~4", "main"]));
+        }
+        differing.extend(pair.differs(&["diff", &filter, "main~3..side"]));
+    }
+    assert!(differing.is_empty(), "{differing}");
+}
+
 /// A merge stopped in conflict: `both` changed on both sides, `gone`
 /// deleted on ours and changed on theirs; beside it `keep` is changed
 /// and `added` is staged.

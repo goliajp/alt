@@ -18,6 +18,7 @@ struct Pair<'a> {
 
 mod between;
 mod conflicted;
+mod filter;
 mod listed;
 mod summary;
 mod worktree;
@@ -112,7 +113,9 @@ impl NativeRepo<'_> {
             .filter(|ch| asked(ch.path))
             .collect();
         let conflicts = self.conflicts(sides.index, disk, &asked)?;
-        let listed = self.listed(&changes, &conflicts, sides.added, what.filter)?;
+        // git reads the filter of a patch a second time
+        let filter = (what.filter, !json && what.summary.is_none());
+        let listed = self.listed(&changes, &conflicts, sides.added, filter)?;
         let style = self.diff_style()?;
         if json {
             return self.diff_json(&listed, disk, semantic, &style.sections, out);

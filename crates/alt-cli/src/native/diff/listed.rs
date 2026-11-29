@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use super::filter::Filter;
 use super::worktree::Worktree;
 use super::*;
 
@@ -45,6 +46,14 @@ pub(super) enum Listed<'a> {
 }
 
 impl Listed<'_> {
+    /// The letter of its status.
+    fn letter(&self) -> String {
+        match self {
+            Listed::Unmerged(_) => "U".to_owned(),
+            Listed::Ours(pair, _) | Listed::Changed(pair) => letter(pair),
+        }
+    }
+
     fn path(&self) -> &BString {
         match self {
             Listed::Unmerged(conflict) => &conflict.path,
@@ -110,15 +119,6 @@ fn of_one_side<'c>(
         _ => false,
     };
     changes.iter().filter(one_sided).collect()
-}
-
-/// Whether `--diff-filter=<filter>` keeps a file with the status
-/// `letter`: one of the capital letters it names where it names any,
-/// and none of the small ones.
-fn kept(filter: &str, letter: &str) -> bool {
-    let small = letter.to_ascii_lowercase();
-    let named = filter.chars().any(|c| c.is_ascii_uppercase());
-    !filter.contains(&small) && (!named || filter.contains(letter))
 }
 
 impl NativeRepo<'_> {
@@ -246,15 +246,13 @@ impl NativeRepo<'_> {
         changes: &'c [alt_worktree::Change<'c>],
         conflicts: &'c [Conflict],
         cached: bool,
-        filter: Option<&str>,
+        (filter, twice): (Option<&str>, bool),
     ) -> Res<Vec<Listed<'c>>> {
-        let keep = |letter: &str| filter.is_none_or(|filter| kept(filter, letter));
+        let filter = Filter::of(filter.unwrap_or_default(), twice)?;
         let in_conflict = |path: &BString| conflicts.iter().any(|c| c.path == *path);
         let mut listed = Vec::new();
         for conflict in conflicts {
-            if keep("U") {
-                listed.push(Listed::Unmerged(conflict));
-            }
+            listed.push(Listed::Unmerged(conflict));
             let Some(ours) = &conflict.ours else {
                 continue;
             };
@@ -267,16 +265,19 @@ impl NativeRepo<'_> {
             };
             // a file that reads as our side is no change of it
             let same = |file: &WorkEntry| file.oid == ours.oid && file.mode == ours.mode;
-            if !conflict.file.as_ref().is_some_and(same) && keep(&letter(&pair)[..1]) {
+            if !conflict.file.as_ref().is_some_and(same) {
                 listed.push(Listed::Ours(pair, conflict));
             }
         }
         for pair in self.pairs(changes, cached)? {
-            let conflicted = in_conflict(pair.new_path) || in_conflict(pair.old_path);
-            if !conflicted && keep(&letter(&pair)[..1]) {
+            if !in_conflict(pair.new_path) && !in_conflict(pair.old_path) {
                 listed.push(Listed::Changed(pair));
             }
         }
+        let letters: Vec<String> = listed.iter().map(Listed::letter).collect();
+        let letters: Vec<&str> = letters.iter().map(|letter| &letter[..1]).collect();
+        let mut keeps = filter.keeps(&letters).into_iter();
+        listed.retain(|_| keeps.next().expect("one of each"));
         // stable: a path in conflict stays before the change of its file
         listed.sort_by(|a, b| a.path().cmp(b.path()));
         Ok(listed)

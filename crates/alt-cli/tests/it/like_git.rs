@@ -217,6 +217,30 @@ impl Pair {
         git_said
     }
 
+    /// How the same command differs between the two, where it does: in
+    /// its status, or in what it prints where git ends well. What each
+    /// says of a command git refuses is its own.
+    pub fn differs(&self, args: &[&str]) -> Option<String> {
+        let (a, g) = self.run(args);
+        let text = |o: &Output| String::from_utf8_lossy(&o.stdout).into_owned();
+        // git ends a command it cannot read with 129, and alt with 2
+        let ended = match (a.status.code(), g.status.code()) {
+            (Some(2), Some(129)) => true,
+            (alt, git) => alt == git,
+        };
+        let same = ended && (!g.status.success() || text(&a) == text(&g));
+        let told = || {
+            format!(
+                "{args:?}\n alt {:?} {:?}\n git {:?} {:?}\n",
+                a.status.code(),
+                text(&a),
+                g.status.code(),
+                text(&g)
+            )
+        };
+        (!same).then(told)
+    }
+
     /// Runs the same command in both, whatever it ends with.
     pub fn run(&self, args: &[&str]) -> (Output, Output) {
         (alt(&self.alt, args), git(&self.git, args))
