@@ -428,14 +428,7 @@ pub fn clone(
     out: &mut impl Write,
 ) -> Res<()> {
     let (stored, url) = (url, &alt_wire_http::without_password(url));
-    let target = match dir {
-        Some(d) => d.to_owned(),
-        None => {
-            let derived = derive_clone_dir(&alt_wire_http::split_userinfo(url).0)
-                .ok_or_else(|| format!("cannot derive clone dir from URL '{url}'"))?;
-            cwd.join(derived)
-        }
-    };
+    let target = remotes::clone_target(stored, dir, cwd)?;
     let alt_dir = target.join(".alt");
     if alt_dir.exists() {
         return Err(format!("{} already exists", alt_dir.display()).into());
@@ -1402,8 +1395,8 @@ impl<'a> NativeRepo<'a> {
     /// thin-pack ingest are follow-up steps once they buy real dogfood.
     ///
     /// Auth: per-remote env vars `ALT_HTTP_USER_<NAME>` +
-    /// `ALT_HTTP_TOKEN_<NAME>` (uppercased, hyphen→underscore). Falls back
-    /// to anonymous (public read).
+    /// `ALT_HTTP_TOKEN_<NAME>` (uppercased, hyphen→underscore), then the user
+    /// and password of the address, then a git credential helper.
     pub fn fetch(
         &mut self,
         remote_name: &str,

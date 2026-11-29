@@ -190,13 +190,11 @@ impl NativeRepo<'_> {
             let found = http_auth::credentials(remote, &url)?;
             let unauthorized = found.unauthorized(remote);
             let auth = found.auth.map(|a| (a.username, a.token));
-            let client = alt_lfs::Client::new(alt_lfs::endpoint_for(&found.url), auth);
-            let contents = client.download(&missing).map_err(|e| match e {
-                alt_lfs::Error::Http {
-                    status: Some(401), ..
-                } => format!("{e}\n{unauthorized}").into(),
-                e => Box::<dyn std::error::Error>::from(e),
-            })?;
+            let endpoint = alt_lfs::endpoint_for(&found.url);
+            let batch = format!("{endpoint}/objects/batch");
+            let client = alt_lfs::Client::new(endpoint, auth);
+            let contents = client.download(&missing);
+            let contents = contents.map_err(|e| http_auth::lfs_told(e, &batch, &unauthorized))?;
             for (_, content) in contents {
                 self.lfs_store(&content)?;
             }

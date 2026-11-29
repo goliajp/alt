@@ -9,10 +9,11 @@ use crate::push::{empty_server_repo, git, ok};
 use crate::wire_test_server::spawn_guarded;
 
 mod helper;
+mod refused;
 pub(crate) use helper::{Helper, failed};
 
 /// A git repository with one commit on `main`; returns it and the commit.
-fn server_repo() -> (alt_os::temp::TempDir, String) {
+pub(super) fn server_repo() -> (alt_os::temp::TempDir, String) {
     let dir = alt_os::temp::tempdir().unwrap();
     let repo = dir.path();
     git(repo, &["init", "-q", "-b", "main", "."]);
@@ -26,7 +27,7 @@ fn server_repo() -> (alt_os::temp::TempDir, String) {
 }
 
 /// An alt repository with `origin` at `url`.
-fn repo_with_origin(helper: &Helper, url: &str) -> alt_os::temp::TempDir {
+pub(super) fn repo_with_origin(helper: &Helper, url: &str) -> alt_os::temp::TempDir {
     let dir = alt_os::temp::tempdir().unwrap();
     ok("alt init", helper.alt(dir.path(), &["init", "."], &[]));
     let added = helper.alt(dir.path(), &["remote", "add", "origin", url], &[]);
@@ -90,6 +91,27 @@ fn a_push_asks_the_helper_for_the_user_of_the_address_at_its_host() {
     }
 }
 
+/// A token written as the user of an address is sent as Git sends it, with
+/// an empty password, where nothing gives a password for it.
+#[test]
+fn a_user_no_password_is_found_for_is_sent_with_an_empty_password() {
+    let (server, main) = server_repo();
+    let (host, guard) = spawn_guarded(server.path().to_owned(), "ghp_token", "");
+    let helper = Helper::at(&host);
+    let repo = repo_with_origin(&helper, &format!("http://ghp_token@{host}"));
+    for env in [&[][..], &[("ALT_NO_CREDENTIAL_HELPER", "1")]] {
+        let fetched = helper.alt(repo.path(), &["fetch", "origin", "--json"], env);
+        assert!(ok("alt fetch", fetched).contains(&main));
+    }
+    // asked once: the second fetch has the helpers off
+    let asked = helper.asked();
+    assert_eq!(asked.matches("username=ghp_token\n").count(), 1, "{asked}");
+    for (named, sent_as) in guard.seen() {
+        assert_eq!(named, host);
+        assert_eq!(sent_as.as_deref(), Some("ghp_token:"));
+    }
+}
+
 /// Git sends the user and the password of an address as they are, decoded,
 /// and asks no helper. The address is stored as given, so a later fetch goes
 /// out the same way, and is shown without the password.
@@ -126,7 +148,20 @@ fn a_clone_uses_the_password_of_the_address_and_shows_it_nowhere() {
     assert!(json.contains(&format!("http://carol@{host}")), "{json}");
     let added = helper.alt(&clone, &["remote", "add", "again", &url], &[]);
     let added = ok("remote add", added);
-    for shown in [&said, &json, &added] {
+    let fetch = ["complete", "--shell", "zsh", "--current", "2", "--"];
+    let offered = helper.alt(&clone, &[&fetch[..], &["alt", "fetch", "o"]].concat(), &[]);
+    let offered = ok("complete", offered);
+    assert!(
+        offered.contains(&format!("origin\thttp://carol@{host}\n")),
+        "{offered}"
+    );
+    let again = helper.alt(parent.path(), &["clone", &url, "again", "--json"], &[]);
+    let again = ok("clone --json", again);
+    assert!(
+        again.contains(&format!("\"url\":\"http://carol@{host}\"")),
+        "{again}"
+    );
+    for shown in [&said, &json, &added, &offered, &again] {
         assert!(
             !shown.contains("p%40ss") && !shown.contains("p@ss"),
             "{shown}"
@@ -159,47 +194,6 @@ fn a_refused_password_of_the_address_is_in_no_error() {
     let said = failed(helper.alt(repo.path(), &["fetch", "dead"], &[]));
     assert!(said.contains("127.0.0.1"), "{said}");
     assert!(!said.contains("wrong-pw"), "{said}");
-}
-
-#[test]
-fn a_refusal_for_want_of_credentials_tells_how_to_give_them() {
-    let (server, _) = server_repo();
-    let (host, guard) = spawn_guarded(server.path().to_owned(), "alice", "tok-alice");
-    let helper = Helper::at("elsewhere.example");
-    let repo = repo_with_origin(&helper, &format!("http://{host}"));
-    let url = format!("http://{host}");
-    let added = helper.alt(repo.path(), &["remote", "add", "alt-golia", &url], &[]);
-    ok("remote add", added);
-    fs::write(repo.path().join("a.txt"), "hello\n").unwrap();
-    ok("alt add", helper.alt(repo.path(), &["add", "."], &[]));
-    let committed = helper.alt(repo.path(), &["commit", "-m", "first"], &[]);
-    ok("alt commit", committed);
-
-    for command in ["fetch", "push"] {
-        let said = failed(helper.alt(repo.path(), &[command, "alt-golia"], &[]));
-        assert!(said.contains("http 401: Authentication required"), "{said}");
-        assert!(
-            said.contains("hint: the request was sent without credentials"),
-            "{said}"
-        );
-        assert!(said.contains("remote 'alt-golia'"), "{said}");
-        assert!(said.contains("git credential"), "{said}");
-        assert!(
-            said.contains("ALT_HTTP_USER_ALT_GOLIA and ALT_HTTP_TOKEN_ALT_GOLIA"),
-            "{said}"
-        );
-    }
-    let named = format!("http://nobody@{host}");
-    let added = helper.alt(repo.path(), &["remote", "add", "named", &named], &[]);
-    ok("remote add", added);
-    let said = failed(helper.alt(repo.path(), &["fetch", "named"], &[]));
-    assert!(
-        said.contains("hint: no password was found for user 'nobody'"),
-        "{said}"
-    );
-    for (_, sent_as) in guard.seen() {
-        assert_eq!(sent_as, None);
-    }
 }
 
 /// `ALT_HTTP_USER_<NAME>` with `ALT_HTTP_TOKEN_<NAME>` is who a request is

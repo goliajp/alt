@@ -17,6 +17,7 @@ impl NativeRepo<'_> {
         out: &mut impl Write,
     ) -> Res<()> {
         check_remote_name(name)?;
+        alt_wire_http::split_userinfo(url).map_err(|e| format!("the address {e}"))?;
         let path = self.remote_path(name);
         if path.exists() {
             return Err(format!("remote '{name}' already exists").into());
@@ -90,6 +91,23 @@ impl NativeRepo<'_> {
             }
         }
         Ok(())
+    }
+}
+
+/// The directory `alt clone <url> [<dir>]` clones into: `dir`, or under
+/// `cwd` the last part of the address, which is not one a user or a
+/// password is told from.
+pub(super) fn clone_target(url: &str, dir: Option<&Path>, cwd: &Path) -> Res<PathBuf> {
+    let (bare, _) = alt_wire_http::split_userinfo(url).map_err(|e| format!("the address {e}"))?;
+    match dir {
+        Some(dir) => Ok(dir.to_owned()),
+        None => {
+            let derived = derive_clone_dir(&bare).ok_or_else(|| {
+                let url = alt_wire_http::without_password(url);
+                format!("cannot derive clone dir from URL '{url}'")
+            })?;
+            Ok(cwd.join(derived))
+        }
     }
 }
 
