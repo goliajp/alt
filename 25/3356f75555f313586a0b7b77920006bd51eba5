@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wait for the files of a connection to be counted once its thread has them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/http/tests/unstarted.rs
