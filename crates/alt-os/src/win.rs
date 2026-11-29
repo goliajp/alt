@@ -168,6 +168,16 @@ unsafe extern "system" {
         returned: *mut u32,
         overlapped: *mut OVERLAPPED,
     ) -> BOOL;
+    pub fn GetVolumeInformationByHandleW(
+        file: HANDLE,
+        volume_name: *mut u16,
+        volume_name_size: u32,
+        serial_number: *mut u32,
+        longest_name: *mut u32,
+        flags: *mut u32,
+        file_system_name: *mut u16,
+        file_system_name_size: u32,
+    ) -> BOOL;
     pub fn GetDiskFreeSpaceExW(
         directory: *const u16,
         available: *mut u64,

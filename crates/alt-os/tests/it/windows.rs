@@ -224,6 +224,21 @@ fn only_a_file_that_was_marked_has_holes() {
     assert!(read[10_000..].iter().all(|byte| *byte == 0));
 }
 
+/// On whatever file system the temporary files are: what was written is
+/// data before it is flushed, also to the first block of a file that may
+/// have holes, which ReFS does not tell of until then.
+fn what_is_just_written_is_data_before_it_is_flushed() {
+    for length in [100, 4096, 10_000, 70_000] {
+        let marked = temp::tempfile().unwrap();
+        holes::allow(&marked).unwrap();
+        marked.seek_write(&vec![7; length], 0).unwrap();
+        let length = length as u64;
+        assert_eq!(holes::data_from(&marked, 0).unwrap(), Some((0, length)));
+        marked.sync_data().unwrap();
+        assert_eq!(holes::data_from(&marked, 0).unwrap(), Some((0, length)));
+    }
+}
+
 /// To the system `sub::$INDEX_ALLOCATION` and `sub:$I30:$INDEX_ALLOCATION`
 /// are the directory `sub`.
 fn a_name_with_a_colon_is_no_name_of_a_directory_under_one() {
@@ -254,4 +269,5 @@ tests![
     a_mapped_file_is_replaced_and_removed_and_not_made_shorter,
     a_name_with_half_a_pair_of_surrogates_is_listed_and_has_no_bytes,
     only_a_file_that_was_marked_has_holes,
+    what_is_just_written_is_data_before_it_is_flushed,
 ];

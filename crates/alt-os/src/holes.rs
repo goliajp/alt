@@ -15,7 +15,10 @@ use std::{fs::File, io};
 /// A file system that does not tell holes from data is taken to hold data
 /// all through. On Windows only a file marked by [`allow`] has holes: any
 /// other holds blocks for all its length, and what was never written of it
-/// is told as data. The place at which the descriptor is read next is left
+/// is told as data. And only NTFS, or a share that says it is NTFS, is
+/// asked where the holes are: ReFS leaves out what was written to the
+/// beginning of such a file and is not flushed yet, so a file on it, or on
+/// a file system nothing is known of, is data all through. The place at which the descriptor is read next is left
 /// wherever the search ended.
 pub fn data_from(file: &File, from: u64) -> io::Result<Option<(u64, u64)>> {
     os::data_from(file, from)
@@ -122,28 +125,67 @@ mod os {
         Ok(Some((start, (told.offset + told.length) as u64)))
     }
 
+    /// Whether a file system of this name tells the blocks of what was
+    /// written and has not reached the disk yet. NTFS gives a write its
+    /// blocks when it is made. ReFS was seen not to tell the first block
+    /// of a file that may have holes until the file was flushed, and of
+    /// no other file system is anything known.
+    pub(super) fn tells_what_is_written(file_system: &[u16]) -> bool {
+        file_system == [b'N', b'T', b'F', b'S'].map(u16::from)
+    }
+
+    /// Whether what the file system of `file` tells of its blocks is
+    /// what the file holds.
+    fn told_truly(file: &File) -> io::Result<bool> {
+        let mut name = [0u16; 32];
+        // SAFETY: the handle is open for the duration of the borrow; the
+        // name is written to the room given, and nothing else is asked
+        win::checked(unsafe {
+            win::GetVolumeInformationByHandleW(
+                file.as_raw_handle(),
+                std::ptr::null_mut(),
+                0,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                name.as_mut_ptr(),
+                name.len() as u32,
+            )
+        })?;
+        let length = name.iter().position(|unit| *unit == 0);
+        Ok(tells_what_is_written(&name[..length.unwrap_or(name.len())]))
+    }
+
     pub fn data_from(file: &File, from: u64) -> io::Result<Option<(u64, u64)>> {
         let len = file.metadata()?.len();
         if from >= len {
             return Ok(None);
         }
         let untold = [win::ERROR_INVALID_FUNCTION, win::ERROR_NOT_SUPPORTED];
-        let (start, mut end) = match first(file, from, len) {
-            Ok(Some(found)) => found,
-            Ok(None) => return Ok(None),
+        let told = match first(file, from, len) {
+            Ok(told) => told,
             Err(e) if e.raw_os_error().is_some_and(|code| untold.contains(&code)) => {
                 return Ok(Some((from, len)));
             }
             Err(e) => return Err(e),
         };
+        let mut end = told.map_or(from, |(_, end)| end);
         // stretches that touch are told one by one
-        while end < len
+        while told.is_some()
+            && end < len
             && let Some((next, after)) = first(file, end, len)?
             && next == end
         {
             end = after;
         }
-        Ok(Some((start, end.min(len))))
+        let whole = (from, len);
+        let found = told.map(|(start, _)| (start, end.min(len)));
+        // a hole is one only where the file system is known to tell of
+        // what was written a moment ago
+        if found != Some(whole) && !told_truly(file)? {
+            return Ok(Some(whole));
+        }
+        Ok(found)
     }
 
     pub fn allow(file: &File) -> io::Result<()> {
@@ -162,5 +204,17 @@ mod os {
                 std::ptr::null_mut(),
             )
         })
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    #[test]
+    fn only_a_file_system_known_to_tell_of_what_is_just_written_is_believed() {
+        let named = |name: &str| name.encode_utf16().collect::<Vec<u16>>();
+        assert!(super::os::tells_what_is_written(&named("NTFS")));
+        for other in ["ReFS", "FAT32", "exFAT", "ntfs", "NTFS ", "", "CSVFS"] {
+            assert!(!super::os::tells_what_is_written(&named(other)), "{other}");
+        }
     }
 }
