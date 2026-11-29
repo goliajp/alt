@@ -57,6 +57,11 @@ impl<'a> Reader<'a> {
             steps: u64::MAX,
         }
     }
+    /// one that reads `bytes` of objects at the most
+    pub(super) fn within_bytes(mut self, bytes: u64) -> Self {
+        self.remaining = bytes;
+        self
+    }
     /// one that does `steps` of work at the most
     pub(super) fn within_steps(mut self, steps: u64) -> Self {
         self.steps = steps;

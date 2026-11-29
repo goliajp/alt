@@ -26,7 +26,7 @@ const WINDOW: usize = 200;
 pub(super) const STEPS: u64 = 8000;
 /// The entries of a tree, sought or held against those sought, that are
 /// gone through in one step of work.
-const COMPARED: usize = 16;
+const COMPARED: usize = 1024;
 /// The first line of what a commit says is told up to this many bytes: a
 /// line of a list, which a longer one does not fit.
 pub(super) const SUMMARY: usize = 200;

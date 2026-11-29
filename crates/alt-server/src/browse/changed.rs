@@ -18,6 +18,9 @@ const PAIRS: usize = 40_000;
 /// the index has, before a file is opened. Past it, as past [`PAIRS`] and past
 /// what an answer may read, a file is renamed only where its content is the same.
 const SEARCH: u64 = 512 * 1024 * 1024;
+/// What is read of files for such a search: a file is gone through byte by
+/// byte to be compared, which takes a hundredth of a second for a megabyte.
+const READ_FOR_IT: u64 = 16 * 1024 * 1024;
 /// The commits whose files are kept, and what those hold in memory together,
 /// a file counted as its paths and what else is kept of it. What a commit
 /// changed is the same whenever it is asked, so nothing kept is ever wrong:
@@ -208,8 +211,8 @@ pub(super) fn listed(
         None => None,
     };
     let found = treediff::between(&mut reader, below, Some(tree(&commit)?))?;
-    // what is read to find renames is within what an answer may read by itself
-    let (files, similar) = paired(&mut Reader::new(objects, gone), found.files)?;
+    let mut reader = Reader::new(objects, gone).within_bytes(READ_FOR_IT);
+    let (files, similar) = paired(&mut reader, found.files)?;
     let listed = Arc::new(Listed {
         commit: oid,
         parent,

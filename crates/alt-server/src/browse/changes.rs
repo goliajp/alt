@@ -53,7 +53,8 @@ pub(super) struct FileChange {
     pub(super) after_mode: Option<u32>,
     pub(super) before_bytes: Option<u64>,
     pub(super) after_bytes: Option<u64>,
-    /// why nothing is told of what changed inside: `identical`, `link` or `size`
+    /// why nothing is told of what changed inside: `identical`, `link` or
+    /// `size`, which is also said of versions of too many lines
     pub(super) uncompared: Option<&'static str>,
     pub(super) compared: Option<Compared>,
 }
@@ -68,7 +69,7 @@ fn inside(
     reader: &mut Reader,
     file: &File,
     sizes: (Option<u64>, Option<u64>),
-    given: usize,
+    (given, work): (usize, &mut u64),
 ) -> Result<(Option<&'static str>, Option<Compared>)> {
     let ids = (
         file.before.map(|side| side.oid),
@@ -99,13 +100,20 @@ fn inside(
         None => Ok(None),
     };
     let (before, after) = (read(ids.0)?, read(ids.1)?);
+    // versions of more lines than one answer compares are not compared; ones
+    // there is no work left for on this page begin the next
+    let takes = compared::lines(before.as_deref(), after.as_deref());
+    if takes > compared::LINES {
+        return Ok((Some("size"), None));
+    }
+    *work = work.checked_sub(takes).ok_or(Error::Limit(READ))?;
     let compared = compared::compare(before.as_deref(), after.as_deref(), given, HUNKS)?;
     Ok((None, Some(compared)))
 }
 
 /// `file` as a page tells it, the lines of its hunks from the one after the
 /// first `given` on.
-fn told(reader: &mut Reader, file: &File, given: usize) -> Result<FileChange> {
+fn told(reader: &mut Reader, file: &File, given: (usize, &mut u64)) -> Result<FileChange> {
     let sized = |side: &Option<Side>| match side {
         Some(side) if side.mode & 0o170000 != LINK => reader.sized(side.oid).map(|v| Some(v.1)),
         _ => Ok(None),
@@ -145,16 +153,23 @@ fn page(
         return Err(Error::Precondition("changes page"));
     }
     // the brackets around the files, and for each the comma after it
-    let (mut changes, mut written) = (Vec::new(), 2);
+    let (mut changes, mut written, mut work) = (Vec::new(), 2, compared::ANSWER_LINES);
     for (index, file) in listed.files.iter().enumerate().skip(after) {
         if changes.len() == FILES {
             return Ok((changes, Some(index)));
         }
-        let change = match told(reader, file, 0) {
+        // the first file of a page has all the work of an answer
+        let mut left = if changes.is_empty() {
+            compared::ANSWER_LINES
+        } else {
+            work
+        };
+        let change = match told(reader, file, (0, &mut left)) {
             // what a page may read is used up: this file begins the next
             Err(Error::Limit(READ)) if !changes.is_empty() => return Ok((changes, Some(index))),
             other => other?,
         };
+        work = left;
         written += alt_json::to_vec(&change)?.len() + 1;
         if written > PAGE && !changes.is_empty() {
             return Ok((changes, Some(index)));
@@ -179,7 +194,14 @@ pub(super) fn of(
         Some(only) => {
             let file = (listed.files.iter().find(|file| file.path == only))
                 .ok_or(Error::Precondition("tree path absent"))?;
-            (vec![told(&mut reader, file, after)?], None)
+            (
+                vec![told(
+                    &mut reader,
+                    file,
+                    (after, &mut compared::ANSWER_LINES.clone()),
+                )?],
+                None,
+            )
         }
         None => page(&mut reader, &listed, after)?,
     };

@@ -195,7 +195,7 @@ fn a_search_for_renames_past_what_it_may_come_to_opens_no_file() {
 fn a_search_for_renames_ends_where_what_an_answer_may_read_is_used_up() {
     let made = Made::default();
     // one file removed and a hundred added: within what the search may come
-    // to, and more than an answer reads
+    // to, and more than is read for it
     let (removed, added) = (large(&made, 1, 1), large(&made, 100, 2));
     let commit = replaced(&made, &removed, &added);
     let opened = made.opened.get();
@@ -205,9 +205,9 @@ fn a_search_for_renames_ends_where_what_an_answer_may_read_is_used_up() {
         made.opened.get().0 - opened.0,
         made.opened.get().1 - opened.1,
     );
-    // sixty-four megabytes of files are read, and then none is opened
-    assert!(bytes <= 65 * 1024 * 1024, "{bytes} bytes");
-    assert_eq!(count, 4 + 64, "{count} objects");
+    // sixteen megabytes of files are read, and then none is opened
+    assert!(bytes <= 17 * 1024 * 1024, "{bytes} bytes");
+    assert_eq!(count, 4 + 16, "{count} objects");
 
     // what a commit changed is found once: the pages after the first read
     // the commit that is asked for, and the files they tell
@@ -324,25 +324,90 @@ fn the_trees_kept_for_an_answer_hold_no_more_than_they_are_bounded_to() {
     // counted as what going through it takes
     let blob = made.blob(b"x\n");
     let mut entries: Vec<(String, ObjectId)> =
-        (0..1600).map(|n| (format!("f{n:04}"), blob)).collect();
+        (0..20_000).map(|n| (format!("f{n:05}"), blob)).collect();
     entries.reverse();
     let listed: Vec<(&str, &[u8], ObjectId)> = entries
         .iter()
         .map(|(name, oid)| (FILE, name.as_bytes(), *oid))
         .collect();
     let unordered = made.tree(&listed);
-    let mut reader = Reader::new(&made as &dyn Objects, None).within_steps(250);
+    let mut reader = Reader::new(&made as &dyn Objects, None).within_steps(50);
     let mut kept = trees::Trees::default();
     assert_eq!(
-        kept.at(&mut reader, unordered, b"f0007")
+        kept.at(&mut reader, unordered, b"f00007")
             .unwrap()
             .map(|at| at.0),
         Some(blob)
     );
     assert_eq!(kept.at(&mut reader, unordered, b"absent").unwrap(), None);
-    // a hundred steps each: the third look is past two hundred and fifty
+    // twenty steps each: the third look is past fifty
     assert!(matches!(
-        kept.at(&mut reader, unordered, b"f0007"),
+        kept.at(&mut reader, unordered, b"f00007"),
         Err(Error::Limit(_))
     ));
+}
+
+/// text of `lines` lines of two bytes, of which no run is like one of another seed
+fn short_lines(seed: u32, lines: usize) -> Vec<u8> {
+    let mut state = seed.wrapping_mul(2_654_435_761) | 1;
+    (0..lines)
+        .flat_map(|_| {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            [b'a' + (state >> 24) as u8 % 26, b'\n']
+        })
+        .collect()
+}
+
+#[test]
+fn the_files_of_a_page_are_compared_within_what_comparing_may_come_to() {
+    let made = Made::default();
+    // Seven files changed from top to bottom: one of sixty thousand lines a
+    // version, which is more than is compared at all, and six of forty
+    // thousand, of which four are what a page compares.
+    let version = |seed: u32| -> Vec<ObjectId> {
+        let lines = [60_000, 40_000, 40_000, 40_000, 40_000, 40_000, 40_000];
+        (lines.iter().enumerate())
+            .map(|(n, lines)| made.blob(&short_lines(seed + n as u32, *lines)))
+            .collect()
+    };
+    let tree = |files: &[ObjectId]| {
+        let names = [b"a", b"b", b"c", b"d", b"e", b"f", b"g"];
+        let entries: Vec<(&str, &[u8], ObjectId)> = (names.iter().zip(files))
+            .map(|(name, oid)| (FILE, &name[..], *oid))
+            .collect();
+        made.tree(&entries)
+    };
+    let first = made.commit(tree(&version(1)), &[], b"first\n");
+    let commit = made.commit(tree(&version(100)), &[first], b"second\n");
+    let page = changes::of(&made, (commit, None), None, 0).unwrap();
+    let told = |page: &changes::ChangesPage| -> Vec<(String, Option<&'static str>, bool)> {
+        (page.changes.iter())
+            .map(|change| {
+                (
+                    change.display_path.clone(),
+                    change.uncompared,
+                    change.compared.is_some(),
+                )
+            })
+            .collect()
+    };
+    // the first is not compared, the next four are, and the sixth begins the next page
+    let compared = |name: &str| (name.to_owned(), None, true);
+    let page_one = [
+        ("a".to_owned(), Some("size"), false),
+        compared("b"),
+        compared("c"),
+        compared("d"),
+        compared("e"),
+    ];
+    assert_eq!(told(&page), page_one);
+    assert_eq!(page.next.as_deref(), Some("5"));
+    let next = changes::of(&made, (commit, None), None, 5).unwrap();
+    assert_eq!(told(&next), [compared("f"), compared("g")]);
+    assert_eq!(next.next, None);
+    // asked for by its path, a file is compared whatever the page it is on compared
+    let one = changes::of(&made, (commit, None), Some(b"g"), 0).unwrap();
+    assert_eq!(told(&one), [compared("g")]);
+    let one = changes::of(&made, (commit, None), Some(b"a"), 0).unwrap();
+    assert_eq!(told(&one), [("a".to_owned(), Some("size"), false)]);
 }

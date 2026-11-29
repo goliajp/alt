@@ -50,6 +50,23 @@ fn text(line: &[u8]) -> &[u8] {
     line.strip_suffix(b"\n").unwrap_or(line)
 }
 
+/// The lines two versions have between them where they are compared at all,
+/// and the lines the versions of all the files of one answer have. Comparing
+/// goes by the lines: two versions with nothing in common and few lines that
+/// differ take two millionths of a second a line, and more past these.
+pub const LINES: u64 = 100_000;
+pub const ANSWER_LINES: u64 = 400_000;
+
+/// the lines two versions have between them, one that does not end its last counted too
+pub fn lines(before: Option<&[u8]>, after: Option<&[u8]>) -> u64 {
+    let lines = |version: Option<&[u8]>| {
+        version.map_or(0, |bytes| {
+            bytes.iter().filter(|b| **b == b'\n').count() as u64 + 1
+        })
+    };
+    lines(before) + lines(after)
+}
+
 /// what is told of the hunks of a file so far, and within what
 struct Telling {
     told: usize,

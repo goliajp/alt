@@ -75,6 +75,8 @@ struct Room {
     truncated: bool,
     /// the hunks of a change were not all told
     hunks_cut: bool,
+    /// what comparing the versions of the changes may come to still
+    work: u64,
 }
 
 /// The two whole versions of a change of text, every line of the one after a
@@ -110,9 +112,16 @@ fn shown(change: &Change, room: &mut Room) -> Result<Value> {
     // commit tells it, within as much again as the versions are given in.
     // Hunks that were cut are told by a word of their own: what says that
     // the versions were left out says that and nothing else.
+    let (before, after) = (text(&change.before), text(&change.after));
+    let takes = crate::compared::lines(before, after);
     let compared = match &patch {
+        // what there is no work left to compare in this review is cut as well
+        Some(_) if takes > room.work.min(crate::compared::LINES) => {
+            room.hunks_cut = true;
+            None
+        }
         Some(_) => {
-            let (before, after) = (text(&change.before), text(&change.after));
+            room.work -= takes;
             let told = (usize::MAX, room.hunks);
             let compared = crate::compared::compare(before, after, 0, told)?;
             let written = alt_json::to_vec(&compared.hunks)?.len();
@@ -223,6 +232,7 @@ pub fn inspect(
             hunks: 2 * 1024 * 1024,
             truncated: false,
             hunks_cut: false,
+            work: crate::compared::ANSWER_LINES,
         };
         let mut projected = Vec::new();
         for change in &original.changes {
@@ -266,39 +276,47 @@ mod tests {
     use super::*;
 
     #[test]
-    fn hunks_that_are_cut_are_told_by_a_word_of_their_own() {
-        // A quarter of a million lines of a letter each, all changed: the two
-        // versions are given whole, and the hunks, which are written in more
-        // for each line, are not all told.
-        let version = |letter: &str| {
+    fn hunks_that_are_cut_or_left_out_are_told_by_a_word_of_their_own() {
+        // twenty-two thousand lines of two letters, all changed: a line is
+        // written in more among the hunks than among the two whole versions
+        let version = |letters: &str| {
             Some(Version {
                 oid: "0".repeat(40),
                 mode: 0o100644,
-                utf8: Some(format!("{letter}\n").repeat(250_000)),
+                utf8: Some(format!("{letters}\n").repeat(22_000)),
             })
         };
         let change = Change {
             path: "many".into(),
-            before: version("a"),
-            after: version("b"),
+            before: version("ab"),
+            after: version("cd"),
         };
         let mut room = Room {
             versions: 2 * 1024 * 1024,
             hunks: 2 * 1024 * 1024,
             truncated: false,
             hunks_cut: false,
+            work: crate::compared::ANSWER_LINES,
         };
+        for _ in 0..7 {
+            let told = shown(&change, &mut room).unwrap();
+            assert!(told["patch"].is_string());
+            assert_eq!(told["compared"]["hunks_next"], Value::Null);
+            assert_eq!(told["compared"]["additions"], 22_000);
+        }
+        assert_eq!((room.truncated, room.hunks_cut), (false, false));
+        // The eighth is given whole, and its hunks are not all told: what says
+        // that versions were left out does not say so for the hunks.
         let told = shown(&change, &mut room).unwrap();
-        assert!(
-            told["patch"]
-                .as_str()
-                .is_some_and(|patch| patch.len() > 1_500_000)
-        );
-        assert!(told["compared"]["hunks_next"].is_string());
-        assert_eq!(told["compared"]["additions"], 250_000);
-        // what says the versions were left out does not say so for the hunks
+        assert!(told["patch"].is_string() && told["compared"]["hunks_next"].is_string());
+        assert_eq!((room.truncated, room.hunks_cut), (false, true));
+        // one past the lines a review compares still is given whole, and not compared
+        (room.hunks_cut, room.work) = (false, 44_001);
+        let told = shown(&change, &mut room).unwrap();
+        assert!(told["patch"].is_string() && told["compared"].is_null());
         assert_eq!((room.truncated, room.hunks_cut), (false, true));
         // a change the versions of which have no room is told so, as before
+        room.versions = 1000;
         let again = shown(&change, &mut room).unwrap();
         assert!(again["patch"].is_null() && again["compared"].is_null());
         assert!(room.truncated);

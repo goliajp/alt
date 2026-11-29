@@ -643,14 +643,15 @@ Where something was left out for one of these `files_truncated` is true, and
 the files are those found first in the order of the tree. What a commit
 changed is found once and kept for its pages, for 64 commits and up to 64 MiB
 at once.
-A page holds 100 files, or fewer where what is written of them comes to 2 MiB;
+A page holds 100 files, or fewer where what is written of them comes to 2 MiB
+or where the versions of its files have 400,000 lines between them;
 `next` is the `after` of the page that follows. Files are in the order of the
 tree, a renamed file where its new path is. Renames are found as Git finds
 them by default (half of the content kept, `similarity` in hundredths),
 within bounds: where the removed files times the added ones are more than
 40,000, where comparing them would come to more than 512 MiB (for each pair
 the sizes of its two files, as the index has them before a file is opened),
-where a file is larger than 1 MiB, or once 64 MiB of files were read, a file
+where a file is larger than 1 MiB, or once 16 MiB of files were read, a file
 is renamed only where another has its very content, and `similar_renames` is
 false. Modes are numbers, as the
 review of a request has them (`33188` is `100644`).
@@ -663,8 +664,9 @@ UTF-8 are written as U+FFFD. `old_start` and `new_start` are the number of the
 first line of each version in the hunk, or of the line that would follow where
 the hunk has none of that version. `uncompared` says why there is no
 `compared`: `identical` where only the mode changed, `link` for a link to a
-commit of another repository, `size` for a file of which a version is larger
-than 1 MiB and is not seen to be binary by its first bytes (the two versions
+commit of another repository, `size` for a file whose two versions have more
+than 100,000 lines between them, or of which a version is larger than 1 MiB
+and is not seen to be binary by its first bytes (the two versions
 are had by `objects/{id}/download`; a version stored as a delta of more than
 8 MiB is not opened to see). One answer
 tells 2000 lines of the hunks of a file, or fewer where they come to 256 KiB;
@@ -675,8 +677,9 @@ on, in the same form, the hunk it begins inside saying the lines it begins at.
 The review of a request (`…/requests/{actor}/{request}/review`) tells each of
 its changes through the same comparison: beside `patch`, the two whole
 versions, it has `compared` as above, or null where `patch` is null. The hunks
-of one review come to 2 MiB at the most, and `compared_truncated` is true
-where they were cut; `changes_truncated` says what it said before, that a
+of one review come to 2 MiB at the most and are of versions of 400,000 lines
+in all, 100,000 for one change, and `compared_truncated` is true where they
+were cut or left out; `changes_truncated` says what it said before, that a
 change was left without its two versions or left out.
 
 **Directories.** `tree` answers a page of 500 entries, `next` the `after` of the

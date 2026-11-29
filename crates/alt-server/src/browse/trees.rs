@@ -13,7 +13,7 @@ const KEPT: (usize, usize) = (4096, 32 * 1024 * 1024);
 /// what is kept of an entry of a tree beside its name
 const ENTRY: usize = 64;
 /// the entries of a tree out of order that are gone through in one step of work
-const SCANNED: usize = 16;
+const SCANNED: usize = 1024;
 /// the mode of a directory, which the tree of a commit is
 pub(super) const DIRECTORY: u32 = 0o040000;
 
