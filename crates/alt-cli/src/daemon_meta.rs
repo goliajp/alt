@@ -1,12 +1,17 @@
-//! `daemon.meta`: which `altd` serves a repository, and what it declares.
+//! Which `altd` serves a repository, and what it declares.
 //!
-//! The daemon writes the file next to its socket once it listens; a client
-//! reads it to tell whether the daemon that answers there is one to give a
-//! request to. Its lines: the daemon's pid, the path of its binary, that
+//! The daemon says it in lines: its pid, the path of its binary, that
 //! file's mtime in nanoseconds and its size, the capabilities the daemon
 //! declares, separated by spaces, and where it looks for locales
 //! ([`locale_path`](crate::daemon::locale_path)). A daemon from before
-//! capabilities were declared writes the first four.
+//! capabilities were declared says the first four.
+//!
+//! It writes them to `daemon.meta` next to its socket once it listens,
+//! by which a client tells which process to stop where the daemon is not
+//! one to give a request to. And it says them on each connection that
+//! asks ([`HELLO`]): a client gives its request only to a daemon that
+//! said them on the connection the request goes out on, since the file
+//! may be that of a daemon which listened there before.
 
 use std::path::Path;
 
@@ -39,18 +44,73 @@ fn identity(path: &Path) -> Option<(u128, u64)> {
     Some((since.as_nanos(), meta.len()))
 }
 
-/// Records the running daemon next to its socket. Best-effort: without
-/// the file no client gives this daemon a request.
-pub fn write(alt_dir: &Path) -> Option<()> {
+/// What this process says of itself as a daemon.
+fn declaration() -> Option<String> {
     let altd = std::env::current_exe().ok()?;
     let (mtime, size) = identity(&altd)?;
     let pid = std::process::id();
-    let content = format!(
+    Some(format!(
         "{pid}\n{}\n{mtime}\n{size}\n{}\n{}\n",
         altd.display(),
         NEEDED.join(" "),
         crate::daemon::locale_path()
-    );
+    ))
+}
+
+/// What a client sends first on a connection to be told what the daemon
+/// is. To a daemon from before it was asked, it is a request of more
+/// arguments than the frame holds: such a daemon runs nothing and hangs
+/// up.
+pub const HELLO: &[u8] = b"\xff\xff\xff\xffdeclare";
+
+/// The frame of the request a client sends on `stream`, the daemon
+/// having first said what it is where the client asked.
+pub fn asked(stream: &mut (impl std::io::Read + std::io::Write)) -> std::io::Result<Vec<u8>> {
+    let frame = crate::daemon::read_frame(stream)?;
+    if frame != HELLO {
+        return Ok(frame);
+    }
+    let said = declaration().unwrap_or_default();
+    crate::daemon::write_frame(stream, said.as_bytes())?;
+    crate::daemon::read_frame(stream)
+}
+
+/// What came of asking the daemon on a socket what it is.
+#[cfg(unix)]
+pub enum Greeted {
+    /// a connection to a daemon that said it is [`Daemon::Ours`]
+    Ours(std::os::unix::net::UnixStream),
+    /// a daemon answers there that said anything else, or nothing
+    Other,
+    /// nothing listens there
+    Silent,
+}
+
+/// Connects to the daemon on `sock` and asks it what it is, waiting no
+/// longer than `within` for it to say.
+#[cfg(unix)]
+pub fn greet(sock: &Path, within: std::time::Duration) -> Greeted {
+    let Ok(mut stream) = std::os::unix::net::UnixStream::connect(sock) else {
+        return Greeted::Silent;
+    };
+    let within = within.max(std::time::Duration::from_millis(1));
+    let said = (|| {
+        stream.set_read_timeout(Some(within)).ok()?;
+        crate::daemon::write_frame(&mut stream, HELLO).ok()?;
+        let said = crate::daemon::read_frame(&mut stream).ok()?;
+        stream.set_read_timeout(None).ok()?;
+        String::from_utf8(said).ok()
+    })();
+    match said.map(|said| told(&said)) {
+        Some(Daemon::Ours) => Greeted::Ours(stream),
+        _ => Greeted::Other,
+    }
+}
+
+/// Records the running daemon next to its socket. Best-effort: without
+/// the file no client gives this daemon a request.
+pub fn write(alt_dir: &Path) -> Option<()> {
+    let content = declaration()?;
     let path = alt_dir.join("daemon.meta");
     // renamed into place, so that a client never reads half of it
     let tmp = path.with_extension("meta.tmp");
@@ -79,8 +139,16 @@ pub enum Daemon {
 /// Reads `daemon.meta` under `alt_dir`.
 #[cfg(unix)]
 pub fn read(alt_dir: &Path) -> Daemon {
+    match std::fs::read_to_string(alt_dir.join("daemon.meta")) {
+        Ok(content) => told(&content),
+        Err(_) => Daemon::Unknown,
+    }
+}
+
+/// What the lines `content` say of the daemon that wrote them.
+#[cfg(unix)]
+fn told(content: &str) -> Daemon {
     let parsed = (|| {
-        let content = std::fs::read_to_string(alt_dir.join("daemon.meta")).ok()?;
         let mut lines = content.lines();
         let pid: u32 = lines.next()?.parse().ok()?;
         let path = lines.next()?.to_owned();
@@ -140,4 +208,32 @@ pub fn stop(alt_dir: &Path) -> bool {
         std::thread::sleep(Duration::from_millis(20));
     }
     true
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use crate::daemon::{Request, read_frame, write_frame};
+    use std::os::unix::net::UnixStream;
+
+    #[test]
+    fn a_daemon_says_what_it_is_where_it_is_asked_and_then_takes_the_request() {
+        let request = Request {
+            args: vec!["status".into()],
+            ..Request::default()
+        };
+        let (mut client, mut daemon) = UnixStream::pair().unwrap();
+        write_frame(&mut client, HELLO).unwrap();
+        write_frame(&mut client, &request.encode()).unwrap();
+        assert_eq!(asked(&mut daemon).unwrap(), request.encode());
+        let said = String::from_utf8(read_frame(&mut client).unwrap()).unwrap();
+        let pid = std::process::id().to_string();
+        assert_eq!(said.lines().next(), Some(pid.as_str()));
+        assert_eq!(said.lines().nth(4), Some(NEEDED.join(" ").as_str()));
+        // a client from before daemons were asked sends its request at once
+        write_frame(&mut client, &request.encode()).unwrap();
+        assert_eq!(asked(&mut daemon).unwrap(), request.encode());
+        // and a daemon from before takes the question for no request
+        assert!(Request::decode(HELLO).is_err());
+    }
 }

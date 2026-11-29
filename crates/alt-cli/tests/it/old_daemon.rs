@@ -16,17 +16,17 @@ use std::time::{Duration, Instant};
 
 use super::sync_order::{lens, log_len, log_synced, objects_synced};
 
-fn old_alt() -> PathBuf {
+pub(crate) fn old_alt() -> PathBuf {
     let named = std::env::var_os("ALT_OLD_BIN")
         .expect("ALT_OLD_BIN names an alt built from the base branch");
     PathBuf::from(named)
 }
 
-fn new_altd() -> PathBuf {
+pub(crate) fn new_altd() -> PathBuf {
     Path::new(env!("CARGO_BIN_EXE_alt")).with_file_name("altd")
 }
 
-fn run(bin: &Path, repo: &Path, args: &[&str], daemon: bool) -> Output {
+pub(crate) fn run(bin: &Path, repo: &Path, args: &[&str], daemon: bool) -> Output {
     let mut command = Command::new(bin);
     command
         .current_dir(repo)
@@ -43,7 +43,7 @@ fn run(bin: &Path, repo: &Path, args: &[&str], daemon: bool) -> Output {
     command.output().unwrap()
 }
 
-fn ok(o: Output) -> String {
+pub(crate) fn ok(o: Output) -> String {
     assert!(
         o.status.success(),
         "stdout: {}\nstderr: {}",
@@ -55,12 +55,12 @@ fn ok(o: Output) -> String {
 
 /// The lines of `daemon.meta`: pid, binary, its mtime and size, and what
 /// the daemon declares.
-fn meta(repo: &Path) -> Option<Vec<String>> {
+pub(crate) fn meta(repo: &Path) -> Option<Vec<String>> {
     let text = std::fs::read_to_string(repo.join(".alt/daemon.meta")).ok()?;
     Some(text.lines().map(str::to_owned).collect())
 }
 
-fn alive(pid: i32) -> bool {
+pub(crate) fn alive(pid: i32) -> bool {
     alt_os::sys::kill(pid, 0).is_ok()
 }
 
@@ -74,7 +74,7 @@ fn gone_within(pid: i32, limit: Duration) -> bool {
 
 /// A repository this build made, with the older daemon serving it.
 /// Returns the daemon's pid.
-fn served_by_the_older_daemon(repo: &Path) -> i32 {
+pub(crate) fn served_by_the_older_daemon(repo: &Path) -> i32 {
     let new = Path::new(env!("CARGO_BIN_EXE_alt"));
     ok(run(new, repo, &["init", "."], false));
     std::fs::write(repo.join("a.txt"), "one\n").unwrap();
@@ -166,7 +166,7 @@ fn a_daemon_without_meta_is_left_alone_and_the_command_runs_itself() {
 
 /// The programs of two builds side by side, as they are after one of the
 /// two is replaced and the other is not.
-fn beside(dir: &Path, alt: &Path, altd: &Path) -> PathBuf {
+pub(crate) fn beside(dir: &Path, alt: &Path, altd: &Path) -> PathBuf {
     std::fs::create_dir(dir).unwrap();
     std::fs::copy(alt, dir.join("alt")).unwrap();
     std::fs::copy(altd, dir.join("altd")).unwrap();
