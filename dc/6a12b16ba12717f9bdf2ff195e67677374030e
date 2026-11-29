@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: a zone is read on windows only from a file of a disk, not from a pipe or a console that would be waited on
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/win.rs
+touched: crates/alt-os/src/zone.rs
+touched: crates/alt-os/src/zone/windows.rs
