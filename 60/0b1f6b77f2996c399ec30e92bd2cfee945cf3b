@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: read a fragment that is no valid encoding as it is written, and reserve the first segments of pages yet to come
+author-type: human
+author: doracawl
+touched: workbench/src/router/nav.tsx
+touched: workbench/src/router/routes.test.ts
+touched: workbench/src/router/routes.ts
