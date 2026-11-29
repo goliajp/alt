@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: an address its account has not count is no commit's account, whenever the commit says it was signed
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/account/attributed.rs
+touched: crates/alt-server-store/src/own/emails.rs
+touched: crates/alt-server-store/tests/it/database/accounts/attributed.rs
+touched: crates/alt-server-store/tests/it/database/accounts/withheld.rs
+touched: crates/alt-server/tests/it/database/browser/withheld.rs
