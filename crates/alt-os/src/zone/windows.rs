@@ -9,6 +9,7 @@ use super::Zone;
 use crate::win;
 use core::ffi::{c_char, c_void};
 use std::mem::transmute;
+use std::path::Path;
 use std::sync::OnceLock;
 
 const LOAD_LIBRARY_SEARCH_SYSTEM32: u32 = 0x800;
@@ -161,13 +162,25 @@ fn listed(name: Option<&[u16]>) -> Option<Zone> {
     })
 }
 
-/// The zone the system is set to.
-pub fn system() -> Option<Zone> {
-    listed(None)
+/// [`Zone::of`] on Windows.
+pub fn of(tz: Option<&str>) -> Zone {
+    let Some(tz) = tz else {
+        return listed(None).unwrap_or_else(Zone::utc);
+    };
+    let name = tz.strip_prefix(':').unwrap_or(tz);
+    if name.is_empty() {
+        return Zone::utc();
+    }
+    let file = Path::new(name)
+        .is_absolute()
+        .then(|| Zone::read(Path::new(name)));
+    let named = file.flatten().or_else(|| named(name));
+    let spelled = || Some(Zone::ruled(super::rule::parse(name)?));
+    named.or_else(spelled).unwrap_or_else(Zone::utc)
 }
 
 /// The zone the zone database has under `name`.
-pub fn named(name: &str) -> Option<Zone> {
+fn named(name: &str) -> Option<Zone> {
     let icu = icu()?;
     let name: Vec<u16> = name.encode_utf16().collect();
     let mut canonical = [0u16; 128];
