@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: docs
+summary: the licences of the time zone and unicode data the programs carry are listed and go with every package
+author-type: human
+author: doracawl
+touched: LICENSE-THIRD-PARTY.md
+touched: README.md
+touched: docs/internal-install.md
+touched: scripts/install-internal.py
+touched: scripts/package-internal.py
+touched: scripts/package-server.py
+touched: scripts/test-package.py
+touched: self-hosted/Dockerfile
+touched: self-hosted/Dockerfile.dockerignore
+touched: self-hosted/manage.py
