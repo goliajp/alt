@@ -36,7 +36,9 @@ impl NativeRepo<'_> {
             ));
         }
         self.ensure_directories_replaceable(&intent)?;
-        self.apply_changes(outstanding.iter().copied())?;
+        // what it has made already took away nothing that is still there
+        let modes = self.keep_modes(&intent, outstanding.iter().copied(), true)?;
+        self.apply_changes(outstanding.iter().copied(), &modes)?;
         if current != intent.index_after {
             durable_write(&self.index_path, &after)?;
         }

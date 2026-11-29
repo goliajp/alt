@@ -1,15 +1,16 @@
-//! The permissions of the files a checkout takes away or writes over,
-//! kept beside the index. The intent in the log says of a file whether it
-//! can be executed and no more, as a tree does, and a file nothing tracks
-//! may be one its owner alone reads. What takes the checkout back puts
-//! such a file there with the permissions it had. A program that knows
-//! nothing of this never looks here, and writes the file as the intent
-//! has it.
+//! The permissions of the files nothing tracks that a checkout takes
+//! away or writes over, kept beside the index. The intent in the log says
+//! of a file whether it can be executed and no more, as a tree does, and
+//! a file nothing tracks may be one its owner alone reads. What takes the
+//! checkout back puts such a file there with the permissions it had. A
+//! file the index tracks is written as its mode says, whatever it had.
+//! A program that knows nothing of this never looks here, and writes
+//! every file as the intent has it.
 
 use std::collections::HashMap;
 use std::os::unix::fs::PermissionsExt;
 
-use super::super::checkout_recovery::CheckoutIntent;
+use super::super::checkout_recovery::{CheckoutIntent, FileChange};
 use super::super::recovery::durable_write;
 use super::*;
 
@@ -24,7 +25,7 @@ struct Kept {
 }
 
 /// The permissions kept of a path with a content.
-pub(super) type Modes = HashMap<(Vec<u8>, String), u32>;
+pub(in crate::native) type Modes = HashMap<(Vec<u8>, String), u32>;
 
 /// The permissions a file of the mode `mode` is written with where none
 /// are kept for it.
@@ -32,59 +33,123 @@ pub(super) fn plain(mode: u32) -> u32 {
     if mode == 0o100755 { 0o755 } else { 0o644 }
 }
 
+fn read(kept: &[u8]) -> Res<Modes> {
+    let kept: Kept = alt_json::from_slice(kept)?;
+    if kept.version != 1 {
+        return Err("it is of a version this program does not know".into());
+    }
+    let files = kept.files.into_iter();
+    Ok(files
+        .map(|(path, content, mode)| ((path, content), mode))
+        .collect())
+}
+
+/// The paths of the index `id` is the snapshot of.
+type Tracked = std::collections::HashSet<BString>;
+
 impl NativeRepo<'_> {
-    pub(super) fn kept_modes(&self) -> Res<Modes> {
-        let kept = match std::fs::read(self.index_path.with_file_name(KEPT)) {
-            Ok(kept) => kept,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Modes::new()),
-            Err(e) => return Err(e.into()),
+    /// What is kept, and whether it could be read: a record that cannot
+    /// is said to be taken for none, and stops nothing. The permissions
+    /// are all that is lost with it.
+    fn kept_modes(&self) -> Res<(Modes, bool)> {
+        let place = self.index_path.with_file_name(KEPT);
+        let failed = match std::fs::read(&place) {
+            Ok(kept) => match read(&kept) {
+                Ok(modes) => return Ok((modes, true)),
+                Err(e) => e.to_string(),
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok((Modes::new(), true)),
+            Err(e) => e.to_string(),
         };
-        let kept: Kept = alt_json::from_slice(&kept)?;
-        if kept.version != 1 {
-            let why = "unsupported record of kept permissions";
-            return Err(crate::machine::Failure::refusal("unsupported_record", why).into());
-        }
-        let files = kept.files.into_iter();
-        Ok(files
-            .map(|(path, content, mode)| ((path, content), mode))
-            .collect())
+        let said = format!(
+            "warning: the permissions kept of the files that gave way to a checkout cannot be \
+             read, and none are taken to be kept: '{}': {failed}\n",
+            place.display()
+        );
+        crate::diagnostics::emit(said.as_bytes())?;
+        Ok((Modes::new(), false))
     }
 
-    /// Keeps, before the first file of `intent` is written, the
-    /// permissions of each file it finds that its mode does not tell,
-    /// and those kept before of the files it puts back. What was kept of
-    /// any other file is let go: only the last checkout is taken back.
-    pub(in crate::native) fn keep_modes(&self, intent: &CheckoutIntent) -> Res<()> {
-        let before = self.kept_modes()?;
-        let mut files = Vec::new();
-        for change in &intent.files {
-            if let Some(after) = &change.after {
-                let back = (change.path.clone(), after.contents.clone());
-                if let Some(mode) = before.get(&back) {
-                    files.push((back.0, back.1, *mode));
+    fn tracked_in(&self, index: &str) -> Res<Tracked> {
+        let index = Index::parse(&self.read_snapshot(index)?, self.store.algo()?)?;
+        Ok(index.entries.into_iter().map(|entry| entry.path).collect())
+    }
+
+    /// Keeps, before the first of the `changes` of `intent` is made, the
+    /// permissions of each file nothing tracks that they take away and
+    /// that its mode does not tell. What was kept before stays where
+    /// the checkout `goes_on` with what others began, a later one of a
+    /// command or one that is finished after it was cut short: all of
+    /// that is taken back together. Otherwise only what this checkout
+    /// puts back stays. Given: the
+    /// permissions of the files it puts back that nothing tracks after it.
+    pub(in crate::native) fn keep_modes<'c>(
+        &self,
+        intent: &CheckoutIntent,
+        changes: impl Iterator<Item = &'c FileChange>,
+        goes_on: bool,
+    ) -> Res<Modes> {
+        let (had, readable) = self.kept_modes()?;
+        let (mut before, mut after) = (None::<Tracked>, None::<Tracked>);
+        let mut kept = if goes_on { had.clone() } else { Modes::new() };
+        let mut back = Modes::new();
+        for change in changes {
+            let path = BString::from(change.path.clone());
+            let key = |state: &FileState| (change.path.clone(), state.contents.clone());
+            let put = change.after.as_ref().map(key);
+            if let Some((put, mode)) = put.and_then(|put| had.get(&put).map(|mode| (put, *mode))) {
+                if after.is_none() {
+                    after = Some(self.tracked_in(&intent.index_after)?);
+                }
+                if !after.as_ref().is_some_and(|after| after.contains(&path)) {
+                    back.insert(put.clone(), mode);
+                    kept.insert(put, mode);
                 }
             }
             let file = |state: &&FileState| state.mode & 0o170000 == 0o100000;
             let Some(found) = change.before.as_ref().filter(file) else {
                 continue;
             };
-            let at = self.abs(&BString::from(change.path.clone()))?;
-            let Some(meta) = at.symlink_metadata().ok().filter(|meta| meta.is_file()) else {
+            let meta = self.abs(&path)?.symlink_metadata().ok();
+            let Some(meta) = meta.filter(|meta| meta.is_file()) else {
                 continue;
             };
             let mode = meta.permissions().mode() & 0o7777;
-            if mode != plain(found.mode) {
-                files.push((change.path.clone(), found.contents.clone(), mode));
+            // what is there now is not what was kept of the path before
+            kept.remove(&key(found));
+            if mode == plain(found.mode) {
+                continue;
+            }
+            if before.is_none() {
+                before = Some(self.tracked_in(&intent.index_before)?);
+            }
+            if !before.as_ref().is_some_and(|before| before.contains(&path)) {
+                kept.insert(key(found), mode);
             }
         }
+        if kept != had || !readable {
+            self.write_modes(kept)?;
+        }
+        Ok(back)
+    }
+
+    fn write_modes(&self, kept: Modes) -> Res<()> {
         let place = self.index_path.with_file_name(KEPT);
-        if files.is_empty() {
+        if kept.is_empty() {
             return match std::fs::remove_file(place) {
                 Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
                 _ => Ok(()),
             };
         }
-        let kept = Kept { version: 1, files };
+        let mut files: Vec<_> = kept.into_iter().collect();
+        files.sort();
+        let files = files
+            .into_iter()
+            .map(|((path, content), mode)| (path, content, mode));
+        let kept = Kept {
+            version: 1,
+            files: files.collect(),
+        };
         Ok(durable_write(&place, &alt_json::to_vec(&kept)?)?)
     }
 }

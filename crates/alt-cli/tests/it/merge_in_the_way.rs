@@ -4,6 +4,7 @@
 
 use crate::like_git::{Pair, alt, git};
 
+mod modes;
 mod nested;
 mod ruled;
 

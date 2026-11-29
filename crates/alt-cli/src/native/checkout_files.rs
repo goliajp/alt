@@ -140,13 +140,13 @@ impl NativeRepo<'_> {
     pub(super) fn apply_changes<'c>(
         &self,
         changes: impl Iterator<Item = &'c FileChange> + Clone,
+        modes: &modes::Modes,
     ) -> Res<()> {
         let removed = |c: &&FileChange| c.after.is_none();
-        let modes = self.kept_modes()?;
         let apply = |change: &FileChange| -> Res<()> {
             crash_point!("checkout-file:before");
             let path = BString::from(change.path.clone());
-            let applied = self.apply_file_state(&path, &change.after, &modes);
+            let applied = self.apply_file_state(&path, &change.after, modes);
             applied.map_err(|e| format!("cannot write '{path}': {e}").into())
         };
         let all: Vec<&FileChange> = changes.collect();
