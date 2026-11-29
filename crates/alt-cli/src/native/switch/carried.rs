@@ -93,18 +93,23 @@ pub(in crate::native) struct Words {
     pub verb: &'static str,
     pub commit_first: &'static str,
     pub move_first: &'static str,
+    /// the command refuses by itself a tree two of whose paths are one
+    /// file here; a merge leaves that to the checkout it ends with
+    pub apart: bool,
 }
 
 pub(in crate::native) const SWITCH: Words = Words {
     verb: "checkout",
     commit_first: "Please commit your changes or stash them before you switch branches.",
     move_first: "Please move or remove them before you switch branches.",
+    apart: true,
 };
 
 pub(in crate::native) const MERGE: Words = Words {
     verb: "merge",
     commit_first: "Please commit your changes or stash them before you merge.",
     move_first: "Please move or remove them before you merge.",
+    apart: false,
 };
 
 impl NativeRepo<'_> {
@@ -126,7 +131,7 @@ impl NativeRepo<'_> {
         let dirty: HashSet<&BString> = changed.map(|w| &w.path).collect();
         let gone: HashSet<&BString> = state.delta.deleted.iter().collect();
         let (kept, lost) = carried(head, target, old, &dirty);
-        let standing = self.standing_in_the_way_of(old, &kept)?;
+        let standing = self.standing_in_the_way_of(old, &kept, words)?;
         // git names every kind before it gives up
         let mut said = String::new();
         if !lost.is_empty() {
@@ -171,7 +176,7 @@ impl NativeRepo<'_> {
         kept: &[WorkEntry],
         words: &Words,
     ) -> Res<()> {
-        let said = said::standing(&self.standing_in_the_way_of(old, kept)?, words);
+        let said = said::standing(&self.standing_in_the_way_of(old, kept, words)?, words);
         match said.is_empty() {
             true => Ok(()),
             false => Err(said::refused(&format!("{said}Aborting\n"), 1)),
@@ -179,11 +184,13 @@ impl NativeRepo<'_> {
     }
 
     /// What nothing tracks that stands where `kept` has a path the index
-    /// `old` has not.
+    /// `old` has not. Refused where a path of `kept` reaches the file of
+    /// one that stays, for a command whose `words` say it refuses that.
     fn standing_in_the_way_of(
         &self,
         old: &[WorkEntry],
         kept: &[WorkEntry],
+        words: &Words,
     ) -> Res<checkout_plan::Standing> {
         let staged = by_path(old);
         let both = old.iter().map(|e| e.path.as_slice()).collect();
@@ -199,7 +206,9 @@ impl NativeRepo<'_> {
         let mut standing = self.standing_where(come, &tracked, &coming.leave)?;
         standing.files.sort();
         standing.directories.sort();
-        self.ensure_apart(&standing.files, staged.keys().copied())?;
+        if words.apart {
+            self.ensure_apart(&standing.shared, staged.keys().copied())?;
+        }
         Ok(standing)
     }
 }

@@ -33,6 +33,9 @@ pub(in crate::native) struct Standing {
     pub(in crate::native) files: Vec<BString>,
     /// the directories that hold such files, where a file comes
     pub(in crate::native) directories: Vec<BString>,
+    /// the files of tracked paths that stay, each reached by a path that
+    /// comes under another spelling of its name: no tree holds both
+    pub(in crate::native) shared: Vec<BString>,
     /// the ignored files where a path that comes needs a directory: they
     /// give way, as in git
     pub(in crate::native) given_way: Vec<BString>,
@@ -267,6 +270,7 @@ impl NativeRepo<'_> {
                 Ok(_) if !above && self.respells(&at, leaving.iter())? => {}
                 Ok(_) => match self.found(&at, tracked, &mut rules)? {
                     Found::Untracked => standing.files.push(at),
+                    Found::Tracked if !above => standing.shared.push(at),
                     Found::Ignored if above => standing.given_way.push(at),
                     Found::Ignored | Found::Tracked => {}
                 },

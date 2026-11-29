@@ -73,7 +73,7 @@ impl NativeRepo<'_> {
         let respelled = self.respelled_by(&coming).map_err(plainly)?;
         let tracked = |p: &[u8]| old_paths.contains(p) || respelled.contains_key(p);
         let standing = self.standing_of(old, target, &tracked)?;
-        if let Some(file) = standing.files.first() {
+        if let Some(file) = standing.files.first().or(standing.shared.first()) {
             let tracked = old.iter().map(|e| &e.path);
             return Err(self.why_in_the_way(file, tracked)?.into());
         }

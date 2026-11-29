@@ -95,7 +95,7 @@ impl NativeRepo<'_> {
         let leaving: Vec<&BString> = changed.iter().filter(leaves).map(|r| &r.path).collect();
         let come = changed.iter().copied().filter(file).map(|r| &r.path);
         let standing = self.standing_where(come, &tracked, &leaving)?;
-        if let Some(found) = standing.files.first() {
+        if let Some(found) = standing.files.first().or(standing.shared.first()) {
             let why = self.why_in_the_way(found, was.keys())?;
             return Err(crate::machine::Failure::refusal("precondition_failed", why).into());
         }
