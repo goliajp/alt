@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: leave the stat snapshot out of the files a command with a closed descriptor must not change
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/closed_fds.rs
