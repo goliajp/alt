@@ -1,4 +1,4 @@
-use super::Flushed;
+use super::{Flushed, Unrestored};
 use crate::win;
 use std::fs::File;
 use std::io;
@@ -116,8 +116,8 @@ fn replace_plainly(from: &Path, to: &[u16]) -> io::Result<()> {
     let Err(error) = rename(from, to, win::FileRenameInfo, 1) else {
         return Ok(());
     };
-    win::checked(unsafe { win::SetFileAttributesW(to.as_ptr(), attributes) })?;
-    Err(error)
+    let restored = win::checked(unsafe { win::SetFileAttributesW(to.as_ptr(), attributes) });
+    Err(Unrestored::after(error, restored))
 }
 
 pub fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {

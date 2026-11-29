@@ -32,11 +32,54 @@ mod os;
 /// - while any handle has `to` open, in this process too, it fails with
 ///   an access error (5) and nothing changed
 /// - a read-only `to` has its read-only attribute taken off before the
-///   rename, in a step of its own that others may see
+///   rename, in a step of its own that others may see, and put back
+///   where the rename fails all the same. Where that fails too the error
+///   holds both failures, as an [`Unrestored`]
 /// - nothing is known of what a power cut in the middle of it leaves:
 ///   FAT and exFAT keep no journal
 pub fn replace(from: &Path, to: &Path) -> io::Result<()> {
     os::replace(from, to)
+}
+
+/// A rename that failed, after which the read-only attribute that was
+/// taken off its target for it could not be put back: the target is as it
+/// was but for being writable. It is what [`io::Error::get_ref`] gives of
+/// the error [`replace`] returns then, which is of the kind of the rename's
+/// failure and has no code of the system of its own.
+#[derive(Debug)]
+pub struct Unrestored {
+    /// why the rename failed
+    pub renamed: io::Error,
+    /// why the attribute was not put back
+    pub restored: io::Error,
+}
+
+impl std::fmt::Display for Unrestored {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Unrestored { renamed, restored } = self;
+        write!(
+            f,
+            "{renamed}; and the file to be replaced was left writable: {restored}"
+        )
+    }
+}
+
+impl std::error::Error for Unrestored {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(&self.renamed)
+    }
+}
+
+impl Unrestored {
+    /// The error of a rename that failed with `renamed`, after which
+    /// putting the attribute back ended as `restored` tells.
+    #[cfg(any(windows, test))]
+    fn after(renamed: io::Error, restored: io::Result<()>) -> io::Error {
+        match restored {
+            Ok(()) => renamed,
+            Err(restored) => io::Error::new(renamed.kind(), Unrestored { renamed, restored }),
+        }
+    }
 }
 
 /// Renames `from` to `to` and fails with `AlreadyExists` if `to` exists,
@@ -119,4 +162,30 @@ pub fn identity(file: &File) -> io::Result<Identity> {
 /// The bytes the caller may still write on the disk `directory` is on.
 pub fn available(directory: &Path) -> io::Result<u64> {
     os::available(directory)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_rename_that_failed_keeps_its_error_and_that_of_what_was_not_put_back() {
+        let denied = || io::Error::from(io::ErrorKind::PermissionDenied);
+        let gone = || io::Error::from(io::ErrorKind::NotFound);
+        let alone = Unrestored::after(denied(), Ok(()));
+        assert_eq!(alone.kind(), io::ErrorKind::PermissionDenied);
+        assert!(alone.get_ref().is_none());
+        let both = Unrestored::after(denied(), Err(gone()));
+        assert_eq!(both.kind(), io::ErrorKind::PermissionDenied);
+        let held = both
+            .get_ref()
+            .unwrap()
+            .downcast_ref::<Unrestored>()
+            .unwrap();
+        assert_eq!(held.renamed.kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(held.restored.kind(), io::ErrorKind::NotFound);
+        let said = both.to_string();
+        assert!(said.contains(&denied().to_string()), "{said}");
+        assert!(said.contains(&gone().to_string()), "{said}");
+    }
 }
