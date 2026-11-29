@@ -147,6 +147,20 @@ fn a_lock_covers_no_byte_of_the_file() {
     assert_eq!(&byte, b"H");
 }
 
+fn a_directory_is_not_locked() {
+    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    const ERROR_INVALID_PARAMETER: i32 = 87;
+    let root = temp::tempdir().unwrap();
+    let mut open = OpenOptions::new();
+    open.read(true).custom_flags(FILE_FLAG_BACKUP_SEMANTICS);
+    let directory = open.open(root.path()).unwrap();
+    for mode in [Mode::Shared, Mode::Exclusive] {
+        let error = lock::try_acquire(&directory, mode).unwrap_err();
+        assert_eq!(error.raw_os_error(), Some(ERROR_INVALID_PARAMETER));
+    }
+    lock::release(&directory).unwrap_err();
+}
+
 fn a_mapped_file_is_replaced_and_removed_and_not_made_shorter() {
     let root = temp::tempdir().unwrap();
     let (from, to) = (root.path().join("from"), root.path().join("to"));
@@ -215,6 +229,7 @@ tests![
     a_name_that_is_a_devices_is_no_file_and_one_that_ends_in_a_dot_loses_it,
     a_file_another_program_does_not_let_go_of_is_not_replaced,
     a_lock_covers_no_byte_of_the_file,
+    a_directory_is_not_locked,
     a_mapped_file_is_replaced_and_removed_and_not_made_shorter,
     a_name_with_half_a_pair_of_surrogates_is_listed_and_has_no_bytes,
     only_a_file_that_was_marked_has_holes,
