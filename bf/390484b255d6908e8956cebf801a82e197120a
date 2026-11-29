@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: send the user of an address with an empty password and refuse one that cannot be sent as written
+author-type: human
+author: doracawl
+touched: crates/alt-wire-http/src/lib.rs
+touched: crates/alt-wire-http/src/userinfo.rs
+touched: crates/alt-wire-http/tests/it/userinfo.rs
+touched: crates/alt-wire-http/tests/transport.rs
