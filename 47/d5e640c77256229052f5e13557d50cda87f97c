@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: put no line between a format that ends no commit and the patch after it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd/written.rs
+touched: crates/alt-cli/tests/it/log_patch.rs
