@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: test
+summary: write the programs a test runs by a process of its own, which leaves none of them open for writing
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/closed_fds.rs
+touched: crates/alt-cli/tests/it/corpus_history.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/harness.rs
+touched: crates/alt-cli/tests/it/rebase.rs
+touched: crates/alt-cli/tests/it/rebase_merges.rs
+touched: crates/alt-cli/tests/it/task_delivery.rs
+touched: crates/alt-cli/tests/it/wire_test_server/ended.rs
