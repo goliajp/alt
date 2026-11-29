@@ -1019,6 +1019,105 @@ command that writes rebuilds it. When it reports a damaged record, put the
 indexes back from the copy: an index can still locate the records behind a
 damaged one.
 
+### A changed file that `status` does not list
+
+`alt status`, `alt diff` and `alt add` read a tracked file only when its
+size, times or inode differ from those recorded when it was last found to
+hold what the index names; a file that still shows them is taken for
+unchanged. The record is the file `index.scan` beside the index: in `.alt`
+for the first workspace, in `.alt/workspaces/NAME` for any other.
+
+The builds of 0.1.0 that have `alt stash` or `alt restore` and do not have
+`alt status --no-stat` recorded them for a file that `alt stash pop`,
+`alt stash apply` or `alt restore --source` had just written with other
+content than the index names there. Such a file was reported as unchanged
+from then on, until something else touched it:
+
+- `alt status` called the tree clean, `alt stash` found nothing to put
+  away, and `alt add -A` and `alt commit -a` left the change out.
+- `alt switch` and a fast-forward `alt merge` wrote over the file without
+  refusing. `alt undo` right after brings its content back.
+- `alt reset --hard` left the file as it was.
+
+A current build believes nothing of a record such a build wrote. The first
+`alt status`, `alt diff` or `alt add` it runs in a workspace reads every
+tracked file there once and lists each that differs; stage and commit what
+it lists. Nothing else is needed, in any workspace.
+
+Replace `alt` and `altd` together. A current `alt` gives no request to an
+older `altd`: it stops the one that runs, and since the one it then starts
+is the older program again, which does not say what it is when asked,
+each command runs by itself. An older `alt` beside a current `altd` is
+served by it, and goes by the current build's record. Where an older build still
+runs in the same repository, each build makes the record again that the
+other left: the commands are right and read the files more often, and the
+older build goes on recording what hides a change.
+
+On a build that still has the fault, delete the record; it is a cache and
+is made again:
+
+```sh
+rm .alt/index.scan                    # the first workspace
+rm .alt/workspaces/NAME/index.scan    # any other
+```
+
+The next `alt status` reads every tracked file. Two limits:
+
+- The next `alt stash pop`, `alt stash apply` or `alt restore --source` of
+  that build hides what it writes again.
+- On Linux its daemon keeps the answer it gave before and goes on calling
+  the tree clean, whatever becomes of the record, also after a command
+  run with `ALT_NO_DAEMON=1` listed the files. Stop the daemon (the first
+  line of `.alt/daemon.meta` is its process id) and delete the record
+  again: the daemon started next reads the files.
+
+To have a current build read every tracked file again whatever is recorded:
+
+```sh
+alt status --no-stat
+```
+
+It lists each file that differs from the index and records anew what it
+found, over whatever another alt command recorded while it ran, so that the
+commands after it list the same. Each workspace has a record of its own
+(`--workspace NAME`).
+
+Where it cannot write the record it still lists what it read and ends as
+`alt status` does, and says why in one line on standard error (in the
+`diagnostics` of a `--json` answer): `warning: what was read is not
+recorded: …`. That is so in a repository that cannot be written to, and
+where another process holds the lock on the record (`index.scan.lock`
+beside it) for more than two seconds, as a stopped alt command does; the
+line then names that process. The commands after it go by the record as it
+was, so run it again once the cause is gone. Any other command that finds
+the lock held does not wait: it keeps nothing of what it learned and reads
+those files again the next time.
+
+It can list a file that `alt status` did not list and no build hid. What is
+recorded of a file goes by the `.gitattributes` files and the `core.autocrlf`
+and `core.eol` settings of the moment it was read, as it does for git: after
+one of them is edited by hand, a file whose line endings would now be
+stored otherwise is listed only once it is read again.
+
+A command that makes the working tree that of a commit (`alt switch`,
+`alt checkout`, `alt reset --hard`, `alt merge`, `alt rebase`,
+`alt cherry-pick`, `alt revert`, `alt flow`) and changes a `.gitattributes`
+file by it also writes again each tracked file beneath that the change has
+stored another way, as the file left in the tree asks: afterwards the tree
+is the one a fresh checkout makes and `alt status` lists none of them. Git
+leaves such a file with the line endings it had and calls it unchanged
+until something makes it read the file.
+
+Only a file that is, byte for byte, what a checkout wrote before is written
+again. One that holds anything else is left as it is and read by the next
+`alt status`: a file with a change of yours, one whose filter takes out of
+what is stored something the file still holds, and the content of an LFS
+file that the store does not have. `alt stash`, `alt stash pop`,
+`alt stash apply` and `alt restore` write the paths they were given or the
+stash holds and no other file, whatever `.gitattributes` file they bring;
+what is recorded of the files beneath it is taken back, and the next
+`alt status` reads them.
+
 ## Preserve data and exit to Git
 
 A complete recovery copy must preserve the native `.alt` store, its private

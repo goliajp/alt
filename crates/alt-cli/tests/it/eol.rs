@@ -179,7 +179,7 @@ fn switch_writes_crlf_for_the_target_tree() {
 }
 
 #[test]
-fn switch_between_branches_that_differ_only_in_attributes_rewrites_nothing() {
+fn a_switch_to_a_branch_that_differs_only_in_attributes_writes_what_git_leaves() {
     let (src, dst) = (
         alt_os::temp::tempdir().unwrap(),
         alt_os::temp::tempdir().unwrap(),
@@ -197,11 +197,11 @@ fn switch_between_branches_that_differ_only_in_attributes_rewrites_nothing() {
     ok(git(src, &["switch", "-q", "main"]));
     ok(alt(src, &["import", dst.to_str().unwrap()]));
 
-    // the file is the same blob on both branches: neither tool touches it
+    // the same blob on both branches: git leaves the file, alt writes it as the rule asks
     ok(alt(dst, &["switch", "rules"]));
     ok(git(src, &["switch", "-q", "rules"]));
-    assert_eq!(read(dst, "run.bat"), b"one\ntwo\n");
-    assert_eq!(read(dst, "run.bat"), read(src, "run.bat"));
+    assert_eq!(read(src, "run.bat"), b"one\ntwo\n");
+    assert_eq!(read(dst, "run.bat"), b"one\r\ntwo\r\n");
     assert_eq!(read(dst, ".gitattributes"), b"*.bat eol=crlf\n");
 }
 
@@ -424,9 +424,9 @@ fn a_conflicted_merge_converts_under_the_merged_attribute_file() {
         assert_eq!(read(src, f), b"one\ntwo\nthree\n", "{f}");
         assert_eq!(read(dst, f), read(src, f), "{f}");
     }
-    // and the file the merge does not change is not written again
+    // the file the merge does not change: left by git, written as stored by alt
     assert_eq!(read(src, "keep.dat"), b"left\r\nalone\r\n");
-    assert_eq!(read(dst, "keep.dat"), read(src, "keep.dat"));
+    assert_eq!(read(dst, "keep.dat"), b"left\nalone\n");
     // resolving the conflict commits the same tree as git
     for (root, run) in [
         (dst, &alt as &dyn Fn(&Path, &[&str]) -> Output),

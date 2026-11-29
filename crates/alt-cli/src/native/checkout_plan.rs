@@ -55,25 +55,6 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
-    /// What nothing tracks that stands where the checkout from `old` to
-    /// `target` brings a path.
-    fn standing_of(
-        &self,
-        old: &[WorkEntry],
-        target: &[WorkEntry],
-        tracked: &dyn Fn(&[u8]) -> bool,
-    ) -> Res<Standing> {
-        let (same, stays) = (unchanged(old, target), by_path(target));
-        let leaving = old.iter().map(|e| &e.path);
-        let leaving: Vec<&BString> = leaving.filter(|p| !stays.contains(p)).collect();
-        // a submodule comes where its directory is, whatever that holds
-        let in_place =
-            |e: &&WorkEntry| e.mode == 0o160000 && self.abs(&e.path).is_ok_and(|at| at.is_dir());
-        let come = target.iter().filter(|e| !same.contains(e.path.as_slice()));
-        let come = come.filter(|e| !in_place(e)).map(|e| &e.path);
-        self.standing_where(come, tracked, &leaving)
-    }
-
     /// What refuses a checkout before anything is written.
     pub(super) fn preflight_checkout(&self, old: &[WorkEntry], target: &[WorkEntry]) -> Res<()> {
         self.preflight_paths(old, target)?;
@@ -128,6 +109,23 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
+    /// How a scan stores the files once a checkout has made its changes,
+    /// each a path and the entry that comes there, none where the path
+    /// leaves.
+    fn checkout_rescan<'e>(
+        &self,
+        changes: impl Iterator<Item = (&'e BString, Option<&'e WorkEntry>)>,
+    ) -> Res<tree_state::Rescan> {
+        let mut coming = Vec::new();
+        for (path, entry) in changes {
+            if let Some(dir) = tree_state::attributes_dir(path) {
+                let content = entry.map(|entry| self.attributes_of(entry));
+                coming.push((dir.to_vec(), content.transpose()?.flatten()));
+            }
+        }
+        self.rescan(&coming, true)
+    }
+
     pub(super) fn prepare_checkout(
         &self,
         old: &[WorkEntry],
@@ -156,6 +154,7 @@ impl NativeRepo<'_> {
             .map(|e| &e.path)
             .collect();
         let attrs = self.converter_for(target)?;
+        let rescan = self.checkout_rescan(paths.iter().map(|p| (*p, targets.get(p).copied())))?;
         // paths found as a file or symlink: the preflight has made sure
         // nothing but a tracked path stands above another as a non-directory
         let mut files_on_disk: std::collections::HashSet<&[u8]> = std::collections::HashSet::new();
@@ -179,11 +178,11 @@ impl NativeRepo<'_> {
             }
             let after = targets
                 .get(path)
-                .map(|t| self.target_state(t, &attrs))
-                .transpose()?;
-            if let Some(state) = &after {
-                planned.insert(path.to_vec(), (state.mode, state.contents.clone()));
-            }
+                .map(|t| self.target_state(t, &attrs, &rescan));
+            let after = after.transpose()?.map(|(state, file)| {
+                planned.extend(file.map(|file| (path.to_vec(), file)));
+                state
+            });
             // the directory of a submodule goes with its entry while it is
             // empty; what it holds is not this checkout's to remove
             if before.as_ref().is_some_and(|s| s.mode == 0o160000)
@@ -213,10 +212,7 @@ impl NativeRepo<'_> {
         self.settle_changes(&mut files, come, ignored)?;
         let index_after = target_index(target)?;
         let index_after = self.snapshot(&canonical_index(index_after, self.store.algo()?))?;
-        *self.planned.borrow_mut() = Some(super::tree_state::Planned {
-            index: index_after.clone(),
-            files: planned,
-        });
+        self.plan(index_after.clone(), planned, (&attrs, rescan), &mut files)?;
         Ok(CheckoutIntent {
             version: 1,
             workspace: self.workspace_identity()?,

@@ -190,6 +190,25 @@ impl NativeRepo<'_> {
         ignored.ok_or_else(|| holds_untracked(path))
     }
 
+    /// What nothing tracks that stands where the checkout from `old` to
+    /// `target` brings a path.
+    pub(super) fn standing_of(
+        &self,
+        old: &[WorkEntry],
+        target: &[WorkEntry],
+        tracked: &dyn Fn(&[u8]) -> bool,
+    ) -> Res<Standing> {
+        let (same, stays) = (super::unchanged(old, target), super::by_path(target));
+        let leaving = old.iter().map(|e| &e.path);
+        let leaving: Vec<&BString> = leaving.filter(|p| !stays.contains(p)).collect();
+        // a submodule comes where its directory is, whatever that holds
+        let in_place =
+            |e: &&WorkEntry| e.mode == 0o160000 && self.abs(&e.path).is_ok_and(|at| at.is_dir());
+        let come = target.iter().filter(|e| !same.contains(e.path.as_slice()));
+        let come = come.filter(|e| !in_place(e)).map(|e| &e.path);
+        self.standing_where(come, tracked, &leaving)
+    }
+
     /// What stands where the paths `come`, none of them a submodule, are
     /// to be files: at the path, or above it where it needs directories.
     /// `tracked` are the paths the index has, and `leaving` those of them

@@ -75,6 +75,7 @@ mod casefold_meet;
 mod casefold_undo;
 mod casefold_untracked;
 mod casefold_wider;
+mod cat_file_staged;
 mod charset;
 mod checkout_guess;
 mod checkout_order;
@@ -107,6 +108,7 @@ mod daemon_client;
 mod daemon_home;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod daemon_locale;
+mod daemon_said;
 mod daemon_server;
 mod daemon_started;
 mod daemon_stop;
@@ -221,7 +223,9 @@ mod scan_daemon_mounts;
 mod scan_daemon_switch;
 #[cfg(target_os = "linux")]
 mod scan_daemon_watches;
+mod scan_locked;
 mod scan_records;
+mod scan_version;
 mod shell;
 mod show;
 mod show_tagged;
@@ -234,8 +238,10 @@ mod stash_concurrent;
 mod stash_matrix;
 mod stash_paths;
 mod stash_roundtrip;
+mod status_exact;
 mod status_json;
 mod status_labels;
+mod status_no_stat;
 mod status_replaced;
 mod status_untracked;
 // the points to be killed at are in a debug build only
@@ -287,6 +293,10 @@ mod workspace;
 mod workspace_branch_guard;
 mod workspace_head;
 mod write_json;
+mod written_again;
+mod written_converted;
+mod written_left;
+mod written_unstaged;
 
 mod auth;
 mod cli_matrix;

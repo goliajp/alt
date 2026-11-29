@@ -6,7 +6,7 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use crate::daemon_meta::{self, Daemon};
+use crate::daemon_meta::{self, Greeted};
 
 /// Whether a daemon this process started was gone at once with none
 /// answering in its place.
@@ -14,61 +14,31 @@ pub(super) fn cannot_start() -> bool {
     CANNOT_START.load(Ordering::Relaxed)
 }
 
-/// Starts the daemon of `alt_dir` and waits for it to answer on `sock`
-/// as this program's own: it listens before it writes its meta, and the
-/// request waits for both, five seconds at most. A daemon that answers
-/// in its place and is another's is not waited for, nor is one that
-/// listened in its place and is gone.
+/// Starts the daemon of `alt_dir` and waits for it to say on `sock` that
+/// it is this program's own: no longer than a daemon is given to start.
+/// One that answers in its place and says anything else, or hangs up,
+/// is not waited for; nor is the place, once the daemon started here is
+/// gone and nothing listens.
 pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
-    // what the meta says now was written before the daemon started here
-    let before = daemon_meta::text(alt_dir);
     let mut child = spawn_daemon(alt_dir)?;
-    let deadline = Instant::now() + Duration::from_secs(5);
-    let (mut stream, mut gone) = (None, false);
+    let deadline = Instant::now() + super::STARTS_WITHIN;
+    let mut gone = false;
     loop {
-        // looked at first: a daemon that is gone answers no more, and
-        // what answers from then on is one another client started
-        if !gone && !matches!(child.try_wait(), Ok(None)) {
-            (stream, gone) = (None, true);
-        }
-        // nor does the one in its place stay for certain
-        stream = stream.filter(|stream| !gone || listens(stream));
-        stream = stream.or_else(|| UnixStream::connect(sock).ok());
-        match stream.as_ref().map(|_| daemon_meta::read(alt_dir)) {
-            Some(Daemon::Ours) => return stream,
-            // the daemon that listens in the place of the one that is
-            // gone says it is not this program's: it never will be. A
-            // meta that is as it was is not that daemon's, which has yet
-            // to write its own
-            Some(Daemon::Other(_) | Daemon::Elsewhere)
-                if gone && daemon_meta::text(alt_dir) != before =>
-            {
+        // looked at before the socket: with the daemon gone and nothing
+        // listening, none will
+        gone = gone || !matches!(child.try_wait(), Ok(None));
+        let left = deadline.saturating_duration_since(Instant::now());
+        match daemon_meta::greet(sock, left) {
+            Greeted::Ours(stream) => return Some(stream),
+            Greeted::Other => return None,
+            Greeted::Silent if gone => {
+                CANNOT_START.store(true, Ordering::Relaxed);
                 return None;
             }
-            _ => {}
+            Greeted::Silent if left.is_zero() => return None,
+            Greeted::Silent => std::thread::sleep(Duration::from_millis(2)),
         }
-        // one that could not start, with none in its place, is not
-        // waited for
-        if gone && stream.is_none() {
-            CANNOT_START.store(true, Ordering::Relaxed);
-            return None;
-        }
-        if Instant::now() >= deadline {
-            return None;
-        }
-        std::thread::sleep(Duration::from_millis(2));
     }
-}
-
-/// Whether the daemon `stream` is connected to is still there: it says
-/// nothing before it is asked, and a read finds the end where it is gone.
-fn listens(stream: &UnixStream) -> bool {
-    use std::io::Read;
-    let waits = |read: std::io::Result<usize>| matches!(read, Err(e) if e.kind() == std::io::ErrorKind::WouldBlock);
-    let mut stream = stream;
-    stream.set_nonblocking(true).is_ok()
-        && waits(stream.read(&mut [0]))
-        && stream.set_nonblocking(false).is_ok()
 }
 
 /// A daemon this process started was gone at once and none answered

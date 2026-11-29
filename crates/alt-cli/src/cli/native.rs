@@ -59,7 +59,7 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
         Command::Prompt(args) => repo.prompt(args, out)?,
         Command::Status { args } => {
             let shape = (args.json, args.porcelain.is_some());
-            repo.status(args.untracked(), shape, out)?
+            repo.status_by(args.untracked(), shape, args.no_stat, out)?
         }
         Command::Branch(_) => return super::worktree::run(repo, cmd, out),
         Command::Tag(tag) => repo.tag(

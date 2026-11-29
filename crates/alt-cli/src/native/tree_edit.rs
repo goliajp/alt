@@ -16,6 +16,8 @@ pub(super) struct TreeEdit {
     pub(super) index: Vec<IndexEntry>,
     /// what is put at each path written
     pub(super) files: Vec<(BString, Put)>,
+    /// whether it makes the tree that of a commit
+    pub(super) whole: bool,
 }
 
 /// What an edit puts at a path of the working tree.
@@ -37,6 +39,7 @@ impl TreeEdit {
         TreeEdit {
             index: index.entries,
             files: Vec::new(),
+            whole: false,
         }
     }
 
@@ -122,6 +125,46 @@ impl NativeRepo<'_> {
         }
     }
 
+    /// What the files of an edit are written under, and how a scan
+    /// stores them afterwards. They are written, as by git, under the
+    /// attribute files the edit itself puts into the tree and, in a
+    /// directory where it puts none, the one the index to come has.
+    fn edit_attributes(
+        &self,
+        files: &[(BString, Put)],
+        index: &Index,
+        whole: bool,
+    ) -> Res<(convert::Converter, tree_state::Rescan)> {
+        let mut coming = Vec::new();
+        for (path, put) in files {
+            let Some(dir) = tree_state::attributes_dir(path) else {
+                continue;
+            };
+            let content = match put {
+                Put::Entry(entry) => self.attributes_of(entry)?,
+                Put::Found(state) if state.mode & 0o170000 == 0o100000 => {
+                    Some(self.read_snapshot(&state.contents)?)
+                }
+                Put::Found(_) | Put::Nothing | Put::NoDirectory => None,
+            };
+            coming.push((dir.to_vec(), content));
+        }
+        let mut under = coming.clone();
+        for e in index.entries.iter().filter(|e| e.stage() == 0) {
+            let dir = tree_state::attributes_dir(&e.path);
+            let put = |dir: &&[u8]| coming.iter().any(|(at, c)| at == dir && c.is_some());
+            let dir = dir.filter(|dir| !put(dir));
+            if let (Some(dir), 0o100644 | 0o100755) = (dir, e.mode) {
+                under.push((dir.to_vec(), Some(self.blob_bytes(e.oid)?)));
+            }
+        }
+        let held = under
+            .iter()
+            .filter_map(|(d, c)| Some((d.as_slice(), c.as_deref()?)));
+        let attrs = self.converter_under(&held.collect::<Vec<_>>())?;
+        Ok((attrs, self.rescan(&coming, whole)?))
+    }
+
     /// What making `edit` changes, as the intent of a checkout: the index
     /// to come, and for each path written the file that is there and the
     /// one to come, and the paths at which either differs from what is
@@ -143,7 +186,7 @@ impl NativeRepo<'_> {
         }
         // the index to come may name blobs this command stored
         self.store.odb.flush_synced()?;
-        let attrs = self.converter()?;
+        let (attrs, rescan) = self.edit_attributes(&edit.files, &index, edit.whole)?;
         let among: HashSet<&[u8]> = edit.files.iter().map(|(p, _)| p.as_slice()).collect();
         let coming = coming(&edit.files, &index);
         let respelled = self.kept_apart(&coming)?;
@@ -153,8 +196,8 @@ impl NativeRepo<'_> {
         for (path, put) in &edit.files {
             let after = match put {
                 Put::Entry(entry) => {
-                    let state = self.target_state(entry, &attrs)?;
-                    planned.insert(path.to_vec(), (state.mode, state.contents.clone()));
+                    let (state, file) = self.target_state(entry, &attrs, &rescan)?;
+                    planned.extend(file.map(|file| (path.to_vec(), file)));
                     Some(state)
                 }
                 Put::Found(state) => Some(state.clone()),
@@ -175,10 +218,7 @@ impl NativeRepo<'_> {
         self.keep_respelled(&mut changes, coming.come.iter().map(|(path, _)| *path))?;
         let algo = self.store.algo()?;
         let index_after = self.snapshot(&canonical_index(index, algo))?;
-        *self.planned.borrow_mut() = Some(tree_state::Planned {
-            index: index_after.clone(),
-            files: planned,
-        });
+        touched.extend(self.plan(index_after.clone(), planned, (&attrs, rescan), &mut changes)?);
         let intent = CheckoutIntent {
             version: 1,
             workspace: self.workspace_identity()?,

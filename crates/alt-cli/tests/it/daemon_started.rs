@@ -2,13 +2,13 @@
 //! daemon gives way to another's waits for that one, and a client whose
 //! daemon cannot start does not start it over and over.
 
-use std::os::unix::net::UnixListener;
+use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::process::Output;
 use std::time::{Duration, Instant};
 
 use alt_cli::daemon::{Request, Response, read_frame, write_frame};
-use alt_cli::daemon_meta::{CALLER_SIGNING, SYNCED_MARKERS};
+use alt_cli::daemon_meta::{CALLER_SIGNING, EXACT_STATS, HELLO, SYNCED_MARKERS};
 
 use crate::like_git::{alt, ok};
 
@@ -29,24 +29,39 @@ fn through_daemon(bin: &Path, repo: &Path, args: &[&str]) -> Output {
     alt.output().unwrap()
 }
 
-/// Writes the meta of a daemon that is this process and the `altd` of
-/// `bin`: the clients of `bin` take it for their own.
-fn claim(bin: &Path, alt_dir: &Path) {
+/// What a daemon that is this process and the `altd` of `bin` says of
+/// itself: the clients of `bin` take it for their own.
+fn declared(bin: &Path) -> String {
     let file = std::fs::metadata(bin.join("altd")).unwrap();
     let since = file
         .modified()
         .unwrap()
         .duration_since(std::time::UNIX_EPOCH);
-    let meta = format!(
-        "{}\n{}\n{}\n{}\n{SYNCED_MARKERS} {CALLER_SIGNING}\n\n",
+    format!(
+        "{}\n{}\n{}\n{}\n{SYNCED_MARKERS} {CALLER_SIGNING} {EXACT_STATS}\n\n",
         std::process::id(),
         bin.join("altd").display(),
         since.unwrap().as_nanos(),
         file.len()
-    );
-    std::fs::write(alt_dir.join("daemon.meta.tmp"), meta).unwrap();
+    )
+}
+
+/// Writes that as the meta of the daemon of `alt_dir`.
+fn claim(bin: &Path, alt_dir: &Path) {
+    std::fs::write(alt_dir.join("daemon.meta.tmp"), declared(bin)).unwrap();
     let meta = alt_dir.join("daemon.meta");
     std::fs::rename(alt_dir.join("daemon.meta.tmp"), meta).unwrap();
+}
+
+/// The frame of the request `client` sends, told first that the daemon
+/// says `said` of itself where it asks; none where it hangs up.
+fn asked(client: &mut UnixStream, said: &str) -> Option<Vec<u8>> {
+    let frame = read_frame(client).ok()?;
+    if frame != HELLO {
+        return Some(frame);
+    }
+    write_frame(client, said.as_bytes()).ok()?;
+    read_frame(client).ok()
 }
 
 fn repo(root: &Path) -> PathBuf {
@@ -120,7 +135,7 @@ fn waits_for_the_one_that_listens(left: Option<u32>) {
                     continue;
                 };
                 client.set_nonblocking(false).unwrap();
-                let Ok(frame) = read_frame(&mut client) else {
+                let Some(frame) = asked(&mut client, &declared(&bin)) else {
                     continue;
                 };
                 let request = Request::decode(&frame).unwrap();
@@ -166,11 +181,20 @@ fn a_client_whose_daemon_gave_way_to_another_build_does_not_wait_for_it() {
         scope.spawn(|| {
             wait_for(&alt_dir.join("spawned"));
             let listener = UnixListener::bind(alt_dir.join("daemon.sock")).unwrap();
-            // it declares nothing this build needs of a daemon
+            // it declares nothing this build needs of a daemon, in its
+            // meta and to each client that asks
             let meta = format!("{}\n/another/altd\n1\n1\n\n\n", other.id());
-            std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
+            std::fs::write(alt_dir.join("daemon.meta"), &meta).unwrap();
             std::fs::write(alt_dir.join("listening"), "").unwrap();
-            wait_for(&alt_dir.join("answered"));
+            listener.set_nonblocking(true).unwrap();
+            while !alt_dir.join("answered").exists() {
+                let Ok((mut client, _)) = listener.accept() else {
+                    std::thread::sleep(Duration::from_millis(5));
+                    continue;
+                };
+                client.set_nonblocking(false).unwrap();
+                drop(asked(&mut client, &meta));
+            }
             drop(listener);
         });
         let started = Instant::now();
@@ -248,8 +272,10 @@ fn a_daemon_that_cannot_start_is_started_once_while_a_write_waits() {
                     continue;
                 };
                 client.set_nonblocking(false).unwrap();
-                read_frame(&mut client).unwrap();
-                break;
+                // one that asked what the daemon is and went may come first
+                if asked(&mut client, &declared(&bin)).is_some() {
+                    break;
+                }
             }
             drop(listener);
             std::fs::remove_file(alt_dir.join("daemon.sock")).unwrap();

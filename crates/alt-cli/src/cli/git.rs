@@ -11,6 +11,8 @@ use crate::native::pathspec::Place;
 use crate::native::{self, Identity, NativeRepo, Store};
 use crate::{log_cmd, quote};
 
+mod staged;
+
 #[derive(alt_args::Args)]
 pub struct CatFileArgs {
     /// show object type
@@ -89,8 +91,13 @@ pub fn run_git<W: Write>(repo: &Repository, cmd: &Command, at: &Place, out: &mut
 /// `alt cat-file`: the kind, the size or the content of an object, or
 /// with `-e` whether it is there, which the status tells.
 fn cat_file<W: Write>(repo: &Repository, args: &CatFileArgs, at: &Place, out: &mut W) -> Res<()> {
+    // an entry of the index, where the name is of one
+    let staged = staged::named(repo, at, &args.object)?;
     if args.exists {
-        let named = named_if_any(repo.rev_parse(&at.at_head(&args.object)))?;
+        let named = match staged {
+            Some(oid) => Some(oid),
+            None => named_if_any(repo.rev_parse(&at.at_head(&args.object)))?,
+        };
         let named = named.ok_or_else(|| {
             let said = match args.object.split_once(':') {
                 Some((rev, path)) if matches!(repo.rev_parse(&at.at_head(rev)), Ok(Some(_))) => {
@@ -105,7 +112,10 @@ fn cat_file<W: Write>(repo: &Repository, args: &CatFileArgs, at: &Place, out: &m
             None => Err(crate::merge_base::no()),
         };
     }
-    let oid = resolve(repo, &at.at_head(&args.object))?;
+    let oid = match staged {
+        Some(oid) => oid,
+        None => resolve(repo, &at.at_head(&args.object))?,
+    };
     let obj = repo
         .read_object(&oid)?
         .ok_or_else(|| format!("object {oid} not found"))?;

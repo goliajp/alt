@@ -251,7 +251,7 @@ mod unix {
         sink: &StoreSink,
         mut stream: UnixStream,
     ) -> Res<()> {
-        let payload = daemon::read_frame(&mut stream)?;
+        let payload = alt_cli::daemon_meta::asked(&mut stream)?;
         let execution = match prepared(&payload, group)? {
             Ok(execution) => execution,
             Err(response) => {

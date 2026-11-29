@@ -69,6 +69,7 @@ const LATER: &[&str] = &[
     "git_common_dir",
     "first_parent",
     "more_patterns",
+    "no_stat",
 ];
 
 /// The argument values a durable request is bound to. Stored bindings are

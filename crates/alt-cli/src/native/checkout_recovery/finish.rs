@@ -42,7 +42,7 @@ impl NativeRepo<'_> {
         if current != intent.index_after {
             durable_write(&self.index_path, &after)?;
         }
-        self.snapshot_checked_out(&after)?;
+        self.snapshot_checked_out(&after, &intent.files)?;
         self.say_left(&left, &index_after)?;
         self.record_checkout_done("recover", operation)
     }

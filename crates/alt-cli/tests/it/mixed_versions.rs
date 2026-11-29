@@ -11,6 +11,7 @@ mod cherry_pick;
 mod config_layers;
 mod new_imports;
 mod overridden;
+mod scan_version;
 mod stuck_nested;
 // the points to be killed at are in a debug build only
 #[cfg(debug_assertions)]

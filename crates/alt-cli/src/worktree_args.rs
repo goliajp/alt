@@ -48,6 +48,11 @@ pub struct Status {
     /// letters for the index and the files, then its name from the root
     #[arg(long, value_name = "VERSION", default_missing_value = "v1", value_parser = ["v1", "1"], conflicts_with = "json", hint = none)]
     pub porcelain: Option<String>,
+    /// Read every tracked file and compare what it holds, instead of taking
+    /// a file for unchanged while its size and times are those last recorded
+    /// for it; what is recorded is made anew from what is read
+    #[arg(long = "no-stat")]
+    pub no_stat: bool,
 }
 
 impl Status {

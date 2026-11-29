@@ -13,6 +13,8 @@ mod folded;
 mod modes;
 mod moves;
 mod paths;
+#[cfg(debug_assertions)]
+mod racing;
 mod spelled;
 
 pub(super) use asked::clear_left;
@@ -98,40 +100,6 @@ impl NativeRepo<'_> {
         self.observed(&path, false, gitlink, &|p| paths.contains(p))
     }
 
-    /// The working-tree state `entry` is checked out as, under the
-    /// attributes of the tree it belongs to.
-    pub(super) fn target_state(
-        &self,
-        entry: &WorkEntry,
-        attrs: &convert::Converter,
-    ) -> Res<FileState> {
-        if entry.mode == 0o160000 {
-            return Ok(FileState {
-                mode: entry.mode,
-                contents: String::new(),
-            });
-        }
-        let object = self
-            .store
-            .odb
-            .get(&entry.oid)?
-            .ok_or("missing checkout object")?;
-        let bytes = if entry.mode != 0o120000 {
-            match alt_lfs::Pointer::parse(&object.data) {
-                Some(pointer) => self.lfs_content(&pointer)?.unwrap_or(object.data),
-                None => attrs
-                    .to_worktree(&entry.path, &object.data)?
-                    .unwrap_or(object.data),
-            }
-        } else {
-            object.data
-        };
-        Ok(FileState {
-            mode: entry.mode,
-            contents: self.snapshot(&bytes)?,
-        })
-    }
-
     /// Applies recorded changes. What leaves goes first: a path can only
     /// turn from a file or a symlink into a directory, or back, once the
     /// old side is out of the way. A file that only moves is renamed
@@ -147,6 +115,9 @@ impl NativeRepo<'_> {
             crash_point!("checkout-file:before");
             let path = BString::from(change.path.clone());
             let applied = self.apply_file_state(&path, &change.after, modes);
+            #[cfg(debug_assertions)]
+            let applied =
+                applied.and_then(|()| self.changed_in_its_tick(&path, &change.after, modes));
             applied.map_err(|e| format!("cannot write '{path}': {e}").into())
         };
         let all: Vec<&FileChange> = changes.collect();
@@ -231,47 +202,75 @@ impl NativeRepo<'_> {
                 directories::sync_parent(&abs)?;
             }
             Some(state) if state.mode == EMPTY_DIRECTORY => self.put_directory(path, &abs)?,
-            Some(state) => {
-                let bytes = self.read_snapshot(&state.contents)?;
-                let parent = abs.parent().ok_or("checkout path has no parent")?;
-                self.make_directories_above(path)?;
-                paths::remove_empty_directories(&abs)?;
-                if state.mode == 0o120000 {
-                    let temp = alt_os::temp::tempdir_in(parent)?;
-                    let link = temp.path().join("link");
-                    symlink_to(&bytes, &link)?;
-                    crate::durable::rename(link, &abs)?;
-                    self.note_written(path, &abs, state)?;
-                    std::fs::File::open(parent)?.sync_all()?;
-                } else {
-                    use std::os::unix::fs::PermissionsExt;
-                    let mut tmp = alt_os::temp::NamedTempFile::new_in(parent)?;
-                    tmp.write_all(&bytes)?;
-                    let kept = modes.get(&(path.to_vec(), state.contents.clone()));
-                    let mode = kept.copied().unwrap_or(modes::plain(state.mode));
-                    let mode = std::fs::Permissions::from_mode(mode);
-                    tmp.as_file().set_permissions(mode)?;
-                    tmp.as_file().sync_all()?;
-                    tmp.persist(&abs)?;
-                    self.note_written(path, &abs, state)?;
-                    std::fs::File::open(parent)?.sync_all()?;
-                }
-            }
+            Some(state) => self.put_file(path, &abs, state, modes)?,
         }
         self.sync_parents(&abs)
+    }
+
+    /// Puts the file or the symlink `state` at `path`, written beside it
+    /// and renamed into place, a file with the permissions `modes` keeps
+    /// for it where they do.
+    fn put_file(
+        &self,
+        path: &BString,
+        abs: &Path,
+        state: &FileState,
+        modes: &modes::Modes,
+    ) -> Res<()> {
+        let bytes = self.read_snapshot(&state.contents)?;
+        let parent = abs.parent().ok_or("checkout path has no parent")?;
+        self.make_directories_above(path)?;
+        paths::remove_empty_directories(abs)?;
+        if state.mode == 0o120000 {
+            let temp = alt_os::temp::tempdir_in(parent)?;
+            let link = temp.path().join("link");
+            symlink_to(&bytes, &link)?;
+            let made = alt_worktree::FileStat::of(&link.symlink_metadata()?);
+            #[cfg(debug_assertions)]
+            crate::crash::tick_past("named", &self.index_path, made.mtime);
+            crate::durable::rename(link, abs)?;
+            self.note_written(path, abs, state, &made)?;
+            std::fs::File::open(parent)?.sync_all()?;
+        } else {
+            use std::os::unix::fs::PermissionsExt;
+            let mut tmp = alt_os::temp::NamedTempFile::new_in(parent)?;
+            tmp.write_all(&bytes)?;
+            let kept = modes.get(&(path.to_vec(), state.contents.clone()));
+            let mode = kept.copied().unwrap_or(modes::plain(state.mode));
+            tmp.as_file()
+                .set_permissions(std::fs::Permissions::from_mode(mode))?;
+            tmp.as_file().sync_all()?;
+            let made = alt_worktree::FileStat::of(&tmp.as_file().metadata()?);
+            #[cfg(debug_assertions)]
+            crate::crash::tick_past("named", &self.index_path, made.mtime);
+            tmp.persist(abs)?;
+            self.note_written(path, abs, state, &made)?;
+            std::fs::File::open(parent)?.sync_all()?;
+        }
+        Ok(())
     }
 
     /// Remembers what a file looks like right after the checkout wrote it,
     /// for the snapshot of the index the checkout ends with. Only a file
     /// written as the checkout planned from a tree's entries counts: an
     /// undo or a recovery writes back what it once found there, which
-    /// need not be what the index holds.
-    fn note_written(&self, path: &BString, abs: &Path, state: &FileState) -> Res<()> {
+    /// need not be what the index holds. Nor does a file count whose
+    /// stat would not show a change made to it since it was written,
+    /// when its stat was `made`.
+    fn note_written(
+        &self,
+        path: &BString,
+        abs: &Path,
+        state: &FileState,
+        made: &alt_worktree::FileStat,
+    ) -> Res<()> {
         let planned = self.planned.borrow();
         let as_planned = planned.as_ref().and_then(|p| p.files.get(path.as_slice()));
-        if as_planned == Some(&(state.mode, state.contents.clone())) {
+        if as_planned.is_some_and(|f| f.mode == state.mode && f.contents == state.contents) {
             let stat = alt_worktree::FileStat::of(&std::fs::symlink_metadata(abs)?);
-            self.written.borrow_mut().push((path.clone(), stat));
+            if stat.shows_changes_since(made) {
+                self.written.borrow_mut().push((path.clone(), stat));
+            }
         }
         Ok(())
     }

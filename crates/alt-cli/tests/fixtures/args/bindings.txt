@@ -466,3 +466,5 @@ alt cherry-pick --abort --json
 {"subcommand":{"arguments":{"subcommand":null,"values":{"CherryPick":["61626f72745f7069636b","6a736f6e"],"abort_pick":["74727565"],"json":["74727565"]}},"name":"cherry-pick"},"values":{}}
 alt merge --abort
 {"subcommand":{"arguments":{"subcommand":null,"values":{"Merge":["61626f72745f6d65726765"],"abort_merge":["74727565"],"json":["66616c7365"]}},"name":"merge"},"values":{}}
+alt status --no-stat
+{"subcommand":{"arguments":{"subcommand":null,"values":{"Status":["6e6f5f73746174"],"json":["66616c7365"],"no_stat":["74727565"]}},"name":"status"},"values":{}}

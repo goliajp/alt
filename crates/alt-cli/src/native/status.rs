@@ -38,12 +38,27 @@ impl NativeRepo<'_> {
     pub fn status(
         &self,
         untracked: Option<&str>,
+        shape: (bool, bool),
+        out: &mut impl Write,
+    ) -> Res<()> {
+        self.status_by(untracked, shape, false, out)
+    }
+
+    /// [`status`](Self::status); with `reread`, of every tracked file as
+    /// it is read now, whatever its stat was last recorded with.
+    pub fn status_by(
+        &self,
+        untracked: Option<&str>,
         (json, porcelain): (bool, bool),
+        reread: bool,
         out: &mut impl Write,
     ) -> Res<()> {
         let untracked = self.untracked_mode(untracked)?;
         let branch = self.head_branch()?;
-        let state = self.tree_state(untracked)?;
+        let state = match reread {
+            true => self.tree_state_reread(untracked)?,
+            false => self.tree_state(untracked)?,
+        };
         let conflicts = state.conflicts();
         let unmerged: std::collections::BTreeSet<BString> = conflicts.keys().cloned().collect();
         let mut st = state.status();

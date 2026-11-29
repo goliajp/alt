@@ -45,7 +45,7 @@ mod imp {
 
     use crate::cli::Command as Cmd;
     use crate::daemon::{self, Request, Response};
-    use crate::daemon_meta::{self, Daemon};
+    use crate::daemon_meta::{self, Daemon, Greeted};
 
     mod started;
 
@@ -182,6 +182,9 @@ mod imp {
         }
     }
 
+    /// How long a daemon just started is given to say what it is.
+    const STARTS_WITHIN: Duration = Duration::from_secs(5);
+
     /// One attempt to serve `request` through the daemon, spawning a daemon if
     /// none is listening. The boundary between `NotSent` and `LostAfterSend` is whether
     /// the request frame was fully written: a partial/failed write leaves no
@@ -211,15 +214,17 @@ mod imp {
     /// daemon keeps answering there: the caller then runs the command
     /// itself.
     ///
-    /// Which daemon answers is told by `daemon.meta` ([`daemon_meta`]). A
-    /// daemon of another build, or one that does not declare what this
-    /// program needs of it, is sent SIGTERM and given two seconds to stop
-    /// answering. One that left no meta is not known and is left alone, as
-    /// is this program's own daemon when it looks for locales elsewhere.
+    /// Which daemon answers is told by the daemon itself on the
+    /// connection, and which process it is by `daemon.meta`
+    /// ([`daemon_meta`]). A daemon of another build, or one that does not
+    /// declare what this program needs of it, is sent SIGTERM and given
+    /// two seconds to stop answering. One that left no meta is not known
+    /// and is left alone, as is this program's own daemon when it looks
+    /// for locales elsewhere.
     fn connect_or_spawn(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
         let running = daemon_meta::read(alt_dir);
         if running == Daemon::Ours
-            && let Ok(stream) = UnixStream::connect(sock)
+            && let Greeted::Ours(stream) = daemon_meta::greet(sock, STARTS_WITHIN)
         {
             return Some(stream);
         }
