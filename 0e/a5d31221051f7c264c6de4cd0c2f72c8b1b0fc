@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: read the lfs rules from no attribute file that is a symlink, as every other reading of one does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/lfs.rs
+touched: crates/alt-cli/tests/it/lfs.rs
