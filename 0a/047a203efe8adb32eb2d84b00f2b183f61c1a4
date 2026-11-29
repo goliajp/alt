@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a name too long for its file system is refused by it with whatever error it has for that
+author-type: human
+author: doracawl
+touched: crates/alt-os/tests/it/path.rs
