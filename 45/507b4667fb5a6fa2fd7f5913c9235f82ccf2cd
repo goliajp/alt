@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: a name is not shown as another by a character that turns the direction of text
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/text.rs
