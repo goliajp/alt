@@ -103,15 +103,16 @@ fn in_listing(path: &[u8]) -> bool {
     !cfg!(windows) || path.is_ascii()
 }
 
-/// What has a tar that is not GNU's take the names for UTF-8 in the
-/// formats that do not say how names are encoded, written or read: it
-/// takes them to be in the code page of the machine otherwise, which is
-/// not UTF-8 on Windows.
+/// What has the tar of Windows take the names for UTF-8 in the formats
+/// that do not say how names are encoded, written or read: it takes them
+/// to be in the code page of the machine otherwise.
 const NAMES_IN_UTF8: [&str; 2] = ["--options", "hdrcharset=UTF-8"];
 
-/// The arguments `program` is to begin with for names to be UTF-8.
+/// The arguments `program` is to begin with for names to be UTF-8: none
+/// but on Windows, where the tar that is not GNU's needs telling. On the
+/// other systems every tar is run as one who knows nothing of it would.
 fn encoding(program: &str) -> Vec<&'static str> {
-    if is_gnu(program) {
+    if !cfg!(windows) || is_gnu(program) {
         return Vec::new();
     }
     NAMES_IN_UTF8.to_vec()
