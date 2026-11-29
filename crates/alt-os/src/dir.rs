@@ -117,10 +117,13 @@ impl Dir {
     /// a link, which is not followed. What [`Dir::each`] tells to be a
     /// [`Kind::Dir`] is opened, or the call is an error. A name that is
     /// more than one name, `.` or `..` is an error of the kind
-    /// `InvalidInput`.
+    /// `InvalidInput`, and so on Windows is one with a colon in it, which
+    /// no entry has: what follows a colon names a stream of the entry
+    /// before it, and `sub::$INDEX_ALLOCATION` is the directory `sub`.
     pub fn open_child(&self, name: &OsStr) -> io::Result<Option<Dir>> {
         let bytes = name.as_encoded_bytes();
-        let more = bytes.contains(&b'/') || cfg!(windows) && bytes.contains(&b'\\');
+        let apart: &[u8] = if cfg!(windows) { b"/\\:" } else { b"/" };
+        let more = bytes.iter().any(|byte| apart.contains(byte));
         if more || matches!(bytes, b"" | b"." | b"..") {
             let one = "not one name of a directory";
             return Err(io::Error::new(io::ErrorKind::InvalidInput, one));

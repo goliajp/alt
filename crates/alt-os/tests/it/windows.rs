@@ -224,7 +224,28 @@ fn only_a_file_that_was_marked_has_holes() {
     assert!(read[10_000..].iter().all(|byte| *byte == 0));
 }
 
+/// To the system `sub::$INDEX_ALLOCATION` and `sub:$I30:$INDEX_ALLOCATION`
+/// are the directory `sub`.
+fn a_name_with_a_colon_is_no_name_of_a_directory_under_one() {
+    let root = temp::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("sub")).unwrap();
+    let directory = Dir::open(root.path()).unwrap();
+    assert!(directory.open_child("sub".as_ref()).unwrap().is_some());
+    for name in [
+        "sub::$INDEX_ALLOCATION",
+        "sub:$I30:$INDEX_ALLOCATION",
+        "sub:",
+        ":sub",
+        "C:",
+        "sub:stream",
+    ] {
+        let error = directory.open_child(name.as_ref()).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidInput, "{name}");
+    }
+}
+
 tests![
+    a_name_with_a_colon_is_no_name_of_a_directory_under_one,
     a_path_longer_than_the_old_limit_is_one_like_any_other,
     a_name_that_is_a_devices_is_no_file_and_one_that_ends_in_a_dot_loses_it,
     a_file_another_program_does_not_let_go_of_is_not_replaced,
