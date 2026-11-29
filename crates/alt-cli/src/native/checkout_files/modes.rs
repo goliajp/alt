@@ -44,6 +44,10 @@ fn read(kept: &[u8]) -> Res<Modes> {
         .collect())
 }
 
+/// What a file that is taken away is kept by, the permissions it has,
+/// and whether its mode tells them.
+type Taken = ((Vec<u8>, String), u32, bool);
+
 /// The paths of the index `id` is the snapshot of.
 type Tracked = std::collections::HashSet<BString>;
 
@@ -71,6 +75,22 @@ impl NativeRepo<'_> {
     fn tracked_in(&self, index: &str) -> Res<Tracked> {
         let index = Index::parse(&self.read_snapshot(index)?, self.store.algo()?)?;
         Ok(index.entries.into_iter().map(|entry| entry.path).collect())
+    }
+
+    /// The file `change` takes away, as it is there now: what it is kept
+    /// by, its permissions, and whether its mode tells them.
+    fn taken(&self, change: &FileChange) -> Res<Option<Taken>> {
+        let file = |state: &&FileState| state.mode & 0o170000 == 0o100000;
+        let Some(found) = change.before.as_ref().filter(file) else {
+            return Ok(None);
+        };
+        let at = self.abs(&BString::from(change.path.clone()))?;
+        let Some(meta) = at.symlink_metadata().ok().filter(|meta| meta.is_file()) else {
+            return Ok(None);
+        };
+        let mode = meta.permissions().mode() & 0o7777;
+        let kept_by = (change.path.clone(), found.contents.clone());
+        Ok(Some((kept_by, mode, mode == plain(found.mode))))
     }
 
     /// Keeps, before the first of the `changes` of `intent` is made, the
@@ -103,25 +123,24 @@ impl NativeRepo<'_> {
                     kept.insert(put, mode);
                 }
             }
-            let file = |state: &&FileState| state.mode & 0o170000 == 0o100000;
-            let Some(found) = change.before.as_ref().filter(file) else {
+            let Some((taken, mode, told)) = self.taken(change)? else {
                 continue;
             };
-            let meta = self.abs(&path)?.symlink_metadata().ok();
-            let Some(meta) = meta.filter(|meta| meta.is_file()) else {
-                continue;
-            };
-            let mode = meta.permissions().mode() & 0o7777;
-            // what is there now is not what was kept of the path before
-            kept.remove(&key(found));
-            if mode == plain(found.mode) {
+            if told && !kept.contains_key(&taken) {
                 continue;
             }
             if before.is_none() {
                 before = Some(self.tracked_in(&intent.index_before)?);
             }
-            if !before.as_ref().is_some_and(|before| before.contains(&path)) {
-                kept.insert(key(found), mode);
+            // a file the index tracks has the permissions its mode gave
+            // it, and takes the place of nothing that is kept
+            if before.as_ref().is_some_and(|before| before.contains(&path)) {
+                continue;
+            }
+            // what nothing tracks and is there now is what the path has
+            match told {
+                true => drop(kept.remove(&taken)),
+                false => drop(kept.insert(taken, mode)),
             }
         }
         if kept != had || unread.is_some() {
