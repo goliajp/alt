@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: have a checkout that changes an attribute file write again the files it now has stored another way
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_plan.rs
+touched: crates/alt-cli/src/native/merge/write.rs
+touched: crates/alt-cli/src/native/tree_edit.rs
+touched: crates/alt-cli/src/native/tree_state.rs
+touched: crates/alt-cli/src/native/tree_state/planned.rs
+touched: crates/alt-cli/src/native/tree_state/reconverted.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/scan_cache.rs
+touched: crates/alt-cli/tests/it/status_exact/steps.rs
+touched: crates/alt-cli/tests/it/written_again.rs
+touched: crates/alt-cli/tests/it/written_converted.rs
