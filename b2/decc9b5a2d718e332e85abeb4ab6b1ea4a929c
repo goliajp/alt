@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: wait no longer for a daemon that listened in the place of this client's own and is gone
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
