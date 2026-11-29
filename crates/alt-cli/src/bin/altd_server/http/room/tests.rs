@@ -1,6 +1,6 @@
 //! The arithmetic of the room.
 
-use super::{Room, served_of};
+use super::{Room, counted_from, served_of};
 
 /// With the files a shell gives by default on macOS and on Linux, and
 /// with as many as a service is given: twenty-three open at rest, the
@@ -38,4 +38,15 @@ fn files_that_cannot_be_listed_leave_room_for_one_or_are_taken_for_those_of_a_se
     assert_eq!(room(true).with(&|| 100, &|| Some(123)), 197);
     assert_eq!(room(false).with(&|| 0, &|| None), (1024 - 128 - 16) / 5);
     assert_eq!(room(false).with(&|| 0, &|| Some(23)), 197);
+}
+
+#[test]
+fn a_limit_of_files_that_is_none_is_not_said_as_a_number() {
+    let said = counted_from(1024);
+    assert_eq!(
+        said,
+        "the room is what 1024 files leave with 128 taken to be open"
+    );
+    let said = counted_from(usize::MAX);
+    assert!(said.starts_with("the room is what files without a limit leave with 128"));
 }

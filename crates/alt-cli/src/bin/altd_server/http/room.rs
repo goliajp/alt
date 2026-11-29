@@ -164,6 +164,16 @@ impl Due {
     }
 }
 
+/// What the room is counted from where the open files cannot be listed
+/// and `files` may be open.
+fn counted_from(files: usize) -> String {
+    let leave = match files {
+        usize::MAX => "files without a limit leave".to_owned(),
+        files => format!("{files} files leave"),
+    };
+    format!("the room is what {leave} with {UNLISTED} taken to be open")
+}
+
 impl super::Server {
     /// How many connections are served at once, as the files stand now.
     pub(crate) fn room(&self) -> usize {
@@ -171,11 +181,11 @@ impl super::Server {
         self.shared.room.lock().expect("room").now(&|| own)
     }
 
-    /// The files the server may have open and those it takes to be open,
-    /// where it cannot list the ones that are.
-    pub(crate) fn unlisted(&self) -> Option<(usize, usize)> {
+    /// What the room is counted from where the server cannot list the
+    /// files it has open.
+    pub(crate) fn unlisted(&self) -> Option<String> {
         let room = self.shared.room.lock().expect("room");
-        (!room.listed).then_some((room.files, UNLISTED))
+        (!room.listed).then(|| counted_from(room.files))
     }
 }
 
