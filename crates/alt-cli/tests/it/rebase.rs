@@ -120,10 +120,7 @@ fn shape(cat: &str) -> (String, usize, String) {
 /// An editor script, shared by both tools, written next to the repos.
 fn script(dir: &Path, name: &str, body: &str) -> String {
     let path = dir.join(name);
-    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    let mut perm = std::fs::metadata(&path).unwrap().permissions();
-    std::os::unix::fs::PermissionsExt::set_mode(&mut perm, 0o755);
-    std::fs::set_permissions(&path, perm).unwrap();
+    crate::write_program(&path, &format!("#!/bin/sh\n{body}\n"));
     path.to_str().unwrap().to_owned()
 }
 

@@ -635,7 +635,6 @@ impl Drop for ChildGroup {
 }
 #[test]
 fn interrupted_git_verification_keeps_queries_available_and_never_publishes_partial_delivery() {
-    use std::os::unix::fs::PermissionsExt;
     use std::time::{Duration, Instant};
     let f = fixture("printf verified\n");
     let evidence = observed(&f);
@@ -657,8 +656,15 @@ fn interrupted_git_verification_keeps_queries_available_and_never_publishes_part
     assert_eq!(unsafe { alt_os::sys::mkfifo(fifo_c.as_ptr(), 0o600) }, 0);
     let quote = |p: &Path| format!("'{}'", p.to_str().unwrap().replace('\'', "'\\''"));
     let wrapper = f.scratch.path().join("git-verifier");
-    std::fs::write(&wrapper, format!("#!/bin/sh\ncase \" $* \" in *' fsck '*)\n printf ready > {}\n read release < {}\n ;;\nesac\nexec {} \"$@\"\n", quote(&marker), quote(&fifo), quote(&git_path()))).unwrap();
-    std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o700)).unwrap();
+    crate::write_program(
+        &wrapper,
+        &format!(
+            "#!/bin/sh\ncase \" $* \" in *' fsck '*)\n printf ready > {}\n read release < {}\n ;;\nesac\nexec {} \"$@\"\n",
+            quote(&marker),
+            quote(&fifo),
+            quote(&git_path())
+        ),
+    );
     let target = f.scratch.path().join("interrupted-delivery");
     let request = "d0600000000000000000000000000009";
     let child = ChildGroup::spawn(

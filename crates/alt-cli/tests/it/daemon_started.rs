@@ -2,8 +2,6 @@
 //! daemon gives way to another's waits for that one, and a client whose
 //! daemon cannot start does not start it over and over.
 
-use std::io::Write as _;
-use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 use std::path::{Path, PathBuf};
 use std::process::Output;
@@ -19,11 +17,8 @@ use crate::like_git::{alt, ok};
 fn programs(dir: &Path, lines: &str) -> PathBuf {
     let bin = dir.join("bin");
     std::fs::create_dir(&bin).unwrap();
-    std::fs::copy(env!("CARGO_BIN_EXE_alt"), bin.join("alt")).unwrap();
-    let mut altd = std::fs::File::create(bin.join("altd")).unwrap();
-    write!(altd, "#!/bin/sh\n{lines}\n").unwrap();
-    let run = std::fs::Permissions::from_mode(0o755);
-    std::fs::set_permissions(bin.join("altd"), run).unwrap();
+    crate::copy_program(Path::new(env!("CARGO_BIN_EXE_alt")), &bin.join("alt"));
+    crate::write_program(&bin.join("altd"), &format!("#!/bin/sh\n{lines}\n"));
     bin
 }
 

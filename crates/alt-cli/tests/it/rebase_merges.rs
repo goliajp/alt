@@ -278,9 +278,7 @@ fn the_list_of_a_rebase_with_merges_is_the_one_git_writes_and_is_run_as_edited()
             "#!/bin/sh\ncp \"$1\" '{}'\ngrep -v '^merge.* cousin' \"$1\" >\"$1.new\"\nmv \"$1.new\" \"$1\"\n",
             shown.display()
         );
-        std::fs::write(&script, text).unwrap();
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::write_program(&script, &text);
         (script, shown)
     };
     let (ours, shown_ours) = edit("ours");

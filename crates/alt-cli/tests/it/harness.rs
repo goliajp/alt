@@ -50,3 +50,29 @@ pub fn apart_command(program: impl AsRef<std::ffi::OsStr>) -> std::process::Comm
     alt_testutil::apart(&mut command);
     command
 }
+
+/// Writes the script `text` at `path` and makes it a program, by a
+/// process of its own. A file this process writes is open for writing in
+/// a child another test starts at that moment, until the child runs its
+/// own program, and a file that is open for writing is not run: `Text
+/// file busy`.
+pub fn write_program(path: &std::path::Path, text: &str) {
+    use std::io::Write;
+    let mut writer = apart_command("sh")
+        .args(["-c", "cat > \"$0\" && chmod 755 \"$0\""])
+        .arg(path)
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut script = writer.stdin.take().unwrap();
+    script.write_all(text.as_bytes()).unwrap();
+    drop(script);
+    assert!(writer.wait().unwrap().success(), "{}", path.display());
+}
+
+/// Copies the program at `from` to `to`, by a process of its own, for
+/// what [`write_program`] is.
+pub fn copy_program(from: &std::path::Path, to: &std::path::Path) {
+    let copied = apart_command("cp").arg(from).arg(to).status();
+    assert!(copied.unwrap().success(), "{}", to.display());
+}

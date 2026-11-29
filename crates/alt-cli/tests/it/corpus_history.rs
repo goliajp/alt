@@ -110,14 +110,10 @@ fn corpus_history_edits_match_git() {
     );
     let seq = alt_os::temp::tempdir().unwrap();
     let squash = seq.path().join("squash-second");
-    std::fs::write(
+    crate::write_program(
         &squash,
         "#!/bin/sh\nawk 'NR==2 {$1=\"squash\"} {print}' \"$1\" > \"$1.tmp\" && mv \"$1.tmp\" \"$1\"\n",
-    )
-    .unwrap();
-    let mut perm = std::fs::metadata(&squash).unwrap().permissions();
-    std::os::unix::fs::PermissionsExt::set_mode(&mut perm, 0o755);
-    std::fs::set_permissions(&squash, perm).unwrap();
+    );
 
     for repo in repos {
         let work = alt_os::temp::tempdir().unwrap();
