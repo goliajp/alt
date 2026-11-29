@@ -78,7 +78,10 @@ export function useDiffPane({ files, total, storageKey, fileHref, more }: { file
   const tree = useMemo(() => changedTree(files), [files]);
   const shown = (file: FileDiff) => file.path.startsWith(only) && file.path.toLowerCase().includes(filter.trim().toLowerCase());
   const hunk = useRef(-1);
+  // the file the reader last stepped into: marking it folds it, and the next mark is still of that file
+  const stepped = useRef<string>(undefined);
   useEffect(() => { hunk.current = -1; }, [storageKey, layout, noBlank, only]);
+  useEffect(() => { stepped.current = undefined; }, [storageKey]);
   const step = (by: number) => {
     const hunks = [...document.querySelectorAll<HTMLElement>('.diff-file:not(.seen) tr[data-hunk]')];
     if (!hunks.length) return;
@@ -86,14 +89,16 @@ export function useDiffPane({ files, total, storageKey, fileHref, more }: { file
     document.querySelectorAll('tr[data-hunk][data-cur]').forEach(row => row.removeAttribute('data-cur'));
     hunks[hunk.current].setAttribute('data-cur', '');
     hunks[hunk.current].scrollIntoView({ block: 'center' });
+    stepped.current = hunks[hunk.current].closest<HTMLElement>('.diff-file')?.dataset.path;
   };
   usePageKeys({
     n: () => step(1), p: () => step(-1),
     s: () => setLayout(value => value === 'split' ? 'unified' : 'split'),
     i: () => setNoBlank(value => !value),
     v: () => {
-      const at = document.querySelector('tr[data-hunk][data-cur]')?.closest<HTMLElement>('.diff-file') ?? document.querySelector<HTMLElement>('.diff-file:not(.seen)');
-      const file = files.find(candidate => candidate.path === at?.dataset.path);
+      const path = stepped.current ?? document.querySelector<HTMLElement>('.diff-file:not(.seen)')?.dataset.path;
+      const file = files.find(candidate => candidate.path === path);
+      stepped.current = path;
       if (file) mark(file, !marks.has(file.key));
     },
   });
