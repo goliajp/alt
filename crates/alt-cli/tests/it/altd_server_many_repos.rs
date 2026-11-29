@@ -145,9 +145,10 @@ fn ticks(pid: u32) -> u64 {
 }
 
 /// A server that may have forty-eight files open is sent more
-/// connections than that. While it can take no more it waits, and does
-/// not spend its time finding again and again that it cannot; once they
-/// are gone it answers.
+/// connections than that. It takes as many as leave it files to answer
+/// with; while it can take no more it waits, and does not spend its time
+/// finding again and again that it cannot; once they are gone it answers,
+/// though it has not yet closed every one of them.
 #[cfg(target_os = "linux")]
 #[test]
 fn a_server_that_can_take_no_more_connections_waits_for_one_to_end() {
@@ -184,8 +185,17 @@ fn a_server_that_can_take_no_more_connections_waits_for_one_to_end() {
     let held: Vec<_> = (0..120)
         .map(|_| std::net::TcpStream::connect(&address).unwrap())
         .collect();
-    // every file it may have is open by now
+    // every connection it has room for is open by now
     std::thread::sleep(Duration::from_secs(1));
+    // a quarter of its files are connections, each a socket and the handle
+    // it is watched through; the listener is one more
+    let sockets = fs::read_dir(format!("/proc/{}/fd", child.0.id())).unwrap();
+    let socket = |entry: &fs::DirEntry| {
+        let to = fs::read_link(entry.path());
+        to.is_ok_and(|to| to.to_string_lossy().starts_with("socket:"))
+    };
+    let sockets = sockets.map(|entry| entry.unwrap()).filter(socket).count();
+    assert!(sockets <= 48 / 4 * 2 + 1, "{sockets} sockets open");
     let before = ticks(child.0.id());
     std::thread::sleep(Duration::from_secs(2));
     let spent = ticks(child.0.id()) - before;

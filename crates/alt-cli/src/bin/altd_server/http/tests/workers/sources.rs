@@ -249,6 +249,7 @@ fn an_address_has_so_many_connections_open_and_no_more() {
         waiting: Mutex::default(),
         arrived: Condvar::new(),
         open: AtomicUsize::new(0),
+        ended: Default::default(),
         from: Mutex::default(),
         held: Shares::of(u64::MAX, 1),
         limits: within(GRACE),

@@ -202,6 +202,7 @@ unsafe extern "C" {
     pub fn fstatfs(fd: c_int, buf: *mut statfs) -> c_int;
     pub fn fstatvfs(fd: c_int, buf: *mut statvfs) -> c_int;
 
+    pub fn getrlimit(resource: rlimit_resource_t, rlim: *mut rlimit) -> c_int;
     pub fn setrlimit(resource: rlimit_resource_t, rlim: *const rlimit) -> c_int;
     pub fn signal(signum: c_int, handler: sighandler_t) -> sighandler_t;
     pub fn poll(fds: *mut pollfd, nfds: nfds_t, timeout: c_int) -> c_int;

@@ -272,7 +272,9 @@ is let go of within two windows. What moves of a body sent in chunks is what
 the chunks hold, not the lines around them. A
 slow peer keeps a connection and never one of the request handlers: the
 connections open at once are limited, and so are those of one address that
-is not the host itself. Behind a reverse proxy on the same host every
+is not the host itself. They are never more than a quarter of the files the
+server may have open, so that it has files left to answer with: a connection
+beyond that waits to be taken until one ends. Behind a reverse proxy on the same host every
 connection comes from the host, and the proxy is where the connections of one
 client are limited. What the
 requests hold, the bodies received and the responses to fetches, is counted

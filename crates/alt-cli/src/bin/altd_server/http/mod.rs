@@ -24,6 +24,7 @@ mod paced;
 mod peers;
 mod request;
 mod response;
+mod room;
 
 use std::collections::{HashMap, VecDeque};
 use std::io;
@@ -54,6 +55,8 @@ struct Shared {
     waiting: Mutex<Waiting>,
     arrived: Condvar,
     open: AtomicUsize,
+    /// told of each connection that ends, for the listener that waits for room
+    ended: (Mutex<()>, Condvar),
     /// the connections open from each address that has a limit
     from: Mutex<HashMap<IpAddr, usize>>,
     /// the bytes of the bodies received and still held, by the address they came from
@@ -77,6 +80,7 @@ struct Open(Arc<Shared>, Option<IpAddr>, IpAddr);
 impl Drop for Open {
     fn drop(&mut self) {
         self.0.open.fetch_sub(1, Ordering::AcqRel);
+        self.0.ended();
         if let Some(address) = self.1 {
             let mut from = self.0.from.lock().expect("addresses");
             if let Some(open) = from.get_mut(&address) {
@@ -135,6 +139,7 @@ impl Server {
             waiting: Mutex::default(),
             arrived: Condvar::new(),
             open: AtomicUsize::new(0),
+            ended: Default::default(),
             from: Mutex::default(),
             held: Shares::of(limits.spool, large),
             limits,
@@ -151,9 +156,10 @@ impl Server {
                 // a connection that cannot be taken is most often one too
                 // many files open, and stays in the queue: the next try
                 // waits, longer each time, for one to be closed
-                let mut pause = Duration::ZERO;
-                for stream in listener.incoming() {
-                    let Ok(stream) = stream else {
+                let (mut pause, room) = (Duration::ZERO, room::of_files());
+                loop {
+                    shared.wait_for_room(room);
+                    let Ok((stream, _)) = listener.accept() else {
                         pause = (pause * 2).clamp(Duration::from_millis(5), Duration::from_secs(1));
                         std::thread::sleep(pause);
                         continue;

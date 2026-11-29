@@ -30,7 +30,7 @@ const LINGER: Duration = Duration::from_secs(2);
 pub(super) const HELP: &str = "  \
 ALT_SERVER_TEMP_DIR                     a directory on a disk for what is written for a time (the temporary files of the host)
   ALT_SERVER_WORKERS                      requests handled at once (4)
-  ALT_SERVER_MAX_CONNECTIONS              connections open at once (256)
+  ALT_SERVER_MAX_CONNECTIONS              connections open at once (256); never more than a quarter of the files the process may have open, the rest wait
   ALT_SERVER_MAX_CONNECTIONS_PER_ADDRESS  of those, from one address that is not of this host (a quarter)
   ALT_SERVER_LOCAL_PEERS                  the addresses and networks that are of this host, with commas between (127.0.0.0/8,::1)
   ALT_SERVER_TRUSTED_PROXIES              the addresses of the proxies in front of this server, as such a list: what they write in X-Forwarded-For is whose a request is, and they are of this host (127.0.0.0/8,::1)
