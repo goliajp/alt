@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: the page of the addresses says that not counting holds whatever date a commit carries and what stays after a removal
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote/people.rs
+touched: workbench/scripts/people-acceptance.mjs
+touched: workbench/src/settings-copy.ts
