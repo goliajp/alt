@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a package of the present format that lists no licences of its data is refused by its inventory
+author-type: human
+author: doracawl
+touched: scripts/test-package.py
