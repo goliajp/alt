@@ -101,8 +101,7 @@ impl<'a> Written<'a> {
                     encoding: crate::pretty::encoding_of(data),
                     around: &self.around,
                 };
-                let more = names.part || args.patch;
-                apart = write_format(out, format, &shown, more)?;
+                apart = write_format(out, format, &shown, names.part)?;
             }
         }
         if names.part {
@@ -112,8 +111,13 @@ impl<'a> Written<'a> {
             out.write_all(&names.lines)?;
         }
         if args.patch {
-            let one_line = matches!(self.layout, Layout::Oneline);
-            write_patch(out, repo, args, oid, (self.head, one_line), &mut self.style)?;
+            let header = match &self.layout {
+                Layout::Oneline => Header::OneLine,
+                Layout::User(format) if format.separates => Header::Separated,
+                Layout::User(format) if format.is_empty() => Header::Bare,
+                _ => Header::Ended,
+            };
+            write_patch(out, repo, args, oid, (self.head, header), &mut self.style)?;
         }
         Ok(())
     }
@@ -138,17 +142,29 @@ fn write_format(
     Ok(apart)
 }
 
+/// What a patch comes after.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Header {
+    OneLine,
+    /// one of a layout that ends no commit with a newline
+    Separated,
+    /// none at all
+    Bare,
+    Ended,
+}
+
 /// One commit's patch, after its header; makes `style` if no patch has yet.
 fn write_patch<'r>(
     out: &mut impl Write,
     repo: &'r Repository,
     args: &LogArgs,
     oid: &ObjectId,
-    (head, one_line): (&str, bool),
+    (head, header): (&str, Header),
     style: &mut Option<crate::file_header::Style<'r>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // as in git, a blank line sets a patch apart from every header
-    // but the one-line one, and a combined diff from any header
+    // but the one-line one, and a combined diff from that one too; none
+    // where the layout only sets commits apart
     use crate::patch::Section;
     let mut patch = Vec::new();
     let style = match &*style {
@@ -156,7 +172,14 @@ fn write_patch<'r>(
         None => style.insert(crate::patch::style(repo, head)?),
     };
     let shown = crate::patch::write_commit(&mut patch, repo, oid, args.combined, style)?;
-    if shown == Section::Combined || (shown == Section::Patch && !one_line) {
+    let apart = match header {
+        Header::OneLine => shown == Section::Combined,
+        // the newline the header was not ended with
+        Header::Separated => shown != Section::None,
+        Header::Bare => false,
+        Header::Ended => shown != Section::None,
+    };
+    if apart {
         out.write_all(b"\n")?;
     }
     out.write_all(&patch)?;
