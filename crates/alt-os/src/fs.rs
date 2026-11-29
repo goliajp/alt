@@ -106,10 +106,12 @@ pub enum Flushed {
 /// directory are as durable as that file system makes them, which no
 /// caller can better, and a caller that has written and flushed its files
 /// goes on. The answers taken for that are `EINVAL` and `ENOTSUP` on
-/// Linux and macOS and `ERROR_INVALID_FUNCTION` on Windows, which a
-/// network share gives. Every other failure is an error, among them a
-/// directory that is not there or may not be opened and an error of the
-/// disk.
+/// Linux and macOS. On Windows they are `ERROR_INVALID_FUNCTION`, which a
+/// network share gives, and the two other codes a file system has for
+/// what it does not have, `ERROR_NOT_SUPPORTED` and
+/// `ERROR_INVALID_PARAMETER`. Every other failure is an error, among them
+/// a directory that is not there or may not be opened and an error of
+/// the disk.
 ///
 /// What [`Flushed::Done`] says of the names after a power cut that comes
 /// after the call returned differs by system:

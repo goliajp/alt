@@ -161,12 +161,9 @@ mod os {
         if from >= len {
             return Ok(None);
         }
-        let untold = [win::ERROR_INVALID_FUNCTION, win::ERROR_NOT_SUPPORTED];
         let told = match first(file, from, len) {
             Ok(told) => told,
-            Err(e) if e.raw_os_error().is_some_and(|code| untold.contains(&code)) => {
-                return Ok(Some((from, len)));
-            }
+            Err(e) if win::no_such_operation(&e) => return Ok(Some((from, len))),
             Err(e) => return Err(e),
         };
         let mut end = told.map_or(from, |(_, end)| end);

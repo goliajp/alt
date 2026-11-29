@@ -200,6 +200,33 @@ unsafe extern "system" {
     pub fn LocalFree(block: *mut c_void) -> *mut c_void;
 }
 
+/// Whether `error` is the answer of a file system that has no such
+/// operation as it was asked for, which asking again will not change.
+///
+/// A file system refuses what it does not have with one of several
+/// statuses, and which one is its own choice; Win32 turns them into three
+/// codes. `ERROR_INVALID_FUNCTION` (1) stands for "no such request to this
+/// device" and "not implemented": a share so answers the flush of a
+/// directory, FAT and exFAT the query of what blocks a file has.
+/// `ERROR_NOT_SUPPORTED` (50) stands for "not supported", the answer a
+/// redirector has for what its protocol cannot carry. And
+/// `ERROR_INVALID_PARAMETER` (87) stands for an information class the
+/// file system does not know: FAT, exFAT and a share of a Samba server so
+/// answer the query of a file's identifier and the rename with flags.
+///
+/// The third is also what a call with a wrong argument gets, so this is
+/// asked only of calls whose arguments are fixed and were taken by NTFS.
+pub fn no_such_operation(error: &io::Error) -> bool {
+    let codes = [
+        ERROR_INVALID_FUNCTION,
+        ERROR_NOT_SUPPORTED,
+        ERROR_INVALID_PARAMETER,
+    ];
+    error
+        .raw_os_error()
+        .is_some_and(|code| codes.contains(&code))
+}
+
 /// The error of the call that just answered zero.
 pub fn checked(answer: BOOL) -> io::Result<()> {
     if answer == 0 {
@@ -296,6 +323,18 @@ mod tests {
         assert_eq!(shown(r"C:\a\space "), r"\\?\C:\a\space");
         assert_eq!(shown(r"C:\a\NUL"), r"\\.\NUL");
         assert_eq!(shown(r"C:\a\nul.txt"), r"\\?\C:\a\nul.txt");
+    }
+
+    #[test]
+    fn a_file_system_says_in_three_ways_that_it_has_no_such_operation() {
+        for code in [1, 50, 87] {
+            assert!(no_such_operation(&io::Error::from_raw_os_error(code)));
+        }
+        // not there, refused, shared, a failing disk, and no code at all
+        for code in [2, 5, 32, 1117] {
+            assert!(!no_such_operation(&io::Error::from_raw_os_error(code)));
+        }
+        assert!(!no_such_operation(&io::Error::other("none")));
     }
 
     #[test]

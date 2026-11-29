@@ -66,26 +66,13 @@ fn rename(from: &Path, to: &[u16], class: u32, flags: u32) -> io::Result<()> {
     })
 }
 
-/// Whether the file system answered that it has no rename of the kind
-/// asked for.
-fn unknown(error: &io::Error) -> bool {
-    let codes = [
-        win::ERROR_INVALID_PARAMETER,
-        win::ERROR_INVALID_FUNCTION,
-        win::ERROR_NOT_SUPPORTED,
-    ];
-    error
-        .raw_os_error()
-        .is_some_and(|code| codes.contains(&code))
-}
-
 pub fn replace(from: &Path, to: &Path) -> io::Result<()> {
     let to = win::wide(to)?;
     let flags = FILE_RENAME_FLAG_REPLACE_IF_EXISTS
         | FILE_RENAME_FLAG_POSIX_SEMANTICS
         | FILE_RENAME_FLAG_IGNORE_READONLY_ATTRIBUTE;
     match rename(from, &to, win::FileRenameInfoEx, flags) {
-        Err(error) if unknown(&error) => replace_plainly(from, &to),
+        Err(error) if win::no_such_operation(&error) => replace_plainly(from, &to),
         done => done,
     }
 }
@@ -128,7 +115,7 @@ pub fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
         win::FileRenameInfoEx,
         FILE_RENAME_FLAG_POSIX_SEMANTICS,
     ) {
-        Err(error) if unknown(&error) => rename(from, &to, win::FileRenameInfo, 0),
+        Err(error) if win::no_such_operation(&error) => rename(from, &to, win::FileRenameInfo, 0),
         done => done,
     }
 }
@@ -152,9 +139,7 @@ pub fn sync_dir(directory: &Path) -> io::Result<Flushed> {
     // SAFETY: the handle is open
     match win::checked(unsafe { win::FlushFileBuffers(handle.as_raw_handle()) }) {
         Ok(()) => Ok(Flushed::Done),
-        Err(error) if error.raw_os_error() == Some(win::ERROR_INVALID_FUNCTION) => {
-            Ok(Flushed::Unsupported)
-        }
+        Err(error) if win::no_such_operation(&error) => Ok(Flushed::Unsupported),
         Err(error) => Err(error),
     }
 }

@@ -110,7 +110,7 @@ impl Dir {
         });
         let numbered = match asked {
             Ok(()) => true,
-            Err(error) if error.raw_os_error() == Some(win::ERROR_INVALID_PARAMETER) => false,
+            Err(error) if win::no_such_operation(&error) => false,
             Err(error) => return Err(error),
         };
         Ok(*self.numbered.get_or_init(|| numbered))
