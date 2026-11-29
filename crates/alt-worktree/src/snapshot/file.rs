@@ -11,14 +11,15 @@
 //! The whole part of a file is never written again: records come after
 //! it, and a snapshot written whole is another file under the same name.
 
-use std::os::unix::fs::{FileExt, MetadataExt};
-use std::path::Path;
-
 use alt_git_codec::{HashAlgo, ObjectId};
 
 use super::{Dir, Entry, FileStat, Snapshot};
 
 const MAGIC: &[u8; 8] = b"ALTWTC01";
+/// What a file says goes by its version. A file of version 1 may hold the
+/// stat of a file that was written from other content than its entry
+/// names: nothing a file of that version says is believed.
+const VERSION: u32 = 2;
 pub(super) const HEADER: usize = 80;
 const ENTRY: usize = 104;
 const DIR: usize = 56;
@@ -59,7 +60,7 @@ impl Laid {
     /// What the header at the start of `bytes` says, where it is one of a
     /// snapshot of this version; the header is the first [`HEADER`] bytes.
     pub(super) fn of(bytes: &[u8], algo: HashAlgo) -> Option<Laid> {
-        if bytes.len() < HEADER || &bytes[..8] != MAGIC || u32le(bytes, 8) != 1 {
+        if bytes.len() < HEADER || &bytes[..8] != MAGIC || u32le(bytes, 8) != VERSION {
             return None;
         }
         if u32le(bytes, 12) as usize != algo.raw_len() {
@@ -115,7 +116,7 @@ impl Snapshot {
                 + CHECKSUM,
         );
         out.extend_from_slice(MAGIC);
-        out.extend_from_slice(&1u32.to_le_bytes());
+        out.extend_from_slice(&VERSION.to_le_bytes());
         out.extend_from_slice(&(self.algo.raw_len() as u32).to_le_bytes());
         let mut id = [0u8; 32];
         id[..self.index_id.len()].copy_from_slice(&self.index_id);
@@ -199,55 +200,9 @@ impl Snapshot {
             dirs,
             changed: false,
             origin: None,
+            read_as: None,
             noted: Vec::new(),
         })
-    }
-
-    /// Has the file at `path` say what this says: with one more record
-    /// where the file is still as this left it and the record is small
-    /// beside it, else written whole in one step. Nothing is synced.
-    pub fn save(&mut self, path: &Path) -> std::io::Result<()> {
-        if !self.add_record(path)? {
-            let bytes = self.encode();
-            let meta = crate::control::put(path, &bytes)?;
-            self.origin = Some(Origin {
-                dev: meta.dev(),
-                ino: meta.ino(),
-                whole: bytes.len() as u64,
-                len: bytes.len() as u64,
-                chain: bytes[bytes.len() - CHECKSUM..].try_into().unwrap(),
-            });
-        }
-        self.noted.clear();
-        self.changed = false;
-        Ok(())
-    }
-
-    /// Adds what was noted as a record of the file at `path`, unless that
-    /// file is not, or no more, the one this stands for up to its end.
-    /// Two processes that add a record at the same moment leave one of
-    /// the two, or one and a rest that fails its checksum.
-    fn add_record(&mut self, path: &Path) -> std::io::Result<bool> {
-        let Some(origin) = &mut self.origin else {
-            return Ok(false);
-        };
-        if self.noted.is_empty() {
-            return Ok(true);
-        }
-        let file = match std::fs::OpenOptions::new().write(true).open(path) {
-            Ok(file) => file,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-            Err(e) => return Err(e),
-        };
-        let meta = file.metadata()?;
-        if (meta.dev(), meta.ino(), meta.len()) != (origin.dev, origin.ino, origin.len) {
-            return Ok(false);
-        }
-        let (record, sum) = super::journal::sealed(&self.noted, &origin.chain);
-        file.write_all_at(&record, origin.len)?;
-        origin.len += record.len() as u64;
-        origin.chain = sum;
-        Ok(true)
     }
 }
 
@@ -322,5 +277,24 @@ mod tests {
         }
         assert!(Snapshot::decode(&bytes[..bytes.len() - 1], HashAlgo::Sha1).is_none());
         assert!(Snapshot::decode(&bytes, HashAlgo::Sha256).is_none());
+    }
+
+    #[test]
+    fn a_file_of_the_version_before_is_none_though_it_is_whole() {
+        let i = index(&[("a", 1)]);
+        let mut s = Snapshot::of_index(&i, &[7; 20], HashAlgo::Sha1, None);
+        s.set_stat(0, Some(stat(9)));
+        let mut bytes = s.encode();
+        let body = bytes.len() - CHECKSUM;
+        for version in [1u32, 3] {
+            bytes[8..12].copy_from_slice(&version.to_le_bytes());
+            let sum = alt_hash::blake3::hash(&bytes[..body]);
+            bytes[body..].copy_from_slice(sum.as_bytes());
+            assert!(Snapshot::decode(&bytes, HashAlgo::Sha1).is_none());
+        }
+        bytes[8..12].copy_from_slice(&VERSION.to_le_bytes());
+        let sum = alt_hash::blake3::hash(&bytes[..body]);
+        bytes[body..].copy_from_slice(sum.as_bytes());
+        assert!(Snapshot::decode(&bytes, HashAlgo::Sha1).is_some());
     }
 }

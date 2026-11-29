@@ -95,7 +95,7 @@ impl NativeRepo<'_> {
             }
         }
         self.store.odb.flush()?;
-        let attrs = self.converter()?;
+        let attrs = self.merged_converter(&resolved)?;
         for r in &changed {
             match &r.worktree {
                 Some(bytes) if r.conflicted => {

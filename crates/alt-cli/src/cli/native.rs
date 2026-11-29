@@ -57,7 +57,9 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
         }
         Command::Complete(args) => repo.complete(args, out)?,
         Command::Prompt(args) => repo.prompt(args, out)?,
-        Command::Status { args } => repo.status(args.untracked(), args.json, out)?,
+        Command::Status { args } => {
+            repo.status_by(args.untracked(), args.json, args.no_stat, out)?
+        }
         Command::Branch(_) => return super::worktree::run(repo, cmd, out),
         Command::Tag(tag) => repo.tag(
             tag.name.clone(),

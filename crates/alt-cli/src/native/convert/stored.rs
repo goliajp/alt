@@ -47,3 +47,32 @@ impl NativeRepo<'_> {
         )
     }
 }
+
+impl NativeRepo<'_> {
+    /// A converter that reads `.gitattributes` from the working tree as
+    /// it is once the attribute files `coming` are in it.
+    pub(in crate::native) fn converter_beside(
+        &self,
+        coming: &[tree_state::Attributes],
+    ) -> Res<Converter> {
+        let layer = |(dir, content): &tree_state::Attributes| {
+            let layer = content.as_ref().map(|c| Rc::new(Layer::parse(c, dir)));
+            (dir.clone(), layer.filter(|l| !l.is_empty()))
+        };
+        let known = coming.iter().map(layer).collect();
+        self.converter_over(Tree::Disk(RefCell::new(known)))
+    }
+}
+
+impl Converter {
+    /// Whether `written`, the content of a file at `path`, is stored as
+    /// `blob`, the blob staged there. A path a filter command cleans is
+    /// taken for one that is not.
+    pub(in crate::native) fn restores(&self, path: &[u8], written: &[u8], blob: &[u8]) -> bool {
+        if self.driver(&self.attributes(path)).is_some() {
+            return false;
+        }
+        let stored = self.to_store(path, written, &|| attributes::stored_with_crlf(blob));
+        stored.as_deref().unwrap_or(written) == blob
+    }
+}

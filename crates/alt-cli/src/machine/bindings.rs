@@ -62,6 +62,7 @@ const LATER: &[&str] = &[
     "unset_all",
     "replace_all",
     "add",
+    "no_stat",
 ];
 
 /// The argument values a durable request is bound to. Stored bindings are

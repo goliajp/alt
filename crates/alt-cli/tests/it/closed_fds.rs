@@ -39,7 +39,8 @@ fn shell(repo: &Path, redirect: &str, args: &str) -> Command {
 }
 
 /// Every file that is the truth of the repository, with its bytes; the
-/// caches a reader may rewrite (index runs, the ref snapshot) are left out.
+/// caches a reader may rewrite (index runs, the ref snapshot, the stats a
+/// scan records once the clock has moved past a file) are left out.
 fn truth(repo: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     fn walk(dir: &Path, out: &mut BTreeMap<PathBuf, Vec<u8>>) {
         for entry in fs::read_dir(dir).unwrap() {
@@ -49,7 +50,8 @@ fn truth(repo: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
                 if !name.ends_with(".idx") && name != "refs" {
                     walk(&path, out);
                 }
-            } else if !name.ends_with(".lock") && !name.ends_with("durable") {
+            } else if !name.ends_with(".lock") && !name.ends_with("durable") && name != "index.scan"
+            {
                 out.insert(path.clone(), fs::read(&path).unwrap());
             }
         }

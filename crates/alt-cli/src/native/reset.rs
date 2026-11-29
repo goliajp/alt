@@ -72,6 +72,7 @@ impl NativeRepo<'_> {
         let mut edit = TreeEdit {
             index: tree_edit::fresh(&entries),
             files: Vec::new(),
+            whole: true,
         };
         if mode == ResetMode::Hard {
             let wanted: HashMap<&BString, &WorkEntry> =

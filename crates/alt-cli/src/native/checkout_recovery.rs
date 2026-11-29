@@ -199,7 +199,7 @@ impl NativeRepo<'_> {
         let index = self.read_snapshot(&intent.index_after)?;
         crash_point!("checkout-index:before");
         durable_write(&self.index_path, &index)?;
-        self.snapshot_checked_out(&index)?;
+        self.snapshot_checked_out(&index, &intent.files)?;
         crash_point!("checkout-done:before");
         self.record_checkout_done("checkout", prepared)?;
         self.forget_moved_before(intent)?;

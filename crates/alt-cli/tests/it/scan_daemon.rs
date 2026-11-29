@@ -6,51 +6,9 @@
 
 pub(crate) use crate::daemon_stop::Stop;
 use std::path::Path;
-use std::process::Output;
 
-/// Runs `alt` in `repo`, through its daemon or not. The user's settings
-/// are looked for inside the control directory, where a test can put them
-/// and no test finds those of whoever runs it.
-pub(crate) fn output(repo: &Path, args: &[&str], daemon: bool) -> Output {
-    // the tree of a workspace has a file by that name: nothing is found there
-    let config = match repo.join(".alt").is_dir() {
-        true => repo.join(".alt/test-config"),
-        false => repo.join("test-config"),
-    };
-    let mut command = crate::alt_command();
-    command
-        .current_dir(repo)
-        .env("GIT_AUTHOR_NAME", "tester")
-        .env("GIT_AUTHOR_EMAIL", "t@e")
-        .env("GIT_COMMITTER_NAME", "tester")
-        .env("GIT_COMMITTER_EMAIL", "t@e")
-        .env("XDG_CONFIG_HOME", config)
-        .args(args);
-    match daemon {
-        true => command
-            .env_remove("ALT_NO_DAEMON")
-            .env("ALT_DAEMON_IDLE_MS", "60000"),
-        false => command.env("ALT_NO_DAEMON", "1"),
-    };
-    command.output().unwrap()
-}
-
-pub(crate) fn run(repo: &Path, args: &[&str], daemon: bool) -> String {
-    let o = output(repo, args, daemon);
-    assert!(
-        o.status.success(),
-        "{args:?}: stdout: {}\nstderr: {}",
-        String::from_utf8_lossy(&o.stdout),
-        String::from_utf8_lossy(&o.stderr)
-    );
-    String::from_utf8(o.stdout).unwrap()
-}
-
-pub(crate) fn write(root: &Path, rel: &str, body: &str) {
-    let p = root.join(rel);
-    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-    std::fs::write(p, body).unwrap();
-}
+mod ran;
+pub(crate) use ran::{output, run, ticks_apart, write};
 
 /// The daemon and a direct run give the same status and the same diffs.
 pub(crate) fn agree(root: &Path, at: &str) -> String {

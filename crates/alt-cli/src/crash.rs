@@ -1,6 +1,8 @@
 //! Points a debug build can be made to die at, as a process that is killed
-//! does: for the tests of what a command cut short leaves. A release build
-//! holds none of this.
+//! does: for the tests of what a command cut short leaves. And places it
+//! can be made to wait at, for the tests of what two commands at once
+//! leave, and of what depends on the tick of the clock a file is written
+//! in. A release build holds none of this.
 
 use std::io::Write;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -42,5 +44,38 @@ pub(crate) fn point(name: &str) {
     }
     if dies_at == Ok(passed) {
         std::process::abort()
+    }
+}
+
+/// Comes to the place `name`. With `ALT_HOLD_AT=<name>:<file>` the
+/// process makes the file there and goes on once the file is removed.
+pub(crate) fn held(name: &str) {
+    let Some(asked) = std::env::var_os("ALT_HOLD_AT") else {
+        return;
+    };
+    let asked = asked.to_string_lossy();
+    let Some(file) = asked.strip_prefix(name).and_then(|at| at.strip_prefix(':')) else {
+        return;
+    };
+    let file = std::path::Path::new(file);
+    std::fs::write(file, name).expect("cannot tell of the place held at");
+    while file.exists() {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+}
+
+/// With `ALT_TICKS` naming `at` among its words, separated by commas:
+/// waits until the clock that stamps the files beside `index` has moved
+/// past `stamp`, so that what comes next falls in a later tick than
+/// what was stamped so.
+pub(crate) fn tick_past(at: &str, index: &std::path::Path, stamp: (i64, u32)) {
+    let asked = std::env::var_os("ALT_TICKS").unwrap_or_default();
+    if !asked.to_string_lossy().split(',').any(|word| word == at) {
+        return;
+    }
+    let control = index.parent().expect("the index has a directory");
+    let now = || alt_worktree::Clock::read(control).expect("cannot read the clock");
+    while now().now <= stamp {
+        std::thread::sleep(std::time::Duration::from_micros(200));
     }
 }

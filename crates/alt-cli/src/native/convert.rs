@@ -71,12 +71,8 @@ impl NativeRepo<'_> {
     pub(super) fn converter_for(&self, entries: &[WorkEntry]) -> Res<Converter> {
         let mut layers = Vec::new();
         for e in entries {
-            let dir = match e.path.as_slice() {
-                b".gitattributes" => &b""[..],
-                p => match p.strip_suffix(b"/.gitattributes") {
-                    Some(dir) => dir,
-                    None => continue,
-                },
+            let Some(dir) = tree_state::attributes_dir(&e.path) else {
+                continue;
             };
             if e.mode != 0o100644 && e.mode != 0o100755 {
                 continue;

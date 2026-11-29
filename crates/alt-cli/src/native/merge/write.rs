@@ -33,12 +33,8 @@ impl NativeRepo<'_> {
     ) -> Res<Vec<(&'a [u8], Vec<u8>)>> {
         let mut files: Vec<(&[u8], Vec<u8>)> = Vec::new();
         for r in resolved {
-            let dir = match r.path.as_slice() {
-                b".gitattributes" => &b""[..],
-                p => match p.strip_suffix(b"/.gitattributes") {
-                    Some(dir) => dir,
-                    None => continue,
-                },
+            let Some(dir) = tree_state::attributes_dir(&r.path) else {
+                continue;
             };
             match (&r.worktree, &r.entry) {
                 (Some(bytes), _) => files.push((dir, bytes.clone())),
@@ -129,6 +125,36 @@ impl NativeRepo<'_> {
         self.settle_state()
     }
 
+    /// What the files a merge writes are converted under: the attribute
+    /// files of the merge result, as a checkout of it would be. Those on
+    /// disk are from before the merge.
+    pub(in crate::native) fn merged_converter(
+        &self,
+        resolved: &[Resolved],
+    ) -> Res<convert::Converter> {
+        let files = self.merged_attribute_files(resolved)?;
+        let files: Vec<(&[u8], &[u8])> = files.iter().map(|(d, c)| (*d, c.as_slice())).collect();
+        self.converter_under(&files)
+    }
+
+    /// How a scan stores the files once the merge that resolved to
+    /// `resolved` has written the attribute files it changes.
+    fn merged_rescan(&self, resolved: &[Resolved], was: &Whole) -> Res<tree_state::Rescan> {
+        let mut coming = Vec::new();
+        for r in resolved.iter().filter(|r| !untouched(r, was)) {
+            let Some(dir) = tree_state::attributes_dir(&r.path) else {
+                continue;
+            };
+            let content = match (&r.worktree, &r.entry) {
+                (Some(bytes), _) => Some(bytes.clone()),
+                (None, Some(e)) => self.attributes_of(e)?,
+                (None, None) => None,
+            };
+            coming.push((dir.to_vec(), content));
+        }
+        self.rescan(&coming, true)
+    }
+
     /// What writing a merge that stopped changes, as the intent of a
     /// checkout: for each path the file that is there and the one to
     /// come, and the index with the stages of each conflict. Nothing is
@@ -141,11 +167,8 @@ impl NativeRepo<'_> {
     ) -> Res<CheckoutIntent> {
         // the index to come names the blobs of the paths that merged
         self.store.odb.flush_synced()?;
-        // converted under the attribute files of the merge result, as a
-        // checkout of it would be: those on disk are from before the merge
-        let files = self.merged_attribute_files(resolved)?;
-        let files: Vec<(&[u8], &[u8])> = files.iter().map(|(d, c)| (*d, c.as_slice())).collect();
-        let attrs = self.converter_under(&files)?;
+        let attrs = self.merged_converter(resolved)?;
+        let rescan = self.merged_rescan(resolved, was)?;
         let among: std::collections::HashSet<&[u8]> =
             changed.iter().map(|path| path.as_slice()).collect();
         let mut changes = Vec::new();
@@ -170,8 +193,8 @@ impl NativeRepo<'_> {
                     Some(FileState { mode, contents })
                 }
                 (None, Some(e)) => {
-                    let state = self.target_state(e, &attrs)?;
-                    planned.insert(r.path.to_vec(), (state.mode, state.contents.clone()));
+                    let (state, file) = self.target_state(e, &attrs, &rescan)?;
+                    planned.extend(file.map(|file| (r.path.to_vec(), file)));
                     Some(state)
                 }
                 (None, None) => None,
@@ -205,10 +228,7 @@ impl NativeRepo<'_> {
             extensions: Vec::new(),
         };
         let index_after = self.snapshot(&canonical_index(index, algo))?;
-        *self.planned.borrow_mut() = Some(tree_state::Planned {
-            index: index_after.clone(),
-            files: planned,
-        });
+        self.plan(index_after.clone(), planned, (&attrs, rescan), &mut changes)?;
         Ok(CheckoutIntent {
             version: 1,
             workspace: self.workspace_identity()?,

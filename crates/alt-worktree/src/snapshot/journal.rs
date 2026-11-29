@@ -257,14 +257,14 @@ mod tests {
         s.set_stat(0, Some(stat(5)));
         s.save(&path).unwrap();
         // another process that read the file before that record: the
-        // file is not what it read, and it writes the file whole
+        // file is not what it read, and it leaves the file as it is
         other.set_stat(1, Some(stat(6)));
-        other.save(&path).unwrap();
-        assert_eq!(std::fs::read(&path).unwrap(), other.encode());
-        // the first one's file is gone from under it: whole again
+        assert!(!other.save(&path).unwrap());
+        assert_eq!(says(&Snapshot::load(&path, ALGO).unwrap()), says(&s));
+        // the first one adds to its file still
         s.set_stat(1, Some(stat(7)));
-        s.save(&path).unwrap();
-        assert_eq!(std::fs::read(&path).unwrap(), s.encode());
+        assert!(s.save(&path).unwrap());
+        assert_eq!(says(&Snapshot::load(&path, ALGO).unwrap()), says(&s));
         // a record moved behind a whole part it was not written after
         let (record, _) = sealed(&[NOTED_STAT, 0, 0, 0, 0, 0], &[0; CHECKSUM]);
         let moved = [s.encode(), record].concat();

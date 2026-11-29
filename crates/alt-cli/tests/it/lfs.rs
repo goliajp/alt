@@ -227,3 +227,73 @@ fn fetch_downloads_from_the_remotes_lfs_server() {
     // nothing left to fetch
     assert!(ok(alt(dst, &["lfs", "fetch"])).contains("fetched 0"));
 }
+
+/// Git follows no symlink to an attribute file: what the file it leads
+/// to says of LFS holds for no path, when a file is stored and when a
+/// checkout writes it.
+#[test]
+fn an_attribute_file_that_is_a_symlink_sends_nothing_through_lfs() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = dir.path();
+    ok(alt(root, &["init"]));
+    fs::write(root.join("rules"), ATTRS).unwrap();
+    std::os::unix::fs::symlink("rules", root.join(".gitattributes")).unwrap();
+    fs::write(root.join("model.bin"), "content\n").unwrap();
+    ok(alt(root, &["add", "."]));
+    ok(alt(root, &["commit", "-m", "linked"]));
+    assert_eq!(
+        ok(alt(root, &["cat-file", "-p", "HEAD:model.bin"])),
+        "content\n"
+    );
+    git(root, &["init", "-q", "."]);
+    assert_eq!(
+        git(root, &["check-attr", "filter", "model.bin"]),
+        "model.bin: filter: unspecified\n"
+    );
+    fs::remove_dir_all(root.join(".git")).unwrap();
+    fs::remove_file(root.join("model.bin")).unwrap();
+    ok(alt(root, &["restore", "--", "model.bin"]));
+    assert_eq!(fs::read(root.join("model.bin")).unwrap(), b"content\n");
+    assert!(clean(root));
+    let reread = ok(alt(root, &["status", "--no-stat"]));
+    assert!(reread.contains("working tree clean"), "{reread}");
+}
+
+/// The content of an LFS file put where its pointer was checked out,
+/// the store not having it: the file is all there is of the content,
+/// and a checkout that changes the attribute file leaves it.
+#[test]
+fn content_the_store_does_not_have_is_not_written_over_with_its_pointer() {
+    let (s, d) = (
+        alt_os::temp::tempdir().unwrap(),
+        alt_os::temp::tempdir().unwrap(),
+    );
+    let (src, dst) = (s.path(), d.path());
+    let content: Vec<u8> = (0..5_000u32).map(|i| (i % 251) as u8).collect();
+    let pointer = Pointer::of(&content).encode();
+    git(src, &["init", "-q", "-b", "main"]);
+    fs::write(src.join(".gitattributes"), "*.bin filter=lfs\n").unwrap();
+    fs::write(src.join("model.bin"), &pointer).unwrap();
+    git(src, &["add", "."]);
+    git(
+        src,
+        &["commit", "-q", "-m", "a pointer whose content is nowhere"],
+    );
+    git(src, &["switch", "-q", "-c", "auto"]);
+    fs::write(
+        src.join(".gitattributes"),
+        "*.bin filter=lfs\n* text=auto\n",
+    )
+    .unwrap();
+    git(src, &["commit", "-q", "-a", "-m", "auto"]);
+    git(src, &["switch", "-q", "main"]);
+    ok(alt(src, &["import", dst.to_str().unwrap()]));
+    assert_eq!(fs::read(dst.join("model.bin")).unwrap(), pointer);
+    fs::write(dst.join("model.bin"), &content).unwrap();
+    assert!(clean(dst));
+    for to in ["auto", "main"] {
+        ok(alt(dst, &["switch", to]));
+        assert_eq!(fs::read(dst.join("model.bin")).unwrap(), content, "on {to}");
+        assert!(clean(dst), "on {to}");
+    }
+}
