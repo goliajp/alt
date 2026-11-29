@@ -44,7 +44,7 @@ fn receiving_here(
     here: &'static [Network],
     proxies: &'static [Network],
 ) -> (u16, Arc<Shares>) {
-    let server = Server::listen("[::]:0", limits, (16, 1), here, proxies).unwrap();
+    let server = Server::listen("[::]:0", limits, (16, 2), here, proxies).unwrap();
     let port = (server.server_addr().port(), Arc::clone(&server.shared.held));
     std::thread::spawn(move || {
         while let Ok(mut request) = server.recv() {
@@ -210,7 +210,8 @@ fn a_body_moves_by_what_it_has_and_not_by_the_lines_around_its_chunks() {
 }
 
 /// An address may have one connection, and one the server is not told to be of
-/// this host is one like any other: its second connection is not taken. A
+/// this host is one like any other: its second connection is told that the
+/// server has no room. A
 /// server told that the address is of this host, as the address a container's
 /// network gives the proxy in front of it is, takes as many as come from it,
 /// and holds what they send to the room alone.
@@ -234,7 +235,11 @@ fn the_peers_of_a_network_told_to_be_of_this_host_are_held_to_no_part() {
         let read = sent.and_then(|()| BufReader::new(stream).read_line(&mut line));
         read.ok().filter(|read| *read > 0).map(|_| line)
     };
-    assert_eq!(second(receiving(limits)), None);
+    let refused = second(receiving(limits));
+    assert_eq!(
+        refused.as_deref(),
+        Some("HTTP/1.1 503 Service Unavailable\r\n")
+    );
     let here = told_of("::1,127.0.0.1");
     let told = second(receiving_here(limits, here, here));
     // more than a quarter of the room beside the first, which has as much
@@ -249,14 +254,16 @@ fn an_address_has_so_many_connections_open_and_no_more() {
         waiting: Mutex::default(),
         arrived: Condvar::new(),
         open: AtomicUsize::new(0),
-        ended: Default::default(),
+        receiving: AtomicUsize::new(0),
+        room: Mutex::new(super::super::super::room::Room::of(8, 1)),
+        line: Default::default(),
         from: Mutex::default(),
         held: Shares::of(u64::MAX, 1),
         limits: within(GRACE),
         here: &LOOPBACK,
         proxies: &LOOPBACK,
     });
-    let open = |address: &str| shared.open(address.parse().unwrap(), 8);
+    let open = |address: &str| shared.open(address.parse().unwrap(), 8).ok();
     let two = [open("203.0.113.7"), open("::ffff:203.0.113.7")];
     assert!(two.iter().all(Option::is_some));
     assert!(open("203.0.113.7").is_none());

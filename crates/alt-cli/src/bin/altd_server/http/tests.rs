@@ -29,7 +29,7 @@ struct Told {
 /// received first; one for `/refuse` without its body, one for `/large`
 /// with 64 MiB.
 fn told(limits: Limits, told: Told) -> std::net::SocketAddr {
-    let server = Server::listen("127.0.0.1:0", limits, (4, 1), &LOOPBACK, &LOOPBACK).unwrap();
+    let server = Server::listen("127.0.0.1:0", limits, (4, 2), &LOOPBACK, &LOOPBACK).unwrap();
     let address = server.server_addr();
     std::thread::spawn(move || {
         while let Ok(mut request) = server.recv() {
@@ -256,7 +256,7 @@ fn a_head_that_trickles_is_given_up_when_the_grace_is_over() {
 }
 
 #[test]
-fn a_connection_above_the_limit_is_not_taken() {
+fn a_connection_above_the_limit_waits_for_one_to_end() {
     let address = echo(GRACE);
     let mut held: Vec<_> = (0..4).map(|_| connected(address)).collect();
     // each of the four is taken: it is answered
@@ -264,20 +264,34 @@ fn a_connection_above_the_limit_is_not_taken() {
         stream.write_all(b"GET /held HTTP/1.1\r\n\r\n").unwrap();
         assert_eq!(response(reader).1, b"Get /held ");
     }
-    let (mut fifth, mut reader) = connected(address);
-    let _ = fifth.write_all(b"GET /fifth HTTP/1.1\r\n\r\n");
-    assert_eq!(ended(&mut reader).unwrap_or(0), 0);
-    // one of the four ends, and the next is taken
-    drop(held);
-    let until = Instant::now() + Duration::from_secs(10);
-    loop {
-        let (mut stream, mut reader) = connected(address);
-        let _ = stream.write_all(b"GET /next HTTP/1.1\r\n\r\n");
-        let mut status = String::new();
-        if reader.read_line(&mut status).is_ok_and(|read| read > 0) {
-            break assert_eq!(status, "HTTP/1.1 200 OK\r\n");
-        }
-        assert!(Instant::now() < until, "no connection is taken again");
-        std::thread::sleep(Duration::from_millis(10));
+    // four more wait in line, and one beyond them is told there is no room
+    let mut lined: Vec<_> = (0..4).map(|_| connected(address)).collect();
+    for (stream, _) in &mut lined {
+        stream.write_all(b"GET /lined HTTP/1.1\r\n\r\n").unwrap();
     }
+    let (_ninth, mut reader) = connected(address);
+    assert_eq!(response(&mut reader).0, "HTTP/1.1 503 Service Unavailable");
+    // one of the four ends, and the first in line is taken
+    held.pop();
+    assert_eq!(response(&mut lined[0].1).1, b"Get /lined ");
+}
+
+/// One that waited for room as long as a head may take is told there is none.
+#[test]
+fn a_connection_that_waited_its_time_for_room_is_told_there_is_none() {
+    let (hold, held) = mpsc::channel();
+    let held = Told {
+        held: Some(held),
+        taken: None,
+    };
+    let address = told(within(Duration::from_secs(1)), held);
+    let mut busy: Vec<_> = (0..4).map(|_| connected(address)).collect();
+    for (stream, _) in &mut busy {
+        stream.write_all(b"GET /hold HTTP/1.1\r\n\r\n").unwrap();
+    }
+    let began = Instant::now();
+    let (_late, mut reader) = connected(address);
+    assert_eq!(response(&mut reader).0, "HTTP/1.1 503 Service Unavailable");
+    assert!(began.elapsed() >= Duration::from_secs(1));
+    drop(hold);
 }

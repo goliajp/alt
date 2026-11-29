@@ -149,13 +149,17 @@ fn main() {
     // supervisor may signal as soon as it sees it, and a signal landing
     // earlier would take the default action and skip the drain.
     shutdown::install_signal_handlers();
-    let most = (told.connections, workers / 2);
+    let most = (told.connections, workers);
     let server = Server::listen(&bind, told.io, most, told.here, told.proxies);
     let server = Arc::new(server.unwrap_or_else(|e| die(&format!("bind {bind}: {e}"))));
     eprintln!(
         "altd-server: listening on {} ({}, workers={workers})",
         server.server_addr(),
         mode.describe()
+    );
+    eprintln!(
+        "altd-server: room for {} connections at once",
+        server.room()
     );
 
     if told.origins.is_empty() {

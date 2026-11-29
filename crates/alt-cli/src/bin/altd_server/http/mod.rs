@@ -31,7 +31,6 @@ use std::io;
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
-use std::time::Duration;
 
 use back::{Back, Heard};
 
@@ -55,8 +54,12 @@ struct Shared {
     waiting: Mutex<Waiting>,
     arrived: Condvar,
     open: AtomicUsize,
-    /// told of each connection that ends, for the listener that waits for room
-    ended: (Mutex<()>, Condvar),
+    /// those of them that have a body received into a file
+    receiving: AtomicUsize,
+    /// how many connections the process has files for
+    room: Mutex<room::Room>,
+    /// those that wait for room, told of each connection that ends
+    line: (Mutex<room::Line>, Condvar),
     /// the connections open from each address that has a limit
     from: Mutex<HashMap<IpAddr, usize>>,
     /// the bytes of the bodies received and still held, by the address they came from
@@ -80,7 +83,6 @@ struct Open(Arc<Shared>, Option<IpAddr>, IpAddr);
 impl Drop for Open {
     fn drop(&mut self) {
         self.0.open.fetch_sub(1, Ordering::AcqRel);
-        self.0.ended();
         if let Some(address) = self.1 {
             let mut from = self.0.from.lock().expect("addresses");
             if let Some(open) = from.get_mut(&address) {
@@ -90,29 +92,32 @@ impl Drop for Open {
                 }
             }
         }
+        // told once the address has room again as well
+        self.0.ended();
     }
 }
 
 impl Shared {
-    /// Counts a connection from `peer` in, where the server and the
-    /// address have room for one more.
-    fn open(self: &Arc<Self>, peer: IpAddr, most: usize) -> Option<Open> {
+    /// Counts a connection from `peer` in, where the server, which has
+    /// room for `most`, and the address have room for one more. Refused
+    /// with whether it may wait for room: an address at its part may not.
+    fn open(self: &Arc<Self>, peer: IpAddr, most: usize) -> Result<Open, bool> {
         if self.open.fetch_add(1, Ordering::AcqRel) >= most {
-            drop(Open(Arc::clone(self), None, peer));
-            return None;
+            self.open.fetch_sub(1, Ordering::AcqRel);
+            return Err(true);
         }
         let address = peers::counted(peer, self.here);
         if let Some(address) = address {
             let mut from = self.from.lock().expect("addresses");
             let open = from.entry(address).or_insert(0);
-            if *open >= self.limits.each {
+            if *open >= self.part(most) {
                 drop(from);
-                drop(Open(Arc::clone(self), None, peer));
-                return None;
+                self.open.fetch_sub(1, Ordering::AcqRel);
+                return Err(false);
             }
             *open += 1;
         }
-        Some(Open(Arc::clone(self), address, peer))
+        Ok(Open(Arc::clone(self), address, peer))
     }
 
     fn enqueue(&self, request: Request) {
@@ -125,12 +130,13 @@ impl Shared {
 impl Server {
     /// Listens at `address` for `most` connections at once, whose peers are
     /// given `limits`; those of the networks `here` are of this host, and
-    /// those of `proxies` among them say whose their requests are. `large`
-    /// bodies at once may pass the part of their address.
+    /// those of `proxies` among them say whose their requests are. Half as
+    /// many bodies as there are `workers` may pass the part of their
+    /// address at once.
     pub(crate) fn listen(
         address: &str,
         limits: Limits,
-        (most, large): (usize, usize),
+        (most, workers): (usize, usize),
         here: &'static [Network],
         proxies: &'static [Network],
     ) -> io::Result<Server> {
@@ -139,9 +145,11 @@ impl Server {
             waiting: Mutex::default(),
             arrived: Condvar::new(),
             open: AtomicUsize::new(0),
-            ended: Default::default(),
+            receiving: AtomicUsize::new(0),
+            room: Mutex::new(room::Room::of(most, workers)),
+            line: Default::default(),
             from: Mutex::default(),
-            held: Shares::of(limits.spool, large),
+            held: Shares::of(limits.spool, workers / 2),
             limits,
             here,
             proxies,
@@ -150,36 +158,17 @@ impl Server {
             address: listener.local_addr()?,
             shared: Arc::clone(&shared),
         };
-        std::thread::Builder::new()
-            .name("accept".into())
-            .spawn(move || {
-                // a connection that cannot be taken is most often one too
-                // many files open, and stays in the queue: the next try
-                // waits, longer each time, for one to be closed
-                let (mut pause, room) = (Duration::ZERO, room::of_files());
-                loop {
-                    shared.wait_for_room(room);
-                    let Ok((stream, _)) = listener.accept() else {
-                        pause = (pause * 2).clamp(Duration::from_millis(5), Duration::from_secs(1));
-                        std::thread::sleep(pause);
-                        continue;
-                    };
-                    pause = Duration::ZERO;
-                    let peer = stream.peer_addr().ok();
-                    let Some(open) = peer.and_then(|peer| shared.open(peer.ip(), most)) else {
-                        continue;
-                    };
-                    let serve = move || connection(open, stream);
-                    let thread = std::thread::Builder::new().stack_size(256 * 1024);
-                    // one that cannot be started lets go of the connection
-                    let _ = thread.name("connection".into()).spawn(serve);
-                }
-            })?;
+        room::listen(listener, shared)?;
         Ok(server)
     }
 
     pub(crate) fn server_addr(&self) -> SocketAddr {
         self.address
+    }
+
+    /// How many connections are served at once, as the files stand now.
+    pub(crate) fn room(&self) -> usize {
+        self.shared.room.lock().expect("room").now(0)
     }
 
     /// The next request whose head was read, or an error for a call that
@@ -253,12 +242,14 @@ fn connection(open: Open, stream: TcpStream) {
         let (way, returned) = back::Way::new();
         shared.enqueue(Request::new(head, source, way.clone()));
         let mut kept: Option<kept::Kept> = None;
+        let mut receives = None;
         let (back, answer) = loop {
             match way.returned(&returned, &watched, kept.as_ref().and_then(kept::Kept::due)) {
                 Heard::Back(Back::Answer(answered)) => break *answered,
                 Heard::Back(Back::Receive(mut request, most)) => {
                     // one whose body has no file to go to is let go of,
                     // and answers itself
+                    receives.get_or_insert_with(|| room::Receives::of(shared));
                     if request.spool(most, &shared.held).is_ok() {
                         shared.enqueue(*request);
                     }
