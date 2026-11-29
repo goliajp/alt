@@ -224,6 +224,7 @@ mod scan_daemon_watches;
 mod scan_records;
 mod shell;
 mod show;
+mod show_tagged;
 mod signing;
 mod sink_barrier;
 mod staged_durability;

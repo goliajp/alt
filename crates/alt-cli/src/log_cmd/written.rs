@@ -25,7 +25,7 @@ pub(super) struct Written<'a> {
     /// read by the first commit of a one-line log, which alone shows the
     /// message a note has for a commit
     notes: Option<Option<crate::meta::Notes>>,
-    first: bool,
+    pub(super) first: bool,
     converted: Vec<u8>,
     /// one for the whole log, made by the first patch: a log without
     /// patches reads neither the config nor the size of the store

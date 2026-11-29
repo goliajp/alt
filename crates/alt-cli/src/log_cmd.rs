@@ -9,8 +9,10 @@ use crate::native::pathspec::Place;
 use crate::rev_or_path::{Tells, Words};
 
 mod show;
+mod tagged;
 mod written;
 pub use show::Show;
+pub(crate) use tagged::{names_tree, show};
 use written::Written;
 
 #[derive(alt_args::Args, Clone)]
@@ -203,11 +205,25 @@ pub fn run(
     at: &Place,
     named: &str,
 ) -> Res<()> {
+    run_after(out, repo, args, at, named, false)
+}
+
+/// [`run`], `after` something else that was shown: the first commit is
+/// set apart as one after another is.
+fn run_after(
+    out: &mut impl Write,
+    repo: &Repository,
+    args: LogArgs,
+    at: &Place,
+    named: &str,
+    after: bool,
+) -> Res<()> {
     let commits = args.commits(repo, at, named)?;
     if args.json {
         return crate::log_json::run_json(out, repo, commits);
     }
     let mut written = Written::new(repo, &args, at, named)?;
+    written.first = !after;
     for item in commits {
         let (oid, data) = item?;
         written.commit(out, &oid, &data)?;

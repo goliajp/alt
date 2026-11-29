@@ -50,7 +50,9 @@ pub fn run_git<W: Write>(repo: &Repository, cmd: &Command, at: &Place, out: &mut
         Command::Show(show) => {
             let spec = at_head(show.rev.as_deref().unwrap_or("HEAD"));
             // `<rev>:<path>` is the file at `path` as of commit `rev`
-            if let Some((rev_part, path_part)) = spec.split_once(':') {
+            let named = spec.clone();
+            let directory = !show.json && crate::log_cmd::names_tree(repo, &spec);
+            if let Some((rev_part, path_part)) = spec.split_once(':').filter(|_| !directory) {
                 if show.json {
                     return Err("--json is not supported with <rev>:<path>".into());
                 }
@@ -58,9 +60,7 @@ pub fn run_git<W: Write>(repo: &Repository, cmd: &Command, at: &Place, out: &mut
                 out.write_all(&blob)?;
                 return Ok(());
             }
-            let args = crate::log_cmd::LogArgs::for_show(spec, show);
-            let named = args.named().to_owned();
-            crate::log_cmd::run(out, repo, args, at, &named)?;
+            crate::log_cmd::show(out, repo, show, (spec, &named), at)?;
         }
         Command::Blame(args) => {
             let options = crate::blame::Options::of(&args.moves, &args.copies);

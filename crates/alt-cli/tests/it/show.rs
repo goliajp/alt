@@ -180,17 +180,17 @@ fn show_rev_colon_path_unknown_fails_clearly() {
 }
 
 #[test]
-fn show_rev_colon_tree_path_rejected() {
+fn show_rev_colon_tree_path_lists_the_tree_as_git_does() {
     let tmp = alt_os::temp::tempdir().unwrap();
     ok(alt(tmp.path(), &["init"]));
     std::fs::create_dir_all(tmp.path().join("d")).unwrap();
     std::fs::write(tmp.path().join("d/x"), "x\n").unwrap();
     ok(alt(tmp.path(), &["add", "d/x"]));
     ok(alt(tmp.path(), &["commit", "-m", "tree"]));
-    let out = alt(tmp.path(), &["show", "HEAD:d"]);
-    assert!(!out.status.success());
-    let err = String::from_utf8_lossy(&out.stderr);
-    assert!(err.contains("is a tree"), "got: {err}");
+    assert_eq!(
+        ok(alt(tmp.path(), &["show", "HEAD:d"])),
+        "tree HEAD:d\n\nx\n"
+    );
 }
 
 #[test]
