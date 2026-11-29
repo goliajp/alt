@@ -39,7 +39,8 @@ fn read(repo: &Repository, oid: &ObjectId) -> Res<(Vec<ObjectId>, i64)> {
 }
 
 /// The best common ancestors of the commits `a` and the commits `b`:
-/// those no other common ancestor descends from, the newest first.
+/// those no other common ancestor descends from, the newest first and
+/// those of one date as they were found.
 pub(crate) fn merge_bases(repo: &Repository, a: &[ObjectId], b: &[ObjectId]) -> Res<Vec<ObjectId>> {
     let mut read = |oid: &ObjectId| read(repo, oid);
     let mut bases = paint::merge_bases(&mut read, a, b)?;
@@ -47,7 +48,8 @@ pub(crate) fn merge_bases(repo: &Repository, a: &[ObjectId], b: &[ObjectId]) -> 
     for base in bases.drain(..) {
         dated.push((std::cmp::Reverse(read(&base)?.1), base));
     }
-    dated.sort();
+    // those of one date stay in the order they were found in, as in git
+    dated.sort_by_key(|(date, _)| *date);
     Ok(dated.into_iter().map(|(_, base)| base).collect())
 }
 

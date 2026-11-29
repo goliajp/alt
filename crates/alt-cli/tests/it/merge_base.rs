@@ -1,6 +1,6 @@
 //! `alt merge-base` and `alt symbolic-ref` beside git's.
 
-use crate::like_git::{alt, fails};
+use crate::like_git::{Pair, alt, fails};
 use crate::twin::history;
 
 #[test]
@@ -79,4 +79,40 @@ fn the_branch_head_names_is_printed_and_another_ref_is_none() {
         (g.status.code(), g.stdout, g.stderr),
         (Some(1), Vec::new(), Vec::new())
     );
+}
+
+/// Two branches that each merged the other as it was before: both of the
+/// commits they had then are best common ancestors, made in one second.
+fn crossed(told: &str) -> Pair {
+    let pair = Pair::new();
+    pair.write("base", told);
+    pair.commit_all_at("base", 1_700_000_001);
+    for side in ["one", "other"] {
+        pair.both(&["switch", "-c", side, "main"]);
+        pair.write(side, told);
+        pair.commit_all_at(side, 1_700_000_002);
+        pair.both(&["branch", &format!("{side}-before")]);
+    }
+    pair.merge_at("one-before", 1_700_000_003);
+    pair.both(&["switch", "one"]);
+    pair.merge_at("other-before", 1_700_000_003);
+    pair
+}
+
+#[test]
+fn common_ancestors_of_one_second_are_in_the_order_git_finds_them_in() {
+    let mut orders = std::collections::BTreeSet::new();
+    for told in ["a", "b", "c", "d", "e", "f", "g", "h"] {
+        let pair = crossed(told);
+        let first = pair.same(&["merge-base", "one", "other"]);
+        pair.same(&["merge-base", "other", "one"]);
+        let all = pair.same(&["merge-base", "--all", "one", "other"]);
+        pair.same(&["merge-base", "--all", "other", "one"]);
+        assert_eq!(all.lines().count(), 2, "{all}");
+        let mut sorted: Vec<&str> = all.lines().collect();
+        sorted.sort();
+        orders.insert(sorted[0] == first.trim());
+    }
+    // the order is no order of the ids: either of the two comes first
+    assert_eq!(orders.len(), 2);
 }
