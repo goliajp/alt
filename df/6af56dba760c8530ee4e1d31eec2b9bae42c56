@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: revert other commits than HEAD at random, and end a stopped revert and rebase either way
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/status_exact.rs
+touched: crates/alt-cli/tests/it/status_exact/steps.rs
+touched: crates/alt-cli/tests/it/status_exact/stopped.rs
