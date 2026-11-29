@@ -258,4 +258,27 @@ mod tests {
         // and a daemon from before takes the question for no request
         assert!(Request::decode(HELLO).is_err());
     }
+
+    #[test]
+    fn an_answer_that_comes_a_byte_at_a_time_is_not_waited_for_past_the_limit() {
+        use std::io::Write;
+        let dir = alt_os::temp::tempdir().unwrap();
+        let sock = dir.path().join("s");
+        let listener = std::os::unix::net::UnixListener::bind(&sock).unwrap();
+        let slow = std::thread::spawn(move || {
+            let (mut client, _) = listener.accept().unwrap();
+            assert_eq!(read_frame(&mut client).unwrap(), HELLO);
+            // a frame of a thousand bytes, of which one comes now and then
+            let _ = client.write_all(&1000u32.to_le_bytes());
+            for _ in 0..60 {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+                let _ = client.write_all(b"x");
+            }
+        });
+        let began = std::time::Instant::now();
+        let greeted = greet(&sock, std::time::Duration::from_millis(300));
+        assert!(matches!(greeted, Greeted::Other));
+        assert!(began.elapsed() < std::time::Duration::from_millis(1500));
+        slow.join().unwrap();
+    }
 }
