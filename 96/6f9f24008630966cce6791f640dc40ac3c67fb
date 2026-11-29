@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: the character after the tilde is one a name of a repository may have on windows
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/path.rs
+touched: crates/alt-os/tests/it/path.rs
