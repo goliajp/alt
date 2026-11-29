@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say of a daemon that it was stopped only where it was sent the signal, and that it has not stopped by its process alone
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/src/daemon_meta/halted.rs
