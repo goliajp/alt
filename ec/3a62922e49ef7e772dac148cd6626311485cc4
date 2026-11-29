@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: docs
+summary: a share of a samba server tells no identity of a file, as a file system without file numbers
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/dir.rs
+touched: crates/alt-os/src/fs.rs
