@@ -35,7 +35,7 @@ await run('browser', async current => {
   await page.evaluate(() => { window.keptDocument = true; });
 
   // a directory, the cursor of its list, and coming back to where it was left
-  await rows(page).filter({ hasText: 'wide/' }).getByRole('link').click();
+  await rows(page).filter({ hasText: 'wide/' }).locator('a.name').click();
   await rows(page).filter({ hasText: 'f0599' }).waitFor();
   const branch = new URL(page.url()).pathname.split('/')[3];
   check('a directory has an address that names its branch and its path', new URL(page.url()).pathname === `/repository/files/${branch}/wide`);
@@ -56,7 +56,7 @@ await run('browser', async current => {
 
   // one file
   await page.locator('.repo-head .path a').first().click();
-  await rows(page).filter({ hasText: 'source.txt' }).getByRole('link').click();
+  await rows(page).filter({ hasText: 'source.txt' }).locator('a.name').click();
   await page.locator('.code tr#L1').waitFor();
   check('published tree remains distinct from pending candidate', (await page.locator('.code').innerText()).includes('base'));
   const file = await context.request.get(origin + await page.locator('.file-bar a[download]').getAttribute('href'));
@@ -67,7 +67,7 @@ await run('browser', async current => {
   check('w wraps long lines', await page.locator('[data-wrap=on]').count() === 1);
   await page.keyboard.press('w');
   await page.keyboard.press('y');
-  await page.locator('.toast:not([hidden])').waitFor();
+  await page.locator('.said:not([hidden])').waitFor();
   const pinned = await page.evaluate(() => navigator.clipboard.readText());
   check('y copies an address pinned to the commit', /\/repository\/files\/[0-9a-f]{40}\/source\.txt#L1$/.test(pinned));
   await shots(page, shotsDirectory, 'file');
@@ -114,7 +114,7 @@ await run('browser', async current => {
   await page.reload();
   await held;
   await page.locator('.content .loading[role=status]').waitFor();
-  check('while a list is asked for the frame of the page stays and its place is held', await page.locator('.repo-head .tabs a[aria-current=page]').innerText() === 'Commits');
+  check('while a list is asked for the frame of the page stays and its place is held', await page.locator('.repo-head .repo-tabs a[aria-current=page]').innerText() === 'Commits');
   release();
 
   // history, the commit under the cursor, one commit

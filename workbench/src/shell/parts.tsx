@@ -33,7 +33,7 @@ export function RepoHead({ repository, tab, crumbs, tools }: { repository: strin
   const tabs = [['files', t.files, base], ['commits', t.commits, `${base}/commits`], ['reviews', t.reviews, `${base}/reviews`], ['records', t.records, `${base}/records`]] as const;
   return <div className="repo-head">
     <h1 className="path">{[[repository, base] as Crumb, ...crumbs].map(([text, to], index, all) => <span key={index}>{index > 0 && <span className="sep">/</span>}{to && index < all.length - 1 ? <Link href={to}>{text}</Link> : <span>{text}</span>}</span>)}</h1>
-    <nav className="tabs" aria-label={t.repository}>{tabs.map(([key, text, to]) => <Link key={key} href={to} aria-current={key === tab ? 'page' : undefined}>{text}</Link>)}</nav>
+    <nav className="repo-tabs" aria-label={t.repository}>{tabs.map(([key, text, to]) => <Link key={key} href={to} aria-current={key === tab ? 'page' : undefined}>{text}</Link>)}</nav>
     {tools && <div className="repo-tools">{tools}</div>}
   </div>;
 }

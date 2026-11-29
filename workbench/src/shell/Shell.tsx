@@ -119,6 +119,6 @@ export function Shell({ route, location, notice, toast, signOut, children }: { r
     {notice !== undefined && <p className="notice bad session-notice" role="alert">{errorText(notice, t)}</p>}
     {children}
     <KeysSheet open={keys} close={() => showKeys(false)}/>
-    <div className="toast" role="status" hidden={!toast}>{toast}</div>
+    <div className="said" role="status" hidden={!toast}>{toast}</div>
   </>;
 }

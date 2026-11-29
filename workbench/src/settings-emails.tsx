@@ -11,7 +11,7 @@ import { Panel, State } from './shell/parts';
 
 export function EmailsPage(props: PageProps): SettingsContent {
   const { t } = props;
-  return { body: <EmailsBody {...props}/>, aside: <Explain items={[[t.emailUsesTitle, t.emailUsesBody], [t.emailAttributes, t.emailAttributesNote], [t.emailVerifying, t.emailUnverifiedNote]]}/> };
+  return { body: <EmailsBody {...props}/>, aside: <Explain items={[[t.emailUsesTitle, t.emailUsesBody], [t.emailAttributes, t.emailAttributesNote], [t.emailVerifying, t.emailUnverifiedNote], [t.emailRemove, t.emailPrimaryStays]]}/> };
 }
 function EmailsBody({ t, guard, saved }: PageProps) {
   const [revision, refresh] = useState(0), [busy, setBusy] = useState(false), [failure, setFailure] = useState('');
@@ -36,7 +36,7 @@ function EmailsBody({ t, guard, saved }: PageProps) {
             <td className="fit center"><input type="checkbox" data-mark="public" checked={email.public} disabled={busy} aria-label={`${email.email} ${t.emailMakePublic}`} onChange={() => void change('/web/account/emails/public', { email: email.public ? null : email.email })}/></td>
             <td className="fit center"><input type="checkbox" data-mark="attributes" checked={email.attributes_commits} disabled={busy} aria-label={`${email.email} ${t.emailCount}`} onChange={() => void change('/web/account/emails/attributes-commits', { email: email.email, attributes_commits: !email.attributes_commits }, t.emailSwitchedOften)}/></td>
           </> : <><td className="fit center muted">—</td><td className="fit center muted">—</td><td className="fit center muted">—</td></>}
-          <td className="fit">{email.primary ? <span className="small muted">{t.emailPrimaryStays}</span> : <Button small variant="danger" disabled={busy} onClick={() => { setRelease(false); setRemoving(email); }}>{t.emailRemove}</Button>}</td>
+          <td className="fit">{!email.primary && <Button small variant="danger" disabled={busy} onClick={() => { setRelease(false); setRemoving(email); }}>{t.emailRemove}</Button>}</td>
         </tr>;
       })}</tbody>
     </table></div>}</Shown>
