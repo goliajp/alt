@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: commit before a merge and its like and end what stopped, so that the random runs reach them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/status_exact.rs
+touched: crates/alt-cli/tests/it/status_exact/steps.rs
