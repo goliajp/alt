@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: the search for last changes names no drop of a reader that has nothing to drop
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/last.rs
