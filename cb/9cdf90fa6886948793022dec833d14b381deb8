@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: show Markdown in the workbench as a document, with no markup of its own and no link that leaves by another scheme
+author-type: human
+author: doracawl
+touched: workbench/src/markdown/inline.ts
+touched: workbench/src/markdown/links.ts
+touched: workbench/src/markdown/markdown.test.tsx
+touched: workbench/src/markdown/parse.ts
+touched: workbench/src/markdown/render.tsx
