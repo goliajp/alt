@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: a name with a colon is not opened as a directory under one on windows
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/dir.rs
+touched: crates/alt-os/tests/it/windows.rs
