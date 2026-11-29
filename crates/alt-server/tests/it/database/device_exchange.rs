@@ -94,7 +94,7 @@ fn a_code_exchanged_for_a_token_that_was_not_handed_over_says_to_begin_again() {
     let mut holder = f.client();
     let mut held = holder.transaction().unwrap();
     held.query_one(
-        "SELECT 1 FROM alt_web_accounts WHERE actor_id='reader' FOR UPDATE",
+        "SELECT 1 FROM alt_accounts WHERE id=(SELECT account FROM alt_names WHERE name='reader') FOR UPDATE",
         &[],
     )
     .unwrap();
@@ -130,7 +130,7 @@ fn a_code_exchanged_past_the_time_of_its_request_leaves_no_token_behind() {
     let mut holder = f.client();
     let mut held = holder.transaction().unwrap();
     held.query_one(
-        "SELECT 1 FROM alt_web_accounts WHERE actor_id='reader' FOR UPDATE",
+        "SELECT 1 FROM alt_accounts WHERE id=(SELECT account FROM alt_names WHERE name='reader') FOR UPDATE",
         &[],
     )
     .unwrap();

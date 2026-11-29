@@ -128,7 +128,7 @@ fn cloud_backup_restores_with_fresh_binding_and_rejects_old_credentials() {
 pub(super) fn prepare(db: &OperatorDb) -> (Store, String, String) {
     let seed = db.path("receipt.key");
     let admin = db.path("admin.token");
-    let password = db.path("password");
+    let password = String::from("a private operator test password");
     db.ok(&["secret", "receipt-key", "--output", &seed]);
     db.ok(&["secret", "token", "--output", &admin]);
     db.ok(&["initialize"]);
@@ -148,21 +148,18 @@ pub(super) fn prepare(db: &OperatorDb) -> (Store, String, String) {
         "--quota-bytes",
         "100000000",
     ]);
-    std::fs::write(&password, "a private operator test password\n").unwrap();
-    std::fs::set_permissions(&password, std::fs::Permissions::from_mode(0o600)).unwrap();
-    db.ok(&[
-        "--credential",
-        &admin,
-        "user-create",
-        "owner",
+    let account = [
+        "account-create",
         "--login",
         "owner",
         "--display-name",
         "Owner",
-        "--password-file",
-        &password,
         "--administrator",
-    ]);
+        "--reserved-name",
+        "--principal",
+        "owner",
+    ];
+    db.ok_given(&account, &format!("{password}\n"));
     let config = Config::read(&db.config).unwrap();
     let mut store = Store::open(
         Client::connect(&db.dsn).unwrap(),
@@ -453,14 +450,13 @@ fn encrypted_backup_authenticates_every_entry_and_restores_refs_with_new_epoch()
             .status
             .success()
     );
-    target.ok(&[
+    let recover = [
         "recover-local-administrator",
         "owner",
-        "--password-file",
-        &password,
         "--reason",
         "isolated backup recovery test",
-    ]);
+    ];
+    target.ok_given(&recover, &format!("{password}\n"));
     let current = store.authenticate(&token).unwrap();
     assert_eq!(
         store

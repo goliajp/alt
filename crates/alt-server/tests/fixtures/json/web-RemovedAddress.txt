@@ -1,0 +1,11 @@
+A {"email":"a@example.com","release":false}
+A {"release":true,"email":"a@example.com"}
+R {}
+R {"email":"a@example.com"}
+R {"release":true}
+R {"email":"a@example.com","release":"yes"}
+R {"email":"a@example.com","release":true,"extra":1}
+R null
+R 3.0
+R []
+R "text"

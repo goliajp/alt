@@ -20,6 +20,8 @@ pub struct StoreFactory {
     pub statement_timeout: Duration,
     /// shut while the process may not hold the lock of its database
     pub gate: Arc<Gate>,
+    /// what every store has to digest the addresses of accounts with
+    pub email_keys: alt_server_store::EmailKeyFile,
 }
 impl StoreFactory {
     /// A store in use until it is dropped: none while the gate is shut.
@@ -63,6 +65,7 @@ impl StoreFactory {
             self.limits,
         )?;
         self.check_mode(&mut store)?;
+        store.email_key_file(self.email_keys.clone());
         store.answers_within(None)?;
         Ok(store)
     }

@@ -100,7 +100,8 @@ pub(super) async fn admitted(
     writing: bool,
 ) -> std::result::Result<Admitted, Refusal> {
     let caller = receiving::address(peer);
-    let password = matches!(route, WebRoute::Login | WebRoute::CreateUser);
+    let password = matches!(route, WebRoute::Login | WebRoute::CreateUser)
+        || matches!(route, WebRoute::Account(account) if account.hashes());
     let WebRoute::Portable(selected) = route else {
         let small = match writing {
             true => state.factory.limits.request_bytes.min(16_384) as u64,

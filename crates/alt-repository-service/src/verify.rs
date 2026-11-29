@@ -1,6 +1,6 @@
 //! Reading and verifying what roots reach: every object, or what is new.
 
-use crate::object::{check_oid, verify_object};
+use crate::object::{check_oid, verify_signed};
 use crate::{Error, GraphLimits, Node, ObjectSource, Result, VerifiedGraph};
 use alt_git_codec::{HashAlgo, ObjectId};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -17,9 +17,10 @@ pub struct MadeFrom {
 }
 
 /// Reads and verifies every object reachable from `roots`. Of what `git fsck`
-/// refuses, only what the objects the source reports as not settled bring is
-/// refused: what the repository holds was taken before, as a plain
-/// publication does not read it again.
+/// refuses, in trees and in the lines that say who signed a commit or a tag,
+/// only what the objects the source reports as not settled bring is refused:
+/// what the repository holds was taken before, as a plain publication does
+/// not read it again.
 pub fn verify_graph(
     source: &impl ObjectSource,
     algo: HashAlgo,
@@ -80,6 +81,7 @@ fn verify(
     }
     let mut nodes = BTreeMap::new();
     let mut settled = BTreeMap::new();
+    let mut unsigned = BTreeMap::new();
     let mut pending: VecDeque<_> = roots.iter().copied().collect();
     let mut queued: BTreeSet<_> = roots.iter().copied().collect();
     if queued.len() > limits.objects || roots.len() > limits.edges {
@@ -103,7 +105,8 @@ fn verify(
         if bytes > limits.total_bytes {
             return Err(Error::Limit("total bytes"));
         }
-        let node = verify_object(oid, object, limits)?;
+        let (node, fault) = verify_signed(oid, object, limits)?;
+        unsigned.extend(fault.map(|why| (oid, why)));
         let dependencies = node.edges();
         edges = edges
             .checked_add(dependencies.len())
@@ -135,13 +138,13 @@ fn verify(
         }
     }
     if refuse {
-        let mut brought = BTreeSet::new();
-        for oid in nodes.keys() {
-            if stop_at_settled || source.settled(*oid)?.is_none() {
-                brought.insert(*oid);
-            }
-        }
-        crate::fsck::refused_anew(source, (&nodes, &brought), made_from, limits)?;
+        refuse_brought(
+            source,
+            (&nodes, &unsigned),
+            made_from,
+            limits,
+            stop_at_settled,
+        )?;
     }
     Ok(VerifiedGraph {
         nodes,
@@ -149,4 +152,28 @@ fn verify(
         limits,
         bytes,
     })
+}
+
+/// Fails with what `git fsck` refuses that the objects of `nodes` bring which
+/// the source reports as not settled, or every one of them where `all`:
+/// first for the lines that say who signed one, `unsigned`, unless the source
+/// has them signed before, then for the trees.
+fn refuse_brought(
+    source: &impl ObjectSource,
+    (nodes, unsigned): (&BTreeMap<ObjectId, Node>, &BTreeMap<ObjectId, &'static str>),
+    made_from: &[MadeFrom],
+    limits: GraphLimits,
+    all: bool,
+) -> Result<()> {
+    let mut brought = BTreeSet::new();
+    for oid in nodes.keys() {
+        if all || source.settled(*oid)?.is_none() {
+            brought.insert(*oid);
+        }
+    }
+    let unsigned = unsigned.iter().find(|(oid, _)| brought.contains(*oid));
+    if let Some((_, why)) = unsigned.filter(|_| !source.signed_before()) {
+        return Err(Error::Integrity(why));
+    }
+    crate::fsck::refused_anew(source, (nodes, &brought), made_from, limits)
 }

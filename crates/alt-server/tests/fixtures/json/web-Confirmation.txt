@@ -1,0 +1,11 @@
+A {"method":"password","password":"a password"}
+A {"password":"p","method":"other"}
+R {}
+R {"method":"password"}
+R {"password":"p"}
+R {"method":"password","password":1}
+R {"method":"password","password":"p","extra":1}
+R null
+R 3.0
+R []
+R "text"

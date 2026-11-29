@@ -58,14 +58,14 @@ pub(super) fn execute(
             file,
         } => {
             let grant: Grants = json_file(file)?;
-            store.set_grants(
+            crate::accounts::named(store.set_grants(
                 admin,
                 repository,
                 actor,
                 grant.read,
                 grant.publish_records,
                 &grant.grants,
-            )?;
+            ))?;
             json!({"repository":repository,"actor":actor,"grants_updated":true})
         }
         Action::ReviewGrant {
@@ -73,7 +73,7 @@ pub(super) fn execute(
             actor,
             allow,
         } => {
-            store.set_review_grant(admin, repository, actor, *allow)?;
+            crate::accounts::named(store.set_review_grant(admin, repository, actor, *allow))?;
             json!({"repository":repository,"actor":actor,"can_review":allow})
         }
         Action::CollectorPolicy { repository, file } => {
@@ -108,14 +108,14 @@ pub(super) fn execute(
                     agent_session: None,
                 },
             };
-            store.issue_local_token_with_secret(
+            crate::accounts::named(store.issue_local_token_with_secret(
                 admin,
                 &operator::read_token(secret)?,
                 actor,
                 &attribution,
                 *expires_unix_ms,
                 *administrator,
-            )?;
+            ))?;
             json!({"actor":actor,"credential_registered":true,"expires_unix_ms":expires_unix_ms.to_string()})
         }
         Action::BrowserEnable => {
@@ -128,22 +128,9 @@ pub(super) fn execute(
             store.enable_browser(admin, &origin)?;
             json!({"browser_enabled":true,"public_origin":origin.as_str()})
         }
-        Action::UserCreate {
-            actor,
-            login,
-            display_name,
-            password_file: path,
-            administrator,
-        } => {
-            let password = password_file(path)?;
-            json!({"user":store.create_local_user(admin, actor, login, display_name, &password, *administrator)?})
-        }
-        Action::UserResetPassword {
-            actor,
-            password_file: path,
-        } => {
-            store.reset_local_password(admin, actor, &password_file(path)?)?;
-            json!({"actor":actor,"password_reset":true,"old_credentials_revoked":true})
+        Action::AccountPasswordReset { account } => {
+            store.reset_local_password(admin, account, &accounts::standard_input(1024)?)?;
+            json!({"account":account,"password_reset":true,"old_credentials_revoked":true})
         }
         Action::TokenRevoke { secret } => {
             store.revoke(admin, &operator::read_token(secret)?)?;

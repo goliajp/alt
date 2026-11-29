@@ -4,6 +4,7 @@ mod fence;
 mod pack;
 mod reached;
 mod refs;
+mod rejected;
 mod settled;
 mod source;
 
@@ -14,7 +15,7 @@ pub(crate) use source::PinnedSource;
 
 use crate::database::Transaction;
 use crate::requests::{active, check_key, pin_many, request_row, upload_pin};
-use crate::store::{authorize, instance, integer, now, snapshot, unsigned};
+use crate::store::{authorize_change, instance, integer, now, snapshot, unsigned};
 use crate::{ByteStore, Credential, Error, Result, Store};
 use alt_git_codec::{ObjectId, ObjectKind};
 use alt_remote_protocol::{Manifest, Publication, Receipt, RequestKey, RequestState};
@@ -87,7 +88,7 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let current = snapshot(&mut tx, &self.spec, &work.key.scope.repository_instance_id)?;
-        let auth = authorize(&mut tx, &self.spec, credential, &current)?;
+        let auth = authorize_change(&mut tx, &self.spec, credential, &current)?;
         check_key(&work.key, &current.scope, &auth.actor_id)?;
         let row = worker(&mut tx, work)?;
         crate::requests::check_request_attribution(&row, &auth)?;
@@ -114,7 +115,7 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let current = snapshot(&mut tx, &self.spec, &work.key.scope.repository_instance_id)?;
-        let auth = authorize(&mut tx, &self.spec, credential, &current)?;
+        let auth = authorize_change(&mut tx, &self.spec, credential, &current)?;
         check_key(&work.key, &current.scope, &auth.actor_id)?;
         let row = worker(&mut tx, work)?;
         crate::requests::check_request_attribution(&row, &auth)?;
@@ -171,7 +172,7 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let current = snapshot(&mut tx, &self.spec, &work.key.scope.repository_instance_id)?;
-        let auth = authorize(&mut tx, &self.spec, credential, &current)?;
+        let auth = authorize_change(&mut tx, &self.spec, credential, &current)?;
         check_key(&work.key, &current.scope, &auth.actor_id)?;
         let row = worker(&mut tx, work)?;
         crate::requests::check_request_attribution(&row, &auth)?;
@@ -253,7 +254,7 @@ impl Store {
                 graph,
                 tasks,
                 read_integrity,
-                (&packed, &ids),
+                (&packed, &ids, &live),
             );
             match (&result, packed) {
                 (Ok(_), Packed::Ready(Some(segment))) => {
@@ -281,12 +282,12 @@ impl Store {
         tasks: Option<&alt_task_service::VerifiedTaskGraph>,
         read_integrity: Result<()>,
         // what became of packing, and the live segments it was packed against
-        (packed, packed_against): (&Packed, &[(String, bool)]),
+        (packed, packed_against, live): (&Packed, &[(String, bool)], &alt_pack_segment::SegmentSet),
     ) -> Result<Receipt> {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let mut current = snapshot(&mut tx, &self.spec, &work.key.scope.repository_instance_id)?;
-        let auth = authorize(&mut tx, &self.spec, credential, &current)?;
+        let auth = authorize_change(&mut tx, &self.spec, credential, &current)?;
         check_key(&work.key, &current.scope, &auth.actor_id)?;
         let row = request_row(&mut tx, &work.key)?
             .ok_or(Error::Precondition("request not registered"))?;
@@ -321,24 +322,8 @@ impl Store {
         // a lease of the service that is over is no fault of the request: it
         // stays ready, as it does where the lease ends while this runs
         crate::cloud::service(&mut tx, &self.spec)?;
-        let reject = |tx: &mut Transaction<'_>, code, message: String| -> Result<()> {
-            use alt_remote_protocol::{Failure, Retry};
-            let result = RequestState::Rejected {
-                digest: row.get("digest"),
-                failure: Failure {
-                    code,
-                    message,
-                    request: Some(work.key.clone()),
-                    retry: Retry::NewIntent,
-                },
-            };
-            finish(
-                tx,
-                &work.key,
-                "rejected",
-                &Jsonb::from(&result)?,
-                unsigned(row.get("reserved_bytes"))?,
-            )
+        let reject = |tx: &mut Transaction<'_>, code, message: String| {
+            rejected::recorded(tx, work, &row, code, message)
         };
         let materialized = match packed {
             Packed::Ready(segment) => segment.as_ref(),
@@ -388,6 +373,13 @@ impl Store {
                 return Err(error.into());
             }
         };
+        // what the refs come to reach is held to the rules of their policies
+        let ruled = (&current, auth.actor_id.as_str(), self.limits.walk_steps);
+        let refused = rejected::by_rule(&mut tx, (work, &row), ruled, (live, materialized))?;
+        if let Some(error) = refused {
+            tx.commit().map_err(|_| Error::OutcomeUnknown)?;
+            return Err(error);
+        }
         check_graph_pins(&mut tx, work, graph)?;
         crate::change_repair::claim_published_tasks(
             &mut tx,

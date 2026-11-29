@@ -201,12 +201,12 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let current = snapshot(&mut tx, &self.spec, &work.key.scope.repository_instance_id)?;
-        let auth = authorize(&mut tx, &self.spec, credential, &current)?;
+        let auth = crate::store::authorize_change(&mut tx, &self.spec, credential, &current)?;
         if current.scope != work.key.scope {
             return Err(Error::Unauthorized);
         }
         if auth.actor_id != work.key.actor_id {
-            crate::tasks::reviewer(&mut tx, &self.spec, credential, &current)?;
+            crate::review::reviewer(&mut tx, &self.spec, credential, &current, true)?;
         }
         crate::publication::worker(&mut tx, work)?;
         tx.execute("UPDATE alt_requests SET worker_lease_until=0 WHERE repository=$1 AND epoch=$2 AND actor_id=$3 AND request_id=$4 AND fence=$5", &[&work.key.scope.repository_instance_id,&integer(work.key.scope.recovery_epoch)?,&work.key.actor_id,&work.key.request_id,&integer(work.fence.ok_or(Error::Precondition("stale publication worker"))?)?])?;

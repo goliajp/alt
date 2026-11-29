@@ -11,11 +11,20 @@ const ABANDONED: u8 = 2;
 
 /// Decides once whether the worker opens the session or the request gave up
 /// first, so the response can say which of the two happened.
-#[derive(Default)]
-pub(super) struct Claim(AtomicU8);
+pub(super) struct Claim {
+    decided: AtomicU8,
+    /// what the browser that signs in said it is
+    agent: Option<String>,
+}
 impl Claim {
+    pub(super) fn of(agent: Option<String>) -> Self {
+        Self {
+            decided: AtomicU8::new(UNDECIDED),
+            agent,
+        }
+    }
     fn decide(&self, outcome: u8) -> bool {
-        self.0
+        self.decided
             .compare_exchange(UNDECIDED, outcome, Ordering::AcqRel, Ordering::Acquire)
             .is_ok()
     }
@@ -44,7 +53,12 @@ pub(super) fn run(
         .into());
     }
     let authenticated = store
-        .open_browser_session(&browser.origin, proof, browser.session_ttl_ms)?
+        .open_browser_session(
+            &browser.origin,
+            proof,
+            browser.session_ttl_ms,
+            claim.agent.as_deref(),
+        )?
         .ok_or(Error::Unauthorized)?;
     let credential = store.authenticate(&authenticated.token)?;
     let session = execute::session(

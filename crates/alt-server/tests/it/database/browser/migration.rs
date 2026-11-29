@@ -144,7 +144,7 @@ fn browser_migration_requires_current_cookie_origin_and_csrf_for_binary_uploads(
     let mut source = Fixture::new();
     let mut target = Fixture::new_with_identity("browser-destination", 8);
     for fixture in [&mut source, &mut target] {
-        user(fixture, "browser", true);
+        super::accounts::administrator_of_actor(fixture, "browser");
         fixture
             .store
             .set_grants(

@@ -9,3 +9,7 @@ publish = false
 [dependencies]
 alt-git-codec.workspace = true
 alt-git-config.workspace = true
+
+[dev-dependencies]
+alt-os.workspace = true
+alt-testutil.workspace = true

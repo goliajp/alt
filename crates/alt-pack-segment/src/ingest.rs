@@ -213,6 +213,9 @@ fn verified(
     let mut flagged = std::mem::take(&mut *told.flagged.lock().expect("flagged"));
     flagged.sort_unstable_by_key(|(tree, _)| *tree);
     flagged.dedup_by_key(|(tree, _)| *tree);
+    let mut unsigned = std::mem::take(&mut *told.unsigned.lock().expect("unsigned"));
+    unsigned.sort_unstable();
+    unsigned.dedup_by_key(|(object, _)| *object);
     // every reference resolves inside the pack or in the segments already present
     let (mut leans, mut leans_whole) = (Vec::new(), true);
     let settled = resolved.settle(existing, |carried| {
@@ -229,6 +232,7 @@ fn verified(
         leans,
         leans_whole,
         flagged,
+        unsigned,
         flags: settled.flags,
         pack_len: pack.len() as u64,
         work,

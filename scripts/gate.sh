@@ -301,8 +301,7 @@ run_corpus() {
 }
 
 run_package() {
-    python3 scripts/test-package.py
-    python3 scripts/test-package-shell.py
+    for tests in scripts/test-package*.py; do python3 "$tests"; done
 }
 
 case "$class" in

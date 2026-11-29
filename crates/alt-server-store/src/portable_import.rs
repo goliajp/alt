@@ -94,7 +94,7 @@ fn mappings(tx: &mut Transaction<'_>, intent: &ImportIntent) -> Result<()> {
     {
         // This is an explicit historical link, not a capability. An identity
         // may remain known after its access is revoked; no credential is copied.
-        let known: bool = tx.query_one("SELECT EXISTS(SELECT 1 FROM alt_web_accounts WHERE actor_id=$1) OR EXISTS(SELECT 1 FROM alt_cloud_accounts WHERE actor_id=$1) OR EXISTS(SELECT 1 FROM alt_credentials WHERE actor_id=$1 AND attribution->>'kind'='human')", &[actor])?.get(0);
+        let known: bool = tx.query_one("SELECT EXISTS(SELECT 1 FROM alt_accounts WHERE actor_id=$1) OR EXISTS(SELECT 1 FROM alt_cloud_accounts WHERE actor_id=$1) OR EXISTS(SELECT 1 FROM alt_credentials WHERE actor_id=$1 AND attribution->>'kind'='human')", &[actor])?.get(0);
         if !known {
             return Err(Error::Precondition(
                 "portable mapping target identity not found",

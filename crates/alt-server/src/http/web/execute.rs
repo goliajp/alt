@@ -1,5 +1,5 @@
 //! A browser request once its body is received: session authority, then the store.
-use super::input::{DeviceDecision, Empty, NewUser, UserState};
+use super::input::{DeviceDecision, Empty};
 use super::*;
 use crate::git_response::Spill;
 use alt_json::{Value, json};
@@ -76,6 +76,11 @@ impl Call {
                     selected,
                     &mut &raw[..],
                 )?;
+                Ok((output, None))
+            }
+            WebRoute::Account(selected) => {
+                let from = (&browser.origin, peer);
+                let output = super::account::run(&mut store, &credential, from, selected, &raw)?;
                 Ok((output, None))
             }
             WebRoute::Session => {
@@ -161,6 +166,13 @@ impl Call {
                 let asked = (oid, Some(&*gone));
                 crate::browse::shown(&mut store, &credential, &repository, asked, &within)?;
                 let found = store.open_published_object(&credential, &repository, oid)?;
+                // The bytes of a commit say who signed it as the object has it,
+                // which a page says only to some: a clone has the object.
+                if found.0 == alt_git_codec::ObjectKind::Commit {
+                    return Err(Error::Precondition(
+                        "a commit is shown by its page and held by a clone: it is not downloaded here",
+                    ));
+                }
                 // a response that waits for its turn holds no connection of the database
                 drop(store);
                 let (mut file, mut body) = (found.2, Spill::within(Some(sending)));
@@ -222,6 +234,12 @@ fn execute(
             (after, Some(gone)),
             40,
         )?),
+        WebRoute::Commit(repository, commit) => output(crate::browse::commit(
+            store,
+            credential,
+            &repository,
+            (commit, Some(gone)),
+        )?),
         WebRoute::Tree(repository, commit, path, after) => output(crate::browse::tree(
             store,
             credential,
@@ -271,33 +289,8 @@ fn execute(
             Route::Request(key, RequestAction::Approve),
             &mut &raw[..],
         ),
-        WebRoute::Users { after } => {
-            let mut items = store.local_users(credential, &after, 51)?;
-            let more = items.len() > 50;
-            items.truncate(50);
-            let next = if more {
-                items.last().map(|v| v.actor_id.clone())
-            } else {
-                None
-            };
-            output(alt_server_store::Page { items, next })
-        }
-        WebRoute::CreateUser => {
-            let input: NewUser = alt_json::from_slice(raw)?;
-            let actor = format!("user-{}", alt_browser_auth::secret());
-            output(store.create_local_user(
-                credential,
-                &actor,
-                &input.login_name,
-                &input.display_name,
-                &input.password,
-                input.administrator,
-            )?)
-        }
-        WebRoute::UserState(actor) => {
-            let input: UserState = alt_json::from_slice(raw)?;
-            store.disable_local_user(credential, &actor, input.disabled)?;
-            output(json!({"actor_id":actor,"disabled":input.disabled}))
+        route @ (WebRoute::Users { .. } | WebRoute::CreateUser | WebRoute::UserState(_)) => {
+            super::account::administered(store, credential, route, raw)
         }
         _ => Err(Error::Precondition("browser route dispatch")),
     }

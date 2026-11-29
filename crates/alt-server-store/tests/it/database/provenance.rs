@@ -4,9 +4,7 @@ const PASSWORD: &str = "test historical provenance recovery password";
 fn browser(f: &mut Fixture) -> alt_browser_auth::PublicOrigin {
     let origin = alt_browser_auth::PublicOrigin::parse("https://alt.example.test").unwrap();
     f.store.enable_browser(&f.credential, &origin).unwrap();
-    f.store
-        .create_local_user(&f.credential, "owner", "owner", "Owner", PASSWORD, true)
-        .unwrap();
+    super::accounts::of_actor(f, "owner", PASSWORD);
     origin
 }
 fn login(store: &mut Store, origin: &alt_browser_auth::PublicOrigin) -> Credential {

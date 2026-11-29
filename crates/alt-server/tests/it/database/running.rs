@@ -1,6 +1,11 @@
 //! The HTTP service on a loopback port, stopped when dropped.
 use super::*;
 
+/// the key the addresses of accounts are digested with in these tests
+pub(super) fn email_keys() -> alt_server_store::EmailKeys {
+    alt_server_store::EmailKeys::parse(format!("1 {}\n", "07".repeat(32)).as_bytes()).unwrap()
+}
+
 pub(super) struct Running {
     pub(super) url: String,
     shutdown: Option<tokio::sync::oneshot::Sender<()>>,
@@ -47,6 +52,7 @@ impl Running {
             connect_timeout: Duration::from_secs(3),
             statement_timeout: Duration::from_secs(5),
             gate: Default::default(),
+            email_keys: alt_server_store::EmailKeyFile::Keys(email_keys()),
         };
         let options = HttpOptions {
             connections: 16,

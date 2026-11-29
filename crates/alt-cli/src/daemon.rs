@@ -39,6 +39,8 @@ pub const FORWARDED_ENV: &[&str] = &[
     "VISUAL",
     "EDITOR",
     "ALT_NO_CREDENTIAL_HELPER",
+    // the credential of a service the caller names
+    "ALT_SERVER_CREDENTIAL",
     // where the configuration outside the repository lies
     "HOME",
     "XDG_CONFIG_HOME",

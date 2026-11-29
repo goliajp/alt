@@ -45,6 +45,6 @@ impl Store {
             };
             segment.add(kind, &data)?;
         }
-        segment.finish().map(Some)
+        Ok(Some(segment.finish()?))
     }
 }

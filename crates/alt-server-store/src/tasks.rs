@@ -1,7 +1,8 @@
 use crate::Jsonb;
 use crate::database::Transaction;
 use crate::requests::{pin, upload_pin};
-use crate::store::{authorize, instance, integer, now, require_admin, snapshot, unsigned};
+use crate::review::reviewer;
+use crate::store::{instance, integer, now, require_admin, snapshot, unsigned};
 use crate::{Credential, Error, InstanceSpec, PublicationWork, Result, Store};
 use alt_repository_service::{RepositorySnapshot, VerifiedGraph};
 use alt_task_service::{CollectorPolicy, RecordKey, RecordKind, TaskRecord, VerifiedTaskGraph};
@@ -147,27 +148,6 @@ pub(crate) fn collector_policy(
         None => Ok((0, CollectorPolicy::default())),
     }
 }
-pub(crate) fn reviewer(
-    tx: &mut Transaction<'_>,
-    spec: &InstanceSpec,
-    credential: &Credential,
-    current: &RepositorySnapshot,
-) -> Result<String> {
-    if crate::delegation::parent(tx, &credential.digest)?.is_some() {
-        return Err(Error::Unauthorized);
-    }
-    let auth = authorize(tx, spec, credential, current)?;
-    if tx
-        .query_opt(
-            "SELECT 1 FROM alt_review_grants WHERE repository=$1 AND actor_id=$2 AND can_review",
-            &[&current.scope.repository_instance_id, &auth.actor_id],
-        )?
-        .is_none()
-    {
-        return Err(Error::Unauthorized);
-    }
-    Ok(auth.actor_id)
-}
 pub(crate) fn integration_review<'a>(
     work: &PublicationWork,
     tasks: &'a VerifiedTaskGraph,
@@ -236,33 +216,6 @@ fn assessment(
     Ok(())
 }
 impl Store {
-    pub fn set_review_grant(
-        &mut self,
-        admin: &Credential,
-        repository: &str,
-        actor: &str,
-        can_review: bool,
-    ) -> Result<()> {
-        let mut tx = self.client.transaction()?;
-        instance(&mut tx, &self.spec, &self.signing_key)?;
-        snapshot(&mut tx, &self.spec, repository)?;
-        require_admin(&mut tx, &self.spec, admin)?;
-        tx.execute("INSERT INTO alt_review_grants VALUES($1,$2,$3) ON CONFLICT(repository,actor_id) DO UPDATE SET can_review=excluded.can_review", &[&repository,&actor,&can_review])?;
-        tx.execute(
-            "UPDATE alt_repositories SET revocation_generation=revocation_generation+1 WHERE id=$1",
-            &[&repository],
-        )?;
-        crate::browser::audit_admin(
-            &mut tx,
-            &self.spec,
-            admin,
-            "repository.review_grant",
-            repository,
-            Jsonb(alt_json::json!({"actor_id":actor,"can_review":can_review})),
-        )?;
-        tx.commit()?;
-        Ok(())
-    }
     pub fn set_collector_policy(
         &mut self,
         admin: &Credential,
@@ -311,7 +264,7 @@ impl Store {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let current = snapshot(&mut tx, &self.spec, &work.key.scope.repository_instance_id)?;
-        let actor = reviewer(&mut tx, &self.spec, credential, &current)?;
+        let actor = reviewer(&mut tx, &self.spec, credential, &current, true)?;
         if current.scope != work.key.scope || !current.writes_enabled {
             return Err(Error::Precondition(
                 "approval scope or read-only repository",
@@ -398,7 +351,7 @@ pub(crate) fn approve_current(
     let credential = Credential {
         digest: row.get("reviewer_credential"),
     };
-    if reviewer(tx, spec, &credential, current)? != row.get::<_, String>("reviewer") {
+    if reviewer(tx, spec, &credential, current, true)? != row.get::<_, String>("reviewer") {
         return Err(Error::Unauthorized);
     }
     let integration_id: String = row.get("integration_id");
@@ -434,7 +387,7 @@ pub(crate) fn recheck_current_authority(
             "integration approval expired during publication",
         ));
     }
-    reviewer(tx, spec, &Credential { digest: row.get(0) }, current)?;
+    reviewer(tx, spec, &Credential { digest: row.get(0) }, current, true)?;
     let integration: String = row.get(2);
     let review = integration_review(work, tasks, &integration)?;
     let (_, policy) = collector_policy(tx, &current.scope.repository_instance_id)?;

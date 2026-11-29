@@ -2,6 +2,9 @@
 //! server that checks what it receives refuses it, and which of that a push
 //! brings anew.
 //!
+//! A commit or a tag is refused for a line that says who signed it and is not
+//! as Git writes one, wherever the push brings the object anew.
+//!
 //! A tree is refused for the names of its entries: a name a checkout would
 //! write outside the directory of the tree or into the directory of Git (or
 //! of alt), a name twice, `.gitmodules` as a symbolic link. A blob is refused
@@ -14,11 +17,13 @@
 //! fault is told of at the places it is come to.
 
 mod blob;
+mod signed;
 mod tree;
 mod url;
 mod walk;
 
 pub use blob::{ATTRIBUTES_LARGEST, Blob, MODULES_LARGEST, blob_fault};
+pub use signed::{ident_fault, signed_fault};
 pub use tree::{Entry, Fault, File, Flagged, Special, flagged};
 pub use walk::{Commit, Files, Trees, first_new};
 

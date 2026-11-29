@@ -1,5 +1,5 @@
 export type Mode = 'self_hosted' | 'cloud';
-export type User = { actor_id: string; display_name: string; administrator: boolean };
+export type User = { id: string; actor_id: string; login_name: string; display_name: string; kind: string; state: string; administrator: boolean };
 export type Session = {
   installation_id: string; workspace_id: string; deployment_mode: Mode;
   runtime_generation: string; build_id: string; user: User; csrf: string;
@@ -28,7 +28,11 @@ export type Review = {
 };
 export type Tree = { commit: string; path: string; display_path: string; parent: string | null; entries: { name: string; path: string; display_path: string; oid: string; kind: 'tree' | 'blob' | 'symlink' | 'gitlink'; bytes: number | null }[]; next: string | null };
 export type Blob = { oid: string; bytes: string; text: string | null; truncated: boolean; download_url: string };
-export type Commit = { oid: string; parents: string[]; author: string; timestamp: string; message: string };
+/** Who signed a commit: the account its address counts as, shown as that account shows itself, or what the object has. */
+export type Signer = { name: string; email: string | null; at: string | null; email_withheld?: boolean; account: { id: string; login_name: string | null; disabled: boolean } | null; written?: { name: string; email: string } };
+export type Commit = { oid: string; parents: string[]; author: Signer; committer: Signer; timestamp: string; message: string };
+export type CommitDetail = { oid: string; tree: string; parents: string[]; author: Signer; committer: Signer; message: string };
+export type Profile = { id: string; login_name: string | null; display_name: string; kind: string; public_email: string | null; disabled: boolean };
 export type RecordDetail = {
   fields_truncated: boolean; summary: RecordSummary; fields: { label: string; value: string }[];
   related: { kind: RecordKind; id: string; title: string }[];
@@ -36,7 +40,11 @@ export type RecordDetail = {
   publication: { actor_id: string; request_id: string; digest: string; sequence: string };
 };
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly code: string, readonly uncertain: boolean) {
+  /**
+   * `detail` is what the server said the request was refused for, where it said;
+   * `retryAfter` the seconds after which it said the request may be made again, where it said so.
+   */
+  constructor(readonly status: number, readonly code: string, readonly uncertain: boolean, readonly detail = '', readonly retryAfter: number | null = null) {
     super(code);
   }
 }
@@ -94,7 +102,9 @@ export class Api {
     catch { throw new ApiError(response.status, 'response', writing); }
     if (!response.ok) {
       const code = typeof value === 'object' && value !== null && 'code' in value && typeof value.code === 'string' ? value.code : 'request';
-      throw new ApiError(response.status, code, writing && (response.status >= 500 || code === 'outcome_unknown'));
+      const detail = typeof value === 'object' && value !== null && 'message' in value && typeof value.message === 'string' ? value.message : '';
+      const after = Number(response.headers.get('Retry-After') ?? '');
+      throw new ApiError(response.status, code, writing && (response.status >= 500 || code === 'outcome_unknown'), detail, response.headers.has('Retry-After') && Number.isFinite(after) ? after : null);
     }
     return value as T;
   }
@@ -113,3 +123,11 @@ export type InstanceStatus = {
   pending_requests:string; recovery_gaps:string; pending_events:string; last_restore:InstanceAuditEntry|null;
   runtime_generation:string; installation_id:string;
 };
+
+export type Account = User & { parent: string | null; password_login: boolean; public_email: string | null; created_at_unix_ms: string };
+export type OwnAccount = { account: Account; confirmed_until_unix_ms: string; confirmation: string[] };
+export type AccountEmail = { email: string; verified_at_unix_ms: string | null; primary: boolean; public: boolean; attributes_commits: boolean };
+export type AdministeredAccount = User & { primary_email: string | null; public_email: string | null };
+/** what an administrator is shown of the addresses that wait: a page of them */
+export type UnverifiedEmail = { account: string; login_name: string; display_name: string; email: string; added_at_unix_ms: string };
+export type BrowserSession = { id: string; device: string | null; created_at_unix_ms: string; last_used_at_unix_ms: string | null; expires_at_unix_ms: string; current: boolean };

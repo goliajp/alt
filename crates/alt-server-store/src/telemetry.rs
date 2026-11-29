@@ -6,9 +6,9 @@ use alt_server_telemetry::{Actor, Id, Outcome, Phase, PhaseGuard, Trace};
 
 pub fn outcome(error: &Error) -> Outcome {
     match error {
-        Error::Unauthorized | Error::Repository(alt_repository_service::Error::Forbidden(_)) => {
-            Outcome::Denied
-        }
+        Error::Unauthorized
+        | Error::Unconfirmed
+        | Error::Repository(alt_repository_service::Error::Forbidden(_)) => Outcome::Denied,
         Error::OutcomeUnknown => Outcome::Unknown,
         Error::AuthorityUnavailable | Error::Database(_) | Error::Io(_) => Outcome::Unavailable,
         Error::Repository(alt_repository_service::Error::Precondition(_)) => Outcome::Conflict,
@@ -67,4 +67,8 @@ pub(crate) fn authenticated_as(attribution: &alt_json::Value) {
         };
         trace.actor(actor);
     }
+}
+/// a sign-in that named an account was failed for the attempts made on that account
+pub(crate) fn sign_in_held() {
+    alt_server_telemetry::sign_in_held();
 }

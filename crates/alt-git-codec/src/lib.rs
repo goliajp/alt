@@ -7,6 +7,7 @@
 
 mod commit;
 mod headers;
+mod ident;
 mod kind;
 mod loose;
 mod names;
@@ -16,6 +17,7 @@ mod tree;
 
 pub use commit::Commit;
 pub use headers::ObjectParseError;
+pub use ident::Ident;
 pub use kind::{ObjectKind, ParseKindError};
 pub use loose::{LooseError, LooseStore, RawObject};
 pub use names::{dot_file, unsafe_name};

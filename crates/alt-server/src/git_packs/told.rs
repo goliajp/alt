@@ -20,13 +20,18 @@ pub(super) fn report(
             None => alt_wire::push::CommandStatus::Ok(update.name.clone()),
         })
         .collect();
+    // what the pack or a rule of the repository refused, said of the object it is for
     let refused = match outcome {
-        Err(Error::Fsck(oid, what)) => Some(format!("error: object {}: {what}\n", hex(oid))),
+        Err(Error::Fsck(oid, what) | Error::CommitRule(oid, what)) => {
+            Some(format!("error: object {}: {what}\n", hex(oid)))
+        }
         _ => None,
     };
-    let unpack = refused
-        .as_ref()
-        .map_or(Ok(()), |_| Err("index-pack abnormal exit"));
+    // a pack that a rule refuses was unpacked: its commits are what is refused
+    let unpack = match outcome {
+        Err(Error::Fsck(..)) => Err("index-pack abnormal exit"),
+        _ => Ok(()),
+    };
     let mut report = Vec::new();
     alt_wire::push::encode_report_status(&mut report, unpack, &commands)?;
     if !head.capabilities.iter().any(|cap| cap == "side-band-64k") {
@@ -64,6 +69,10 @@ pub(super) fn refused_for(outcome: &Result<()>) -> Option<String> {
         }
         // as Git answers a pack its fsck refuses
         Err(Error::Fsck(..)) => Some("unpacker error".to_owned()),
+        // which object and which rule is said beside the report
+        Err(Error::CommitRule(..)) => {
+            Some("a commit is refused by a rule of this repository".to_owned())
+        }
         // a ref was moved or deleted after the client read where it was
         Err(Error::Repository(alt_repository_service::Error::Precondition(_)))
         | Err(Error::Precondition(CHANGED | alt_server_store::REFS_MOVED)) => {

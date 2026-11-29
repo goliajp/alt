@@ -41,28 +41,28 @@ pub fn read(
     Err(Error::Partly(told, unknown))
 }
 
-/// The trees of `repository`, or of every repository, that a push is now
-/// refused for. Where there are any, they are told and the command fails, as
-/// it does where a repository could not be read; nothing is changed. What is
-/// read of the database is what schema 21 already has.
-pub fn refused_trees(store: &mut Store, repository: Option<&str>) -> Result<Value> {
+/// The trees, commits and tags of `repository`, or of every repository, that
+/// a push is now refused for. Where there are any, they are told and the
+/// command fails, as it does where a repository could not be read; nothing is
+/// changed. What is read of the database is what schema 21 already has.
+pub fn refused_objects(store: &mut Store, repository: Option<&str>) -> Result<Value> {
     let repositories = match repository {
         Some(repository) => vec![repository.to_owned()],
         None => store.repositories()?,
     };
-    let (mut refused, mut failed) = (Vec::new(), Vec::new());
-    let mut reading = super::reading::Reading::by("refused-trees");
+    let (mut refused, mut failed, mut trees) = (Vec::new(), Vec::new(), 0);
+    let mut reading = super::reading::Reading::by("refused-objects");
     let mut read = |repository: &str, read, all| reading.read(repository, read, all);
     for repository in &repositories {
-        match store.refused_trees(repository, &mut read) {
-            Ok(found) => refused.extend(found.into_iter().map(|(segment, tree, why)| {
-                json!({"repository":repository,"segment":segment,"tree":tree,"reason":why})
+        match store.refused_objects(repository, &mut read) {
+            Ok(found) => refused.extend(found.into_iter().map(|found| {
+                trees += usize::from(found.kind == "tree");
+                json!({"repository":repository,"segment":found.segment,"object":found.object,"kind":found.kind,"reason":found.why})
             })),
             Err(error) => failed.push(json!({"repository":repository,"error":error.to_string()})),
         }
     }
-    let mut told =
-        json!({"repositories":repositories.len(),"refused_trees":refused.len(),"refused":refused});
+    let mut told = json!({"repositories":repositories.len(),"refused_objects":refused.len(),"refused_trees":trees,"refused":refused});
     if refused.is_empty() && failed.is_empty() {
         return Ok(told);
     }
@@ -71,7 +71,7 @@ pub fn refused_trees(store: &mut Store, repository: Option<&str>) -> Result<Valu
 }
 
 /// A store of the instance of `config` as its schema is, where that is one this
-/// release upgrades from: for [`refused_trees`] before the instance is upgraded.
+/// release upgrades from: for [`refused_objects`] before the instance is upgraded.
 pub fn opened_as_it_is(config: &super::Config) -> Result<Store> {
     let factory = config.factory()?;
     let mut database = factory.database.clone();

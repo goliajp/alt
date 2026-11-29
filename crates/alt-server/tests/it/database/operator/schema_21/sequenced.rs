@@ -58,7 +58,7 @@ fn a_schema_23_instance_with_two_segments_at_one_sequence_upgrades_in_place_and_
     let migrated = source.ok(&["migrate", "--from-schema", "23", "--output-config", &next]);
     assert_eq!(
         (&migrated["migrated"], &migrated["schema"]),
-        (&alt_json::json!(true), &alt_json::json!(24))
+        (&alt_json::json!(true), &alt_json::json!(25))
     );
     assert_eq!(sequences(&source.dsn), (vec![1, 2], 2));
     let upgraded = Command::new(env!("CARGO_BIN_EXE_alt-server"))
@@ -82,7 +82,7 @@ fn a_schema_23_instance_with_two_segments_at_one_sequence_upgrades_in_place_and_
     let most = ["--maximum-bytes", "100000000"];
     let restored = target.ok(&[&from[..], &trusted, &most].concat());
     assert_eq!(restored["restored"], true);
-    assert_eq!(copies(&target.dsn).0, 24);
+    assert_eq!(copies(&target.dsn).0, 25);
     assert_eq!(sequences(&target.dsn), (vec![1, 2], 2));
     assert_eq!(target.ok(&["health"])["ready"], true);
 }

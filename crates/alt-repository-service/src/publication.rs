@@ -16,20 +16,8 @@ pub struct Authorization {
     pub grants: Vec<Grant>,
     pub publish_records: bool,
 }
+pub use crate::policy::RefPolicy;
 pub use alt_remote_protocol::authorization::{Grant, RefSelector};
-#[derive(Clone, Debug, alt_json::ToJson, alt_json::FromJson)]
-#[json(deny_unknown_fields)]
-pub struct RefPolicy {
-    pub refs: RefSelector,
-    pub allow_force: bool,
-    pub allow_delete: bool,
-    pub require_review: bool,
-}
-impl RefPolicy {
-    pub fn validate(&self) -> Result<()> {
-        Ok(self.refs.validate()?)
-    }
-}
 
 /// Read under the repository's transaction lock. Review approvals are populated
 /// only by current task/evidence validation bound to the exact publication digest.

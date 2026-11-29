@@ -1,0 +1,9 @@
+A {"login_name":"alice"}
+R {}
+R {"login_name":null}
+R {"login_name":"a","extra":1}
+R {"login":"a"}
+R null
+R 3.0
+R []
+R "text"

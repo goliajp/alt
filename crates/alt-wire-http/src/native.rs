@@ -4,6 +4,7 @@ mod agents;
 pub mod change_links;
 mod error;
 pub mod portable;
+mod who;
 use alt_crypto::ed25519::{Signature, VerifyingKey};
 use alt_json::{FromJson, ToJson};
 use alt_remote_protocol::*;
@@ -184,17 +185,6 @@ impl Transport {
             return Err(Error::Limit("request JSON bytes"));
         }
         Ok(bytes)
-    }
-    pub fn capabilities(&self) -> Result<CapabilityResponse> {
-        let value: CapabilityResponse = self.json("GET", "/v1/capabilities", b"", None)?;
-        value.capabilities.negotiate(VERSION, VERSION)?;
-        digest(&value.receipt_public_key)?;
-        Ok(value)
-    }
-    pub fn principal(&self) -> Result<PrincipalInfo> {
-        let value: PrincipalInfo = self.json("GET", "/v1/principal", b"", None)?;
-        id(&value.actor_id)?;
-        Ok(value)
     }
     pub fn repository(&self, repository: &str) -> Result<RepositoryInfo> {
         id(repository)?;

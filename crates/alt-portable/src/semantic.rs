@@ -21,6 +21,8 @@ struct Source<'a, S> {
     objects: BTreeMap<ObjectId, &'a crate::Object>,
     bytes: Cell<u64>,
     reads: Cell<usize>,
+    /// read of the instance that took the objects in, for an export of it
+    exported: bool,
 }
 impl<S: BlobSource> BlobSource for Source<'_, S> {
     fn open(&self, blob: &Blob) -> Result<Box<dyn Read + '_>> {
@@ -66,6 +68,9 @@ impl<S: BlobSource> ObjectSource for Source<'_, S> {
             })?,
         }))
     }
+    fn signed_before(&self) -> bool {
+        self.exported
+    }
 }
 impl<S: BlobSource> ArtifactSource for Source<'_, S> {
     fn open(&self, artifact: &alt_task::Artifact) -> alt_task_service::Result<Box<dyn Read + '_>> {
@@ -98,12 +103,35 @@ impl VerifiedSnapshot {
     pub fn publications(&self) -> &[(String, VerifiedPublication)] {
         &self.publications
     }
+    /// What an import is held to: every object of the snapshot is new to
+    /// whoever takes it in, and is refused for what `git fsck` refuses.
     pub fn verify(
         envelope: &Envelope,
         expected: &Scope,
         pinned_key: &[u8; 32],
         source: &impl BlobSource,
         limits: VerificationLimits,
+    ) -> Result<Self> {
+        Self::verified(envelope, (expected, pinned_key), source, limits, false)
+    }
+    /// [`Self::verify`] of a snapshot the instance that holds its objects
+    /// exports: a commit or a tag it took in before is not refused for the
+    /// lines that say who signed it.
+    pub fn verify_to_export(
+        envelope: &Envelope,
+        expected: &Scope,
+        pinned_key: &[u8; 32],
+        source: &impl BlobSource,
+        limits: VerificationLimits,
+    ) -> Result<Self> {
+        Self::verified(envelope, (expected, pinned_key), source, limits, true)
+    }
+    fn verified(
+        envelope: &Envelope,
+        (expected, pinned_key): (&Scope, &[u8; 32]),
+        source: &impl BlobSource,
+        limits: VerificationLimits,
+        exported: bool,
     ) -> Result<Self> {
         if limits.work_bytes == 0 || limits.reads == 0 {
             return Err(Error::Limit("verification budget"));
@@ -133,26 +161,9 @@ impl VerifiedSnapshot {
             objects,
             bytes: Cell::new(limits.work_bytes),
             reads: Cell::new(limits.reads),
+            exported,
         };
-        // Recheck staged bytes. An intact incoming stream alone cannot prove
-        // that a destination sink successfully retained those bytes afterward.
-        for blob in &catalog.blobs {
-            let mut reader = BlobSource::open(&bounded, blob)?;
-            let mut hash = alt_hash::blake3::Hasher::new();
-            let mut remaining = blob.bytes;
-            let mut buffer = [0u8; 65536];
-            while remaining > 0 {
-                let count = reader.read(&mut buffer[..remaining.min(65536) as usize])?;
-                if count == 0 {
-                    return Err(Error::Invalid("staged blob truncated"));
-                }
-                hash.update(&buffer[..count]);
-                remaining -= count as u64;
-            }
-            if reader.read(&mut [0])? != 0 || hash.finalize().to_hex().as_str() != blob.blake3 {
-                return Err(Error::Invalid("staged blob identity"));
-            }
-        }
+        staged(&bounded, &catalog.blobs)?;
         crate::verify_publications(catalog, &bounded, limits.package)?;
         crate::import::verify_history(catalog, &bounded, limits.package)?;
         let roots = bounded.objects.keys().copied().collect::<Vec<_>>();
@@ -194,4 +205,27 @@ impl VerifiedSnapshot {
             publications,
         })
     }
+}
+
+/// Rechecks staged bytes. An intact incoming stream alone cannot prove that a
+/// destination sink successfully retained those bytes afterward.
+fn staged(source: &impl BlobSource, blobs: &[Blob]) -> Result<()> {
+    for blob in blobs {
+        let mut reader = source.open(blob)?;
+        let mut hash = alt_hash::blake3::Hasher::new();
+        let mut remaining = blob.bytes;
+        let mut buffer = [0u8; 65536];
+        while remaining > 0 {
+            let count = reader.read(&mut buffer[..remaining.min(65536) as usize])?;
+            if count == 0 {
+                return Err(Error::Invalid("staged blob truncated"));
+            }
+            hash.update(&buffer[..count]);
+            remaining -= count as u64;
+        }
+        if reader.read(&mut [0])? != 0 || hash.finalize().to_hex().as_str() != blob.blake3 {
+            return Err(Error::Invalid("staged blob identity"));
+        }
+    }
+    Ok(())
 }
