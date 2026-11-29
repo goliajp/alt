@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: the server of the database tests runs without autovacuum, and the test of the size of the requests table says it needs that
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/README.md
+touched: crates/alt-server-store/tests/it/database/schema_22/earlier_requests.rs
+touched: scripts/with-test-postgres-native.sh
+touched: scripts/with-test-postgres.sh
