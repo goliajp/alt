@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare what waits with the one operation by reference
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/step_stuck/alone.rs
