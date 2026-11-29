@@ -187,9 +187,17 @@ impl NativeRepo<'_> {
                 .find(|r| r.name == remote)
                 .ok_or_else(|| format!("no such remote '{remote}'"))?;
             let url = self.store.git_view()?.rewrite_url(&r.url)?;
-            let auth = http_auth(remote, &url).map(|a| (a.username, a.token));
-            let client = alt_lfs::Client::new(alt_lfs::endpoint_for(&url), auth);
-            for (_, content) in client.download(&missing)? {
+            let found = http_auth::credentials(remote, &url)?;
+            let unauthorized = found.unauthorized(remote);
+            let auth = found.auth.map(|a| (a.username, a.token));
+            let client = alt_lfs::Client::new(alt_lfs::endpoint_for(&found.url), auth);
+            let contents = client.download(&missing).map_err(|e| match e {
+                alt_lfs::Error::Http {
+                    status: Some(401), ..
+                } => format!("{e}\n{unauthorized}").into(),
+                e => Box::<dyn std::error::Error>::from(e),
+            })?;
+            for (_, content) in contents {
                 self.lfs_store(&content)?;
             }
         }

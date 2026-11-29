@@ -1,12 +1,76 @@
-//! `alt remote list`.
+//! `alt remote add`, `remove` and `list`. An address is stored as it is
+//! given, and shown without the password it may carry.
 
 use super::*;
 
 impl NativeRepo<'_> {
+    /// `alt remote add <name> <url>`: register a git remote. Writes
+    /// `<alt-dir>/remotes/<name>` as a tiny `key=value` text file
+    /// (zero-serde, human-editable; same调性 as `.alt/policy`). Duplicate
+    /// names are rejected so `alt remote add origin <new-url>` doesn't
+    /// silently rewire an existing remote.
+    pub fn remote_add(
+        &mut self,
+        name: &str,
+        url: &str,
+        json: bool,
+        out: &mut impl Write,
+    ) -> Res<()> {
+        check_remote_name(name)?;
+        let path = self.remote_path(name);
+        if path.exists() {
+            return Err(format!("remote '{name}' already exists").into());
+        }
+        std::fs::create_dir_all(path.parent().unwrap())?;
+        let fetch = default_fetch_refspec(name);
+        let body = format!("url={url}\nfetch={fetch}\n");
+        crate::durable::write(&path, body)?;
+        let url = &alt_wire_http::without_password(url);
+        if json {
+            use crate::json::Json;
+            crate::json::emit(
+                out,
+                vec![
+                    ("name", Json::str(name)),
+                    ("url", Json::str(url)),
+                    ("fetch", Json::str(&fetch)),
+                ],
+            )?;
+        } else {
+            writeln!(out, "added remote '{name}' → {url}")?;
+        }
+        Ok(())
+    }
+
+    /// `alt remote remove <name>`: drop a configured remote. The
+    /// `refs/remotes/<name>/*` refs are *not* touched — removing the
+    /// remote config doesn't pretend the ingested history never happened.
+    pub fn remote_remove(&mut self, name: &str, json: bool, out: &mut impl Write) -> Res<()> {
+        let path = self.remote_path(name);
+        if !path.exists() {
+            return Err(format!("no such remote '{name}'").into());
+        }
+        crate::durable::remove_file(&path)?;
+        if json {
+            use crate::json::Json;
+            crate::json::emit(out, vec![("removed", Json::str(name))])?;
+        } else {
+            writeln!(out, "removed remote '{name}'")?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn remote_path(&self, name: &str) -> PathBuf {
+        self.store.alt_dir.join("remotes").join(name)
+    }
+
     /// `alt remote list`: emit configured remotes (alphabetical). Empty
     /// when no `remotes/` dir exists — a fresh repo has no remotes.
     pub fn remote_list(&self, json: bool, out: &mut impl Write) -> Res<()> {
-        let remotes = self.read_remotes()?;
+        let mut remotes = self.read_remotes()?;
+        for remote in &mut remotes {
+            remote.url = alt_wire_http::without_password(&remote.url);
+        }
         if json {
             use crate::json::Json;
             let arr = remotes
