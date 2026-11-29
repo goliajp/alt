@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: a path inside a repository and a path of the system turn into each other
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/path.rs
+touched: crates/alt-os/tests/it/path.rs
