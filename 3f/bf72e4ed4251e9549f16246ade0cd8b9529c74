@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: open the snapshot file outside the function that writes it
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/snapshot/save.rs
