@@ -144,6 +144,19 @@ fn locked(path: &Path, upto: Duration) -> std::io::Result<Result<File, Unsaved>>
     }
 }
 
+/// The file at `path` to read and to write, where there is one.
+fn opened(path: &Path) -> std::io::Result<Option<File>> {
+    match std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(path)
+    {
+        Ok(file) => Ok(Some(file)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
 impl Snapshot {
     /// Takes back the stat of every entry, and with them all that this
     /// took over from the file it was read from: what it says of a file
@@ -194,15 +207,7 @@ impl Snapshot {
     /// another process wrote the file after this was read from it, which
     /// is then left as that process wrote it.
     pub fn save_under(&mut self, path: &Path, _lock: &Locked) -> std::io::Result<bool> {
-        let file = match std::fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(path)
-        {
-            Ok(file) => Some(file),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Err(e) => return Err(e),
-        };
+        let file = opened(path)?;
         let as_read = match (&self.read_as, &file) {
             (Some(read), Some(file)) => read.holds(file)?,
             (Some(_), None) => false,
