@@ -4,9 +4,9 @@
 
 use std::collections::HashSet;
 
-use super::commit::NewCommit;
 use super::*;
 
+mod made;
 mod resume;
 mod state;
 pub(super) use state::RevertState;
@@ -20,6 +20,8 @@ enum Reverted {
     Conflicted(Vec<BString>),
     /// it would write over a change that is not staged
     Refused(Box<dyn std::error::Error>),
+    /// it leaves the tree as it is
+    Empty,
 }
 
 impl NativeRepo<'_> {
@@ -86,6 +88,20 @@ impl NativeRepo<'_> {
                     }
                     return Ok(true);
                 }
+                Reverted::Empty => {
+                    // git's commit finds nothing and says how the tree
+                    // stands; what else was to be reverted waits behind it
+                    match i + 1 < todo.len() {
+                        true => self.save_revert_refused(&RevertState {
+                            todo: rest_of(&todo, i),
+                            ..left
+                        })?,
+                        false => self.clear_revert_state()?,
+                    }
+                    self.settle_state()?;
+                    self.say_nothing_reverted(target, json, out)?;
+                    return Ok(true);
+                }
                 Reverted::Refused(why) => {
                     // git forgets the revert it refused; it waits here
                     let todo = rest_of(&todo, i);
@@ -141,6 +157,9 @@ impl NativeRepo<'_> {
         }
         let entries: Vec<WorkEntry> = resolved.into_iter().filter_map(|r| r.entry).collect();
         let tree = self.store_tree(&entries)?;
+        if self.commit_tree(head)? == tree {
+            return Ok(Reverted::Empty);
+        }
         let old = index_entries(&self.index()?);
         self.preflight_checkout(&old, &entries)?;
         let intent = self.prepare_checkout(&old, &entries)?;
@@ -150,36 +169,6 @@ impl NativeRepo<'_> {
         let result = self.commit_revert(head, tree, &msg);
         self.checkout_intent = None;
         Ok(Reverted::Committed(result?))
-    }
-
-    /// Records a revert commit on top of `head`, refusing one that changes
-    /// nothing (git stops there too).
-    pub(super) fn commit_revert(
-        &mut self,
-        head: ObjectId,
-        tree: ObjectId,
-        msg: &str,
-    ) -> Res<ObjectId> {
-        let head_tree = self.commit_tree(head)?;
-        if head_tree == tree {
-            return Err("revert: nothing to commit, the revert changes nothing".into());
-        }
-        let branch = self.head_branch()?;
-        let (author, committer) = (self.author()?, self.committer()?);
-        self.record_commit(
-            NewCommit {
-                effects: recovery::RefEffects::RefsOnly,
-                tree,
-                parents: &[head],
-                author: &author.sig(),
-                committer: &committer.sig(),
-                message: msg.as_bytes(),
-            },
-            &branch,
-            Some(head),
-            "revert",
-            &Default::default(),
-        )
     }
 
     /// The parent a revert of `target` goes back to: its only parent, or for
@@ -241,31 +230,6 @@ impl NativeRepo<'_> {
             None => format!("This reverts commit {target}."),
         };
         Ok(format!("{title}\n\n{body}\n"))
-    }
-
-    pub(super) fn report_revert(
-        &self,
-        commit: ObjectId,
-        msg: &str,
-        json: bool,
-        out: &mut impl Write,
-    ) -> Res<()> {
-        let branch = self.head_branch()?;
-        let short = branch.strip_prefix("refs/heads/").unwrap_or(&branch);
-        if json {
-            use crate::json::Json;
-            crate::json::emit(
-                out,
-                vec![
-                    ("branch", Json::str(short)),
-                    ("commit", Json::str(commit.to_string())),
-                ],
-            )?;
-        } else {
-            let title = msg.lines().next().unwrap_or("");
-            writeln!(out, "[{short} {}] {title}", &commit.to_string()[..7])?;
-        }
-        Ok(())
     }
 
     pub(super) fn branch_tip(&self, verb: &str) -> Res<ObjectId> {

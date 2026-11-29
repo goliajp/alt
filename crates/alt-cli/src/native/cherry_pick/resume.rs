@@ -5,6 +5,12 @@ use super::super::in_progress::{Entry, Sequence, Stands};
 use super::super::*;
 use super::{picked_identity, report_picked};
 
+/// What git says of a pick that left nothing to commit.
+const EMPTY: &str = "The previous cherry-pick is now empty, possibly due to conflict resolution.\n\
+                     If you wish to commit it anyway, use:\n\
+                     \n    alt commit --allow-empty\n\
+                     \nOtherwise, please use 'alt cherry-pick --skip'\n";
+
 impl NativeRepo<'_> {
     /// `alt cherry-pick --continue`: commits the resolved pick as the pick
     /// itself would have, with the author and the message of the commit
@@ -70,12 +76,25 @@ impl NativeRepo<'_> {
             ];
             return Ok(crate::json::emit(out, fields)?);
         }
-        let said = "The previous cherry-pick is now empty, possibly due to conflict resolution.\n\
-                    If you wish to commit it anyway, use:\n\
-                    \n    alt commit --allow-empty\n\
-                    \nOtherwise, please use 'alt cherry-pick --skip'\n";
-        crate::diagnostics::emit(said.as_bytes())?;
+        crate::diagnostics::emit(EMPTY.as_bytes())?;
         self.status(None, (false, false), out)
+    }
+
+    /// Why a commit that would change nothing is refused: in git's words
+    /// where it would conclude a pick that left nothing to commit.
+    pub(in crate::native) fn nothing_to_commit(
+        &self,
+        json: bool,
+        out: &mut impl Write,
+    ) -> Res<Box<dyn std::error::Error>> {
+        if json || self.stopped_cherry_pick()?.is_none() {
+            let said = "nothing to commit: the index matches HEAD (use --allow-empty to record \
+                        an empty commit)";
+            return Ok(crate::machine::Failure::refusal("precondition_failed", said).into());
+        }
+        self.status(None, (false, false), out)?;
+        out.flush()?;
+        Ok(said::refused(EMPTY, 1))
     }
 
     /// The author of the commit being picked, whom the commit that

@@ -4,7 +4,7 @@
 use crate::cherry_pick_resume::{by_another_author, header, shown, stop};
 use crate::cwd_paths::{Trees, git};
 use crate::scan_daemon::output;
-use crate::stopped_trees::{TREES, alike, commit, every, head, operation, succeeded};
+use crate::stopped_trees::{TREES, alike, commit, every, head, operation, remove, succeeded};
 
 #[test]
 fn a_commit_that_concludes_a_pick_keeps_its_author_as_in_git() {
@@ -106,6 +106,13 @@ fn a_pick_that_leaves_nothing_to_commit_stops_and_waits_as_in_git() {
     assert_eq!(again, theirs);
     assert!(as_git(&direct) && as_git(&served), "{direct}{served}");
     assert_eq!(heads(), before);
+    // and so does a commit that is not told to be empty
+    assert_eq!(every(&trees, &["commit", "-m", "empty"]), [Some(1); 3]);
+    let [direct, served, again] = said(&trees, &["commit", "-m", "empty"]);
+    assert_eq!(again, theirs);
+    assert!(as_git(&direct) && as_git(&served), "{direct}{served}");
+    assert_eq!(operation(&trees), r#"{"kind":"cherry-pick"}"#);
+    assert_eq!(heads(), before);
 
     let empty = ["commit", "--allow-empty", "-m", "kept though empty"];
     assert_eq!(every(&trees, &empty), [Some(0); 3]);
@@ -126,4 +133,39 @@ fn a_pick_that_leaves_nothing_to_commit_stops_and_waits_as_in_git() {
     assert_eq!(operation(&trees), "null");
     assert_eq!(heads(), kept);
     alike(&trees, "after the pick was given up");
+}
+
+/// A revert that leaves the tree as it is ends as git's does: with
+/// nothing committed, nothing under way, and the status 1.
+#[test]
+fn a_revert_that_leaves_nothing_to_commit_ends_as_in_git() {
+    let trees = by_another_author();
+    trees.write("g.txt", "g\n");
+    commit(&trees, "adds g");
+    remove(&trees, "g.txt");
+    commit(&trees, "takes g away");
+    let before: Vec<_> = TREES.iter().map(|tree| head(&trees, tree)).collect();
+    // what `adds g` added is gone: reverting it changes nothing
+    let revert = ["revert", "--no-edit", "HEAD~1"];
+    assert_eq!(every(&trees, &revert), [Some(1); 3]);
+    assert_eq!(operation(&trees), "null");
+    alike(&trees, "after the revert of nothing");
+    let after: Vec<_> = TREES.iter().map(|tree| head(&trees, tree)).collect();
+    assert_eq!(after, before);
+    let direct = output(&trees.at("direct"), &revert, false);
+    let told = String::from_utf8_lossy(&direct.stdout);
+    assert!(
+        told.contains("nothing to commit, working tree clean"),
+        "{told}"
+    );
+    // of two, the one that changes nothing stops the sequence as in git,
+    // and skipped, the other is made
+    let both = ["revert", "--no-edit", "HEAD~1", "HEAD"];
+    assert_eq!(every(&trees, &both), [Some(1); 3]);
+    assert_eq!(every(&trees, &["revert", "--skip"]), [Some(0); 3]);
+    assert_eq!(operation(&trees), "null");
+    alike(&trees, "after the rest of the sequence");
+    for tree in TREES {
+        assert!(trees.at(tree).join("g.txt").exists(), "{tree}");
+    }
 }
