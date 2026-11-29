@@ -167,7 +167,10 @@ impl RevList {
             first_parent: self.first_parent,
             keep: &keep,
         };
-        let selection = Selection::between(repo, starts, &left_out, self.first_parent)?;
+        // a count that looks at no message keeps the object of no commit
+        let bodies = !self.count || !patterns.is_empty();
+        let read = (self.first_parent, bodies);
+        let selection = Selection::between(repo, starts, &left_out, read)?;
         if self.count {
             return Ok(writeln!(out, "{}", selection.count(&wanted)?)?);
         }

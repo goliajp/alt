@@ -81,13 +81,15 @@ pub(crate) fn limited(
             kept.push(oid);
             continue;
         }
+        graph.left_out(&oid);
         // left out with every commit read so far that it leads to
         let mut below = parents.clone();
         while let Some(commit) = below.pop() {
-            if waiting.leave_out(commit)
-                && let Some(read) = graph.nodes.get(&commit)
-            {
-                below.extend(read.parents.iter().copied());
+            if waiting.leave_out(commit) {
+                graph.left_out(&commit);
+                if let Some(read) = graph.nodes.get(&commit) {
+                    below.extend(read.parents.iter().copied());
+                }
             }
         }
         for parent in parents {

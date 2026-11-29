@@ -16,69 +16,17 @@
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
-use alt_git_codec::{Commit, ObjectId, ObjectKind, Tree};
-use alt_hash::{IdMap, IdSet};
+use alt_git_codec::{ObjectId, Tree};
+use alt_hash::IdSet;
 use alt_repo::Repository;
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
+mod graph;
 mod limited;
+pub(crate) use graph::Graph;
+use graph::Node;
 pub(crate) use limited::limited;
-
-/// A commit as a walk needs it: when it was made, its parents and tree.
-#[derive(Clone)]
-struct Node {
-    date: i64,
-    parents: Vec<ObjectId>,
-    tree: Option<ObjectId>,
-    data: Vec<u8>,
-}
-
-/// The commits a walk has read, each once.
-pub(crate) struct Graph<'r> {
-    repo: &'r Repository,
-    nodes: IdMap<ObjectId, Node>,
-}
-
-impl<'r> Graph<'r> {
-    pub(crate) fn new(repo: &'r Repository) -> Self {
-        Graph {
-            repo,
-            nodes: IdMap::default(),
-        }
-    }
-
-    fn node(&mut self, oid: ObjectId) -> Res<&Node> {
-        if !self.nodes.contains_key(&oid) {
-            let (commit, object) = self.repo.peel(oid)?;
-            if object.kind != ObjectKind::Commit {
-                return Err(format!("{commit} is not a commit").into());
-            }
-            let parsed = Commit::parse(&object.data)?;
-            let node = Node {
-                date: parsed.committer_date().unwrap_or(0),
-                parents: parsed.parents().collect(),
-                tree: parsed.tree(),
-                data: object.data,
-            };
-            self.nodes.insert(oid, node);
-        }
-        Ok(&self.nodes[&oid])
-    }
-
-    /// The commit `oid` with the bytes of its object, which are taken
-    /// from what is kept of it.
-    fn taken(&mut self, oid: ObjectId) -> Res<Node> {
-        self.node(oid)?;
-        let kept = self.nodes.get_mut(&oid).expect("just read");
-        Ok(Node {
-            date: kept.date,
-            parents: kept.parents.clone(),
-            tree: kept.tree,
-            data: std::mem::take(&mut kept.data),
-        })
-    }
-}
 
 /// Which of the commits selected a log shows.
 pub(crate) struct Wanted<'a> {
@@ -154,13 +102,18 @@ impl<'r> Selection<'r> {
     }
 
     /// What is reachable from one of `starts` and from none of `left_out`.
+    /// Without `bodies` no commit is kept beyond what the walk needs of
+    /// it: for a selection that is only counted.
     pub(crate) fn between(
         repo: &'r Repository,
         starts: Vec<ObjectId>,
         left_out: &[ObjectId],
-        first_parent: bool,
+        (first_parent, bodies): (bool, bool),
     ) -> Res<Selection<'r>> {
-        let mut graph = Graph::new(repo);
+        let mut graph = match bodies {
+            true => Graph::new(repo),
+            false => Graph::without_bodies(repo),
+        };
         let within = match left_out {
             [] => None,
             _ => Some(limited(&mut graph, &starts, left_out, first_parent)?),
@@ -208,7 +161,7 @@ impl<'r> Selection<'r> {
             && let Some((_, _, oid)) = queue.pop()
         {
             // the object is handed on: nothing asks for it once more
-            let node = graph.taken(oid)?;
+            let (node, data) = graph.taken(oid)?;
             // every parent is followed unless the paths say which
             let (show_it, narrowed) = match paths.is_empty() {
                 true => (true, None),
@@ -229,8 +182,8 @@ impl<'r> Selection<'r> {
                     queue.push((graph.node(*parent)?.date, Reverse(order), *parent));
                 }
             }
-            if show_it && (wanted.keep)(&node.data, node.parents.len()) {
-                show(oid, node.data);
+            if show_it && (wanted.keep)(&data, node.parents.len()) {
+                show(oid, data);
                 left -= 1;
             }
         }
