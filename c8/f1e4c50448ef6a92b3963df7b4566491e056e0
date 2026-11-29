@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: docs
+summary: on a file system that syncs no directory a name is as durable after a power cut as that file system makes it
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/lib.rs
+touched: docs/recovery.md
