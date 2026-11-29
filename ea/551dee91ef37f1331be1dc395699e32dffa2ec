@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: the facts of a name are let in at read committed and numbered in the order they are let in, whatever their writer locks
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/schema-accounts.sql
+touched: crates/alt-server-store/src/schema-v25.sql
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/name_facts_at_once.rs
+touched: crates/alt-server-store/tests/it/database/single_copy/baseline.rs
