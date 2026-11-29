@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: fill %S in a log of both sides of a range with the side that leads to each commit
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd/written.rs
+touched: crates/alt-cli/src/pretty.rs
+touched: crates/alt-cli/src/pretty/commit.rs
+touched: crates/alt-cli/src/pretty/source.rs
+touched: crates/alt-cli/tests/it/log_placeholders.rs
