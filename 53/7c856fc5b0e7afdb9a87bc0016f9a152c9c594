@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: take what a review changed as the service compares it, where it does
+author-type: human
+author: doracawl
+touched: workbench/scripts/acceptance-lib.mjs
+touched: workbench/scripts/acceptance.mjs
+touched: workbench/scripts/people-acceptance.mjs
+touched: workbench/scripts/settings-acceptance.mjs
+touched: workbench/src/api.ts
+touched: workbench/src/data/browse.ts
