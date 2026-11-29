@@ -141,14 +141,8 @@ pub fn read<S: Slot>(path: &Path) -> Marker<S> {
     parse(&data[..have]).0
 }
 
-#[cfg(unix)]
 fn lock_exclusive(file: &File) -> std::io::Result<()> {
-    alt_os::sys::flock(file, alt_os::sys::LOCK_EX)
-}
-
-#[cfg(not(unix))]
-fn lock_exclusive(_file: &File) -> std::io::Result<()> {
-    Ok(())
+    alt_os::lock::acquire(file, alt_os::lock::Mode::Exclusive)
 }
 
 /// Changes the marker: `next` is given what it says and returns what it
@@ -201,7 +195,7 @@ pub fn update<S: Slot>(path: &Path, next: impl Fn(&Marker<S>) -> Option<S>) -> s
     file.write_all(&bytes)?;
     file.sync_data()?;
     if let (true, Some(dir)) = (created, path.parent()) {
-        File::open(dir)?.sync_all()?;
+        alt_os::fs::sync_dir(dir)?;
     }
     Ok(())
 }
