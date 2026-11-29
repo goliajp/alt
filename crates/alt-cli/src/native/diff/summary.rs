@@ -34,11 +34,11 @@ impl NativeRepo<'_> {
             let mut files = Vec::with_capacity(listed.len());
             for entry in listed {
                 files.push(match entry {
-                    Listed::Unmerged(path) => FileStat {
-                        name: style.name("", path),
+                    Listed::Unmerged(conflict) => FileStat {
+                        name: style.name("", &conflict.path),
                         change: Change::Unmerged,
                     },
-                    Listed::Ours(pair) | Listed::Changed(pair) => {
+                    Listed::Ours(pair, _) | Listed::Changed(pair) => {
                         self.file_stat(pair, disk, style)?
                     }
                 });
@@ -47,8 +47,8 @@ impl NativeRepo<'_> {
         }
         for entry in listed {
             let (path, letter, from) = match entry {
-                Listed::Unmerged(path) => (*path, "U".to_owned(), None),
-                Listed::Ours(pair) | Listed::Changed(pair) => {
+                Listed::Unmerged(conflict) => (&conflict.path, "U".to_owned(), None),
+                Listed::Ours(pair, _) | Listed::Changed(pair) => {
                     let renamed = pair.old_path != pair.new_path;
                     (
                         pair.new_path,

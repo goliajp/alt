@@ -17,6 +17,7 @@ struct Pair<'a> {
 }
 
 mod between;
+mod conflicted;
 mod listed;
 mod summary;
 mod worktree;
@@ -110,7 +111,7 @@ impl NativeRepo<'_> {
             .filter(|ch| ch.old.is_some() || sides.added)
             .filter(|ch| asked(ch.path))
             .collect();
-        let conflicts = self.conflicts(sides.index, &asked)?;
+        let conflicts = self.conflicts(sides.index, disk, &asked)?;
         let listed = self.listed(&changes, &conflicts, sides.added, what.filter)?;
         let style = self.diff_style()?;
         if json {
@@ -120,18 +121,7 @@ impl NativeRepo<'_> {
             return self.summarize(&listed, disk, summary, &style, out);
         }
         let mut buf = Vec::new();
-        for entry in &listed {
-            match entry {
-                Listed::Unmerged(path) => {
-                    buf.extend_from_slice(b"* Unmerged path ");
-                    buf.extend_from_slice(&style.name("", path));
-                    buf.push(b'\n');
-                }
-                // what a file in conflict holds is not shown as a patch
-                Listed::Ours(_) => {}
-                Listed::Changed(pair) => self.patch_of(&mut buf, pair, disk, semantic, &style)?,
-            }
-        }
+        self.patches(&mut buf, &listed, &conflicts, disk, semantic, &style)?;
         out.write_all(&buf)?;
         Ok(())
     }
@@ -191,9 +181,9 @@ impl NativeRepo<'_> {
         let mut files = Vec::with_capacity(listed.len());
         for entry in listed {
             match entry {
-                Listed::Unmerged(path) => files.push(listed::unmerged_json(path)),
+                Listed::Unmerged(conflict) => files.push(listed::unmerged_json(&conflict.path)),
                 // what a file in conflict holds is not shown as a change
-                Listed::Ours(_) => {}
+                Listed::Ours(..) => {}
                 Listed::Changed(pair) => {
                     files.push(self.file_json(pair, disk, semantic, sections)?);
                 }

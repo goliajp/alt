@@ -1,7 +1,7 @@
 //! What `alt diff` lists beside git's: `--diff-filter` in every form of
 //! the output, and the paths in conflict wherever a side is the index.
 
-use crate::like_git::{Pair, alt, ok};
+use crate::like_git::Pair;
 use crate::twin::history;
 
 #[test]
@@ -92,13 +92,85 @@ fn a_path_in_conflict_is_listed_where_a_side_is_the_index() {
     for listing in listings {
         pair.same(&[&["diff"], listing].concat());
     }
-    // the patch names a path in conflict where git shows, of one both
-    // sides have, the file against the two
-    let patch = ok(alt(&pair.alt, &["diff"]));
-    let (unmerged, rest) = patch.split_at(patch.find("diff --git").unwrap());
-    assert_eq!(unmerged, "* Unmerged path both\n* Unmerged path gone\n");
-    assert!(rest.starts_with("diff --git a/keep b/keep\n"), "{rest}");
-    let only = ok(alt(&pair.alt, &["diff", "--diff-filter=U"]));
-    assert_eq!(only, unmerged);
-    assert_eq!(ok(alt(&pair.alt, &["diff", "--diff-filter=M"])), rest);
+    pair.same(&["diff"]);
+    pair.same(&["diff", "--diff-filter=U"]);
+    pair.same(&["diff", "--diff-filter=M"]);
+}
+
+/// A merge stopped in conflict over every kind of path: `text`, `binary`
+/// and `mode` changed on both sides, `added` new on both, `theirs` and
+/// `ours` deleted on one side and changed on the other.
+fn stopped_over_every_kind() -> Pair {
+    let pair = Pair::new();
+    pair.write("text", "l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\n");
+    pair.write("binary", "binary\0\n");
+    for name in ["mode", "ours", "theirs", "plain"] {
+        pair.write(name, &format!("{name}\n"));
+    }
+    pair.commit_all_at("base", 1_700_000_001);
+    pair.both(&["switch", "-c", "side"]);
+    pair.write("text", "l1\nside2\nl3\nl4\nl5\nl6\nl7\nside8\nl9\n");
+    pair.write("binary", "binary\0 of side\n");
+    for name in ["mode", "theirs", "added"] {
+        pair.write(name, &format!("{name} of side\n"));
+    }
+    pair.remove("ours");
+    pair.commit_all_at("side", 1_700_000_002);
+    pair.both(&["switch", "-c", "topic", "main"]);
+    pair.write("text", "l1\ntopic2\nl3\nl4\ntopic5\nl6\nl7\nl8\nl9\n");
+    pair.write("binary", "binary\0 of topic\n");
+    for name in ["mode", "ours", "added"] {
+        pair.write(name, &format!("{name} of topic\n"));
+    }
+    pair.remove("theirs");
+    for root in [&pair.alt, &pair.git] {
+        use std::os::unix::fs::PermissionsExt;
+        let run = std::fs::Permissions::from_mode(0o755);
+        std::fs::set_permissions(root.join("mode"), run).unwrap();
+    }
+    pair.commit_all_at("topic", 1_700_000_003);
+    let (a, g) = pair.run(&["merge", "side"]);
+    assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
+    pair
+}
+
+#[test]
+fn the_file_of_a_path_both_sides_have_is_shown_against_the_two() {
+    let pair = stopped_over_every_kind();
+    let forms: [&[&str]; 9] = [
+        &[],
+        &["--", "text"],
+        &["--diff-filter=U"],
+        &["--diff-filter=M"],
+        &["--diff-filter=D"],
+        &["--name-status"],
+        &["--name-status", "--diff-filter=D"],
+        &["--name-status", "--diff-filter=M"],
+        &["--stat"],
+    ];
+    let compare = |state: &str| {
+        for form in forms {
+            pair.same(&[&["diff"], form].concat());
+        }
+        let patch = pair.same(&["diff"]);
+        assert!(patch.contains("diff --cc text\n"), "{state}: {patch}");
+    };
+    compare("as the merge left them");
+    // the files of ours and of theirs are changed beside the conflict
+    pair.write("ours", "ours of topic\nand more\n");
+    pair.write("plain", "plain\nand more\n");
+    pair.write("text", "l1\nsettled\nl3\nl4\ntopic5\nl6\nl7\nside8\nl9\n");
+    compare("a file settled by hand");
+    pair.write("text", "l1\ntopic2\nl3\nl4\ntopic5\nl6\nl7\nl8\nl9\n");
+    compare("a file that reads as ours");
+    pair.write("text", "l1\nside2\nl3\nl4\nl5\nl6\nl7\nside8\nl9\n");
+    compare("a file that reads as theirs");
+    for gone in ["text", "added", "ours", "binary"] {
+        pair.remove(gone);
+    }
+    compare("files that are gone");
+    for root in [&pair.alt, &pair.git] {
+        std::os::unix::fs::symlink("elsewhere", root.join("text")).unwrap();
+    }
+    compare("a link where the file was");
 }

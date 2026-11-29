@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use super::worktree::Worktree;
 use super::*;
 
 /// Which side of a diff is the index, where one is: a path in conflict
@@ -18,26 +19,36 @@ pub(super) enum OfIndex {
 
 /// A path in conflict.
 pub(super) struct Conflict {
-    path: BString,
-    /// against the files, where our side has the path and its file is
-    /// there: our entry, which the file is shown as a change of
-    ours: Option<WorkEntry>,
+    pub(super) path: BString,
+    /// against the files: our entry and theirs, where the side has the path
+    pub(super) ours: Option<WorkEntry>,
+    pub(super) theirs: Option<WorkEntry>,
+    /// against the files: the file of the path as it would be stored,
+    /// where one is there
+    pub(super) file: Option<WorkEntry>,
+}
+
+impl Conflict {
+    /// Both sides have the path: its file is shown against the two.
+    pub(super) fn of_both(&self) -> bool {
+        self.ours.is_some() && self.theirs.is_some()
+    }
 }
 
 /// One entry of what a diff lists.
 pub(super) enum Listed<'a> {
     /// a path in conflict
-    Unmerged(&'a BString),
+    Unmerged(&'a Conflict),
     /// the file of a path in conflict against our side of it
-    Ours(Pair<'a>),
+    Ours(Pair<'a>, &'a Conflict),
     Changed(Pair<'a>),
 }
 
 impl Listed<'_> {
     fn path(&self) -> &BString {
         match self {
-            Listed::Unmerged(path) => path,
-            Listed::Ours(pair) | Listed::Changed(pair) => pair.new_path,
+            Listed::Unmerged(conflict) => &conflict.path,
+            Listed::Ours(pair, _) | Listed::Changed(pair) => pair.new_path,
         }
     }
 }
@@ -112,37 +123,71 @@ fn kept(filter: &str, letter: &str) -> bool {
 
 impl NativeRepo<'_> {
     /// The paths in conflict among those `asked` for, where the diff has
-    /// the index for a side.
+    /// the index for a side; against the files, read with `disk`, with
+    /// what the two sides and the file hold.
     pub(super) fn conflicts(
         &self,
         of: OfIndex,
+        disk: Option<&Worktree>,
         asked: &dyn Fn(&BString) -> bool,
     ) -> Res<Vec<Conflict>> {
         if of == OfIndex::No {
             return Ok(Vec::new());
         }
-        let mut found: BTreeMap<BString, Option<WorkEntry>> = BTreeMap::new();
+        let mut found: BTreeMap<BString, (ObjectId, [Option<WorkEntry>; 2])> = BTreeMap::new();
         let index = self.index()?;
         for entry in index.entries.iter().filter(|entry| entry.stage() != 0) {
-            let ours = found.entry(entry.path.clone()).or_default();
-            if entry.stage() == 2 {
-                *ours = Some(WorkEntry {
+            let (_, sides) = found
+                .entry(entry.path.clone())
+                .or_insert((entry.oid, [None, None]));
+            if let Some(side) = usize::from(entry.stage()).checked_sub(2) {
+                sides[side] = Some(WorkEntry {
                     path: entry.path.clone(),
                     oid: entry.oid,
                     mode: entry.mode,
                 });
             }
         }
-        let there = |path: &BString| {
-            let file = path.to_path().map(|path| self.root.join(path));
-            file.is_ok_and(|file| file.symlink_metadata().is_ok())
+        let mut conflicts = Vec::new();
+        for (path, (any, [ours, theirs])) in found.into_iter().filter(|(path, _)| asked(path)) {
+            let file = match disk.filter(|_| of == OfIndex::Old) {
+                Some(disk) => self.file_in_conflict(&path, any, disk)?,
+                None => None,
+            };
+            let against = |side: Option<WorkEntry>| side.filter(|_| of == OfIndex::Old);
+            conflicts.push(Conflict {
+                ours: against(ours),
+                theirs: against(theirs),
+                file,
+                path,
+            });
+        }
+        Ok(conflicts)
+    }
+
+    /// The file at `path`, where one is there, with the mode it has and
+    /// named by what it would be stored as; `staged` is an entry the
+    /// index has for the path.
+    fn file_in_conflict(
+        &self,
+        path: &BString,
+        staged: ObjectId,
+        disk: &Worktree,
+    ) -> Res<Option<WorkEntry>> {
+        let Ok(at) = path.to_path().map(|path| self.root.join(path)) else {
+            return Ok(None);
         };
-        let found = found.into_iter().filter(|(path, _)| asked(path));
-        let conflicts = found.map(|(path, ours)| Conflict {
-            ours: ours.filter(|_| of == OfIndex::Old && there(&path)),
-            path,
-        });
-        Ok(conflicts.collect())
+        let Some(meta) = at.symlink_metadata().ok().filter(|meta| !meta.is_dir()) else {
+            return Ok(None);
+        };
+        let mut file = WorkEntry {
+            path: path.clone(),
+            oid: staged,
+            mode: alt_worktree::FileStat::of(&meta).git_mode(),
+        };
+        let stored = self.worktree_bytes(&file, disk)?;
+        file.oid = ObjectId::hash_object(self.store.algo()?, ObjectKind::Blob, &stored);
+        Ok(Some(file))
     }
 
     /// The changes as the patch shows them. Where the new side can add a
@@ -208,16 +253,22 @@ impl NativeRepo<'_> {
         let mut listed = Vec::new();
         for conflict in conflicts {
             if keep("U") {
-                listed.push(Listed::Unmerged(&conflict.path));
+                listed.push(Listed::Unmerged(conflict));
             }
-            if let Some(ours) = conflict.ours.as_ref().filter(|_| keep("M")) {
-                listed.push(Listed::Ours(Pair {
-                    old_path: &conflict.path,
-                    new_path: &conflict.path,
-                    old: Some(ours),
-                    new: Some(ours),
-                    similarity: None,
-                }));
+            let Some(ours) = &conflict.ours else {
+                continue;
+            };
+            let pair = Pair {
+                old_path: &conflict.path,
+                new_path: &conflict.path,
+                old: Some(ours),
+                new: conflict.file.as_ref(),
+                similarity: None,
+            };
+            // a file that reads as our side is no change of it
+            let same = |file: &WorkEntry| file.oid == ours.oid && file.mode == ours.mode;
+            if !conflict.file.as_ref().is_some_and(same) && keep(&letter(&pair)[..1]) {
+                listed.push(Listed::Ours(pair, conflict));
             }
         }
         for pair in self.pairs(changes, cached)? {

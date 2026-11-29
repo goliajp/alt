@@ -4,6 +4,8 @@
 //! lines it dropped. Hunks where the merge only took one side over the
 //! others are left out; what remains is what the merge itself decided.
 
+mod printed;
+
 use std::collections::BTreeMap;
 use std::io::Write;
 
@@ -13,6 +15,7 @@ use alt_repo::Repository;
 
 use crate::file_header::Style;
 use crate::tree_changes::{self, TreeFile};
+use printed::{Shown, write_header, write_hunks};
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
@@ -111,9 +114,65 @@ fn write_file(
     new: Option<TreeFile>,
     style: &Style<'_>,
 ) -> Res<()> {
-    let n = olds.len();
+    let shown = Shown {
+        mode: new.map(|f| f.mode),
+        oid: new.map(|f| f.oid),
+    };
     let result = content(repo, new)?;
-    let result_lines = lines(&result);
+    let mut parent = |old: Option<TreeFile>| content(repo, old);
+    write_against(
+        out,
+        path,
+        (olds, &mut parent),
+        (shown, &result),
+        false,
+        style,
+    )
+}
+
+/// What the file of a path holds: its mode and its bytes as they would
+/// be stored.
+pub(crate) struct Held {
+    pub(crate) mode: u32,
+    pub(crate) bytes: Vec<u8>,
+}
+
+/// Writes the combined diff of the file at `path`, `held` where it is
+/// there, against what the sides of a merge have for the path, each read
+/// with `parent`. A file is no object: it is named whether or not it
+/// reads as any side, and one that is gone has no lines to show.
+pub(crate) fn write_held(
+    out: &mut impl Write,
+    path: &BString,
+    sides: &[Option<TreeFile>],
+    parent: &mut dyn FnMut(Option<TreeFile>) -> Res<Vec<u8>>,
+    held: Option<&Held>,
+    style: &Style<'_>,
+) -> Res<()> {
+    let shown = Shown {
+        mode: held.map(|held| held.mode),
+        oid: None,
+    };
+    let bytes = held.map_or(&[][..], |held| &held.bytes);
+    write_against(out, path, (sides, parent), (shown, bytes), true, style)
+}
+
+/// The parents of a combined diff and what reads the content of one.
+type Parents<'a> = (
+    &'a [Option<TreeFile>],
+    &'a mut dyn FnMut(Option<TreeFile>) -> Res<Vec<u8>>,
+);
+
+fn write_against(
+    out: &mut impl Write,
+    path: &BString,
+    (olds, parent): Parents<'_>,
+    (new, result): (Shown, &[u8]),
+    file: bool,
+    style: &Style<'_>,
+) -> Res<()> {
+    let n = olds.len();
+    let result_lines = lines(result);
     let count = result_lines.len();
     let mut table: Vec<Line> = (0..count + 2)
         .map(|_| Line {
@@ -122,26 +181,28 @@ fn write_file(
         })
         .collect();
     let said = style.sections.said_binary(path)?;
-    let mut binary = said.unwrap_or_else(|| alt_diff::is_binary(&result));
+    let mut binary = said.unwrap_or_else(|| alt_diff::is_binary(result));
     for (i, old) in olds.iter().enumerate() {
         // a parent with the same content as an earlier one reads the same
         if let Some(j) = (0..i).find(|&j| olds[j].map(|f| f.oid) == old.map(|f| f.oid)) {
             reuse(&mut table, count, i, j);
             continue;
         }
-        let parent = content(repo, *old)?;
+        let parent = parent(*old)?;
         binary |= said.is_none() && alt_diff::is_binary(&parent);
-        compare(&mut table, count, i, &parent, &result);
+        compare(&mut table, count, i, &parent, result);
     }
-    let mode = |f: Option<TreeFile>| f.map_or(0, |f| f.mode);
-    let mode_differs = olds.iter().any(|old| mode(*old) != mode(new));
+    let mode_differs = olds.iter().any(|old| old.map(|f| f.mode) != new.mode);
     if binary {
         write_header(out, path, olds, new, mode_differs, false, style)?;
         out.write_all(b"Binary files differ\n")?;
         return Ok(());
     }
-    if arrange(&mut table, count, n) || mode_differs {
+    let hunks = arrange(&mut table, count, n);
+    if hunks || mode_differs || file {
         write_header(out, path, olds, new, mode_differs, true, style)?;
+    }
+    if (hunks || mode_differs) && !(file && new.mode.is_none()) {
         write_hunks(out, &table, &result_lines, n)?;
     }
     Ok(())
@@ -364,132 +425,4 @@ fn give_context(table: &mut [Line], count: usize, n: usize) -> bool {
         }
     }
     true
-}
-
-fn write_header(
-    out: &mut impl Write,
-    path: &BString,
-    olds: &[Option<TreeFile>],
-    new: Option<TreeFile>,
-    mode_differs: bool,
-    with_names: bool,
-    style: &Style<'_>,
-) -> Res<()> {
-    out.write_all(b"diff --cc ")?;
-    out.write_all(&style.name("", path))?;
-    out.write_all(b"\nindex ")?;
-    let ids = olds
-        .iter()
-        .map(|old| style.short(old.map(|f| f.oid)))
-        .collect::<std::io::Result<Vec<String>>>()?;
-    writeln!(
-        out,
-        "{}..{}",
-        ids.join(","),
-        style.short(new.map(|f| f.oid))?
-    )?;
-    let added = new.is_some() && olds.iter().all(Option::is_none);
-    if mode_differs {
-        match (added, new) {
-            (true, Some(f)) => writeln!(out, "new file mode {:06o}", f.mode)?,
-            _ => {
-                let modes: Vec<String> = olds
-                    .iter()
-                    .map(|old| format!("{:06o}", old.map_or(0, |f| f.mode)))
-                    .collect();
-                let deleted = if new.is_none() { "deleted file " } else { "" };
-                let result = new.map_or(String::new(), |f| format!("..{:06o}", f.mode));
-                writeln!(out, "{deleted}mode {}{result}", modes.join(","))?;
-            }
-        }
-    }
-    if !with_names {
-        return Ok(());
-    }
-    let name = |exists: bool, prefix| match exists {
-        true => style.name(prefix, path),
-        false => b"/dev/null".to_vec(),
-    };
-    out.write_all(b"--- ")?;
-    out.write_all(&name(!added, "a/"))?;
-    out.write_all(b"\n+++ ")?;
-    out.write_all(&name(new.is_some(), "b/"))?;
-    out.write_all(b"\n")?;
-    Ok(())
-}
-
-/// A line that names the section a hunk is in: one starting with a
-/// letter, `_` or `$`.
-fn names_section(line: &[u8]) -> bool {
-    line.first()
-        .is_some_and(|&c| c.is_ascii_alphabetic() || c == b'_' || c == b'$')
-}
-
-fn write_line(out: &mut impl Write, text: &[u8]) -> std::io::Result<()> {
-    out.write_all(text)?;
-    out.write_all(b"\n")
-}
-
-fn write_hunks(out: &mut impl Write, table: &[Line], result: &[&[u8]], n: usize) -> Res<()> {
-    let count = result.len();
-    let mark = 1u64 << n;
-    let no_lost_before = 2u64 << n;
-    let mut at = 0;
-    loop {
-        let mut section: Option<&[u8]> = None;
-        while at <= count && table[at].flag & mark == 0 {
-            if at < count && names_section(result[at]) {
-                section = Some(result[at]);
-            }
-            at += 1;
-        }
-        if count < at {
-            return Ok(());
-        }
-        let end = (at + 1..=count)
-            .find(|&i| table[i].flag & mark == 0)
-            .unwrap_or(count + 1);
-        // the entry past the last line only carries what was lost there
-        let shown = end - at - usize::from(count < end);
-        out.write_all("@".repeat(n + 1).as_bytes())?;
-        for parent in 0..n {
-            let (from, to) = (
-                table[at].parent_line[parent],
-                table[end].parent_line[parent],
-            );
-            write!(out, " -{from},{}", to - from)?;
-        }
-        write!(out, " +{},{shown} {}", at + 1, "@".repeat(n + 1))?;
-        if let Some(text) = section {
-            // git shows the first 40 bytes, up to but leaving out the
-            // last one that is not a space
-            let last = (0..text.len().min(40)).rfind(|&i| !text[i].is_ascii_whitespace());
-            if let Some(last) = last.filter(|&l| l > 0) {
-                out.write_all(b" ")?;
-                out.write_all(&text[..last])?;
-            }
-        }
-        out.write_all(b"\n")?;
-        while at < end {
-            let line = &table[at];
-            at += 1;
-            if line.flag & no_lost_before == 0 {
-                for lost in &line.lost {
-                    let columns: String = (0..n)
-                        .map(|p| if lost.parents >> p & 1 != 0 { '-' } else { ' ' })
-                        .collect();
-                    out.write_all(columns.as_bytes())?;
-                    write_line(out, &lost.text)?;
-                }
-            }
-            if count < at {
-                break;
-            }
-            let columns: String = (0..n)
-                .map(|p| if line.flag >> p & 1 != 0 { '+' } else { ' ' })
-                .collect();
-            out.write_all(columns.as_bytes())?;
-            write_line(out, result[at - 1])?;
-        }
-    }
 }
