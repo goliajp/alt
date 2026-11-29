@@ -3,7 +3,7 @@
 //! finish, and where one of those two would write over a change the
 //! finish is refused in git's words and nothing is done.
 
-use crate::flow_tags::started;
+use crate::flow_tags::{flow_pair, started};
 use crate::like_git::{Pair, alt, files, git, heads, index, ok};
 
 /// What git-flow does of a finish in git, as far as it gets: the status
@@ -162,4 +162,53 @@ fn a_finish_refused_at_its_second_merge_has_stored_nothing_of_its_first() {
     assert_eq!(stored(&pair.alt), held);
     let after = (heads(&pair.alt), index(&pair.alt), files(&pair.alt));
     assert_eq!(after, before);
+}
+
+/// Nor is a file left that the first merge made of two sides: a hotfix
+/// and `main` changed `notes.txt` at either end, which merges into a
+/// file neither has, and the merge back into develop has a conflict.
+#[test]
+fn a_finish_refused_at_its_second_merge_has_stored_no_file_its_first_merged() {
+    let pair = flow_pair();
+    let lines = |first: &str, last: &str| format!("{first}\n2\n3\n4\n5\n6\n{last}\n");
+    pair.both(&["switch", "main"]);
+    pair.write("notes.txt", &lines("1", "7"));
+    pair.commit_all("notes");
+    ok(alt(&pair.alt, &["flow", "hotfix", "start", "1.0"]));
+    ok(git(
+        &pair.git,
+        &["switch", "-q", "-c", "hotfix/1.0", "main"],
+    ));
+    pair.write("notes.txt", &lines("of the hotfix", "7"));
+    pair.commit_all("the hotfix");
+    pair.both(&["switch", "main"]);
+    pair.write("notes.txt", &lines("1", "of main"));
+    pair.commit_all("main goes on");
+    pair.both(&["switch", "develop"]);
+    pair.write("notes.txt", "of develop\n");
+    pair.commit_all("develop has notes of its own");
+    pair.both(&["switch", "hotfix/1.0"]);
+    let before = (heads(&pair.alt), index(&pair.alt), files(&pair.alt));
+    ok(alt(&pair.alt, &["status"]));
+    let held = stored(&pair.alt);
+    let refused = alt(&pair.alt, &["flow", "hotfix", "finish", "1.0", "--notag"]);
+    let said = String::from_utf8_lossy(&refused.stderr);
+    assert!(
+        !refused.status.success() && said.contains("back-merge"),
+        "{said}"
+    );
+    assert_eq!(stored(&pair.alt), held);
+    let after = (heads(&pair.alt), index(&pair.alt), files(&pair.alt));
+    assert_eq!(after, before);
+    // the same finish is made once develop has no notes of its own
+    pair.both(&["switch", "develop"]);
+    pair.remove("notes.txt");
+    pair.commit_all("develop lets go of its notes");
+    pair.both(&["switch", "hotfix/1.0"]);
+    ok(alt(
+        &pair.alt,
+        &["flow", "hotfix", "finish", "1.0", "--notag"],
+    ));
+    let merged = std::fs::read_to_string(pair.alt.join("notes.txt")).unwrap();
+    assert_eq!(merged, lines("of the hotfix", "of main"));
 }

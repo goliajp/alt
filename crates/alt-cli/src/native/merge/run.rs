@@ -137,13 +137,19 @@ impl NativeRepo<'_> {
         brought: &Brought,
         ff: FastForward,
     ) -> Res<Plan> {
-        self.plan_over(ours, &[brought.commit], None, &brought.label, ff)
+        let plan = self.plan_over(ours, &[brought.commit], None, &brought.label, ff)?;
+        // the files it merged are stored before anything names them
+        if matches!(plan, Plan::Resolved(_)) {
+            self.store.odb.flush()?;
+        }
+        Ok(plan)
     }
 
     /// [`plan_merge`](Self::plan_merge) of a commit that need not be
     /// stored yet: it has the commits `tips` behind it, and the tree
     /// `entries` where it is not `tips[0]` itself. `label` names it in a
-    /// conflict.
+    /// conflict. The files it merged are in the batch of objects under
+    /// way, which the caller ends or takes back.
     pub(super) fn plan_over(
         &mut self,
         ours: ObjectId,
@@ -180,7 +186,6 @@ impl NativeRepo<'_> {
         let ours_entries = self.commit_entries(ours)?;
         let theirs_entries = brought(self)?;
         let resolved = self.merge_trees(&base_entries, &ours_entries, &theirs_entries, label)?;
-        self.store.odb.flush()?;
         Ok(Plan::Resolved(resolved))
     }
 

@@ -8,7 +8,7 @@ use crate::like_git::{Pair, alt, alt_daemon, export, fails, files, git, heads, o
 use std::path::Path;
 
 /// `main` with one commit and `develop` at it, in both.
-fn flow_pair() -> Pair {
+pub(crate) fn flow_pair() -> Pair {
     let pair = Pair::new();
     pair.write("app.txt", "v1\n");
     pair.commit_all("initial");

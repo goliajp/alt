@@ -1,8 +1,10 @@
 //! What is not committed when a flow branch is finished: it goes along
 //! as it does through the switch and the merge a finish stands for, and
 //! refuses the finish where one of them would write over it. Every such
-//! check is made before a merge commit is stored: a finish that is
-//! refused leaves no object behind that nothing names.
+//! check is made before a merge commit is stored, and the files the
+//! merges made of two sides are in one batch of objects until then: a
+//! finish that is refused takes the batch back, and leaves no object
+//! behind that nothing names.
 
 use super::super::merge::{Brought, MergeOutcome, Plan};
 use super::super::*;
@@ -10,6 +12,8 @@ use super::super::*;
 /// A merge a finish has planned and not stored: into `ours`, of what
 /// `label` names, on the branch `into`.
 pub(super) struct Planned {
+    /// where the objects ended before the finish planned its first merge
+    begun: alt_odb::OdbCheckpoint,
     plan: Plan,
     ours: ObjectId,
     label: String,
@@ -33,6 +37,16 @@ impl Planned {
 }
 
 impl NativeRepo<'_> {
+    /// What a part of a finish came to; where it was refused, with the
+    /// objects stored since `begun` taken back.
+    fn or_unstored<T>(&mut self, begun: alt_odb::OdbCheckpoint, part: Res<T>) -> Res<T> {
+        if part.is_err() {
+            self.store.odb.rewind(begun)?;
+            self.store.odb.flush_pending()?;
+        }
+        part
+    }
+
     /// The index a switch from where the command runs to `commit` leaves,
     /// with what is staged kept; refused where the switch is.
     pub(super) fn switched_to(&self, commit: ObjectId) -> Res<Vec<WorkEntry>> {
@@ -59,9 +73,24 @@ impl NativeRepo<'_> {
     /// --no-ff` makes one, unless `ours` already has what is merged.
     /// `index` is what is staged where the merge is made: a merge that
     /// would write over what is not committed is refused as `alt merge`
-    /// refuses it.
+    /// refuses it. The first merge of a finish: the objects it stores,
+    /// and those of all that the finish plans after it, are one batch.
     pub(super) fn flow_plan(
         &mut self,
+        ours: ObjectId,
+        brought: (&[ObjectId], Option<&[WorkEntry]>),
+        names: (&str, &str),
+        index: &[WorkEntry],
+        conflicts: impl FnOnce() -> String,
+    ) -> Res<Merged> {
+        let begun = self.store.odb.begin_batch()?;
+        let planned = self.flow_planned(begun, ours, brought, names, index, conflicts);
+        self.or_unstored(begun, planned)
+    }
+
+    fn flow_planned(
+        &mut self,
+        begun: alt_odb::OdbCheckpoint,
         ours: ObjectId,
         (tips, brought): (&[ObjectId], Option<&[WorkEntry]>),
         (label, into): (&str, &str),
@@ -82,6 +111,7 @@ impl NativeRepo<'_> {
         let after = self.carried(&before, &entries, index)?;
         let (label, into) = (label.to_owned(), into.to_owned());
         let planned = Planned {
+            begun,
             plan,
             ours,
             label,
@@ -106,14 +136,18 @@ impl NativeRepo<'_> {
         if !first.makes() && tips[0] == back {
             return Ok((None, after));
         }
-        let at_back = self.carried(made, &self.commit_entries(back)?, &after)?;
-        // what the first merge makes is not stored yet: it has the target
-        // and the topic behind it, and the tree planned
-        let brought = match first.makes() {
-            true => (&tips[..], Some(made)),
-            false => (&tips[..1], None),
-        };
-        let (then, _, after) = self.flow_plan(back, brought, names, &at_back, conflicts)?;
+        let begun = first.begun;
+        let then = (|| {
+            let at_back = self.carried(made, &self.commit_entries(back)?, &after)?;
+            // what the first merge makes is not stored yet: it has the
+            // target and the topic behind it, and the tree planned
+            let brought = match first.makes() {
+                true => (&tips[..], Some(made)),
+                false => (&tips[..1], None),
+            };
+            self.flow_planned(begun, back, brought, names, &at_back, conflicts)
+        })();
+        let (then, _, after) = self.or_unstored(begun, then)?;
         Ok((Some(then), after))
     }
 
@@ -139,8 +173,10 @@ impl NativeRepo<'_> {
         kept: Vec<WorkEntry>,
     ) -> Res<Landed> {
         let old = index_entries(&self.index()?);
-        self.ensure_none_stands(&old, &kept, &switch::SWITCH)?;
-        self.preflight_checkout(&old, &kept)?;
+        let stands = self.ensure_none_stands(&old, &kept, &switch::SWITCH);
+        let checked = stands.and_then(|()| self.preflight_checkout(&old, &kept));
+        self.or_unstored(first.begun, checked)?;
+        self.store.odb.flush_pending()?;
         let made = self.flow_store(first, theirs)?;
         let back = match then {
             Some(then) => Some(self.flow_store(then, made)?),
