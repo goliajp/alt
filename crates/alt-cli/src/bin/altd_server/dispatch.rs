@@ -28,6 +28,18 @@ pub(super) fn serve_one(mode: &ServeMode, req: http::Request) {
     emit_access_log(&req_id, &method, &url, &log, duration_ms);
 }
 
+/// What a request is answered whose repository was not resolved for
+/// `error`: that there is none, or, where the server could not look, that
+/// it failed.
+fn unresolved(error: &(dyn std::error::Error + 'static)) -> (u16, &'static str) {
+    match error.downcast_ref::<std::io::Error>() {
+        Some(io) if io.kind() != std::io::ErrorKind::NotFound => {
+            (500, "the server could not open the repository")
+        }
+        _ => (404, "repository not found"),
+    }
+}
+
 fn dispatch(
     mode: &ServeMode,
     method: Method,
@@ -80,7 +92,8 @@ fn dispatch(
         Ok(v) => v,
         Err(e) => {
             eprintln!("altd-server: {e}");
-            let r = Response::from_string("repository not found").with_status_code(StatusCode(404));
+            let (status, said) = unresolved(e.as_ref());
+            let r = Response::from_string(said).with_status_code(StatusCode(status));
             respond_logged(req, r, log)?;
             return Ok(());
         }
@@ -178,4 +191,22 @@ fn dispatch(
     let r = Response::from_string("not found").with_status_code(StatusCode(404));
     respond_logged(req, r, log)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::unresolved;
+
+    /// A repository the server could not look for is not said to be absent.
+    #[test]
+    fn a_failure_to_look_is_not_an_absence() {
+        let io = |error: std::io::Error| -> Box<dyn std::error::Error> { Box::new(error) };
+        // too many open files
+        let too_many = io(std::io::Error::from_raw_os_error(24));
+        let absent = io(std::io::ErrorKind::NotFound.into());
+        assert_eq!(unresolved(too_many.as_ref()).0, 500);
+        assert_eq!(unresolved(absent.as_ref()).0, 404);
+        let said: Box<dyn std::error::Error> = "repo 'x' not found under server root".into();
+        assert_eq!(unresolved(said.as_ref()).0, 404);
+    }
 }
