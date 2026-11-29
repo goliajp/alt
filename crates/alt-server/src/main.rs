@@ -126,9 +126,9 @@ fn execute(args: &Args) -> Result<Value> {
         }
         // read alone, with no credential: it is run with this version against
         // an instance of an older schema, before that is upgraded
-        Action::RefusedTrees { repository } => {
+        Action::RefusedObjects { repository } | Action::RefusedTrees { repository } => {
             let mut store = operator::scrub::opened_as_it_is(&config)?;
-            return operator::scrub::refused_trees(&mut store, repository.as_deref());
+            return operator::scrub::refused_objects(&mut store, repository.as_deref());
         }
         _ => (),
     }
@@ -246,6 +246,7 @@ fn main() -> ExitCode {
                     | Action::Status
                     | Action::Audit { .. }
                     | Action::BackupVerify { .. }
+                    | Action::RefusedObjects { .. }
                     | Action::RefusedTrees { .. }
             );
             let unknown = matches!(error, Error::Unknown | Error::RestoreStage(_))

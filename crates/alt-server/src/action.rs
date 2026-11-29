@@ -268,8 +268,13 @@ pub(crate) enum Action {
         #[arg(long, default_value = "100")]
         limit: u32,
     },
-    /// List the trees a push is now refused for, of one repository or all; changes nothing and
-    /// needs no credential
+    /// List the trees, commits and tags a push is now refused for, of one repository or all;
+    /// changes nothing and needs no credential
+    RefusedObjects {
+        repository: Option<String>,
+    },
+    /// The name refused-objects had while it listed trees alone
+    #[command(hide)]
     RefusedTrees {
         repository: Option<String>,
     },
