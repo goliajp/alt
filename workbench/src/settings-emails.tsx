@@ -24,18 +24,18 @@ function EmailsBody({ t, guard, saved }: PageProps) {
     finally { setBusy(false); }
   };
   return <><Panel>
-    <Shown state={resource} t={t} retry={() => refresh(value => value + 1)}>{emails => emails.length === 0 ? <Empty title={t.emailsEmptyTitle}>{t.emailsEmptyBody}</Empty> : <div className="scroll-x"><table className="grid">
+    <Shown state={resource} t={t} retry={() => refresh(value => value + 1)}>{emails => emails.length === 0 ? <Empty title={t.emailsEmptyTitle}>{t.emailsEmptyBody}</Empty> : <div className="scroll-x"><table className="grid cards">
       <thead><tr><th>{t.emailAddress}</th><th className="fit">{t.status}</th><th className="fit center">{t.emailPrimary}</th><th className="fit center">{t.emailPublic}</th><th className="fit center">{t.emailAttributes}</th><th className="fit"/></tr></thead>
       <tbody>{emails.map(email => {
         const verified = email.verified_at_unix_ms !== null;
         return <tr key={email.email} data-email={email.email}>
           <td className="mono">{email.email}</td>
-          <td className="fit">{verified ? <State tone="ok">{t.emailVerified}</State> : <State tone="wait">{t.emailUnverified}</State>}</td>
+          <td className="fit" data-label={t.status}>{verified ? <State tone="ok">{t.emailVerified}</State> : <State tone="wait">{t.emailUnverified}</State>}</td>
           {verified ? <>
-            <td className="fit center"><input type="radio" name="primary" checked={email.primary} disabled={busy} aria-label={`${email.email} ${t.emailMakePrimary}`} onChange={() => void change('/web/account/emails/primary', { email: email.email })}/></td>
-            <td className="fit center"><input type="checkbox" data-mark="public" checked={email.public} disabled={busy} aria-label={`${email.email} ${t.emailMakePublic}`} onChange={() => void change('/web/account/emails/public', { email: email.public ? null : email.email })}/></td>
-            <td className="fit center"><input type="checkbox" data-mark="attributes" checked={email.attributes_commits} disabled={busy} aria-label={`${email.email} ${t.emailCount}`} onChange={() => void change('/web/account/emails/attributes-commits', { email: email.email, attributes_commits: !email.attributes_commits }, t.emailSwitchedOften)}/></td>
-          </> : <><td className="fit center muted">—</td><td className="fit center muted">—</td><td className="fit center muted">—</td></>}
+            <td className="fit center" data-label={t.emailPrimary}><input type="radio" name="primary" checked={email.primary} disabled={busy} aria-label={`${email.email} ${t.emailMakePrimary}`} onChange={() => void change('/web/account/emails/primary', { email: email.email })}/></td>
+            <td className="fit center" data-label={t.emailPublic}><input type="checkbox" data-mark="public" checked={email.public} disabled={busy} aria-label={`${email.email} ${t.emailMakePublic}`} onChange={() => void change('/web/account/emails/public', { email: email.public ? null : email.email })}/></td>
+            <td className="fit center" data-label={t.emailAttributes}><input type="checkbox" data-mark="attributes" checked={email.attributes_commits} disabled={busy} aria-label={`${email.email} ${t.emailCount}`} onChange={() => void change('/web/account/emails/attributes-commits', { email: email.email, attributes_commits: !email.attributes_commits }, t.emailSwitchedOften)}/></td>
+          </> : <><td className="fit center muted" data-label={t.emailPrimary}>—</td><td className="fit center muted" data-label={t.emailPublic}>—</td><td className="fit center muted" data-label={t.emailAttributes}>—</td></>}
           <td className="fit">{!email.primary && <Button small variant="danger" disabled={busy} onClick={() => { setRelease(false); setRemoving(email); }}>{t.emailRemove}</Button>}</td>
         </tr>;
       })}</tbody>
