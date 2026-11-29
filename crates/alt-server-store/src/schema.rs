@@ -182,6 +182,8 @@ impl Store {
         let mut written = Vec::new();
         let migrated: Result<u64> = (|| {
             let mut tx = crate::database::Transaction::uncached(client.transaction()?);
+            // the names of the accounts are written, which is done at read committed alone
+            crate::account::committed(&mut tx)?;
             // an index is built over every request there is, which takes the time
             // it takes: the instance is stopped, and nothing waits for this
             tx.batch_execute("SET LOCAL statement_timeout=0")?;

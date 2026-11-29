@@ -30,6 +30,7 @@ mod own_secrets;
 mod profile;
 mod reads_only;
 pub(super) mod schema_25;
+mod schema_25_isolation;
 mod schema_25_names;
 mod schema_25_rows;
 mod sessions;
