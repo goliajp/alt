@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: tell the snapshot file a scan read from another by a checksum of what it holds
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/snapshot.rs
+touched: crates/alt-worktree/src/snapshot/load.rs
+touched: crates/alt-worktree/src/snapshot/save.rs
