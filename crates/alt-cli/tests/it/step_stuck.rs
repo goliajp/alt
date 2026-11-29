@@ -15,6 +15,7 @@ use crate::step_crash::bench::{Bench, alt, copy, restore, run, said};
 
 mod alone;
 mod before;
+mod finished;
 
 const LARGE: usize = 1 << 20;
 

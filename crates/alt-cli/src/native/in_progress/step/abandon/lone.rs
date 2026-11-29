@@ -19,6 +19,10 @@ use super::super::recover::Told;
 use super::super::{net_refs, read};
 use super::refusal;
 
+/// What the record that closes a checkout is written as where the
+/// checkout was given up.
+const GIVEN_UP: &str = "abandon";
+
 const NOTHING: &str = "the operation is no part of an interrupted merge, cherry-pick, revert or \
                        rebase command of this workspace, and no checkout that was cut short: \
                        there is nothing to give up";
@@ -96,36 +100,28 @@ impl NativeRepo<'_> {
             }
         };
         self.apply_prepared_checkout(prepared, &back)?;
-        self.record_checkout_done("recover", op.id)?;
+        self.record_checkout_done(GIVEN_UP, op.id)?;
         crash_point!("checkout-abandoned:before");
         self.record_abandoned(op.id)?;
         Ok(kept)
     }
 
     /// Whether the checkout `op`, which the log says is complete, was
-    /// given up by a command that was cut short before the log said so.
-    /// While a checkout waits no command of its workspace writes but the
-    /// one that gives it up: a checkout of the workspace between it and
-    /// the record that closes it is the one that took it back.
+    /// given up by a command that was cut short before the log said so:
+    /// the record that closes it is the one a giving up writes. One that
+    /// was finished after all, whatever was begun to take it back, is
+    /// closed by what finished it.
     fn given_up_unsaid(&self, op: &alt_oplog::Op) -> Res<bool> {
-        let own = self.workspace_identity()?;
         let ops = self.store.refs.oplog().ops()?;
         let at = ops.iter().position(|known| known.id == op.id);
         for later in &ops[at.ok_or("operation not found")? + 1..] {
-            match later.payload.first() {
-                Some(&COMPLETE_CHECKOUT) => {
-                    let done: CheckoutDone = decode(&later.payload, COMPLETE_CHECKOUT)?;
-                    if done.prepared == op.id.to_string() {
-                        return Ok(false);
-                    }
-                }
-                Some(&(PREPARE_CHECKOUT | alt_refs::PAYLOAD_REF_TX)) => {
-                    let (workspace, _, checkout) = self.operation_info(later)?;
-                    if checkout && workspace.as_ref() == Some(&own) {
-                        return Ok(true);
-                    }
-                }
-                _ => {}
+            if later.payload.first() != Some(&COMPLETE_CHECKOUT) {
+                continue;
+            }
+            let done: CheckoutDone = decode(&later.payload, COMPLETE_CHECKOUT)?;
+            if done.prepared == op.id.to_string() {
+                let (_, verb) = crate::native::identity::Principal::parse_actor(&later.actor);
+                return Ok(verb == GIVEN_UP);
             }
         }
         Ok(false)
