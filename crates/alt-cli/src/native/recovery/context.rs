@@ -26,12 +26,4 @@ pub(in crate::native) struct RefContext {
     pub checkout: Option<checkout_recovery::CheckoutIntent>,
     #[json(default)]
     pub request_id: Option<String>,
-    /// the command was let past the protection of a flow branch by the
-    /// caller's override; written only where it was
-    #[json(default, skip_serializing_if = "is_false")]
-    pub protected_override: bool,
-}
-
-fn is_false(flag: &bool) -> bool {
-    !*flag
 }

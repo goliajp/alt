@@ -154,7 +154,7 @@ fn context_fields(op: &alt_oplog::Op) -> Res<Vec<(&'static str, crate::json::Jso
     ]);
     let inverse_of = context.inverse_of.map(Json::str).unwrap_or(Json::Null);
     let mut fields = vec![("workspace", workspace), ("inverse_of", inverse_of)];
-    if context.protected_override {
+    if Principal::passed_protection(&op.actor) {
         fields.push(("protected_override", Json::Bool(true)));
     }
     Ok(fields)
@@ -182,8 +182,10 @@ pub(super) fn render_op_log(
             Some(SigVerdict::Untrusted { principal }) => format!(" sig=untrusted:{principal}"),
             None => String::new(),
         };
-        let passed = context_of(op)?.is_some_and(|context| context.protected_override);
-        let passed = if passed { " protected-override" } else { "" };
+        let passed = match Principal::passed_protection(&op.actor) {
+            true => " protected-override",
+            false => "",
+        };
         writeln!(
             out,
             "{ts} {kind_str}:{id} session={session} verb={verb}{sig_tag}{passed}",

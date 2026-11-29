@@ -21,7 +21,6 @@ pub fn init(dir: Option<PathBuf>, out: &mut impl Write) -> Res<()> {
         inverse_of: None,
         checkout: None,
         request_id: None,
-        protected_override: false,
     })?;
     refs.commit_scoped(
         &Identity::from_env().actor("init"),
