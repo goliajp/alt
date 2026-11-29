@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: have the attribute tests record what they write whatever the speed of the disk
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/written_converted.rs
