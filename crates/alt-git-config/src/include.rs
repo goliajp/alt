@@ -6,6 +6,8 @@ use crate::wildmatch::wildmatch;
 use crate::{ConfigError, Entry, Origin, parse};
 
 mod gitdir;
+#[cfg(any(windows, test))]
+mod legacy;
 
 /// git's include recursion cap (`MAX_INCLUDE_DEPTH`).
 pub(crate) const MAX_INCLUDE_DEPTH: usize = 10;
@@ -138,15 +140,14 @@ fn load_into(
 
 /// `~/x` → home, relative → relative to the including file's directory,
 /// or to the one the file was in before it was moved.
-/// `None` for a path in the home directory when none is known, and on
-/// Windows for a path that is not UTF-8, which names no file there.
+/// `None` for a path in the home directory when none is known.
 fn expand_path(
     value: &BStr,
     base: &Path,
     ctx: &IncludeContext,
     moved: Option<&Moved>,
 ) -> Option<PathBuf> {
-    let s = PathBuf::from(value.to_os_str().ok()?.to_owned());
+    let s = named(value);
     if let Ok(rest) = s.strip_prefix("~") {
         return ctx.home.as_ref().map(|home| home.join(rest));
     }
@@ -161,6 +162,21 @@ fn expand_path(
         },
         None => base.join(s),
     })
+}
+
+/// The path the bytes of a value name: the bytes themselves where a path
+/// is bytes, and on Windows the name Git for Windows makes of them, by
+/// which a value that is not UTF-8 names a file as well.
+#[cfg(unix)]
+fn named(value: &BStr) -> PathBuf {
+    use std::os::unix::ffi::OsStrExt;
+    std::ffi::OsStr::from_bytes(value).into()
+}
+
+#[cfg(windows)]
+fn named(value: &BStr) -> PathBuf {
+    use std::os::windows::ffi::OsStringExt;
+    std::ffi::OsString::from_wide(&legacy::wide(value)).into()
 }
 
 fn condition_holds(cond: &BStr, ctx: &IncludeContext) -> bool {
@@ -214,25 +230,28 @@ mod tests {
     }
 
     #[test]
-    fn an_included_path_that_is_not_utf8_is_a_path_where_a_path_is_bytes() {
+    fn an_included_path_that_is_not_utf8_names_a_file_and_is_passed_over_where_there_is_none() {
         let dir = alt_os::temp::tempdir().unwrap();
         let config = dir.path().join("config");
         std::fs::write(&config, b"[include]\n\tpath = caf\xe9.inc\n[a]\n\tb = c\n").unwrap();
-        let loaded = load_with_includes(&config, &IncludeContext::default(), None);
         #[cfg(unix)]
-        {
+        let looked_for = {
             use std::os::unix::ffi::OsStrExt;
-            let (entries, files) = loaded.unwrap();
-            assert_eq!(entries.len(), 2);
-            let looked_for = dir.path().join(std::ffi::OsStr::from_bytes(b"caf\xe9.inc"));
-            assert_eq!(files, [config, looked_for]);
-        }
+            dir.path().join(std::ffi::OsStr::from_bytes(b"caf\xe9.inc"))
+        };
         #[cfg(windows)]
-        match loaded {
-            Err(ConfigError::IncludePath(path, file)) => {
-                assert_eq!((path.as_str(), file), ("caf\u{fffd}.inc", config));
-            }
-            other => panic!("{other:?}"),
+        let looked_for = dir.path().join("caf\u{e9}.inc");
+        let load = || load_with_includes(&config, &IncludeContext::default(), None).unwrap();
+        let (entries, files) = load();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(files, [config.clone(), looked_for.clone()]);
+        // a file system that takes names that are no UTF-8, or one whose
+        // names are not bytes
+        if std::fs::write(&looked_for, b"[in]\n\tcluded = yes\n").is_ok() {
+            let (entries, files) = load();
+            let keys: Vec<&str> = entries.iter().map(|entry| entry.key.as_str()).collect();
+            assert_eq!(keys, ["path", "cluded", "b"]);
+            assert_eq!(files, [config.clone(), looked_for]);
         }
     }
 
