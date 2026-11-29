@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: a merge that stops writes no path over the file of a tracked path that stays, where names fold
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_stopped.rs
+touched: crates/alt-cli/tests/it/main.rs
