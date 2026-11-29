@@ -5,6 +5,9 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+/// What a request that is not let in is answered with.
+pub(super) const REFUSAL: &[u8] = b"HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"test\"\r\nContent-Type: text/plain\r\nContent-Length: 24\r\nConnection: close\r\n\r\nAuthentication required\n";
+
 pub struct Guard {
     /// `user:password`, the one pair let in.
     admitted: String,

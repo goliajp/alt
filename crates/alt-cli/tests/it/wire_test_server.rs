@@ -16,7 +16,7 @@
 //! of one that failed, even after its whole answer, as cut short. A client
 //! that goes away has the service's output closed, and the service ends.
 
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -24,6 +24,7 @@ use std::thread;
 
 mod ended;
 mod guarded;
+mod head;
 mod held;
 mod pack_dir;
 pub use guarded::{Guard, spawn_guarded};
@@ -67,47 +68,14 @@ fn handle_one(
     guard: Option<&Guard>,
 ) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream.try_clone()?);
-
-    let mut line = String::new();
-    reader.read_line(&mut line)?;
-    let parts: Vec<&str> = line.trim_end().split(' ').collect();
-    if parts.len() < 3 {
+    let Some(asked) = head::read(&mut reader)? else {
         return Ok(());
-    }
-    let method = parts[0].to_owned();
-    let url = parts[1].to_owned();
-
-    let mut content_length: usize = 0;
-    let mut git_protocol: Option<String> = None;
-    let (mut host, mut authorization) = (String::new(), None);
-    loop {
-        let mut header = String::new();
-        reader.read_line(&mut header)?;
-        let trimmed = header.trim_end_matches(['\r', '\n']);
-        if trimmed.is_empty() {
-            break;
-        }
-        let lower = trimmed.to_ascii_lowercase();
-        if let Some(v) = lower.strip_prefix("content-length:") {
-            content_length = v.trim().parse().unwrap_or(0);
-        }
-        if let Some(v) = lower.strip_prefix("git-protocol:") {
-            git_protocol = Some(v.trim().to_string());
-        }
-        if lower.starts_with("host:") {
-            host = trimmed["host:".len()..].trim().to_owned();
-        }
-        if lower.starts_with("authorization:") {
-            authorization = Some(trimmed["authorization:".len()..].trim().to_owned());
-        }
-    }
-
-    let mut body = vec![0u8; content_length];
+    };
+    let (method, url, git_protocol) = (asked.method, asked.url, asked.git_protocol);
+    let mut body = vec![0u8; asked.content_length];
     reader.read_exact(&mut body)?;
-    if guard.is_some_and(|guard| !guard.admits(host, authorization)) {
-        return stream.write_all(
-            b"HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"test\"\r\nContent-Type: text/plain\r\nContent-Length: 24\r\nConnection: close\r\n\r\nAuthentication required\n",
-        );
+    if guard.is_some_and(|guard| !guard.admits(asked.host, asked.authorization)) {
+        return stream.write_all(guarded::REFUSAL);
     }
 
     let push = url.contains("git-receive-pack");
