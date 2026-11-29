@@ -638,7 +638,7 @@ its first parent, a merge too, and a commit without a parent with nothing:
 `files` counts every file that changed and was found. What is found is
 bounded whatever the commit holds: 50,000 files, no file of a path longer
 than 4096 bytes (the longest a request asks for one by) nor anything under a
-directory of such a path, 8 MiB of paths in all, and 64 MiB of trees read.
+directory of such a path, 8 MiB of paths in all, and 16 MiB of trees read.
 Where something was left out for one of these `files_truncated` is true, and
 the files are those found first in the order of the tree. What a commit
 changed is found once and kept for its pages, for 64 commits and up to 64 MiB
@@ -651,7 +651,7 @@ them by default (half of the content kept, `similarity` in hundredths),
 within bounds: where the removed files times the added ones are more than
 40,000, where comparing them would come to more than 512 MiB (for each pair
 the sizes of its two files, as the index has them before a file is opened),
-where a file is larger than 1 MiB, or once 16 MiB of files were read, a file
+where a file is larger than 1 MiB, or once 4 MiB of files were read, a file
 is renamed only where another has its very content, and `similar_renames` is
 false. Modes are numbers, as the
 review of a request has them (`33188` is `100644`).

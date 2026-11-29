@@ -11,6 +11,8 @@ pub(super) const MOST: usize = 50_000;
 pub(super) const PATH: usize = 4096;
 /// what the paths of the files found come to together
 pub(super) const PATHS: usize = 8 * 1024 * 1024;
+/// the trees read to find them, which are what the walk holds at the most
+pub(super) const TREES: u64 = 16 * 1024 * 1024;
 
 /// one version of a file: its id and the mode its directory has it with
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

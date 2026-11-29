@@ -205,9 +205,9 @@ fn a_search_for_renames_ends_where_what_an_answer_may_read_is_used_up() {
         made.opened.get().0 - opened.0,
         made.opened.get().1 - opened.1,
     );
-    // sixteen megabytes of files are read, and then none is opened
-    assert!(bytes <= 17 * 1024 * 1024, "{bytes} bytes");
-    assert_eq!(count, 4 + 16, "{count} objects");
+    // four megabytes of files are read, and then none is opened
+    assert!(bytes <= 5 * 1024 * 1024, "{bytes} bytes");
+    assert_eq!(count, 4 + 4, "{count} objects");
 
     // what a commit changed is found once: the pages after the first read
     // the commit that is asked for, and the files they tell
