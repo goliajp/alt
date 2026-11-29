@@ -66,11 +66,11 @@ pub(super) fn resolved<'r>(
 
 /// Refuses, as git does, a merge that needs a commit while anything is
 /// staged: the paths on one line.
-fn refuse_staged(staged: &[alt_worktree::Staged]) -> Res<()> {
+fn refuse_staged(staged: &[BString]) -> Res<()> {
     if staged.is_empty() {
         return Ok(());
     }
-    let paths: Vec<String> = staged.iter().map(|s| s.path.to_string()).collect();
+    let paths: Vec<String> = staged.iter().map(|path| path.to_string()).collect();
     let said = format!(
         "error: Your local changes to the following files would be overwritten by \
          merge:\n  {}\n{FAILED}",
@@ -104,10 +104,15 @@ impl NativeRepo<'_> {
     /// file nothing tracks and nothing ignores stands in the place of one
     /// it brings, or of a directory it needs, or in a directory it makes a
     /// file of.
-    pub(super) fn ensure_merge_keeps(&self, written: Written) -> Res<()> {
+    pub(super) fn ensure_merge_keeps(
+        &self,
+        written: Written,
+        staged: Option<Vec<BString>>,
+    ) -> Res<()> {
         let words = &switch::MERGE;
         let state = self.tree_state(alt_worktree::Untracked::No)?;
-        refuse_staged(&state.staged)?;
+        let here = || state.staged.iter().map(|s| s.path.clone()).collect();
+        refuse_staged(&staged.unwrap_or_else(here))?;
         // what a submodule has checked out is nothing a merge writes over
         let changed = state.delta.changed.iter().filter(|w| w.mode != 0o160000);
         let dirty: HashSet<&BString> = changed.map(|w| &w.path).collect();
@@ -183,30 +188,44 @@ impl NativeRepo<'_> {
         }
     }
 
-    /// Computes how merging `theirs` into `ours` resolves, for a command
-    /// that applies the outcome itself, as the atomic `flow finish` does:
-    /// the merged blobs, the tree and the merge commit are stored, and no
-    /// ref or file is touched. `into` is the short name of the branch
-    /// merged into, which the message of the merge commit names as git
-    /// does. `index` is what is staged as the merge finds it: a merge that
-    /// would write over what is not committed is refused, as
-    /// [`ensure_merge_keeps`](Self::ensure_merge_keeps) refuses it, before
-    /// a commit is stored for it.
-    pub(in crate::native) fn compute_merge_beside(
+    /// Plans, for a command that applies the outcome itself as the atomic
+    /// `flow finish` does, the merge into `ours` of a commit that has
+    /// `tips` behind it, and the tree `entries` where it is not stored
+    /// yet. No commit is stored for it. `index` is what is staged where
+    /// the merge is made, which need not be where the command runs: what
+    /// it has that `ours` has not is staged there, and a merge that would
+    /// write over what is not committed is refused as
+    /// [`ensure_merge_keeps`](Self::ensure_merge_keeps) refuses it.
+    pub(in crate::native) fn plan_merge_beside(
         &mut self,
-        (ours, theirs): (ObjectId, ObjectId),
-        (label, into): (&str, &str),
+        ours: ObjectId,
+        (tips, entries): (&[ObjectId], Option<&[WorkEntry]>),
+        label: &str,
         index: &[WorkEntry],
-    ) -> Res<MergeOutcome> {
-        let brought = Brought::branch(label, theirs);
-        let plan = self.plan_merge(ours, &brought, FastForward::Never)?;
-        match &plan {
-            Plan::Theirs(entries) => self.ensure_merge_keeps(written(index, entries))?,
+    ) -> Res<Plan> {
+        let plan = self.plan_over(ours, tips, entries, label, FastForward::Never)?;
+        let writes = match &plan {
+            Plan::Theirs(entries) => written(index, entries),
             Plan::Resolved(merged) if !merged.iter().any(|r| r.conflicted) => {
-                self.ensure_merge_keeps(resolved(index, merged))?;
+                resolved(index, merged)
             }
-            _ => {}
-        }
-        self.conclude_merge(plan, ours, &brought, into)
+            _ => return Ok(plan),
+        };
+        let staged = staged_over(&self.commit_entries(ours)?, index);
+        self.ensure_merge_keeps(writes, Some(staged))?;
+        Ok(plan)
     }
+}
+
+/// The paths the index `index` has otherwise than the tree `head`.
+fn staged_over(head: &[WorkEntry], index: &[WorkEntry]) -> Vec<BString> {
+    let (was, now) = (by_path(head), by_path(index));
+    let same = |a: &WorkEntry, b: &WorkEntry| a.oid == b.oid && a.mode == b.mode;
+    let changed = index
+        .iter()
+        .filter(|e| !was.get(&e.path).is_some_and(|w| same(w, e)));
+    let gone = head.iter().filter(|e| !now.contains_key(&e.path));
+    let mut staged: Vec<BString> = changed.chain(gone).map(|e| e.path.clone()).collect();
+    staged.sort();
+    staged
 }

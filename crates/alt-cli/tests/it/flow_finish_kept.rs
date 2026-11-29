@@ -4,7 +4,7 @@
 //! finish is refused in git's words and nothing is done.
 
 use crate::flow_tags::started;
-use crate::like_git::{Pair, alt, files, git, heads, index};
+use crate::like_git::{Pair, alt, files, git, heads, index, ok};
 
 /// What git-flow does of a finish in git, as far as it gets: the status
 /// and the words of the command that stopped it.
@@ -94,11 +94,72 @@ fn a_finish_goes_on_beside_what_it_does_not_write() {
                 pair.both(&["add", "app.txt"]);
             };
             assert_eq!(went(&staged), 2);
-            // a file nothing tracks where the base has one since
+            // unless it is staged as the branch finished into has it: the
+            // switch there leaves nothing staged
+            let as_the_base = |pair: &Pair| {
+                pair.remove("version.txt");
+                pair.both(&["add", "-A"]);
+            };
+            assert_eq!(went(&as_the_base), 0);
+            // a file nothing tracks where the base has one since, and a
+            // repository of its own there
             if moved {
                 let in_the_way = |pair: &Pair| pair.write("moved.txt", "loose\n");
                 assert_eq!(went(&in_the_way), 1);
+                let repository = |pair: &Pair| {
+                    for root in [&pair.alt, &pair.git] {
+                        std::fs::create_dir(root.join("moved.txt")).unwrap();
+                        ok(git(&root.join("moved.txt"), &["init", "-q", "."]));
+                    }
+                };
+                assert_eq!(went(&repository), 1);
             }
         }
     }
+}
+
+/// Every file of the object store at `repo`, with its length.
+fn stored(repo: &std::path::Path) -> Vec<(String, u64)> {
+    let mut found = Vec::new();
+    let mut stack = vec![repo.join(".alt/store"), repo.join(".alt/tier1")];
+    while let Some(at) = stack.pop() {
+        let Ok(meta) = std::fs::metadata(&at) else {
+            continue;
+        };
+        if meta.is_dir() {
+            stack.extend(
+                std::fs::read_dir(&at)
+                    .unwrap()
+                    .map(|entry| entry.unwrap().path()),
+            );
+        } else {
+            found.push((at.to_str().unwrap().to_owned(), meta.len()));
+        }
+    }
+    found.sort();
+    found
+}
+
+/// A hotfix whose merge back into develop has a conflict is not
+/// finished, and the merge into main that came before it in the finish
+/// is not stored either: no commit is left that nothing names.
+#[test]
+fn a_finish_refused_at_its_second_merge_has_stored_nothing_of_its_first() {
+    let pair = started("hotfix");
+    pair.both(&["switch", "develop"]);
+    pair.write("version.txt", "of develop\n");
+    pair.commit_all("develop has a version of its own");
+    pair.both(&["switch", "hotfix/1.0"]);
+    let before = (heads(&pair.alt), index(&pair.alt), files(&pair.alt));
+    ok(alt(&pair.alt, &["status"]));
+    let held = stored(&pair.alt);
+    let refused = alt(&pair.alt, &["flow", "hotfix", "finish", "1.0", "--notag"]);
+    let said = String::from_utf8_lossy(&refused.stderr);
+    assert!(
+        !refused.status.success() && said.contains("back-merge"),
+        "{said}"
+    );
+    assert_eq!(stored(&pair.alt), held);
+    let after = (heads(&pair.alt), index(&pair.alt), files(&pair.alt));
+    assert_eq!(after, before);
 }

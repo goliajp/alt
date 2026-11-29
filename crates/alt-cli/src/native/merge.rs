@@ -10,7 +10,7 @@ mod run;
 pub(super) use named::Brought;
 mod state;
 pub use run::FastForward;
-pub(super) use run::MergeOutcome;
+pub(super) use run::{MergeOutcome, Plan};
 mod write;
 
 impl NativeRepo<'_> {

@@ -78,11 +78,11 @@ impl NativeRepo<'_> {
                 self.carry(&head, &target, old, &switch::MERGE)?.0
             }
             Plan::Theirs(entries) => {
-                self.ensure_merge_keeps(local::written(old, entries))?;
+                self.ensure_merge_keeps(local::written(old, entries), None)?;
                 Vec::new()
             }
             Plan::Resolved(resolved) => {
-                self.ensure_merge_keeps(local::resolved(old, resolved))?;
+                self.ensure_merge_keeps(local::resolved(old, resolved), None)?;
                 Vec::new()
             }
         }))
@@ -137,18 +137,37 @@ impl NativeRepo<'_> {
         brought: &Brought,
         ff: FastForward,
     ) -> Res<Plan> {
-        let (theirs, label) = (brought.commit, brought.label.as_str());
-        let bases = self.merge_bases(&[ours], &[theirs])?;
-        if bases == [theirs] {
+        self.plan_over(ours, &[brought.commit], None, &brought.label, ff)
+    }
+
+    /// [`plan_merge`](Self::plan_merge) of a commit that need not be
+    /// stored yet: it has the commits `tips` behind it, and the tree
+    /// `entries` where it is not `tips[0]` itself. `label` names it in a
+    /// conflict.
+    pub(super) fn plan_over(
+        &mut self,
+        ours: ObjectId,
+        tips: &[ObjectId],
+        entries: Option<&[WorkEntry]>,
+        label: &str,
+        ff: FastForward,
+    ) -> Res<Plan> {
+        let theirs = tips[0];
+        let bases = self.merge_bases(&[ours], tips)?;
+        if entries.is_none() && bases == [theirs] {
             return Ok(Plan::UpToDate);
         }
+        let brought = |repo: &Self| match entries {
+            Some(entries) => Ok(entries.to_vec()),
+            None => repo.commit_entries(theirs),
+        };
         if bases == [ours] {
             if ff != FastForward::Never {
                 return Ok(Plan::FastForward(theirs));
             }
             self.ensure_signing()?;
             // the tree of a merge that could have been a fast-forward is theirs
-            return Ok(Plan::Theirs(self.commit_entries(theirs)?));
+            return Ok(Plan::Theirs(brought(self)?));
         }
         if ff == FastForward::Only {
             return Err(settings::fatal(
@@ -159,7 +178,7 @@ impl NativeRepo<'_> {
         self.ensure_signing()?;
         let base_entries = self.base_entries(&bases)?;
         let ours_entries = self.commit_entries(ours)?;
-        let theirs_entries = self.commit_entries(theirs)?;
+        let theirs_entries = brought(self)?;
         let resolved = self.merge_trees(&base_entries, &ours_entries, &theirs_entries, label)?;
         self.store.odb.flush()?;
         Ok(Plan::Resolved(resolved))
@@ -167,7 +186,7 @@ impl NativeRepo<'_> {
 
     /// The outcome of `plan`, with the merge commit stored where it makes
     /// one.
-    pub(super) fn conclude_merge(
+    pub(in crate::native) fn conclude_merge(
         &mut self,
         plan: Plan,
         ours: ObjectId,
@@ -228,7 +247,7 @@ pub enum FastForward {
 
 /// What a merge comes to, with nothing stored for it but the blobs of
 /// the files it merged.
-pub(super) enum Plan {
+pub(in crate::native) enum Plan {
     /// `theirs` is already an ancestor of `ours`
     UpToDate,
     /// `ours` is an ancestor of `theirs`, which the branch advances to

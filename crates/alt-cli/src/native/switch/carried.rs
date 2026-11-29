@@ -141,6 +141,43 @@ impl NativeRepo<'_> {
         Ok((kept, changes))
     }
 
+    /// [`carry`](Self::carry) for a move HEAD makes after another within
+    /// one command: the files are still where the first move found them,
+    /// so what stands in the way of this one is not looked for here.
+    pub(in crate::native) fn carry_on(
+        &self,
+        head: &[WorkEntry],
+        target: &[WorkEntry],
+        old: &[WorkEntry],
+        words: &Words,
+    ) -> Res<Vec<WorkEntry>> {
+        let state = self.tree_state(alt_worktree::Untracked::No)?;
+        let changed = state.delta.changed.iter().filter(|w| w.mode != 0o160000);
+        let dirty: HashSet<&BString> = changed.map(|w| &w.path).collect();
+        let (kept, lost) = carried(head, target, old, &dirty);
+        if lost.is_empty() {
+            return Ok(kept);
+        }
+        let what = "Your local changes to the following files";
+        let said = said::overwritten(what, &lost, words.verb, words.commit_first);
+        Err(said::refused(&format!("{said}Aborting\n"), 1))
+    }
+
+    /// Refuses, in `words`, where a file nothing tracks stands where the
+    /// index `kept` has a path the index `old` has not.
+    pub(in crate::native) fn ensure_none_stands(
+        &self,
+        old: &[WorkEntry],
+        kept: &[WorkEntry],
+        words: &Words,
+    ) -> Res<()> {
+        let said = said::standing(&self.standing_in_the_way_of(old, kept)?, words);
+        match said.is_empty() {
+            true => Ok(()),
+            false => Err(said::refused(&format!("{said}Aborting\n"), 1)),
+        }
+    }
+
     /// What nothing tracks that stands where `kept` has a path the index
     /// `old` has not.
     fn standing_in_the_way_of(
