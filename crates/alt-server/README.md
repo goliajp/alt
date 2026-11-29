@@ -572,7 +572,19 @@ session, `403` for an account that does not read it. A commit is named by its
 bytes, so a name that is no text is asked for like any other; the root is the
 empty path. A path nothing is at, a ref of a name nothing has, and a page past
 the end are answered `409`. `display_path` is the path for a person to read,
-what is no text in it written as `\xNN`.
+what is no text in it written as `\xNN`. In every name, path and first line
+written for a person to read, a control character and a character that turns
+the direction text is shown in (U+061C, U+200E, U+200F, U+202A to U+202E,
+U+2066 to U+2069) is written as `\u{…}`, so that a name is not shown as
+another than it is. The lines of a hunk are the content of a file as it is:
+a page shows them as text and makes such characters visible itself.
+
+What a commit changed, the last changes of a directory and a history asked
+for by a path or an author take work. Each answer is bounded in what it
+reads, does and writes whatever the repository holds, as told below, and one
+account has two of them made at once, all accounts together half of
+`http.workers`: one beyond that is answered `503` with `Retry-After`, as a
+review beyond those verified at once is.
 
 | Route | Answer |
 |---|---|
@@ -594,9 +606,11 @@ the commits `git log --first-parent -- <path>` names. With `author`, it holds
 the commits whose author a page shows as that account, named by its id or its
 login name, or with that address. Only what the page shows is asked by: an
 address an account holds and does not show finds nothing, for anyone. Both may
-be given. One answer goes through 2000 commits, and reads 400 of them to ask
-whose they are: a page that did not fill by then, even an empty one, has a
-`next` all the same, and the history is at its end only where `next` is null.
+be given. One answer does 8000 steps of work, a commit a step and each tree
+looked into for its path a step, which is about 2000 commits of a path one
+directory down; and it reads 400 commits to ask whose they are. A page that
+did not fill by then, even an empty one, has a `next` all the same, and the
+history is at its end only where `next` is null.
 
 **What a commit changed.** `commits/{commit}/changes` compares the commit with
 its first parent, a merge too, and a commit without a parent with nothing:
@@ -621,15 +635,24 @@ its first parent, a merge too, and a commit without a parent with nothing:
      "hunks_next": "2000 or null"}}]}
 ```
 
-`files` counts every file that changed, up to 50,000: a commit that changed
-more has `files_truncated` true and the first 50,000 in the order of the tree.
+`files` counts every file that changed and was found. What is found is
+bounded whatever the commit holds: 50,000 files, no file of a path longer
+than 4096 bytes (the longest a request asks for one by) nor anything under a
+directory of such a path, 8 MiB of paths in all, and 64 MiB of trees read.
+Where something was left out for one of these `files_truncated` is true, and
+the files are those found first in the order of the tree. What a commit
+changed is found once and kept for its pages, for 64 commits and up to 64 MiB
+at once.
 A page holds 100 files, or fewer where what is written of them comes to 2 MiB;
 `next` is the `after` of the page that follows. Files are in the order of the
 tree, a renamed file where its new path is. Renames are found as Git finds
-them by default (half of the content kept, `similarity` in hundredths), with
-two bounds: where the removed files times the added ones are more than 40,000,
-or a file is larger than 1 MiB, such a file is renamed only where another has
-its very content, and `similar_renames` is false. Modes are numbers, as the
+them by default (half of the content kept, `similarity` in hundredths),
+within bounds: where the removed files times the added ones are more than
+40,000, where comparing them would come to more than 512 MiB (for each pair
+the sizes of its two files, as the index has them before a file is opened),
+where a file is larger than 1 MiB, or once 64 MiB of files were read, a file
+is renamed only where another has its very content, and `similar_renames` is
+false. Modes are numbers, as the
 review of a request has them (`33188` is `100644`).
 
 `compared` tells what changed inside a file: `binary` where a version has a NUL
@@ -640,8 +663,10 @@ UTF-8 are written as U+FFFD. `old_start` and `new_start` are the number of the
 first line of each version in the hunk, or of the line that would follow where
 the hunk has none of that version. `uncompared` says why there is no
 `compared`: `identical` where only the mode changed, `link` for a link to a
-commit of another repository, `size` for a text of which a version is larger
-than 1 MiB (the two versions are had by `objects/{id}/download`). One answer
+commit of another repository, `size` for a file of which a version is larger
+than 1 MiB and is not seen to be binary by its first bytes (the two versions
+are had by `objects/{id}/download`; a version stored as a delta of more than
+8 MiB is not opened to see). One answer
 tells 2000 lines of the hunks of a file, or fewer where they come to 256 KiB;
 `hunks_next` is then how many lines were told, and
 `changes?path={path}&after={hunks_next}` answers the same file from that line
@@ -650,8 +675,9 @@ on, in the same form, the hunk it begins inside saying the lines it begins at.
 The review of a request (`…/requests/{actor}/{request}/review`) tells each of
 its changes through the same comparison: beside `patch`, the two whole
 versions, it has `compared` as above, or null where `patch` is null. The hunks
-of one review come to 2 MiB at the most, and `changes_truncated` is true where
-they were cut.
+of one review come to 2 MiB at the most, and `compared_truncated` is true
+where they were cut; `changes_truncated` says what it said before, that a
+change was left without its two versions or left out.
 
 **Directories.** `tree` answers a page of 500 entries, `next` the `after` of the
 following page:
@@ -669,7 +695,8 @@ it leads; it is null for a directory and for a link to another repository.
 `source` answers what `ref` has at `path` without the directories above being
 asked for one by one. `ref` is a branch or a tag by its short name (a branch
 first), any ref by its whole name (`refs/…`), a commit by its 40 digits, or
-nothing for the default branch:
+nothing for the default branch. Forty hexadecimal digits are always a commit:
+a branch of such a name is asked for by its whole name:
 
 ```json
 {"commit": "…", "reference": "refs/heads/main or null", "path": "hex",
@@ -688,21 +715,30 @@ shown before it comes:
 
 ```json
 {"commit": "…", "path": "hex", "display_path": "…",
- "entries": [{"name": "…", "path": "hex", "commit": "…",
-              "summary": "the first line of what the commit says", "at": "seconds"}],
+ "entries": [{"name": "…", "path": "hex", "commit": "…"}],
+ "commits": [{"commit": "…", "summary": "the first line of what it says, or null",
+              "at": "seconds or null"}],
  "pending": 2, "more": "cursor or null", "next": "200 or null"}
 ```
 
 An entry was last changed by the commit `git log -1 -- <entry>` names: the
 nearest one below `commit` that has it otherwise than each of its parents, the
-search going on from a merge to the first parent that has it the same. One
-request searches for 200 entries of the directory, from the one after the
+search going on from a merge to the first parent that has it the same. Each
+commit is told once, in `commits`, whatever number of entries it changed:
+`summary` is the first line of what it says up to 200 bytes of it, which is a
+line of a list, and null for a commit larger than 8 MiB, which is not read.
+One request searches for 200 entries of the directory, from the one after the
 first `after` on, and `next` is the `after` of the following 200. One answer
-goes through 2000 commits. `entries` holds the entries found by then;
+does 8000 steps of work: a commit, each of its parents, and each tree looked
+into or gone through for them are a step each, so a history without merges
+is gone down about 2000 commits and one of wide merges less. An answer is
+written in 512 KiB. `entries` holds the entries found and told by then;
 `pending` counts those that were not, and the same request with `more` as the
 answer gave it goes on from where that answer ended and answers the entries
 found since. `more` names commits and entries, and is held to commits the refs
-lead to that have those entries as `commit` has them (`403`, `409`).
+lead to that have those entries as `commit` has them (`403`, `409`). A
+commit that cannot be gone through within the work of one answer, which takes
+thousands of parents, is answered `413`.
 
 #### Commits and accounts
 
