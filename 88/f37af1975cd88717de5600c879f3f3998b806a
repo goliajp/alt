@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: how long a name may be on linux and macos is left to the file system that holds it
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/path.rs
+touched: crates/alt-os/tests/it/path.rs
