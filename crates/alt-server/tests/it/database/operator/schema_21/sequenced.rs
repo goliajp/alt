@@ -61,7 +61,7 @@ fn a_schema_23_instance_with_two_segments_at_one_sequence_upgrades_in_place_and_
         (&alt_json::json!(true), &alt_json::json!(24))
     );
     assert_eq!(sequences(&source.dsn), (vec![1, 2], 2));
-    let upgraded = Command::new(env!("CARGO_BIN_EXE_alt-server"))
+    let upgraded = alt_testutil::apart(&mut Command::new(env!("CARGO_BIN_EXE_alt-server")))
         .arg("--config")
         .arg(&next)
         .env("ALT_OPERATOR_DATABASE", &source.dsn)

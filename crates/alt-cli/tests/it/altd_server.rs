@@ -2448,7 +2448,7 @@ fn altd_server_require_auth_refuses_to_start_without_users_file() {
     let root = root_dir.path();
 
     let bin = env!("CARGO_BIN_EXE_altd-server");
-    let out = Command::new(bin)
+    let out = crate::apart_command(bin)
         .args(["--bind", "127.0.0.1:0"])
         .env("ALT_SERVER_ROOT", root.to_str().unwrap())
         .env("ALT_SERVER_REQUIRE_AUTH", "1")
@@ -2471,7 +2471,7 @@ fn altd_server_require_auth_refuses_to_start_without_users_file() {
     // With the users file in place, startup must proceed (we only
     // check the bind line — we kill the child before serving).
     std::fs::write(root.join("users"), "alice\t0\n").unwrap();
-    let mut child = Command::new(bin)
+    let mut child = crate::apart_command(bin)
         .args(["--bind", "127.0.0.1:0"])
         .env("ALT_SERVER_ROOT", root.to_str().unwrap())
         .env("ALT_SERVER_REQUIRE_AUTH", "1")

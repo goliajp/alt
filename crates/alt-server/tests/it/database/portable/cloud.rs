@@ -239,7 +239,7 @@ impl Process {
             .admin_dsn
             .replace("dbname=postgres", &format!("dbname={}", f.database));
         let log = root.join("server.log");
-        let child = Command::new(env!("CARGO_BIN_EXE_alt-server"))
+        let child = alt_testutil::apart(&mut Command::new(env!("CARGO_BIN_EXE_alt-server")))
             .args(["--config", config_path.to_str().unwrap(), "serve"])
             .env("ALT_PORTABLE_CLOUD_DATABASE", dsn)
             .env("LD_PRELOAD", library)

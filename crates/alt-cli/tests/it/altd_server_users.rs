@@ -28,7 +28,7 @@ fn a_rule_that_does_not_read_ends_the_start_and_lets_nobody_in_afterwards() {
     );
 
     fs::write(&users, format!("{good}{bad}")).unwrap();
-    let mut start = Command::new(env!("CARGO_BIN_EXE_altd-server"))
+    let mut start = crate::apart_command(env!("CARGO_BIN_EXE_altd-server"))
         .args(["--bind", "127.0.0.1:0"])
         .env("ALT_SERVER_ROOT", &root)
         .stdout(Stdio::null())
@@ -88,7 +88,7 @@ fn the_check_of_a_users_file_tells_the_lines_that_give_all_or_less_than_before()
     let users = tmp.path().join("users");
     let checked = |text: &str| {
         fs::write(&users, text).unwrap();
-        let out = Command::new(env!("CARGO_BIN_EXE_altd-server"))
+        let out = crate::apart_command(env!("CARGO_BIN_EXE_altd-server"))
             .arg("check-users")
             .arg(&users)
             .output()
@@ -176,7 +176,7 @@ fn a_users_file_that_is_a_link_to_nothing_ends_the_start() {
             "link" => std::os::unix::fs::symlink(tmp.path().join("gone"), &users).unwrap(),
             _ => fs::create_dir(&users).unwrap(),
         }
-        let mut start = Command::new(env!("CARGO_BIN_EXE_altd-server"))
+        let mut start = crate::apart_command(env!("CARGO_BIN_EXE_altd-server"))
             .args(["--bind", "127.0.0.1:0"])
             .env("ALT_SERVER_ROOT", &root)
             .stdout(Stdio::null())

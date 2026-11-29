@@ -167,7 +167,7 @@ fn a_schema_21_instance_upgrades_in_place_and_from_its_backup() {
     );
     // the request is given its moment by the server as it runs, and counted until then
     assert_eq!(moments(&source.dsn), Some((0, 0)));
-    let upgraded = Command::new(env!("CARGO_BIN_EXE_alt-server"))
+    let upgraded = alt_testutil::apart(&mut Command::new(env!("CARGO_BIN_EXE_alt-server")))
         .arg("--config")
         .arg(&next)
         .env("ALT_OPERATOR_DATABASE", &source.dsn)

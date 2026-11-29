@@ -153,13 +153,13 @@ fn ticks(pid: u32) -> u64 {
 #[test]
 fn a_server_that_can_take_no_more_connections_waits_for_one_to_end() {
     use std::io::{BufRead, BufReader};
-    use std::process::{Command, Stdio};
+    use std::process::Stdio;
     use std::time::Duration;
     let tmp = alt_os::temp::tempdir().unwrap();
     let origin = tmp.path().join("origin");
     repository(&origin);
     let start = "ulimit -n 48 && exec \"$0\" --bind 127.0.0.1:0";
-    let mut child = Command::new("sh")
+    let mut child = crate::apart_command("sh")
         .args(["-c", start, env!("CARGO_BIN_EXE_altd-server")])
         .env("ALT_SERVER_REPO", &origin)
         .stdout(Stdio::null())

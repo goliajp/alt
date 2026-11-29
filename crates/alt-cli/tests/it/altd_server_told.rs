@@ -1,7 +1,7 @@
 //! What the environment tells `altd-server`: a number that does not
 //! read as one ends the start, and is not taken for the default.
 
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::{Duration, Instant};
 
 use crate::altd_server_untrusted::repository;
@@ -16,7 +16,7 @@ fn a_limit_that_is_no_number_ends_the_start_with_its_name() {
         ("ALT_SERVER_WORKERS", "0"),
         ("ALT_SERVER_IO_TIMEOUT_MS", "-1"),
     ] {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_altd-server"))
+        let mut child = crate::apart_command(env!("CARGO_BIN_EXE_altd-server"))
             .args(["--bind", "127.0.0.1:0"])
             .env("ALT_SERVER_REPO", &origin)
             .env(name, value)
@@ -55,7 +55,7 @@ fn a_server_told_its_local_peers_and_not_its_proxies_says_so_as_it_starts() {
     let origin = tmp.path().join("origin");
     repository(&origin);
     let started = |told: &[(&str, &str)]| {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_altd-server"));
+        let mut command = crate::apart_command(env!("CARGO_BIN_EXE_altd-server"));
         command.args(["--bind", "127.0.0.1:0"]);
         command.env("ALT_SERVER_REPO", &origin);
         command.envs(told.iter().copied());

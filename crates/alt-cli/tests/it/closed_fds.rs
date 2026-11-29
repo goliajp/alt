@@ -25,7 +25,7 @@ fn alt_with(repo: &Path, redirect: &str, args: &str) -> Output {
 }
 
 fn shell(repo: &Path, redirect: &str, args: &str) -> Command {
-    let mut command = Command::new("sh");
+    let mut command = crate::apart_command("sh");
     command
         .arg("-c")
         .arg(format!("exec \"$ALT\" {args} {redirect}"))

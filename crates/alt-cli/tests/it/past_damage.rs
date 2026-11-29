@@ -6,7 +6,7 @@
 use std::fs;
 use std::os::unix::fs::FileExt;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use super::unconfirmed::{alt, files, ok, stderr};
 
@@ -204,7 +204,7 @@ fn the_daemon_does_not_start_reading_past_damage() {
     let tmp = alt_os::temp::tempdir().unwrap();
     let dir = tmp.path();
     repo(dir);
-    let out = Command::new(env!("CARGO_BIN_EXE_altd"))
+    let out = crate::apart_command(env!("CARGO_BIN_EXE_altd"))
         .arg(dir.join(".alt"))
         .env("ALT_READ_PAST_DAMAGE", "1")
         .env("ALT_DAEMON_IDLE_MS", "300")

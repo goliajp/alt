@@ -64,7 +64,7 @@ const MOST: u64 = 4_000_000;
 /// What runs `program` with that much address space and no more, where the
 /// system has such a limit.
 fn given(program: &std::ffi::OsStr) -> Command {
-    let mut cmd = Command::new("sh");
+    let mut cmd = crate::apart_command("sh");
     cmd.args(["-c", "ulimit -v \"$0\" 2>/dev/null; exec \"$@\""]);
     cmd.arg(MOST.to_string()).arg(program);
     cmd

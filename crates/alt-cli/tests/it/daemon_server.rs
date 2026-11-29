@@ -7,7 +7,7 @@
 use std::io::Read;
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Output};
+use std::process::{Child, Output};
 use std::time::{Duration, Instant};
 
 use alt_cli::daemon::{self, Request, Response};
@@ -44,7 +44,7 @@ impl Daemon {
     #[allow(clippy::zombie_processes)]
     fn start(alt_dir: &Path) -> Daemon {
         let sock = alt_dir.join("daemon.sock");
-        let child = Command::new(env!("CARGO_BIN_EXE_altd"))
+        let child = crate::apart_command(env!("CARGO_BIN_EXE_altd"))
             .arg(alt_dir)
             .env("ALT_DAEMON_IDLE_MS", "20000")
             .spawn()

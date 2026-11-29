@@ -174,7 +174,7 @@ fn a_schema_18_instance_upgrades_in_place_and_from_its_backup() {
     assert_eq!(migrated["schema"], 24);
     assert_eq!(shape(&source.dsn), (24, 0, 0, 3, true));
     assert_eq!(copies(&source.dsn), (24, 0, 0));
-    let upgraded = Command::new(env!("CARGO_BIN_EXE_alt-server"))
+    let upgraded = alt_testutil::apart(&mut Command::new(env!("CARGO_BIN_EXE_alt-server")))
         .arg("--config")
         .arg(&next)
         .env("ALT_OPERATOR_DATABASE", &source.dsn)
@@ -255,7 +255,7 @@ fn a_schema_19_instance_upgrades_in_place_and_from_its_backup() {
     assert_eq!(migrated["migrated"], true);
     assert_eq!(migrated["schema"], 24);
     assert_eq!(copies(&source.dsn), (24, 0, 0));
-    let upgraded = Command::new(env!("CARGO_BIN_EXE_alt-server"))
+    let upgraded = alt_testutil::apart(&mut Command::new(env!("CARGO_BIN_EXE_alt-server")))
         .arg("--config")
         .arg(&next)
         .env("ALT_OPERATOR_DATABASE", &source.dsn)
@@ -345,7 +345,7 @@ fn a_schema_20_instance_upgrades_in_place_and_from_its_backup() {
     assert_eq!(migrated["schema"], 24);
     assert_eq!(copies(&source.dsn), (24, 0, 0));
     assert!(!refs_foreign_key(&source.dsn));
-    let upgraded = Command::new(env!("CARGO_BIN_EXE_alt-server"))
+    let upgraded = alt_testutil::apart(&mut Command::new(env!("CARGO_BIN_EXE_alt-server")))
         .arg("--config")
         .arg(&next)
         .env("ALT_OPERATOR_DATABASE", &source.dsn)

@@ -5,7 +5,7 @@
 //! takes it for a record of that step: refused, as the step is.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use super::step_mark::marked_without_its_guard;
 use super::{new_bin, ok, old_bin, run};
@@ -14,7 +14,7 @@ const LARGE: usize = 1 << 20;
 
 /// `bin` under a limit of 512 blocks on the files it writes.
 fn limited(bin: &Path, repo: &Path, args: &[&str]) -> Output {
-    Command::new("sh")
+    crate::apart_command("sh")
         .current_dir(repo)
         .env("ALT_NO_DAEMON", "1")
         .env("GIT_AUTHOR_NAME", "tester")

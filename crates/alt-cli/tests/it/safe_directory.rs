@@ -2,14 +2,14 @@
 //! unless the user's configuration names it in `safe.directory`.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use crate::like_git::{Pair, fails, ok};
 
 fn run(program: &str, repo: &Path, global: &Path, args: &[&str]) -> Output {
     let mut command = match program {
         "alt" => crate::alt_command(),
-        other => Command::new(other),
+        other => crate::apart_command(other),
     };
     command
         .current_dir(repo)
@@ -173,7 +173,7 @@ fn a_repository_of_another_user_is_served_only_where_it_is_named_safe() {
     let logged = many.drain_stderr();
     assert!(logged.contains(dubious), "{logged}");
     // one started on it alone does not start
-    let alone = Command::new(env!("CARGO_BIN_EXE_altd-server"))
+    let alone = crate::apart_command(env!("CARGO_BIN_EXE_altd-server"))
         .args(["--bind", "127.0.0.1:0"])
         .envs(env("ALT_SERVER_REPO", &pair.alt))
         .env_remove("SUDO_UID")
@@ -183,7 +183,7 @@ fn a_repository_of_another_user_is_served_only_where_it_is_named_safe() {
     let said = String::from_utf8_lossy(&alone.stderr).into_owned();
     assert!(said.starts_with(dubious), "{said}");
     // and no daemon holds its store
-    let daemon = Command::new(env!("CARGO_BIN_EXE_altd"))
+    let daemon = crate::apart_command(env!("CARGO_BIN_EXE_altd"))
         .arg(pair.alt.join(".alt"))
         .env("ALT_DAEMON_IDLE_MS", "100")
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -265,7 +265,7 @@ fn a_server_of_many_serves_what_lies_right_under_its_root_and_tells_no_path() {
     // a server of one repository named by a directory inside another
     // does not start on the one above it: the directory has no store of
     // its own to open
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_altd-server"));
+    let mut cmd = crate::apart_command(env!("CARGO_BIN_EXE_altd-server"));
     cmd.args(["--bind", "127.0.0.1:0"])
         .env("ALT_SERVER_REPO", root.join("plain/deeper"))
         .stdout(std::process::Stdio::null())

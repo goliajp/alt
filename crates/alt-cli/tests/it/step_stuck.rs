@@ -18,7 +18,7 @@ const LARGE: usize = 1 << 20;
 /// `alt` under a limit of 512 blocks on the files it writes.
 pub(crate) fn limited(repo: &Path, args: &[&str], crash: Option<&str>) -> Output {
     let alt = crate::alt_command();
-    let mut command = std::process::Command::new("sh");
+    let mut command = crate::apart_command("sh");
     command
         .current_dir(repo)
         .env("ALT_NO_DAEMON", "1")

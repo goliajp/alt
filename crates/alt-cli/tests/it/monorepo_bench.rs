@@ -31,7 +31,7 @@ fn alt_bin() -> &'static str {
 /// `no_daemon` controls whether alt's daemon path is allowed; git ignores it.
 fn timed(cwd: &Path, cmd: &str, args: &[&str], no_daemon: bool) -> (Duration, Output) {
     let t0 = Instant::now();
-    let mut c = Command::new(cmd);
+    let mut c = crate::apart_command(cmd);
     c.current_dir(cwd)
         .envs(crate::TEST_SIGNING)
         .env("GIT_AUTHOR_NAME", "bench")

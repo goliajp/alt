@@ -98,6 +98,7 @@ impl OperatorDb {
     }
     fn command(&self) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_alt-server"));
+        alt_testutil::apart(&mut command);
         command
             .arg("--config")
             .arg(&self.config)

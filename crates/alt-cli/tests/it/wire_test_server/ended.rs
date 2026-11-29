@@ -25,7 +25,7 @@ fn repository(repo: &Path, bytes: usize) -> String {
 
 /// A script at `path` that runs `body` with the real git at `$git`.
 fn script(path: &Path, body: &str) {
-    let found = Command::new("sh")
+    let found = crate::apart_command("sh")
         .args(["-c", "command -v git"])
         .output()
         .unwrap();
