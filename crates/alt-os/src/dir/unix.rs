@@ -28,6 +28,9 @@ pub struct Dir(File);
 pub struct More<'a> {
     directory: &'a Dir,
     name: &'a CStr,
+    /// what the file system told of the entry, where it was asked for
+    /// the listing already
+    told: Option<sys::stat>,
 }
 
 /// The instant so many seconds and nanoseconds after the epoch, or before
@@ -52,7 +55,14 @@ fn kind(mode: sys::mode_t) -> Kind {
 
 impl More<'_> {
     pub fn stat(&self) -> io::Result<Stat> {
-        let told = self.directory.stat_of(self.name)?;
+        let asked;
+        let told = match &self.told {
+            Some(told) => told,
+            None => {
+                asked = self.directory.stat_of(self.name)?;
+                &asked
+            }
+        };
         // the two fields are narrower where the kernel is not Linux
         #[cfg(target_os = "linux")]
         let (device, mode) = (told.st_dev, told.st_mode);
@@ -130,14 +140,10 @@ impl Dir {
         if failed != 0 {
             return Err(io::Error::last_os_error());
         }
+        #[cfg(test)]
+        tests::ASKED.with(|asked| asked.set(asked.get() + 1));
         // SAFETY: the call succeeded and filled the structure
         Ok(unsafe { told.assume_init() })
-    }
-
-    /// What the entry `name` is, asked of the file system where the
-    /// directory does not tell.
-    fn kind_of(&self, name: &CStr) -> io::Result<Kind> {
-        Ok(kind(self.stat_of(name)?.st_mode))
     }
 
     pub fn each(&self, each: &mut dyn FnMut(&OsStr, Kind, More<'_>)) -> io::Result<()> {
@@ -172,23 +178,87 @@ impl Dir {
             if matches!(name.to_bytes(), b"." | b"..") {
                 continue;
             }
-            let kind = match kind {
-                DT_DIR => Kind::Dir,
-                DT_REG => Kind::File,
-                DT_LNK => Kind::Link,
-                DT_UNKNOWN => match self.kind_of(name) {
-                    Ok(kind) => kind,
+            #[cfg(test)]
+            let kind = tests::listed_as(kind);
+            // a file system that does not tell what its entries are is
+            // asked, and what it answers is kept for who asks for more
+            let told = match kind {
+                DT_UNKNOWN => match self.stat_of(name) {
+                    Ok(told) => Some(told),
                     // gone since it was listed
                     Err(error) if error.raw_os_error() == Some(ENOENT) => continue,
                     Err(error) => return Err(error),
                 },
+                _ => None,
+            };
+            let kind = match (kind, &told) {
+                (_, Some(told)) => self::kind(told.st_mode),
+                (DT_DIR, _) => Kind::Dir,
+                (DT_REG, _) => Kind::File,
+                (DT_LNK, _) => Kind::Link,
                 _ => Kind::Other,
             };
             let more = More {
                 directory: self,
                 name,
+                told,
             };
             each(OsStr::from_bytes(name.to_bytes()), kind, more);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+
+    thread_local! {
+        /// how often this thread asked the file system about an entry
+        pub(super) static ASKED: Cell<usize> = const { Cell::new(0) };
+        /// whether listings on this thread are read as those of a file
+        /// system that does not tell what its entries are
+        static UNTOLD: Cell<bool> = const { Cell::new(false) };
+    }
+
+    pub(super) fn listed_as(kind: u8) -> u8 {
+        if UNTOLD.get() { DT_UNKNOWN } else { kind }
+    }
+
+    /// The kinds a listing of a directory with a file, a directory and a
+    /// link tells and what each entry tells of itself, with how often
+    /// the file system was asked about an entry meanwhile.
+    fn walked() -> (Vec<(Kind, Kind, u64)>, usize) {
+        let root = crate::temp::tempdir().unwrap();
+        std::fs::write(root.path().join("file"), b"12345").unwrap();
+        std::fs::create_dir(root.path().join("sub")).unwrap();
+        std::os::unix::fs::symlink("file", root.path().join("link")).unwrap();
+        let mut found = Vec::new();
+        ASKED.set(0);
+        let directory = Dir::open(root.path()).unwrap();
+        let mut each = |name: &OsStr, kind: Kind, more: More<'_>| {
+            let told = more.stat().unwrap();
+            found.push((name.to_owned(), kind, told.kind, told.size));
+        };
+        directory.each(&mut each).unwrap();
+        found.sort_by(|a, b| a.0.cmp(&b.0));
+        let found = found
+            .into_iter()
+            .map(|(_, listed, told, size)| (listed, told, size));
+        (found.collect(), ASKED.get())
+    }
+
+    #[test]
+    fn an_entry_is_asked_about_once_where_the_listing_does_not_tell_its_kind() {
+        let (told, asked) = walked();
+        assert_eq!(told[0], (Kind::File, Kind::File, 5));
+        assert_eq!((told[1].0, told[1].1), (Kind::Link, Kind::Link));
+        assert_eq!((told[2].0, told[2].1), (Kind::Dir, Kind::Dir));
+        assert_eq!(asked, 3);
+        UNTOLD.set(true);
+        let (untold, asked) = walked();
+        UNTOLD.set(false);
+        assert_eq!(untold, told);
+        assert_eq!(asked, 3);
     }
 }
