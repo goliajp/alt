@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: a marker is changed under a lock on every system
+author-type: human
+author: doracawl
+touched: crates/alt-marker/Cargo.toml
+touched: crates/alt-marker/src/lib.rs
