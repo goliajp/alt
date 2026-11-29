@@ -737,9 +737,12 @@ Git writes one, with what `git fsck` says of it: `missingEmail`, `badName`,
 `missingSpaceBeforeDate`, `badDate`, `badDateOverflow`, `zeroPaddedDate`,
 `badTimezone`, `nulInHeader` and `multipleAuthors`, all of which Git counts as
 errors, and a second `committer` or `tagger` line, which Git takes and which
-each tool then reads its own way. So a line with two addresses in angle
-brackets, which different tools would read as two different people, does not
-enter a repository by a push. Neither does a commit without its `author` or
+each tool then reads its own way. A `tagger` line is held to this wherever it
+is among the headers of its tag: `git fsck` looks for it right after the `tag`
+line alone, and takes a tag that has it further down with the warning that it
+has no tagger, while `git for-each-ref` and `git show` read it from there. So
+a line with two addresses in angle brackets, which different tools would read
+as two different people, does not enter a repository by a push. Neither does a commit without its `author` or
 its `committer` line where Git looks for it, after the tree and the parents
 and in this order (`missingAuthor`, `missingCommitter`), nor one whose headers
 do not end (`unterminatedHeader`); a tag without a `tagger` line is taken, as
@@ -1021,9 +1024,9 @@ pack segments, of one repository or of all, and lists those a push is now
 refused for. A tree: a name that is `.git` or `.alt` (in any case, and as NTFS
 and HFS+ read a name), `.`, `..`, empty or holding `/`, a name twice in one
 tree, or a mode of more than sixteen digits. A commit or a tag: an `author`,
-`committer` or `tagger` line `git fsck` counts as an error, a second
-`committer` or `tagger` line, or a missing line Git requires (see "Rules for
-pushes"). Each is told under `refused` with its `repository`, `segment`,
+`committer` or `tagger` line `git fsck` counts as an error, a `tagger` line
+further down that it would count as one where it looks, a second `committer`
+or `tagger` line, or a missing line Git requires (see "Rules for pushes"). Each is told under `refused` with its `repository`, `segment`,
 `object` id, `kind` (`tree`, `commit` or `tag`) and the `reason` in the words
 of `git fsck`; `refused_objects` counts them all and `refused_trees` the trees
 among them. It changes nothing. Where there are any, or a repository could not

@@ -162,7 +162,9 @@ fn tag_fault(lines: Lines<'_, '_, '_>) -> Option<&'static str> {
             return Some(missing);
         }
     }
-    // Git holds a tagger to it only where it follows the name
+    // Git's fsck looks for a tagger right after the name alone; what shows who
+    // tagged (for-each-ref, show) reads the line wherever it is among the headers,
+    // as the rules over addresses do, so it is held to it wherever it is
     let mut seen = false;
     for line in lines.iter() {
         let Some(line) = line.strip_prefix(b"tagger ") else {
@@ -297,8 +299,10 @@ mod tests {
         assert_eq!(said(false, ""), Some(UNTERMINATED));
     }
 
+    /// A tag is held to its tagger wherever among its headers the line is,
+    /// and need have none.
     #[test]
-    fn a_tag_is_held_to_its_lines_and_to_its_tagger_and_need_have_none() {
+    fn a_tag_is_held_to_its_lines_and_to_its_tagger_wherever_it_is() {
         let tag = |tagger: &str| format!("object 1\ntype commit\ntag t\n{tagger}\nwritten\n");
         assert_eq!(said(true, &tag("")), None);
         assert_eq!(said(true, &tag(&format!("tagger {FINE}\n"))), None);
@@ -307,6 +311,8 @@ mod tests {
             Some(PADDED)
         );
         assert_eq!(said(true, &tag("author A\n")), None);
+        let elsewhere = format!("encoding x\ntagger {FINE}\n");
+        assert_eq!(said(true, &tag(&elsewhere)), None);
         assert_eq!(said(true, &tag("encoding x\ntagger A\n")), Some(NO_EMAIL));
         for (headers, why) in [
             ("type commit\ntag t", NO_OBJECT),
@@ -330,5 +336,7 @@ mod tests {
         );
         let twice = format!("tagger {FINE}\ntagger {FINE}\n");
         assert_eq!(said(true, &tag(&twice)), Some(TAGGERS));
+        let apart = format!("tagger {FINE}\nencoding x\ntagger {FINE}\n");
+        assert_eq!(said(true, &tag(&apart)), Some(TAGGERS));
     }
 }

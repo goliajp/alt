@@ -42,7 +42,8 @@ fn a_signed_line_of_every_make_is_refused_as_git_fsck_refuses_it() {
         }
     }
     assert!(fine > 100, "{fine}");
-    // a second line of a committer or of a tagger is refused here and taken by Git
+    // A second line of a committer or of a tagger is refused here and taken by
+    // Git. So is a tagger line Git's fsck does not look at: see the last test.
     let both = [
         (false, Some("multipleCommitters"), None),
         (true, Some("multipleTaggers"), None),
@@ -166,5 +167,53 @@ fn a_commit_or_a_tag_without_a_line_git_requires_is_refused_as_git_refuses_it() 
     for ((id, tag), (git_says, here)) in tag_ids.iter().zip(&tags).zip(expected) {
         assert_eq!(theirs("tag", id).as_deref(), git_says, "{tag:?}\n{said}");
         assert_eq!(ours(true, tag), here, "{tag:?}");
+    }
+}
+
+/// A tagger line that does not follow the name of its tag is one `git fsck`
+/// does not look at: it warns that the tag has no tagger and takes whatever
+/// the line says. What shows who tagged reads that line all the same, so it is
+/// held here to what a tagger line is held to, and so is a second of them.
+#[test]
+fn a_tagger_line_git_fsck_does_not_look_at_is_read_by_git_and_held_to_it_here() {
+    let tmp = alt_os::temp::tempdir().unwrap();
+    git(tmp.path(), &["init", "-q", "."]);
+    let fine = "A <a@example.com> 7 +0000";
+    let base = written(tmp.path(), "commit", &[commit_signed(fine.as_bytes())]);
+    let tag = |lines: &str| format!("object {}\ntype commit\ntag t\n{lines}\n\nm\n", base[0]);
+    // the lines after the name, who Git shows as the tagger, what is said here
+    let tags = [
+        (
+            format!("encoding x\ntagger {fine}"),
+            "A <a@example.com>",
+            None,
+        ),
+        ("encoding x\ntagger A".into(), " ", Some("missingEmail")),
+        (
+            "encoding x\ntagger A <first@example.com> <a@example.com> 7 +0000".into(),
+            "A <first@example.com>",
+            Some("badDate"),
+        ),
+        (
+            format!("encoding x\ntagger {fine}\ntagger B <b@example.com> 9 +0000"),
+            "A <a@example.com>",
+            Some("multipleTaggers"),
+        ),
+    ];
+    let objects: Vec<Vec<u8>> = (tags.iter().map(|(lines, ..)| tag(lines).into_bytes())).collect();
+    let ids = written(tmp.path(), "tag", &objects);
+    let said = asked(tmp.path(), &["fsck", "--no-dangling"], b"");
+    let said = String::from_utf8_lossy(&said).into_owned();
+    for (index, ((_, shown, here), id)) in tags.iter().zip(&ids).enumerate() {
+        let warned = format!("warning in tag {id}: missingTaggerEntry");
+        assert!(said.contains(&warned), "{index}: {said}");
+        assert!(!said.contains(&format!("error in tag {id}")), "{said}");
+        let name = format!("refs/tags/t{index}");
+        git(tmp.path(), &["update-ref", &name, id]);
+        let format = "--format=%(taggername) %(taggeremail)";
+        let tagger = git(tmp.path(), &["for-each-ref", format, &name]);
+        assert_eq!(tagger.trim_end_matches('\n'), *shown, "{index}");
+        let ours = signed_fault(true, &objects[index]).map(|why| why.split(':').next().unwrap());
+        assert_eq!(ours, *here, "{index}");
     }
 }
