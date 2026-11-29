@@ -235,7 +235,7 @@ fn a_file_changed_after_a_switch_was_cut_short_is_not_written_back() {
     assert!(said(&refused).contains(why), "{}", said(&refused));
     assert!(said(&refused).contains("--keep-changes"));
     assert_eq!(bench.shape(), found);
-    assert_eq!(pending(&repo), [id.clone()]);
+    assert_eq!(pending(&repo), std::slice::from_ref(&id));
 
     let kept = limited(
         &repo,
