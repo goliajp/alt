@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: the trees held while the files of a commit are found, and what a search for renames reads, are bounded more closely
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/browse/bounds_tests.rs
+touched: crates/alt-server/src/browse/changed.rs
+touched: crates/alt-server/src/browse/treediff.rs
