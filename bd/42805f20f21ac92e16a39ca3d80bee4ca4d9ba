@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: finish a flow branch beside what is not committed, refused where its switch or its merge would write over it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/flow.rs
+touched: crates/alt-cli/src/native/flow/kept.rs
+touched: crates/alt-cli/src/native/merge/local.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/native/switch.rs
+touched: crates/alt-cli/src/native/switch/carried.rs
+touched: crates/alt-cli/tests/it/flow_finish_kept.rs
+touched: crates/alt-cli/tests/it/main.rs
