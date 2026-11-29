@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: one check tells on every system whether bytes are a path inside a repository the system holds a file under
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/path.rs
+touched: crates/alt-os/tests/it/path.rs
