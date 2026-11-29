@@ -1,8 +1,9 @@
 use alt_os::dir::{Dir, Kind};
 use alt_os::temp;
 use std::ffi::{OsStr, OsString};
-use std::io;
+use std::io::{self, Write};
 use std::path::Path;
+use std::time::{Duration, UNIX_EPOCH};
 
 /// Makes `link` a link to the directory `to`: a symbolic link, and on
 /// Windows a junction, which every account may make there.
@@ -98,6 +99,39 @@ fn a_directory_under_one_is_opened_by_its_name_and_a_link_is_not_followed() {
     assert_eq!(listed(&through).len(), 2);
 }
 
+fn an_entry_tells_what_the_file_system_keeps_of_it() {
+    let root = temp::tempdir().unwrap();
+    let written = UNIX_EPOCH + Duration::new(1_000_000_000, 123_456_700);
+    let file = std::fs::File::create(root.path().join("file")).unwrap();
+    (&file).write_all(b"five!").unwrap();
+    file.set_modified(written).unwrap();
+    drop(file);
+    std::fs::hard_link(root.path().join("file"), root.path().join("same")).unwrap();
+    std::fs::write(root.path().join("other"), b"").unwrap();
+    std::fs::create_dir(root.path().join("sub")).unwrap();
+
+    let mut found = Vec::new();
+    let each = |entry: alt_os::dir::Entry<'_>| {
+        found.push((entry.name().to_owned(), entry.stat().unwrap()));
+    };
+    Dir::open(root.path()).unwrap().each(each).unwrap();
+    found.sort_by(|a, b| a.0.cmp(&b.0));
+    let [file, other, same, sub] = &found[..] else {
+        panic!("{found:?}")
+    };
+    assert_eq!((file.1.size, other.1.size), (5, 0));
+    assert_eq!(file.1.modified, Some(written));
+    let told = std::fs::metadata(root.path().join("sub")).unwrap();
+    assert_eq!(sub.1.modified, Some(told.modified().unwrap()));
+    // made after the content was written and dated back
+    assert!(file.1.changed.unwrap() > written);
+    // a file has one number under all its names, and no two have one
+    assert!(file.1.file.is_some());
+    assert_eq!(file.1.file, same.1.file);
+    assert_ne!(file.1.file, other.1.file);
+    assert_ne!(file.1.file, sub.1.file);
+}
+
 fn a_directory_stays_open_while_its_path_changes() {
     let root = tree();
     let sub = Dir::open(&root.path().join("sub")).unwrap();
@@ -118,6 +152,7 @@ tests![
     a_directory_lists_what_is_in_it_and_what_each_is,
     a_directory_of_many_entries_is_listed_to_its_end,
     a_directory_under_one_is_opened_by_its_name_and_a_link_is_not_followed,
+    an_entry_tells_what_the_file_system_keeps_of_it,
     a_directory_stays_open_while_its_path_changes,
     what_is_no_directory_is_not_opened_as_one,
 ];

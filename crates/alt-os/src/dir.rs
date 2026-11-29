@@ -8,6 +8,7 @@
 use std::ffi::OsStr;
 use std::io;
 use std::path::Path;
+use std::time::SystemTime;
 
 #[cfg(windows)]
 mod nt;
@@ -33,10 +34,29 @@ pub enum Kind {
     Other,
 }
 
+/// What a file system keeps of an entry besides its name and kind. Of a
+/// link it is what is kept of the link itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stat {
+    /// the bytes a file holds
+    pub size: u64,
+    /// when the content last changed; `None`, as for the next, where the
+    /// file system keeps no such time
+    pub modified: Option<SystemTime>,
+    /// when the entry itself last changed: its content, name or
+    /// attributes
+    pub changed: Option<SystemTime>,
+    /// the number the file system knows the file by, one for all its
+    /// names: the inode, on Windows the file identifier in 64 bits;
+    /// `None` on a file system that numbers no files
+    pub file: Option<u64>,
+}
+
 /// An entry of a directory, for as long as the call it is given to runs.
 pub struct Entry<'a> {
     name: &'a OsStr,
     kind: Kind,
+    more: os::More<'a>,
 }
 
 impl Entry<'_> {
@@ -48,6 +68,20 @@ impl Entry<'_> {
 
     pub fn kind(&self) -> Kind {
         self.kind
+    }
+
+    /// What the file system keeps of the entry.
+    ///
+    /// Windows: what the directory holds of it, which came with the
+    /// listing and costs nothing. NTFS brings that up to date when a
+    /// handle of the file is closed and for the name the handle was
+    /// opened by: while a file is being written, and under the other
+    /// names of a file that has several, it may be what the file was.
+    /// Linux and macOS: the file system is asked when this is called,
+    /// and an entry that is gone since it was listed is an error of the
+    /// kind `NotFound`.
+    pub fn stat(&self) -> io::Result<Stat> {
+        self.more.stat()
     }
 }
 
@@ -82,6 +116,7 @@ impl Dir {
     /// file system holds them, which is none in particular. Every call
     /// begins with the first.
     pub fn each(&self, mut each: impl FnMut(Entry<'_>)) -> io::Result<()> {
-        self.0.each(&mut |name, kind| each(Entry { name, kind }))
+        self.0
+            .each(&mut |name, kind, more| each(Entry { name, kind, more }))
     }
 }

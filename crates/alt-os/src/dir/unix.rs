@@ -1,4 +1,4 @@
-use super::Kind;
+use super::{Kind, Stat};
 use crate::sys;
 use std::ffi::{CStr, CString, OsStr};
 use std::fs::File;
@@ -7,6 +7,7 @@ use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const ENOENT: i32 = 2;
 const ENOTDIR: i32 = 20;
@@ -22,6 +23,34 @@ const DT_LNK: u8 = 10;
 
 #[derive(Debug)]
 pub struct Dir(File);
+
+/// An entry by its name in the directory it was listed in.
+pub struct More<'a> {
+    directory: &'a Dir,
+    name: &'a CStr,
+}
+
+/// The instant so many seconds and nanoseconds after the epoch, or before
+/// it.
+fn instant(seconds: i64, nanoseconds: i64) -> SystemTime {
+    let nanoseconds = Duration::from_nanos(nanoseconds as u64);
+    match u64::try_from(seconds) {
+        Ok(seconds) => UNIX_EPOCH + Duration::from_secs(seconds) + nanoseconds,
+        Err(_) => UNIX_EPOCH - Duration::from_secs(seconds.unsigned_abs()) + nanoseconds,
+    }
+}
+
+impl More<'_> {
+    pub fn stat(&self) -> io::Result<Stat> {
+        let told = self.directory.stat_of(self.name)?;
+        Ok(Stat {
+            size: told.st_size as u64,
+            modified: Some(instant(told.st_mtime as i64, told.st_mtime_nsec as i64)),
+            changed: Some(instant(told.st_ctime as i64, told.st_ctime_nsec as i64)),
+            file: Some(told.st_ino),
+        })
+    }
+}
 
 /// A directory stream, closed with its descriptor when dropped.
 struct Stream(*mut sys::DIR);
@@ -67,9 +96,8 @@ impl Dir {
         }
     }
 
-    /// What the entry `name` is, asked of the file system where the
-    /// directory does not tell.
-    fn kind_of(&self, name: &CStr) -> io::Result<Kind> {
+    /// What the file system keeps of the entry `name`, a link itself.
+    fn stat_of(&self, name: &CStr) -> io::Result<sys::stat> {
         let mut told = std::mem::MaybeUninit::<sys::stat>::uninit();
         // SAFETY: the descriptor is open, the name ends in NUL and the
         // call writes one structure where it succeeds
@@ -85,8 +113,13 @@ impl Dir {
             return Err(io::Error::last_os_error());
         }
         // SAFETY: the call succeeded and filled the structure
-        let mode = unsafe { told.assume_init() }.st_mode;
-        Ok(match mode & sys::S_IFMT {
+        Ok(unsafe { told.assume_init() })
+    }
+
+    /// What the entry `name` is, asked of the file system where the
+    /// directory does not tell.
+    fn kind_of(&self, name: &CStr) -> io::Result<Kind> {
+        Ok(match self.stat_of(name)?.st_mode & sys::S_IFMT {
             sys::S_IFDIR => Kind::Dir,
             sys::S_IFREG => Kind::File,
             sys::S_IFLNK => Kind::Link,
@@ -94,7 +127,7 @@ impl Dir {
         })
     }
 
-    pub fn each(&self, each: &mut dyn FnMut(&OsStr, Kind)) -> io::Result<()> {
+    pub fn each(&self, each: &mut dyn FnMut(&OsStr, Kind, More<'_>)) -> io::Result<()> {
         // a stream takes its descriptor with it and reads on from where
         // the descriptor was read to: each walk has one of its own
         let fresh = self.open_at(c".", 0)?.into_raw_fd();
@@ -138,7 +171,11 @@ impl Dir {
                 },
                 _ => Kind::Other,
             };
-            each(OsStr::from_bytes(name.to_bytes()), kind);
+            let more = More {
+                directory: self,
+                name,
+            };
+            each(OsStr::from_bytes(name.to_bytes()), kind, more);
         }
     }
 }

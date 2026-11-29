@@ -1,11 +1,13 @@
-use super::Kind;
 use super::nt::{self, IoStatusBlock, Listed, ObjectAttributes, UnicodeString};
+use super::{Kind, Stat};
 use crate::win;
 use std::ffi::{OsStr, OsString};
 use std::io;
+use std::marker::PhantomData;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::Path;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// The bit of a reparse tag that says what bears it stands for another
 /// name: a symbolic link, a junction, a mount point.
@@ -21,6 +23,38 @@ fn link(attributes: u32, tag: u32) -> bool {
 
 #[derive(Debug)]
 pub struct Dir(OwnedHandle);
+
+/// What the listing held of an entry.
+pub struct More<'a> {
+    size: i64,
+    modified: i64,
+    changed: i64,
+    file: i64,
+    listing: PhantomData<&'a Dir>,
+}
+
+/// The instant of a time of Windows, which counts tenths of a microsecond
+/// from the first day of 1601; `None` for a time that was not kept.
+fn instant(ticks: i64) -> Option<SystemTime> {
+    const EPOCH: i64 = 116_444_736_000_000_000;
+    let since = |ticks: i64| Duration::from_nanos(ticks.unsigned_abs() * 100);
+    match ticks {
+        0 => None,
+        ticks if ticks >= EPOCH => Some(UNIX_EPOCH + since(ticks - EPOCH)),
+        ticks => Some(UNIX_EPOCH - since(EPOCH - ticks)),
+    }
+}
+
+impl More<'_> {
+    pub fn stat(&self) -> io::Result<Stat> {
+        Ok(Stat {
+            size: self.size as u64,
+            modified: instant(self.modified),
+            changed: instant(self.changed),
+            file: (self.file != 0).then_some(self.file as u64),
+        })
+    }
+}
 
 impl Dir {
     /// The attributes of the open directory, and its reparse tag where
@@ -143,7 +177,7 @@ impl Dir {
         Ok((!link(attributes, tag)).then_some(child))
     }
 
-    pub fn each(&self, each: &mut dyn FnMut(&OsStr, Kind)) -> io::Result<()> {
+    pub fn each(&self, each: &mut dyn FnMut(&OsStr, Kind, More<'_>)) -> io::Result<()> {
         // aligned for the entries, which hold 64-bit numbers
         let mut block = vec![0u64; (64 << 10) / 8];
         let size = size_of_val(&block[..]) as u32;
@@ -183,7 +217,14 @@ impl Dir {
                 };
                 let dots = [u16::from(b'.'); 2];
                 if name != &dots[..1] && name != &dots[..] {
-                    each(&OsString::from_wide(name), kind(entry));
+                    let more = More {
+                        size: entry.end_of_file,
+                        modified: entry.last_write_time,
+                        changed: entry.change_time,
+                        file: entry.file_id,
+                        listing: PhantomData,
+                    };
+                    each(&OsString::from_wide(name), kind(entry), more);
                 }
                 if entry.next_entry_offset == 0 {
                     break;
