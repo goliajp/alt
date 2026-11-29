@@ -2,9 +2,10 @@
 //! facts of an address say it counted as at that time. The object is not
 //! changed by it, and neither is what a clone gives.
 use super::{EmailKeyFile, email_address};
+use crate::database::Transaction;
 use crate::store::{credential_row, instance};
-use crate::{Credential, Result, Store};
-use std::collections::BTreeMap;
+use crate::{Credential, InstanceSpec, Result, Store};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// the account an address counted as when something was signed with it
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -97,6 +98,83 @@ const FACTS: &str = concat!(
 /// the addresses of `$1` an account holds verified and does not show, each with that account
 const HIDDEN: &str = "SELECT email,account FROM alt_account_emails WHERE verified_at IS NOT NULL AND NOT is_public AND email=ANY($1)";
 
+/// who asks: the account of the credential, where it has one, and whether
+/// it administers the instance
+struct Asker {
+    account: Option<String>,
+    administers: bool,
+}
+
+impl Asker {
+    fn of(tx: &mut Transaction<'_>, spec: &InstanceSpec, credential: &Credential) -> Result<Self> {
+        let row = credential_row(tx, spec, credential)?;
+        let actor: String = row.get(0);
+        let account = tx.query_opt("SELECT id FROM alt_accounts WHERE actor_id=$1", &[&actor])?;
+        Ok(Asker {
+            account: account.map(|row| row.get(0)),
+            // an account that only reads administers nothing
+            administers: row.get::<_, bool>(5) && !crate::account::reads_only(tx, &actor)?,
+        })
+    }
+    /// whether who asks is told what `account` keeps from everyone else
+    fn told_of(&self, account: &str) -> bool {
+        self.administers || self.account.as_deref() == Some(account)
+    }
+}
+
+/// those of `addresses` an account holds verified and does not show to `asker`
+fn hidden(
+    tx: &mut Transaction<'_>,
+    addresses: &[&String],
+    asker: &Asker,
+) -> Result<BTreeSet<String>> {
+    let mut hidden = BTreeSet::new();
+    for row in tx.query(HIDDEN, &[&addresses])? {
+        if !asker.told_of(row.get(1)) {
+            hidden.insert(row.get::<_, String>(0));
+        }
+    }
+    Ok(hidden)
+}
+
+/// The accounts the facts name that are under the digests of `of_digest`,
+/// each digest with the address it is of, and from when until when each
+/// address counted as which of them.
+fn periods<'a>(
+    tx: &mut Transaction<'_>,
+    of_digest: &BTreeMap<String, &'a str>,
+    asker: &Asker,
+) -> Result<(Vec<Attributed>, BTreeMap<&'a str, Periods>)> {
+    let digests: Vec<&String> = of_digest.keys().collect();
+    let mut accounts: Vec<Attributed> = Vec::new();
+    let mut periods: BTreeMap<&str, Periods> = BTreeMap::new();
+    for row in tx.query(FACTS, &[&digests])? {
+        let (digest, id): (String, String) = (row.get(0), row.get(3));
+        let account = match accounts.iter().position(|account| account.id == id) {
+            Some(found) => found,
+            None => {
+                let disabled: bool = row.get(7);
+                accounts.push(Attributed {
+                    told_written: asker.told_of(&id),
+                    id,
+                    login_name: row.get(4),
+                    display_name: row.get(5),
+                    public_email: row.get::<_, Option<String>>(6).filter(|_| !disabled),
+                    disabled,
+                });
+                accounts.len() - 1
+            }
+        };
+        let fact = match row.get::<_, &str>(1) {
+            "began" => Fact::Began,
+            _ => Fact::Ended,
+        };
+        let email = of_digest[&digest];
+        (periods.entry(email).or_default()).fact(account, fact, row.get(2));
+    }
+    Ok((accounts, periods))
+}
+
 impl Store {
     /// The account each of `signed` counts as: an address as an object has it,
     /// and the seconds since the epoch it was signed at. All of a page are
@@ -115,22 +193,12 @@ impl Store {
     ) -> Result<Vec<Whose>> {
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
-        let row = credential_row(&mut tx, &self.spec, credential)?;
-        let actor: String = row.get(0);
+        let asker = Asker::of(&mut tx, &self.spec, credential)?;
         let held: Vec<Option<String>> = (signed.iter())
             .map(|(email, _)| email_address(email).ok())
             .collect();
-        let asking = tx.query_opt("SELECT id FROM alt_accounts WHERE actor_id=$1", &[&actor])?;
-        let asking: Option<String> = asking.map(|row| row.get(0));
-        // an account that only reads administers nothing
-        let administers = row.get::<_, bool>(5) && !crate::account::reads_only(&mut tx, &actor)?;
         let addresses: Vec<&String> = held.iter().flatten().collect();
-        let mut hidden = std::collections::BTreeSet::new();
-        for row in tx.query(HIDDEN, &[&addresses])? {
-            if !administers && asking != Some(row.get(1)) {
-                hidden.insert(row.get::<_, String>(0));
-            }
-        }
+        let hidden = hidden(&mut tx, &addresses, &asker)?;
         // what an address is where its facts say it is nobody's
         let unowned = |email: &Option<String>| match email {
             Some(email) if hidden.contains(email) => Whose::Withheld,
@@ -159,33 +227,7 @@ impl Store {
         if of_digest.is_empty() {
             return Ok(held.iter().map(unowned).collect());
         }
-        let digests: Vec<&String> = of_digest.keys().collect();
-        let mut accounts: Vec<Attributed> = Vec::new();
-        let mut periods: BTreeMap<&str, Periods> = BTreeMap::new();
-        for row in tx.query(FACTS, &[&digests])? {
-            let (digest, id): (String, String) = (row.get(0), row.get(3));
-            let account = match accounts.iter().position(|account| account.id == id) {
-                Some(found) => found,
-                None => {
-                    let disabled: bool = row.get(7);
-                    accounts.push(Attributed {
-                        told_written: administers || asking.as_deref() == Some(id.as_str()),
-                        id,
-                        login_name: row.get(4),
-                        display_name: row.get(5),
-                        public_email: row.get::<_, Option<String>>(6).filter(|_| !disabled),
-                        disabled,
-                    });
-                    accounts.len() - 1
-                }
-            };
-            let fact = match row.get::<_, &str>(1) {
-                "began" => Fact::Began,
-                _ => Fact::Ended,
-            };
-            let email = of_digest[&digest];
-            (periods.entry(email).or_default()).fact(account, fact, row.get(2));
-        }
+        let (accounts, periods) = periods(&mut tx, &of_digest, &asker)?;
         tx.commit()?;
         let found = (held.iter().zip(signed)).map(|(email, (_, seconds))| {
             let at = seconds.saturating_mul(1000);

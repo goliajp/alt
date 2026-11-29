@@ -5,12 +5,28 @@ use super::Asking;
 use crate::account::emails::{Digest, attribution};
 use crate::account::{Account, AccountEmail, Changing, email_address, record};
 use crate::browser::audit_details;
+use crate::database::Transaction;
 use crate::{Credential, Error, Jsonb, Result, Store};
 use alt_browser_auth::PublicOrigin;
 
 /// how often an account switches whether one address counts for it within [`SWITCHED_WITHIN_MS`]
 pub const SWITCHES: i64 = 4;
 pub const SWITCHED_WITHIN_MS: i64 = 24 * 60 * 60 * 1000;
+
+/// Fails where the account `id` switched the address that `digests` name,
+/// under whatever key the facts of earlier switches named it, [`SWITCHES`]
+/// times within [`SWITCHED_WITHIN_MS`], with how long until it may again.
+fn switched_seldom(tx: &mut Transaction<'_>, id: &str, digests: &[String]) -> Result<()> {
+    let earlier = tx.query_opt(
+        "SELECT occurred_at FROM alt_account_events WHERE account=$1 AND event='email.attributes_commits_changed' AND details->>'email'=ANY($2) ORDER BY sequence DESC OFFSET $3 LIMIT 1",
+        &[&id, &digests, &(SWITCHES - 1)],
+    )?;
+    let time = crate::store::integer(crate::store::now(tx)?)?;
+    match earlier.map(|row| row.get::<_, i64>(0) + SWITCHED_WITHIN_MS - time) {
+        Some(left) if left > 0 => Err(Error::Attempts(left as u64)),
+        _ => Ok(()),
+    }
+}
 
 impl Store {
     /// every address of the account of the session, with what each is marked
@@ -73,17 +89,7 @@ impl Store {
             return crate::account::current(&mut tx, &id);
         };
         let of = Digest(row.get(1), row.get(0));
-        // under whatever key the facts of earlier switches named the address
-        let earlier = tx.query_opt(
-            "SELECT occurred_at FROM alt_account_events WHERE account=$1 AND event='email.attributes_commits_changed' AND details->>'email'=ANY($2) ORDER BY sequence DESC OFFSET $3 LIMIT 1",
-            &[&id, &keys.digests(&email).1, &(SWITCHES - 1)],
-        )?;
-        let time = crate::store::integer(crate::store::now(&mut tx)?)?;
-        if let Some(left) = earlier.map(|row| row.get::<_, i64>(0) + SWITCHED_WITHIN_MS - time)
-            && left > 0
-        {
-            return Err(Error::Attempts(left as u64));
-        }
+        switched_seldom(&mut tx, &id, &keys.digests(&email).1)?;
         // an address nobody verified never counted, whatever it is marked
         if row.get(2) {
             let event = if attributes_commits { "began" } else { "ended" };
