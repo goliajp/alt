@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: the stores ask every system to flush a directory, and none to be taken to have
+author-type: human
+author: doracawl
+touched: crates/alt-odb/Cargo.toml
+touched: crates/alt-odb/src/tier1.rs
+touched: crates/alt-prism-store/Cargo.toml
+touched: crates/alt-prism-store/src/tier1map.rs
+touched: crates/alt-store/src/pack.rs
