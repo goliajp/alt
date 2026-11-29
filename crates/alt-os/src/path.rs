@@ -7,7 +7,8 @@
 //!   for one name, or for a path that only this machine reads.
 //! - [`to_repo`] and [`from_repo`] turn a path inside a repository, whose
 //!   names a `/` separates on every system, into a relative path of the
-//!   operating system and back.
+//!   operating system and back. [`fits`] tells whether bytes are such a
+//!   path that this system holds a file under.
 //!
 //! On Linux and macOS a path is bytes and every byte string is a path.
 //! On Windows a path is UTF-16 and alt's bytes are its UTF-8: bytes that
@@ -48,17 +49,27 @@ pub fn bytes(path: &Path) -> Option<&[u8]> {
     path.to_str().map(str::as_bytes)
 }
 
-/// Why a path of a repository names no file a system can hold. Only
-/// Windows has such paths.
+/// Why bytes are no path inside a repository that this system holds a
+/// file under. The first four reasons are reasons on every system, the
+/// rest on Windows alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unfit {
+    /// a name is empty: the path is, it begins or ends with a `/`, or
+    /// has two of them together
+    EmptyName,
+    /// a name is `.` or `..`
+    Dots,
+    /// a name has this character in it, which no file name has: a NUL on
+    /// every system. On Windows also a `\`, which separates names, a
+    /// `:`, which makes of a name a drive or a stream of a file, one of
+    /// `" * < > ? |`, or a control character below a space
+    Character(char),
+    /// a name is longer than a name may be (255 bytes on Linux and
+    /// macOS, 255 UTF-16 units on Windows), or on Windows the path
+    /// longer than any path (32767 units)
+    TooLong,
     /// the bytes are not UTF-8
     NotUtf8,
-    /// a name has this character in it, which no file name has there: a
-    /// `\`, which separates names, a `:`, which makes of a name a drive
-    /// or a stream of a file, one of `" * < > ? |`, or a control
-    /// character below a space
-    Character(char),
     /// a name ends in a dot or a space, which the system takes off
     EndsInDotOrSpace,
     /// a name is that of a device, with or without an extension: `CON`,
@@ -71,10 +82,13 @@ pub enum Unfit {
 impl std::fmt::Display for Unfit {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Unfit::NotUtf8 => f.write_str("the path is not UTF-8"),
+            Unfit::EmptyName => f.write_str("a name is empty"),
+            Unfit::Dots => f.write_str("a name is '.' or '..'"),
             Unfit::Character(character) => {
                 write!(f, "a name has the character {character:?} in it")
             }
+            Unfit::TooLong => f.write_str("a name or the path is too long"),
+            Unfit::NotUtf8 => f.write_str("the path is not UTF-8"),
             Unfit::EndsInDotOrSpace => f.write_str("a name ends in a dot or a space"),
             Unfit::Device => f.write_str("a name is that of a device"),
         }
@@ -83,15 +97,53 @@ impl std::fmt::Display for Unfit {
 
 impl std::error::Error for Unfit {}
 
+/// The most a name is long, in the units the system counts it in.
+const NAME: usize = 255;
+
+/// What is amiss with a name on every system.
+fn amiss(name: &[u8]) -> Result<(), Unfit> {
+    match name {
+        b"" => Err(Unfit::EmptyName),
+        b"." | b".." => Err(Unfit::Dots),
+        _ if name.contains(&0) => Err(Unfit::Character('\0')),
+        _ if cfg!(unix) && name.len() > NAME => Err(Unfit::TooLong),
+        _ => Ok(()),
+    }
+}
+
+/// Whether `path` is a path inside a repository that this system holds
+/// a file under: names in bytes with a `/` between them, none before the
+/// first and none after the last, each a name a file can have here.
+///
+/// What is refused everywhere: an empty name, the names `.` and `..`, a
+/// NUL, and a name longer than names are. Windows refuses besides what
+/// it would keep under another name or not as a file at all, which
+/// [`Unfit`] lists. What a repository must not hold for other reasons,
+/// such as a name that is `.git` to the file system, is not looked at
+/// here.
+pub fn fits(path: &[u8]) -> Result<(), Unfit> {
+    #[cfg(windows)]
+    let text = std::str::from_utf8(path).map_err(|_| Unfit::NotUtf8)?;
+    path.split(|byte| *byte == b'/').try_for_each(amiss)?;
+    #[cfg(windows)]
+    {
+        text.split('/').try_for_each(windows::fits)?;
+        if text.encode_utf16().count() >= windows::LONGEST {
+            return Err(Unfit::TooLong);
+        }
+    }
+    Ok(())
+}
+
 /// The relative path of the operating system for `path`, a path inside a
-/// repository: names in bytes with a `/` between them, no `/` before the
-/// first. Names that are empty, `.` or `..` are the caller's to refuse on
-/// every system.
+/// repository, or why it is none this system holds a file under, as
+/// [`fits`] tells.
 ///
 /// Linux and macOS: the same bytes. Windows: the names with a `\` between
-/// them, or why the path names no file Windows holds; the file reached by
-/// a path this returns is the one of that very name.
+/// them; the file reached by a path this returns is the one of that very
+/// name.
 pub fn from_repo(path: &[u8]) -> Result<Cow<'_, Path>, Unfit> {
+    fits(path)?;
     #[cfg(unix)]
     {
         use std::os::unix::ffi::OsStrExt;
@@ -99,8 +151,8 @@ pub fn from_repo(path: &[u8]) -> Result<Cow<'_, Path>, Unfit> {
     }
     #[cfg(windows)]
     {
+        // what fits is UTF-8
         let text = std::str::from_utf8(path).map_err(|_| Unfit::NotUtf8)?;
-        text.split('/').try_for_each(windows::fits)?;
         if !text.contains('/') {
             return Ok(Cow::Borrowed(Path::new(text)));
         }
@@ -155,8 +207,15 @@ mod windows {
         DEVICES.into_iter().any(is) || NUMBERED.into_iter().any(numbered)
     }
 
+    /// A path of this many UTF-16 units or more is longer than Windows
+    /// has paths.
+    pub const LONGEST: usize = 32_767;
+
     /// Whether Windows holds a file of this name, of this very name.
     pub fn fits(name: &str) -> Result<(), Unfit> {
+        if name.encode_utf16().count() > super::NAME {
+            return Err(Unfit::TooLong);
+        }
         let barred = |character: &char| {
             // the characters below a space; the one after `~` is a
             // character of a name to Windows, as it is to git
@@ -165,8 +224,7 @@ mod windows {
         if let Some(character) = name.chars().find(barred) {
             return Err(Unfit::Character(character));
         }
-        // the two names of dots alone are names of every system
-        if !matches!(name, "." | "..") && name.ends_with(['.', ' ']) {
+        if name.ends_with(['.', ' ']) {
             return Err(Unfit::EndsInDotOrSpace);
         }
         if device(name) {

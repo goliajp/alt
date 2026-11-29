@@ -1,6 +1,4 @@
-use alt_os::path;
-#[cfg(windows)]
-use alt_os::path::Unfit;
+use alt_os::path::{self, Unfit};
 use std::path::Path;
 
 fn a_path_and_its_bytes_turn_into_each_other() {
@@ -47,6 +45,76 @@ fn a_path_of_a_repository_is_one_of_the_system_and_back() {
             path::to_repo(Path::new(r"dir\sub/file")).unwrap(),
             &b"dir/sub/file"[..]
         );
+    }
+}
+
+fn a_path_no_repository_has_is_refused_on_every_system() {
+    let nul = Unfit::Character('\0');
+    let refused: [(&[u8], Unfit); 14] = [
+        (b"", Unfit::EmptyName),
+        (b"/", Unfit::EmptyName),
+        (b"/x", Unfit::EmptyName),
+        (b"x/", Unfit::EmptyName),
+        (b"a//b", Unfit::EmptyName),
+        (b".", Unfit::Dots),
+        (b"..", Unfit::Dots),
+        (b"a/./b", Unfit::Dots),
+        (b"a/..", Unfit::Dots),
+        (b"../x", Unfit::Dots),
+        (b"a\0b", nul),
+        (b"dir/\0", nul),
+        (b"\0/x", nul),
+        (b"./", Unfit::Dots),
+    ];
+    for (kept, reason) in refused {
+        assert_eq!(path::fits(kept), Err(reason), "{kept:?}");
+        assert_eq!(path::from_repo(kept).map(drop), Err(reason), "{kept:?}");
+    }
+    for kept in [".a", "a..b", ".git/x", "a/.b/..c", "...x"] {
+        assert_eq!(path::fits(kept.as_bytes()), Ok(()), "{kept}");
+    }
+}
+
+/// A name is as long as the system has names, and no longer: counted in
+/// bytes on Linux and macOS, in UTF-16 units on Windows.
+fn a_name_longer_than_the_system_has_names_is_refused_as_the_system_refuses_it() {
+    let root = alt_os::temp::tempdir().unwrap();
+    let (longest, longer) = ("a".repeat(255), "a".repeat(256));
+    // two bytes and one unit each, and three bytes and one unit each
+    let (accented, wide) = ("\u{e9}".repeat(128), "\u{540d}".repeat(255));
+    let in_units = cfg!(windows);
+    for (name, fits) in [
+        (&longest, true),
+        (&longer, false),
+        (&accented, in_units),
+        (&wide, in_units),
+    ] {
+        let kept = format!("dir/{name}");
+        let told = path::fits(kept.as_bytes());
+        assert_eq!(told.is_ok(), fits, "{}", name.len());
+        if !fits {
+            assert_eq!(told, Err(Unfit::TooLong));
+        }
+        // and so the file system has it
+        let made = std::fs::write(root.path().join(name), b"x");
+        assert_eq!(made.is_ok(), fits, "{} {made:?}", name.len());
+    }
+    // many names that each fit make a path that does, but for Windows,
+    // which has no path of 32767 units
+    let deep = vec!["b".repeat(200); 200].join("/");
+    assert_eq!(path::fits(deep.as_bytes()).is_ok(), !cfg!(windows));
+    #[cfg(windows)]
+    {
+        assert_eq!(path::fits(deep.as_bytes()), Err(Unfit::TooLong));
+        let most = vec!["b".repeat(199); 163].join("/");
+        assert_eq!(most.len(), 32_599);
+        assert_eq!(
+            path::fits(format!("{most}/{}", "c".repeat(166)).as_bytes()),
+            Ok(())
+        );
+        let over = format!("{most}/{}", "c".repeat(167));
+        assert_eq!(over.len(), 32_767);
+        assert_eq!(path::fits(over.as_bytes()), Err(Unfit::TooLong));
     }
 }
 
@@ -121,8 +189,6 @@ fn a_path_of_a_repository_windows_cannot_hold_is_refused_with_the_reason() {
         "a.nul",
         ".nul",
         "nul_",
-        "..",
-        ".",
         ".git",
         "a..b",
         "a b",
@@ -178,6 +244,8 @@ tests![
     a_path_and_its_bytes_turn_into_each_other,
     bytes_that_are_not_utf8_are_a_path_where_a_path_is_bytes,
     a_path_of_a_repository_is_one_of_the_system_and_back,
+    a_path_no_repository_has_is_refused_on_every_system,
+    a_name_longer_than_the_system_has_names_is_refused_as_the_system_refuses_it,
     #[cfg(unix)]
     every_path_of_a_repository_is_a_path_where_a_path_is_bytes,
     #[cfg(windows)]
