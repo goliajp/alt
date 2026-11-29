@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: docs
+summary: whose the time between the removal of an address and having it again is, with a test of both cases
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/attributed.rs
+touched: crates/alt-server-store/tests/it/database/accounts/attributed_again.rs
+touched: crates/alt-server/README.md
