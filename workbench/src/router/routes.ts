@@ -27,7 +27,7 @@ export type Route =
   | { page: 'migration'; repository: string };
 
 /** First segments that are pages or services of the instance: no repository is addressed by one of them. */
-export const reservedNames = ['repos', 'reviews', 'people', 'settings', 'admin', 'search', 'web', 'git', 'v1', 'api', 'oauth', 'cloud', 'livez', 'healthz', 'assets', 'device'] as const;
+export const reservedNames = ['repos', 'reviews', 'people', 'settings', 'admin', 'search', 'web', 'git', 'v1', 'api', 'oauth', 'cloud', 'livez', 'healthz', 'assets', 'device', 'login', 'logout', 'new', 'help', 'about', 'docs', 'explore', 'account', 'users', 'orgs', 'status', 'static', 'raw', 'inbox', 'notifications', 'metrics'] as const;
 
 const identity = /^[A-Za-z0-9_-]{1,128}$/;
 const accountName = /^[a-z0-9_-]{1,64}$/;

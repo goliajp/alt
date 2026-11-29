@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { filesHref, fromDocument, href, legacyHref, parseRoute, pathFromHex, pathToHex, reservedNames, splitRef } from './routes';
 import type { Route } from './routes';
+import { fragmentId } from './nav';
 import { documentHash } from '../documents';
 
 const id = 'a'.repeat(64), commit = 'b'.repeat(40);
@@ -72,4 +73,11 @@ test('the addresses of the earlier workbench lead to the pages that took their p
   expect(legacyHref(documentHash({ kind: 'review', repository: 'alt', actor: 'bob', request: 'q', epoch: '3' }))).toBe('/alt/reviews/3/bob/q');
   expect(fromDocument({ kind: 'tree', repository: 'alt', commit, path: 'ff' })).toEqual({ page: 'repo', repository: 'alt' });
   for (const other of ['', '#L12', '#device', '#document=%', '#settings/other']) expect(legacyHref(other)).toBeUndefined();
+});
+test('a fragment is read as text, and one that is no valid encoding as it is written', () => {
+  expect(fragmentId('#L12')).toBe('L12');
+  expect(fragmentId('#md-%E4%B8%BA%E4%BB%80%E4%B9%88')).toBe('md-为什么');
+  expect(fragmentId('#%E0')).toBe('%E0');
+  expect(fragmentId('#%')).toBe('%');
+  expect(fragmentId('')).toBe('');
 });

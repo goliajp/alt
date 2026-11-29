@@ -68,6 +68,8 @@ function install() {
     notify(); restore();
   });
   window.addEventListener('hashchange', () => {
+    // a fragment that names something on the page is a place on it, whatever an earlier address looked like
+    if (document.getElementById(fragmentId(location.hash))) return;
     const moved = legacyHref(location.hash);
     if (moved) { history.replaceState({ key: entryKey() }, '', moved); notify(); }
   });
@@ -100,10 +102,16 @@ export function Link({ href, onClick, ...props }: AnchorHTMLAttributes<HTMLAncho
   return <a {...props} href={href} onClick={click}/>;
 }
 
+/** What a fragment names, read as text; one that is no valid encoding names what it is written as. */
+export function fragmentId(hash: string): string {
+  const written = hash.replace(/^#/, '');
+  try { return decodeURIComponent(written); } catch { return written; }
+}
+
 /** Brings the line or the file an address names in its fragment into view once it is drawn. */
 export function useAnchor(hash: string, ready: boolean) {
   useEffect(() => {
     if (!ready || !hash || restoring) return;
-    document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: 'center' });
+    document.getElementById(fragmentId(hash))?.scrollIntoView({ block: 'center' });
   }, [hash, ready]);
 }
