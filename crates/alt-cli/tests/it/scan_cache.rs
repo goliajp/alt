@@ -5,6 +5,9 @@
 use std::path::Path;
 use std::process::Output;
 
+mod recorded;
+pub(crate) use recorded::recorded;
+
 fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()
         .current_dir(repo)
@@ -396,48 +399,4 @@ fn an_aborted_rebase_takes_an_edit_away_and_its_undo_brings_it_back() {
     assert!(conflict.starts_with("<<<<<<< "), "{conflict}");
     assert!(root.join(".alt/REBASE_STATE").exists());
     cache_agrees(root, "after the undo");
-}
-
-/// The stat the snapshot holds for `path`, when it is the one the file
-/// shows now.
-fn recorded(root: &Path, path: &str) -> bool {
-    let scan = root.join(".alt/index.scan");
-    let snapshot = alt_worktree::Snapshot::load(&scan, alt_git_codec::HashAlgo::Sha1).unwrap();
-    let at = snapshot.find(path.as_bytes()).unwrap();
-    let now = alt_worktree::FileStat::of(&std::fs::symlink_metadata(root.join(path)).unwrap());
-    snapshot.entries[at].stat == Some(now)
-}
-
-#[test]
-fn a_switch_records_the_stat_of_the_files_it_writes() {
-    let dir = repo();
-    let root = dir.path();
-    let files: Vec<String> = (0..400).map(|f| format!("many/f{f}.txt")).collect();
-    for file in &files {
-        write(root, file, "main\n");
-    }
-    ok(alt(root, &["add", "."]));
-    ok(alt(root, &["commit", "-m", "many"]));
-    ok(alt(root, &["switch", "-c", "other"]));
-    for file in &files {
-        write(root, file, "other\n");
-    }
-    ok(alt(root, &["add", "."]));
-    ok(alt(root, &["commit", "-m", "other"]));
-    // a file written within the tick of the clock the switch ends in is
-    // left for the next scan to record; writing these takes many ticks
-    for to in ["main", "other"] {
-        ok(alt(root, &["switch", to]));
-        let recorded = files.iter().filter(|file| recorded(root, file)).count();
-        assert!(recorded > 0, "switch to {to} recorded no stat");
-        if recorded == files.len() {
-            // the status that follows has nothing to learn
-            let scan = std::fs::read(root.join(".alt/index.scan")).unwrap();
-            assert_eq!(
-                status(root),
-                format!("On branch {to}\nnothing to commit, working tree clean\n")
-            );
-            assert_eq!(std::fs::read(root.join(".alt/index.scan")).unwrap(), scan);
-        }
-    }
 }

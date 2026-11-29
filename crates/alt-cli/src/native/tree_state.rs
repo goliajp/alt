@@ -5,6 +5,7 @@
 
 use std::cell::OnceCell;
 use std::os::unix::fs::FileExt;
+use std::time::Duration;
 
 use alt_worktree::{Delta, PathMatcher, ScanOptions, Snapshot, Staged, Untracked};
 
@@ -12,19 +13,18 @@ use super::*;
 
 mod held;
 mod lists;
+mod planned;
+mod reconverted;
 mod watching;
 pub(super) use watching::wrote_file;
 
 use held::HELD;
 pub use held::hold_snapshots;
+pub(super) use planned::{Attributes, Planned, Rescan, attributes_dir, lfs_rules_in};
 
-/// A checkout worked out from the entries of a tree.
-pub(super) struct Planned {
-    /// the snapshot id of the index it ends with
-    pub(super) index: String,
-    /// the mode and the content snapshot it writes at each path
-    pub(super) files: std::collections::HashMap<Vec<u8>, (u32, String)>,
-}
+/// How long `status --no-stat` waits for a process that is writing the
+/// snapshot: a write takes no time to speak of, a stopped process any.
+const REREAD_WAITS: Duration = Duration::from_secs(2);
 
 /// What a scan found, the moment it began, and the converter it read
 /// files with when it read any.
@@ -44,17 +44,26 @@ impl NativeRepo<'_> {
         self.index_path.with_file_name("index.scan")
     }
 
+    /// The snapshot last kept beside the index: the copy held of it while
+    /// its file is the one the copy was taken from, else what the file
+    /// says. Another process wrote that file then, and an answer held for
+    /// a watched tree went by the copy: it is dropped with it.
+    fn snapshot_last_kept(&self, algo: HashAlgo) -> Option<Snapshot> {
+        let path = self.snapshot_path();
+        HELD.get(&path).or_else(|| {
+            watching::forget(&self.root);
+            let read = Snapshot::load(&path, algo)?;
+            HELD.put(&path, &read);
+            Some(read)
+        })
+    }
+
     /// The snapshot of the index as it is now: the one on disk when it was
     /// built from this index, else a new one that takes over what the old
     /// one knows about unchanged entries.
     pub(super) fn worktree_snapshot(&self) -> Res<Snapshot> {
         let algo = self.store.algo()?;
-        let path = self.snapshot_path();
-        let prior = HELD.get(&path).or_else(|| {
-            let read = Snapshot::load(&path, algo)?;
-            HELD.put(&path, &read);
-            Some(read)
-        });
+        let prior = self.snapshot_last_kept(algo);
         if let Some(snapshot) = &prior
             && index_checksum(&self.index_path, algo.raw_len())?.as_ref()
                 == Some(&snapshot.index_id)
@@ -68,13 +77,27 @@ impl NativeRepo<'_> {
         Ok(Snapshot::of_index(&index, id, algo, prior.as_ref()))
     }
 
-    /// Keeps what a scan learned. The snapshot is a cache: where it cannot
-    /// be written, the next scan reads the files again.
-    pub(super) fn keep_snapshot(&self, snapshot: &mut Snapshot) {
+    /// Keeps what a scan learned; whether it is kept. The snapshot is a
+    /// cache: where it cannot be written, or another process wrote it in
+    /// the meantime or is writing it, the next scan reads the files again.
+    pub(super) fn keep_snapshot(&self, snapshot: &mut Snapshot) -> bool {
+        self.keep_snapshot_within(snapshot, Duration::ZERO).is_ok()
+    }
+
+    /// [`keep_snapshot`](Self::keep_snapshot) that waits `upto` for a
+    /// process that is writing the snapshot; why where it is not kept.
+    fn keep_snapshot_within(&self, snapshot: &mut Snapshot, upto: Duration) -> Result<(), String> {
         let path = self.snapshot_path();
-        if snapshot.changed && snapshot.save(&path).is_ok() {
-            HELD.put(&path, snapshot);
+        #[cfg(debug_assertions)]
+        crate::crash::held("snapshot-keep");
+        if snapshot.changed {
+            let saved = snapshot.save_within(&path, upto);
+            saved
+                .map_err(|e| e.to_string())?
+                .map_err(|why| why.to_string())?;
         }
+        HELD.put(&path, snapshot);
+        Ok(())
     }
 
     /// Scans the working tree against `snapshot`, each file seen as it
@@ -180,36 +203,6 @@ impl NativeRepo<'_> {
         });
     }
 
-    /// After a checkout put `index` in place: the snapshot of that index,
-    /// with the stat of each file the checkout wrote. A file written in the
-    /// current tick of the clock is left out and read by the next scan.
-    pub(super) fn snapshot_checked_out(&self, index: &[u8]) -> Res<()> {
-        let algo = self.store.algo()?;
-        let mut written = std::mem::take(&mut *self.written.borrow_mut());
-        // only where this is the index the planned checkout ends with do
-        // the files it wrote hold what the entries name
-        let planned = self.planned.borrow_mut().take();
-        if !planned.is_some_and(|p| p.index == recovery::hash(index)) {
-            written.clear();
-        }
-        let parsed = Index::parse(index, algo)?;
-        let path = self.snapshot_path();
-        let prior = HELD.get(&path).or_else(|| Snapshot::load(&path, algo));
-        let id = &index[index.len() - algo.raw_len()..];
-        let mut next = Snapshot::of_index(&parsed, id, algo, prior.as_ref());
-        let control = self.index_path.parent().ok_or("index has no directory")?;
-        let clock = alt_worktree::Clock::read(control).unwrap_or(alt_worktree::Clock::UNREADABLE);
-        for (path, stat) in written {
-            next.settle_path(&path, stat, &clock);
-        }
-        next.fill_trees();
-        if let Some(prior) = &prior {
-            self.follow_index(prior, &mut next);
-        }
-        self.keep_snapshot(&mut next);
-        Ok(())
-    }
-
     /// The tree of the commit HEAD names; `None` when there is no commit yet.
     pub(super) fn head_tree(&self) -> Res<Option<ObjectId>> {
         let Some(commit) = self.store.refs.resolve(&self.head_branch()?)? else {
@@ -230,16 +223,48 @@ impl NativeRepo<'_> {
     /// HEAD, index and working tree compared. `untracked` says which of
     /// the files the index does not have are looked for.
     pub(super) fn tree_state(&self, untracked: Untracked) -> Res<TreeState> {
+        let snapshot = self.worktree_snapshot()?;
+        Ok(self.tree_state_by(snapshot, untracked, Duration::ZERO)?.0)
+    }
+
+    /// [`tree_state`](Self::tree_state) that takes no file for unchanged
+    /// by its stat: every tracked file is read, and the stat of each
+    /// that holds what the index names is recorded anew, over whatever
+    /// another process recorded meanwhile. Where that cannot be written
+    /// the answer stands, and what hid a change may hide it still from
+    /// the next command: a line of the diagnostics says why.
+    pub(super) fn tree_state_reread(&self, untracked: Untracked) -> Res<TreeState> {
         let mut snapshot = self.worktree_snapshot()?;
+        snapshot.forget_stats();
+        // an answer held for a watched tree went by those stats
+        watching::forget(&self.root);
+        let (state, kept) = self.tree_state_by(snapshot, untracked, REREAD_WAITS)?;
+        if let Err(why) = kept {
+            let said = format!("warning: what was read is not recorded: {why}\n");
+            crate::diagnostics::emit(said.as_bytes())?;
+        }
+        Ok(state)
+    }
+
+    /// The three compared by way of `snapshot`, and whether what the scan
+    /// learned is kept, a process that is writing the snapshot waited
+    /// for `upto`.
+    fn tree_state_by(
+        &self,
+        mut snapshot: Snapshot,
+        untracked: Untracked,
+        upto: Duration,
+    ) -> Res<(TreeState, Result<(), String>)> {
         snapshot.fill_trees();
         let staged = snapshot.staged(&self.store.odb, self.head_tree()?)?;
         let delta = self.scan_delta(&mut snapshot, untracked)?;
-        self.keep_snapshot(&mut snapshot);
-        Ok(TreeState {
+        let kept = self.keep_snapshot_within(&mut snapshot, upto);
+        let state = TreeState {
             snapshot,
             staged,
             delta,
-        })
+        };
+        Ok((state, kept))
     }
 
     /// HEAD to index alone.

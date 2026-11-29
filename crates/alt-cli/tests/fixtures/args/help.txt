@@ -1443,6 +1443,7 @@ Usage: alt status [OPTIONS]
 Options:
   -u, --untracked-files[=<MODE>]  Which untracked files to show: `no`, `normal` (a directory with nothing tracked in it as one path) or `all`, or a boolean for `normal` or `no`; `all` when the option is given without a mode, and without the option what `status.showUntrackedFiles` sets
       --json                      Emit a stable JSON object instead of the human-readable view
+      --no-stat                   Read every tracked file and compare what it holds, instead of taking a file for unchanged while its size and times are those last recorded for it; what is recorded is made anew from what is read
       --workspace <WORKSPACE>     Operate in the named parallel workspace instead of the default one
       --request-id <HEX>          Stable request identity for a write in an existing native repository
   -h, --help                      Print help

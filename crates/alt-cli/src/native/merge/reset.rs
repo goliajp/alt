@@ -64,6 +64,7 @@ impl NativeRepo<'_> {
         let mut edit = tree_edit::TreeEdit {
             index: tree_edit::fresh(&entries),
             files: Vec::new(),
+            whole: true,
         };
         for path in self.paths_off(&self.index()?, &entries)? {
             edit.write(&path, wanted.get(&path).copied());

@@ -227,10 +227,10 @@ impl NativeRepo<'_> {
                     new: Some(RefTarget::Oid(commit)),
                 },
             ];
-            let mut edit = TreeEdit {
-                index: left.clone(),
-                files: Vec::new(),
-            };
+            let mut edit = TreeEdit::of(Index {
+                entries: left.clone(),
+                ..index_file::empty_index()
+            });
             for path in &off {
                 edit.write(path, wanted.get(path).copied());
             }
