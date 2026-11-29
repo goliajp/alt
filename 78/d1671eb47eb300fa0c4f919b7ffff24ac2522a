@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: compare status with the three trees through conflicts, more commands, links, modes, workspaces and attribute files
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/status_exact.rs
+touched: crates/alt-cli/tests/it/status_exact/held.rs
