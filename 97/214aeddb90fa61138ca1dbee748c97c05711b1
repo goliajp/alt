@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: where a file has holes is not asked of a share, which calls itself ntfs over any file system
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/holes.rs
+touched: crates/alt-os/src/win.rs
+touched: crates/alt-os/tests/it/share.rs
