@@ -1046,9 +1046,9 @@ it lists. Nothing else is needed, in any workspace.
 
 Replace `alt` and `altd` together. A current `alt` gives no request to an
 older `altd`: it stops the one that runs, and since the one it then starts
-is the older program again, each command waits five seconds for it and
-then runs by itself. An older `alt` beside a current `altd` is served by
-it, and goes by the current build's record. Where an older build still
+is the older program again, which does not say what it is when asked,
+each command runs by itself. An older `alt` beside a current `altd` is
+served by it, and goes by the current build's record. Where an older build still
 runs in the same repository, each build makes the record again that the
 other left: the commands are right and read the files more often, and the
 older build goes on recording what hides a change.
@@ -1078,17 +1078,35 @@ alt status --no-stat
 ```
 
 It lists each file that differs from the index and records anew what it
-found, so that the commands after it list the same. Each workspace has a
-record of its own (`--workspace NAME`). Where another alt command wrote the
-record while it ran, it fails with `what was read could not be recorded` and
-prints nothing: run it again.
+found, over whatever another alt command recorded while it ran, so that the
+commands after it list the same. Each workspace has a record of its own
+(`--workspace NAME`).
+
+Where it cannot write the record it still lists what it read and ends as
+`alt status` does, and says why in one line on standard error (in the
+`diagnostics` of a `--json` answer): `warning: what was read is not
+recorded: …`. That is so in a repository that cannot be written to, and
+where another process holds the lock on the record (`index.scan.lock`
+beside it) for more than two seconds, as a stopped alt command does; the
+line then names that process. The commands after it go by the record as it
+was, so run it again once the cause is gone. Any other command that finds
+the lock held does not wait: it keeps nothing of what it learned and reads
+those files again the next time.
 
 It can list a file that `alt status` did not list and no build hid. What is
 recorded of a file goes by the `.gitattributes` files and the `core.autocrlf`
 and `core.eol` settings of the moment it was read, as it does for git: after
 one of them is edited by hand, a file whose line endings would now be
-stored otherwise is listed only once it is read again. A checkout that
-changes a `.gitattributes` file reads the files beneath it again by itself.
+stored otherwise is listed only once it is read again.
+
+A command that itself changes a `.gitattributes` file in the working tree
+(`alt switch`, `alt reset --hard`, `alt merge`, `alt stash pop` and the
+like) also writes again each tracked file beneath it that the change has
+stored another way and that held no change of yours, as the file left in
+the tree asks: afterwards the tree is the one a fresh checkout makes and
+`alt status` lists none of them. Git leaves such a file with the line
+endings it had and calls it unchanged until something makes it read the
+file. A file that held a change of yours is not written and is listed.
 
 ## Preserve data and exit to Git
 
