@@ -51,6 +51,8 @@ impl NativeRepo<'_> {
         let algo = self.store.algo()?;
         let path = self.snapshot_path();
         let prior = HELD.get(&path).or_else(|| {
+            // an answer held for a watched tree went by the snapshot held
+            watching::forget(&self.root);
             let read = Snapshot::load(&path, algo)?;
             HELD.put(&path, &read);
             Some(read)

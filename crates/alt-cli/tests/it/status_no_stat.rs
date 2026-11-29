@@ -61,6 +61,23 @@ fn a_change_a_wrong_record_hides_is_listed_and_hidden_no_longer() {
 }
 
 #[test]
+fn the_daemon_lists_a_change_another_process_read_again() {
+    let dir = hidden_change();
+    let root = dir.path();
+    // the daemon answers, and holds its answer where it watches the tree
+    for _ in 0..2 {
+        assert!(run(root, &PLAIN, true).contains("\"clean\":true"));
+    }
+    let _stop = Stop(daemon_pid(root), false);
+    assert_eq!(changed(root, &REREAD, false), ["a.txt"]);
+    assert_eq!(changed(root, &PLAIN, true), ["a.txt"]);
+    assert_eq!(
+        changed(root, &["status", "-uno", "--json"], true),
+        ["a.txt"]
+    );
+}
+
+#[test]
 fn a_tree_that_is_as_recorded_reads_the_same() {
     let dir = alt_os::temp::tempdir().unwrap();
     let root = dir.path();
