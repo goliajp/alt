@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: read the head of a request apart from handling it in the wire test server
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/wire_test_server.rs
+touched: crates/alt-cli/tests/it/wire_test_server/guarded.rs
+touched: crates/alt-cli/tests/it/wire_test_server/head.rs
