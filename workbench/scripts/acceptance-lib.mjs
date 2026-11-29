@@ -88,5 +88,7 @@ export async function shots(page, directory, name) {
   }
   await setTheme(page, 'light');
   await closeMenu(page);
+  // the menu keeps the focus it was opened with: the keys of the page go to the page again
+  await page.evaluate(() => document.activeElement?.blur());
   await page.setViewportSize({ width: 1440, height: 1000 });
 }

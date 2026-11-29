@@ -118,9 +118,9 @@ await run(stage, async current => {
     await phone.context.close();
 
     await turn(page, 'tokens');
-    await page.getByRole('heading', { name: 'Terminal credentials', exact: true }).waitFor();
+    await page.locator('#content').getByRole('heading', { name: 'Terminal credentials', exact: true }).waitFor();
     await page.locator('[data-section=agent-credentials] .panel [data-state=empty], [data-section=agent-credentials] .panel table').first().waitFor();
-    check('the tokens are on a page of their own, each empty list saying what would be in it', await page.getByRole('heading', { name: 'Agent credentials', exact: true }).count() === 1 && page.url() === `${origin}/settings/tokens` && await page.locator('[data-section=client-credentials] [data-state=empty] h3').count() === 1);
+    check('the tokens are on a page of their own, each empty list saying what would be in it', await page.locator('#content').getByRole('heading', { name: 'Agent credentials', exact: true }).count() === 1 && page.url() === `${origin}/settings/tokens` && await page.locator('[data-section=client-credentials] [data-state=empty] h3').count() === 1);
     await shots(page, shotsDirectory, 'settings-tokens');
     await page.goto(`${origin}/admin/accounts`);
     await page.locator('[data-page=accounts] [data-state=empty]').waitFor();
@@ -149,7 +149,7 @@ await run(stage, async current => {
     await page.locator('.account-row[data-account=mallory]').waitFor();
     check('an administrator verifies what waits and changes a state', await page.locator('.account-row[data-account=mallory] select').inputValue() === 'read_only' && await page.locator('.account-row[data-account=chief] select').count() === 0);
     await turn(page, 'instance');
-    await page.getByRole('heading', { name: 'Instance status', exact: true }).waitFor();
+    await page.locator('#content').getByRole('heading', { name: 'Instance status', exact: true }).waitFor();
     check('the instance is on a page of its own', true);
     await chief.context.close();
   } else {

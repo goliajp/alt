@@ -77,8 +77,12 @@ await run('browser', async current => {
 
   // what is not there, and what the network does to a page
   await page.goto(`${origin}/repository/files/${branch}/no/such/file.txt`);
+  const absent = page.locator('.content [data-state=empty], .content [data-state=missing]');
+  await absent.waitFor();
+  check('a path a branch does not have says so and leads back', (await absent.innerText()).includes('no/such/file.txt') && await absent.getByRole('link').count() === 1);
+  await page.goto(`${origin}/repository/files/${branch}/wide/f9999`);
   await state(page, 'empty').waitFor();
-  check('a path a branch does not have says so and leads back', (await state(page, 'empty').innerText()).includes('no/such/file.txt') && await state(page, 'empty').getByRole('link').count() === 1);
+  check('so does a name its directory does not list', (await state(page, 'empty').innerText()).includes('wide/f9999'));
   await page.goto(`${origin}/repository/files/no-such-branch/a`);
   await state(page, 'empty').waitFor();
   check('a ref the repository does not have says so', (await state(page, 'empty').innerText()).includes('no-such-branch'));
@@ -106,9 +110,10 @@ await run('browser', async current => {
   await state(page, 'denied').waitFor();
   check('what the account may not read says so', true);
   let release;
-  await page.route(history, async route => { await new Promise(done => { release = done; }); await route.continue(); }, { times: 1 });
+  const held = new Promise(asked => { void page.route(history, async route => { await new Promise(done => { release = done; asked(); }); await route.continue(); }, { times: 1 }); });
   await page.reload();
-  await page.locator('.loading[role=status]').waitFor();
+  await held;
+  await page.locator('.content .loading[role=status]').waitFor();
   check('while a list is asked for the frame of the page stays and its place is held', await page.locator('.repo-head .tabs a[aria-current=page]').innerText() === 'Commits');
   release();
 
@@ -116,7 +121,7 @@ await run('browser', async current => {
   await rows(page).first().waitFor();
   await page.keyboard.press('j');
   await page.locator('.rail-r .preview-subject').waitFor();
-  check('the commit under the cursor is read beside the list', (await cursor(page).innerText()).includes((await page.locator('.rail-r .preview-subject').innerText()).slice(0, 20)));
+  check('the commit under the cursor is read beside the list', (await cursor(page).getAttribute('data-oid')).startsWith(await page.locator('.rail-r .kv .kv-row').first().locator('dd').innerText()));
   await shots(page, shotsDirectory, 'commits');
   await page.keyboard.press('Enter');
   await page.waitForURL(new RegExp(`${origin}/repository/commits/[0-9a-f]{40}$`));

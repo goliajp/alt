@@ -21,11 +21,13 @@ export type ApprovalContext = {
 export type Review = {
   key: RequestKey; inspected: ApprovalContext; integration_id: string;
   candidate_id: string; historical_reviewer: string;
-  changes: { path: string; kind: string; before: string | null; after: string | null; patch: string | null }[];
+  changes: { path: string; kind: string; before: string | null; after: string | null; patch: string | null; compared?: Compared | null }[];
   evidence: { id: string; command: string; outcome: string; source: string; accepted: boolean; reason: string }[];
   changes_truncated: boolean; original_changes_url: string;
   approved: boolean; eligible: boolean; reason: string;
 };
+/** What changed inside one file: the lines counted, and the hunks, each line led by a blank, `-` or `+`. */
+export type Compared = { binary: boolean; additions: number; deletions: number; hunks: { old_start: number; old_lines: number; new_start: number; new_lines: number; section: string | null; lines: string[] }[]; hunks_next: string | null };
 export type Tree = { commit: string; path: string; display_path: string; parent: string | null; entries: { name: string; path: string; display_path: string; oid: string; kind: 'tree' | 'blob' | 'symlink' | 'gitlink'; bytes: number | null }[]; next: string | null };
 export type Blob = { oid: string; bytes: string; text: string | null; truncated: boolean; download_url: string };
 /** Who signed a commit: the account its address counts as, shown as that account shows itself, or what the object has. */

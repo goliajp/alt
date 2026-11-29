@@ -12,7 +12,7 @@ const row = (page, index) => page.locator('tr[data-row][data-oid]').nth(index);
 const beside = async (page, index) => {
   await row(page, index).locator('td').nth(2).click();
   const oid = await row(page, index).getAttribute('data-oid');
-  await page.locator('.rail-r .kv .mono').filter({ hasText: oid.slice(0, 8) }).first().waitFor();
+  await page.locator('.rail-r .kv .kv-row').first().locator('dd').filter({ hasText: oid.slice(0, 8) }).waitFor();
   return { row: await row(page, index).innerText(), signed: page.locator('.rail-r .kv .signed') };
 };
 /** the history, then the page of the commit that is hers */

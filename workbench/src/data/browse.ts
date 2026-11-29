@@ -1,5 +1,5 @@
 import { api, query, repoPath } from '../api';
-import type { Blob, Commit, Page, Repository, Review, Tree } from '../api';
+import type { Blob, Commit, Compared, Page, Repository, Review, Tree } from '../api';
 import { hunkHeader, hunkLines, parsePatch } from '../diff/model';
 import type { FileDiff, FileKind } from '../diff/model';
 import { pathToHex } from '../router/routes';
@@ -103,16 +103,18 @@ export async function lastChanged(name: string, commit: string, hexPath: string,
   }
 }
 
-type Compared = { binary: boolean; additions: number; deletions: number; hunks: { old_start: number; old_lines: number; new_start: number; new_lines: number; section: string | null; lines: string[] }[]; hunks_next: string | null };
 type Change = { path: string; display_path: string; previous_display_path: string | null; kind: FileKind; before_bytes: number | null; after_bytes: number | null; uncompared: 'identical' | 'link' | 'size' | null; compared: Compared | null };
 type ChangesAnswer = { commit: string; parent: string | null; files: number; files_truncated: boolean; next: string | null; changes: Change[] };
+function hunksOf(compared: Compared | null | undefined) {
+  return (compared?.hunks ?? []).map(hunk => ({ header: hunkHeader(hunk.old_start, hunk.old_lines, hunk.new_start, hunk.new_lines, hunk.section), lines: hunkLines(hunk.lines, hunk.old_start, hunk.new_start) }));
+}
 function fileDiff(change: Change): FileDiff {
   const compared = change.compared;
   return {
     key: change.path, path: change.display_path, previousPath: change.previous_display_path, kind: change.kind,
     additions: compared?.additions ?? 0, deletions: compared?.deletions ?? 0, binary: compared?.binary ?? false,
     uncompared: change.uncompared, bytes: [change.before_bytes, change.after_bytes],
-    hunks: (compared?.hunks ?? []).map(hunk => ({ header: hunkHeader(hunk.old_start, hunk.old_lines, hunk.new_start, hunk.new_lines, hunk.section), lines: hunkLines(hunk.lines, hunk.old_start, hunk.new_start) })),
+    hunks: hunksOf(compared),
     more: compared?.hunks_next ?? null,
   };
 }
@@ -130,14 +132,20 @@ export async function moreLines(name: string, commit: string, file: FileDiff, si
 }
 
 const reviewKinds: Record<string, FileKind> = { added: 'added', add: 'added', deleted: 'deleted', delete: 'deleted', renamed: 'renamed' };
-/** The changes of a review as the pages that show a difference take them. */
+/**
+ * The changes of a review as the pages that show a difference take them. A
+ * service that compares the two versions itself says so in `compared`; one
+ * that does not gives only the patch, which is then read here.
+ */
 export function reviewFiles(review: Review): FileDiff[] {
   return review.changes.map(change => {
-    const hunks = change.patch === null ? [] : parsePatch(change.patch);
+    const compared = change.compared;
+    const hunks = compared ? hunksOf(compared) : change.patch === null ? [] : parsePatch(change.patch);
     const count = (kind: '+' | '-') => hunks.reduce((sum, hunk) => sum + hunk.lines.filter(line => line.kind === kind).length, 0);
     return {
       key: change.path, path: change.path, previousPath: null, kind: reviewKinds[change.kind] ?? 'modified',
-      additions: count('+'), deletions: count('-'), binary: false, uncompared: change.patch === null ? 'size' : null,
+      additions: compared?.additions ?? count('+'), deletions: compared?.deletions ?? count('-'), binary: compared?.binary ?? false,
+      uncompared: !compared && change.patch === null ? 'size' : null,
       bytes: [null, null], hunks, more: null,
     };
   });
