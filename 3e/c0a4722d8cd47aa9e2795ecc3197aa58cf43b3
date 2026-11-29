@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: leave a server files to answer with: connections past a quarter of them wait to be taken
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-cli/src/bin/altd_server/http/mod.rs
+touched: crates/alt-cli/src/bin/altd_server/http/room.rs
+touched: crates/alt-cli/src/bin/altd_server/http/tests/workers/sources.rs
+touched: crates/alt-cli/src/bin/altd_server/told.rs
+touched: crates/alt-cli/tests/it/altd_server_many_repos.rs
+touched: crates/alt-os/src/sys.rs
