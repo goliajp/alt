@@ -1,0 +1,117 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { Button, Input } from '@golia/ui/controls';
+import { byteSize } from '../format';
+import { Link } from '../router/nav';
+import { useApp, usePageKeys } from '../shell/context';
+import { Copy, RailTitle, Seg } from '../shell/parts';
+import { changedTree } from './model';
+import type { FileDiff, TreeNode } from './model';
+import { DiffTable } from './view';
+
+type Layout = 'split' | 'unified';
+const kinds = { added: ['a', 'kindAdded'], deleted: ['d', 'kindDeleted'], modified: ['m', 'kindModified'], renamed: ['m', 'kindRenamed'] } as const;
+
+function readSeen(key: string): Set<string> {
+  try { const value: unknown = JSON.parse(localStorage.getItem(key) ?? '[]'); return new Set(Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []); } catch { return new Set(); }
+}
+
+function Tree({ nodes, seen, mark, only, setOnly, shown }: { nodes: TreeNode[]; seen: Set<string>; mark: (file: FileDiff, value: boolean) => void; only: string; setOnly: (path: string) => void; shown: (file: FileDiff) => boolean }) {
+  const { t } = useApp();
+  return <ul>{nodes.map(node => {
+    if (node.type === 'directory') return <li key={node.path}>
+      <span className="tree-row"><span className="tw"><ChevronDown size={12} aria-hidden="true"/></span><button type="button" className="dir" aria-pressed={only === node.path} title={t.onlyThisDirectory} onClick={() => setOnly(only === node.path ? '' : node.path)}><span className="t">{node.name}/</span></button></span>
+      <Tree nodes={node.children} seen={seen} mark={mark} only={only} setOnly={setOnly} shown={shown}/>
+    </li>;
+    if (!shown(node.file)) return null;
+    const [tone, word] = kinds[node.file.kind];
+    const done = seen.has(node.file.key);
+    return <li key={node.file.key}><span className={`tree-row${done ? ' seen' : ''}`}>
+      <span className="tw"/>
+      <a href={`#f${node.index}`}><span className="t">{node.name}</span><span className={`st ${tone}`}>{t[word]} +{node.file.additions} −{node.file.deletions}</span></a>
+      <input type="checkbox" checked={done} aria-label={`${t.seen} ${node.file.path}`} onChange={event => mark(node.file, event.target.checked)}/>
+    </span></li>;
+  })}</ul>;
+}
+
+function FileSection({ file, index, layout, noBlank, done, mark, fileHref, more }: { file: FileDiff; index: number; layout: Layout; noBlank: boolean; done: boolean; mark: (file: FileDiff, value: boolean) => void; fileHref?: (file: FileDiff) => string | undefined; more?: (file: FileDiff) => Promise<void> }) {
+  const { t } = useApp();
+  const [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
+  const to = fileHref?.(file);
+  const why = file.binary ? t.diffBinary.replace('{before}', byteSize(file.bytes[0])).replace('{after}', byteSize(file.bytes[1]))
+    : file.uncompared === 'identical' ? t.diffModeOnly : file.uncompared === 'link' ? t.diffLink : file.uncompared === 'size' ? t.diffTooLarge : file.hunks.length === 0 ? t.diffNoLines : '';
+  return <section className={`diff-file${done ? ' seen' : ''}`} id={`f${index}`} data-path={file.path}>
+    <div className="diff-head">
+      <label className="check" title={t.seenHint}><input type="checkbox" checked={done} onChange={event => mark(file, event.target.checked)}/> {t.seen}</label>
+      {file.previousPath && <><span className="file muted">{file.previousPath}</span><span className="muted">→</span></>}
+      {to ? <Link className="file" href={to}>{file.path}</Link> : <span className="file">{file.path}</span>}
+      <span className="grow"/><span className="count-add">+{file.additions}</span><span className="count-del">−{file.deletions}</span><Copy text={file.path} label={t.copyPath}/>
+    </div>
+    {done ? <p className="folded">{t.seenFolded}</p> : <>
+      {why && <p className="pad muted small">{why}</p>}
+      {file.hunks.length > 0 && <DiffTable hunks={file.hunks} split={layout === 'split'} noBlank={noBlank}/>}
+      {file.more && more && <p className="pad small"><Button small busy={busy} onClick={async () => { setBusy(true); setFailed(false); try { await more(file); } catch { setFailed(true); } finally { setBusy(false); } }}>{t.diffMoreLines}</Button>{failed && <span className="bad" role="alert">　{t.failed}</span>}</p>}
+    </>}
+  </section>;
+}
+
+/**
+ * How the changed files of a commit or a review are shown, and the switches of
+ * that: side by side or in one column, without the changes of blanks, one
+ * directory alone, and the files the reader marked as seen, which are kept in
+ * this browser under `storageKey`.
+ */
+export function useDiffPane({ files, total, storageKey, fileHref, more }: { files: FileDiff[]; total?: number; storageKey: string; fileHref?: (file: FileDiff) => string | undefined; more?: (file: FileDiff) => Promise<void> }) {
+  const { t } = useApp();
+  const [layout, setLayout] = useState<Layout>(() => window.innerWidth >= 1100 ? 'split' : 'unified');
+  const [noBlank, setNoBlank] = useState(false), [only, setOnly] = useState(''), [filter, setFilter] = useState('');
+  const [seen, setSeen] = useState(() => ({ key: storageKey, paths: readSeen(storageKey) }));
+  const marks = seen.key === storageKey ? seen.paths : readSeen(storageKey);
+  if (seen.key !== storageKey) setSeen({ key: storageKey, paths: marks });
+  const mark = (file: FileDiff, value: boolean) => setSeen(current => {
+    const paths = new Set(current.paths);
+    if (value) paths.add(file.key); else paths.delete(file.key);
+    try { localStorage.setItem(storageKey, JSON.stringify([...paths])); } catch { /* the marks last for this page */ }
+    return { key: storageKey, paths };
+  });
+  const tree = useMemo(() => changedTree(files), [files]);
+  const shown = (file: FileDiff) => file.path.startsWith(only) && file.path.toLowerCase().includes(filter.trim().toLowerCase());
+  const hunk = useRef(-1);
+  useEffect(() => { hunk.current = -1; }, [storageKey, layout, noBlank, only]);
+  const step = (by: number) => {
+    const hunks = [...document.querySelectorAll<HTMLElement>('.diff-file:not(.seen) tr[data-hunk]')];
+    if (!hunks.length) return;
+    hunk.current = Math.max(0, Math.min(hunks.length - 1, hunk.current + by));
+    document.querySelectorAll('tr[data-hunk][data-cur]').forEach(row => row.removeAttribute('data-cur'));
+    hunks[hunk.current].setAttribute('data-cur', '');
+    hunks[hunk.current].scrollIntoView({ block: 'center' });
+  };
+  usePageKeys({
+    n: () => step(1), p: () => step(-1),
+    s: () => setLayout(value => value === 'split' ? 'unified' : 'split'),
+    i: () => setNoBlank(value => !value),
+    v: () => {
+      const at = document.querySelector('tr[data-hunk][data-cur]')?.closest<HTMLElement>('.diff-file') ?? document.querySelector<HTMLElement>('.diff-file:not(.seen)');
+      const file = files.find(candidate => candidate.path === at?.dataset.path);
+      if (file) mark(file, !marks.has(file.key));
+    },
+  });
+  const visible = files.map((file, index) => ({ file, index })).filter(item => shown(item.file));
+  const additions = files.reduce((sum, file) => sum + file.additions, 0), deletions = files.reduce((sum, file) => sum + file.deletions, 0);
+  const left: ReactNode = <>
+    <RailTitle hint={<span id="seen-count">{t.seenCount.replace('{n}', String(files.filter(file => marks.has(file.key)).length)).replace('{total}', String(files.length))}</span>}>{t.changedFiles.replace('{n}', String(total ?? files.length))}</RailTitle>
+    <Input type="search" className="tree-filter" value={filter} placeholder={t.filterByPath} aria-label={t.filterByPath} onChange={event => setFilter(event.target.value)}/>
+    <nav className="tree" aria-label={t.changedFilesLabel}><Tree nodes={tree} seen={marks} mark={mark} only={only} setOnly={setOnly} shown={shown}/></nav>
+    <p className="small muted rail-hint">{t.diffRailHint}　<kbd>n</kbd> <kbd>p</kbd>　<kbd>v</kbd></p>
+  </>;
+  const toolbar = (extra?: ReactNode): ReactNode => <div className="file-bar">
+    <Seg label={t.layout} value={layout} choices={[['split', t.sideBySide], ['unified', t.unified]]} onChange={setLayout}/>
+    <label className="check"><input type="checkbox" checked={noBlank} onChange={event => setNoBlank(event.target.checked)}/> {t.ignoreBlank}</label>
+    {only && <span className="small">{t.onlyShowing} <span className="mono">{only}</span> <Button small onClick={() => setOnly('')}>{t.showAll}</Button></span>}
+    <span className="grow"/>{extra}<span className="small"><span className="count-add">+{additions}</span> <span className="count-del">−{deletions}</span></span>
+  </div>;
+  const body: ReactNode = visible.length === 0 && files.length > 0 ? <div className="empty"><h3>{t.diffFilteredTitle}</h3><div className="acts"><Button small onClick={() => { setOnly(''); setFilter(''); }}>{t.showAll}</Button></div></div>
+    : visible.map(({ file, index }) => <FileSection key={file.key} file={file} index={index} layout={layout} noBlank={noBlank} done={marks.has(file.key)} mark={mark} fileHref={fileHref} more={more}/>);
+  return { left, toolbar, body };
+}

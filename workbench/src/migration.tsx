@@ -42,7 +42,7 @@ function RequestPicker({items,current,pick,t,disabled}:{items:Journal[];current:
   if(!items.length) return null;
   return <Field label={t.migrationRequest}><NativeSelect disabled={disabled} value={current?.id??''} onChange={event=>{const value=items.find(v=>v.id===event.target.value);if(value)pick(value);}}>
     <option value="" disabled>{t.chooseMigrationRequest}</option>
-    {items.map(v=><option value={v.id} key={v.id}>{new Date(v.created).toLocaleString()} · {v.key.request_id.slice(0,10)}</option>)}
+    {items.map(v=><option value={v.id} key={v.id}>{new Date(v.created).toLocaleString(document.documentElement.lang)} · {v.key.request_id.slice(0,10)}</option>)}
   </NativeSelect></Field>;
 }
 export function MigrationView(props:{repository:string;session:Session;t:Text;log:(v:string)=>void}) {
@@ -152,12 +152,12 @@ function Migration({repository,session,t,log}:{repository:string;session:Session
     </section><section className="migration-panel"><h2 tabIndex={-1}>{t.importSnapshot}</h2><p>{t.importSnapshotHint}</p>
       <RequestPicker items={targetChoices} current={target} pick={selectedTarget} t={t} disabled={!!busy}/>
       {target&&<><code className="migration-id">{target.key.request_id}</code><Button disabled={!!busy} onClick={()=>void run('query',()=>observeTarget(target))}>{t.queryOriginalRequest}</Button></>}
-      {targetState&&<p role="status">{t[`migration_${targetState.state}`]}{targetState.state==='receiving'&&` · ${t.remainingContent}: ${targetState.missing.length} · ${t.importExpiry}: ${new Date(Number(targetState.expires_at_unix_ms)).toLocaleString()}`}</p>}
+      {targetState&&<p role="status">{t[`migration_${targetState.state}`]}{targetState.state==='receiving'&&` · ${t.remainingContent}: ${targetState.missing.length} · ${t.importExpiry}: ${new Date(Number(targetState.expires_at_unix_ms)).toLocaleString(document.documentElement.lang)}`}</p>}
       {targetState?.state==='committed'?<><p className="success">{t.importAccepted}</p><dl className="record-fields"><div><dt>{t.sourceInstance}</dt><dd>{targetState.receipt.body.intent.source.installation_id}</dd></div><div><dt>{t.targetReceiptSequence}</dt><dd>{targetState.receipt.body.transaction_sequence}</dd></div></dl><p>{t.targetAcceptedHint}</p></>:<>
         <Field label={t.archiveFile}><Input type="file" accept=".altportable,application/vnd.alt.portable-v1" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];if(file)void run('file',()=>choose(file));}}/></Field>
         <Field label={t.trustedSourceKey}><Input value={sourceKey} maxLength={64} disabled={!!busy||!!target} onChange={event=>{setSourceKey(event.target.value);setSelection(undefined);setMapped(false);}}/></Field><p>{t.trustedSourceKeyHint}</p>
         <Button disabled={!!busy||!header||!hex.test(sourceKey)} onClick={()=>void run('inspect',inspect)}>{t.inspectArchive}</Button>
-        {selection&&<><dl className="record-fields"><div><dt>{t.sourceInstance}</dt><dd>{selection.verified.envelope.catalog.source.installation_id}</dd></div><div><dt>{t.repository}</dt><dd>{selection.verified.envelope.catalog.source.repository_instance_id}</dd></div><div><dt>{t.snapshotWatermark}</dt><dd>{selection.verified.envelope.catalog.snapshot_sequence}</dd></div><div><dt>{t.archiveBytes}</dt><dd>{file?.size.toLocaleString()}</dd></div></dl>
+        {selection&&<><dl className="record-fields"><div><dt>{t.sourceInstance}</dt><dd>{selection.verified.envelope.catalog.source.installation_id}</dd></div><div><dt>{t.repository}</dt><dd>{selection.verified.envelope.catalog.source.repository_instance_id}</dd></div><div><dt>{t.snapshotWatermark}</dt><dd>{selection.verified.envelope.catalog.snapshot_sequence}</dd></div><div><dt>{t.archiveBytes}</dt><dd>{file?.size.toLocaleString(document.documentElement.lang)}</dd></div></dl>
           <p>{t.inspectedArchiveHint}</p><h3>{t.identityDisposition}</h3><p>{t.identityDispositionHint}</p>
           <div className="migration-mappings">{mapping.map((row,index)=><Field key={`${row.installation_id}/${row.actor_id}`} label={`${row.installation_id} / ${row.actor_id}`}><Input value={row.target_actor??''} placeholder={t.historyOnly} disabled={!!busy||!!target} maxLength={128} onChange={event=>{const value=event.target.value;setMapping(current=>current.map((v,i)=>i===index?{...v,target_actor:value||null}:v));setMapped(false);}}/></Field>)}</div>
           {!target&&<label className="migration-confirm"><input type="checkbox" disabled={!!busy} checked={mapped} onChange={event=>setMapped(event.target.checked)}/>{t.confirmIdentityDisposition}</label>}
