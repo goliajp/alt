@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: keep of a commit a walk leaves out or only counts no more than the walk needs
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/log_range/graph.rs
+touched: crates/alt-cli/src/log_range/limited.rs
+touched: crates/alt-cli/src/rev_list.rs
