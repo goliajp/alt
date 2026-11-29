@@ -656,15 +656,8 @@ fn interrupted_git_verification_keeps_queries_available_and_never_publishes_part
     assert_eq!(unsafe { alt_os::sys::mkfifo(fifo_c.as_ptr(), 0o600) }, 0);
     let quote = |p: &Path| format!("'{}'", p.to_str().unwrap().replace('\'', "'\\''"));
     let wrapper = f.scratch.path().join("git-verifier");
-    crate::write_program(
-        &wrapper,
-        &format!(
-            "#!/bin/sh\ncase \" $* \" in *' fsck '*)\n printf ready > {}\n read release < {}\n ;;\nesac\nexec {} \"$@\"\n",
-            quote(&marker),
-            quote(&fifo),
-            quote(&git_path())
-        ),
-    );
+    #[rustfmt::skip]
+    crate::write_program(&wrapper, &format!("#!/bin/sh\ncase \" $* \" in *' fsck '*)\n printf ready > {}\n read release < {}\n ;;\nesac\nexec {} \"$@\"\n", quote(&marker), quote(&fifo), quote(&git_path())));
     let target = f.scratch.path().join("interrupted-delivery");
     let request = "d0600000000000000000000000000009";
     let child = ChildGroup::spawn(
