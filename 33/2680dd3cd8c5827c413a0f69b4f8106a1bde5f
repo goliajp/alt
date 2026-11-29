@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: have a daemon say what it is on the connection, and run a command directly at once where it does not
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/tests/it/daemon_said.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/old_daemon.rs
