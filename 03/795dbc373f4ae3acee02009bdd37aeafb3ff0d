@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: com0 and lpt0 are names of files on windows, as the system and its documents have them
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/path.rs
+touched: crates/alt-os/tests/it/path.rs
