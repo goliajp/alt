@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: a login and a logout are done where the record of saved credentials is not written, and say so in one line
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/auth.rs
+touched: crates/alt-cli/src/auth/saved.rs
+touched: crates/alt-cli/tests/it/auth.rs
+touched: crates/alt-cli/tests/it/auth/unnoted.rs
