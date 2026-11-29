@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a tag git does not read is told so in the words of either git
+author-type: human
+author: doracawl
+touched: crates/alt-git-fsck/tests/it/signed_git_interop.rs
