@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say that a daemon may not be sent a signal where it may not, and not that it was sent one
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/src/daemon_meta/halted.rs
