@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: have a daemon say what its binary was when it started, and a client wait no longer than its limit for all of the answer
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta.rs
