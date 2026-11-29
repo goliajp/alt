@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: a directory under one is opened beside the declarations the opening is made of
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/dir/nt.rs
+touched: crates/alt-os/src/dir/windows.rs
