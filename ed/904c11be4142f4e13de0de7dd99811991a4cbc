@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: believe nothing of a snapshot file of the version that could record a stat beside another entry
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/mixed_versions.rs
+touched: crates/alt-cli/tests/it/mixed_versions/scan_version.rs
+touched: crates/alt-cli/tests/it/scan_version.rs
+touched: crates/alt-worktree/src/snapshot/file.rs
