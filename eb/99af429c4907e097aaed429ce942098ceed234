@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: have a revert an untracked file stopped wait as one a change that is not staged stopped
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/revert.rs
+touched: crates/alt-cli/src/native/revert/made.rs
+touched: crates/alt-cli/tests/it/conflict_untracked.rs
+touched: crates/alt-cli/tests/it/conflict_untracked/sequence.rs
+touched: crates/alt-cli/tests/it/sequence_resumed.rs
