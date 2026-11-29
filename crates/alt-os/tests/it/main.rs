@@ -31,6 +31,8 @@ mod process;
 mod random;
 #[cfg(windows)]
 mod reparse;
+#[cfg(windows)]
+mod share;
 #[cfg(unix)]
 mod sys;
 mod temp;
@@ -130,6 +132,8 @@ pub extern "C" fn main(
         ("random", random::TESTS),
         #[cfg(windows)]
         ("reparse", reparse::TESTS),
+        #[cfg(windows)]
+        ("share", share::TESTS),
         #[cfg(unix)]
         ("sys", sys::TESTS),
         ("temp", temp::TESTS),
@@ -141,6 +145,8 @@ pub extern "C" fn main(
     let unmet: &[(&str, Option<&str>)] = &[
         #[cfg(windows)]
         ("plain", plain::unmet()),
+        #[cfg(windows)]
+        ("share", share::unmet()),
     ];
     let mut ignored = 0;
     for (module, tests) in suites {
