@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: an answer to the question of what a daemon is that trickles in is given up at the limit
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta.rs
