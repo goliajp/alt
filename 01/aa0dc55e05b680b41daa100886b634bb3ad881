@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: the pages of a repository, with what a commit changed, a path of a ref, last changes and a history sought
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
