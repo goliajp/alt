@@ -79,7 +79,8 @@ impl Snapshot {
         let mut snapshot = read.snapshot;
         // what follows the last record that holds stays in the way of
         // another: such a file is written whole the next time
-        snapshot.read_as = Some((meta.dev(), meta.ino(), meta.len()));
+        let ends = &map.first(whole)[whole - CHECKSUM..];
+        snapshot.read_as = Some(super::save::Mark::of(&meta, whole, ends, &tail));
         snapshot.origin = (read.len == size).then_some(Origin {
             dev: meta.dev(),
             ino: meta.ino(),

@@ -3,13 +3,61 @@
 //! have been corrected since: a snapshot is written only over the file
 //! it took that from, as that file was. One read from a file another
 //! process wrote in the meantime is not written, and what it learned is
-//! learned again by the next scan.
+//! learned again by the next scan. The file is told from another by what
+//! it holds: a file written anew can have the inode and the length of
+//! the one before it.
 
 use std::os::unix::fs::{FileExt, MetadataExt};
 use std::path::Path;
 
 use super::Snapshot;
 use super::file::{CHECKSUM, Origin};
+
+/// What tells a snapshot's file, as it was read or left, from what any
+/// process made of it since.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Mark {
+    dev: u64,
+    ino: u64,
+    /// the length of the whole part
+    whole: u64,
+    len: u64,
+    /// of the checksum the whole part ends in and all that follows it:
+    /// the one says what the whole part holds, the rest is the records
+    sum: [u8; CHECKSUM],
+}
+
+impl Mark {
+    /// The mark of the file `meta` is of, whose whole part ends in the
+    /// checksum `ends` and is followed by `tail`.
+    pub(super) fn of(meta: &std::fs::Metadata, whole: usize, ends: &[u8], tail: &[u8]) -> Mark {
+        Mark {
+            dev: meta.dev(),
+            ino: meta.ino(),
+            whole: whole as u64,
+            len: meta.len(),
+            sum: *alt_hash::blake3::hash(&[ends, tail].concat()).as_bytes(),
+        }
+    }
+
+    /// The mark of `file`, whose whole part is `whole` bytes of its `len`.
+    fn read(file: &std::fs::File, whole: u64, len: u64) -> std::io::Result<Mark> {
+        let from = whole - CHECKSUM as u64;
+        let mut held = vec![0; (len - from) as usize];
+        file.read_exact_at(&mut held, from)?;
+        let (ends, tail) = held.split_at(CHECKSUM);
+        Ok(Mark::of(&file.metadata()?, whole as usize, ends, tail))
+    }
+
+    /// Whether `file` is the one this is the mark of, as it was.
+    fn holds(&self, file: &std::fs::File) -> std::io::Result<bool> {
+        let meta = file.metadata()?;
+        if (meta.dev(), meta.ino(), meta.len()) != (self.dev, self.ino, self.len) {
+            return Ok(false);
+        }
+        Ok(Mark::read(file, self.whole, self.len)? == *self)
+    }
+}
 
 /// The file at `path`, made where there is none, with a lock on it that
 /// lasts while the returned file is open: no other process writes a
@@ -18,6 +66,7 @@ use super::file::{CHECKSUM, Origin};
 fn locked(path: &Path) -> std::io::Result<std::fs::File> {
     loop {
         let file = std::fs::OpenOptions::new()
+            .read(true)
             .write(true)
             .create(true)
             .truncate(false)
@@ -43,8 +92,9 @@ impl Snapshot {
     pub fn save(&mut self, path: &Path) -> std::io::Result<bool> {
         let file = locked(path)?;
         let meta = file.metadata()?;
-        let found = (meta.dev(), meta.ino(), meta.len());
-        if self.read_as.is_some_and(|read| read != found) {
+        if let Some(read) = &self.read_as
+            && !read.holds(&file)?
+        {
             return Ok(false);
         }
         match &mut self.origin {
@@ -54,20 +104,21 @@ impl Snapshot {
                     file.write_all_at(&record, origin.len)?;
                     origin.len += record.len() as u64;
                     origin.chain = sum;
-                    self.read_as = Some((found.0, found.1, origin.len));
+                    self.read_as = Some(Mark::read(&file, origin.whole, origin.len)?);
                 }
             }
             _ => {
                 let bytes = self.encode();
                 let meta = crate::control::put(path, &bytes)?;
                 let len = bytes.len() as u64;
-                self.read_as = Some((meta.dev(), meta.ino(), len));
+                let ends = &bytes[bytes.len() - CHECKSUM..];
+                self.read_as = Some(Mark::of(&meta, bytes.len(), ends, &[]));
                 self.origin = Some(Origin {
                     dev: meta.dev(),
                     ino: meta.ino(),
                     whole: len,
                     len,
-                    chain: bytes[bytes.len() - CHECKSUM..].try_into().unwrap(),
+                    chain: ends.try_into().unwrap(),
                 });
             }
         }
@@ -145,6 +196,29 @@ mod tests {
         let mut next = Snapshot::of_index(&files, &[2; 20], ALGO, Some(&read));
         assert!(next.save(&path).unwrap());
         assert_eq!(stats(&path), [None, None, None, None]);
+    }
+
+    #[test]
+    fn a_file_of_the_same_inode_and_length_that_holds_something_else_is_another() {
+        let tmp = alt_os::temp::tempdir().unwrap();
+        let path = tmp.path().join("index.scan");
+        kept(&path);
+        let mut whole = Snapshot::load(&path, ALGO).unwrap();
+        let mut record = Snapshot::load(&path, ALGO).unwrap();
+        // what a file written anew twice says when it comes by the inode
+        // of the one read: as long, the record that hid the change gone
+        let files = index(&[("a", 1), ("b", 2), ("c", 3)]);
+        let mut right = Snapshot::of_index(&files, &[1; 20], ALGO, None);
+        right.set_stat(1, Some(stat(8)));
+        let inode = std::fs::metadata(&path).unwrap().ino();
+        std::fs::write(&path, right.encode()).unwrap();
+        assert_eq!(std::fs::metadata(&path).unwrap().ino(), inode);
+        whole.origin = None;
+        whole.set_stat(2, Some(stat(6)));
+        assert!(!whole.save(&path).unwrap());
+        record.set_stat(2, Some(stat(6)));
+        assert!(!record.save(&path).unwrap());
+        assert_eq!(stats(&path), [None, Some(8), None]);
     }
 
     #[test]

@@ -75,10 +75,10 @@ pub struct Snapshot {
     /// the file this was read from or written to, while what it says and
     /// `noted` together are what this says
     origin: Option<file::Origin>,
-    /// the device, inode and length of the file this took over what it
-    /// did not learn itself from, as that file was then or as this last
-    /// left it; none where it took nothing over
-    read_as: Option<(u64, u64, u64)>,
+    /// what tells the file this took over what it did not learn itself
+    /// from, as that file was then or as this last left it, from any
+    /// other; none where it took nothing over
+    read_as: Option<save::Mark>,
     /// what was done to this since, as a record of the file tells it
     noted: Vec<u8>,
 }
