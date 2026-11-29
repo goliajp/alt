@@ -179,8 +179,19 @@ pub fn of(tz: Option<&str>) -> Zone {
     named.or_else(spelled).unwrap_or_else(Zone::utc)
 }
 
+/// Names the library has of its own making, kept from an old list of
+/// Java: the zone database never had them, and to the other systems they
+/// name nothing.
+const ITS_OWN: [&str; 25] = [
+    "ACT", "AET", "AGT", "ART", "AST", "BET", "BST", "CAT", "CNT", "CST", "CTT", "EAT", "ECT",
+    "IET", "IST", "JST", "MIT", "NET", "NST", "PLT", "PNT", "PRT", "PST", "SST", "VST",
+];
+
 /// The zone the zone database has under `name`.
 fn named(name: &str) -> Option<Zone> {
+    if ITS_OWN.contains(&name) {
+        return None;
+    }
     let icu = icu()?;
     let name: Vec<u16> = name.encode_utf16().collect();
     let mut canonical = [0u16; 128];
@@ -248,6 +259,28 @@ mod tests {
         // is how far west the zone is
         assert_eq!(Zone::of(Some("GMT+3")).offset_at(0), -3 * 3600);
         assert_eq!(Zone::of(Some("GMT-5:30")).offset_at(0), 19_800);
+    }
+
+    #[test]
+    fn a_short_name_is_a_zone_only_where_the_database_has_it() {
+        // the library alone takes these for Los Angeles, Tokyo, Calcutta
+        for its_own in ITS_OWN {
+            assert_eq!(Zone::of(Some(its_own)), Zone::utc(), "{its_own}");
+            assert_eq!(Zone::of(Some(&format!(":{its_own}"))), Zone::utc());
+        }
+        let july = days_from_civil(2026, 7, 15) * DAY;
+        let january = days_from_civil(2026, 1, 15) * DAY;
+        // files of the database, of one offset the year round
+        for (name, offset) in [("EST", -5), ("MST", -7), ("HST", -10), ("UTC", 0)] {
+            let zone = Zone::of(Some(name));
+            assert_eq!(zone.offset_at(january), offset * 3600, "{name}");
+            assert_eq!(zone.offset_at(july), offset * 3600, "{name}");
+        }
+        let eastern = Zone::of(Some("EST5EDT"));
+        assert_eq!(eastern.offset_at(january), -5 * 3600);
+        assert_eq!(eastern.offset_at(july), -4 * 3600);
+        // and with what a rule needs after it, a short name spells one
+        assert_eq!(Zone::of(Some("PST8")).offset_at(july), -8 * 3600);
     }
 
     /// `TIME_ZONE_INFORMATION`, of which the first number is read: the

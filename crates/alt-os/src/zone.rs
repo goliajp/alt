@@ -100,8 +100,11 @@ impl Zone {
     /// Windows has no files of the zone database. The zone of the system
     /// and a zone `tz` names are asked of the ICU library of the system,
     /// which lists the changes of a zone from 1800 to 2200; a file is
-    /// read where `tz` is the whole path of one. Before Windows 10 1903
-    /// there is no such library, and both are UTC.
+    /// read where `tz` is the whole path of one. The short names that
+    /// library has of its own and the zone database has not (`PST`,
+    /// `JST`, `IST` and 22 more) name no zone, as on the other systems.
+    /// Before Windows 10 1903 there is no such library, and both are
+    /// UTC.
     #[cfg(unix)]
     pub fn of(tz: Option<&str>) -> Self {
         Self::found(tz, Path::new(SYSTEM), Path::new(ZONES))
