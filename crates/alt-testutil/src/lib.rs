@@ -36,6 +36,16 @@ pub fn git(repo: &Path, args: &[&str]) -> String {
 
 /// Two branches with a merge, an annotated tag, a gitlink, a symlink, an
 /// executable, and awkward file names — all objects left loose (no gc).
+///
+/// The objects, the trees among them, are the same on every system. On
+/// Windows the working tree and the configuration are not: `link` is a
+/// plain file that holds `a.txt`, the file with quotes in its name is not
+/// there (the index has it marked `skip-worktree`), `exec.sh` is a file
+/// like the others, and the repository sets `core.filemode`,
+/// `core.symlinks`, `core.autocrlf` and `core.protectNTFS` to `false`.
+/// A test of what reads objects and trees uses this on every system; a
+/// test that holds a working tree against the index does not get on
+/// Windows the case it gets elsewhere, and builds its own.
 pub fn make_repo(dir: &Path, object_format: &str) {
     make_repo_opts(dir, object_format, "files");
 }
