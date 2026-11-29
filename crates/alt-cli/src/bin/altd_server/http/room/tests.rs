@@ -21,17 +21,21 @@ fn the_connections_served_are_what_the_files_leave_room_for() {
 
 /// A process that cannot list its files has none left to open: it is
 /// taken to have room for the one connection it always serves, and
-/// for what the files leave once they are listed again.
+/// for what the files leave once they are listed again. One that never
+/// could list them counts from the files it may have.
 #[test]
-fn files_that_cannot_be_listed_leave_room_for_no_more_than_one() {
-    let room = || Room {
+fn files_that_cannot_be_listed_leave_room_for_one_or_are_taken_for_those_of_a_server() {
+    let room = |listed: bool| Room {
         files: 1024,
         kept: 4 * super::A_REQUEST,
         most: 256,
         others: None,
+        listed,
     };
-    assert_eq!(room().with(&|| 0, &|| None), 1);
-    assert_eq!(room().with(&|| 0, &|| Some(23)), 197);
+    assert_eq!(room(true).with(&|| 0, &|| None), 1);
+    assert_eq!(room(true).with(&|| 0, &|| Some(23)), 197);
     // the files of the connections are none of the others
-    assert_eq!(room().with(&|| 100, &|| Some(123)), 197);
+    assert_eq!(room(true).with(&|| 100, &|| Some(123)), 197);
+    assert_eq!(room(false).with(&|| 0, &|| None), (1024 - 128 - 16) / 5);
+    assert_eq!(room(false).with(&|| 0, &|| Some(23)), 197);
 }

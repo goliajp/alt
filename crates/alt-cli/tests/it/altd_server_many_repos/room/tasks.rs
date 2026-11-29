@@ -55,3 +55,19 @@ fn a_server_that_can_start_no_thread_tells_the_connection_so_and_takes_the_next(
     let answered = listed(&format!("http://{}/", server.address));
     assert!(answered.contains("refs/heads/main"), "{answered}");
 }
+
+/// With no `/proc` the server cannot list its files, at its start or
+/// ever: it counts its room from the files it may have open, with as
+/// many taken to be open as a server has, and serves.
+#[test]
+#[ignore = "takes /proc away from the server in a mount namespace, which root alone makes"]
+fn a_server_that_can_never_list_its_files_counts_its_room_from_their_limit() {
+    let tmp = alt_os::temp::tempdir().unwrap();
+    let origin = tmp.path().join("origin");
+    repository(&origin);
+    let apart = "ulimit -n 1024 && exec unshare -m sh -c 'umount -l /proc && exec \"$0\" \"$@\"'";
+    let server = started_as(apart, &origin, &[]);
+    assert_eq!(server.room, (1024 - 128 - 4 * 4) / 5);
+    let answered = listed(&format!("http://{}/", server.address));
+    assert!(answered.contains("refs/heads/main"), "{answered}");
+}

@@ -39,6 +39,10 @@ const WAITING: usize = 2;
 /// connection and of its repository: a fetch writes its response and the
 /// pack in it, and has both open again to send them.
 const A_REQUEST: usize = 4;
+/// The files taken to be open and no connection's where they cannot be
+/// listed at all: the five a server has at rest and six repositories
+/// kept open, some nineteen each.
+const UNLISTED: usize = 128;
 /// How long the count of the open files holds.
 const COUNTED_FOR: Duration = Duration::from_millis(50);
 /// How long the line waits at the most before it looks again.
@@ -54,6 +58,8 @@ pub(super) struct Room {
     most: usize,
     /// the files open that are no connection's, and when they were counted
     others: Option<(usize, Instant)>,
+    /// the open files could be listed when the server began
+    listed: bool,
 }
 
 /// A connection that waits for room, and until when.
@@ -97,6 +103,8 @@ impl Room {
             kept: workers.saturating_mul(A_REQUEST),
             most,
             others: None,
+            // then there are files left to list them with
+            listed: open_files().is_some(),
         }
     }
 
@@ -108,7 +116,9 @@ impl Room {
     }
 
     /// As [`Room::now`], where `open` tells the files the process has
-    /// open: where it cannot, none is taken to be free. A file is counted
+    /// open. Where it cannot, none is taken to be free: there is none
+    /// left to list them with. Where it never could, as with no `/proc`,
+    /// so many are taken to be open as a server has. A file is counted
     /// as a connection's from after it is opened until before it is
     /// closed, and `own` is asked before and after the files are listed:
     /// what is taken for a file of no connection is never too little
@@ -121,7 +131,8 @@ impl Room {
             None => {
                 let before = own();
                 let ours = |open: usize| open.saturating_sub(before.min(own()));
-                let others = open().map_or(self.files, ours);
+                let unlisted = if self.listed { self.files } else { UNLISTED };
+                let others = open().map_or(unlisted, ours);
                 self.others = Some((others, counted));
                 others
             }
@@ -150,6 +161,21 @@ impl Due {
             Due::Serve(open, taken) => threads::serve(open, taken),
             Due::Refuse(taken) => threads::refuse(shared, taken),
         }
+    }
+}
+
+impl super::Server {
+    /// How many connections are served at once, as the files stand now.
+    pub(crate) fn room(&self) -> usize {
+        let own = self.shared.files.load(Ordering::Acquire);
+        self.shared.room.lock().expect("room").now(&|| own)
+    }
+
+    /// The files the server may have open and those it takes to be open,
+    /// where it cannot list the ones that are.
+    pub(crate) fn unlisted(&self) -> Option<(usize, usize)> {
+        let room = self.shared.room.lock().expect("room");
+        (!room.listed).then_some((room.files, UNLISTED))
     }
 }
 

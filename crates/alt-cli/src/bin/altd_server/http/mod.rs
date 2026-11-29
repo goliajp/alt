@@ -172,12 +172,6 @@ impl Server {
         self.address
     }
 
-    /// How many connections are served at once, as the files stand now.
-    pub(crate) fn room(&self) -> usize {
-        let own = self.shared.files.load(Ordering::Acquire);
-        self.shared.room.lock().expect("room").now(&|| own)
-    }
-
     /// The next request whose head was read, or an error for a call that
     /// [`Server::unblock`] lets go of, or that finds none once the server is
     /// [closed](Server::close).

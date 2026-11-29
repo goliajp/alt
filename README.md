@@ -277,7 +277,9 @@ the files the server may have open leave room for: it counts those that are
 open and are no connection's, the repositories it keeps open among them, keeps
 four free for the request of each worker, and has of the rest three files for
 a connection and two for those that wait behind it or are being told that
-there is no room; while it cannot list its files it serves one connection.
+there is no room; while it cannot list its files it serves one connection,
+and where it never could, as with no `/proc`, it takes 128 to be open and
+says so when it starts.
 A connection
 beyond that waits in line, for as long as the head of a request may take to
 come (`ALT_SERVER_IO_TIMEOUT_MS`), and is then answered 503; so is, at once,

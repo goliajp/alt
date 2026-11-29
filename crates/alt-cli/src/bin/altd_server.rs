@@ -161,6 +161,11 @@ fn main() {
         "altd-server: room for {} connections at once",
         server.room()
     );
+    if let Some((files, taken)) = server.unlisted() {
+        eprintln!(
+            "altd-server: the open files cannot be listed here (no /proc/self/fd, no /dev/fd): the room is what {files} files leave with {taken} taken to be open"
+        );
+    }
 
     if told.origins.is_empty() {
         eprintln!(
