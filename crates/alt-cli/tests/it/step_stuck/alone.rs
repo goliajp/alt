@@ -160,3 +160,101 @@ fn a_switch_that_fails_at_any_file_it_writes_is_finished_or_given_up_whole() {
         failed_at(large);
     }
 }
+
+/// A switch that failed at the third file it writes, and waits: the
+/// workspace as it was before, and the operation.
+fn waiting() -> (Bench, crate::step_crash::bench::Shape, String) {
+    let bench = scene(2);
+    let repo = bench.repo();
+    let before = bench.shape();
+    run(&repo, SWITCH, 0);
+    run(&repo, &["switch", "main"], 0);
+    copy(&repo, &bench.kept("began"));
+    let id = stuck(&bench, 2);
+    (bench, before, id)
+}
+
+/// The log says the checkout is complete once it was taken back, and
+/// that it was given up after that. Killed between the two, the command
+/// is run again and says the rest; a checkout that was finished is not
+/// taken for one that was given up.
+#[test]
+fn a_giving_up_killed_before_the_log_said_so_is_ended_by_giving_up_again() {
+    let (bench, before, id) = waiting();
+    let repo = bench.repo();
+    copy(&repo, &bench.kept("stuck"));
+    let list = bench.kept("points");
+    let listing = format!("list:{}", list.display());
+    let abandon = ["operation", "abandon", &id];
+    assert!(limited(&repo, &abandon, Some(&listing)).status.success());
+    let points = std::fs::read_to_string(&list).unwrap();
+    let said_so = |point: &str| point.contains("checkout-abandoned:before");
+    let at = points.lines().position(said_so).expect(&points) + 1;
+
+    restore(&repo, &bench.kept("stuck"));
+    let killed = limited(&repo, &abandon, Some(&at.to_string()));
+    assert_eq!(killed.status.code(), None, "{}", said(&killed));
+    assert_eq!(pending(&repo), [""; 0]);
+    assert_eq!(bench.shape(), before);
+    let status = ["operation", "status", &id];
+    assert_eq!(run(&repo, &status, 0), format!("{id} completed\n"));
+    run(&repo, &abandon, 0);
+    assert_eq!(run(&repo, &status, 0), format!("{id} abandoned\n"));
+    assert_eq!(bench.shape(), before);
+    let undone = alt(&repo, &["undo"], None);
+    assert!(!undone.status.success(), "{}", said(&undone));
+    assert!(said(&undone).contains("was abandoned"), "{}", said(&undone));
+    let again = alt(&repo, &abandon, None);
+    assert!(
+        said(&again).contains("nothing to give up"),
+        "{}",
+        said(&again)
+    );
+    run(&repo, SWITCH, 0);
+
+    restore(&repo, &bench.kept("stuck"));
+    run(&repo, &["operation", "recover", &id], 0);
+    let finished = alt(&repo, &abandon, None);
+    assert!(!finished.status.success(), "{}", said(&finished));
+    assert!(said(&finished).contains("nothing to give up"));
+    assert_eq!(run(&repo, &status, 0), format!("{id} completed\n"));
+}
+
+/// A file the switch wrote and the user changed while it waited is not
+/// written back: the switch is not given up over it unless told to keep
+/// it, and then it stays as the user left it.
+#[test]
+fn a_file_changed_after_a_switch_was_cut_short_is_not_written_back() {
+    let (bench, _, id) = waiting();
+    let repo = bench.repo();
+    bench.write("a.txt", "changed since\n");
+    let found = bench.shape();
+    let refused = limited(&repo, &["operation", "abandon", &id], None);
+    assert!(!refused.status.success(), "{}", said(&refused));
+    let why = "'a.txt' was changed after the operation was interrupted";
+    assert!(said(&refused).contains(why), "{}", said(&refused));
+    assert!(said(&refused).contains("--keep-changes"));
+    assert_eq!(bench.shape(), found);
+    assert_eq!(pending(&repo), [id.clone()]);
+
+    let kept = limited(
+        &repo,
+        &["operation", "abandon", &id, "--keep-changes"],
+        None,
+    );
+    assert!(kept.status.success(), "{}", said(&kept));
+    assert!(
+        said(&kept).contains("left as it is: a.txt"),
+        "{}",
+        said(&kept)
+    );
+    let there = |file: &str| std::fs::read_to_string(repo.join(file)).unwrap();
+    assert_eq!(there("a.txt"), "changed since\n");
+    assert_eq!(there("in/b.txt"), "in/b.txt\n");
+    assert_eq!(there("gone.txt"), "gone.txt\n");
+    assert_eq!(pending(&repo), [""; 0]);
+    assert_eq!(
+        run(&repo, &["rev-parse", "--abbrev-ref", "HEAD"], 0),
+        "main\n"
+    );
+}

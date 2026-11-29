@@ -108,7 +108,7 @@ impl NativeRepo<'_> {
     }
 
     /// Whether `op` is a prepared index change that was abandoned.
-    fn abandoned(&self, op: &alt_oplog::Op) -> Res<bool> {
+    pub(super) fn abandoned(&self, op: &alt_oplog::Op) -> Res<bool> {
         self.operation_complete(op.id, ABANDON)
     }
 

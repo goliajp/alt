@@ -8,9 +8,11 @@
 //! the first one then closes it, for an older alt as for this one, and a
 //! record that it was abandoned follows, which an undo stops at.
 
-use crate::native::checkout_recovery::{CheckoutIntent, PREPARE_CHECKOUT};
+use crate::native::checkout_recovery::{
+    COMPLETE_CHECKOUT, CheckoutDone, CheckoutIntent, PREPARE_CHECKOUT,
+};
 use crate::native::notes::notes_moved;
-use crate::native::recovery::{RefContext, RefEffects, canonical_index};
+use crate::native::recovery::{RefContext, RefEffects, canonical_index, decode};
 use crate::native::*;
 
 use super::super::recover::Told;
@@ -95,8 +97,59 @@ impl NativeRepo<'_> {
         };
         self.apply_prepared_checkout(prepared, &back)?;
         self.record_checkout_done("recover", op.id)?;
+        crash_point!("checkout-abandoned:before");
         self.record_abandoned(op.id)?;
         Ok(kept)
+    }
+
+    /// Whether the checkout `op`, which the log says is complete, was
+    /// given up by a command that was cut short before the log said so.
+    /// While a checkout waits no command of its workspace writes but the
+    /// one that gives it up: a checkout of the workspace between it and
+    /// the record that closes it is the one that took it back.
+    fn given_up_unsaid(&self, op: &alt_oplog::Op) -> Res<bool> {
+        let own = self.workspace_identity()?;
+        let ops = self.store.refs.oplog().ops()?;
+        let at = ops.iter().position(|known| known.id == op.id);
+        for later in &ops[at.ok_or("operation not found")? + 1..] {
+            match later.payload.first() {
+                Some(&COMPLETE_CHECKOUT) => {
+                    let done: CheckoutDone = decode(&later.payload, COMPLETE_CHECKOUT)?;
+                    if done.prepared == op.id.to_string() {
+                        return Ok(false);
+                    }
+                }
+                Some(&(PREPARE_CHECKOUT | alt_refs::PAYLOAD_REF_TX)) => {
+                    let (workspace, _, checkout) = self.operation_info(later)?;
+                    if checkout && workspace.as_ref() == Some(&own) {
+                        return Ok(true);
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(false)
+    }
+
+    /// Gives up the checkout `op` prepared outside any step, or says of
+    /// one given up before that it was; refused where `op` is neither.
+    fn abandon_lone(&mut self, op: &alt_oplog::Op, keep: bool) -> Res<Vec<String>> {
+        let (workspace, complete, _) = self.operation_info(op)?;
+        let own = workspace.as_ref() == Some(&self.workspace_identity()?);
+        let told = match own {
+            true => self.told_by(op)?,
+            false => None,
+        };
+        let told = told.ok_or_else(|| refusal(NOTHING))?;
+        if !complete {
+            self.ensure_last_waiting(op)?;
+            return self.abandon_checkout(op, told, keep);
+        }
+        if self.abandoned(op)? || !self.given_up_unsaid(op)? {
+            return Err(refusal(NOTHING));
+        }
+        self.record_abandoned(op.id)?;
+        Ok(Vec::new())
     }
 
     /// Refuses to give `op` up while an operation of this workspace begun
@@ -152,10 +205,10 @@ impl NativeRepo<'_> {
     ) -> Res<()> {
         self.ensure_may_recover()?;
         let op = self.operation_by_id(id)?;
-        let (workspace, complete, _) = self.operation_info(&op)?;
         let open = self.last_step_mark()?.filter(|(_, _, closed)| !closed);
         let (given_up, kept) = match open {
             Some((begun, mark, _)) => {
+                let workspace = self.operation_info(&op)?.0;
                 let ops = self.store.refs.oplog().ops()?;
                 let at = |id: OpId| ops.iter().position(|known| known.id == id);
                 if workspace.as_ref() != Some(&mark.workspace) || at(op.id) < at(begun.id) {
@@ -163,16 +216,7 @@ impl NativeRepo<'_> {
                 }
                 (begun.id, self.abandon_open_step(keep)?.1)
             }
-            None => {
-                let own = workspace.as_ref() == Some(&self.workspace_identity()?);
-                let told = match own && !complete {
-                    true => self.told_by(&op)?,
-                    false => None,
-                };
-                let told = told.ok_or_else(|| refusal(NOTHING))?;
-                self.ensure_last_waiting(&op)?;
-                (op.id, self.abandon_checkout(&op, told, keep)?)
-            }
+            None => (op.id, self.abandon_lone(&op, keep)?),
         };
         if json {
             use crate::json::Json;
@@ -190,10 +234,7 @@ impl NativeRepo<'_> {
                 kept.join(", ")
             ),
         };
-        writeln!(
-            out,
-            "{given_up} given up: the workspace is as it was before the command{but}"
-        )?;
-        Ok(())
+        let said = "given up: the workspace is as it was before the command";
+        Ok(writeln!(out, "{given_up} {said}{but}")?)
     }
 }
