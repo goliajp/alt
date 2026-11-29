@@ -145,8 +145,6 @@ impl Dir {
         if failed != 0 {
             return Err(io::Error::last_os_error());
         }
-        #[cfg(test)]
-        tests::ASKED.with(|asked| asked.set(asked.get() + 1));
         // SAFETY: the call succeeded and filled the structure
         Ok(unsafe { told.assume_init() })
     }
@@ -183,75 +181,44 @@ impl Dir {
             if matches!(name.to_bytes(), b"." | b"..") {
                 continue;
             }
-            #[cfg(test)]
-            let kind = tests::listed_as(kind);
-            // a file system that does not tell what its entries are is
-            // asked, and what it answers is kept for who asks for more
-            let told = match kind {
-                DT_UNKNOWN => match self.stat_of(name) {
-                    Ok(told) => Some(told),
-                    // gone since it was listed
-                    Err(error) if error.raw_os_error() == Some(ENOENT) => continue,
-                    Err(error) => return Err(error),
-                },
-                _ => None,
-            };
-            let kind = match (kind, &told) {
-                (_, Some(told)) => self::kind(told.st_mode),
-                (DT_DIR, _) => Kind::Dir,
-                (DT_REG, _) => Kind::File,
-                (DT_LNK, _) => Kind::Link,
-                _ => Kind::Other,
-            };
-            let more = More {
-                directory: self,
-                name,
-                told,
-            };
-            each(OsStr::from_bytes(name.to_bytes()), kind, more);
+            if let Some((kind, more)) = self.listed(name, kind)? {
+                each(OsStr::from_bytes(name.to_bytes()), kind, more);
+            }
         }
+    }
+
+    /// The entry a listing has under `name` as being of the kind `listed`,
+    /// or none where the entry is gone since. A file system that does not
+    /// tell what its entries are is asked, and what it answers is kept
+    /// for who asks for more.
+    fn listed<'a>(&'a self, name: &'a CStr, listed: u8) -> io::Result<Option<(Kind, More<'a>)>> {
+        let told = match listed {
+            DT_UNKNOWN => match self.stat_of(name) {
+                Ok(told) => Some(told),
+                Err(error) if error.raw_os_error() == Some(ENOENT) => return Ok(None),
+                Err(error) => return Err(error),
+            },
+            _ => None,
+        };
+        let kind = match (listed, &told) {
+            (_, Some(told)) => self::kind(told.st_mode),
+            (DT_DIR, _) => Kind::Dir,
+            (DT_REG, _) => Kind::File,
+            (DT_LNK, _) => Kind::Link,
+            _ => Kind::Other,
+        };
+        let more = More {
+            directory: self,
+            name,
+            told,
+        };
+        Ok(Some((kind, more)))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::cell::Cell;
-
-    thread_local! {
-        /// how often this thread asked the file system about an entry
-        pub(super) static ASKED: Cell<usize> = const { Cell::new(0) };
-        /// whether listings on this thread are read as those of a file
-        /// system that does not tell what its entries are
-        static UNTOLD: Cell<bool> = const { Cell::new(false) };
-    }
-
-    pub(super) fn listed_as(kind: u8) -> u8 {
-        if UNTOLD.get() { DT_UNKNOWN } else { kind }
-    }
-
-    /// The kinds a listing of a directory with a file, a directory and a
-    /// link tells and what each entry tells of itself, with how often
-    /// the file system was asked about an entry meanwhile.
-    fn walked() -> (Vec<(Kind, Kind, u64)>, usize) {
-        let root = crate::temp::tempdir().unwrap();
-        std::fs::write(root.path().join("file"), b"12345").unwrap();
-        std::fs::create_dir(root.path().join("sub")).unwrap();
-        std::os::unix::fs::symlink("file", root.path().join("link")).unwrap();
-        let mut found = Vec::new();
-        ASKED.set(0);
-        let directory = Dir::open(root.path()).unwrap();
-        let mut each = |name: &OsStr, kind: Kind, more: More<'_>| {
-            let told = more.stat().unwrap();
-            found.push((name.to_owned(), kind, told.kind, told.size));
-        };
-        directory.each(&mut each).unwrap();
-        found.sort_by(|a, b| a.0.cmp(&b.0));
-        let found = found
-            .into_iter()
-            .map(|(_, listed, told, size)| (listed, told, size));
-        (found.collect(), ASKED.get())
-    }
 
     #[test]
     fn a_time_is_the_instant_its_seconds_and_nanoseconds_come_to() {
@@ -280,15 +247,26 @@ mod tests {
 
     #[test]
     fn an_entry_is_asked_about_once_where_the_listing_does_not_tell_its_kind() {
-        let (told, asked) = walked();
-        assert_eq!(told[0], (Kind::File, Kind::File, 5));
-        assert_eq!((told[1].0, told[1].1), (Kind::Link, Kind::Link));
-        assert_eq!((told[2].0, told[2].1), (Kind::Dir, Kind::Dir));
-        assert_eq!(asked, 3);
-        UNTOLD.set(true);
-        let (untold, asked) = walked();
-        UNTOLD.set(false);
-        assert_eq!(untold, told);
-        assert_eq!(asked, 3);
+        let root = crate::temp::tempdir().unwrap();
+        let file = root.path().join("file");
+        std::fs::write(&file, b"12345").unwrap();
+        std::fs::create_dir(root.path().join("sub")).unwrap();
+        std::os::unix::fs::symlink("file", root.path().join("link")).unwrap();
+        let directory = Dir::open(root.path()).unwrap();
+        let untold = |name| directory.listed(name, DT_UNKNOWN).unwrap().unwrap();
+        // what the listing does not tell the file system is asked for
+        assert_eq!(untold(c"sub").0, Kind::Dir);
+        assert_eq!(untold(c"link").0, Kind::Link);
+        let (kind, asked) = untold(c"file");
+        let (told, unasked) = directory.listed(c"file", DT_REG).unwrap().unwrap();
+        assert_eq!((kind, told), (Kind::File, Kind::File));
+        // and who asks for more is answered with what was answered then,
+        // where one that was not asked about is asked now
+        std::fs::write(&file, b"1234567").unwrap();
+        assert_eq!(asked.stat().unwrap().size, 5);
+        assert_eq!(unasked.stat().unwrap().size, 7);
+        assert_eq!(asked.stat().unwrap().kind, Kind::File);
+        assert!(directory.listed(c"gone", DT_UNKNOWN).unwrap().is_none());
+        assert!(directory.listed(c"gone", DT_REG).unwrap().is_some());
     }
 }
