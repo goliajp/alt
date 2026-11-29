@@ -39,7 +39,6 @@
 .file-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-bottom: 1px solid var(--line); background: var(--surface); flex-wrap: wrap; }
 .code-wrap { overflow-x: auto; background: var(--surface); }
 .code { border-collapse: collapse; font-family: var(--font-code); font-size: 12.5px; line-height: 20px; min-width: 100%; color: var(--ui-code-foreground); }
-.code-block { content-visibility: auto; }
 .code td { padding: 0 12px; white-space: pre; vertical-align: top; }
 [data-wrap="on"] .code { width: 100%; table-layout: fixed; }
 [data-wrap="on"] .code td.l { white-space: pre-wrap; overflow-wrap: anywhere; }

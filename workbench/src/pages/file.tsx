@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import * as browse from '../data/browse';
 import type { Located } from '../data/browse';
@@ -7,10 +7,10 @@ import { byteSize, subjectOf } from '../format';
 import { hasInvisible, shown } from '../invisible';
 import { languageFor } from '../highlight/languages';
 import { lexLines } from '../highlight/lex';
-import type { Token } from '../highlight/lex';
 import { highlightLimit, Tokens } from '../highlight/view';
 import { rowBlocks } from '../diff/model';
-import { Link, useAnchor, useLocation } from '../router/nav';
+import { Rows } from '../diff/view';
+import { Link, useLocation } from '../router/nav';
 import { filesHref, href } from '../router/routes';
 import { Shown, useLoad } from '../resource';
 import { Signed } from '../people';
@@ -20,25 +20,33 @@ import type { At, Repo } from './repo-frame';
 
 const safeDownload = (url: string) => url.startsWith('/web/') && !url.startsWith('//') ? url : undefined;
 
-/** The lines of a file in runs, so that the browser lays out only the runs near the window. */
-const Lines = memo(function Lines({ lines, tokens, first }: { lines: string[]; tokens: Token[][] | undefined; first: number }) {
-  return <tbody className="code-block" style={{ containIntrinsicSize: `auto ${lines.length * 20}px` }}>{lines.map((line, index) => {
-    const number = first + index;
-    return <tr key={number} id={`L${number}`}><td className="n"><a href={`#L${number}`}>{number}</a></td><td className="l">{tokens ? <Tokens tokens={tokens[number - 1] ?? []}/> : shown(line)}{line === '' ? '\n' : ''}</td></tr>;
-  })}</tbody>;
-});
-
-function Code({ text, name, lit }: { text: string; name: string; lit: number }) {
+const blockLines = 200;
+/**
+ * The text of a file as numbered lines, drawn in runs of two hundred and only
+ * the runs near the window: a file of any length puts a bounded number of rows
+ * on the page. The line an address names is brought into view through its run,
+ * which is drawn once it is near.
+ */
+export function Code({ text, name, lit }: { text: string; name: string; lit: number }) {
   const lines = useMemo(() => { const all = text.split('\n'); if (all.at(-1) === '') all.pop(); return all; }, [text]);
   const tokens = useMemo(() => {
     const language = text.length <= highlightLimit ? languageFor(name) : undefined;
     return language ? lexLines(text, language) : undefined;
   }, [text, name]);
   useEffect(() => {
-    document.querySelectorAll('.code tr.lit').forEach(row => row.classList.remove('lit'));
-    if (lit) document.getElementById(`L${lit}`)?.classList.add('lit');
+    if (!lit) return;
+    const run = document.getElementById(`LB${Math.floor((lit - 1) / blockLines)}`);
+    run?.scrollIntoView({ block: 'center' });
+    // the run draws its lines after it came near: the line itself is then brought to the middle
+    const timer = window.setTimeout(() => document.getElementById(`L${lit}`)?.scrollIntoView({ block: 'center' }), 250);
+    return () => window.clearTimeout(timer);
   }, [lit, lines]);
-  return <div className="code-wrap"><table className="code">{rowBlocks(lines, 200).map((block, index) => <Lines key={index} lines={block} tokens={tokens} first={index * 200 + 1}/>)}</table></div>;
+  return <div className="code-wrap"><table className="code">{rowBlocks(lines, blockLines).map((block, index) => <Rows key={index} id={`LB${index}`} count={block.length} columns={2} each={20}>
+    {() => block.map((line, at) => {
+      const number = index * blockLines + at + 1;
+      return <tr key={number} id={`L${number}`} className={number === lit ? 'lit' : undefined}><td className="n"><a href={`#L${number}`}>{number}</a></td><td className="l">{tokens ? <Tokens tokens={tokens[number - 1] ?? []}/> : shown(line)}{line === '' ? '\n' : ''}</td></tr>;
+    })}
+  </Rows>)}</table></div>;
 }
 
 /** The commits that changed this file, the newest first, beside the file. */
@@ -63,7 +71,6 @@ export function FileView({ repo, at, located, left }: { repo: Repo; at: At; loca
   const [historyRevision, refreshHistory] = useState(0);
   const last = useLoad(`file-history:${repo.name}:${at.commit}:${located.path}`, signal => browse.history(repo.name, at.commit, { path: located.path }, signal), historyRevision);
   const lit = /^#L(\d+)$/.exec(location.hash)?.[1];
-  useAnchor(location.hash, state.value !== undefined);
   const permalink = () => `${window.location.origin}${filesHref(repo.name, at.commit, located.path)}${window.location.hash}`;
   const toggleWrap = () => setWrap(value => { const next = value === 'on' ? 'off' : 'on'; save('alt.wrap', next); return next; });
   usePageKeys({

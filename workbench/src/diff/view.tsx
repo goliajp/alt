@@ -22,15 +22,15 @@ function watch(element: Element, tell: (near: boolean) => void) {
  * one empty row keeps its place, as tall as the rows were when last drawn, or
  * as tall as they are reckoned to be before that.
  */
-function Rows({ count, columns, children }: { count: number; columns: number; children: () => ReactNode }) {
+export function Rows({ count, columns, each = rowHeight, id, children }: { count: number; columns: number; each?: number; id?: string; children: () => ReactNode }) {
   const ref = useRef<HTMLTableSectionElement>(null);
   const [near, setNear] = useState(false);
-  const height = useRef(count * rowHeight);
+  const height = useRef(count * each);
   useEffect(() => watch(ref.current!, now => {
     if (!now && ref.current && ref.current.dataset.drawn === 'true') height.current = ref.current.offsetHeight;
     setNear(now);
   }), []);
-  return <tbody ref={ref} data-drawn={near}>{near ? children() : <tr aria-hidden="true"><td colSpan={columns} style={{ height: height.current, padding: 0 }}/></tr>}</tbody>;
+  return <tbody ref={ref} id={id} data-drawn={near}>{near ? children() : <tr aria-hidden="true"><td colSpan={columns} style={{ height: height.current, padding: 0 }}/></tr>}</tbody>;
 }
 
 function marked(text: string, other: string | undefined): ReactNode {
