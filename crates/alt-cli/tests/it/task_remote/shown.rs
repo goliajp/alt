@@ -8,6 +8,8 @@ use alt_server_store::{AccountKind, Authority, NewAccount};
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
+mod beside_daemon;
+
 /// `alt` in `root` with nothing that names an author, and what it said. What
 /// the user's logins saved is read beside `root`, in `config`.
 fn unnamed(root: &Path, credential: Option<&Path>, args: &[&str]) -> (bool, String) {
