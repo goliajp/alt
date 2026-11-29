@@ -40,13 +40,14 @@ pub fn runs_here(command: &crate::cli::Command) -> bool {
 mod imp {
     use std::os::unix::net::UnixStream;
     use std::path::Path;
-    use std::process::{Command, Stdio};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::{Duration, Instant};
 
     use crate::cli::Command as Cmd;
     use crate::daemon::{self, Request, Response};
     use crate::daemon_meta::{self, Daemon};
+
+    mod started;
 
     /// What came of trying to serve a request through the daemon. The three-way
     /// split exists for the at-most-once write contract: `NotSent` is always
@@ -237,65 +238,9 @@ mod imp {
         }
         // a daemon cannot listen at a path longer than a socket address
         // holds, and one that could not start is not started over and over
-        if sock.as_os_str().len() >= SOCKET_PATH_MAX || CANNOT_START.load(Ordering::Relaxed) {
+        if sock.as_os_str().len() >= started::SOCKET_PATH_MAX || started::cannot_start() {
             return None;
         }
-        started(spawn_daemon(alt_dir)?, alt_dir, sock)
-    }
-
-    /// Waits for the daemon `child` to answer on `sock` as this
-    /// program's own: it listens before it writes its meta, and the
-    /// request waits for both, five seconds at most. A daemon that
-    /// answers in the place of `child` and is another's is not waited for.
-    fn started(mut child: std::process::Child, alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
-        let deadline = Instant::now() + Duration::from_secs(5);
-        let (mut stream, mut gone) = (None, false);
-        loop {
-            // looked at first: a daemon that is gone answers no more, and
-            // what answers from then on is one another client started
-            if !gone && !matches!(child.try_wait(), Ok(None)) {
-                (stream, gone) = (None, true);
-            }
-            stream = stream.or_else(|| UnixStream::connect(sock).ok());
-            match stream.as_ref().map(|_| daemon_meta::read(alt_dir)) {
-                Some(Daemon::Ours) => return stream,
-                // the daemon that listens in the place of the one that is
-                // gone says it is not this program's: it never will be
-                Some(Daemon::Other(_) | Daemon::Elsewhere) if gone => return None,
-                _ => {}
-            }
-            // one that could not start, with none in its place, is not
-            // waited for
-            if gone && stream.is_none() {
-                CANNOT_START.store(true, Ordering::Relaxed);
-                return None;
-            }
-            if Instant::now() >= deadline {
-                return None;
-            }
-            std::thread::sleep(Duration::from_millis(2));
-        }
-    }
-
-    /// A daemon this process started was gone at once and none answered
-    /// in its place: this process starts no other.
-    static CANNOT_START: AtomicBool = AtomicBool::new(false);
-
-    /// The bytes the path of a socket has room for in its address, the
-    /// byte that ends it among them.
-    const SOCKET_PATH_MAX: usize = if cfg!(target_os = "linux") { 108 } else { 104 };
-
-    /// Spawns `altd <alt-dir>` detached as a background daemon. `altd` sits next
-    /// to the running `alt` binary. `None` if it can't be located or spawned.
-    /// The child is kept to tell whether it still runs.
-    fn spawn_daemon(alt_dir: &Path) -> Option<std::process::Child> {
-        let altd = std::env::current_exe().ok()?.with_file_name("altd");
-        Command::new(altd)
-            .arg(alt_dir)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .ok()
+        started::started(alt_dir, sock)
     }
 }

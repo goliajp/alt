@@ -70,6 +70,13 @@ pub enum Daemon {
     Unknown,
 }
 
+/// `daemon.meta` under `alt_dir` as it is written, where there is one:
+/// what tells the meta of one daemon from that of the next.
+#[cfg(unix)]
+pub fn text(alt_dir: &Path) -> Option<String> {
+    std::fs::read_to_string(alt_dir.join("daemon.meta")).ok()
+}
+
 /// Reads `daemon.meta` under `alt_dir`.
 #[cfg(unix)]
 pub fn read(alt_dir: &Path) -> Daemon {

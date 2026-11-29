@@ -68,8 +68,34 @@ fn wait_for(file: &Path) {
 
 #[test]
 fn a_client_whose_daemon_gave_way_waits_for_the_one_that_listens() {
+    waits_for_the_one_that_listens(None);
+}
+
+/// The meta of a daemon of another build that is no more, whose process
+/// number something else has by now, is still there when the daemon that
+/// listens has yet to write its own: the client waits for that all the
+/// same, and does not run the command itself.
+#[test]
+fn a_meta_left_by_a_daemon_that_is_gone_is_not_taken_for_that_of_the_one_that_listens() {
+    let mut other = std::process::Command::new("sleep")
+        .arg("60")
+        .spawn()
+        .unwrap();
+    waits_for_the_one_that_listens(Some(other.id()));
+    other.kill().unwrap();
+    other.wait().unwrap();
+}
+
+/// A client whose own daemon gives way is answered by the daemon that
+/// listens in its place and says later which it is; `left` is the live
+/// process a meta of another build names, where one is left there.
+fn waits_for_the_one_that_listens(left: Option<u32>) {
     let dir = alt_os::temp::tempdir().unwrap();
     let alt_dir = repo(&dir.path().join("r"));
+    if let Some(process) = left {
+        let meta = format!("{process}\n/another/altd\n1\n1\n\n\n");
+        std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
+    }
     // this client's daemon is gone once another listens, as one is
     // that finds a daemon there before it
     let bin = programs(
