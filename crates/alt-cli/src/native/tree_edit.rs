@@ -104,6 +104,26 @@ fn coming<'a>(files: &'a [(BString, Put)], index: &'a Index) -> Coming<'a> {
     }
 }
 
+/// The file `state` that `entry` is checked out as at `path`, as one a
+/// checkout planned from the entries of `index`, which are in the order
+/// of their paths: only where the index has that entry there and no
+/// other. A file written from anything else is not known by its stat to
+/// hold what the index names at its path.
+fn planned_as(
+    index: &Index,
+    path: &BString,
+    entry: &WorkEntry,
+    state: &FileState,
+) -> Option<(Vec<u8>, (u32, String))> {
+    let from = index.entries.partition_point(|e| e.path < *path);
+    let mut there = index.entries[from..].iter().take_while(|e| e.path == *path);
+    let named = matches!(
+        (there.next(), there.next()),
+        (Some(e), None) if e.stage() == 0 && e.oid == entry.oid && e.mode == entry.mode
+    );
+    named.then(|| (path.to_vec(), (state.mode, state.contents.clone())))
+}
+
 impl NativeRepo<'_> {
     /// What an edit finds at `path`, where it leaves `after`: looked at
     /// as a directory that holds nothing where the edit is of one,
@@ -154,7 +174,7 @@ impl NativeRepo<'_> {
             let after = match put {
                 Put::Entry(entry) => {
                     let state = self.target_state(entry, &attrs)?;
-                    planned.insert(path.to_vec(), (state.mode, state.contents.clone()));
+                    planned.extend(planned_as(&index, path, entry, &state));
                     Some(state)
                 }
                 Put::Found(state) => Some(state.clone()),
@@ -255,5 +275,53 @@ impl NativeRepo<'_> {
             revision: |word: &str| self.names_commit(word),
             file: |word: &str| self.file_named(word),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(path: &str, content: &[u8]) -> WorkEntry {
+        WorkEntry {
+            path: path.into(),
+            oid: ObjectId::hash_object(HashAlgo::Sha1, ObjectKind::Blob, content),
+            mode: 0o100644,
+        }
+    }
+
+    fn index(entries: Vec<IndexEntry>) -> Index {
+        Index {
+            version: 2,
+            entries,
+            extensions: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn only_a_file_written_from_the_entry_the_index_has_is_planned() {
+        let (a, b) = (entry("a", b"one"), entry("b", b"two"));
+        let state = FileState {
+            mode: 0o100644,
+            contents: "written".to_owned(),
+        };
+        let held = index(vec![stage_entry(&a, 0), stage_entry(&b, 0)]);
+        let planned = |index: &Index, written: &WorkEntry| {
+            planned_as(index, &written.path, written, &state).map(|(path, _)| path)
+        };
+        assert_eq!(planned(&held, &a), Some(b"a".to_vec()));
+        assert_eq!(planned(&held, &b), Some(b"b".to_vec()));
+        // other content than the index names there, as a stash brings back
+        assert_eq!(planned(&held, &entry("a", b"edited")), None);
+        let mut executable = a.clone();
+        executable.mode = 0o100755;
+        assert_eq!(planned(&held, &executable), None);
+        // a path the index does not have
+        assert_eq!(planned(&held, &entry("c", b"one")), None);
+        // a path in conflict, whichever side is written
+        let stages = index(vec![stage_entry(&a, 2), stage_entry(&a, 3)]);
+        assert_eq!(planned(&stages, &a), None);
+        let one_side = index(vec![stage_entry(&a, 2)]);
+        assert_eq!(planned(&one_side, &a), None);
     }
 }
