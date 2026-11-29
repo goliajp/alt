@@ -118,6 +118,8 @@ fn a_path_of_a_repository_windows_cannot_hold_is_refused_with_the_reason() {
         ".git",
         "a..b",
         "a b",
+        "a\u{7f}b",
+        "\u{7f}",
     ] {
         assert!(path::from_repo(fits.as_bytes()).is_ok(), "{fits}");
     }
@@ -141,6 +143,22 @@ fn what_is_refused_is_what_windows_does_not_keep_under_its_name() {
     }
 }
 
+/// What is taken is what Windows keeps under its name.
+#[cfg(windows)]
+fn what_is_taken_is_what_windows_keeps_under_its_name() {
+    let root = alt_os::temp::tempdir().unwrap();
+    for name in ["a\u{7f}b", "\u{7f}", "com10", "null", ".nul", "a b", "a..b"] {
+        let native = path::from_repo(name.as_bytes()).unwrap();
+        std::fs::write(root.path().join(&native), name).unwrap();
+        let kept: Vec<_> = std::fs::read_dir(root.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(kept, [name], "{name:?}");
+        std::fs::remove_file(root.path().join(&native)).unwrap();
+    }
+}
+
 tests![
     a_path_and_its_bytes_turn_into_each_other,
     bytes_that_are_not_utf8_are_a_path_where_a_path_is_bytes,
@@ -151,4 +169,6 @@ tests![
     a_path_of_a_repository_windows_cannot_hold_is_refused_with_the_reason,
     #[cfg(windows)]
     what_is_refused_is_what_windows_does_not_keep_under_its_name,
+    #[cfg(windows)]
+    what_is_taken_is_what_windows_keeps_under_its_name,
 ];

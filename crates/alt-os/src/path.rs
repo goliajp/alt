@@ -57,7 +57,7 @@ pub enum Unfit {
     /// a name has this character in it, which no file name has there: a
     /// `\`, which separates names, a `:`, which makes of a name a drive
     /// or a stream of a file, one of `" * < > ? |`, or a control
-    /// character
+    /// character below a space
     Character(char),
     /// a name ends in a dot or a space, which the system takes off
     EndsInDotOrSpace,
@@ -154,8 +154,9 @@ mod windows {
     /// Whether Windows holds a file of this name, of this very name.
     pub fn fits(name: &str) -> Result<(), Unfit> {
         let barred = |character: &char| {
-            matches!(character, '\\' | ':' | '"' | '*' | '<' | '>' | '?' | '|')
-                || character.is_ascii_control()
+            // the characters below a space; the one after `~` is a
+            // character of a name to Windows, as it is to git
+            matches!(character, '\\' | ':' | '"' | '*' | '<' | '>' | '?' | '|') || *character < ' '
         };
         if let Some(character) = name.chars().find(barred) {
             return Err(Unfit::Character(character));
