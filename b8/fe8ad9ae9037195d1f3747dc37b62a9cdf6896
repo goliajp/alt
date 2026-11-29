@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: have the tests of what git leaves and of what a read may write go by the files a checkout writes again and the lock beside the record
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/eol.rs
+touched: crates/alt-cli/tests/it/readers.rs
+touched: crates/alt-cli/tests/it/unconfirmed.rs
