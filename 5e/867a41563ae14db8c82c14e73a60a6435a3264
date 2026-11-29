@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: docs
+summary: what counting for commits stops, what a rule over tags asks, refused-objects, and what is refused of a commit without its lines
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: docs/task-remote.md
+touched: self-hosted/README.md
