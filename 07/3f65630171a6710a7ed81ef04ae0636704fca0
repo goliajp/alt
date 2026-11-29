@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: count the room of a server that can never list its files from the files it may have, and say so
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-cli/src/bin/altd_server.rs
+touched: crates/alt-cli/src/bin/altd_server/http/mod.rs
+touched: crates/alt-cli/src/bin/altd_server/http/room.rs
+touched: crates/alt-cli/src/bin/altd_server/http/room/tests.rs
+touched: crates/alt-cli/tests/it/altd_server_many_repos/room/tasks.rs
