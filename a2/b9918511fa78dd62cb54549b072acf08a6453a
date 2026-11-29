@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: compare status with what HEAD, the index and the files hold after random commands
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/status_exact.rs
+touched: crates/alt-cli/tests/it/written_unstaged.rs
