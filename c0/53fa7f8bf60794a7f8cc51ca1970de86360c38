@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: what an upgrade does to a record that hides a change, and the way out on an older build
+author-type: human
+author: doracawl
+touched: docs/recovery.md
