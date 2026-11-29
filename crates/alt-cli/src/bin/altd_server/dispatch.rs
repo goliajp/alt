@@ -29,14 +29,18 @@ pub(super) fn serve_one(mode: &ServeMode, req: http::Request) {
 }
 
 /// What a request is answered whose repository was not resolved for
-/// `error`: that there is none, or, where the server could not look, that
-/// it failed.
+/// `error`: that there is none, where that is what was found, and
+/// otherwise that the server failed. A repository that is there and does
+/// not open is not said to be absent.
 fn unresolved(error: &(dyn std::error::Error + 'static)) -> (u16, &'static str) {
-    match error.downcast_ref::<std::io::Error>() {
-        Some(io) if io.kind() != std::io::ErrorKind::NotFound => {
-            (500, "the server could not open the repository")
-        }
-        _ => (404, "repository not found"),
+    use std::io::ErrorKind::{NotADirectory, NotFound};
+    let gone = |io: &std::io::Error| matches!(io.kind(), NotFound | NotADirectory);
+    let absent = error.is::<readers::Absent>()
+        || error.is::<alt_cli::native::owned::NotServed>()
+        || error.downcast_ref::<std::io::Error>().is_some_and(gone);
+    match absent {
+        true => (404, "repository not found"),
+        false => (500, "the server could not open the repository"),
     }
 }
 
@@ -195,9 +199,10 @@ fn dispatch(
 
 #[cfg(test)]
 mod tests {
-    use super::unresolved;
+    use super::{readers, unresolved};
 
-    /// A repository the server could not look for is not said to be absent.
+    /// A repository the server could not look for, or found and could
+    /// not open, is not said to be absent.
     #[test]
     fn a_failure_to_look_is_not_an_absence() {
         let io = |error: std::io::Error| -> Box<dyn std::error::Error> { Box::new(error) };
@@ -206,7 +211,15 @@ mod tests {
         let absent = io(std::io::ErrorKind::NotFound.into());
         assert_eq!(unresolved(too_many.as_ref()).0, 500);
         assert_eq!(unresolved(absent.as_ref()).0, 404);
-        let said: Box<dyn std::error::Error> = "repo 'x' not found under server root".into();
-        assert_eq!(unresolved(said.as_ref()).0, 404);
+        let unnamed: Box<dyn std::error::Error> = readers::Absent::under_root("x").into();
+        assert_eq!(unresolved(unnamed.as_ref()).0, 404);
+        let hidden: Box<dyn std::error::Error> = alt_cli::native::owned::NotServed.into();
+        assert_eq!(unresolved(hidden.as_ref()).0, 404);
+        // a store that does not read: its error is its own, and no absence
+        let damaged = alt_repo::RepoError::Format("malformed");
+        let damaged: Box<dyn std::error::Error> = damaged.into();
+        assert_eq!(unresolved(damaged.as_ref()).0, 500);
+        let said: Box<dyn std::error::Error> = "the store does not open".into();
+        assert_eq!(unresolved(said.as_ref()).0, 500);
     }
 }

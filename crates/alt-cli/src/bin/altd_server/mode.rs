@@ -175,7 +175,7 @@ fn opened(
     if let Some(root) = root
         && !readers::listed(root, name)?
     {
-        return Err(format!("repo '{name}' not found under server root").into());
+        return Err(readers::Absent::under_root(name).into());
     }
     // opened with the cache let go of: an open that waits for a lock of
     // this repository keeps no request for another waiting. The probe
@@ -183,7 +183,8 @@ fn opened(
     owned::discover_served(&repo_path)?;
     let alt_dir = repo_path.join(".alt");
     let known = cache.take().writer(name, dir);
-    let writer = match (alt_dir.is_dir(), known) {
+    let store = readers::there(&alt_dir)?.is_some_and(|store| store.is_dir());
+    let writer = match (store, known) {
         (true, None) => {
             let nonces = cache.take().nonces(name, dir);
             let (of, stopped) = ((name.to_owned(), dir), Arc::clone(&cache.take().stopped));

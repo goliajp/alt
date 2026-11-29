@@ -29,17 +29,47 @@ pub(super) type Readers = Arc<Held<Vec<Repository>>>;
 /// one directory of the root, and that directory is the repository: one
 /// that is none is not looked for in the directories above it, the
 /// root's own among them.
-pub(super) fn named(root: &Path, name: &str) -> Result<PathBuf, String> {
+pub(super) fn named(root: &Path, name: &str) -> Result<PathBuf, Box<dyn std::error::Error>> {
     let odd = |c: char| c == '\\' || c.is_control();
     if name.is_empty() || name.starts_with('.') || name.contains(odd) {
-        return Err("invalid repo name in URL".into());
+        return Err(Absent("invalid repo name in URL".into()).into());
     }
     let path = root.join(name);
-    if !path.join(".alt").is_dir() && !path.join(".git").exists() {
-        return Err(format!("repo '{name}' not found under server root"));
+    let store = there(&path.join(".alt"))?.is_some_and(|store| store.is_dir());
+    if !store && there(&path.join(".git"))?.is_none() {
+        return Err(Absent::under_root(name).into());
     }
     Ok(path)
 }
+
+/// What is at `path`, `None` where nothing is: a look that failed is an
+/// error, and tells nothing of what is there.
+pub(super) fn there(path: &Path) -> std::io::Result<Option<std::fs::Metadata>> {
+    use std::io::ErrorKind::{NotADirectory, NotFound};
+    match path.metadata() {
+        Ok(found) => Ok(Some(found)),
+        Err(error) if matches!(error.kind(), NotFound | NotADirectory) => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+/// A repository the root has none of under the name asked for.
+#[derive(Debug)]
+pub(super) struct Absent(String);
+
+impl Absent {
+    pub(super) fn under_root(name: &str) -> Self {
+        Absent(format!("repo '{name}' not found under server root"))
+    }
+}
+
+impl std::fmt::Display for Absent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Absent {}
 
 /// Whether `root` lists a directory as `name`, byte for byte. A file system
 /// may open one directory under several writings of its name, in another

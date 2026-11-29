@@ -122,6 +122,41 @@ fn put_in_place(told: &str, at: &str) {
     );
 }
 
+/// A repository of the root whose store does not open is one the server
+/// failed to open: it is not said to be absent, as one of no such name is.
+#[test]
+fn a_repository_that_does_not_open_is_not_said_to_be_absent() {
+    use std::io::{Read, Write};
+    let tmp = alt_os::temp::tempdir().unwrap();
+    let root = tmp.path().join("root");
+    repository(&root.join("whole"));
+    repository(&root.join("damaged"));
+    fs::write(root.join("damaged/.alt/policy"), "no rule reads so\n").unwrap();
+    let server = spawn_server_with_env(&[("ALT_SERVER_ROOT", root.to_str().unwrap())]);
+    let answered = |name: &str| {
+        let mut socket = std::net::TcpStream::connect(&server.addr).unwrap();
+        let asked = format!(
+            "GET /{name}/info/refs?service=git-upload-pack HTTP/1.1\r\nHost: h\r\nConnection: close\r\n\r\n"
+        );
+        socket.write_all(asked.as_bytes()).unwrap();
+        let mut answer = String::new();
+        socket.read_to_string(&mut answer).unwrap();
+        answer
+    };
+    assert!(answered("whole").starts_with("HTTP/1.1 200 "));
+    let damaged = answered("damaged");
+    assert!(damaged.starts_with("HTTP/1.1 500 "), "{damaged}");
+    assert!(
+        damaged.ends_with("the server could not open the repository"),
+        "{damaged}"
+    );
+    // where it lies is told to nobody who asks
+    assert!(!damaged.contains(root.to_str().unwrap()), "{damaged}");
+    let absent = answered("absent");
+    assert!(absent.starts_with("HTTP/1.1 404 "), "{absent}");
+    assert!(absent.ends_with("repository not found"), "{absent}");
+}
+
 /// A signed push is signed over a nonce the server gave it with the refs,
 /// and comes with it a request later. Between the two the repository is
 /// closed: a relay asks for another, the one repository the server keeps
