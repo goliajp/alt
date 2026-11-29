@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: keep the permissions of what gave way through every checkout of a command and one finished later, and give them to no tracked file
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files.rs
+touched: crates/alt-cli/src/native/checkout_files/modes.rs
+touched: crates/alt-cli/src/native/checkout_recovery.rs
+touched: crates/alt-cli/src/native/checkout_recovery/finish.rs
+touched: crates/alt-cli/src/native/in_progress/step/mark.rs
+touched: crates/alt-cli/tests/it/merge_in_the_way.rs
+touched: crates/alt-cli/tests/it/merge_in_the_way/modes.rs
