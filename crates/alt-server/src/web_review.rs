@@ -58,6 +58,78 @@ impl Drop for Place<'_> {
     }
 }
 
+/// the text of a version, where it is one
+fn text(version: &Option<Version>) -> Option<&[u8]> {
+    let text = version.as_ref()?.utf8.as_deref()?;
+    Some(text.as_bytes())
+}
+
+/// What is left of what the changes of a review are written in, the whole
+/// versions and the hunks each, and whether something was left out.
+struct Room {
+    versions: usize,
+    hunks: usize,
+    truncated: bool,
+}
+
+/// one change as the page of a review shows it, within the room there is
+fn shown(change: &Change, room: &mut Room) -> Result<Value> {
+    let text_size = change
+        .before
+        .as_ref()
+        .and_then(|v| v.utf8.as_ref())
+        .map_or(0, String::len)
+        + change
+            .after
+            .as_ref()
+            .and_then(|v| v.utf8.as_ref())
+            .map_or(0, String::len);
+    let binary = change.before.as_ref().is_some_and(|v| v.utf8.is_none())
+        || change.after.as_ref().is_some_and(|v| v.utf8.is_none());
+    let patch = if !binary && text_size.saturating_mul(2).saturating_add(128) <= room.versions {
+        let mut text = String::from("--- before (complete file)\n+++ after (complete file)\n");
+        if let Some(before) = change.before.as_ref().and_then(|v| v.utf8.as_deref()) {
+            for line in before.split('\n') {
+                text.push('-');
+                text.push_str(line);
+                text.push('\n');
+            }
+        }
+        if let Some(after) = change.after.as_ref().and_then(|v| v.utf8.as_deref()) {
+            for line in after.split('\n') {
+                text.push('+');
+                text.push_str(line);
+                text.push('\n');
+            }
+        }
+        room.versions = room.versions.saturating_sub(text.len());
+        Some(text)
+    } else {
+        if !binary {
+            room.truncated = true;
+        }
+        None
+    };
+    // What changed is told beside the two whole versions, as the page of
+    // a commit tells it, within as much again as the versions are given in.
+    let compared = match &patch {
+        Some(_) => {
+            let (before, after) = (text(&change.before), text(&change.after));
+            let told = (usize::MAX, room.hunks);
+            let compared = crate::compared::compare(before, after, 0, told)?;
+            let written = alt_json::to_vec(&compared.hunks)?.len();
+            room.hunks = room.hunks.saturating_sub(written);
+            room.truncated |= compared.hunks_next.is_some();
+            Some(compared)
+        }
+        None => None,
+    };
+    let kind = crate::compared::kind(change.before.is_some(), change.after.is_some());
+    Ok(
+        json!({"path":change.path,"kind":kind,"before":change.before.as_ref().map(|v|&v.oid),"after":change.after.as_ref().map(|v|&v.oid),"before_mode":change.before.as_ref().map(|v|v.mode),"after_mode":change.after.as_ref().map(|v|v.mode),"patch":patch,"compared":compared}),
+    )
+}
+
 pub fn inspect(
     store: &mut Store,
     credential: &Credential,
@@ -148,53 +220,20 @@ pub fn inspect(
             return Err(Error::Integrity("review original bytes"));
         }
         let original: Changes = alt_json::from_slice(&bytes)?;
-        let mut remaining = 2 * 1024 * 1024usize;
+        let mut room = Room {
+            versions: 2 * 1024 * 1024,
+            hunks: 2 * 1024 * 1024,
+            truncated: false,
+        };
         let mut projected = Vec::new();
-        let mut truncated = false;
-        for change in original.changes {
+        for change in &original.changes {
             if projected.len() >= 2000 {
-                truncated = true;
+                room.truncated = true;
                 break;
             }
-            let text_size = change
-                .before
-                .as_ref()
-                .and_then(|v| v.utf8.as_ref())
-                .map_or(0, String::len)
-                + change
-                    .after
-                    .as_ref()
-                    .and_then(|v| v.utf8.as_ref())
-                    .map_or(0, String::len);
-            let binary = change.before.as_ref().is_some_and(|v| v.utf8.is_none())
-                || change.after.as_ref().is_some_and(|v| v.utf8.is_none());
-            let patch = if !binary && text_size.saturating_mul(2).saturating_add(128) <= remaining {
-                let mut text =
-                    String::from("--- before (complete file)\n+++ after (complete file)\n");
-                if let Some(before) = change.before.as_ref().and_then(|v| v.utf8.as_deref()) {
-                    for line in before.split('\n') {
-                        text.push('-');
-                        text.push_str(line);
-                        text.push('\n');
-                    }
-                }
-                if let Some(after) = change.after.as_ref().and_then(|v| v.utf8.as_deref()) {
-                    for line in after.split('\n') {
-                        text.push('+');
-                        text.push_str(line);
-                        text.push('\n');
-                    }
-                }
-                remaining = remaining.saturating_sub(text.len());
-                Some(text)
-            } else {
-                if !binary {
-                    truncated = true;
-                }
-                None
-            };
-            projected.push(json!({"path":change.path,"kind":if change.before.is_none(){"added"}else if change.after.is_none(){"deleted"}else{"modified"},"before":change.before.as_ref().map(|v|&v.oid),"after":change.after.as_ref().map(|v|&v.oid),"before_mode":change.before.as_ref().map(|v|v.mode),"after_mode":change.after.as_ref().map(|v|v.mode),"patch":patch}));
+            projected.push(shown(change, &mut room)?);
         }
+        let truncated = room.truncated;
         work.check_read_integrity()?;
         let original_url = format!(
             "/web/repositories/{}/epochs/{}/requests/{}/{}/content/{}/download",

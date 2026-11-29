@@ -367,6 +367,14 @@ fn two_clients_continue_original_task_revalidate_review_publish_and_export_witho
             .unwrap()
             .contains("+second-client")
     );
+    // beside the two whole versions, what changed between them
+    let compared = &browser_review["changes"][0]["compared"];
+    assert_eq!(compared["binary"], false, "{compared}");
+    assert!(compared["additions"].as_u64().unwrap() > 0, "{compared}");
+    assert!(
+        compared["hunks"].to_string().contains("+second-client"),
+        "{compared}"
+    );
     assert_eq!(browser_review["evidence"][0]["accepted"], true);
     // the page is read while the request is leased to a worker, and takes no
     // lease of its own: it is the same then, and the lease is as it was

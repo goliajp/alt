@@ -1,5 +1,6 @@
 mod account;
 mod admission;
+mod browsing;
 mod cloud_login;
 mod content;
 mod execute;

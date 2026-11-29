@@ -1,6 +1,6 @@
 //! First-parent history, a page at a time.
 use super::signed::{self, Line, Signer};
-use super::{READ, Reader, STRUCTURED, WORK};
+use super::{READ, Reader, STRUCTURED};
 use alt_git_codec::{Commit, ObjectId};
 use alt_server_store::{Credential, Error, Page, Result, Store};
 
@@ -31,14 +31,8 @@ pub fn commit(
     repository: &str,
     (asked, gone): (ObjectId, Option<&std::sync::atomic::AtomicBool>),
 ) -> Result<CommitDetail> {
-    super::reached::led_to(store, credential, repository, (asked, gone))?;
-    let mut reader = Reader {
-        store,
-        credential,
-        repository,
-        remaining: WORK,
-    };
-    let (oid, commit) = reader.commit(asked)?;
+    let view = super::reached::led_to(store, credential, repository, (asked, gone))?;
+    let (oid, commit) = Reader::new(store, &view).commit(asked)?;
     let lines = signed::lines(&commit).into();
     let mut shown = signed::shown(store, credential, lines)?.into_iter();
     let mut next = || shown.next().expect("two lines were asked");
@@ -51,6 +45,14 @@ pub fn commit(
         message: String::from_utf8_lossy(commit.message()).into_owned(),
     })
 }
+/// Which commits of a history a page is asked for: all of them where both are empty.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Sought {
+    /// the commits that changed what is at this path, in hex as a directory tells it
+    pub path: String,
+    /// the commits whose author is shown as this account or with this address
+    pub author: String,
+}
 /// First-parent history. The projection includes all parents so the caller can
 /// explicitly inspect other ancestry; it never hides this traversal choice.
 pub fn history(
@@ -58,22 +60,19 @@ pub fn history(
     credential: &Credential,
     repository: &str,
     (after, gone): (Option<ObjectId>, Option<&std::sync::atomic::AtomicBool>),
+    sought: &Sought,
     limit: usize,
 ) -> Result<Page<CommitSummary>> {
     if limit == 0 || limit > 100 {
         return Err(Error::Limit("history page size"));
     }
-    let info = store.repository_info(credential, repository)?;
+    let view = store.pack_view(credential, repository)?;
     let start = match after {
         Some(oid) => {
-            super::reached::led_to(store, credential, repository, (oid, gone))?;
+            super::reached::held(store, &view, (oid, gone))?;
             Some(oid)
         }
-        None => info
-            .refs
-            .get(&info.default_branch)
-            .map(|id| id.parse().map_err(|_| Error::Integrity("default ref")))
-            .transpose()?,
+        None => view.refs.get(&view.default_branch),
     };
     let Some(start) = start else {
         return Ok(Page {
@@ -81,12 +80,10 @@ pub fn history(
             next: None,
         });
     };
-    let mut reader = Reader {
-        store,
-        credential,
-        repository,
-        remaining: WORK,
-    };
+    if *sought != Sought::default() {
+        return super::filtered::page(store, credential, &view, (start, gone), sought, limit);
+    }
+    let mut reader = Reader::new(store, &view);
     let (mut page, lines) = page(start, limit, STRUCTURED, |oid| reader.commit(oid))?;
     // whose the commits of the page are is asked once, for all of them
     let mut shown = signed::shown(store, credential, lines)?.into_iter();
@@ -96,6 +93,20 @@ pub fn history(
         }
     }
     Ok(page)
+}
+
+/// a commit as a page of history has it, and its two lines to be asked whose they are
+pub(super) fn summary(oid: ObjectId, commit: &Commit) -> (CommitSummary, [Line; 2]) {
+    let [author, committer] = signed::lines(commit);
+    let summary = CommitSummary {
+        oid: oid.to_string(),
+        parents: commit.parents().map(|parent| parent.to_string()).collect(),
+        author: author.signer.clone(),
+        committer: committer.signer.clone(),
+        timestamp: committer.signer.at.clone().unwrap_or_default(),
+        message: String::from_utf8_lossy(commit.message()).into_owned(),
+    };
+    (summary, [author, committer])
 }
 
 /// The page that begins at `start`, each commit as `read` gives it. A message is
@@ -129,21 +140,12 @@ fn page(
             Err(Error::Limit(READ)) if !items.is_empty() => break,
             other => other?,
         };
-        let parents = commit.parents().collect::<Vec<_>>();
-        let [author, committer] = signed::lines(&commit);
-        let summary = CommitSummary {
-            oid: oid.to_string(),
-            parents: parents.iter().map(ToString::to_string).collect(),
-            author: author.signer.clone(),
-            committer: committer.signer.clone(),
-            timestamp: committer.signer.at.clone().unwrap_or_default(),
-            message: String::from_utf8_lossy(commit.message()).into_owned(),
-        };
+        let (summary, [author, committer]) = summary(oid, &commit);
         written += alt_json::to_vec(&summary)?.len();
         if written > bound && !items.is_empty() {
             break;
         }
-        pending = parents.first().copied();
+        pending = commit.parents().next();
         items.push(summary);
         lines.extend([author, committer]);
     }

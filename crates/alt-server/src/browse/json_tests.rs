@@ -75,3 +75,101 @@ fn responses_are_written_as_recorded() {
         &lines,
     );
 }
+
+#[test]
+fn the_pages_of_changes_of_an_entry_and_of_last_changes_are_written_as_recorded() {
+    use crate::compared::{Compared, Hunk};
+    let mut rng = Rng::new(0xd701);
+    let rng = &mut rng;
+    let entry = |rng: &mut Rng| TreeEntry {
+        name: any(rng),
+        path: any(rng),
+        display_path: any(rng),
+        oid: any(rng),
+        kind: rng.pick(&["tree", "blob", "symlink", "gitlink"]),
+        bytes: any(rng),
+    };
+    let hunk = |rng: &mut Rng| Hunk {
+        old_start: any(rng),
+        old_lines: any(rng),
+        new_start: any(rng),
+        new_lines: any(rng),
+        section: any(rng),
+        lines: any(rng),
+    };
+    let compared = |rng: &mut Rng| Compared {
+        binary: any(rng),
+        additions: any(rng),
+        deletions: any(rng),
+        before_unterminated: any(rng),
+        after_unterminated: any(rng),
+        hunks: (0..rng.below(3)).map(|_| hunk(rng)).collect(),
+        hunks_next: any(rng),
+    };
+    let change = |rng: &mut Rng| changes::FileChange {
+        path: any(rng),
+        display_path: any(rng),
+        previous_path: any(rng),
+        previous_display_path: any(rng),
+        kind: rng.pick(&["added", "deleted", "modified", "renamed"]),
+        similarity: any(rng),
+        before: any(rng),
+        after: any(rng),
+        before_mode: any(rng),
+        after_mode: any(rng),
+        before_bytes: any(rng),
+        after_bytes: any(rng),
+        uncompared: (rng.below(2) == 1).then(|| *rng.pick(&["identical", "link", "size"])),
+        compared: (rng.below(2) == 1).then(|| compared(rng)),
+    };
+    let mut lines = String::new();
+    for _ in 0..40 {
+        lines += &written_line(&changes::ChangesPage {
+            commit: any(rng),
+            parent: any(rng),
+            files: any(rng),
+            files_truncated: any(rng),
+            similar_renames: any(rng),
+            changes: (0..rng.below(3)).map(|_| change(rng)).collect(),
+            next: any(rng),
+        });
+        lines += &written_line(&listing::EntryPage {
+            commit: any(rng),
+            reference: any(rng),
+            path: any(rng),
+            parent: any(rng),
+            display_path: any(rng),
+            kind: rng.pick(&["tree", "blob", "symlink", "gitlink"]),
+            oid: any(rng),
+            mode: any(rng),
+            bytes: any(rng),
+            entries: (rng.below(2) == 1).then(|| (0..rng.below(3)).map(|_| entry(rng)).collect()),
+            next: any(rng),
+            object_url: any(rng),
+        });
+        lines += &written_line(&last::LastPage {
+            commit: any(rng),
+            path: any(rng),
+            display_path: any(rng),
+            entries: (0..rng.below(3))
+                .map(|_| last::Last {
+                    name: any(rng),
+                    path: any(rng),
+                    commit: any(rng),
+                    summary: any(rng),
+                    at: any(rng),
+                })
+                .collect(),
+            pending: any(rng),
+            more: any(rng),
+            next: any(rng),
+        });
+    }
+    assert_stored(
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/json/browse-pages.txt"
+        ),
+        &lines,
+    );
+}
