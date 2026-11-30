@@ -219,8 +219,8 @@ export const also = {
     check(`the numbers of a file of one long line have the column they have in any file: ${width}`, width === 88);
   },
   async narrowSettings(page, { check }) {
+    // the window is made narrow under the page, as a picture of it is taken: the page is not asked for again
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.reload();
     await page.locator('.settings-nav a[aria-current=page]').waitFor();
     await settled(page);
     const box = await page.locator('.settings-nav a[aria-current=page]').boundingBox();

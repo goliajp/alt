@@ -17,10 +17,12 @@ export const wideWindow = '(min-width: 901px)';
  * scrolled sideways where it does not fit. The row alone is moved, not the page.
  */
 export function useCurrentCentered(row: RefObject<HTMLElement | null>, current: string): void {
+  // a window made narrow lays the links out in a row: the one shown is brought to its middle then too
+  const wide = useMedia(wideWindow);
   useEffect(() => {
     const node = row.current, link = node?.querySelector('[aria-current="page"]');
     if (!node || !link) return;
     const box = link.getBoundingClientRect();
     node.scrollLeft += box.left - node.getBoundingClientRect().left - (node.clientWidth - box.width) / 2;
-  }, [row, current]);
+  }, [row, current, wide]);
 }
