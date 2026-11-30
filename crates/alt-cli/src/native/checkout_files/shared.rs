@@ -6,7 +6,6 @@
 use std::collections::HashSet;
 
 use super::apart::{Coming, Respelled, one_name};
-use super::asked::Asked;
 use super::asking::Asking;
 use super::names::{Met, Names, worth};
 use super::*;
@@ -19,20 +18,14 @@ pub(in crate::native) struct Whose {
 }
 
 impl NativeRepo<'_> {
-    /// Whether the file system the root of the tree is on takes a name
-    /// whose letters are put together and the same name with them taken
-    /// apart for one name: asked of it, once for a checkout, with a
-    /// letter that has been of two forms as long as there have been
-    /// forms. It holds of a tree nothing is in yet; a directory of a
-    /// tree that is there is asked itself.
+    /// Whether the root of the tree takes a name whose letters are put
+    /// together and the same name with them taken apart for one name:
+    /// asked once of a command, with a letter that has been of two
+    /// forms as long as there have been forms. It holds of a tree
+    /// nothing is in yet; a directory of a tree that is there is asked
+    /// itself.
     pub(in crate::native) fn forms_one(&self) -> Res<bool> {
-        if let Some(known) = self.looked.borrow().as_ref().and_then(|l| l.forms) {
-            return Ok(known);
-        }
-        let forms = ["\u{e4}".as_bytes(), "a\u{308}".as_bytes()];
-        let one = Asked::at(&self.root)?.grouped(forms.into_iter())?.len() == 1;
-        self.looked.borrow_mut().get_or_insert_default().forms = Some(one);
-        Ok(one)
+        Ok(Asking::new(self).takes(b"")?.forms)
     }
 
     /// The paths `tracked`, kept to be asked whose file a name reaches.

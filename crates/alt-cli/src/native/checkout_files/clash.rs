@@ -22,7 +22,7 @@ pub(super) struct Clash {
 pub(super) enum Told<'t, 'r, 'a> {
     /// in a tree nothing is in yet, by the volume its root is on,
     /// which folds case or does not
-    Fresh(&'t Path, bool, Option<Asked>),
+    Fresh(Asking<'r, 'a>, bool, Option<Asked>),
     /// in a tree that is there, each directory by the volume it is on
     There(&'t mut Asking<'r, 'a>),
 }
@@ -49,9 +49,9 @@ impl Told<'_, '_, '_> {
             return Ok(groups);
         }
         groups.extend(match self {
-            Told::Fresh(root, _, asked) => {
+            Told::Fresh(asking, _, asked) => {
                 if asked.is_none() {
-                    *asked = Some(Asked::at(root)?);
+                    *asked = Some(asking.place()?);
                 }
                 asked
                     .as_ref()
@@ -119,7 +119,7 @@ impl NativeRepo<'_> {
     /// in a tree nothing is in yet, on a file system that `folds` case
     /// or does not.
     pub(super) fn clashes(&self, paths: &[&BString], folds: bool) -> Res<Vec<Clash>> {
-        self.clashes_told(paths, &mut Told::Fresh(&self.root, folds, None))
+        self.clashes_told(paths, &mut Told::Fresh(Asking::new(self), folds, None))
     }
 
     /// Refuses a checkout that brings two paths of which one is a file
@@ -142,7 +142,7 @@ impl NativeRepo<'_> {
     /// [`ensure_new_apart`](Self::ensure_new_apart) in a tree nothing is
     /// in yet, whose root `folds` case or does not.
     pub(super) fn new_apart_fresh(&self, coming: &Coming, folds: bool) -> Res<()> {
-        self.new_apart(coming, &mut Told::Fresh(&self.root, folds, None))
+        self.new_apart(coming, &mut Told::Fresh(Asking::new(self), folds, None))
     }
 
     fn new_apart(&self, coming: &Coming, told: &mut Told) -> Res<()> {

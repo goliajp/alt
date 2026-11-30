@@ -32,15 +32,15 @@ pub(super) fn locked(index_path: &Path) -> Res<File> {
 impl NativeRepo<'_> {
     /// One OS lock per workspace, retained for this view's lifetime. Separate
     /// workspaces continue independently; shared refs still use their CAS lock.
-    /// Under it, what a command cut short left in the tree of a parallel
-    /// workspace to ask the file system in is cleared away.
+    /// Under it, what a command cut short left in the tree to ask the
+    /// file system in is cleared away.
     pub(in crate::native) fn lock_workspace(&mut self) -> Res<()> {
         if self.write_lock.is_none() {
             self.write_lock = Some(locked(&self.index_path)?);
             self.store.refresh()?;
             self.caps = self.store.capabilities_for(&self.id.principal);
-            if self.workspace != DEFAULT_WORKSPACE {
-                checkout_files::clear_left(&self.root)?;
+            if let Some(own) = self.index_path.parent() {
+                checkout_files::clear_left(own)?;
             }
         }
         Ok(())

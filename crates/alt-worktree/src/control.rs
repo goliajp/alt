@@ -5,10 +5,9 @@
 use std::path::{Path, PathBuf};
 
 /// Whether `name`, found in any directory of the tree, is no part of
-/// the tree: a control directory, or the directory a command asks the
-/// file system in, which is made beside what it asks about.
+/// the tree: a control directory.
 pub(crate) fn outside(name: &[u8]) -> bool {
-    matches!(name, b".alt" | b".git") || name == crate::NAMES_ASKED.as_bytes()
+    matches!(name, b".alt" | b".git")
 }
 
 /// Starts the name of the file whose time of writing a scan reads the
@@ -68,7 +67,7 @@ fn sweep(path: &Path) {
 }
 
 /// Whether no process has the id `pid`.
-fn gone(pid: u32) -> bool {
+pub(crate) fn gone(pid: u32) -> bool {
     const ESRCH: i32 = 3;
     let Ok(pid) = alt_os::sys::pid_t::try_from(pid) else {
         return false;
@@ -76,17 +75,18 @@ fn gone(pid: u32) -> bool {
     pid > 0 && alt_os::sys::kill(pid, 0).is_err_and(|e| e.raw_os_error() == Some(ESRCH))
 }
 
+/// The id of a process that has ended and been waited for.
+#[cfg(test)]
+pub(crate) fn ended() -> u32 {
+    let mut child = std::process::Command::new("true").spawn().unwrap();
+    let pid = child.id();
+    child.wait().unwrap();
+    pid
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// The id of a process that has ended and been waited for.
-    fn ended() -> u32 {
-        let mut child = std::process::Command::new("true").spawn().unwrap();
-        let pid = child.id();
-        child.wait().unwrap();
-        pid
-    }
 
     #[test]
     fn what_a_killed_process_left_is_removed_and_nothing_else() {

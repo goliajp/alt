@@ -12,6 +12,7 @@ mod asking;
 mod clash;
 mod directories;
 mod folded;
+mod kind;
 mod left_out;
 mod modes;
 mod moves;
@@ -131,7 +132,10 @@ impl NativeRepo<'_> {
         };
         let all: Vec<&FileChange> = changes.collect();
         // what was found in the way of this checkout is not there after it
-        self.looked.borrow_mut().take();
+        let mut looked = self.looked.borrow_mut();
+        let known = looked.take().map(|looked| looked.names.after_writing());
+        *looked = known.map(checkout_plan::Looked::of_names);
+        drop(looked);
         let moves = self.moves_among(&all)?;
         let stays = |c: &&FileChange| !moves.contains_key(c.path.as_slice());
         let leaving = all.iter().copied().filter(removed);

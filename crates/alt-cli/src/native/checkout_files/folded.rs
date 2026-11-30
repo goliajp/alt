@@ -24,6 +24,14 @@ impl NativeRepo<'_> {
         Ok(*self.folded.get_or_init(|| folds))
     }
 
+    /// Whether names that differ in case are one name in a directory
+    /// above `path`: at the root of the tree, or in a directory beneath
+    /// it that takes names otherwise than the root does. Asked of the
+    /// directories only where the root tells case apart.
+    pub(in crate::native) fn folds_above(&self, path: &[u8]) -> Res<bool> {
+        Ok(self.folds()? || asking::Asking::new(self).folds_above(path)?)
+    }
+
     /// Names each of `changes` that writes a file again at a path the
     /// index `restored` lacks by the path of `restored`, one `current`
     /// lacks, whose file it reaches under another spelling: written
@@ -77,13 +85,16 @@ impl NativeRepo<'_> {
         path: &BString,
         gone: impl Iterator<Item = &'p BString>,
     ) -> Res<bool> {
-        if !self.folds()? {
-            return Ok(false);
-        }
         // as git: a name is another spelling of one the index has only
         // where the two differ in the case of letters of the alphabet
+        let near: Vec<&BString> = gone
+            .filter(|other| *other != path && other.eq_ignore_ascii_case(path))
+            .collect();
+        if near.is_empty() || !self.folds_above(path)? {
+            return Ok(false);
+        }
         let there = self.file_there(path)?;
-        for other in gone.filter(|other| *other != path && other.eq_ignore_ascii_case(path)) {
+        for other in near {
             if there.is_some() && self.file_there(other)? == there {
                 return Ok(true);
             }

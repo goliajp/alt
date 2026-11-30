@@ -26,10 +26,18 @@ pub(in crate::native) struct Looked {
     /// the ignored files in each directory that is to become a file;
     /// none where it holds what does not give way
     beneath: HashMap<BString, Option<Vec<BString>>>,
-    /// whether the file system takes the forms of a name for one
-    pub(in crate::native) forms: Option<bool>,
     /// what the file system told of names
     pub(in crate::native) names: super::super::checkout_files::Known,
+}
+
+impl Looked {
+    /// Nothing found yet but what the file system told of names.
+    pub(in crate::native) fn of_names(names: super::super::checkout_files::Known) -> Looked {
+        Looked {
+            names,
+            ..Looked::default()
+        }
+    }
 }
 
 impl NativeRepo<'_> {

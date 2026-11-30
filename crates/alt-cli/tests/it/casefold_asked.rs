@@ -1,23 +1,37 @@
-//! A directory in a parallel workspace whose name the file system takes
-//! for that of the directory alt asks it in, `.alt-names-asked`, written
-//! in another case: it is somebody's, and no command clears it away.
+//! A workspace whose tree takes names otherwise than the directory it
+//! keeps what is its own in: a command asks in the tree itself, in a
+//! directory it makes there under a name drawn for the question, notes,
+//! and removes. No name in a tree is kept from the one who works in it:
+//! what is there under the name alt once asked in, or under one that
+//! looks like a name it draws, is that one's, and stays.
 
 mod unasked;
 
-use crate::casefold::{code, place};
+use std::path::{Path, PathBuf};
+
+use crate::casefold::place;
+use crate::casefold_wider::cut;
 use crate::like_git::{alt, ok};
 
-#[test]
-#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
-fn a_directory_spelled_like_the_one_alt_asks_in_is_not_cleared_away() {
-    let held = alt_os::temp::tempdir_in(place()).unwrap();
-    let repo = held.path().join("r");
+/// A store where case is told apart, with a workspace `ws` whose tree
+/// is where case is folded. The branch `two` brings a name with a
+/// letter beyond the plain ones, which is asked about.
+fn apart() -> (
+    alt_os::temp::TempDir,
+    alt_os::temp::TempDir,
+    PathBuf,
+    PathBuf,
+) {
+    let (plain, folding) = (
+        alt_os::temp::tempdir().unwrap(),
+        alt_os::temp::tempdir_in(place()).unwrap(),
+    );
+    let repo = plain.path().join("r");
     std::fs::create_dir(&repo).unwrap();
     ok(alt(&repo, &["init", "."]));
     std::fs::write(repo.join("f"), "f\n").unwrap();
     ok(alt(&repo, &["add", "f"]));
     ok(alt(&repo, &["commit", "-m", "one"]));
-    // a branch that brings a name with a letter beyond the plain ones: it is asked about
     ok(alt(&repo, &["switch", "-c", "two"]));
     std::fs::write(repo.join("\u{e9}"), "p\n").unwrap();
     std::fs::write(repo.join("q"), "q\n").unwrap();
@@ -25,45 +39,126 @@ fn a_directory_spelled_like_the_one_alt_asks_in_is_not_cleared_away() {
     ok(alt(&repo, &["commit", "-m", "two"]));
     ok(alt(&repo, &["switch", "main"]));
     ok(alt(&repo, &["branch", "side", "main"]));
-    let tree = held.path().join("tree");
+    let tree = folding.path().join("tree");
     let add = ["workspace", "add", "ws", tree.to_str().unwrap(), "side"];
     ok(alt(&repo, &add));
-    let theirs = tree.join(".ALT-NAMES-ASKED");
-    std::fs::create_dir(&theirs).unwrap();
-    std::fs::write(theirs.join("mine"), "mine\n").unwrap();
-    let kept = || {
-        let names = std::fs::read_dir(&tree).unwrap();
-        let names: Vec<_> = names.map(|e| e.unwrap().file_name()).collect();
-        assert!(names.contains(&".ALT-NAMES-ASKED".into()), "{names:?}");
-        assert_eq!(
-            std::fs::read_to_string(theirs.join("mine")).unwrap(),
-            "mine\n"
-        );
-    };
+    (plain, folding, repo, tree)
+}
 
-    // a command that writes, though it asks nothing
-    std::fs::write(tree.join("g"), "g\n").unwrap();
-    ok(alt(&tree, &["add", "g"]));
-    kept();
-    ok(alt(&tree, &["commit", "-m", "g"]));
-    kept();
-    // one that asks is refused before it changes anything
-    let refused = alt(&tree, &["merge", "two"]);
-    let said = String::from_utf8_lossy(&refused.stderr).into_owned();
-    assert!(!refused.status.success(), "{said}");
-    assert!(said.contains("is taken here by a name"), "{said}");
-    kept();
-    assert_eq!(ok(alt(&tree, &["operation", "pending"])), "");
-    assert!(!tree.join("q").exists());
-    // and no path is staged under the name
-    let named = alt(&tree, &["add", ".ALT-NAMES-ASKED/mine"]);
-    let said = String::from_utf8_lossy(&named.stderr).into_owned();
-    assert_eq!(code(&named), Some(128), "{said}");
-    assert!(said.contains("invalid path"), "{said}");
-    kept();
-    // once it is out of the way the merge is made
-    std::fs::rename(&theirs, held.path().join("moved")).unwrap();
+/// Every name in the tree at `root` with what the file there holds,
+/// `/` for a directory; sorted.
+fn all(root: &Path) -> Vec<(String, String)> {
+    let mut found = Vec::new();
+    let mut dirs = vec![root.to_owned()];
+    while let Some(dir) = dirs.pop() {
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.strip_prefix(root).unwrap().display().to_string();
+            match path.is_dir() {
+                true => {
+                    found.push((name, "/".to_owned()));
+                    dirs.push(path);
+                }
+                false => found.push((name, std::fs::read_to_string(&path).unwrap())),
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+#[test]
+#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
+fn what_is_in_a_tree_under_a_name_alt_asks_by_is_left_as_it_is() {
+    let (_plain, _folding, repo, tree) = apart();
+    // somebody's, under the name alt once asked in and one like those it draws
+    for theirs in [
+        ".alt-names-asked",
+        ".alt-asked-0123456789abcdef",
+        "d/.alt-names-asked",
+    ] {
+        std::fs::create_dir_all(tree.join(theirs)).unwrap();
+        std::fs::write(tree.join(theirs).join("mine"), "mine\n").unwrap();
+    }
+    std::fs::write(tree.join(".alt-asked-fedcba9876543210"), "").unwrap();
+    let before = all(&tree);
+    let list = repo.join(".alt/points");
+    let merged = cut(
+        &tree,
+        &["merge", "two"],
+        &format!("list:{}", list.display()),
+    );
+    assert_eq!(merged.status.code(), Some(0), "{merged:?}");
+    let points = std::fs::read_to_string(&list).unwrap();
+    // it asked in the tree, and noted the place first
+    assert!(points.contains("asked among:noted\n"), "{points}");
+    let after = all_but(&tree, &["q", "\u{e9}"]);
+    assert_eq!(after, before);
+    assert!(!repo.join(".alt/workspaces/ws/names-asked.in").exists());
+    // what is there under those names is seen, and staged as any path is
+    let state = ok(alt(&tree, &["status"]));
+    assert!(state.contains(".alt-names-asked/"), "{state}");
+    ok(alt(&tree, &["add", "-A"]));
+    let staged = ok(alt(&tree, &["status"]));
+    for theirs in [
+        ".alt-names-asked/mine",
+        ".alt-asked-0123456789abcdef/mine",
+        "d/.alt-names-asked/mine",
+        ".alt-asked-fedcba9876543210",
+    ] {
+        let new = format!("new file:   {theirs}\n");
+        assert!(staged.contains(&new), "{theirs}: {staged}");
+    }
+    ok(alt(&tree, &["commit", "-m", "mine"]));
+    assert_eq!(after, all_but(&tree, &["q", "\u{e9}"]));
+}
+
+/// [`all`] of the tree at `root`, but for the names `left_out`.
+fn all_but(root: &Path, left_out: &[&str]) -> Vec<(String, String)> {
+    let mut found = all(root);
+    found.retain(|(name, _)| !left_out.contains(&name.as_str()));
+    found
+}
+
+#[test]
+#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
+fn what_a_command_cut_short_left_in_a_tree_goes_by_its_note_and_nothing_else_does() {
+    let (_plain, _folding, repo, tree) = apart();
+    let theirs = tree.join(".alt-asked-0123456789abcdef");
+    std::fs::create_dir(&theirs).unwrap();
+    std::fs::write(theirs.join("a"), "").unwrap();
+    ok(alt(&tree, &["add", "-A"]));
+    ok(alt(&tree, &["commit", "-m", "theirs"]));
+    let before = all(&tree);
+    let notes = repo.join(".alt/workspaces/ws/names-asked.in");
+    let list = repo.join(".alt/points");
+    let whole = cut(
+        &tree,
+        &["merge", "two"],
+        &format!("list:{}", list.display()),
+    );
+    assert_eq!(whole.status.code(), Some(0), "{whole:?}");
+    let points = std::fs::read_to_string(&list).unwrap();
+    ok(alt(&tree, &["reset", "--hard", "HEAD~1"]));
+    assert_eq!(all(&tree), before);
+    for (point, made) in [("asked among:noted", false), ("names asked", true)] {
+        let at = points.lines().position(|passed| passed == point);
+        let at = at.unwrap_or_else(|| panic!("{point}: {points}")) + 1;
+        let killed = cut(&tree, &["merge", "two"], &at.to_string());
+        assert_eq!(killed.status.code(), None, "{point}");
+        assert_eq!(std::fs::read_dir(&notes).unwrap().count(), 1, "{point}");
+        assert_eq!(all(&tree) != before, made, "{point}");
+        // a command that writes clears it away before it looks at the tree
+        ok(alt(&tree, &["add", "-A"]));
+        assert!(!notes.exists(), "{point}");
+        assert_eq!(all(&tree), before, "{point}");
+        let state = ok(alt(&tree, &["status"]));
+        assert!(
+            !state.contains("Changes to be committed"),
+            "{point}: {state}"
+        );
+    }
     ok(alt(&tree, &["merge", "two"]));
     assert_eq!(std::fs::read_to_string(tree.join("q")).unwrap(), "q\n");
-    assert!(!tree.join(".alt-names-asked").exists());
+    assert!(theirs.join("a").exists());
 }

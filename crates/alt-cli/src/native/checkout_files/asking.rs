@@ -1,8 +1,9 @@
 //! What one command asks the file system of names: whether two names
 //! of a directory are one name there. It is asked of the directory
 //! itself, by what the two names reach in it, and where neither reaches
-//! anything, of the volume the directory is on. Nothing is taken from
-//! what holds at the root of the tree for a directory on another volume.
+//! anything, in a directory of its kind. Nothing is taken from what
+//! holds at the root of the tree for a directory on another volume, or
+//! for one the volume has fold case otherwise than the root.
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
@@ -10,11 +11,12 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 
 use super::asked::Asked;
+use super::kind::Kind;
 use super::names::{File, Told};
 use super::near::may_be_one;
 use super::*;
 
-/// How a volume takes names: whether it `folds` case, and whether the
+/// How a directory takes names: whether it `folds` case, and whether the
 /// `forms` of a name, its letters put together or taken apart, are one.
 #[derive(Clone, Copy)]
 pub(in crate::native) struct Takes {
@@ -30,14 +32,31 @@ impl Takes {
 }
 
 /// What a command has been told by the file system of names so far:
-/// nothing is asked twice.
+/// nothing is asked twice, by whichever of its checks.
 #[derive(Default)]
 pub(in crate::native) struct Known {
-    volumes: HashMap<u64, Takes>,
-    /// the directory that is there at or above each path, and its volume
-    grounds: HashMap<Vec<u8>, (PathBuf, u64)>,
+    /// how the directories of each kind take names
+    kinds: HashMap<Kind, Takes>,
+    /// the directory the workspace keeps what is its own in, or the one
+    /// that is there above it while the workspace is being made, and
+    /// its kind
+    own: Option<(PathBuf, Kind)>,
+    /// the directory that is there at or above each path, and its kind
+    grounds: HashMap<Vec<u8>, (PathBuf, Kind)>,
     files: HashMap<Vec<u8>, Option<File>>,
     listed: HashMap<Vec<u8>, HashSet<OsString>>,
+}
+
+impl Known {
+    /// What still holds of it once the command has written: how each
+    /// kind of directory takes names.
+    pub(in crate::native) fn after_writing(self) -> Known {
+        Known {
+            kinds: self.kinds,
+            own: self.own,
+            ..Known::default()
+        }
+    }
 }
 
 /// The file system of a working tree, asked of names. What it tells is
@@ -45,9 +64,8 @@ pub(in crate::native) struct Known {
 /// until it writes.
 pub(in crate::native) struct Asking<'r, 'a> {
     repo: &'r NativeRepo<'a>,
-    known: Known,
-    /// whether a volume is asked of two names neither of which reaches
-    /// anything; where not, such names are taken for two
+    /// whether a directory is asked of two names neither of which
+    /// reaches anything; where not, such names are taken for two
     asks_of_none: bool,
 }
 
@@ -60,104 +78,153 @@ fn joined(dir: &[u8], name: &[u8]) -> Vec<u8> {
 
 impl<'r, 'a> Asking<'r, 'a> {
     pub(in crate::native) fn new(repo: &'r NativeRepo<'a>) -> Self {
-        Self::of(repo, true)
-    }
-
-    /// The asking that takes two names neither of which reaches
-    /// anything for two, and asks no volume of them.
-    pub(super) fn of_files(repo: &'r NativeRepo<'a>) -> Self {
-        Self::of(repo, false)
-    }
-
-    fn of(repo: &'r NativeRepo<'a>, asks_of_none: bool) -> Self {
-        let mut looked = repo.looked.borrow_mut();
-        let known = std::mem::take(&mut looked.get_or_insert_default().names);
         Asking {
             repo,
-            known,
-            asks_of_none,
+            asks_of_none: true,
         }
     }
 
+    /// The asking that takes two names neither of which reaches
+    /// anything for two, and asks no directory of them.
+    pub(super) fn of_files(repo: &'r NativeRepo<'a>) -> Self {
+        Asking {
+            repo,
+            asks_of_none: false,
+        }
+    }
+
+    /// What the command knows so far, which every asking of it shares.
+    fn known<T>(&self, of: impl FnOnce(&mut Known) -> T) -> T {
+        let mut looked = self.repo.looked.borrow_mut();
+        of(&mut looked.get_or_insert_default().names)
+    }
+
     /// The directory that is there at `dir` or above it, the root of
-    /// the tree for an empty path, and the volume it is on: what is
-    /// made beneath it takes its names as that volume does.
-    fn ground(&mut self, dir: &[u8]) -> Res<(PathBuf, u64)> {
-        if let Some(known) = self.known.grounds.get(dir) {
-            return Ok(known.clone());
+    /// the tree for an empty path, and its kind: what is made beneath
+    /// it takes its names as that kind does.
+    fn ground(&mut self, dir: &[u8]) -> Res<(PathBuf, Kind)> {
+        if let Some(known) = self.known(|known| known.grounds.get(dir).cloned()) {
+            return Ok(known);
         }
         let mut at = match dir.is_empty() {
             true => self.repo.root.clone(),
             false => self.repo.abs(&BString::from(dir))?,
         };
-        let found = loop {
+        let volume = loop {
             match at.symlink_metadata() {
-                Ok(found) if found.is_dir() => break (at, found.dev()),
+                Ok(found) if found.is_dir() => break found.dev(),
                 Err(e) if at == self.repo.root => return Err(e.into()),
                 _ => drop(at.pop()),
             }
         };
-        self.known.grounds.insert(dir.to_vec(), found.clone());
+        let found = (at.clone(), Kind::of(&at, volume)?);
+        self.known(|known| known.grounds.insert(dir.to_vec(), found.clone()));
         Ok(found)
     }
 
-    /// How names are taken in `dir`: asked once of each volume, with a
-    /// letter in both its cases and one in both its forms.
-    pub(in crate::native) fn takes(&mut self, dir: &[u8]) -> Res<Takes> {
-        let (at, volume) = self.ground(dir)?;
-        if let Some(known) = self.known.volumes.get(&volume) {
-            return Ok(*known);
+    /// A directory to ask in how names are taken in `at`, which is of
+    /// `kind`: in the directory of the workspace where that is of the
+    /// same kind, and else in `at` itself.
+    fn asked(&mut self, at: &Path, kind: Kind) -> Res<Asked> {
+        let (own, own_kind) = match self.known(|known| known.own.clone()) {
+            Some(known) => known,
+            None => {
+                let mut own = self.repo.index_path.clone();
+                while own.pop() && !own.is_dir() {}
+                let found = (own.clone(), Kind::at(&own)?);
+                self.known(|known| known.own = Some(found.clone()));
+                found
+            }
+        };
+        match own_kind == kind {
+            true => Asked::own(&own),
+            false => Asked::among(&own, at),
         }
+    }
+
+    /// A directory to ask in which names are one name at the root of
+    /// the tree.
+    pub(super) fn place(&mut self) -> Res<Asked> {
+        let (at, kind) = self.ground(b"")?;
+        self.asked(&at, kind)
+    }
+
+    /// How names are taken in `dir`: asked once of each kind of
+    /// directory, with a letter in both its cases and one in both its
+    /// forms.
+    pub(in crate::native) fn takes(&mut self, dir: &[u8]) -> Res<Takes> {
+        let (at, kind) = self.ground(dir)?;
+        if let Some(known) = self.known(|known| known.kinds.get(&kind).copied()) {
+            return Ok(known);
+        }
+        crash_point!("kind asked");
         let names: [&[u8]; 4] = [b"a", b"A", "\u{e4}".as_bytes(), "a\u{308}".as_bytes()];
-        let groups = Asked::on(&self.repo.root, &at)?.grouped(names.into_iter())?;
+        let groups = self.asked(&at, kind)?.grouped(names.into_iter())?;
         let one = |a, b| groups.iter().any(|g| g.contains(&a) && g.contains(&b));
         let takes = Takes {
             folds: one(names[0], names[1]),
             forms: one(names[2], names[3]),
         };
-        self.known.volumes.insert(volume, takes);
+        self.known(|known| known.kinds.insert(kind, takes));
         Ok(takes)
     }
 
+    /// Whether a directory above `path`, the root or any beneath it,
+    /// takes two names for one.
+    pub(super) fn takes_above(&mut self, path: &[u8]) -> Res<bool> {
+        let within = (0..path.len()).filter(|at| path[*at] == b'/');
+        for end in [0].into_iter().chain(within) {
+            if self.takes(&path[..end])?.any() {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// [`takes_above`](Self::takes_above), of case alone.
+    pub(super) fn folds_above(&mut self, path: &[u8]) -> Res<bool> {
+        let within = (0..path.len()).filter(|at| path[*at] == b'/');
+        for end in [0].into_iter().chain(within) {
+            if self.takes(&path[..end])?.folds {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     /// `names` in groups of those that are one name in the directory
-    /// at `dir`, which need not be there: asked of its volume, in a
-    /// directory made for the question.
+    /// at `dir`, which need not be there: asked in a directory made for
+    /// the question, of the kind of the one that is there at or above it.
     pub(in crate::native) fn grouped<'n>(
         &mut self,
         dir: &[u8],
         names: Vec<&'n [u8]>,
     ) -> Res<Vec<Vec<&'n [u8]>>> {
-        let (at, _) = self.ground(dir)?;
-        Asked::on(&self.repo.root, &at)?.grouped(names.into_iter())
+        let (at, kind) = self.ground(dir)?;
+        self.asked(&at, kind)?.grouped(names.into_iter())
     }
 
     fn there(&mut self, path: Vec<u8>) -> Res<Option<File>> {
-        if let Some(known) = self.known.files.get(&path) {
-            return Ok(*known);
+        if let Some(known) = self.known(|known| known.files.get(&path).copied()) {
+            return Ok(known);
         }
         let file = self.repo.file_there(&BString::from(path.clone()))?;
-        self.known.files.insert(path, file);
+        self.known(|known| known.files.insert(path, file));
         Ok(file)
     }
 
     /// Whether `dir`, which is there, lists `name` so spelled.
     fn lists(&mut self, dir: &[u8], name: &[u8]) -> Res<bool> {
-        if !self.known.listed.contains_key(dir) {
+        if !self.known(|known| known.listed.contains_key(dir)) {
             let (at, _) = self.ground(dir)?;
             let mut names = HashSet::new();
             for entry in std::fs::read_dir(at)? {
                 names.insert(entry?.file_name());
             }
-            self.known.listed.insert(dir.to_vec(), names);
+            self.known(|known| known.listed.insert(dir.to_vec(), names));
         }
-        Ok(self.known.listed[dir].contains(std::ffi::OsStr::from_bytes(name)))
-    }
-}
-
-impl Drop for Asking<'_, '_> {
-    fn drop(&mut self) {
-        let mut looked = self.repo.looked.borrow_mut();
-        looked.get_or_insert_default().names = std::mem::take(&mut self.known);
+        let name = std::ffi::OsStr::from_bytes(name);
+        Ok(self.known(|known| known.listed[dir].contains(name)))
     }
 }
 

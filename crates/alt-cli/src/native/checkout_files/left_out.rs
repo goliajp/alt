@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 
 use super::apart::Coming;
-use super::asked;
+use super::asking::Asking;
 use super::*;
 
 /// The paths an import leaves out of the tree, and each group of paths
@@ -19,7 +19,7 @@ impl NativeRepo<'_> {
     /// itself, asked, takes their names for one.
     pub(in crate::native) fn ensure_tree_can_come(&self, target: &[WorkEntry]) -> Res<()> {
         self.preflight_checkout(&[], target)?;
-        if !self.folds()? && asked::folds_in(&self.root)? {
+        if !self.folds()? && Asking::new(self).takes(b"")?.folds {
             self.new_apart_fresh(&Coming::of(&[], target, &HashSet::new()), true)?;
         }
         Ok(())

@@ -9,7 +9,7 @@ use std::ffi::{OsStr, OsString};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::os::unix::fs::MetadataExt;
 
-use super::asked::Asked;
+use super::asking::Asking;
 use super::*;
 
 /// The names directories list, each read when first asked about and
@@ -202,7 +202,7 @@ impl NativeRepo<'_> {
                 continue;
             }
             if asked.is_none() {
-                asked = Some(Asked::at(&self.root)?);
+                asked = Some(Asking::new(self).place()?);
             }
             let asked = asked.as_ref().expect("just made");
             if asked.grouped(names.iter().copied())?.len() < names.len() {
@@ -239,7 +239,7 @@ impl NativeRepo<'_> {
         );
         all.sort();
         all.dedup();
-        let groups = Asked::at(&self.root)?.grouped(all.into_iter())?;
+        let groups = Asking::new(self).place()?.grouped(all.into_iter())?;
         let mut group: HashMap<Vec<u8>, usize> = HashMap::new();
         for (index, names) in groups.iter().enumerate() {
             group.extend(names.iter().map(|name| (name.to_vec(), index)));

@@ -57,6 +57,20 @@ pub(super) fn lowered(path: &[u8]) -> u64 {
     path.iter().fold(0xcbf2_9ce4_8422_2325, step)
 }
 
+/// What [`lowered`] gives each path that `path` is or lies beneath, the
+/// shortest first, with where that path ends in it: all in one pass.
+pub(super) fn lowered_ends(path: &[u8]) -> impl Iterator<Item = (u64, usize)> + '_ {
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    (0..=path.len()).filter_map(move |at| {
+        let ended = (at == path.len() || path[at] == b'/').then_some((hash, at));
+        if let Some(byte) = path.get(at) {
+            hash =
+                (hash ^ u64::from(byte.to_ascii_lowercase())).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        ended
+    })
+}
+
 /// The names among `names` that the file system is asked about: all of
 /// them where it `folds` case, and else those with a letter beyond the
 /// plain ones and the plain names such a one may come apart into. No
@@ -91,6 +105,15 @@ pub(super) fn alike<'n>(names: impl Iterator<Item = &'n [u8]>) -> Vec<&'n [u8]> 
 #[cfg(test)]
 mod tests {
     use super::{alike, may_be_one, to_ask};
+
+    #[test]
+    fn a_path_is_lowered_at_each_of_its_ends_as_the_path_to_there_is() {
+        let path = b"Dir/sub/File";
+        let ends: Vec<(u64, usize)> = super::lowered_ends(path).collect();
+        let whole = |end: usize| (super::lowered(&path[..end]), end);
+        assert_eq!(ends, [whole(3), whole(7), whole(12)]);
+        assert_eq!(super::lowered(b"dir"), ends[0].0);
+    }
 
     #[test]
     fn names_are_alike_that_differ_in_case_or_stand_beside_a_letter_beyond_the_plain_ones() {

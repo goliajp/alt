@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 use std::os::unix::fs::MetadataExt;
 
 use super::asking::Asking;
+use super::near::lowered_ends;
 use super::*;
 
 /// A file, to the file system.
@@ -31,11 +32,28 @@ pub(in crate::native) struct Coming<'a> {
 }
 
 impl<'a> Coming<'a> {
-    /// Whether every name of it is of plain letters.
-    fn plain(&self) -> bool {
-        let all = self.come.iter().map(|(path, _)| *path);
-        let mut all = all.chain(self.leave.iter().chain(&self.held).copied());
-        all.all(|path| path.is_ascii())
+    /// Whether a path that comes may be, or lie beneath or above,
+    /// another spelling of a path that leaves or stays, told from the
+    /// names alone: a name has a letter beyond the plain ones, or a
+    /// path that comes and another are the same down to some step but
+    /// for the case of their letters, and not the same.
+    fn may_respell(&self) -> bool {
+        let others = || self.leave.iter().chain(&self.held).copied();
+        let come = || self.come.iter().map(|(path, _)| *path);
+        if !come().chain(others()).all(|path| path.is_ascii()) {
+            return true;
+        }
+        let mut spelled: HashMap<u64, &[u8]> = HashMap::new();
+        for path in come() {
+            for (hash, end) in lowered_ends(path) {
+                spelled.entry(hash).or_insert(&path[..end]);
+            }
+        }
+        let other = |path: &BString| {
+            let found = |(hash, end)| spelled.get(&hash).is_some_and(|come| *come != &path[..end]);
+            lowered_ends(path).any(found)
+        };
+        others().chain(come()).any(other)
     }
 
     /// The checkout that turns the tree of `old` into that of `target`,
@@ -89,12 +107,6 @@ pub(super) fn one_name(path: &BString, other: &BString) -> Box<dyn std::error::E
     crate::machine::Failure::refusal("precondition_failed", why).into()
 }
 
-/// The directory `path` is in, as a path; empty for the root.
-fn above(path: &[u8]) -> &[u8] {
-    let end = path.iter().rposition(|b| *b == b'/');
-    &path[..end.unwrap_or(0)]
-}
-
 impl NativeRepo<'_> {
     /// The file each of `paths` has, for those that have one.
     fn files_of<'p>(&self, paths: &[&'p BString]) -> Res<Files<'p>> {
@@ -140,12 +152,13 @@ impl NativeRepo<'_> {
     /// Where a path that comes meets the file of a path that leaves under
     /// another spelling of its name: a file where it needs a directory,
     /// or a directory where it is a file. Refused where the file met is
-    /// that of a path the tree keeps. Where case is told apart, a path
-    /// is looked at only on a volume that takes the forms of a name for
-    /// one, and none where every name is of plain letters.
+    /// that of a path the tree keeps. Where the root of the tree tells
+    /// case apart, nothing is looked at unless the names themselves may
+    /// be spellings of one another, and then a path is looked at only
+    /// where a directory above it takes two names for one.
     pub(super) fn respelled_of(&self, coming: &Coming, asking: &mut Asking) -> Res<Respelled> {
         let (mut respelled, folds) = (Respelled::new(), self.folds()?);
-        if !folds && coming.plain() {
+        if !folds && !coming.may_respell() {
             return Ok(respelled);
         }
         let leave: HashSet<&[u8]> = coming.leave.iter().map(|p| p.as_slice()).collect();
@@ -164,7 +177,7 @@ impl NativeRepo<'_> {
         };
         for (path, submodule) in &coming.come {
             let bytes = path.as_slice();
-            if !folds && !asking.takes(above(bytes))?.any() {
+            if !folds && !asking.takes_above(bytes)? {
                 continue;
             }
             let mut below_file = false;
@@ -210,5 +223,44 @@ impl NativeRepo<'_> {
             "'{found}' is the file of '{tracked}' here, where the file system takes the two spellings for one: a merge that stops with conflicts does not put a file and a directory of one name in each other's place"
         );
         Err(crate::machine::Failure::refusal("precondition_failed", why).into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn coming<'a>(come: &'a [BString], leave: &'a [BString], held: &'a [BString]) -> Coming<'a> {
+        Coming {
+            come: come.iter().map(|path| (path, false)).collect(),
+            leave: leave.iter().collect(),
+            held: held.iter().collect(),
+            new: Vec::new(),
+        }
+    }
+
+    fn paths(of: &[&str]) -> Vec<BString> {
+        of.iter().map(|path| BString::from(*path)).collect()
+    }
+
+    #[test]
+    fn names_may_be_spellings_of_one_another_only_where_they_differ_in_case_down_to_a_step() {
+        let held = paths(&["Makefile", "src/a.rs", "src/sub/b.rs", "doc/x"]);
+        let none = paths(&[]);
+        // what comes is spelled as what stays is, or is near none of it
+        let come = paths(&["src/a.rs", "src/sub/c.rs", "new/file"]);
+        assert!(!coming(&come, &none, &held).may_respell());
+        // a file of another case, a directory of another case, and a
+        // file where a directory of another case is
+        for near in ["makefile", "SRC/new.rs", "src/SUB", "Doc"] {
+            let come = paths(&[near]);
+            assert!(coming(&come, &none, &held).may_respell(), "{near}");
+            assert!(coming(&come, &held, &none).may_respell(), "{near}");
+        }
+        // two that come together
+        assert!(coming(&paths(&["n/a", "N/b"]), &none, &none).may_respell());
+        // and any letter beyond the plain ones, which the names do not tell of
+        assert!(coming(&paths(&["caf\u{e9}"]), &none, &held).may_respell());
+        assert!(coming(&paths(&["plain"]), &paths(&["\u{e9}"]), &none).may_respell());
     }
 }
