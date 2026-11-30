@@ -94,3 +94,43 @@ fn an_untracked_file_beside_a_tracked_one_stops_a_switch_that_makes_their_direct
     pair.write("D/u", "mine\n");
     refused_then_made(&pair, "flat", "d", "D/u", [&["D", "keep"], &["d", "keep"]]);
 }
+
+#[test]
+#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
+fn a_rule_that_hides_another_spelling_of_its_name_lets_no_untracked_file_give_way() {
+    // the rules name the spellings of the branch, and hide neither what
+    // is here under another one nor what a directory so spelled holds
+    let pair = Pair::new_in(&place());
+    pair.write("keep", "k\n");
+    pair.write(".gitignore", "*.LOG\n/BUILD/\n");
+    pair.commit_all("base");
+    pair.both(&["switch", "-c", "file"]);
+    pair.write("x.LOG", "a file\n");
+    pair.write("BUILD", "a file\n");
+    pair.both(&["add", "-f", "x.LOG", "BUILD"]);
+    pair.commit_all("files");
+    pair.both(&["switch", "main"]);
+    std::fs::write(pair.alt.join("x.log"), "mine\n").unwrap();
+    let said = ok(alt(&pair.alt, &["status"]));
+    assert!(
+        said.contains("Untracked") && said.contains("\tx.log\n"),
+        "{said}"
+    );
+    let said = fails(alt(&pair.alt, &["switch", "file"]), 1);
+    assert!(
+        said.contains("untracked working tree files") && said.contains("\tx.LOG\n"),
+        "{said}"
+    );
+    let mine = |name: &str| std::fs::read_to_string(pair.alt.join(name)).unwrap();
+    assert_eq!(mine("x.log"), "mine\n");
+    std::fs::remove_file(pair.alt.join("x.log")).unwrap();
+    std::fs::create_dir(pair.alt.join("build")).unwrap();
+    std::fs::write(pair.alt.join("build/out"), "mine\n").unwrap();
+    let said = fails(alt(&pair.alt, &["switch", "file"]), 1);
+    assert!(
+        said.contains("would lose untracked files in them:\n\tBUILD\n"),
+        "{said}"
+    );
+    assert_eq!(mine("build/out"), "mine\n");
+    assert!(ok(alt(&pair.alt, &["status"])).contains("On branch main"));
+}

@@ -8,18 +8,28 @@
 use std::path::{Path, PathBuf};
 use std::process::Output;
 
-use crate::like_git::{Pair, alt, alt_daemon, fails, files, git, heads, index, ok};
+use crate::like_git::{Pair, alt, alt_daemon, files, git, heads, index, ok};
+
+/// Whether `dir` takes names that differ in case for one.
+fn folds(dir: &Path) -> bool {
+    let probe = alt_os::temp::tempdir_in(dir).unwrap();
+    std::fs::write(probe.path().join("spelled"), "").unwrap();
+    probe.path().join("SPELLED").exists()
+}
 
 pub(crate) fn place() -> PathBuf {
     let named = std::env::var_os("ALT_CASEFOLD_DIR")
         .expect("ALT_CASEFOLD_DIR names a directory on a file system that ignores case");
-    let place = PathBuf::from(named);
-    let probe = alt_os::temp::tempdir_in(&place).unwrap();
-    std::fs::write(probe.path().join("spelled"), "").unwrap();
+    let (place, made) = (PathBuf::from(named), std::env::temp_dir());
+    let (here, there) = (place.display(), made.display());
     assert!(
-        probe.path().join("SPELLED").exists(),
-        "{} is on a file system that tells case apart",
-        place.display()
+        folds(&place),
+        "{here} is on a file system that tells case apart"
+    );
+    // what these tests bring in is made where two spellings are two files
+    assert!(
+        !folds(&made),
+        "TMPDIR ({there}) takes names differing in case for one"
     );
     place
 }
@@ -272,38 +282,4 @@ fn a_path_is_taken_as_it_is_spelled_by_the_commands_that_name_one() {
         std::fs::read_to_string(pair.alt.join("LOOSE")).unwrap(),
         "other\n"
     );
-}
-
-#[test]
-#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
-fn two_paths_that_are_one_file_are_not_written_over_each_other() {
-    // made where case is told apart: `both` holds `a` and `A`
-    let made = alt_os::temp::tempdir().unwrap();
-    let source = made.path();
-    ok(git(source, &["init", "-q", "."]));
-    std::fs::write(source.join("a"), "1\n").unwrap();
-    ok(git(source, &["add", "."]));
-    ok(git(source, &["commit", "-q", "-m", "one"]));
-    ok(git(source, &["switch", "-q", "-c", "both"]));
-    std::fs::write(source.join("A"), "other\n").unwrap();
-    ok(git(source, &["add", "."]));
-    ok(git(source, &["commit", "-q", "-m", "both"]));
-    ok(git(source, &["switch", "-q", "main"]));
-    let held = alt_os::temp::tempdir_in(place()).unwrap();
-    let repo = held.path().join("r");
-    ok(alt(source, &["import", repo.to_str().unwrap()]));
-    for refused in [
-        &["switch", "both"][..],
-        &["merge", "both"],
-        &["cherry-pick", "both"],
-    ] {
-        let o = alt(&repo, refused);
-        let said = fails(o, if refused[0] == "switch" { 1 } else { 75 });
-        assert!(
-            said.contains("'A' and 'a' are one file here") && !said.contains("untracked"),
-            "{said}"
-        );
-        assert_eq!(std::fs::read_to_string(repo.join("a")).unwrap(), "1\n");
-        clean(&repo, false);
-    }
 }

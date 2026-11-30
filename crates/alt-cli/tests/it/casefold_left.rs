@@ -10,6 +10,9 @@ use crate::casefold_meet::{MEET, imported, nothing_pending, put, source};
 use crate::casefold_wider::cut;
 use crate::like_git::{alt, alt_daemon, git, heads, index, ok};
 
+mod edited;
+mod stopped;
+
 /// The paths a warning of paths that collided names, sorted.
 fn warned(text: &str) -> Vec<String> {
     let at = text.find("warning: the following paths have collided");

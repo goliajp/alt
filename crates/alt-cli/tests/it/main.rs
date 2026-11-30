@@ -72,7 +72,6 @@ mod casefold_dir_spelled;
 mod casefold_dirs;
 mod casefold_left;
 mod casefold_meet;
-mod casefold_stopped;
 mod casefold_undo;
 mod casefold_untracked;
 mod casefold_wider;

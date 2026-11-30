@@ -40,13 +40,13 @@ fn a_reset_a_checkout_of_a_path_and_a_stash_cross_two_spellings() {
     pair.both(&["reset", "-q", "--hard", "first"]);
     same_state(&pair);
     clean(&pair.alt, false);
-    // the path of a commit beside the path the index has for the file
-    pair.both(&["checkout", "up", "--", "A"]);
-    same_state(&pair);
-    assert_eq!(read(&pair.alt, "a"), "up\n");
-    pair.both(&["reset", "-q", "--hard"]);
-    same_state(&pair);
+    // the path of a commit beside the path the index has for the file:
+    // git writes it into that file, and alt writes nothing
+    let (ours, theirs) = pair.run(&["checkout", "up", "--", "A"]);
+    assert_eq!((code(&ours), code(&theirs)), (Some(1), Some(0)));
     assert_eq!(read(&pair.alt, "a"), "1\n");
+    ok(git(&pair.git, &["reset", "-q", "--hard"]));
+    same_state(&pair);
     // a change put away under one spelling does not come back over the
     // file the other spelling tracks
     pair.write("a", "mine\n");
