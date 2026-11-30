@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: test
+summary: every cell of the matrix says why it was refused, in a tree marked by its directories and in a parallel workspace too
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_left/matrix.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/cell.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/columns.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/columns/begun.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/columns/tables.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/history.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/lay.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/seen.rs
+touched: crates/alt-cli/tests/it/casefold_left/spelt.rs
+touched: crates/alt-cli/tests/it/lfs.rs
