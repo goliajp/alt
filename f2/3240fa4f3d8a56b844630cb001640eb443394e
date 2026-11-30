@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: feat
+summary: ask what a ref has at a path in one request, and read changes, directories and last changes as the service answers them now
+author-type: human
+author: doracawl
+touched: workbench/src/api.ts
+touched: workbench/src/data/browse.test.ts
+touched: workbench/src/data/browse.ts
+touched: workbench/src/diff/model.test.ts
+touched: workbench/src/diff/model.ts
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/pages/commit.tsx
+touched: workbench/src/pages/commits.tsx
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/people.tsx
+touched: workbench/src/style-pages.css
