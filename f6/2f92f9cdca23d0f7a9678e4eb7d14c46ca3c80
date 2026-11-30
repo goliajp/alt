@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: name a run of lines in the address of a file, and keep the line an address names in view while the lines around it are drawn
+author-type: human
+author: doracawl
+touched: workbench/src/pages/file.test.tsx
+touched: workbench/src/pages/file.tsx
