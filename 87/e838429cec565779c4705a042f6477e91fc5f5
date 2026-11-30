@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: answer the files a commit changed without what changed in them, which opens no file
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/bounds_tests.rs
+touched: crates/alt-server/src/browse/changes.rs
+touched: crates/alt-server/src/browse/tests.rs
+touched: crates/alt-server/src/http/web/browsing.rs
+touched: crates/alt-server/src/web_route.rs
+touched: crates/alt-server/src/web_route/browse.rs
+touched: crates/alt-server/tests/it/database/browser/changes_pages.rs
