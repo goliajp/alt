@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: two names that are one file, in case and in form, at each command that writes the tree or the index
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_composed.rs
+touched: crates/alt-cli/tests/it/casefold_left.rs
+touched: crates/alt-cli/tests/it/casefold_left/edited.rs
+touched: crates/alt-cli/tests/it/casefold_left/entered.rs
+touched: crates/alt-cli/tests/it/casefold_left/indexed.rs
+touched: crates/alt-cli/tests/it/casefold_left/spelt.rs
+touched: crates/alt-cli/tests/it/casefold_left/stopped.rs
+touched: crates/alt-cli/tests/it/casefold_meet.rs
+touched: crates/alt-cli/tests/it/casefold_wider.rs
