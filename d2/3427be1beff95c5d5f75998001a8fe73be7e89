@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: keep the id and the time of the last commit of a file in view beside a subject of any length
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour.mjs
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/style-pages.css
