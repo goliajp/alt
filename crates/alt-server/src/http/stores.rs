@@ -101,21 +101,11 @@ impl StoreFactory {
         repository: &str,
         filter: alt_server_store::RefFilter<'_>,
     ) -> alt_server_store::Result<(alt_server_store::Credential, alt_server_store::PackView)> {
-        let carried = match &self.cloud {
-            Some(cloud) => cloud.refresh(store, token)?,
-            None => None,
-        };
-        match store.git_open(token, repository, filter) {
-            // The lease the caller was let in under a moment ago is over, and
-            // the platform could not be asked: that is no refusal. One who is
-            // still who they were is refused the repository.
-            Err(Error::Unauthorized)
-                if carried.is_some()
-                    && matches!(store.authenticate(token), Err(Error::Unauthorized)) =>
-            {
-                Err(Error::AuthorityUnavailable)
-            }
-            opened => opened,
+        // who the caller is, is found with the view in one statement: what
+        // refreshing found is not gone on with here
+        if let Some(cloud) = &self.cloud {
+            cloud.refresh(store, token)?;
         }
+        store.git_open(token, repository, filter)
     }
 }

@@ -367,7 +367,8 @@ mod tests {
         assert_eq!(bytes, (0x80..0x8c).collect::<Vec<u8>>());
         // what the bytes are told in beside the lines is counted with the lines
         let most = 10_000;
-        let marked = compare(None, Some(&[0xe9; 4000]), 0, (usize::MAX, most));
+        let lines = [0xe9, b'\n'].repeat(4000);
+        let marked = compare(None, Some(&lines), 0, (usize::MAX, most));
         let hunks = marked.unwrap().unwrap().hunks;
         assert!(!hunks[0].byte_marks.is_empty());
         let written = alt_json::to_vec(&hunks).unwrap().len();
