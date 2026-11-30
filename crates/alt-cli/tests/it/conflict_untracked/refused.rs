@@ -122,9 +122,10 @@ fn a_step_refused_in_another_rebase_is_not_passed_over() {
     let (_held, repo) = refusing(false);
     stops(&repo, &["main"]);
     let kept = std::fs::read_to_string(mark(&repo)).unwrap();
-    let of: Vec<&str> = kept.split_whitespace().collect();
+    let (stands, step) = kept.split_once('\n').unwrap();
+    let of: Vec<&str> = stands.split_whitespace().collect();
     assert_eq!(of.len(), 4, "{kept}");
-    let other = format!("{} {} {} {}\n", of[0], of[2], of[1], of[3]);
+    let other = format!("{} {} {} {}\n{step}", of[0], of[2], of[1], of[3]);
     std::fs::write(mark(&repo), other).unwrap();
     // the step is made again, refused again, and kept for this rebase
     let said = stops(&repo, &["--skip"]);
@@ -132,4 +133,71 @@ fn a_step_refused_in_another_rebase_is_not_passed_over() {
     assert_eq!(std::fs::read_to_string(mark(&repo)).unwrap(), kept);
     ok(alt(&repo, &["rebase", "--skip"]));
     assert!(!subjects(&repo).contains("brings m"));
+}
+
+/// `topic` brings `m1`, then `m2`, and takes both away; `main` has gone
+/// on. On `topic`, with a file nothing tracks at each: a rebase is
+/// refused its first step, and its second once the first is passed.
+fn refusing_twice() -> (alt_os::temp::TempDir, PathBuf) {
+    let held = alt_os::temp::tempdir().unwrap();
+    let repo = held.path().join("r");
+    std::fs::create_dir(&repo).unwrap();
+    ok(alt(&repo, &["init", "."]));
+    let commit = |file: &str, message: &str| {
+        std::fs::write(repo.join(file), format!("{file}\n")).unwrap();
+        ok(alt(&repo, &["add", "-A"]));
+        ok(alt(&repo, &["commit", "-m", message]));
+    };
+    commit("f", "base");
+    ok(alt(&repo, &["switch", "-c", "topic"]));
+    commit("m1", "brings m1");
+    commit("m2", "brings m2");
+    std::fs::remove_file(repo.join("m1")).unwrap();
+    std::fs::remove_file(repo.join("m2")).unwrap();
+    commit("r", "takes them away");
+    ok(alt(&repo, &["switch", "main"]));
+    commit("g", "main goes on");
+    ok(alt(&repo, &["switch", "topic"]));
+    for file in ["m1", "m2"] {
+        std::fs::write(repo.join(file), "mine\n").unwrap();
+    }
+    let said = stops(&repo, &["--rebase-merges", "main"]);
+    assert!(said.contains("'m1'"), "{said}");
+    (held, repo)
+}
+
+/// A `--skip` cut short once the list without the refused step is
+/// kept, and before what was kept of that step is forgotten: what is
+/// kept names a step the list has no more, and the next `--skip` takes
+/// no other step out for it. The list is that of a `--skip` which was
+/// not cut short.
+#[test]
+fn what_is_kept_of_a_step_the_list_has_no_more_passes_no_other_step() {
+    use crate::casefold_wider::cut;
+    let list = |repo: &Path| {
+        let state = std::fs::read_to_string(repo.join(".alt/REBASE_STATE")).unwrap();
+        let steps = state.lines().filter(|line| line.starts_with("todo "));
+        steps.collect::<Vec<_>>().join("\n")
+    };
+    let (held, whole) = refusing_twice();
+    let points = held.path().join("points");
+    let listing = format!("list:{}", points.display());
+    let skipped = cut(&whole, &["rebase", "--skip"], &listing);
+    assert_eq!(skipped.status.code(), Some(1), "{skipped:?}");
+    let points = std::fs::read_to_string(&points).unwrap();
+    let kept = points.lines().position(|point| point == "step-mark:after");
+    let kept = kept.unwrap_or_else(|| panic!("{points}")) + 1;
+    let (_held, repo) = refusing_twice();
+    let killed = cut(&repo, &["rebase", "--skip"], &kept.to_string());
+    assert_eq!(killed.status.code(), None, "{killed:?}");
+    assert!(mark(&repo).exists());
+    // the second step is come to, and refused as the first was
+    let said = stops(&repo, &["--skip"]);
+    assert!(said.contains("'m2'"), "{said}");
+    assert_eq!(list(&repo), list(&whole));
+    assert!(
+        list(&repo).contains("todo reset onto\ntodo pick"),
+        "{}",
+        list(&repo)
+    );
 }

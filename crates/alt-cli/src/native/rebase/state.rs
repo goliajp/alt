@@ -33,6 +33,17 @@ pub(in crate::native) struct RebaseState {
     pub(in crate::native) concluded: Option<(Action, ObjectId)>,
 }
 
+/// A step as the list of the steps still to run has it.
+pub(super) fn listed(step: &Step) -> String {
+    match step {
+        Step::Replay(a, c) => format!("{} {c}", a.word()),
+        Step::Run(command) => format!("exec {command}"),
+        Step::Label(name) => format!("label {name}"),
+        Step::Reset(to) => format!("reset {to}"),
+        Step::Merge(c, brought) => format!("merge {c} {}", brought.join(" ")),
+    }
+}
+
 impl RebaseState {
     /// The state file that says this.
     pub(super) fn text(&self) -> String {
@@ -62,13 +73,7 @@ impl RebaseState {
             text.push_str(&format!("merging {commit} {brought}\n"));
         }
         for step in &self.todo {
-            text.push_str(&match step {
-                Step::Replay(a, c) => format!("todo {} {c}\n", a.word()),
-                Step::Run(command) => format!("todo exec {command}\n"),
-                Step::Label(name) => format!("todo label {name}\n"),
-                Step::Reset(to) => format!("todo reset {to}\n"),
-                Step::Merge(c, brought) => format!("todo merge {c} {}\n", brought.join(" ")),
-            });
+            text.push_str(&format!("todo {}\n", listed(step)));
         }
         text
     }
@@ -173,52 +178,6 @@ impl NativeRepo<'_> {
 
     pub(super) fn clear_rebase_state(&self) -> Res<()> {
         self.plan_state("REBASE_STATE", None)
-    }
-
-    /// Forgets the step that was refused: it tells `--skip` which step
-    /// to pass until the steps of the rebase are gone on with, and
-    /// nothing after. So is one forgotten that a rebase left which an
-    /// older alt ended, as the next begins.
-    pub(super) fn forget_step_refused(&self) -> Res<()> {
-        match std::fs::remove_file(self.step_refused_path()) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
-            _ => Ok(()),
-        }
-    }
-
-    fn step_refused_path(&self) -> PathBuf {
-        self.index_path.with_file_name("REBASE_REFUSED")
-    }
-
-    /// Where a rebase is, as what is kept of a step it refused is held
-    /// against: the commit it stands on, and where it began and goes.
-    fn stands_at(&self, state: &RebaseState) -> Res<String> {
-        let (at, orig, onto) = (self.rebase_head()?, state.orig, state.onto);
-        Ok(format!("{at} {orig} {onto}"))
-    }
-
-    /// Keeps that a step was refused before the `left` that were to
-    /// follow it, with the rebase where it is. Nothing of the step was
-    /// done, and the state is as the step before it left it: this is
-    /// kept apart from it, as what tells `--skip` which step to pass.
-    pub(super) fn note_step_refused(&self, state: &RebaseState, left: usize) -> Res<()> {
-        let noted = format!("{} {left}\n", self.stands_at(state)?);
-        Ok(recovery::durable_write(
-            &self.step_refused_path(),
-            noted.as_bytes(),
-        )?)
-    }
-
-    /// How many steps were to follow the step that was refused, where
-    /// one was and the rebase has not moved since.
-    pub(super) fn step_refused_here(&self, state: &RebaseState) -> Res<Option<usize>> {
-        let noted = match std::fs::read_to_string(self.step_refused_path()) {
-            Ok(noted) => noted,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-            Err(e) => return Err(e.into()),
-        };
-        let left = noted.trim().strip_prefix(&self.stands_at(state)?);
-        Ok(left.and_then(|left| left.trim().parse().ok()))
     }
 
     /// An `alt commit` during a stopped rebase records that step itself;

@@ -57,12 +57,12 @@ impl NativeRepo<'_> {
         let still = "the rebase is still in progress, and this step of it is yet to be made: \
                      `alt rebase --continue` makes it once what is named is out of the way, `alt \
                      rebase --skip` passes it over, and `alt rebase --abort` gives the rebase up";
-        let left = state.todo.len();
+        let (left, listed) = (state.todo.len(), super::state::listed(&step));
         let ran = self.run_step(state, step, json, out);
         ran.map_err(|refused| {
             let refusal = refused.downcast_ref::<crate::machine::Failure>();
             if refusal.is_some_and(|refusal| refusal.outcome == "not_applied")
-                && let Err(unkept) = self.note_step_refused(state, left)
+                && let Err(unkept) = self.note_step_refused(state, left, &listed)
             {
                 return unkept;
             }
