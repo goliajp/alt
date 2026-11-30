@@ -27,16 +27,9 @@ const LAYOUT: Layout = Layout {
 };
 
 /// Durability of a file create/rename needs the directory entry on disk too.
-fn fsync_dir(dir: &Path) -> std::io::Result<()> {
-    #[cfg(unix)]
-    {
-        File::open(dir)?.sync_all()
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = dir;
-        Ok(())
-    }
+/// A file system that has no flush of a directory is not failed for it.
+fn fsync_dir(dir: &Path) -> std::io::Result<alt_os::fs::Flushed> {
+    alt_os::fs::sync_dir(dir)
 }
 
 pub(crate) struct Tier1Map {

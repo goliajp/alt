@@ -10,14 +10,12 @@ publish = false
 alt-git-codec.workspace = true
 alt-hash.workspace = true
 alt-marker.workspace = true
+alt-os.workspace = true
 alt-prism.workspace = true
 alt-prism-deflate.workspace = true
 alt-prism-png.workspace = true
 alt-prism-zip.workspace = true
 alt-store.workspace = true
-
-[target.'cfg(unix)'.dependencies]
-alt-os.workspace = true
 
 [dev-dependencies]
 alt-git-pack.workspace = true

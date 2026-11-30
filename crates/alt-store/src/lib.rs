@@ -585,6 +585,13 @@ impl ChunkStore {
     /// the old packs intact (compaction did not happen) or both sets present
     /// (the higher-seq compacted pack wins, old records become dead) — never
     /// a missing or unopenable store.
+    ///
+    /// That holds where the directory can be synced. A file system that has
+    /// no such operation (`Flushed::Unsupported`: a network share on Windows,
+    /// a directory that answers `fsync` with `EINVAL` on Linux) is not asked
+    /// twice, and the old packs are removed all the same: there a power cut
+    /// may leave the compacted pack without its name after the old ones are
+    /// gone, and only that file system can say whether it does.
     pub fn compact(&mut self) -> Result<CompactReport, StoreError> {
         self.active.write.sync_all()?; // every active record on disk first
 

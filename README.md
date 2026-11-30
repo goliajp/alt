@@ -79,7 +79,10 @@ Requires a compatible Rust toolchain; the internal build baseline is Rust/Cargo
 1.99.1. The default Rust dependencies do not require separately installed C
 libraries, but executables can depend on platform runtimes. Internal packages
 cover macOS arm64/APFS and Linux x86_64/ext4, and record their actual build
-environment. Public remotes may lag local internal candidates until an explicitly
+environment. Windows is not supported yet: of the workspace, the operating
+system layer and the packages that need nothing else of the system build and
+pass their tests there, on Windows 10 version 1809 or Windows Server 2019 and
+later. Public remotes may lag local internal candidates until an explicitly
 authorized push.
 
 ### zsh
@@ -424,6 +427,11 @@ Dual-licensed under either of
 - MIT license ([LICENSE-MIT](LICENSE-MIT))
 
 at your option.
+
+The programs carry data of the IANA Time Zone Database, which is in the
+public domain, and data of Unicode under the Unicode License V3; what and
+where is listed in [LICENSE-THIRD-PARTY.md](LICENSE-THIRD-PARTY.md), which
+goes with every package of the programs.
 
 ## Contributing
 

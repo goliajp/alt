@@ -153,6 +153,64 @@ fn includes_and_include_if_match_git() {
     assert_eq!(m("onmain").as_deref(), Some("yes"), "onbranch glob");
 }
 
+/// A config file written in a legacy encoding names, on Windows, the
+/// files Git for Windows makes of its bytes.
+#[cfg(windows)]
+#[test]
+fn an_included_path_that_is_not_utf8_names_the_file_git_for_windows_reads() {
+    let tmp = alt_os::temp::tempdir().unwrap();
+    let repo = tmp.path();
+    common::make_repo(repo, "sha1");
+    let git_dir = repo.join(".git");
+    for (name, key) in [
+        ("caf\u{e9}.inc", "latin"),
+        ("cafe9.inc", "hexed"),
+        ("a93b.inc", "below"),
+        ("x\u{c3}y.inc", "lead"),
+        ("q\u{e0}\u{a0}.inc", "cut"),
+        ("\u{65e5}.inc", "whole"),
+    ] {
+        fs::write(git_dir.join(name), format!("[marker]\n{key} = yes\n")).unwrap();
+    }
+    let mut local = fs::read(git_dir.join("config")).unwrap();
+    local.extend_from_slice(
+        b"[include]\n\
+          path = caf\xe9.inc\n\
+          path = a\x93b.inc\n\
+          path = x\xc3y.inc\n\
+          path = q\xe0\xa0.inc\n\
+          path = \xe6\x97\xa5.inc\n\
+          path = none\xe9.inc\n\
+          [marker]\n\
+          last = yes\n",
+    );
+    fs::write(git_dir.join("config"), local).unwrap();
+
+    let config = Config::load(&git_dir.join("config"), &IncludeContext::default()).unwrap();
+    // the values listed are no UTF-8 either: both lists as bytes
+    let listed = Command::new("git")
+        .args(["config", "--local", "--includes", "--list", "-z"])
+        .current_dir(repo)
+        .output()
+        .unwrap();
+    assert!(listed.status.success());
+    let mut ours = Vec::new();
+    for entry in &config.entries {
+        ours.extend_from_slice(entry.display_key().as_bytes());
+        if let Some(value) = &entry.value {
+            ours.push(b'\n');
+            ours.extend_from_slice(value);
+        }
+        ours.push(0);
+    }
+    assert_eq!(ours, listed.stdout);
+    let found = |key: &str| config.get_str("marker", None, key).is_some();
+    for key in ["latin", "below", "lead", "cut", "whole", "last"] {
+        assert!(found(key), "{key}");
+    }
+    assert!(!found("hexed"));
+}
+
 #[test]
 fn files_at_the_edges_of_the_syntax_are_read_or_refused_as_git_does() {
     let tmp = alt_os::temp::tempdir().unwrap();

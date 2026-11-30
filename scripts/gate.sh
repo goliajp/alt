@@ -258,6 +258,9 @@ run_corpus() {
 
 run_package() {
     for tests in scripts/test-package*.py; do python3 "$tests"; done
+    # the zone database a binary carries is the file its sums name; made
+    # again from its sources by the same script without --offline
+    python3 scripts/zone-database.py --check --offline
 }
 
 case "$class" in
