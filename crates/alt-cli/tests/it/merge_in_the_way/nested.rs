@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use super::scene;
-use crate::like_git::{Pair, alt, git, ok};
+use crate::like_git::{Pair, alt, fails, git, ok};
 
 /// The repositories made, the files written beside them, and whether
 /// the command goes on.
@@ -170,12 +170,20 @@ const STOPPING: [Nested; 3] = [NESTED[1], NESTED[5], NESTED[6]];
 /// The same command in both, stopped by `nested` with `code`: in git's
 /// words, and with nothing changed.
 fn stopped(pair: &Pair, nested: Nested, args: &[&str], code: i32) {
+    stopped_with(pair, nested, args, (code, code));
+}
+
+/// [`stopped`], where alt ends with the one status and git with the
+/// other.
+fn stopped_with(pair: &Pair, nested: Nested, args: &[&str], (ours, theirs): (i32, i32)) {
     for root in [&pair.alt, &pair.git] {
         stand(root, nested);
     }
     let kept = kept_by_repositories(&pair.alt);
     let before = crate::like_git::files(&pair.alt);
-    pair.same_failure(args, code);
+    let said = fails(alt(&pair.alt, args), ours);
+    let git_said = fails(git(&pair.git, args), theirs);
+    assert!(said.starts_with(&git_said), "alt: {said}\ngit: {git_said}");
     pair.assert_same_state();
     assert_eq!(
         crate::like_git::files(&pair.alt),
@@ -214,6 +222,10 @@ fn a_pick_a_rebase_a_revert_and_a_stash_meet_a_repository_as_in_git() {
         pair.write("n/f", "put away\n");
         pair.both(&["add", "nf", "n/f"]);
         pair.both(&["stash"]);
-        stopped(&pair, nested, &["stash", "pop"], 1);
+        // git ends a stash that is stopped with 128 from 2.56 on, and
+        // with 1 before that, as alt does
+        let late = crate::like_git::git_version() >= (2, 56);
+        let by_git = if late { 128 } else { 1 };
+        stopped_with(&pair, nested, &["stash", "pop"], (1, by_git));
     }
 }
