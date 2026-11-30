@@ -156,20 +156,52 @@ fn bytes_that_are_no_utf8_are_told_apart_and_counted_as_they_are_written() {
     let told = shown(&text, &mut room()).unwrap();
     assert_eq!(alt_json::to_string(&told["byte_marks"]).unwrap(), "[]");
     // Such a byte is written in three and told beside the text in more:
-    // sixty thousand of them are given, and take of the room what they and
-    // what is told of them are written in.
+    // sixty thousand of them are given, and take of the room no less than
+    // they and what is told of them are written in.
     let mut left = room();
     let told = shown(&change(b"", &[0xe9; 60_000]), &mut left).unwrap();
     let written = told["patch"].as_str().unwrap().len()
         + alt_json::to_vec(&told["byte_marks"]).unwrap().len();
     assert!(written > 900_000);
-    assert_eq!(left.versions, room().versions - written);
+    let took = room().versions - left.versions;
+    assert!(took >= written && left.versions < room().versions);
     // seventy thousand are written in more than there is room for
     let mut left = room();
     let told = shown(&change(b"", &[0xe9; 70_000]), &mut left).unwrap();
     assert!(told["patch"].is_null());
     assert_eq!(told["uncompared"], "size");
     assert!(left.truncated);
+}
+
+#[test]
+fn versions_as_large_as_the_room_left_take_all_of_it_and_a_byte_more_is_not_given() {
+    let change = |len: usize| Change {
+        path: "file".into(),
+        before: None,
+        after: Some(Version {
+            oid: "0".repeat(40),
+            mode: 0o100644,
+            utf8: Some("a".repeat(len)),
+            bytes_hex: None,
+        }),
+    };
+    // what a text of one line without a byte that is marked is written in
+    let told = shown(&change(1000), &mut room()).unwrap();
+    let marks = alt_json::to_vec(&told["byte_marks"]).unwrap();
+    let written = told["patch"].as_str().unwrap().len() + marks.len();
+    assert_eq!(marks, b"[]");
+    for (versions, given) in [(written, true), (written + 1, true), (written - 1, false)] {
+        let mut left = Room { versions, ..room() };
+        let told = shown(&change(1000), &mut left).unwrap();
+        assert_eq!(told["patch"].is_string(), given, "{versions}");
+        assert_eq!(left.truncated, !given, "{versions}");
+        // given, it takes what it is written in; not given, nothing
+        let after = if given { versions - written } else { versions };
+        assert_eq!(left.versions, after, "{versions}");
+        // and what follows it is held to what is left
+        let next = shown(&change(1000), &mut left).unwrap();
+        assert!(next["patch"].is_null() && left.versions == after);
+    }
 }
 
 #[test]
