@@ -219,18 +219,19 @@ await run('tour', async current => {
   check('Escape closes the account menu and gives the focus back to it', await page.locator('.who[open]').count() === 0 && await page.evaluate(() => document.activeElement?.tagName === 'SUMMARY'));
 
   // every text stands out from what is behind it, in both themes
+  const faint = [];
   for (const theme of ['light', 'dark']) {
     await setTheme(page, theme);
     await closeMenu(page);
     for (const [name, path, selector] of [['repo-home', `/${repository}`, 'article.readme'], ['commit', ...commitPage(by('refactor: rename the table'))], ['commits', `/${repository}/commits/main`, 'tr[data-row]'], ['settings-emails', '/settings/emails', 'tr[data-email]'], ['state', `/${repository}/files/main/no/such`, '[data-state=empty]']]) {
       await shown(page, path, selector);
-      const low = await lowContrast(page);
-      check(`the texts of ${name} stand out in the ${theme} theme: ${low.join('; ')}`, low.length === 0);
+      faint.push(...(await lowContrast(page)).map(text => `${theme} ${name}: ${text}`));
       if (theme === 'dark') { await mkdir(`${directory}/zh`, { recursive: true }); await page.screenshot({ path: `${directory}/zh/dark-${name}--1440.png` }); }
     }
   }
   await setTheme(page, 'light');
   await closeMenu(page);
+  check(`every text of five pages stands out from what is behind it, in both themes: ${faint.join('; ')}`, faint.length === 0);
 
   if (reader) {
     await setLocale(page, 'en');

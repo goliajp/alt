@@ -104,7 +104,7 @@ a.button { text-decoration: none; }
 .path { font-family: var(--font-code); font-size: 15px; font-weight: 600; line-height: 1.35; align-self: center; overflow-wrap: anywhere; min-width: 0; }
 .path a { color: var(--ink); }
 .path a:hover { color: var(--action); text-decoration: none; }
-.path .sep { color: var(--line-strong); padding: 0 5px; font-weight: 400; }
+.path .sep { color: var(--muted); padding: 0 5px; font-weight: 400; }
 .repo-tabs { display: flex; gap: 2px; align-self: stretch; overflow-x: auto; flex: none; }
 .repo-tabs a { display: flex; align-items: center; gap: 6px; padding: 0 12px; color: var(--ink-2); border-bottom: 2px solid transparent; white-space: nowrap; }
 .repo-tabs a:hover { color: var(--ink); text-decoration: none; background: var(--hover); }
