@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: leave the page where it is when a line is named by a click on its number
+author-type: human
+author: doracawl
+touched: workbench/src/pages/file.tsx
