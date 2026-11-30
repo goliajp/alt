@@ -1,4 +1,4 @@
-import { isDigit, isLetter, isSpace, longLine, Out, work } from './token';
+import { isDigit, isLetter, isSpace, Lines, Out, work } from './token';
 import type { Token } from './token';
 
 /** The lexer of the language a name names, for what a `script` or a `style` holds. */
@@ -65,12 +65,11 @@ function reference(text: string, from: number): number {
  */
 export function scanMarkup(text: string, sub: Sub): Token[] {
   const out = new Out(text);
+  const lines = new Lines();
   for (let index = 0; index < text.length;) {
     work.steps++;
-    if (index === 0 || text[index - 1] === '\n') {
-      const end = longLine(text, index);
-      if (end >= 0) { index = end; continue; }
-    }
+    const on = lines.past(text, index);
+    if (on !== index) { index = on; continue; }
     const char = text[index], next = text[index + 1];
     if (char === '&') { const end = reference(text, index); index = end ? out.push('literal', index, end) : index + 1; }
     else if (char !== '<') index++;

@@ -1,5 +1,5 @@
 import type { Language } from './languages';
-import { isDigit, isNamePart, isNameStart, isSpace, lineEnd, longLine, Out, work } from './token';
+import { isDigit, isNamePart, isNameStart, isSpace, lineEnd, Lines, Out, work } from './token';
 import type { Token, TokenKind } from './token';
 
 type Scan = {
@@ -221,13 +221,12 @@ const rules: Rule[] = [comment, quoted, numeric, variable, attribute, commandPat
 /** The tokens of `text` in a language that is told by its words, its comments and its strings. */
 export function scan(text: string, language: Language): Token[] {
   const s: Scan = { text, language, out: new Out(text), index: 0, lineStart: true, commandStart: true, atLineStart: true, atCommand: true, barren: {} };
+  const lines = new Lines();
   while (s.index < text.length) {
     work.steps++;
     const char = text[s.index];
-    if (s.index === 0 || text[s.index - 1] === '\n') {
-      const end = longLine(text, s.index);
-      if (end >= 0) { s.index = end; continue; }
-    }
+    const on = lines.past(text, s.index);
+    if (on !== s.index) { s.index = on; continue; }
     if (char === '\n') { s.index++; s.lineStart = true; s.commandStart = true; continue; }
     if (char === ' ' || char === '\t') { s.index++; continue; }
     s.atLineStart = s.lineStart; s.atCommand = s.commandStart;

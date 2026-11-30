@@ -55,6 +55,16 @@ test('a line past the bound is told as it is, and the lines around it as they ar
   const minified = 'var a=1;'.repeat(50_000);
   expect(cost(minified, 'js')).toBeLessThan(highlightLineLimit * 2);
 });
+test('what began on a line above and ends in a line past the bound leaves the rest of that line as it is', () => {
+  const rest = ` let a = 1; ${'x '.repeat(highlightLineLimit / 2)}`;
+  const kinds = (text: string, name: string) => lex(text, languageFor(name)!).filter(token => token.kind).map(token => token.kind);
+  expect(kinds(`/* a\nb */${rest}\nlet c = 2;`, 'rs')).toEqual(['comment', 'keyword', 'number']);
+  expect(kinds(`let s = \`a\nb\`;${rest}\nlet c = 2;`, 'js')).toEqual(['keyword', 'string', 'keyword', 'number']);
+  expect(kinds(`"""a\nb"""${rest}\nc = 2`, 'py')).toEqual(['string', 'number']);
+  expect(kinds(`<!-- a\nb --><b c="d">${rest}\n<i>`, 'html')).toEqual(['comment', 'keyword']);
+  // within the bound the rest of such a line is told
+  expect(kinds('/* a\nb */ let a = 1;', 'rs')).toEqual(['comment', 'keyword', 'number']);
+});
 test('a text past the bound is told as it is', () => {
   expect(highlightLimit).toBe(512 * 1024);
   expect(highlightLineLimit).toBe(4000);

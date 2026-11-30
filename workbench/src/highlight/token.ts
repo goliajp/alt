@@ -43,14 +43,25 @@ export function lineEnd(text: string, from: number): number {
   work.steps += end - from;
   return end;
 }
-/** Where the line that begins at `from` ends if it is too long to colour, and -1 if it is not. */
-export function longLine(text: string, from: number): number {
-  const found = text.indexOf('\n', from);
-  const end = found < 0 ? text.length : found;
-  work.steps += Math.min(end - from, highlightLineLimit);
-  return end - from > highlightLineLimit ? end : -1;
+/**
+ * The lines a scan passes through, each measured once, wherever in it the scan
+ * comes to it: what began on a line above may end in the middle of a line
+ * longer than the bound, and the rest of that line is not told apart either.
+ */
+export class Lines {
+  /** where the line last measured ends */
+  private end = -1;
+  /** `index`, or the end of its line where the line is longer than is told apart */
+  past(text: string, index: number): number {
+    if (index <= this.end) return index;
+    const start = index === 0 ? 0 : text.lastIndexOf('\n', index - 1) + 1;
+    const found = text.indexOf('\n', index);
+    this.end = found < 0 ? text.length : found;
+    work.steps += Math.min(this.end - start, highlightLineLimit);
+    return this.end - start > highlightLineLimit ? this.end : index;
+  }
 }
-export const isSpace = (char: string | undefined) => char === ' ' || char === '\t' || char === '\n' || char === '\r';
+export const isSpace = (char: string | undefined) => char === ' '  || char === '\t' || char === '\n' || char === '\r';
 export const isDigit = (char: string | undefined) => char !== undefined && char >= '0' && char <= '9';
 export const isLetter = (char: string | undefined) => char !== undefined && ((char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z'));
 export const isNameStart = (char: string | undefined) => isLetter(char) || char === '_' || (char !== undefined && char >= '\u0080');
