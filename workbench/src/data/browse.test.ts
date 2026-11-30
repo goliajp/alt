@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import type { Review } from '../api';
-import { changes, lastChanged, locate, reviewFiles } from './browse';
+import { changes, lastChanged, listed, locate, refsOf, reviewFiles } from './browse';
 import type { LastChange } from './browse';
 
 const original = globalThis.fetch;
@@ -100,4 +100,34 @@ test('the changes of a review say why they are not compared in the words of a re
   expect(files.map(file => [file.path, file.uncompared, file.hunks.length, file.additions, file.deletions])).toEqual([
     ['compared', null, 1, 1, 1], ['image', 'binary', 0, null, null], ['left out', 'room', 0, null, null], ['long', 'lines', 1, null, null], ['earlier', 'room', 0, null, null], ['earlier text', null, 1, 1, 1],
   ]);
+});
+
+test('a search for last changes that is not over after its rounds says where it goes on from, and goes on from there', async () => {
+  const answer = (more: string | null, next: string | null) => ({ entries: [], commits: [], pending: more ? 3 : 0, more, next });
+  const asked = served([['more=m3', answer(null, null)], ['more=m2', answer('m3', null)], ['more=m1', answer('m2', null)], ['/tree/commits?', answer('m1', null)]]);
+  const from = await lastChanged('four', commit, '', () => {}, undefined, {}, 2);
+  expect(from).toEqual({ after: undefined, more: 'm2' });
+  expect(asked.length).toBe(2);
+  expect(await lastChanged('four', commit, '', () => {}, undefined, from, 2)).toBeUndefined();
+  expect(asked.slice(2).map(path => new URL(path, 'http://x').searchParams.get('more'))).toEqual(['m2', 'm3']);
+});
+
+test('a repository without its default branch is shown under its first branch, then its first tag, and is empty only without a ref', () => {
+  const of = (refs: Record<string, string>) => refsOf({ scope: {} as never, default_branch: 'refs/heads/main', refs });
+  const id = '1'.repeat(40);
+  expect(of({ 'refs/heads/main': id, 'refs/heads/a': id })).toMatchObject({ fallback: { name: 'main' }, missingDefault: undefined });
+  expect(of({ 'refs/tags/v1': id, 'refs/heads/develop': id, 'refs/heads/b': id })).toMatchObject({ fallback: { name: 'b', branch: true }, missingDefault: 'main' });
+  expect(of({ 'refs/notes/x': id, 'refs/tags/v2': id, 'refs/tags/v1': id })).toMatchObject({ fallback: { name: 'v1', branch: false }, missingDefault: 'main' });
+  expect(of({ 'refs/notes/x': id })).toMatchObject({ fallback: { name: 'refs/notes/x' }, missingDefault: 'main' });
+  expect(of({})).toEqual({ all: [], fallback: undefined, missingDefault: undefined });
+});
+
+test('what the list of repositories says of one is looked for on every page of the list', async () => {
+  const item = (name: string) => ({ scope: { repository_instance_id: name }, writes_enabled: name === 'far' });
+  const asked = served([['after=p3', { items: [item('far')], next: null }], ['after=p2', { items: [item('c')], next: 'p3' }], ['/web/repositories?after=', { items: [item('a'), item('b')], next: 'p2' }]]);
+  expect(await listed('far')).toMatchObject({ writes_enabled: true });
+  expect(asked.length).toBe(3);
+  expect(await listed('none')).toBeUndefined();
+  expect(await listed('a')).toMatchObject({ writes_enabled: false });
+  expect(asked.length).toBe(7);
 });

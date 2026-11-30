@@ -12,7 +12,8 @@ export type Entry = Tree['entries'][number];
 /** What the service tells of one repository: where it is, its default branch and its refs. What the account may do in it is told by the list of repositories. */
 export type RepositoryInfo = Pick<Repository, 'scope' | 'default_branch'> & { refs: Record<string, string> };
 export type Ref = { name: string; full: string; oid: string; branch: boolean };
-export type Refs = { all: Ref[]; fallback: Ref | undefined };
+/** `fallback` is the ref a page is shown under where its address names none; `missingDefault` the default branch the service names, where no ref has that name. */
+export type Refs = { all: Ref[]; fallback: Ref | undefined; missingDefault: string | undefined };
 
 /** The refs of a repository under the names an address uses: a branch or a tag by its short name, any other by its whole name. */
 export function refsOf(info: RepositoryInfo): Refs {
@@ -22,10 +23,23 @@ export function refsOf(info: RepositoryInfo): Refs {
   });
   // the default branch first, then the other branches, then the rest
   all.sort((a, b) => Number(b.full === info.default_branch) - Number(a.full === info.default_branch) || Number(b.branch) - Number(a.branch) || a.name.localeCompare(b.name));
-  return { all, fallback: all.find(ref => ref.full === info.default_branch) };
+  // without its default branch a repository is shown under its first branch, or its first tag: it is empty only where it has no ref
+  const named = all.find(ref => ref.full === info.default_branch);
+  const fallback = named ?? all.find(ref => ref.branch) ?? all.find(ref => ref.full.startsWith('refs/tags/')) ?? all[0];
+  return { all, fallback, missingDefault: named || !fallback ? undefined : info.default_branch.replace(/^refs\/heads\//, '') };
 }
 export function repository(name: string, signal?: AbortSignal) {
   return api.request<RepositoryInfo>(repoPath(name), undefined, signal);
+}
+/** A repository as the list of repositories has it, looked for on every page of the list: what the account may do in it is told there. */
+export async function listed(name: string, signal?: AbortSignal): Promise<Repository | undefined> {
+  for (let after: string | null = ''; after !== null;) {
+    const page: Page<Repository> = await api.request<Page<Repository>>('/web/repositories' + query({ after }), undefined, signal);
+    const found = page.items.find(item => item.scope.repository_instance_id === name);
+    if (found) return found;
+    after = page.next;
+  }
+  return undefined;
 }
 
 export function tree(name: string, commit: string, hexPath: string, after: string | undefined, signal?: AbortSignal) {
@@ -132,10 +146,13 @@ type LastChangedAnswer = { entries: { name: string; path: string; commit: string
  * entry. The service searches a bounded stretch of history for each answer:
  * it is asked again from where it stopped, one answer after another and
  * `rounds` times at most, and `found` is told what is known after each answer.
+ * Where the search is not over after that, what it goes on from is returned,
+ * to be given as `from` when it is asked to go on.
  */
-export async function lastChanged(name: string, commit: string, hexPath: string, found: (known: Map<string, LastChange>) => void, signal?: AbortSignal, rounds = 6): Promise<void> {
+export type Resume = { after?: string; more?: string };
+export async function lastChanged(name: string, commit: string, hexPath: string, found: (known: Map<string, LastChange>) => void, signal?: AbortSignal, from: Resume = {}, rounds = 6): Promise<Resume | undefined> {
   const known = new Map<string, LastChange>();
-  let after: string | undefined, more: string | undefined;
+  let { after, more } = from;
   for (let round = 0; round < rounds; round++) {
     const answer = await costly.run(() => api.request<LastChangedAnswer>(repoPath(name, '/tree/commits') + query({ commit, path: hexPath, after, more }), undefined, signal), signal);
     const told = new Map(answer.commits.map(item => [item.commit, item]));
@@ -146,8 +163,9 @@ export async function lastChanged(name: string, commit: string, hexPath: string,
     found(new Map(known));
     if (answer.pending > 0 && answer.more) more = answer.more;
     else if (answer.next) { after = answer.next; more = undefined; }
-    else return;
+    else return undefined;
   }
+  return { after, more };
 }
 
 type Change = { before?: string | null; after?: string | null; path: string; display_path: string; previous_display_path: string | null; kind: FileKind; before_bytes: number | null; after_bytes: number | null; uncompared: Exclude<Uncompared, 'room'>; compared: Compared | null };

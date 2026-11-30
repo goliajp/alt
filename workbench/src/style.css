@@ -152,6 +152,10 @@ a.button { text-decoration: none; }
 .cmd { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--sunken); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font-family: var(--font-code); font-size: 12px; overflow-wrap: anywhere; }
 .cmd > span { min-width: 0; }
 .cmd + .cmd { margin-top: 6px; }
+.cmd-copy { width: 100%; color: inherit; cursor: pointer; text-align: left; white-space: nowrap; overflow-wrap: normal; }
+.cmd-copy:hover { border-color: var(--line-strong); }
+.cmd-copy .cmd-text { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.cmd-copy .cmd-act { flex: none; color: var(--muted); font-family: var(--font-ui); }
 .cmd .slot { color: var(--muted); }
 .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
 .toolbar > * { min-width: 0; }
@@ -238,6 +242,7 @@ a.button { text-decoration: none; }
 .skeleton { display: block; height: 12px; border-radius: 4px; background: var(--selected); animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+.skeleton.cell { display: inline-block; width: 60%; min-width: 56px; vertical-align: middle; }
 @media (prefers-reduced-motion: no-preference) { .repo-tabs a, .top nav a { transition: background-color 0.1s; } }
 
 @media (min-width: 2200px) { :root { --rail-l: 320px; --rail-r: 400px; } }

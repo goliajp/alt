@@ -128,6 +128,7 @@ function History({ repo, refName, path, author }: { repo: Repo; refName: string;
   let day = '';
   return <><RepoHead repository={repo.name} tab="commits" crumbs={[[t.commits]]} tools={<RefSelect repo={repo} value={shownRef} to={name => to({ ref: name })}/>}/>
     <Work left={left} leftLabel={t.filters} flush right={<Preview repo={repo} commit={cursor ? known.get(cursor) ?? brought.current.get(cursor) : undefined}/>}>
+      {refName === '' && repo.refs.missingDefault !== undefined && <p className="notice file-note" data-default-missing>{t.defaultBranchMissing.replace('{default}', repo.refs.missingDefault).replace('{ref}', shownRef)}</p>}
       {!start ? <Empty title={repo.refs.all.length === 0 ? t.repositoryEmptyTitle : t.refMissingTitle.replace('{name}', refName)}>{repo.refs.all.length === 0 ? t.repositoryEmptyBody : t.refMissingBody}</Empty>
         : first.error !== undefined ? <Failure error={first.error} t={t} retry={() => refresh(value => value + 1)}/>
         : !first.value ? <div className="pad"><Loading t={t} lines={8} costly={filtered}/></div>
