@@ -69,9 +69,10 @@ function install() {
   });
   window.addEventListener('hashchange', () => {
     // a fragment that names something on the page is a place on it, whatever an earlier address looked like
-    if (document.getElementById(fragmentId(location.hash))) return;
-    const moved = legacyHref(location.hash);
-    if (moved) { history.replaceState({ key: entryKey() }, '', moved); notify(); }
+    const moved = document.getElementById(fragmentId(location.hash)) ? undefined : legacyHref(location.hash);
+    if (moved) history.replaceState({ key: entryKey() }, '', moved);
+    // every page reads the fragment: the line of a file that is lit, a terminal that asks to be confirmed
+    notify();
   });
   window.addEventListener('pagehide', remember);
 }
