@@ -41,6 +41,9 @@ fn said(reader: &mut Reader, by: Oid, first: bool) -> Result<Option<Told>> {
     }))
 }
 
+/// the entries found, each by its place in the directory with the commit that changed it
+pub(super) type Found = Vec<(usize, Oid)>;
+
 /// What was found, told within what an answer is written in: the entries in
 /// the order of the directory, and each commit once. A commit is read for
 /// what it says; one too large for that is told without. Entries found that
@@ -49,8 +52,8 @@ fn said(reader: &mut Reader, by: Oid, first: bool) -> Result<Option<Told>> {
 pub(super) fn told(
     reader: &mut Reader,
     (raw_path, target): (&[u8], &Tree),
-    found: Vec<(usize, Oid)>,
-) -> Result<(Vec<Last>, Vec<Told>, Vec<(usize, Oid)>)> {
+    found: Found,
+) -> Result<(Vec<Last>, Vec<Told>, Found)> {
     let (mut entries, mut commits, mut written) = (Vec::new(), Vec::<Told>::new(), 0);
     let mut found = found.into_iter();
     while let Some((index, by)) = found.next() {

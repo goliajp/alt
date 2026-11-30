@@ -40,13 +40,14 @@ fn the_first_line_of_what_a_commit_says_is_told_once_and_up_to_two_hundred_bytes
     let summary = page.commits[0].summary.as_deref().unwrap();
     assert_eq!(summary, "x\\u{1}".repeat(last::SUMMARY / 2));
     assert!(written(&page) < 64 * 1024, "{}", written(&page));
-    // no part of a character is told: the line is cut before one that would not fit
-    let message = "\u{e9}".repeat(150);
+    // no part of a character is told: the line is cut before the one the
+    // two hundredth byte is inside
+    let message = format!("x{}", "\u{e9}".repeat(150));
     let commit = made.commit(wide(&made, b"", 1), &[], message.as_bytes());
     let page = last::of(&made, (commit, None), ("", 0), "").unwrap();
     assert_eq!(
         page.commits[0].summary.as_deref(),
-        Some(&message[..last::SUMMARY])
+        Some(&message[..last::SUMMARY - 1])
     );
 }
 
@@ -293,11 +294,12 @@ fn a_search_counts_every_parent_and_every_tree_it_goes_through() {
             break page;
         };
         // where an answer ended is no further down than its work takes it:
-        // a merge is more than four hundred steps, of the eight thousand
+        // a merge is six hundred and two steps of the eight thousand: one for
+        // itself, three for each commit aside and one for the merge below
         let at: ObjectId = next.split(':').next().unwrap().parse().unwrap();
         let depth = line.iter().rev().position(|commit| *commit == at).unwrap();
         assert!(
-            depth <= answers * (last::STEPS as usize / 400),
+            depth <= answers * (last::STEPS as usize / 602),
             "{depth} after {answers}"
         );
         more = next;

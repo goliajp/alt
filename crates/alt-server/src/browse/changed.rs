@@ -21,7 +21,6 @@ const SEARCH: u64 = 512 * 1024 * 1024;
 /// What is read of files for such a search: a file is gone through byte by
 /// byte to be compared, which takes a hundredth of a second for a megabyte,
 /// and what is kept of it for that may be several times what it is.
-
 const READ_FOR_IT: u64 = 4 * 1024 * 1024;
 /// The commits whose files are kept, and what those hold in memory together,
 /// a file counted as its paths and what else is kept of it. What a commit
@@ -111,10 +110,14 @@ fn searched(reader: &Reader, removed: &[(usize, Side)], added: &[(usize, Side)])
     Ok(work <= SEARCH)
 }
 
+/// where an added file that was renamed is in what was found, where the
+/// removed one it was is, and how much of it stayed in hundredths
+type Renamed = (usize, usize, u32);
+
 /// The renames among `found`: for each added file that was renamed, where the
 /// removed one it was is in `found` and how much of it stayed; and whether
 /// every pair that could be one was compared.
-fn renames(reader: &mut Reader, found: &[Changed]) -> Result<(Vec<(usize, usize, u32)>, bool)> {
+fn renames(reader: &mut Reader, found: &[Changed]) -> Result<(Vec<Renamed>, bool)> {
     let (removed, added) = (one_sided(found, true), one_sided(found, false));
     let file = |(at, side): &(usize, Side)| -> (usize, [u8; 20], u32) {
         (
@@ -128,23 +131,19 @@ fn renames(reader: &mut Reader, found: &[Changed]) -> Result<(Vec<(usize, usize,
         added.iter().map(file).collect(),
     );
     let mut whole = searched(reader, &removed, &added)?;
-    // a file that is not read is like no other, and is renamed only where
-    // another has its very content; once what may be read is used up, no
-    // other file is opened
-    let mut read = whole;
+    // A file that is not read is like no other, and is renamed only where
+    // another has its very content. Once what may be read is used up no other
+    // file is opened: its size is held against what is left before.
+    let all = whole;
     let mut load = |from: bool, at: usize| -> Result<Vec<u8>> {
-        if !read {
+        if !all {
             return Ok(Vec::new());
         }
         let side = if from { removed[at].1 } else { added[at].1 };
         match reader.within(side.oid, COMPARED) {
             Ok(Some((_, bytes))) => Ok(bytes),
-            Ok(None) => {
+            Ok(None) | Err(Error::Limit(READ)) => {
                 whole = false;
-                Ok(Vec::new())
-            }
-            Err(Error::Limit(READ)) => {
-                (whole, read) = (false, false);
                 Ok(Vec::new())
             }
             Err(error) => Err(error),
