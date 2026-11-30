@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: tell how the command of evidence ended and why it does not count in words
+author-type: human
+author: doracawl
+touched: workbench/src/pages/evidence.test.ts
+touched: workbench/src/pages/evidence.ts
+touched: workbench/src/pages/review.tsx
