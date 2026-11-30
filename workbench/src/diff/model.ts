@@ -15,6 +15,8 @@ export type FileDiff = {
   /** why there are no hunks where there are none: only the mode changed, a link to another repository, or too large to compare */
   uncompared: 'identical' | 'link' | 'size' | null;
   bytes: [number | null, number | null];
+  /** the ids of the two versions, where the service tells them */
+  objects?: [string | null, string | null];
   hunks: Hunk[];
   /** what the lines after these are asked for with, where the service held some back */
   more: string | null;

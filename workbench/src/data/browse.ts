@@ -103,7 +103,7 @@ export async function lastChanged(name: string, commit: string, hexPath: string,
   }
 }
 
-type Change = { path: string; display_path: string; previous_display_path: string | null; kind: FileKind; before_bytes: number | null; after_bytes: number | null; uncompared: 'identical' | 'link' | 'size' | null; compared: Compared | null };
+type Change = { before?: string | null; after?: string | null; path: string; display_path: string; previous_display_path: string | null; kind: FileKind; before_bytes: number | null; after_bytes: number | null; uncompared: 'identical' | 'link' | 'size' | null; compared: Compared | null };
 type ChangesAnswer = { commit: string; parent: string | null; files: number; files_truncated: boolean; next: string | null; changes: Change[] };
 function hunksOf(compared: Compared | null | undefined) {
   return (compared?.hunks ?? []).map(hunk => ({ header: hunkHeader(hunk.old_start, hunk.old_lines, hunk.new_start, hunk.new_lines, hunk.section), lines: hunkLines(hunk.lines, hunk.old_start, hunk.new_start) }));
@@ -113,7 +113,7 @@ function fileDiff(change: Change): FileDiff {
   return {
     key: change.path, path: change.display_path, previousPath: change.previous_display_path, kind: change.kind,
     additions: compared?.additions ?? 0, deletions: compared?.deletions ?? 0, binary: compared?.binary ?? false,
-    uncompared: change.uncompared, bytes: [change.before_bytes, change.after_bytes],
+    uncompared: change.uncompared, bytes: [change.before_bytes, change.after_bytes], objects: [change.before ?? null, change.after ?? null],
     hunks: hunksOf(compared),
     more: compared?.hunks_next ?? null,
   };
@@ -146,7 +146,7 @@ export function reviewFiles(review: Review): FileDiff[] {
       key: change.path, path: change.path, previousPath: null, kind: reviewKinds[change.kind] ?? 'modified',
       additions: compared?.additions ?? count('+'), deletions: compared?.deletions ?? count('-'), binary: compared?.binary ?? false,
       uncompared: !compared && change.patch === null ? 'size' : null,
-      bytes: [null, null], hunks, more: null,
+      bytes: [null, null], objects: [change.before, change.after], hunks, more: null,
     };
   });
 }

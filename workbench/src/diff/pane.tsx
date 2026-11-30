@@ -62,6 +62,7 @@ function FileSection({ file, index, layout, noBlank, done, mark, fileHref, more 
       <label className="check" title={t.seenHint}><input type="checkbox" checked={done} onChange={event => mark(file, event.target.checked)}/> {t.seen}</label>
       {file.previousPath && <><span className="file muted">{file.previousPath}</span><span className="muted">→</span></>}
       {to ? <Link className="file" href={to}>{drawn(file.path)}</Link> : <span className="file">{drawn(file.path)}</span>}
+      {file.objects && <span className="small muted mono objects hide-sm" title={`${file.objects[0] ?? '∅'} → ${file.objects[1] ?? '∅'}`}>{file.objects[0]?.slice(0, 8) ?? '∅'} → {file.objects[1]?.slice(0, 8) ?? '∅'}</span>}
       <span className="grow"/><span className="count-add">+{file.additions}</span><span className="count-del">−{file.deletions}</span><Copy text={file.path} label={t.copyPath}/>
     </div>
     {!done && (hasInvisible(file.path) || file.hunks.some(hunk => hunk.lines.some(line => hasInvisible(line.text)))) && <p className="notice file-note" data-invisible>{t.invisibleNote}</p>}
