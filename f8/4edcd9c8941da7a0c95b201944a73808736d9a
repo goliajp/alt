@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: bring no path into the index that is the file of one it keeps, write the one file of two paths for neither, and look only at the tracked paths a name may be another spelling of
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files.rs
+touched: crates/alt-cli/src/native/checkout_files/apart.rs
+touched: crates/alt-cli/src/native/checkout_files/folded.rs
+touched: crates/alt-cli/src/native/checkout_files/left_out.rs
+touched: crates/alt-cli/src/native/checkout_files/paths.rs
+touched: crates/alt-cli/src/native/checkout_files/shared.rs
+touched: crates/alt-cli/src/native/checkout_files/spelled.rs
+touched: crates/alt-cli/src/native/lfs.rs
+touched: crates/alt-cli/src/native/merge/write.rs
+touched: crates/alt-cli/src/native/mv.rs
+touched: crates/alt-cli/src/native/tree_edit.rs
+touched: crates/alt-cli/src/native/tree_edit/named.rs
