@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: mark what reorders a name in the path of a page that was found by its bytes
+author-type: human
+author: doracawl
+touched: workbench/src/pages/file.test.tsx
+touched: workbench/src/pages/repo-frame.tsx
