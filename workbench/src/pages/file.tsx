@@ -21,6 +21,8 @@ import type { At, Repo } from './repo-frame';
 const safeDownload = (url: string) => url.startsWith('/web/') && !url.startsWith('//') ? url : undefined;
 
 const blockLines = 200;
+// the fragment a click on a line number made: that line is where the reader looks already, and the page is not moved to it
+let named = '';
 
 /** The lines a fragment names, `#L12` or `#L12-L20`: the first and the last, or nothing. */
 export function lineRange(hash: string): [number, number] {
@@ -43,6 +45,7 @@ export function Code({ text, name, lit, last = lit }: { text: string; name: stri
   }, [text, name]);
   useEffect(() => {
     if (!lit) return;
+    if (window.location.hash === named) return () => { named = ''; };
     const started = performance.now();
     let frame = 0, steady = 0;
     // The runs around the line are drawn as they come near, each as tall as
@@ -63,9 +66,11 @@ export function Code({ text, name, lit, last = lit }: { text: string; name: stri
       const number = index * blockLines + at + 1;
       return <tr key={number} id={`L${number}`} className={lit && number >= lit && number <= last ? 'lit' : undefined}><td className="n"><a href={`#L${number}`} onClick={event => {
         // with the shift key held, the lines from the one lit to this one
-        if (!event.shiftKey || !lit) return;
+        const range = event.shiftKey && lit > 0;
+        named = range ? `#L${Math.min(lit, number)}-L${Math.max(lit, number)}` : `#L${number}`;
+        if (!range) return;
         event.preventDefault();
-        window.location.hash = `#L${Math.min(lit, number)}-L${Math.max(lit, number)}`;
+        window.location.hash = named;
       }}>{number}</a></td><td className="l">{tokens ? <Tokens tokens={tokens[number - 1] ?? []}/> : shown(line)}{line === '' ? '\n' : ''}</td></tr>;
     })}
   </Rows>)}</table></div>;
