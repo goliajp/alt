@@ -178,6 +178,8 @@ fn made(work: &Path, token: &str, url: &str) -> Made {
     write(work, b"turned", b"a file\n");
     write(work, b"turned-too.txt", b"beside it\n");
     write(work, b"was-dir/inner.txt", b"inside\n");
+    // a directory that a file of a longer name comes to stand before in the tree
+    write(work, b"lib/inner.txt", b"in the library\n");
     write(work, b"big.txt", big.as_bytes());
     write(work, latin, b"latin\n");
     write(work, special, b"special\n");
@@ -197,6 +199,8 @@ fn made(work: &Path, token: &str, url: &str) -> Made {
     write(work, b"turned-too.txt", b"beside it still\n");
     std::fs::remove_dir_all(work.join("was-dir")).unwrap();
     write(work, b"was-dir", b"now a file\n");
+    write(work, b"lib/inner.txt", b"in the library still\n");
+    write(work, b"lib-old.c", b"sorted before the directory\n");
     write(work, b"added.txt", b"new\n");
     write(
         work,
@@ -306,7 +310,7 @@ fn the_changes_of_a_commit_are_the_files_and_the_lines_git_tells() {
     };
     let root = against(&first, &[&first]);
     assert_eq!(root["parent"], Value::Null);
-    assert_eq!(root["files"], 11);
+    assert_eq!(root["files"], 12);
     assert_eq!(change(&root, b"big.txt")["uncompared"], "size");
     let page = against(&second, &[&first, &second]);
     assert_eq!(page["parent"], first.as_str());
