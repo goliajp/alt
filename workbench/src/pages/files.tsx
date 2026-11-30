@@ -103,7 +103,7 @@ function Readme({ repo, at, path, entries }: { repo: Repo; at: At; path: string;
 }
 
 /** A command on one line, cut short where it is longer than its place: a click copies the whole of it. */
-function CommandLine({ command }: { command: string }) {
+export function CommandLine({ command }: { command: string }) {
   const { t } = useApp();
   const [copied, setCopied] = useState(false);
   return <button type="button" className="cmd cmd-copy" title={t.cloneCopyHint.replace('{command}', command)} data-command={command} onClick={async () => {

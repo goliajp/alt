@@ -73,7 +73,7 @@ await run(stage, async current => {
     await page.locator('form[data-form=email] input[name=email]').fill('waiting@example.com');
     await page.locator('form[data-form=email] button[type=submit]').click();
     await row(page, 'waiting@example.com').waitFor();
-    check('an address that is added waits for an administrator', (await row(page, 'waiting@example.com').innerText()).includes('Waiting for an administrator to verify') && await row(page, 'waiting@example.com').locator('input').count() === 0);
+    check('an address that is added waits for an administrator', (await row(page, 'waiting@example.com').innerText()).includes('Awaiting an administrator') && await row(page, 'waiting@example.com').locator('input').count() === 0);
     await mark(page, 'second@example.com', 'public').click();
     await marked(page, 'second@example.com', 'public', true);
     await mark(page, 'second@example.com', 'attributes').click();

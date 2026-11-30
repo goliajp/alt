@@ -10,7 +10,8 @@ import { fromDocument, href } from '../router/routes';
 import type { RecordList } from '../router/routes';
 import { Empty, useResource } from '../resource';
 import { useApp } from '../shell/context';
-import { Copy, RepoHead, Seg, State, Time, Work } from '../shell/parts';
+import { RepoHead, Seg, State, Time, Work } from '../shell/parts';
+import { CommandLine } from './files';
 import { PagedTable } from './paged';
 
 /** The default branch of a repository as a list names it: the branch it has, and nothing where the one it is set to is not there. */
@@ -27,7 +28,7 @@ export function ReposPage() {
   const waiting = inbox.value?.items.length ?? 0;
   return <Work right={<>
     <section><h3>{t.awaitingYou}</h3>{waiting > 0 ? <p className="small"><Link href="/reviews">{t.reviewsWaiting.replace('{n}', `${waiting}${inbox.value?.next ? '+' : ''}`)}</Link></p> : <p className="small muted">{inbox.value ? t.nothingWaiting : '—'}</p>}</section>
-    <section><h3>{t.terminalLogin}</h3><div className="cmd"><span>{login}</span><Copy text={login}/></div></section>
+    <section><h3>{t.terminalLogin}</h3><CommandLine command={login}/></section>
   </>}>
     <div className="toolbar"><h1 className="page-title">{t.repositories}</h1><span className="grow"/><Input type="search" value={filter} placeholder={t.filterByName} aria-label={t.filterByName} onChange={event => setFilter(event.target.value)}/></div>
     <PagedTable<Repository> path="/web/repositories" keep={item => item.scope.repository_instance_id.toLowerCase().includes(filter.trim().toLowerCase())}

@@ -268,7 +268,9 @@ a.button { text-decoration: none; }
   .top { flex-wrap: wrap; gap: 6px 10px; padding-top: 6px; padding-bottom: 6px; }
   .search { order: 3; flex-basis: 100%; max-width: none; margin: 0; }
   .search kbd, .top .help { display: none; }
-  .who { margin-left: auto; flex: 0 1 auto; }
+  /* the account takes what the line has left, its name cut short, and does not go to a line of its own */
+  .who { flex: 1 1 0; min-width: 72px; }
+  .who summary { justify-content: flex-end; }
   .top nav { flex: none; }
   .top nav a { padding: 5px 8px; }
   .repo-head { flex-wrap: wrap; gap: 0 12px; padding-top: 8px; }

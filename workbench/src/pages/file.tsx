@@ -132,7 +132,7 @@ export function FileView({ repo, at, located, left }: { repo: Repo; at: At; loca
       {state.value && <span className="small muted nowrap">{count !== undefined && <span data-lines={state.value.truncated ? 'first' : 'all'}>{(state.value.truncated ? t.lineCountFirst : t.lineCount).replace('{n}', String(count))}　</span>}{byteSize(BigInt(state.value.bytes))}</span>}
       {typeof text === 'string' && <Seg label={t.display} value={wrap} choices={[['off', t.noWrap], ['on', <>{t.wrapLines} <kbd>w</kbd></>]]} onChange={toggleWrap}/>}
       <span className="file-acts">
-        {answered ? <a className="button button-secondary button-small" href={raw} target="_blank" rel="noopener noreferrer" data-raw>{t.rawContent}</a> : <span className="small muted nowrap" data-raw-too-large>{t.rawTooLarge}</span>}
+        {answered && <a className="button button-secondary button-small" href={raw} target="_blank" rel="noopener noreferrer" data-raw>{t.rawContent}</a>}
         {typeof text === 'string' && (answered || !state.value?.truncated) && <button type="button" className="button button-secondary button-small" data-copy-all onClick={() => void copyAll()}>{t.copyAll}</button>}
         {state.value && <a className="button button-secondary button-small" href={safeDownload(state.value.download_url)} download>{t.downloadFile}</a>}
         <Copy className="button button-secondary button-small" text={permalink} label={t.copyPermalink}/>
@@ -141,6 +141,7 @@ export function FileView({ repo, at, located, left }: { repo: Repo; at: At; loca
     <div data-wrap={wrap}>
       <Shown state={state} t={t} retry={() => refresh(value => value + 1)} lines={8}>{value => <>
         {value.truncated && <p className="notice file-note">{t.truncated}</p>}
+        {!answered && <p className="notice file-note" data-raw-too-large>{t.rawTooLarge}</p>}
         {((value.text !== null && hasInvisible(value.text)) || hasInvisible(located.path)) && <p className="notice file-note" data-invisible>{t.invisibleNote}</p>}
         {value.text !== null ? null : browse.pictured(name) && answered && undrawn !== raw ? <div className="picture"><Picture source={raw} alt={name} undrawn={() => setUndrawn(raw)}/></div> : <div className="empty"><h3>{t.binaryTitle}</h3><p>{t.binaryBody.replace('{size}', byteSize(BigInt(value.bytes)))}</p></div>}
         {value.text !== null && <Code text={value.text} name={name} lit={lit} last={litLast}/>}
