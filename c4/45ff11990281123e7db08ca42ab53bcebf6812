@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: say that a server did not begin the session when the time for it is over, and give the test databases a minute to
+author-type: human
+author: doracawl
+touched: crates/alt-pg/src/connect.rs
+touched: crates/alt-pg/tests/it/failures.rs
+touched: scripts/with-test-postgres-native.sh
+touched: scripts/with-test-postgres.sh
