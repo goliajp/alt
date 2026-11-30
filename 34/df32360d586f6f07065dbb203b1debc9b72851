@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: make the headers of an answer about a file and an answer without the file apart from the answer
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/raw.rs
