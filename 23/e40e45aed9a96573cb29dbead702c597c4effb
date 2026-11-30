@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: give an answer that holds a place of large files a time in all, and close its connection when that is over
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/raw.rs
+touched: crates/alt-server/src/browse/raw_part_tests.rs
+touched: crates/alt-server/src/http/connection.rs
+touched: crates/alt-server/src/http/web/headers.rs
