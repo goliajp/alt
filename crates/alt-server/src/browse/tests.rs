@@ -96,3 +96,25 @@ fn a_directory_is_listed_a_page_at_a_time_within_what_a_page_is_written_in() {
     // a file is listed with its size
     assert_eq!(page[0].bytes, Some(7));
 }
+
+#[test]
+fn a_page_goes_through_no_more_entries_than_it_is_bounded_to_listed_or_left_out() {
+    let none = |_| Ok(7);
+    // under a path of this length every entry is left out for its own
+    let long = [b'd'; 4095];
+    let page = |after| listed(&long, directory(50_000), after, (ENTRIES, STRUCTURED), none);
+    let (entries, next, left_out) = page(0).unwrap();
+    assert_eq!(
+        (entries.len(), next, left_out),
+        (0, Some(GONE_THROUGH), true)
+    );
+    let (entries, next, _) = page(GONE_THROUGH).unwrap();
+    assert_eq!((entries.len(), next), (0, Some(2 * GONE_THROUGH)));
+    let (entries, next, left_out) = page(2 * GONE_THROUGH).unwrap();
+    assert_eq!((entries.len(), next, left_out), (0, None, true));
+    // entries that are listed end a page before that many are gone through
+    let (entries, next, _) =
+        listed(b"src", directory(50_000), 0, (usize::MAX, STRUCTURED), none).unwrap();
+    assert_eq!(next, Some(entries.len()));
+    assert!(entries.len() <= GONE_THROUGH);
+}

@@ -22,7 +22,7 @@ use history::CommitSummary;
 pub use history::{Sought, commit, history};
 pub use last::last_changed;
 #[cfg(test)]
-use listing::{TreeEntry, TreePage, listed};
+use listing::{GONE_THROUGH, TreeEntry, TreePage, listed};
 pub use listing::{entry, tree};
 use reader::Reader;
 use text::{display, hex};

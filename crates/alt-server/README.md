@@ -708,7 +708,9 @@ one by, is left out of every page of a directory, `tree`, `source` and
 `tree/commits` alike, and the page has `entries_truncated` true, as the page
 of what a commit changed has `files_truncated`. So an entry is written in a
 hundred kilobytes at the most, and a page in that beyond what it is bounded
-to.
+to. A page goes through 20,000 entries at the most, those it leaves out
+counted: where they are all left out it has fewer entries than a page holds,
+or none, and `next` says where the following page begins.
 
 `source` answers what `ref` has at `path` without the directories above being
 asked for one by one. `ref` is a branch or a tag by its short name (a branch
