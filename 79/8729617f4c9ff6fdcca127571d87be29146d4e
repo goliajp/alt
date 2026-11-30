@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: list a repository with whether it has its default branch
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/workbench.rs
+touched: crates/alt-server-store/tests/it/database/reserved_repositories.rs
+touched: crates/alt-server-store/tests/it/fixtures/responses.txt
+touched: crates/alt-server-store/tests/it/json.rs
