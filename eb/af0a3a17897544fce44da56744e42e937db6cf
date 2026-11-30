@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: ask for the pages that take the service work two at a time, wait where it says to come again, and say on the page that it waits
+author-type: human
+author: doracawl
+touched: workbench/src/browse-copy.ts
+touched: workbench/src/data/costly.test.ts
+touched: workbench/src/data/costly.ts
+touched: workbench/src/i18n.ts
+touched: workbench/src/resource.tsx
+touched: workbench/src/style.css
