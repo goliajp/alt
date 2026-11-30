@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link } from '../router/nav';
+import { Link, useLocation } from '../router/nav';
 import { shown } from '../invisible';
 import { Boundary } from './boundary';
 import { useApp } from './context';
@@ -49,7 +49,9 @@ export function RepoHead({ repository, tab, crumbs, tools }: { repository: strin
 export function Work({ left, leftLabel, right, flush, always, children }: { left?: ReactNode; leftLabel?: string; right?: ReactNode; flush?: boolean; always?: boolean; children: ReactNode }) {
   const { t } = useApp();
   const [open, setOpen] = useState(false);
-  const guard = (part: ReactNode) => <Boundary title={t.brokenTitle} body={t.brokenBody} retry={t.retry}>{part}</Boundary>;
+  // a part that failed to draw is drawn anew at another address: the page beside it may be the same component
+  const location = useLocation(), at = location.pathname + location.search;
+  const guard = (part: ReactNode) => <Boundary title={t.brokenTitle} body={t.brokenBody} retry={t.retry} resetKey={at}>{part}</Boundary>;
   const shape = left && right ? '' : left ? ' no-right' : right ? ' no-left' : ' plain';
   return <div className={`work${shape}`} data-rail-open={open || undefined}>
     {left && <aside className={`rail-l${always ? ' always' : ''}`} id="rail">{guard(left)}</aside>}
