@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: say of a 503 that was asked for once that the service cannot answer now, and of waiting a turn only where the page waited
+author-type: human
+author: doracawl
+touched: workbench/src/browse-copy.ts
+touched: workbench/src/data/costly.ts
+touched: workbench/src/resource.test.ts
+touched: workbench/src/resource.tsx
