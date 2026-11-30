@@ -149,6 +149,40 @@ fn a_daemon_is_started_in_the_place_of_one_that_answered_nothing() {
     assert!(!ended.join().unwrap().success());
 }
 
+/// How many connections the process `daemon`, which listens at `sock`
+/// and is told to count them for the `round`th time, found waiting.
+fn counted(sock: &Path, daemon: u32, round: usize) -> u32 {
+    let told = std::process::Command::new("kill")
+        .args(["-USR1", &daemon.to_string()])
+        .status();
+    assert!(told.unwrap().success());
+    let counted = sock.with_extension(format!("sock.counted{round}"));
+    wait_for(&counted);
+    let until = Instant::now() + Duration::from_secs(10);
+    loop {
+        match std::fs::read_to_string(&counted).unwrap().parse::<u32>() {
+            Ok(waiting) => return waiting,
+            Err(_) => assert!(Instant::now() < until),
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// The wait for a daemon that was told to stop is over when the daemon
+/// is: given an hour, it ends with the process, and not with the hour.
+#[test]
+fn the_wait_for_a_daemon_told_to_stop_ends_with_the_daemon_and_not_with_the_time_given() {
+    use alt_cli::daemon_meta::{Halted, halt};
+    let dir = alt_os::temp::tempdir().unwrap();
+    let sock = dir.path().join("daemon.sock");
+    let mut daemon = mute(&sock);
+    let named = daemon.id();
+    let ended = std::thread::spawn(move || daemon.wait().unwrap());
+    let hour = Duration::from_secs(3600);
+    assert_eq!(halt(&sock, named, hour), Halted::Stopped);
+    assert!(!ended.join().unwrap().success());
+}
+
 /// A daemon that does not stop when told to: the command that waited
 /// for it says so and runs by itself, as does the next, and each leaves
 /// no more connections for the daemon to take than it made to ask.
@@ -192,21 +226,8 @@ fn a_daemon_that_answers_nothing_and_does_not_stop_is_left_no_queue_of_connectio
         assert!(took >= Duration::from_secs(7), "{took:?}");
         assert_eq!(starts(&alt_dir), 0);
         assert!(stuck.try_wait().unwrap().is_none());
-        let told = std::process::Command::new("kill")
-            .args(["-USR1", &stuck.id().to_string()])
-            .status();
-        assert!(told.unwrap().success());
-        let counted = sock.with_extension(format!("sock.counted{round}"));
-        wait_for(&counted);
-        let until = Instant::now() + Duration::from_secs(10);
-        let waiting = loop {
-            match std::fs::read_to_string(&counted).unwrap().parse::<u32>() {
-                Ok(waiting) => break waiting,
-                Err(_) => assert!(Instant::now() < until),
-            }
-            std::thread::sleep(Duration::from_millis(5));
-        };
         // the one it was asked on, and the one its process was found by
+        let waiting = counted(&sock, stuck.id(), round);
         assert!(waiting <= 2, "{waiting} connections left waiting");
     }
     stuck.kill().unwrap();

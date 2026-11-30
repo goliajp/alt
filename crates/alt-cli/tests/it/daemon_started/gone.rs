@@ -77,6 +77,34 @@ fn answers(listener: &UnixListener, bin: &Path, alt_dir: &Path) {
     }
 }
 
+/// Listens as a daemon that is gone once a client has asked it what it
+/// is, and then as another in its place, which is the client's own.
+/// How long it was until that one listened; none where no client asked.
+fn gone_and_back(bin: &Path, alt_dir: &Path) -> Option<Duration> {
+    let sock = alt_dir.join("daemon.sock");
+    wait_for(&alt_dir.join("spawned"));
+    let listener = UnixListener::bind(&sock).unwrap();
+    std::fs::write(alt_dir.join("listening"), "").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let mut client = loop {
+        match listener.accept() {
+            Ok((client, _)) => break client,
+            Err(_) if alt_dir.join("answered").exists() => return None,
+            Err(_) => std::thread::sleep(Duration::from_millis(5)),
+        }
+    };
+    client.set_nonblocking(false).unwrap();
+    assert_eq!(read_frame(&mut client).unwrap(), HELLO);
+    let gone = Instant::now();
+    drop((client, listener));
+    std::fs::remove_file(&sock).unwrap();
+    let listener = UnixListener::bind(&sock).unwrap();
+    claim(bin, alt_dir);
+    let back = gone.elapsed();
+    answers(&listener, bin, alt_dir);
+    Some(back)
+}
+
 /// The daemon that listens where this client's own gave way is gone
 /// before it says which it is, and the meta of a daemon of another build
 /// is still there from before: the client runs the command itself then,
@@ -99,37 +127,19 @@ fn a_client_does_not_wait_for_a_daemon_that_listened_and_is_gone() {
     let meta = format!("{}\n/another/altd\n1\n1\n\n\n", left.id());
     std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
-    let sock = alt_dir.join("daemon.sock");
     let (said, asked) = std::thread::scope(|scope| {
-        let asked = scope.spawn(|| {
-            wait_for(&alt_dir.join("spawned"));
-            let listener = UnixListener::bind(&sock).unwrap();
-            std::fs::write(alt_dir.join("listening"), "").unwrap();
-            // gone once the client has asked it what it is
-            listener.set_nonblocking(true).unwrap();
-            let mut client = loop {
-                match listener.accept() {
-                    Ok((client, _)) => break client,
-                    Err(_) if alt_dir.join("answered").exists() => return false,
-                    Err(_) => std::thread::sleep(Duration::from_millis(5)),
-                }
-            };
-            client.set_nonblocking(false).unwrap();
-            assert_eq!(read_frame(&mut client).unwrap(), HELLO);
-            drop((client, listener));
-            std::fs::remove_file(&sock).unwrap();
-            // and another in its place, which is the client's own
-            let listener = UnixListener::bind(&sock).unwrap();
-            claim(&bin, &alt_dir);
-            answers(&listener, &bin, &alt_dir);
-            true
-        });
+        let asked = scope.spawn(|| gone_and_back(&bin, &alt_dir));
         let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
         std::fs::write(alt_dir.join("answered"), "").unwrap();
         (said, asked.join().unwrap())
     });
     left.kill().unwrap();
     left.wait().unwrap();
-    assert!(asked, "the client asked no daemon what it is");
+    let back = asked.expect("the client asked no daemon what it is");
+    // a client that waited on would have run the command itself as well,
+    // once the time it gives a daemon was over: the two are told apart
+    // only where the other daemon was there within that time
+    let given = Duration::from_secs(5);
+    assert!(back < given, "the other daemon listened after {back:?}");
     assert_eq!(String::from_utf8_lossy(&said.stdout), head);
 }
