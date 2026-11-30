@@ -7,7 +7,7 @@ import { ApiError } from '../api';
 // again waits as long as it was told and is asked for again.
 
 /** how long an answer may tell a request to wait and still be waited for, in seconds */
-const longestWait = 10;
+export const longestWait = 10;
 
 function wait(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {

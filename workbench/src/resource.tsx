@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@golia/ui/controls';
 import { api, ApiError } from './api';
-import { useQueued } from './data/costly';
+import { longestWait, useQueued } from './data/costly';
 import type { Text } from './i18n';
 import { Link } from './router/nav';
 
@@ -39,8 +39,8 @@ let expired: () => void = () => {};
 /** What is done when a page finds the session ended: the application asks who is signed in again. */
 export function onSessionExpired(handler: () => void) { expired = handler; }
 
-type Kind = 'uncertain' | 'expired' | 'denied' | 'missing' | 'offline' | 'busy' | 'failed';
-function kindOf(error: unknown): Kind {
+type Kind = 'uncertain' | 'expired' | 'denied' | 'missing' | 'offline' | 'busy' | 'unavailable' | 'failed';
+export function kindOf(error: unknown): Kind {
   if (!(error instanceof ApiError)) return 'failed';
   if (error.uncertain) return 'uncertain';
   if (error.status === 401) return 'expired';
@@ -48,8 +48,8 @@ function kindOf(error: unknown): Kind {
   // the service answers a path, a ref or a page that is not there as a precondition that does not hold
   if (error.status === 404 || error.status === 409) return 'missing';
   if (error.status === 0) return 'offline';
-  // told to come again more times than a page asks by itself
-  if (error.status === 503) return 'busy';
+  // told to come again soon more times than a page asks by itself; any other 503 was asked for once and is not said to have been asked again
+  if (error.status === 503) return error.retryAfter !== null && error.retryAfter <= longestWait ? 'busy' : 'unavailable';
   return 'failed';
 }
 
@@ -67,6 +67,7 @@ export function Failure({ error, retry, t, missing }: { error: unknown; retry: (
     missing: [missing?.title ?? t.stateMissingTitle, missing?.body ?? t.stateMissingBody],
     offline: [t.stateOfflineTitle.replace('{host}', location.host), t.stateOfflineBody],
     busy: [t.stateBusyTitle, t.stateBusyBody],
+    unavailable: [t.stateUnavailableTitle, t.stateUnavailableBody],
     failed: [t.stateFailedTitle, t.stateFailedBody],
   }[kind];
   return <div className="empty" role="alert" data-state={kind}>
