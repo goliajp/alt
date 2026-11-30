@@ -1,5 +1,5 @@
 import { autolink, bareAddress, decodeEntities, destination, reference } from './spans';
-import { work } from './work';
+import { expand, made, work } from './work';
 
 export { work };
 export type Inline =
@@ -8,7 +8,7 @@ export type Inline =
   | { type: 'break' }
   | { type: 'strong' | 'em' | 'del'; children: Inline[] }
   | { type: 'link'; target: string; title: string; children: Inline[] }
-  | { type: 'image'; target: string; alt: string };
+  | { type: 'image'; target: string; alt: string; order: number };
 
 /** The link definitions of a document, by their label in lower case. */
 export type Definitions = Map<string, { target: string; title: string }>;
@@ -52,7 +52,7 @@ function emphasize(items: Item[]): Inline[] {
       open.length = at;
       opener.count -= width; run.count -= width;
       if (opener.count === 0) out.pop(); else if (open.length < maxEmphasisDepth) open.push(position);
-      out.push({ type: run.char === '~' ? 'del' : width === 2 ? 'strong' : 'em', children });
+      out.push(made({ type: run.char === '~' ? 'del' : width === 2 ? 'strong' : 'em', children }));
     }
     if (run.count === 0) continue;
     if (run.opens && open.length < maxEmphasisDepth) open.push(out.length);
@@ -80,19 +80,20 @@ function finish(items: Item[]): Inline[] {
  * understood: its characters are text.
  */
 export function parseInline(source: string, definitions: Definitions): Inline[] {
-  if (source.length > maxInlineLength) return [{ type: 'text', text: source }];
+  if (source.length > maxInlineLength) return [made({ type: 'text', text: source })];
   const items: Item[] = [];
+  const add = (item: Item) => { items.push(made(item)); };
   // where each bracket that is open begins in `items`, and whether it is an image
   const brackets: { at: number; image: boolean; from: number }[] = [];
   // the lengths of the runs of backticks no later run closes
   const unclosed = new Set<number>();
   let text = '';
-  const flush = () => { if (text) { items.push({ type: 'text', text: decodeEntities(text) }); text = ''; } };
+  const flush = () => { if (text) { add({ type: 'text', text: decodeEntities(text) }); text = ''; } };
   for (let index = 0; index < source.length;) {
     work.steps++;
     const char = source[index];
     if (char === '\\' && index + 1 < source.length) {
-      if (source[index + 1] === '\n') { flush(); items.push({ type: 'break' }); index += 2; continue; }
+      if (source[index + 1] === '\n') { flush(); add({ type: 'break' }); index += 2; continue; }
       if (punctuation.test(source[index + 1])) { text += source[index + 1]; index += 2; continue; }
     }
     if (char === ' ' || char === '\n') {
@@ -101,7 +102,7 @@ export function parseInline(source: string, definitions: Definitions): Inline[] 
       while (source[end] === ' ') end++;
       work.steps += end - index;
       if (source[end] !== '\n') { text += source.slice(index, end); index = end; continue; }
-      if (end - index >= 2) { flush(); items.push({ type: 'break' }); } else text += '\n';
+      if (end - index >= 2) { flush(); add({ type: 'break' }); } else text += '\n';
       index = end + 1;
       while (source[index] === ' ') { index++; work.steps++; }
       continue;
@@ -124,17 +125,17 @@ export function parseInline(source: string, definitions: Definitions): Inline[] 
       if (close >= 0) {
         let inner = source.slice(index + ticks, close).replace(/\n/g, ' ');
         if (inner.length > 1 && inner.startsWith(' ') && inner.endsWith(' ') && inner.trim()) inner = inner.slice(1, -1);
-        flush(); items.push({ type: 'code', text: inner }); index = close + ticks;
+        flush(); add({ type: 'code', text: inner }); index = close + ticks;
       } else { text += source.slice(index, index + ticks); index += ticks; }
       continue;
     }
     if (char === '<') {
       const found = autolink(source, index);
-      if (found) { flush(); items.push({ type: 'link', target: found.target, title: '', children: [{ type: 'text', text: found.target.startsWith('mailto:') ? found.target.slice(7) : found.target }] }); index = found.end; continue; }
+      if (found) { flush(); add({ type: 'link', target: found.target, title: '', children: [made({ type: 'text', text: found.target.startsWith('mailto:') ? found.target.slice(7) : found.target })] }); index = found.end; continue; }
     }
     if (char === 'h' && source.startsWith('http', index) && (index === 0 || !/[A-Za-z0-9]/.test(source[index - 1]))) {
       const address = bareAddress(source, index);
-      if (address) { flush(); items.push({ type: 'link', target: address, title: '', children: [{ type: 'text', text: address }] }); index += address.length; continue; }
+      if (address) { flush(); add({ type: 'link', target: address, title: '', children: [made({ type: 'text', text: address })] }); index += address.length; continue; }
     }
     if (char === '[' || (char === '!' && source[index + 1] === '[')) {
       flush();
@@ -142,7 +143,7 @@ export function parseInline(source: string, definitions: Definitions): Inline[] 
       if (brackets.length === maxLinkDepth) brackets.shift();
       const image = char === '!';
       brackets.push({ at: items.length, image, from: index + (image ? 2 : 1) });
-      items.push({ type: 'text', text: image ? '![' : '[' });
+      add({ type: 'text', text: image ? '![' : '[' });
       index += image ? 2 : 1;
       continue;
     }
@@ -153,14 +154,14 @@ export function parseInline(source: string, definitions: Definitions): Inline[] 
       if (!found) {
         const named = reference(source, index + 1);
         const known = definitions.get(label(named?.label || inner));
-        if (known) found = { ...known, end: named ? named.end : index + 1 };
+        if (known) { expand(known.target.length + known.title.length); found = { ...known, end: named ? named.end : index + 1 }; }
       }
       if (found) {
         flush();
         const children = emphasize(items.splice(opener.at + 1));
         items.pop();
-        if (opener.image) items.push({ type: 'image', target: found.target, alt: plain(children) });
-        else items.push({ type: 'link', target: found.target, title: found.title, children });
+        if (opener.image) add({ type: 'image', target: found.target, alt: plain(children), order: work.images++ });
+        else add({ type: 'link', target: found.target, title: found.title, children });
         index = found.end;
         continue;
       }
@@ -176,7 +177,7 @@ export function parseInline(source: string, definitions: Definitions): Inline[] 
       // a longer run than emphasis is written with is no emphasis
       const usable = char === '~' ? count === 2 : count <= 3;
       flush();
-      items.push({ type: 'run', char, count, opens: usable && !isSpace(after) && !inWord(before), closes: usable && !isSpace(before) && !inWord(after) });
+      add({ type: 'run', char, count, opens: usable && !isSpace(after) && !inWord(before), closes: usable && !isSpace(before) && !inWord(after) });
       index += count;
       continue;
     }

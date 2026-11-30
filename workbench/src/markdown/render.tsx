@@ -8,7 +8,7 @@ import type { Block } from './parse';
 import type { Inline } from './inline';
 import { resolveTarget } from './links';
 
-type Links = { directory: string; pathHref: (path: string) => string; imageHref?: (path: string) => string | undefined; outsideImage?: string };
+type Links = { directory: string; pathHref: (path: string) => string; imageHref?: (path: string) => string | undefined; outsideImage?: string; tableTooLarge?: string };
 
 function inline(nodes: Inline[], links: Links): ReactNode {
   return nodes.map((node, index) => {
@@ -55,6 +55,7 @@ function block(node: Block, links: Links, key: number): ReactNode {
     case 'code': return <pre key={key}><code><Highlighted language={node.language} text={node.text}/></code></pre>;
     case 'quote': return <blockquote key={key}>{node.children.map((child, index) => block(child, links, index))}</blockquote>;
     case 'rule': return <hr key={key}/>;
+    case 'source': return <Fragment key={key}>{links.tableTooLarge && <p className="notice file-note" data-table-source>{links.tableTooLarge}</p>}<pre><code>{shown(node.text)}</code></pre></Fragment>;
     case 'list': {
       const items = node.items.map((item, index) => {
         // an item that holds one paragraph is written without the space of a paragraph
@@ -75,9 +76,9 @@ function block(node: Block, links: Links, key: number): ReactNode {
  * every element here is made from a parsed node, and a link is one only where
  * its target may be followed.
  */
-export function Markdown({ source, directory, pathHref, imageHref, outsideImage, tooLarge }: { source: string; directory: string; pathHref: (path: string) => string; imageHref?: (path: string) => string | undefined; outsideImage?: string; tooLarge: string }) {
+export function Markdown({ source, directory, pathHref, imageHref, outsideImage, tooLarge, tableTooLarge }: { source: string; directory: string; pathHref: (path: string) => string; imageHref?: (path: string) => string | undefined; outsideImage?: string; tooLarge: string; tableTooLarge?: string }) {
   const blocks = useMemo(() => source.length > maxSource ? undefined : parseMarkdown(source), [source]);
-  const links = { directory, pathHref, imageHref, outsideImage };
+  const links = { directory, pathHref, imageHref, outsideImage, tableTooLarge };
   // a text past the bound is shown as it is written, and said to be
   if (!blocks) return <><p className="notice file-note">{tooLarge}</p><pre className="readme plain">{source}</pre></>;
   return <article className="readme">{blocks.map((node, index) => block(node, links, index))}</article>;

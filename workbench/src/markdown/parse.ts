@@ -1,7 +1,7 @@
 import { label, parseInline, plain } from './inline';
 import { blank, cells, closes, definition, delimiterRow, fence, heading, indent, item, quote, rule, stripEnd, stripStart, task, underline } from './lines';
 import type { Fence } from './lines';
-import { work } from './work';
+import { fresh, made, maxTableCells, tooLarge, work } from './work';
 import type { Definitions, Inline } from './inline';
 
 export type Align = 'left' | 'center' | 'right' | null;
@@ -12,7 +12,8 @@ export type Block =
   | { type: 'quote'; children: Block[] }
   | { type: 'list'; ordered: boolean; start: number; items: { checked: boolean | null; children: Block[] }[] }
   | { type: 'rule' }
-  | { type: 'table'; align: Align[]; head: Inline[][]; rows: Inline[][][] };
+  | { type: 'table'; align: Align[]; head: Inline[][]; rows: Inline[][][] }
+  | { type: 'source'; of: 'table'; text: string };
 
 /** A Markdown text longer than this many characters is not parsed: it is shown as its source. */
 export const maxSource = 256 * 1024;
@@ -80,31 +81,33 @@ function parseList(lines: string[], from: number, context: Context, filled: numb
     }
     const marked = task(body[0]);
     if (marked) body[0] = body[0].slice(marked.from);
-    items.push({ checked: marked ? marked.checked : null, children: parseBlocks(body, context) });
+    items.push(made({ checked: marked ? marked.checked : null, children: parseBlocks(body, context) }));
     // blank lines between two items belong to the list
     const ahead = filled[index];
     if (ahead < lines.length && item(lines[ahead])) index = ahead;
   }
-  return { block: { type: 'list', ordered: first.ordered, start: first.ordered ? Number.parseInt(first.marker, 10) : 1, items }, next: index };
+  return { block: made({ type: 'list', ordered: first.ordered, start: first.ordered ? Number.parseInt(first.marker, 10) : 1, items }), next: index };
 }
 
 function parseTable(lines: string[], from: number, context: Context): { block: Block; next: number } {
   const align = cells(lines[from + 1]).map((cell): Align => cell.startsWith(':') && cell.endsWith(':') ? 'center' : cell.endsWith(':') ? 'right' : cell.startsWith(':') ? 'left' : null);
-  const head = cells(lines[from]).map(cell => parseInline(cell, context.definitions));
-  const rows: Inline[][][] = [];
-  let index = from + 2;
-  while (index < lines.length && !blank(lines[index]) && !interrupts(lines[index])) {
-    const row = cells(lines[index]).slice(0, align.length);
-    while (row.length < align.length) row.push('');
-    rows.push(row.map(cell => parseInline(cell, context.definitions)));
-    index++;
-  }
-  return { block: { type: 'table', align, head, rows }, next: index };
+  let end = from + 2;
+  while (end < lines.length && !blank(lines[end]) && !interrupts(lines[end])) { work.steps++; end++; }
+  // every row has a cell for every column of the head, so a short row costs as many cells as a full one
+  if ((end - from - 1) * align.length > maxTableCells) return { block: made({ type: 'source', of: 'table', text: lines.slice(from, end).join('\n') }), next: end };
+  const row = (line: string) => {
+    const written = cells(line).slice(0, align.length);
+    while (written.length < align.length) written.push('');
+    return made(written.map(cell => made(parseInline(cell, context.definitions))));
+  };
+  const head = row(lines[from]), rows: Inline[][][] = [];
+  for (let index = from + 2; index < end; index++) rows.push(row(lines[index]));
+  return { block: made({ type: 'table', align, head, rows }), next: end };
 }
 
 function parseBlocks(lines: string[], outer: Context): Block[] {
   // nesting deeper than a person writes is not followed: what is there is shown as it is written
-  if (outer.depth > 12) return [{ type: 'code', language: '', text: lines.join('\n') }];
+  if (outer.depth > 12) return [made({ type: 'code', language: '', text: lines.join('\n') })];
   const context = { ...outer, depth: outer.depth + 1 };
   const blocks: Block[] = [];
   const filled = nextFilled(lines);
@@ -118,27 +121,27 @@ function parseBlocks(lines: string[], outer: Context): Block[] {
       index++;
       while (index < lines.length && !closes(lines[index], fenced)) { body.push(lines[index].slice(indent(lines[index], fenced.indent))); index++; }
       index++;
-      blocks.push({ type: 'code', language: fenced.language, text: body.join('\n') });
+      blocks.push(made({ type: 'code', language: fenced.language, text: body.join('\n') }));
       continue;
     }
     if (indent(line, 4) >= 4) {
       const body: string[] = [];
       while (index < lines.length && (indent(lines[index], 4) >= 4 || (blank(lines[index]) && filled[index] < lines.length && indent(lines[filled[index]], 4) >= 4))) { body.push(lines[index].slice(4)); index++; }
-      blocks.push({ type: 'code', language: '', text: body.join('\n') });
+      blocks.push(made({ type: 'code', language: '', text: body.join('\n') }));
       continue;
     }
     const head = heading(line);
     if (head) {
       const children = parseInline(head.text, context.definitions);
-      blocks.push({ type: 'heading', level: head.level, id: slug(plain(children), context.slugs), children });
+      blocks.push(made({ type: 'heading', level: head.level, id: slug(plain(children), context.slugs), children }));
       index++;
       continue;
     }
-    if (rule(line)) { blocks.push({ type: 'rule' }); index++; continue; }
+    if (rule(line)) { blocks.push(made({ type: 'rule' })); index++; continue; }
     if (quote(line) >= 0) {
       const body: string[] = [];
       while (index < lines.length && (quote(lines[index]) >= 0 || (!blank(lines[index]) && !interrupts(lines[index]) && body.length > 0 && !blank(body.at(-1)!)))) { body.push(lines[index].slice(Math.max(0, quote(lines[index])))); index++; }
-      blocks.push({ type: 'quote', children: parseBlocks(body, context) });
+      blocks.push(made({ type: 'quote', children: parseBlocks(body, context) }));
       continue;
     }
     if (item(line)) { const list = parseList(lines, index, context, filled); blocks.push(list.block); index = list.next; continue; }
@@ -158,16 +161,23 @@ function parseBlocks(lines: string[], outer: Context): Block[] {
       body.push(stripStart(lines[index])); index++;
     }
     const children = parseInline(stripEnd(body.join('\n')), context.definitions);
-    blocks.push(setext ? { type: 'heading', level: setext, id: slug(plain(children), context.slugs), children } : { type: 'paragraph', children });
+    blocks.push(made<Block>(setext ? { type: 'heading', level: setext, id: slug(plain(children), context.slugs), children } : { type: 'paragraph', children }));
   }
   return blocks;
 }
 
 /**
- * The blocks of a Markdown text. Raw HTML has no meaning here: a tag is the
- * characters it is written with. Text longer than `limit` lines is cut there.
+ * The blocks of a Markdown text, or nothing where it would be parsed into more
+ * than a document may hold: a few characters can stand for many nodes, and
+ * what a page draws is bounded by the nodes, not by the characters. Raw HTML
+ * has no meaning here: a tag is the characters it is written with. Text longer
+ * than `limit` lines is cut there.
  */
-export function parseMarkdown(source: string, limit = 20000): Block[] {
+export function parseMarkdown(source: string, limit = 20000): Block[] | undefined {
+  fresh();
+  try { return parsed(source, limit); } catch (error) { if (error === tooLarge) return undefined; throw error; }
+}
+function parsed(source: string, limit: number): Block[] {
   // a line ends at a line feed or a carriage return and nowhere else: U+2028 and U+2029 are characters of their line
   const lines = source.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n').slice(0, limit);
   const definitions: Definitions = new Map();

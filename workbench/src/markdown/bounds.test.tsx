@@ -4,10 +4,11 @@ import { maxEmphasisDepth, maxInlineLength, maxLinkDepth, parseInline, work } fr
 import type { Inline } from './inline';
 import { maxSource, parseMarkdown } from './parse';
 import { Markdown } from './render';
+import { fresh } from './work';
 
 const none = new Map();
 /** how many steps the parser counts for a text: its loops count themselves, so this grows as its work does */
-const cost = (run: () => unknown) => { work.steps = 0; run(); return work.steps; };
+const cost = (run: () => unknown) => { work.steps = 0; fresh(); run(); return work.steps; };
 const depth = (nodes: Inline[]): number => nodes.reduce((deepest, node) => Math.max(deepest, 'children' in node ? 1 + depth(node.children) : 0), 0);
 const repeated = (piece: string, count: number) => Array.from({ length: count }, (_, index) => piece.replace('#', String(index))).join(' ');
 

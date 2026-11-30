@@ -65,7 +65,7 @@ test('an attribute a title or a text could close is escaped by the renderer', ()
 });
 test('entities are characters, and what is written past any bound is still shown', () => {
   expect(html('&amp; &lt;x&gt; &#65; &#x4e2d; &nope; &#0;')).toBe('<p>&amp; &lt;x&gt; A 中 &amp;nope; �</p>');
-  expect(parseMarkdown('> '.repeat(40) + 'deep').length).toBe(1);
+  expect(parseMarkdown('> '.repeat(40) + 'deep')).toHaveLength(1);
   expect(JSON.stringify(parseMarkdown('> '.repeat(40) + 'deep'))).toContain('deep');
   expect(parseMarkdown('a\n\nb\n\nc', 2)).toHaveLength(1);
 });
