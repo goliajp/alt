@@ -150,6 +150,8 @@ pub fn blob(
 #[cfg(test)]
 mod bounds_tests;
 #[cfg(test)]
+mod cursor_tests;
+#[cfg(test)]
 mod json_tests;
 #[cfg(test)]
 mod tests;

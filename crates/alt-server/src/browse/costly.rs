@@ -104,14 +104,15 @@ mod tests {
         }
     }
 
+    const BASE: &str = "/web/repositories/repository";
+    fn held(path: &str, query: Option<&str>) -> bool {
+        let route = crate::web_route::parse("GET", path, query, "installation");
+        Costly::is(&route.unwrap_or_else(|_| panic!("{path} {query:?}")))
+    }
+
     #[test]
     fn the_pages_held_to_this_are_the_three_that_take_work() {
-        let (commit, digest) = ("0".repeat(40), "a".repeat(64));
-        let base = "/web/repositories/repository";
-        let held = |path: &str, query: Option<&str>| {
-            let route = crate::web_route::parse("GET", path, query, "installation");
-            Costly::is(&route.unwrap_or_else(|_| panic!("{path} {query:?}")))
-        };
+        let (commit, base) = ("0".repeat(40), BASE);
         let changes = format!("{base}/commits/{commit}/changes");
         for (path, query) in [
             (changes.as_str(), None),
@@ -129,7 +130,11 @@ mod tests {
         ] {
             assert!(held(path, query), "{path} {query:?}");
         }
-        // every other page of a repository, and of anything else, is not
+    }
+
+    #[test]
+    fn every_other_page_of_a_repository_and_of_anything_else_is_not_held_to_it() {
+        let (commit, digest, base) = ("0".repeat(40), "a".repeat(64), BASE);
         let within = format!("commit={commit}&path=61");
         for (path, query) in [
             (format!("{base}/commits"), None),
