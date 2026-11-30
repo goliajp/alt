@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: tell the page of every change of the fragment, a line that is lit and a terminal that asks to be confirmed
+author-type: human
+author: doracawl
+touched: workbench/src/router/nav.tsx
