@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: look for a workspace among the names listed, not in the places beside them, which are named at random
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_left.rs
+touched: crates/alt-cli/tests/it/held_branches.rs
+touched: crates/alt-cli/tests/it/like_git.rs
+touched: crates/alt-cli/tests/it/workspace_branch_guard.rs
