@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the bodies of responses and a part of the tests of raw bytes in files of their own, and the listed words among the fixtures
+author-type: human
+author: doracawl
+touched: crates/alt-server/service-values.json
+touched: crates/alt-server/src/browse/raw_part_tests.rs
+touched: crates/alt-server/src/browse/raw_tests.rs
+touched: crates/alt-server/src/http.rs
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/src/http/response_body.rs
+touched: crates/alt-server/src/json_tests.rs
+touched: crates/alt-server/tests/fixtures/json/service-values.json
+touched: workbench/src/copy.test.ts
