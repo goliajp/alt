@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: name what an entry is looked up by and what a path is weighed as
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/trees.rs
