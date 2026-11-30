@@ -126,7 +126,7 @@ export async function locate(name: string, commit: string, path: string): Promis
 export const pictured = (name: string) => /\.(?:png|jpe?g|gif|webp)$/i.test(name);
 /** Where the bytes of the file a commit has at a path are answered, for a browser to show as a picture or as plain text. */
 export function rawHref(name: string, commit: string, hexPath: string) {
-  return repoPath(name, '/raw') + query({ commit, path: hexPath });
+  return repoPath(name, '/source/content') + query({ commit, path: hexPath });
 }
 /** The whole text of a file, of which a page holds only the beginning. */
 export async function wholeText(name: string, commit: string, hexPath: string, signal?: AbortSignal): Promise<string> {
