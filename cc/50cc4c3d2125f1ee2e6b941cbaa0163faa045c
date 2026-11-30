@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: say days in full where a wait is told in days, as its test holds it
+author-type: human
+author: doracawl
+touched: workbench/src/settings-copy.ts
