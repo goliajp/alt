@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: end a clone into a directory that holds a store or anything else as git ends it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/init.rs
