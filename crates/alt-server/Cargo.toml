@@ -26,6 +26,7 @@ alt-repository-service.workspace = true
 alt-task-service.workspace = true
 alt-task.workspace = true
 alt-git-codec.workspace = true
+alt-diff.workspace = true
 alt-git-pack.workspace = true
 alt-inflate.workspace = true
 alt-wire.workspace = true

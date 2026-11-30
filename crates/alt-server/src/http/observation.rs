@@ -79,7 +79,10 @@ pub(super) fn web(route: &WebRoute) {
         | WebRoute::Record(repository, ..)
         | WebRoute::History(repository, ..)
         | WebRoute::Commit(repository, ..)
+        | WebRoute::Changes(repository, ..)
         | WebRoute::Tree(repository, ..)
+        | WebRoute::Entry(repository, ..)
+        | WebRoute::LastChanged(repository, ..)
         | WebRoute::Object(repository, ..)
         | WebRoute::Content(repository, ..) => trace.identity(Id::new(repository), None, None),
         WebRoute::Review(key) | WebRoute::Approve(key) | WebRoute::ReviewContent(key, _) => {

@@ -3,13 +3,19 @@ use alt_browser_auth::PublicOrigin;
 use alt_json::{Value, json};
 mod accounts;
 use accounts::{disabled, user};
+mod changes;
+mod changes_pages;
 mod downloads;
+mod entries;
+mod history_sought;
+mod last_changed;
 mod led_to;
 mod limits;
 mod links;
 mod migration;
 mod migration_room;
 mod migration_turns;
+mod pages;
 mod private_addresses;
 mod profiles;
 mod published;
@@ -18,12 +24,18 @@ mod reserved;
 mod reviews;
 mod settings;
 mod signers;
+mod stored;
 mod tree_pages;
 mod unwaited;
 mod withheld;
 const ORIGIN: &str = "https://workbench.example.test";
 const PASSWORD: &str = "a private browser acceptance password";
 fn start(f: &mut Fixture) -> Running {
+    let browser = browser(f);
+    Running::start_with_browser(f, Some(browser))
+}
+/// the pages of the service of `f`, as its store was told they are served
+fn browser(f: &mut Fixture) -> alt_server::WebOptions {
     let origin = PublicOrigin::parse(ORIGIN).unwrap();
     f.store.enable_browser(&f.credential, &origin).unwrap();
     let assets = f.root.path().join("assets");
@@ -33,14 +45,11 @@ fn start(f: &mut Fixture) -> Running {
         "<!doctype html><title>alt</title>",
     )
     .unwrap();
-    Running::start_with_browser(
-        f,
-        Some(alt_server::WebOptions {
-            origin,
-            assets: alt_server::WebAssets::load(&assets).unwrap(),
-            session_ttl_ms: 60_000,
-        }),
-    )
+    alt_server::WebOptions {
+        origin,
+        assets: alt_server::WebAssets::load(&assets).unwrap(),
+        session_ttl_ms: 60_000,
+    }
 }
 fn send(
     server: &Running,

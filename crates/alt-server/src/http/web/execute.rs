@@ -16,6 +16,7 @@ pub(super) struct Call {
     pub(super) claim: Arc<login::Claim>,
     pub(super) attempt: Option<alt_server_store::PasswordAttempt>,
     pub(super) reviews: Arc<crate::web_review::Reviews>,
+    pub(super) costly: Arc<crate::browse::Costly>,
     /// of the room responses have on disk, for what is written out to be sent
     pub(super) sending: alt_shares::Share,
     /// set once nobody waits for the answer
@@ -40,6 +41,7 @@ impl Call {
             claim,
             attempt,
             reviews,
+            costly,
             sending,
             gone,
         } = self;
@@ -65,7 +67,7 @@ impl Call {
         let credential = factory.authenticate(&mut store, &token)?;
         // Repeat membership/account checks for every browser operation. Business
         // methods additionally recheck the credential inside their transaction.
-        store.browser_session(&credential, &browser.origin)?;
+        let signed_in = store.browser_session(&credential, &browser.origin)?;
         match route {
             WebRoute::ChangeLink(selected) => {
                 crate::change_links::api::request_bytes(&mut store, &credential, &selected)?;
@@ -186,8 +188,11 @@ impl Call {
                 let page = crate::web_review::inspect(&mut store, &credential, &options, &key)?;
                 Ok((output(page)?, None))
             }
-            route => execute(&mut store, &credential, (&options, &gone), route, &raw)
-                .map(|out| (out, None)),
+            route => {
+                let beside = (&*costly, signed_in.user.id.as_str(), &raw[..]);
+                execute(&mut store, &credential, (&options, &gone), route, beside)
+                    .map(|out| (out, None))
+            }
         }
     }
 }
@@ -204,7 +209,7 @@ pub(super) fn session(
         json!({"installation_id":spec.installation_id,"workspace_id":spec.workspace_id,"deployment_mode":spec.deployment_mode,"runtime_generation":spec.runtime_generation.to_string(),"build_id":option_env!("ALT_BUILD_ID").unwrap_or("development"),"user":session.user,"csrf":csrf(token,key),"products":[{"product":"alt","title":"alt","url":"/"}]}),
     )
 }
-fn output(value: impl alt_json::ToJson) -> Result<Output> {
+pub(super) fn output(value: impl alt_json::ToJson) -> Result<Output> {
     Ok(Output::Json(alt_json::to_value(value)?))
 }
 fn execute(
@@ -212,8 +217,11 @@ fn execute(
     credential: &Credential,
     (options, gone): (&NativeOptions, &std::sync::atomic::AtomicBool),
     route: WebRoute,
-    raw: &[u8],
+    (costly, account, raw): (&crate::browse::Costly, &str, &[u8]),
 ) -> Result<Output> {
+    // a page that takes work has a place among those made at once
+    let place = crate::browse::Costly::is(&route).then(|| costly.begin(account));
+    let _place = place.transpose()?;
     match route {
         WebRoute::InstanceStatus => output(store.instance_status(credential)?),
         WebRoute::InstanceAudit { before } => output(store.instance_audit(credential, before, 50)?),
@@ -227,34 +235,6 @@ fn execute(
                 json!({"scope":info.scope,"default_branch":info.default_branch,"refs":info.refs}),
             )
         }
-        WebRoute::History(repository, after) => output(crate::browse::history(
-            store,
-            credential,
-            &repository,
-            (after, Some(gone)),
-            40,
-        )?),
-        WebRoute::Commit(repository, commit) => output(crate::browse::commit(
-            store,
-            credential,
-            &repository,
-            (commit, Some(gone)),
-        )?),
-        WebRoute::Tree(repository, commit, path, after) => output(crate::browse::tree(
-            store,
-            credential,
-            &repository,
-            (commit, Some(gone)),
-            &path,
-            after,
-        )?),
-        WebRoute::Object(repository, oid, within, false) => output(crate::browse::blob(
-            store,
-            credential,
-            &repository,
-            (oid, Some(gone)),
-            &within,
-        )?),
         WebRoute::Content(repository, digest) => {
             super::content::given(store, credential, &repository, digest, gone)
         }
@@ -282,6 +262,13 @@ fn execute(
                 held: None,
             })
         }
+        route @ (WebRoute::History(..)
+        | WebRoute::Commit(..)
+        | WebRoute::Changes(..)
+        | WebRoute::Tree(..)
+        | WebRoute::Entry(..)
+        | WebRoute::LastChanged(..)
+        | WebRoute::Object(..)) => super::browsing::run(store, credential, gone, route),
         WebRoute::Approve(key) => execute_native(
             store,
             credential,
