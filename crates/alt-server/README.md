@@ -599,7 +599,7 @@ asks for them one after another, or two at a time at the most.
 | `tree/commits?commit={commit}&path={path}&after={n}&more={cursor}` | the commit that last changed each entry of a directory |
 | `source?ref={name}&path={path}&after={n}` | what a branch, a tag or a commit has at a path |
 | `objects/{id}?commit={commit}&path={path}` | the beginning of a file as text; `/download` for all of it |
-| `raw?commit={commit}&path={path}` or `raw?ref={name}&path={path}` | the bytes of a file, for a browser to show as an image or as plain text |
+| `source/content?commit={commit}&path={path}` or `source/content?ref={name}&path={path}` | the bytes of a file, for a browser to show as an image or as plain text |
 
 **History.** `commits` answers `{"items": [...], "next": "commit or null"}`,
 forty commits to a page from the default branch down its first parents; `after`
@@ -743,7 +743,7 @@ A directory has `entries` and `next` as `tree` has them, and `after` asks for
 its following pages; a file has `bytes` and `object_url`, where its content is
 asked for; a link to another repository has neither.
 
-**The bytes of a file.** `raw` answers the file a commit has at a path, or a
+**The bytes of a file.** `source/content` answers the file a commit has at a path, or a
 ref (a branch or a tag by its short or whole name, the default branch where
 `ref` is empty): exactly one of `commit` and `ref` is given, and `path` is in
 hex as everywhere here. It is held to what its caller is shown as `source`

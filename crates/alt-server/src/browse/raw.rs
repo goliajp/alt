@@ -118,7 +118,7 @@ pub(super) fn part(range: &str, len: usize) -> Part {
             Part::Within(len.saturating_sub(count), len - 1)
         }
         (None, Some(_), true, _) => Part::Beyond,
-        (Some(first), _, ..) if first >= len => Part::Beyond,
+        (Some(first), ..) if first >= len => Part::Beyond,
         (Some(first), None, _, true) => Part::Within(first, len - 1),
         (Some(first), Some(last), ..) if first <= last => Part::Within(first, last.min(len - 1)),
         _ => Part::Whole,

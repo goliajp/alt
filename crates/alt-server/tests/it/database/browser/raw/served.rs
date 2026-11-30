@@ -25,7 +25,10 @@ pub(super) fn asked(
     cookie: Option<&str>,
     with: &[(&str, &str)],
 ) -> Told {
-    let url = format!("{}/web/repositories/repository/raw?{query}", server.url);
+    let url = format!(
+        "{}/web/repositories/repository/source/content?{query}",
+        server.url
+    );
     let mut request = ureq::get(&url).timeout(Duration::from_secs(60));
     for (name, value) in with
         .iter()
