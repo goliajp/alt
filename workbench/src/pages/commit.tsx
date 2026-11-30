@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@golia/ui/controls';
 import { repoPath } from '../api';
 import type { CommitDetail } from '../api';
@@ -47,17 +47,21 @@ function CommitChanges({ repository, oid, commit }: { repository: string; oid: s
   const longer = replaced.key === key ? replaced.files : new Map<string, FileDiff>();
   const files = [...(first.value?.files ?? []), ...rest.files].map(file => longer.get(file.key) ?? file);
   const next = rest.next === undefined ? first.value?.next ?? null : rest.next;
+  // what is asked for after the first page is given up with the page: it leaves the line of those that wait
+  const leaving = useRef<AbortController>(undefined);
+  useEffect(() => { const controller = leaving.current = new AbortController(); return () => controller.abort(); }, [key]);
   const loadMore = async () => {
     if (!next) return;
+    const signal = leaving.current?.signal;
     setMore({ ...rest, next, busy: true, error: undefined });
-    try { const page = await browse.changes(repository, oid, next); setMore(current => current.key === key ? { key, files: [...current.files, ...page.files], next: page.next, busy: false } : current); }
-    catch (error) { setMore(current => current.key === key ? { ...current, busy: false, error } : current); }
+    try { const page = await browse.changes(repository, oid, next, signal); setMore(current => current.key === key ? { key, files: [...current.files, ...page.files], next: page.next, busy: false } : current); }
+    catch (error) { if (!signal?.aborted) setMore(current => current.key === key ? { ...current, busy: false, error } : current); }
   };
   const pane = useDiffPane({
     files, total: first.value?.total, storageKey: `alt.seen:${key}`,
     fileHref: file => file.kind === 'deleted' ? undefined : filesHref(repository, oid, file.path),
     rest: next ? { busy: rest.busy, load: () => void loadMore() } : undefined,
-    more: async file => { const whole = await browse.moreLines(repository, oid, file); setReplaced(current => ({ key, files: new Map(current.key === key ? current.files : []).set(file.key, whole) })); },
+    more: async file => { const whole = await browse.moreLines(repository, oid, file, leaving.current?.signal); setReplaced(current => ({ key, files: new Map(current.key === key ? current.files : []).set(file.key, whole) })); },
   });
   useAnchor(location.hash, first.value !== undefined);
   return <Work left={first.value ? pane.left : undefined} leftLabel={t.changedFiles.replace('{n}', String(first.value?.total ?? 0))} flush>
