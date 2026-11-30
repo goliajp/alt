@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: group the bytes of a line that are no text in steps that grow as they do
+author-type: human
+author: doracawl
+touched: workbench/src/diff/model.test.ts
+touched: workbench/src/diff/model.ts
