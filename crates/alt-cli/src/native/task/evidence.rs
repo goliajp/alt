@@ -93,7 +93,9 @@ impl NativeRepo<'_> {
                     || !self.task_record_complete(&evidence)?
                 {
                     validity.eligible = false;
-                    validity.reasons.push("creation_completion_unknown".into());
+                    validity
+                        .reasons
+                        .push(alt_task::reason::CREATION_COMPLETION_UNKNOWN.into());
                 }
                 emit(
                     out,

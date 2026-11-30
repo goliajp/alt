@@ -1,4 +1,5 @@
 use crate::{Artifact, Candidate, Evidence, Provenance, Record, Result, Termination};
+use alt_input::reason;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Eq, alt_json::ToJson, alt_json::FromJson)]
@@ -23,55 +24,63 @@ pub fn evaluate(
     let manifest_id = manifest.id()?;
     let mut reasons = Vec::new();
     if candidate.id()? != evidence.candidate {
-        reasons.push("candidate_mismatch".into());
+        reasons.push(reason::CANDIDATE_MISMATCH.into());
     }
     if candidate.manifest != manifest_id || evidence.manifest != manifest_id {
-        reasons.push("manifest_mismatch".into());
+        reasons.push(reason::MANIFEST_MISMATCH.into());
     }
     if current_manifest != manifest_id {
-        reasons.push("inputs_stale".into());
+        reasons.push(reason::INPUTS_STALE.into());
     }
     if current_target != &candidate.target_expected {
-        reasons.push("target_changed".into());
+        reasons.push(reason::TARGET_CHANGED.into());
     }
     if evidence.provenance != Provenance::Observed {
-        reasons.push("external_report_unobserved".into());
+        reasons.push(reason::EXTERNAL_REPORT_UNOBSERVED.into());
     }
     if evidence.before.as_deref() != Some(&manifest_id) {
-        reasons.push("input_before_mismatch_or_unknown".into());
+        reasons.push(reason::INPUT_BEFORE_MISMATCH_OR_UNKNOWN.into());
     }
     if evidence.after.as_deref() != Some(&manifest_id) {
-        reasons.push("input_after_mismatch_or_unknown".into());
+        reasons.push(reason::INPUT_AFTER_MISMATCH_OR_UNKNOWN.into());
     }
     if evidence.actual_context != manifest.context {
-        reasons.push("execution_context_mismatch".into());
+        reasons.push(reason::EXECUTION_CONTEXT_MISMATCH.into());
     }
     reasons.extend(evidence.actual_context.uncertainty());
     if evidence.runner.is_empty() {
-        reasons.push("runner_unknown".into());
+        reasons.push(reason::RUNNER_UNKNOWN.into());
     }
     if evidence.started_unix_ns == 0 || evidence.finished_unix_ns < evidence.started_unix_ns {
-        reasons.push("execution_times_unknown".into());
+        reasons.push(reason::EXECUTION_TIMES_UNKNOWN.into());
     }
     match evidence.termination {
         Termination::Exit { code: 0 } => {}
-        Termination::Exit { .. } => reasons.push("validation_failed".into()),
-        Termination::Signal { .. } => reasons.push("terminated_by_signal".into()),
-        Termination::Timeout => reasons.push("timed_out".into()),
-        Termination::Unknown => reasons.push("exit_unknown".into()),
+        Termination::Exit { .. } => reasons.push(reason::VALIDATION_FAILED.into()),
+        Termination::Signal { .. } => reasons.push(reason::TERMINATED_BY_SIGNAL.into()),
+        Termination::Timeout => reasons.push(reason::TIMED_OUT.into()),
+        Termination::Unknown => reasons.push(reason::EXIT_UNKNOWN.into()),
     }
-    for (name, log) in [("stdout", &evidence.stdout), ("stderr", &evidence.stderr)] {
+    for (log, missing, corrupt) in [
+        (
+            &evidence.stdout,
+            reason::STDOUT_MISSING,
+            reason::STDOUT_CORRUPT_OR_MISSING,
+        ),
+        (
+            &evidence.stderr,
+            reason::STDERR_MISSING,
+            reason::STDERR_CORRUPT_OR_MISSING,
+        ),
+    ] {
         match log {
-            None => reasons.push(format!("{name}_missing")),
-            Some(log) => {
-                if verify(log).is_err() {
-                    reasons.push(format!("{name}_corrupt_or_missing"));
-                }
-            }
+            None => reasons.push(missing.into()),
+            Some(log) if verify(log).is_err() => reasons.push(corrupt.into()),
+            Some(_) => {}
         }
     }
     if evidence.binaries.is_empty() {
-        reasons.push("executed_binaries_missing".into());
+        reasons.push(reason::EXECUTED_BINARIES_MISSING.into());
     }
     for tool in &evidence.actual_context.tools {
         if evidence
@@ -80,12 +89,12 @@ pub fn evaluate(
             .map(|artifact| artifact.blake3.as_str())
             != tool.binary_blake3.as_deref()
         {
-            reasons.push(format!("tool_binary_mismatch:{}", tool.name));
+            reasons.push(reason::of(reason::TOOL_BINARY_MISMATCH, &tool.name));
         }
     }
     for (name, artifact) in evidence.binaries.iter().chain(&evidence.artifacts) {
         if verify(artifact).is_err() {
-            reasons.push(format!("artifact_corrupt_or_missing:{name}"));
+            reasons.push(reason::of(reason::ARTIFACT_CORRUPT_OR_MISSING, name));
         }
     }
     reasons.sort();
