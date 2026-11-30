@@ -59,12 +59,15 @@ pub(super) fn parse(
             root.validate()?;
             WebRoute::Record(identity(repo)?, root)
         }
-        ("GET", ["commits"]) => browse::history(repo, after()?)?,
+        ("GET", ["commits"]) => browse::history(repo, query)?,
+        ("GET", ["commits", oid, "changes"]) => browse::changes(repo, oid, query)?,
         ("GET", ["commits", oid]) => {
             none()?;
             WebRoute::Commit(identity(repo)?, super::id(oid)?)
         }
         ("GET", ["tree"]) => browse::tree(repo, query)?,
+        ("GET", ["tree", "commits"]) => browse::last_changed(repo, query)?,
+        ("GET", ["source"]) => browse::entry(repo, query)?,
         ("GET", ["objects", oid]) => browse::object(repo, oid, query, false)?,
         ("GET", ["objects", oid, "download"]) => browse::object(repo, oid, query, true)?,
         ("GET", ["content", digest, "download"]) => {

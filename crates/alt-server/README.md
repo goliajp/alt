@@ -562,6 +562,203 @@ the address is the account's as before. Each switch is a fact of the address
 for good, so an address is switched four times in 24 hours at most; the fifth
 is answered `409` with `Retry-After`.
 
+#### Pages of a repository
+
+Every route below is a `GET` under `/web/repositories/{repository}`, answered
+to a signed-in session whose account reads the repository: `401` without a
+session, `403` for an account that does not read it. A commit is named by its
+40 hexadecimal digits, and one no ref the caller reads leads to is answered
+`403`, as one that does not exist is. A path is the hexadecimal digits of its
+bytes, so a name that is no text is asked for like any other; the root is the
+empty path. A path nothing is at, a ref of a name nothing has, and a page past
+the end are answered `409`. `display_path` is the path for a person to read,
+what is no text in it written as `\xNN`. In every name, path and first line
+written for a person to read, a control character and a character that turns
+the direction text is shown in (U+061C, U+200E, U+200F, U+202A to U+202E,
+U+2066 to U+2069) is written as `\u{…}`, so that a name is not shown as
+another than it is. The lines of a hunk are the content of a file as it is:
+a page shows them as text and makes such characters visible itself.
+
+What a commit changed, the last changes of a directory and a history asked
+for by a path or an author take work. Each answer is bounded in what it
+reads, does and writes whatever the repository holds, as told below, and one
+account has two of them made at once, all accounts together half of
+`http.workers`, of which one account leaves one to the others wherever there
+are two: one beyond that is answered `503` with `Retry-After: 2`, a place
+being free again once a page is made. A page that asks for several of these
+asks for them one after another, or two at a time at the most.
+
+| Route | Answer |
+|---|---|
+| `commits?after={commit}&path={path}&author={who}` | a page of first-parent history |
+| `commits/{commit}` | one commit |
+| `commits/{commit}/changes?after={n}` | the files the commit changed, a page at a time |
+| `commits/{commit}/changes?path={path}&after={lines}` | one changed file, from a line of its hunks on |
+| `tree?commit={commit}&path={path}&after={n}` | a page of a directory |
+| `tree/commits?commit={commit}&path={path}&after={n}&more={cursor}` | the commit that last changed each entry of a directory |
+| `source?ref={name}&path={path}&after={n}` | what a branch, a tag or a commit has at a path |
+| `objects/{id}?commit={commit}&path={path}` | the beginning of a file as text; `/download` for all of it |
+
+**History.** `commits` answers `{"items": [...], "next": "commit or null"}`,
+forty commits to a page from the default branch down its first parents; `after`
+is the commit a page begins at, which the `next` of the page before gives.
+With `path`, the page holds the commits that have at that path something else
+than their first parent has (a file, or anything under a directory), which are
+the commits `git log --first-parent -- <path>` names. With `author`, it holds
+the commits whose author a page shows as that account, named by its id or its
+login name, or with that address. Only what the page shows is asked by: an
+address an account holds and does not show finds nothing, for anyone. Both may
+be given. One answer does 8000 steps of work, a commit a step and each tree
+looked into for its path a step, which is about 2000 commits of a path one
+directory down; and it reads 400 commits to ask whose they are. A page that
+did not fill by then, even an empty one, has a `next` all the same, and the
+history is at its end only where `next` is null.
+
+**What a commit changed.** `commits/{commit}/changes` compares the commit with
+its first parent, a merge too, and a commit without a parent with nothing:
+
+```json
+{"commit": "…", "parent": "… or null", "files": 12, "files_truncated": false,
+ "similar_renames": true, "next": "100 or null",
+ "changes": [{
+   "path": "hex", "display_path": "src/lib.rs",
+   "previous_path": "hex or null", "previous_display_path": "… or null",
+   "kind": "added | deleted | modified | renamed", "similarity": 97,
+   "before": "blob id or null", "after": "blob id or null",
+   "before_mode": 33188, "after_mode": 33261,
+   "before_bytes": 1204, "after_bytes": 1310,
+   "uncompared": "identical | link | binary | size | lines, or null",
+   "compared": {
+     "additions": 3, "deletions": 1,
+     "before_unterminated": false, "after_unterminated": false,
+     "hunks": [{"old_start": 7, "old_lines": 7, "new_start": 7, "new_lines": 9,
+                "section": "fn main() { or null",
+                "lines": [" both have it", "-the old one has it", "+the new one has it"]}],
+     "hunks_next": "2000 or null"}}]}
+```
+
+`files` counts every file that changed and was found. What is found is
+bounded whatever the commit holds: 50,000 files, no file of a path longer
+than 4096 bytes (the longest a request asks for one by) nor anything under a
+directory of such a path, 8 MiB of paths in all, and 16 MiB of trees read.
+Where something was left out for one of these `files_truncated` is true, and
+the files are those found first in the order of the tree. What a commit
+changed is found once and kept for its pages, for 64 commits and up to 64 MiB
+at once.
+A page holds 100 files, or fewer where what is written of them comes to 2 MiB
+or where the versions of its files have 400,000 lines between them;
+`next` is the `after` of the page that follows. Files are in the order of the
+tree, a renamed file where its new path is. Renames are found as Git finds
+them by default (half of the content kept, `similarity` in hundredths),
+within bounds: where the removed files times the added ones are more than
+40,000, where comparing them would come to more than 512 MiB (for each pair
+the sizes of its two files, as the index has them before a file is opened),
+where a file is larger than 1 MiB, or once 4 MiB of files were read, a file
+is renamed only where another has its very content, and `similar_renames` is
+false. Modes are numbers, as the
+review of a request has them (`33188` is `100644`).
+
+`compared` tells what changed inside a file of text: every line added and
+removed counted, and the hunks with three lines of context. A line of a hunk
+begins with a blank, `-` or `+` and has no line end; bytes that are no UTF-8
+are written as U+FFFD. `old_start` and `new_start` are the number of the first
+line of each version in the hunk, or of the line that would follow where the
+hunk has none of that version. Where `compared` is null, `uncompared` says why,
+each reason by a word of its own:
+
+| `uncompared` | The file |
+|---|---|
+| `identical` | has the same content before and after: its mode alone changed |
+| `link` | is a link to a commit of another repository |
+| `binary` | is no text: a version has a NUL in its first 8000 bytes. Only the two sizes are told |
+| `size` | has a version larger than 1 MiB that is not seen to be binary by its first bytes (one stored as a delta of more than 8 MiB is not opened to see) |
+| `lines` | has more than 100,000 lines between its two versions |
+
+The two versions of a file that is not compared are had by
+`objects/{id}/download`. One answer tells 2000 lines of the hunks of a file,
+or fewer where they come to 256 KiB; `hunks_next` is then how many lines were
+told, and `changes?path={path}&after={hunks_next}` answers the same file from
+that line on, in the same form, the hunk it begins inside saying the lines it
+begins at.
+
+The review of a request (`…/requests/{actor}/{request}/review`) tells each of
+its changes through the same comparison: beside `patch`, the two whole
+versions, it has `compared` as above, and `uncompared` where that is null:
+`binary` for a version that is no text, `size` where the versions were left
+out for the room of the review, `lines` where the change has more than 100,000
+lines or the changes before it had the 400,000 a review compares. The hunks
+of one review come to 2 MiB at the most, and `compared_truncated` is true
+where they were cut or left out for their lines; `changes_truncated` says what
+it said before, that a change was left without its two versions or left out.
+
+**Directories.** `tree` answers a page of 500 entries, `next` the `after` of the
+following page:
+
+```json
+{"commit": "…", "path": "hex", "display_path": "…", "parent": "hex or null",
+ "next": "500 or null", "entries_truncated": false,
+ "entries": [{"name": "…", "path": "hex", "display_path": "…", "oid": "…",
+              "kind": "tree | blob | symlink | gitlink", "bytes": 1204}]}
+```
+
+`bytes` is the size of a file, and of a link in the tree the length of where
+it leads; it is null for a directory and for a link to another repository.
+An entry whose path is longer than 4096 bytes, the longest a request asks for
+one by, is left out of every page of a directory, `tree`, `source` and
+`tree/commits` alike, and the page has `entries_truncated` true, as the page
+of what a commit changed has `files_truncated`. So an entry is written in a
+hundred kilobytes at the most, and a page in that beyond what it is bounded
+to.
+
+`source` answers what `ref` has at `path` without the directories above being
+asked for one by one. `ref` is a branch or a tag by its short name (a branch
+first), any ref by its whole name (`refs/…`), a commit by its 40 digits, or
+nothing for the default branch. Forty hexadecimal digits are always a commit:
+a branch of such a name is asked for by its whole name:
+
+```json
+{"commit": "…", "reference": "refs/heads/main or null", "path": "hex",
+ "display_path": "…", "parent": "hex or null",
+ "kind": "tree | blob | symlink | gitlink", "oid": "…", "mode": 33188,
+ "bytes": 1204, "entries": null, "entries_truncated": false, "next": null,
+ "object_url": "/web/repositories/…/objects/{oid}?commit=…&path=…"}
+```
+
+A directory has `entries` and `next` as `tree` has them, and `after` asks for
+its following pages; a file has `bytes` and `object_url`, where its content is
+asked for; a link to another repository has neither.
+
+**Last changes.** `tree/commits` answers apart from the directory, which is
+shown before it comes:
+
+```json
+{"commit": "…", "path": "hex", "display_path": "…",
+ "entries": [{"name": "…", "path": "hex", "commit": "…"}],
+ "entries_truncated": false,
+ "commits": [{"commit": "…", "summary": "the first line of what it says, or null",
+              "at": "seconds or null"}],
+ "pending": 2, "more": "cursor or null", "next": "200 or null"}
+```
+
+An entry was last changed by the commit `git log -1 -- <entry>` names: the
+nearest one below `commit` that has it otherwise than each of its parents, the
+search going on from a merge to the first parent that has it the same. Each
+commit is told once, in `commits`, whatever number of entries it changed:
+`summary` is the first line of what it says up to 200 bytes of it, which is a
+line of a list, and null for a commit larger than 8 MiB, which is not read.
+One request searches for 200 entries of the directory, from the one after the
+first `after` on, and `next` is the `after` of the following 200. One answer
+does 8000 steps of work: a commit, each of its parents, and each tree looked
+into or gone through for them are a step each, so a history without merges
+is gone down about 2000 commits and one of wide merges less. An answer is
+written in 512 KiB. `entries` holds the entries found and told by then;
+`pending` counts those that were not, and the same request with `more` as the
+answer gave it goes on from where that answer ended and answers the entries
+found since. `more` names commits and entries, and is held to commits the refs
+lead to that have those entries as `commit` has them (`403`, `409`). A
+commit that cannot be gone through within the work of one answer, which takes
+thousands of parents, is answered `413`.
+
 #### Commits and accounts
 
 The commit list (`GET /web/repositories/{repository}/commits`) and the page of

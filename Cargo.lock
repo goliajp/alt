@@ -598,6 +598,7 @@ dependencies = [
  "alt-command-protocol",
  "alt-crypto",
  "alt-deflate",
+ "alt-diff",
  "alt-git-codec",
  "alt-git-pack",
  "alt-hash",

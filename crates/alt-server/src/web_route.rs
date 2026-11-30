@@ -52,10 +52,19 @@ pub enum WebRoute {
     Repository(String),
     Records(String, RecordKind, String),
     Record(String, RecordRoot),
-    History(String, Option<ObjectId>),
+    /// a page of history from a commit on, of the commits that are sought
+    History(String, Option<ObjectId>, crate::browse::Sought),
     /// one commit, as its page shows it
     Commit(String, ObjectId),
+    /// what a commit changed: a page of the files after so many, or one file
+    /// by its path from so many lines of its hunks on
+    Changes(String, ObjectId, Option<String>, usize),
     Tree(String, ObjectId, String, usize),
+    /// what a ref or a commit, by its name, has at a path
+    Entry(String, String, String, usize),
+    /// the commits that last changed the entries of a directory at a path,
+    /// after so many of them, and what the search goes on from
+    LastChanged(String, ObjectId, (String, usize), String),
     /// an object, where it is shown, and whether it is downloaded
     Object(String, ObjectId, Within, bool),
     Content(String, String),

@@ -1,25 +1,53 @@
 //! The routes that page through what a repository holds.
 use super::{Error, Result, WebRoute, Within, arguments, id, identity};
+use crate::browse::Sought;
 
-/// the page of history that begins at `cursor`, or at the default branch
-pub(super) fn history(repository: &str, cursor: String) -> Result<WebRoute> {
-    let after = if cursor.is_empty() {
-        None
-    } else {
-        Some(id(&cursor)?)
+/// what a page begins after: how many of what it lists the pages before held
+fn count(after: Option<String>) -> Result<usize> {
+    match after {
+        Some(after) if !after.is_empty() => {
+            after.parse().map_err(|_| Error::Precondition("tree page"))
+        }
+        _ => Ok(0),
+    }
+}
+
+/// The page of history that begins at the commit `after` names, or at the
+/// default branch: of every commit, or of those that changed a path, or are by
+/// an author.
+pub(super) fn history(repository: &str, query: Option<&str>) -> Result<WebRoute> {
+    let mut args = arguments(query, &["after", "path", "author"])?;
+    let after = match args.remove("after") {
+        Some(cursor) if !cursor.is_empty() => Some(id(&cursor)?),
+        _ => None,
     };
-    Ok(WebRoute::History(identity(repository)?, after))
+    let sought = Sought {
+        path: args.remove("path").unwrap_or_default(),
+        author: args.remove("author").unwrap_or_default(),
+    };
+    if sought.author.len() > 320 || sought.author.chars().any(char::is_control) {
+        return Err(Error::Precondition("history author"));
+    }
+    Ok(WebRoute::History(identity(repository)?, after, sought))
+}
+
+/// what a commit changed: a page of the files, or the file `path` names from
+/// a line of its hunks on
+pub(super) fn changes(repository: &str, commit: &str, query: Option<&str>) -> Result<WebRoute> {
+    let mut args = arguments(query, &["path", "after"])?;
+    let after = count(args.remove("after"))?;
+    Ok(WebRoute::Changes(
+        identity(repository)?,
+        id(commit)?,
+        args.remove("path"),
+        after,
+    ))
 }
 
 /// a page of a directory: `after` is how many of its entries the pages before held
 pub(super) fn tree(repository: &str, query: Option<&str>) -> Result<WebRoute> {
     let mut args = arguments(query, &["commit", "path", "after"])?;
-    let after = match args.remove("after") {
-        Some(after) if !after.is_empty() => after
-            .parse()
-            .map_err(|_| Error::Precondition("tree page"))?,
-        _ => 0,
-    };
+    let after = count(args.remove("after"))?;
     let commit = args
         .remove("commit")
         .ok_or(Error::Precondition("commit required"))?;
@@ -28,6 +56,38 @@ pub(super) fn tree(repository: &str, query: Option<&str>) -> Result<WebRoute> {
         id(&commit)?,
         args.remove("path").unwrap_or_default(),
         after,
+    ))
+}
+
+/// what a ref or a commit has at a path
+pub(super) fn entry(repository: &str, query: Option<&str>) -> Result<WebRoute> {
+    let mut args = arguments(query, &["ref", "path", "after"])?;
+    let after = count(args.remove("after"))?;
+    let reference = args.remove("ref").unwrap_or_default();
+    if reference.len() > 1024 {
+        return Err(Error::Precondition("reference name"));
+    }
+    Ok(WebRoute::Entry(
+        identity(repository)?,
+        reference,
+        args.remove("path").unwrap_or_default(),
+        after,
+    ))
+}
+
+/// the commits that last changed the entries of a directory from the one
+/// after the first `after` on, the search gone on with from `more`
+pub(super) fn last_changed(repository: &str, query: Option<&str>) -> Result<WebRoute> {
+    let mut args = arguments(query, &["commit", "path", "after", "more"])?;
+    let after = count(args.remove("after"))?;
+    let commit = args
+        .remove("commit")
+        .ok_or(Error::Precondition("commit required"))?;
+    Ok(WebRoute::LastChanged(
+        identity(repository)?,
+        id(&commit)?,
+        (args.remove("path").unwrap_or_default(), after),
+        args.remove("more").unwrap_or_default(),
     ))
 }
 
