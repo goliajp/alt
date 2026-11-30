@@ -7,7 +7,11 @@
 //! entries of a directory are searched for together: the commits are gone
 //! through from the latest down, each once, with the entries still sought at it.
 use super::last_cursor::{CURSOR, Frontier, read, written};
+use super::last_owed::Owed;
+pub(super) use super::last_told::LastPage;
 use super::last_told::told;
+#[cfg(test)]
+pub(super) use super::last_told::{Last, SUMMARY, Told};
 use super::listing::pathed;
 use super::reader::{self, Objects, Stored};
 use super::trees::{DIRECTORY, Trees};
@@ -31,45 +35,6 @@ pub(super) const STEPS: u64 = 8000;
 /// takes, two hundred commits each looked for down a path of two thousand
 /// directories.
 const CHECKED: u64 = 1_000_000;
-/// The first line of what a commit says is told up to this many bytes: a
-/// line of a list, which a longer one does not fit.
-pub(super) const SUMMARY: usize = 200;
-
-#[derive(alt_json::ToJson)]
-pub struct LastPage {
-    pub(super) commit: String,
-    pub(super) path: String,
-    pub(super) display_path: String,
-    /// the entries this answer found, in the order of the directory, each
-    /// with the commit that last changed it
-    pub(super) entries: Vec<Last>,
-    /// entries of the window of a path longer than is told are sought by no answer
-    pub(super) entries_truncated: bool,
-    /// those commits, each once
-    pub(super) commits: Vec<Told>,
-    /// how many entries of the window are sought still
-    pub(super) pending: usize,
-    /// what to ask with for those, where there are any
-    pub(super) more: Option<String>,
-    /// where the window after this one begins, when this is not the last
-    pub(super) next: Option<String>,
-}
-#[derive(alt_json::ToJson)]
-pub(super) struct Last {
-    pub(super) name: String,
-    pub(super) path: String,
-    pub(super) commit: String,
-}
-#[derive(alt_json::ToJson)]
-pub(super) struct Told {
-    pub(super) commit: String,
-    /// The first line of what the commit says, up to two hundred bytes of
-    /// it; none of a commit too large to be read for it.
-    pub(super) summary: Option<String>,
-    /// when it was committed, in seconds since the epoch
-    pub(super) at: Option<String>,
-}
-
 struct Search<'a, 'r> {
     reader: &'a mut Reader<'r>,
     trees: Trees,
@@ -78,18 +43,27 @@ struct Search<'a, 'r> {
     target: &'a Tree,
     frontier: Frontier,
     found: Vec<(usize, Oid)>,
+    owed: Owed,
 }
 impl Search<'_, '_> {
-    /// the directory under the tree `root`, where the path is one there
-    fn directory(&mut self, root: &Oid) -> Result<Option<ObjectId>> {
-        let at = self.trees.at(self.reader, id(root), self.path)?;
-        Ok(at.and_then(|(oid, mode)| (mode & 0o170000 == DIRECTORY).then_some(oid)))
+    /// the directory of `commit`, whose tree is `root`, where the path is one
+    /// there; the trees down to it are weighed for what going on from the
+    /// commit reads
+    fn directory(&mut self, commit: Oid, root: &Oid) -> Result<Option<ObjectId>> {
+        let (at, mut looked) = (self.trees).weighed(self.reader, id(root), self.path)?;
+        let directory = at.and_then(|(oid, mode)| (mode & 0o170000 == DIRECTORY).then_some(oid));
+        if let Some(directory) = directory {
+            looked.push((directory, self.reader.sized(directory)?.1));
+        }
+        self.owed.weigh(commit, looked.into());
+        Ok(directory)
     }
     fn seek(&mut self, commit: Oid, mut sought: Vec<usize>) -> Result<()> {
         let generation = self.reader.known(&commit)?.generation;
         let at = self.frontier.entry((generation, commit)).or_default();
         at.append(&mut sought);
         at.sort_unstable();
+        self.owed.count(commit);
         Ok(())
     }
     /// Which of `sought` the directory `there` has as the one asked about has
@@ -108,16 +82,15 @@ impl Search<'_, '_> {
         }
         Ok((same, other))
     }
-    /// Goes through the latest commit of the frontier: each entry sought at it
-    /// is found to be changed by it, or sought at one of its parents. Nothing
-    /// is put down before all of the step was read and counted.
-    fn step(&mut self) -> Result<()> {
-        let Some((&(generation, commit), _)) = self.frontier.last_key_value() else {
-            return Ok(());
-        };
+    /// Goes through a commit of the frontier: each entry sought at it is
+    /// found to be changed by it, or sought at one of its parents. Nothing
+    /// is put down before all of the step was read and counted, and nothing
+    /// where going on from the commits the search would then be at reads
+    /// more than a request may read for that: whether it was put down.
+    fn step(&mut self, (generation, commit): (u32, Oid)) -> Result<bool> {
         self.reader.spend(1)?;
         let info = self.reader.known(&commit)?;
-        let here = self.directory(&info.tree)?;
+        let here = self.directory(commit, &info.tree)?;
         let mut sought = self.frontier[&(generation, commit)].clone();
         let mut moved = Vec::new();
         for parent in &info.parents {
@@ -127,8 +100,11 @@ impl Search<'_, '_> {
             self.reader.spend(1)?;
             let below = self.reader.known(parent)?;
             let there = match below.tree == info.tree {
-                true => here,
-                false => self.directory(&below.tree)?,
+                true => {
+                    self.owed.weigh(*parent, self.owed.path(&commit));
+                    here
+                }
+                false => self.directory(*parent, &below.tree)?,
             };
             let Some(there) = there else {
                 continue;
@@ -142,25 +118,44 @@ impl Search<'_, '_> {
                 moved.push((*parent, same));
             }
         }
+        let reached: Vec<Oid> = moved.iter().map(|(parent, _)| *parent).collect();
+        if !(self.owed).moved(sought.is_empty().then_some(&commit), &reached) {
+            return Ok(false);
+        }
         self.frontier.remove(&(generation, commit));
         self.found
             .extend(sought.into_iter().map(|index| (index, commit)));
         for (parent, sought) in moved {
             self.seek(parent, sought)?;
         }
-        Ok(())
+        Ok(true)
     }
-    /// Steps until every entry is found, or the work of an answer is done:
-    /// the next answer goes on from where this one is then. An answer that
-    /// cannot take one step within its work is refused with that.
+    /// Steps until every entry is found, or the work of an answer is done, or
+    /// going on from where the search would be takes more reading than a
+    /// request has for it: the next answer goes on from where this one is
+    /// then. The commits are gone through from the latest down; where the
+    /// step at one cannot be put down, the next commit down is tried, so
+    /// that the answer gets somewhere. An answer that cannot take one step
+    /// within its work is refused with that.
     fn run(&mut self) -> Result<()> {
         let mut stepped = false;
         while !self.frontier.is_empty() {
-            match self.step() {
-                Err(Error::Limit(READ | reader::STEPS)) if stepped => break,
-                other => other?,
+            let tried: Vec<(u32, Oid)> = self.frontier.keys().rev().copied().collect();
+            let mut put_down = false;
+            for at in tried {
+                match self.step(at) {
+                    Err(Error::Limit(READ | reader::STEPS)) if stepped => return Ok(()),
+                    other => put_down = other?,
+                }
+                if put_down {
+                    break;
+                }
             }
-            stepped = true;
+            match (put_down, stepped) {
+                (true, _) => stepped = true,
+                (false, true) => break,
+                (false, false) => return Err(Error::Limit(READ)),
+            }
         }
         Ok(())
     }
@@ -173,7 +168,7 @@ impl Search<'_, '_> {
 fn begun(search: &mut Search, begun: Vec<(ObjectId, Vec<usize>)>) -> Result<()> {
     for (commit, sought) in begun {
         let info = search.reader.known(&raw(commit))?;
-        let here = search.directory(&info.tree)?;
+        let here = search.directory(raw(commit), &info.tree)?;
         let here = here.ok_or(Error::Precondition(CURSOR))?;
         let (_, other) = search.held(here, sought.clone())?;
         if !other.is_empty() {
@@ -234,6 +229,7 @@ pub(super) fn of(
         target: &target,
         frontier: Frontier::new(),
         found: Vec::new(),
+        owed: Owed::default(),
     };
     begun(&mut search, from)?;
     search.reader.allow(STEPS);

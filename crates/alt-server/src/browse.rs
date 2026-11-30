@@ -5,6 +5,7 @@ mod filtered;
 mod history;
 mod last;
 mod last_cursor;
+mod last_owed;
 mod last_told;
 mod listing;
 #[cfg(test)]

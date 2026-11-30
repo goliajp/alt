@@ -1,5 +1,5 @@
 //! What a request says to go on from is held to what an answer could have
-//! said within reading of its own.
+//! said within reading of its own, and no answer says more than that holds.
 use super::bounds_tests::{DIRECTORY, FILE};
 use super::cursor_tests::found;
 use super::last;
@@ -70,5 +70,42 @@ fn what_an_answer_says_to_go_on_from_is_read_apart_from_what_the_search_reads() 
     let all: Vec<(String, String)> = (aside.iter().enumerate())
         .map(|(n, commit)| (format!("f{n:02}"), commit.to_string()))
         .collect();
+    assert_eq!(told, all);
+}
+
+#[test]
+fn no_answer_says_more_to_go_on_from_than_a_request_reads_to_hold_it() {
+    let made = Made::default();
+    // A merge of seven commits has two of fourteen files as each of them
+    // has them, and each of the seven is a merge of two that have one of
+    // its two each. The trees down to the files are four megabytes for the
+    // seven and five for the fourteen: to be at all fourteen is seventy-five
+    // megabytes to go on from, more than a request reads for that.
+    let (mut seven, mut all) = (Vec::new(), Vec::new());
+    for own in 0..7 {
+        let below: Vec<ObjectId> = (0..2)
+            .map(|half| far_down(&made, 100 + 2 * own + half, |n| n == 2 * own + half, 650))
+            .map(|tree| made.commit(tree, &[], b"below\n"))
+            .collect();
+        let tree = far_down(&made, own, |n| n / 2 == own, 500);
+        seven.push(made.commit(tree, &below, b"aside\n"));
+        for (half, commit) in below.iter().enumerate() {
+            all.push((format!("f{:02}", 2 * own + half), commit.to_string()));
+        }
+    }
+    let tip = made.commit(far_down(&made, 50, |_| true, 500), &seven, b"merge\n");
+    let path = "642f".repeat(8)[..30].to_owned();
+    let (mut told, mut more, mut answers) = (Vec::new(), String::new(), 0);
+    loop {
+        let page = last::of(&made, (tip, None), (&path, 0), &more).unwrap();
+        told.extend(found(&page));
+        answers += 1;
+        assert!(answers < 20, "{} sought still", page.pending);
+        match page.more {
+            Some(next) => more = next,
+            None => break,
+        }
+    }
+    told.sort();
     assert_eq!(told, all);
 }

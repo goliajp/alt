@@ -10,7 +10,7 @@ use std::rc::Rc;
 /// The trees kept at once, and what they hold in memory, an entry counted as
 /// its name and what else is kept of it. Past either all are let go and read
 /// again as they are asked for.
-const KEPT: (usize, usize) = (4096, 32 * 1024 * 1024);
+pub(super) const KEPT: (usize, usize) = (4096, 32 * 1024 * 1024);
 /// what is kept of an entry of a tree beside its name
 const ENTRY: usize = 64;
 /// the entries of a tree out of order that are gone through in one step of work
@@ -228,16 +228,26 @@ impl Trees {
         root: ObjectId,
         path: &[u8],
     ) -> Result<Option<(ObjectId, u32)>> {
-        let mut at = (root, DIRECTORY);
+        Ok(self.weighed(reader, root, path)?.0)
+    }
+    /// [`Trees::at`], with the trees looked into on the way and their bytes
+    pub(super) fn weighed(
+        &mut self,
+        reader: &mut Reader,
+        root: ObjectId,
+        path: &[u8],
+    ) -> Result<(Option<(ObjectId, u32)>, Vec<(ObjectId, u64)>)> {
+        let (mut at, mut looked) = ((root, DIRECTORY), Vec::new());
         if path.is_empty() {
-            return Ok(Some(at));
+            return Ok((Some(at), looked));
         }
         for component in path.split(|b| *b == b'/') {
             if at.1 & 0o170000 != DIRECTORY {
-                return Ok(None);
+                return Ok((None, looked));
             }
             let kept = self.kept(reader, at.0)?;
             let (tree, ordered) = (kept.tree.clone(), kept.ordered);
+            looked.push((at.0, reader.sized(at.0)?.1));
             reader.spend(if ordered {
                 1
             } else {
@@ -248,10 +258,10 @@ impl Trees {
                 false => (tree.entries.iter()).find(|e| e.name.as_slice() == component),
             };
             let Some(entry) = entry else {
-                return Ok(None);
+                return Ok((None, looked));
             };
             at = (entry.oid, entry.mode.value());
         }
-        Ok(Some(at))
+        Ok((Some(at), looked))
     }
 }
