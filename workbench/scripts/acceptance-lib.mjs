@@ -13,8 +13,10 @@ export async function start(name) {
   const report = resolve(process.env.ALT_WORKBENCH_REPORT ?? `.tmp/workbench-${name}`);
   await mkdir(report, { recursive: true });
   const browser = await chromium.launch({ headless: true, executablePath: process.env.ALT_CHROMIUM || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  const errors = [], checks = [];
-  const check = (text, condition) => { assert(condition, text); checks.push(text); };
+  const errors = [], checks = [], unheld = [];
+  // ALT_WORKBENCH_SOFT goes on past a check that does not hold and tells them all at the end: for a run against a build that is not expected to pass
+  const soft = !!process.env.ALT_WORKBENCH_SOFT;
+  const check = (text, condition) => { if (soft && !condition) { unheld.push(text); return; } assert(condition, text); checks.push(text); };
   const opened = async options => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', locale: 'en-US', permissions: ['clipboard-read', 'clipboard-write'], ...options });
     const page = await context.newPage();
@@ -28,15 +30,16 @@ export async function start(name) {
     try {
       await body(current);
       check('no browser runtime errors', errors.length === 0);
-      await writeFile(`${report}/${stage}.json`, JSON.stringify({ passed: checks.length, checks, errors }, null, 2));
+      await writeFile(`${report}/${stage}.json`, JSON.stringify({ passed: checks.length, checks, errors, unheld }, null, 2));
+      if (soft) console.log(`workbench ${name} acceptance (${stage}): ${unheld.length} checks did not hold`);
       console.log(`workbench ${name} acceptance (${stage}): ${checks.length} checks passed`);
     } catch (error) {
       await current.page?.screenshot({ path: `${report}/failure-${stage}.png`, fullPage: true }).catch(() => {});
-      await writeFile(`${report}/failure-${stage}.json`, JSON.stringify({ error: String(error), checks, errors, url: current.page?.url() }, null, 2));
+      await writeFile(`${report}/failure-${stage}.json`, JSON.stringify({ error: String(error), checks, errors, unheld, url: current.page?.url() }, null, 2));
       throw error;
     } finally { await browser.close(); }
   };
-  return { report, browser, errors, checks, check, opened, run };
+  return { report, browser, errors, checks, unheld, soft, check, opened, run };
 }
 
 export async function signIn(page, login, secret = password) {

@@ -191,6 +191,10 @@ await run('browser', async current => {
   await page.evaluate(() => { location.hash = '#device?user_code=BCDF-GHJK'; });
   await page.locator('.device-code').waitFor();
   check('a terminal code put in the address of an open page brings its confirmation', (await page.locator('.device-code').innerText()) === 'BCDF-GHJK' && await page.locator('.patch').count() === 0);
+  await page.locator('[data-state=device-unknown], .document-actions').first().waitFor();
+  check('a terminal code nothing waits under is said to be mistyped or over, and is no refusal', await page.locator('[data-state=device-unknown]').count() === 1 && await page.locator('[data-state=denied]').count() === 0);
+  const edges = await page.evaluate(() => [document.querySelector('main.login'), document.querySelector('.signin-foot')].map(part => Math.round(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft))));
+  check(`the choice of language stands under what it belongs to: ${edges}`, edges[0] === edges[1]);
   await localized(page, shotsDirectory, 'device', locale => page.locator('#language').selectOption(locale));
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: 'Approve these changes', exact: true }).waitFor();

@@ -5,7 +5,7 @@ import { origin, settled } from './acceptance-lib.mjs';
 
 const answer = (status, headers = {}) => ({ status, headers, contentType: 'application/json', body: JSON.stringify({ code: 'request', message: 'made for the tour' }) });
 
-export async function states(page, { locale, shot, check, repository, commit }) {
+export async function states(page, { locale, shot, check, repository, commit, step = (name, body) => body() }) {
   const state = kind => page.locator(`[data-state=${kind}]`);
   const visit = async (path, kind) => { await page.goto(origin + path); await state(kind).first().waitFor(); await settled(page); };
   const address = `/${repository}/commits/${commit}`;
@@ -52,6 +52,16 @@ export async function states(page, { locale, shot, check, repository, commit }) 
   await drawn();
   check('trying again shows it', await state('busy').count() === 0);
 
+  // told to come again much later, it is asked for once and does not say that it waited its turn
+  await step('state-unavailable', async () => {
+  asked = 0;
+  await page.route(changes, route => { asked++; return route.fulfill(answer(503, { 'Retry-After': '60' })); });
+  await visit(address, 'unavailable');
+  check('a page the service cannot answer for a while is asked for once and says so, not that it waited in line', asked === 1 && await state('busy').count() === 0 && await state('unavailable').getByRole('button').count() === 1);
+  await shot(page, locale, 'state-unavailable');
+  });
+  await page.unroute(changes);
+
   // while it is asked for, its place is held
   let release;
   const held = new Promise(waiting => { void page.route(changes, async route => { await new Promise(done => { release = done; waiting(); }); await route.continue(); }, { times: 1 }); });
@@ -71,4 +81,26 @@ export async function states(page, { locale, shot, check, repository, commit }) 
   check('a part of a page that fails to draw says so in its place, and the parts beside it are drawn', await state('broken').count() === 1 && await page.locator('.rail-r .cmd').count() >= 1 && await page.locator('.top').count() === 1);
   await shot(page, locale, 'state-broken-part');
   await page.unroute(readme);
+  // another page of the same repository is drawn whole
+  await step('state-broken-part left', async () => {
+  await page.locator('.rail-l .tree a:not(.dir)').first().click();
+  await page.locator('.code tr#L1, .content .empty, .picture').first().waitFor();
+  check('a part that failed to draw is drawn anew on the next page of the repository', await state('broken').count() === 0);
+  });
+
+  // what a page asked for after its first answer is given up when the page is left
+  const many = await page.context().request.get(`${origin}/web/repositories/${repository}/commits?after=`).then(answer => answer.json()).then(listed => listed.items.find(item => item.message.includes('two hundred and fifty')).oid);
+  const later = `**/web/repositories/${repository}/commits/${many}/changes?after=*`;
+  asked = 0;
+  await page.route(later, route => { asked++; return route.fulfill(answer(503, { 'Retry-After': '1' })); });
+  await page.goto(`${origin}/${repository}/commits/${many}`);
+  await page.locator('[data-partial] button').click();
+  await page.waitForFunction(() => true);
+  for (let waited = 0; asked < 2 && waited < 50; waited++) await page.waitForTimeout(100);
+  await page.locator('.repo-tabs a').first().click();
+  await page.locator('tr[data-row]').first().waitFor();
+  const left = asked;
+  await page.waitForTimeout(3500);
+  check(`the later files of a commit are not asked for again once its page is left: ${left} ${asked}`, left >= 2 && asked === left);
+  await page.unroute(later);
 }
