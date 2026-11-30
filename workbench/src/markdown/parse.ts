@@ -1,4 +1,7 @@
-import { label, parseInline, plain, work } from './inline';
+import { label, parseInline, plain } from './inline';
+import { blank, cells, closes, definition, delimiterRow, fence, heading, indent, item, quote, rule, stripEnd, stripStart, task, underline } from './lines';
+import type { Fence } from './lines';
+import { work } from './work';
 import type { Definitions, Inline } from './inline';
 
 export type Align = 'left' | 'center' | 'right' | null;
@@ -14,37 +17,24 @@ export type Block =
 /** A Markdown text longer than this many characters is not parsed: it is shown as its source. */
 export const maxSource = 256 * 1024;
 
-const fence = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/;
-const heading = /^ {0,3}(#{1,6})(?:[ \t]+(.*))?$/;
-const rule = /^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/;
-const quote = /^ {0,3}>[ ]?/;
-const item = /^( {0,3})([-*+]|\d{1,9}[.)])(?:( +)(.*)|\s*)$/;
-const definition = /^ {0,3}\[([^\]\n]+)\]:\s*(?:<([^<>\n]*)>|(\S+))(?:\s+(?:"([^"\n]*)"|'([^'\n]*)'|\(([^()\n]*)\)))?\s*$/;
-const delimiterRow = /^\|?:?-+:?(?:\|:?-+:?)*\|?$/;
-/** Whether a line is the row of dashes under the head of a table: read with its blanks taken out, so no blank is weighed twice. */
-const isDelimiterRow = (line: string) => indentOf(line) <= 3 && line.length <= 2000 && delimiterRow.test(line.replace(/[ \t]+/g, ''));
-const blank = (line: string) => line.trim() === '';
-const indentOf = (line: string) => /^ */.exec(line)![0].length;
-
-function cells(line: string): string[] {
-  const out: string[] = [];
-  let cell = '';
-  const text = line.trim().replace(/^\|/, '');
-  for (let index = 0; index < text.length; index++) {
-    if (text[index] === '\\' && text[index + 1] === '|') { cell += '|'; index++; }
-    else if (text[index] === '|') { out.push(cell.trim()); cell = ''; }
-    else cell += text[index];
-  }
-  if (cell.trim() !== '') out.push(cell.trim());
-  return out;
-}
-
 /** What the id of every heading begins with, so that none is an id the page has of its own or an address it once had. */
 export const headingPrefix = 'md-';
 
+const wordChar = /[\p{L}\p{N}_-]/u;
 /** An id for a heading from its text: letters and digits of any script kept, runs of the rest one hyphen. */
 function slug(text: string, used: Map<string, number>): string {
-  const base = text.trim().toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'section';
+  let base = '';
+  for (const char of text.toLowerCase()) {
+    work.steps++;
+    if (wordChar.test(char)) base += char;
+    else if (base !== '' && !base.endsWith('\u0000')) base += '\u0000';
+  }
+  // a run of what is no letter is one hyphen, and none at either end; hyphens that are written stay
+  let from = 0, to = base.length;
+  while (from < to && (base[from] === '-' || base[from] === '\u0000')) from++;
+  while (to > from && (base[to - 1] === '-' || base[to - 1] === '\u0000')) to--;
+  work.steps += base.length - (to - from);
+  base = base.slice(from, to).replaceAll('\u0000', '-') || 'section';
   const count = used.get(base) ?? 0;
   used.set(base, count + 1);
   return `${headingPrefix}${count ? `${base}-${count}` : base}`;
@@ -54,10 +44,10 @@ type Context = { definitions: Definitions; slugs: Map<string, number>; depth: nu
 
 /** Whether `line` begins a block that ends the paragraph before it. */
 function interrupts(line: string): boolean {
-  if (fence.test(line) || heading.test(line) || rule.test(line) || quote.test(line)) return true;
-  const list = item.exec(line);
+  if (fence(line) || heading(line) || rule(line) || quote(line) >= 0) return true;
+  const list = item(line);
   // a list ends a paragraph only where it begins with a bullet or with 1, and has content
-  return !!list && list[4] !== undefined && (/^[-*+]$/.test(list[2]) || /^1[.)]$/.test(list[2]));
+  return !!list && list.gap > 0 && (!list.ordered || list.marker.length === 2 && list.marker[0] === '1');
 }
 
 /** For each line, where the next line that is not blank is, itself counted: asked for once, not at every blank line. */
@@ -68,36 +58,48 @@ function nextFilled(lines: string[]): number[] {
 }
 
 function parseList(lines: string[], from: number, context: Context, filled: number[]): { block: Block; next: number } {
-  const first = item.exec(lines[from])!;
-  const ordered = /\d/.test(first[2]);
-  const kind = ordered ? first[2].slice(-1) : first[2];
+  const first = item(lines[from])!;
   const items: { checked: boolean | null; children: Block[] }[] = [];
   let index = from;
   while (index < lines.length) {
-    const match = item.exec(lines[index]);
-    if (!match || (/\d/.test(match[2]) ? match[2].slice(-1) : match[2]) !== kind || /\d/.test(match[2]) !== ordered || rule.test(lines[index])) break;
+    const match = item(lines[index]);
+    if (!match || match.kind !== first.kind || match.ordered !== first.ordered || rule(lines[index])) break;
     // what belongs to an item is indented to where its content begins
-    const width = match[1].length + match[2].length + (match[3] === undefined || match[3].length > 4 ? 1 : match[3].length);
-    const body = [match[4] ?? ''];
+    const width = match.lead + match.marker.length + (match.gap === 0 || match.gap > 4 ? 1 : match.gap);
+    const body = [match.content];
     index++;
     while (index < lines.length) {
       const line = lines[index];
       if (blank(line)) {
         const after = lines[filled[index]];
-        if (after === undefined || indentOf(after) < width) break;
+        if (after === undefined || indent(after, width) < width) break;
         body.push(''); index++;
-      } else if (indentOf(line) >= width) { body.push(line.slice(width)); index++; }
-      else if (!interrupts(line) && !item.test(line) && !blank(body.at(-1) ?? '')) { body.push(line.trimStart()); index++; }
+      } else if (indent(line, width) >= width) { body.push(line.slice(width)); index++; }
+      else if (!interrupts(line) && !item(line) && !blank(body.at(-1) ?? '')) { body.push(stripStart(line)); index++; }
       else break;
     }
-    const task = /^\[([ xX])\]\s+/.exec(body[0]);
-    if (task) body[0] = body[0].slice(task[0].length);
-    items.push({ checked: task ? task[1] !== ' ' : null, children: parseBlocks(body, context) });
+    const marked = task(body[0]);
+    if (marked) body[0] = body[0].slice(marked.from);
+    items.push({ checked: marked ? marked.checked : null, children: parseBlocks(body, context) });
     // blank lines between two items belong to the list
     const ahead = filled[index];
-    if (ahead < lines.length && item.test(lines[ahead])) index = ahead;
+    if (ahead < lines.length && item(lines[ahead])) index = ahead;
   }
-  return { block: { type: 'list', ordered, start: ordered ? Number.parseInt(first[2], 10) : 1, items }, next: index };
+  return { block: { type: 'list', ordered: first.ordered, start: first.ordered ? Number.parseInt(first.marker, 10) : 1, items }, next: index };
+}
+
+function parseTable(lines: string[], from: number, context: Context): { block: Block; next: number } {
+  const align = cells(lines[from + 1]).map((cell): Align => cell.startsWith(':') && cell.endsWith(':') ? 'center' : cell.endsWith(':') ? 'right' : cell.startsWith(':') ? 'left' : null);
+  const head = cells(lines[from]).map(cell => parseInline(cell, context.definitions));
+  const rows: Inline[][][] = [];
+  let index = from + 2;
+  while (index < lines.length && !blank(lines[index]) && !interrupts(lines[index])) {
+    const row = cells(lines[index]).slice(0, align.length);
+    while (row.length < align.length) row.push('');
+    rows.push(row.map(cell => parseInline(cell, context.definitions)));
+    index++;
+  }
+  return { block: { type: 'table', align, head, rows }, next: index };
 }
 
 function parseBlocks(lines: string[], outer: Context): Block[] {
@@ -110,62 +112,52 @@ function parseBlocks(lines: string[], outer: Context): Block[] {
     work.steps++;
     const line = lines[index];
     if (blank(line)) { index = filled[index]; continue; }
-    const fenced = fence.exec(line);
+    const fenced = fence(line);
     if (fenced) {
-      const close = new RegExp(`^ {0,3}${fenced[1][0]}{${fenced[1].length},}\\s*$`);
-      const indent = indentOf(line), body: string[] = [];
+      const body: string[] = [];
       index++;
-      while (index < lines.length && !close.test(lines[index])) { body.push(lines[index].replace(new RegExp(`^ {0,${indent}}`), '')); index++; }
+      while (index < lines.length && !closes(lines[index], fenced)) { body.push(lines[index].slice(indent(lines[index], fenced.indent))); index++; }
       index++;
-      blocks.push({ type: 'code', language: fenced[2].toLowerCase(), text: body.join('\n') });
+      blocks.push({ type: 'code', language: fenced.language, text: body.join('\n') });
       continue;
     }
-    if (indentOf(line) >= 4) {
+    if (indent(line, 4) >= 4) {
       const body: string[] = [];
-      while (index < lines.length && (indentOf(lines[index]) >= 4 || (blank(lines[index]) && filled[index] < lines.length && indentOf(lines[filled[index]]) >= 4))) { body.push(lines[index].slice(4)); index++; }
+      while (index < lines.length && (indent(lines[index], 4) >= 4 || (blank(lines[index]) && filled[index] < lines.length && indent(lines[filled[index]], 4) >= 4))) { body.push(lines[index].slice(4)); index++; }
       blocks.push({ type: 'code', language: '', text: body.join('\n') });
       continue;
     }
-    const head = heading.exec(line.trimEnd());
+    const head = heading(line);
     if (head) {
-      const children = parseInline((head[2] ?? '').trim().replace(/(^|[ \t])#+$/, '').trimEnd(), context.definitions);
-      blocks.push({ type: 'heading', level: head[1].length, id: slug(plain(children), context.slugs), children });
+      const children = parseInline(head.text, context.definitions);
+      blocks.push({ type: 'heading', level: head.level, id: slug(plain(children), context.slugs), children });
       index++;
       continue;
     }
-    if (rule.test(line)) { blocks.push({ type: 'rule' }); index++; continue; }
-    if (quote.test(line)) {
+    if (rule(line)) { blocks.push({ type: 'rule' }); index++; continue; }
+    if (quote(line) >= 0) {
       const body: string[] = [];
-      while (index < lines.length && (quote.test(lines[index]) || (!blank(lines[index]) && !interrupts(lines[index]) && body.length > 0 && !blank(body.at(-1)!)))) { body.push(lines[index].replace(quote, '')); index++; }
+      while (index < lines.length && (quote(lines[index]) >= 0 || (!blank(lines[index]) && !interrupts(lines[index]) && body.length > 0 && !blank(body.at(-1)!)))) { body.push(lines[index].slice(Math.max(0, quote(lines[index])))); index++; }
       blocks.push({ type: 'quote', children: parseBlocks(body, context) });
       continue;
     }
-    if (item.test(line)) { const list = parseList(lines, index, context, filled); blocks.push(list.block); index = list.next; continue; }
-    if (line.includes('|') && index + 1 < lines.length && isDelimiterRow(lines[index + 1]) && cells(lines[index + 1]).length === cells(line).length) {
-      const align = cells(lines[index + 1]).map((cell): Align => cell.startsWith(':') && cell.endsWith(':') ? 'center' : cell.endsWith(':') ? 'right' : cell.startsWith(':') ? 'left' : null);
-      const head = cells(line).map(cell => parseInline(cell, context.definitions));
-      const rows: Inline[][][] = [];
-      index += 2;
-      while (index < lines.length && !blank(lines[index]) && !interrupts(lines[index])) {
-        const row = cells(lines[index]).slice(0, align.length);
-        while (row.length < align.length) row.push('');
-        rows.push(row.map(cell => parseInline(cell, context.definitions)));
-        index++;
-      }
-      blocks.push({ type: 'table', align, head, rows });
+    if (item(line)) { const list = parseList(lines, index, context, filled); blocks.push(list.block); index = list.next; continue; }
+    if (line.includes('|') && index + 1 < lines.length && delimiterRow(lines[index + 1]) && cells(lines[index + 1]).length === cells(line).length) {
+      const table = parseTable(lines, index, context);
+      blocks.push(table.block); index = table.next;
       continue;
     }
     const body: string[] = [];
     let setext = 0;
     while (index < lines.length && !blank(lines[index])) {
       if (body.length) {
-        const under = /^ {0,3}(=+|-+)[ \t]*$/.exec(lines[index]);
-        if (under) { setext = under[1][0] === '=' ? 1 : 2; index++; break; }
+        setext = underline(lines[index]);
+        if (setext) { index++; break; }
         if (interrupts(lines[index])) break;
       }
-      body.push(lines[index].trimStart()); index++;
+      body.push(stripStart(lines[index])); index++;
     }
-    const children = parseInline(body.join('\n').replace(/\s+$/, ''), context.definitions);
+    const children = parseInline(stripEnd(body.join('\n')), context.definitions);
     blocks.push(setext ? { type: 'heading', level: setext, id: slug(plain(children), context.slugs), children } : { type: 'paragraph', children });
   }
   return blocks;
@@ -176,19 +168,20 @@ function parseBlocks(lines: string[], outer: Context): Block[] {
  * characters it is written with. Text longer than `limit` lines is cut there.
  */
 export function parseMarkdown(source: string, limit = 20000): Block[] {
+  // a line ends at a line feed or a carriage return and nowhere else: U+2028 and U+2029 are characters of their line
   const lines = source.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n').slice(0, limit);
   const definitions: Definitions = new Map();
   const kept: string[] = [];
-  let fenced: RegExp | undefined;
+  let fenced: Fence | undefined;
   for (const line of lines) {
     // a definition inside a fenced block is code, not a definition
-    if (fenced) { if (fenced.test(line)) fenced = undefined; kept.push(line); continue; }
-    const opened = fence.exec(line);
-    if (opened) { fenced = new RegExp(`^ {0,3}${opened[1][0]}{${opened[1].length},}\\s*$`); kept.push(line); continue; }
-    const match = definition.exec(line);
-    if (match) {
-      const key = label(match[1]);
-      if (!definitions.has(key)) definitions.set(key, { target: match[2] ?? match[3], title: match[4] ?? match[5] ?? match[6] ?? '' });
+    if (fenced) { if (closes(line, fenced)) fenced = undefined; kept.push(line); continue; }
+    fenced = fence(line);
+    if (fenced) { kept.push(line); continue; }
+    const defined = definition(line);
+    if (defined) {
+      const key = label(defined.label);
+      if (!definitions.has(key)) definitions.set(key, { target: defined.target, title: defined.title });
       continue;
     }
     kept.push(line);

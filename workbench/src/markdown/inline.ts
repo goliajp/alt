@@ -1,3 +1,7 @@
+import { autolink, bareAddress, decodeEntities, destination, reference } from './spans';
+import { work } from './work';
+
+export { work };
 export type Inline =
   | { type: 'text'; text: string }
   | { type: 'code'; text: string }
@@ -9,36 +13,14 @@ export type Inline =
 /** The link definitions of a document, by their label in lower case. */
 export type Definitions = Map<string, { target: string; title: string }>;
 
-/** How much the parser did, counted where it loops: what its tests hold it to, in place of a clock. */
-export const work = { steps: 0 };
 /** Links inside links and emphasis inside emphasis are followed this deep; what is deeper is text. */
 export const maxLinkDepth = 8, maxEmphasisDepth = 16;
 /** A line longer than this is shown as it is written. */
 export const maxInlineLength = 10000;
-/** How far ahead the target of a link, or an address written bare, is looked for. */
-const lookahead = 2048;
-
-const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', copy: '©', mdash: '—', ndash: '–', hellip: '…' };
-/** The character a reference stands for; one that names nothing is left as written. */
-export function decodeEntities(text: string): string {
-  return text.replace(/&(#x[0-9a-fA-F]{1,6}|#[0-9]{1,7}|[a-zA-Z]{2,8});/g, (whole, name: string) => {
-    if (name[0] !== '#') return entities[name] ?? whole;
-    const code = name[1] === 'x' || name[1] === 'X' ? Number.parseInt(name.slice(2), 16) : Number.parseInt(name.slice(1), 10);
-    return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : '\ufffd';
-  });
-}
-const unescape = (text: string) => decodeEntities(text.replace(/\\([!-/:-@[-`{-~])/g, '$1'));
 export const label = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase();
 
 const punctuation = /[!-/:-@[-`{-~]/;
 const isSpace = (char: string | undefined) => char === undefined || /\s/.test(char);
-
-/** `(target "title")` after the text of a link: the target and the title, and where it ends. */
-function destination(text: string, from: number): { target: string; title: string; end: number } | undefined {
-  const match = /^\(\s*(?:<([^<>\n]*)>|((?:\\.|[^\s()\\]|\((?:\\.|[^\s()\\])*\))*))(?:\s+(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|\(((?:\\.|[^()\\])*)\)))?\s*\)/.exec(text.slice(from, from + lookahead));
-  if (!match) return undefined;
-  return { target: unescape(match[1] ?? match[2] ?? ''), title: unescape(match[3] ?? match[4] ?? match[5] ?? ''), end: from + match[0].length };
-}
 
 /** A run of `*`, `_` or `~` that may open or close emphasis; what of it marks nothing ends as text. */
 type Run = { type: 'run'; char: string; count: number; opens: boolean; closes: boolean };
@@ -91,9 +73,6 @@ function finish(items: Item[]): Inline[] {
   return out;
 }
 
-const autolink = /^<((?:https?:\/\/|mailto:)[^\s<>]*)>/;
-const bare = /^https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]]/;
-
 /**
  * The inline content of a block, in one pass over it: brackets and runs of
  * emphasis are kept on stacks and matched when what closes them comes, so
@@ -116,12 +95,15 @@ export function parseInline(source: string, definitions: Definitions): Inline[] 
       if (source[index + 1] === '\n') { flush(); items.push({ type: 'break' }); index += 2; continue; }
       if (punctuation.test(source[index + 1])) { text += source[index + 1]; index += 2; continue; }
     }
-    if (char === '\n') {
-      const hard = /  +$/.test(text.slice(-64));
-      text = text.replace(/ {1,64}$/, '');
-      if (hard) { flush(); items.push({ type: 'break' }); } else text += '\n';
-      index++;
-      while (source[index] === ' ') index++;
+    if (char === ' ' || char === '\n') {
+      // spaces before the end of a line are not shown: two or more of them break the line
+      let end = index;
+      while (source[end] === ' ') end++;
+      work.steps += end - index;
+      if (source[end] !== '\n') { text += source.slice(index, end); index = end; continue; }
+      if (end - index >= 2) { flush(); items.push({ type: 'break' }); } else text += '\n';
+      index = end + 1;
+      while (source[index] === ' ') { index++; work.steps++; }
       continue;
     }
     if (char === '`') {
@@ -147,12 +129,12 @@ export function parseInline(source: string, definitions: Definitions): Inline[] 
       continue;
     }
     if (char === '<') {
-      const match = autolink.exec(source.slice(index, index + lookahead));
-      if (match) { flush(); items.push({ type: 'link', target: match[1], title: '', children: [{ type: 'text', text: match[1].replace(/^mailto:/, '') }] }); index += match[0].length; continue; }
+      const found = autolink(source, index);
+      if (found) { flush(); items.push({ type: 'link', target: found.target, title: '', children: [{ type: 'text', text: found.target.startsWith('mailto:') ? found.target.slice(7) : found.target }] }); index = found.end; continue; }
     }
     if (char === 'h' && source.startsWith('http', index) && (index === 0 || !/[A-Za-z0-9]/.test(source[index - 1]))) {
-      const match = bare.exec(source.slice(index, index + lookahead));
-      if (match) { flush(); items.push({ type: 'link', target: match[0], title: '', children: [{ type: 'text', text: match[0] }] }); index += match[0].length; continue; }
+      const address = bareAddress(source, index);
+      if (address) { flush(); items.push({ type: 'link', target: address, title: '', children: [{ type: 'text', text: address }] }); index += address.length; continue; }
     }
     if (char === '[' || (char === '!' && source[index + 1] === '[')) {
       flush();
@@ -169,9 +151,9 @@ export function parseInline(source: string, definitions: Definitions): Inline[] 
       const inner = source.slice(opener.from, index);
       let found = source[index + 1] === '(' ? destination(source, index + 1) : undefined;
       if (!found) {
-        const reference = /^\[([^\]\n]{0,999})\]/.exec(source.slice(index + 1, index + 1002));
-        const known = definitions.get(label(reference?.[1] || inner));
-        if (known) found = { ...known, end: index + 1 + (reference ? reference[0].length : 0) };
+        const named = reference(source, index + 1);
+        const known = definitions.get(label(named?.label || inner));
+        if (known) found = { ...known, end: named ? named.end : index + 1 };
       }
       if (found) {
         flush();
