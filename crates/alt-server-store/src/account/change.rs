@@ -100,7 +100,13 @@ impl Store {
             &doer.fact,
             details.clone(),
         )?;
-        audit_details(&mut tx, &doer.audit, "account.kind", &id, &Jsonb(details))?;
+        audit_details(
+            &mut tx,
+            &doer.audit,
+            crate::audited::ACCOUNT_KIND,
+            &id,
+            &Jsonb(details),
+        )?;
         let account = super::read::current(&mut tx, &id)?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)?;
         Ok(account)
@@ -159,7 +165,13 @@ impl Store {
             &doer.fact,
             details.clone(),
         )?;
-        audit_details(&mut tx, &doer.audit, "account.state", &id, &Jsonb(details))?;
+        audit_details(
+            &mut tx,
+            &doer.audit,
+            crate::audited::ACCOUNT_STATE,
+            &id,
+            &Jsonb(details),
+        )?;
         let account = super::read::current(&mut tx, &id)?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)?;
         Ok(account)

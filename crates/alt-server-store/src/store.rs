@@ -215,7 +215,7 @@ impl Store {
             &mut tx,
             &self.spec,
             admin,
-            "repository.create",
+            crate::audited::REPOSITORY_CREATE,
             repository,
             Jsonb(alt_json::json!({"quota_bytes":quota_bytes.to_string()})),
         )?;
@@ -245,7 +245,7 @@ impl Store {
             &mut tx,
             &self.spec,
             admin,
-            "repository.policies",
+            crate::audited::REPOSITORY_POLICIES,
             repository,
             Jsonb(alt_json::json!({"policies":policies})),
         )?;
@@ -270,7 +270,7 @@ impl Store {
         crate::browser::audit_details(
             &mut tx,
             &actor,
-            "credential.revoke",
+            crate::audited::CREDENTIAL_REVOKE,
             &token_digest(token),
             &Jsonb(alt_json::json!({})),
         )?;

@@ -152,7 +152,7 @@ impl Store {
         crate::browser::audit_details(
             &mut tx,
             &owner.actor_id,
-            "change_link.installed",
+            crate::audited::CHANGE_LINK_INSTALLED,
             &scope.repository_instance_id,
             &Jsonb(
                 alt_json::json!({"channel":channel.channel,"configuration_digest":channel.configuration_digest}),
@@ -177,7 +177,7 @@ impl Store {
         let owner = authority(&mut tx, &self.spec, admin, &current, false)?;
         let time = integer(now(&mut tx)?)?;
         if tx.execute("UPDATE alt_link_channels SET enabled=false,disabled_at=$4 WHERE repository=$1 AND epoch=$2 AND channel=$3 AND enabled", &[&scope.repository_instance_id,&integer(scope.recovery_epoch)?,&channel,&time])?==1 {
-            crate::browser::audit_details(&mut tx,&owner.actor_id,"change_link.disabled",&scope.repository_instance_id,&Jsonb(alt_json::json!({"channel":channel})))?;
+            crate::browser::audit_details(&mut tx,&owner.actor_id,crate::audited::CHANGE_LINK_DISABLED,&scope.repository_instance_id,&Jsonb(alt_json::json!({"channel":channel})))?;
         }
         tx.commit().map_err(|_| Error::OutcomeUnknown)
     }

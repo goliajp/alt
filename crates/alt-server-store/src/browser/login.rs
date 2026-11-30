@@ -216,7 +216,7 @@ impl Store {
             row.get("administrator"),
         )?;
         tx.execute("INSERT INTO alt_web_sessions(token_digest,account,account_generation,expires_at,created_at,device,last_used_at,confirmed_at) VALUES($1,$2,$3,$4,$5,$6,$5,$5)", &[&token_digest(&token),&account,&generation,&integer(expires)?,&integer(time)?,&device(agent)])?;
-        audit(&mut tx, &actor, "session.login", &actor)?;
+        audit(&mut tx, &actor, crate::audited::SESSION_LOGIN, &actor)?;
         let account = user(&row)?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)?;
         Ok(Some(BrowserLogin {

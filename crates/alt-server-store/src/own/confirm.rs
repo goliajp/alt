@@ -51,7 +51,7 @@ impl Store {
             "UPDATE alt_web_sessions SET confirmed_at=$2 WHERE token_digest=$1",
             &[&credential.digest, &integer(time)?],
         )?;
-        audit(&mut tx, &doer.audit, "session.confirm", &id)?;
+        audit(&mut tx, &doer.audit, crate::audited::SESSION_CONFIRM, &id)?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)?;
         Ok(time.saturating_add(CONFIRMED_MS).to_string())
     }

@@ -143,7 +143,7 @@ impl Store {
             &mut tx,
             &self.spec,
             admin,
-            "credential.issue",
+            crate::audited::CREDENTIAL_ISSUE,
             actor,
             Jsonb(
                 alt_json::json!({"credential_id":token_digest(&token),"attribution":attribution,"expires_at_unix_ms":expires_at_unix_ms.to_string(),"administrator":administrator}),
@@ -187,7 +187,7 @@ impl Store {
             &mut tx,
             &self.spec,
             admin,
-            "credential.issue",
+            crate::audited::CREDENTIAL_ISSUE,
             actor,
             Jsonb(
                 alt_json::json!({"credential_id":token_digest(token),"attribution":attribution,"expires_at_unix_ms":expires_at_unix_ms.to_string(),"administrator":administrator}),

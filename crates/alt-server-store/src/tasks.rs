@@ -235,7 +235,7 @@ impl Store {
             &mut tx,
             &self.spec,
             admin,
-            "repository.collector_policy",
+            crate::audited::REPOSITORY_COLLECTOR_POLICY,
             repository,
             Jsonb(alt_json::json!({"policy":policy})),
         )?;

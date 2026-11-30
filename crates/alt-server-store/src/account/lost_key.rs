@@ -76,7 +76,7 @@ impl Store {
             audit_details(
                 &mut tx,
                 OPERATOR,
-                "email_key.lost",
+                crate::audited::EMAIL_KEY_LOST,
                 &key.to_string(),
                 &Jsonb(alt_json::to_value(&told)?),
             )?;

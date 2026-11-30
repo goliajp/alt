@@ -28,7 +28,7 @@ impl Store {
             crate::browser::audit_details(
                 &mut tx,
                 &auth.actor_id,
-                "change_link.reauthorized",
+                crate::audited::CHANGE_LINK_REAUTHORIZED,
                 &scope.repository_instance_id,
                 &Jsonb(alt_json::json!({"event_digest":digest,"channel":channel})),
             )?;

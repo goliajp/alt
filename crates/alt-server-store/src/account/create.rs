@@ -139,7 +139,13 @@ impl Store {
         // the name it took is in the facts of names, with when: these facts hold ids alone
         let details = alt_json::json!({"kind":new.kind.as_str(),"administrator":new.administrator,"parent":parent,"password":hash.is_some(),"principal":new.principal.is_some()});
         record(&mut tx, &id, "account.created", &doer.fact, details.clone())?;
-        audit_details(&mut tx, &doer.audit, "account.create", &id, &Jsonb(details))?;
+        audit_details(
+            &mut tx,
+            &doer.audit,
+            crate::audited::ACCOUNT_CREATE,
+            &id,
+            &Jsonb(details),
+        )?;
         let account = super::read::current(&mut tx, &id)?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)?;
         Ok(account)

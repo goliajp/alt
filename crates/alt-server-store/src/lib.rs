@@ -1,4 +1,6 @@
 //! PostgreSQL publication authority and a durable immutable POSIX byte store.
+mod audited;
+pub use audited::AUDIT_ACTIONS;
 mod bytes;
 mod committed;
 mod database;
