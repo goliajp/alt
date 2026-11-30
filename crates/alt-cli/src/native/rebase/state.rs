@@ -172,11 +172,18 @@ impl NativeRepo<'_> {
     }
 
     pub(super) fn clear_rebase_state(&self) -> Res<()> {
-        match std::fs::remove_file(self.step_refused_path()) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
-            _ => {}
-        }
         self.plan_state("REBASE_STATE", None)
+    }
+
+    /// Forgets the step that was refused: it tells `--skip` which step
+    /// to pass until the steps of the rebase are gone on with, and
+    /// nothing after. So is one forgotten that a rebase left which an
+    /// older alt ended, as the next begins.
+    pub(super) fn forget_step_refused(&self) -> Res<()> {
+        match std::fs::remove_file(self.step_refused_path()) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+            _ => Ok(()),
+        }
     }
 
     fn step_refused_path(&self) -> PathBuf {

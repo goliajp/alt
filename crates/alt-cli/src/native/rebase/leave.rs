@@ -124,6 +124,7 @@ impl NativeRepo<'_> {
         let reset = self.reset_hard_with(state.orig, "rebase", &moved);
         reset.map_err(|refused| said::hinted(refused, still))?;
         self.settle_state()?;
+        self.forget_step_refused()?;
         writeln!(out, "Rebase aborted.")?;
         Ok(())
     }
@@ -165,6 +166,7 @@ impl NativeRepo<'_> {
         let moved = self.scratch_left(&state.branch, None)?;
         self.clear_rebase_state()?;
         self.commit_refs("rebase", &moved)?;
+        self.forget_step_refused()?;
         let branch = &state.branch;
         let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
         writeln!(

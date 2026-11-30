@@ -99,6 +99,7 @@ impl NativeRepo<'_> {
         json: bool,
         out: &mut impl Write,
     ) -> Res<bool> {
+        self.forget_step_refused()?;
         while !state.todo.is_empty() {
             let step = state.todo.remove(0);
             if let Some(stopped) = self.step(&mut state, step, json, out)? {

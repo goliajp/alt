@@ -10,6 +10,7 @@ use crate::stopped_trees::{
     TREES, alike, commit, every, operation, remove, succeeded, working_tree,
 };
 
+mod refused;
 mod sequence;
 
 /// `side` and `main` both change `f.txt` and both delete `e.txt`; `side`
