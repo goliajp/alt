@@ -134,22 +134,11 @@ impl NativeRepo<'_> {
         path: &BString,
         tracked: impl Iterator<Item = &'p BString>,
     ) -> Res<Option<BString>> {
-        if !self.folds()? {
+        if self.file_there(path)?.is_none() {
             return Ok(None);
         }
-        let there = self.file_there(path)?;
-        let mut listed = Listed::default();
-        for other in tracked.filter(|other| *other != path) {
-            // two links to a file are two names, each listed as it is spelled
-            if there.is_some()
-                && self.file_there(other)? == there
-                && (self.spelled_otherwise(path, &mut listed)?
-                    || self.spelled_otherwise(other, &mut listed)?)
-            {
-                return Ok(Some(other.clone()));
-            }
-        }
-        Ok(None)
+        let mut whose = self.whose(tracked.filter(|other| *other != path))?;
+        self.sharing(path, &mut whose)
     }
 
     /// Why the file at `path`, which the index does not have, stops a
@@ -176,8 +165,7 @@ impl NativeRepo<'_> {
     ) -> Res<()> {
         for path in in_the_way {
             if let Some(other) = self.shares(path, tracked.clone())? {
-                let said = format!("error: {}\n", one_file(path, &other));
-                return Err(said::refused(&said, 1));
+                return Err(refused_as_one_file(path, &other));
             }
         }
         Ok(())
@@ -202,10 +190,20 @@ impl NativeRepo<'_> {
     }
 }
 
-/// Why a path is not checked out beside the tracked path `other` whose
-/// file it reaches.
+/// Why nothing is written at `path`, a name that reaches the file of the
+/// tracked path `other`: by another case, or by the same letters
+/// composed otherwise.
 pub(in crate::native) fn one_file(path: &BString, other: &BString) -> String {
     format!(
-        "'{path}' and '{other}' are one file here, where names that differ in case are one name: a tree that holds both is not checked out"
+        "'{path}' and '{other}' are one file here, where the file system takes the two names for one: nothing is written at the one over the file of the other"
     )
+}
+
+/// The refusal of a command that would write at `path` over the file of
+/// the tracked path `other`.
+pub(in crate::native) fn refused_as_one_file(
+    path: &BString,
+    other: &BString,
+) -> Box<dyn std::error::Error> {
+    said::refused(&format!("error: {}\n", one_file(path, other)), 1)
 }

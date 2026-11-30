@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use super::super::checkout_files::{Listed, names_control_directory};
+use super::super::checkout_files::{Whose, names_control_directory};
 use super::super::*;
 use super::holds_untracked;
 use super::standing::{Found, Standing, There};
@@ -12,9 +12,8 @@ use super::standing::{Found, Standing, There};
 /// ignore file read once, and none before something is found there.
 pub(in crate::native) struct Rules<'r> {
     hidden: Option<alt_worktree::Hidden<'r>>,
-    /// which file each tracked path is, read where names fold
-    tracked: Option<HashMap<(u64, u64), BString>>,
-    listed: Listed,
+    /// which file each tracked path is, read when a file is found
+    tracked: Option<Whose>,
 }
 
 /// What one checkout found in its way: it asks more than once, and
@@ -33,7 +32,6 @@ impl NativeRepo<'_> {
         Rules {
             hidden: None,
             tracked: None,
-            listed: Listed::default(),
         }
     }
 
@@ -50,35 +48,20 @@ impl NativeRepo<'_> {
     }
 
     /// Whether the file at `found` is that of a `tracked` path which the
-    /// file system reaches by this spelling too. Two names a directory
-    /// lists are two links, and no spellings of one name.
+    /// file system reaches by this spelling too.
     fn spells_tracked(
         &self,
         found: &BString,
         tracked: &dyn Fn(&[u8]) -> bool,
         rules: &mut Rules<'_>,
     ) -> Res<bool> {
-        if !self.folds()? {
-            return Ok(false);
-        }
         if rules.tracked.is_none() {
-            let mut files = HashMap::new();
-            for entry in self.index()?.entries {
-                if tracked(&entry.path)
-                    && let Some(file) = self.file_there(&entry.path)?
-                {
-                    files.insert(file, entry.path);
-                }
-            }
-            rules.tracked = Some(files);
+            let index = self.index()?;
+            let paths = index.entries.iter().map(|e| &e.path);
+            rules.tracked = Some(self.whose(paths.filter(|path| tracked(path)))?);
         }
-        let files = rules.tracked.as_ref().expect("just filled");
-        let Some(other) = self.file_there(found)?.and_then(|file| files.get(&file)) else {
-            return Ok(false);
-        };
-        let other = other.clone();
-        Ok(self.spelled_otherwise(found, &mut rules.listed)?
-            || self.spelled_otherwise(&other, &mut rules.listed)?)
+        let whose = rules.tracked.as_mut().expect("just filled");
+        Ok(self.sharing(found, whose)?.is_some())
     }
 
     /// What the file found at `found`, a path that is not `tracked`, is:

@@ -15,10 +15,12 @@ mod moves;
 mod paths;
 #[cfg(debug_assertions)]
 mod racing;
+mod shared;
 mod spelled;
 
 pub(super) use asked::clear_left;
 pub(super) use paths::{ensure_no_control_directory, names_control_directory};
+pub(super) use shared::Whose;
 pub(super) use spelled::Listed;
 
 impl NativeRepo<'_> {

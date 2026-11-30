@@ -189,7 +189,7 @@ impl NativeRepo<'_> {
         let (attrs, rescan) = self.edit_attributes(&edit.files, &index, edit.whole)?;
         let among: HashSet<&[u8]> = edit.files.iter().map(|(p, _)| p.as_slice()).collect();
         let coming = coming(&edit.files, &index);
-        let respelled = self.kept_apart(&coming)?;
+        let respelled = self.edit_apart(&coming, &before)?;
         let owned = |p: &[u8]| among.contains(p) || respelled.contains_key(p);
         let mut changes = Vec::new();
         let mut planned = HashMap::new();

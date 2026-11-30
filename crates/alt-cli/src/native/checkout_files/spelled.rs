@@ -59,7 +59,17 @@ impl NativeRepo<'_> {
         path: &[u8],
         listed: &mut Listed,
     ) -> Res<bool> {
-        if !self.folds()? || self.steps_above(path)?.is_err() {
+        Ok(self.folds()? && self.listed_otherwise(path, listed)?)
+    }
+
+    /// [`spelled_otherwise`](Self::spelled_otherwise), asked of the
+    /// directories whatever is known of how the file system takes names.
+    pub(in crate::native) fn listed_otherwise(
+        &self,
+        path: &[u8],
+        listed: &mut Listed,
+    ) -> Res<bool> {
+        if self.steps_above(path)?.is_err() {
             return Ok(false);
         }
         listed.composed = self.composes()?;
