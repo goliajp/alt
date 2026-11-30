@@ -37,7 +37,7 @@ test('keys of TOML, YAML and JSON, and the words of a shell', () => {
   expect(show('def f(x):\n    """doc\n    string"""\n    return None  # c', 'py')).toEqual(['keyword:def', 'fn:f', 'string:"""doc\n    string"""', 'keyword:return', 'literal:None', 'comment:# c']);
 });
 test('a file is in the language its name says, a fence in the one it names', () => {
-  for (const [name, known] of [['crates/alt-server/src/lib.rs', true], ['Cargo.toml', true], ['Cargo.lock', true], ['a/b/Dockerfile', true], ['README.md', false], ['LICENSE', false], ['rust', true], ['constructor', false], ['__proto__', false], ['x.toString', false]] as const) expect(languageFor(name) !== undefined).toBe(known);
+  for (const [name, known] of [['crates/alt-server/src/lib.rs', true], ['Cargo.toml', true], ['Cargo.lock', true], ['a/b/Dockerfile', true], ['README.md', true], ['LICENSE', false], ['rust', true], ['constructor', false], ['__proto__', false], ['x.toString', false]] as const) expect(languageFor(name) !== undefined).toBe(known);
 });
 test('tokens are told line by line, one that runs over lines cut at each end', () => {
   const lines = lexLines('/* a\nb */ let x;\n\n"s"', languageFor('rs')!);
