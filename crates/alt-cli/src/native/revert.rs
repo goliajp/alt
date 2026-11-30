@@ -73,7 +73,8 @@ impl NativeRepo<'_> {
         for (i, &target) in todo.iter().enumerate() {
             // what waits once this one is committed, or stopped at
             let waits = |from: usize| waits_from(&todo, from, (mainline, orig));
-            match self.revert_one(target, waits(i + 1), dirty)? {
+            let reverted = self.revert_one(target, waits(i + 1), dirty);
+            match reverted.map_err(|refused| self.still_reverting(refused))? {
                 Reverted::Committed(commit) => {
                     let msg = self.revert_message(target, mainline)?;
                     self.report_revert(commit, &msg, json, out)?;
@@ -100,13 +101,25 @@ impl NativeRepo<'_> {
                         self.save_revert_refused(&waits(i))?;
                         self.settle_state()?;
                     }
-                    return Err(why);
+                    return Err(self.still_reverting(why));
                 }
             }
         }
         self.clear_revert_state()?;
         self.settle_state()?;
         Ok(false)
+    }
+
+    /// The refusal of one revert as it is told where others wait behind
+    /// it, or were made before it: the sequence is still there.
+    fn still_reverting(&self, refused: Box<dyn std::error::Error>) -> Box<dyn std::error::Error> {
+        let still = "the revert is still in progress, and this commit is yet to be reverted: \
+                     `alt revert --continue` goes on once what is named is out of the way, `alt \
+                     revert --skip` passes it over, and `alt revert --abort` gives the reverts up";
+        match self.revert_state() {
+            Ok(Some(_)) => said::hinted(refused, still),
+            _ => refused,
+        }
     }
 
     /// Reverts one commit onto the branch tip: a three-way merge whose base is

@@ -44,6 +44,32 @@ pub(super) fn steps(todo: Vec<Step>, commands: &[String]) -> Vec<Step> {
 }
 
 impl NativeRepo<'_> {
+    /// Runs `step` as [`run_step`](Self::run_step) does. One that is
+    /// refused is told with what is still under way: nothing of the
+    /// step was done.
+    pub(super) fn step(
+        &mut self,
+        state: &mut super::RebaseState,
+        step: Step,
+        json: bool,
+        out: &mut impl Write,
+    ) -> Res<Option<bool>> {
+        let still = "the rebase is still in progress, and this step of it is yet to be made: \
+                     `alt rebase --continue` makes it once what is named is out of the way, `alt \
+                     rebase --skip` passes it over, and `alt rebase --abort` gives the rebase up";
+        let left = state.todo.len();
+        let ran = self.run_step(state, step, json, out);
+        ran.map_err(|refused| {
+            let refusal = refused.downcast_ref::<crate::machine::Failure>();
+            if refusal.is_some_and(|refusal| refusal.outcome == "not_applied")
+                && let Err(unkept) = self.note_step_refused(left)
+            {
+                return unkept;
+            }
+            said::hinted(refused, still)
+        })
+    }
+
     /// Whether `commit` is the child of `head` alone, so that replaying
     /// it there makes it again.
     pub(super) fn stands_on(&self, commit: ObjectId, head: ObjectId) -> Res<bool> {

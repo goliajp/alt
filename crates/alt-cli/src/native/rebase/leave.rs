@@ -73,9 +73,10 @@ impl NativeRepo<'_> {
         self.run_rebase(state, json, out)
     }
 
-    /// `alt rebase --skip`: drop the stopped step and go on. Git resets
-    /// hard here and loses what is not staged; alt refuses where a file
-    /// that is not in conflict holds such a change.
+    /// `alt rebase --skip`: drop the stopped step, or the one that was
+    /// refused and is yet to be made, and go on. Git resets hard here
+    /// and loses what is not staged; alt refuses where a file that is
+    /// not in conflict holds such a change.
     pub fn rebase_skip(&mut self, json: bool, out: &mut impl Write) -> Res<bool> {
         // the steps that follow are committed by whoever skips this one
         if self.rebase_in_progress() {
@@ -85,6 +86,15 @@ impl NativeRepo<'_> {
             return Ok(true);
         };
         let head = self.rebase_head()?;
+        let open = state.current.is_some() || state.merging.is_some() || state.ran;
+        if !open
+            && state.concluded.is_none()
+            && let Some(left) = self.step_refused_here()?
+            && left < state.todo.len()
+        {
+            // the steps before it that the state still lists made no commit
+            state.todo.remove(state.todo.len() - left - 1);
+        }
         (state.current, state.merging, state.ran) = (None, None, false);
         state.concluded = None;
         self.save_rebase_state(&state)?;
@@ -101,6 +111,7 @@ impl NativeRepo<'_> {
         let Some((state, _)) = self.entered_rebase(Entry::Abort, out)? else {
             return Ok(());
         };
+        self.ensure_none_stands_back(state.orig)?;
         self.clear_rebase_state()?;
         // HEAD is on the branch already where an older alt was cut short
         // between leaving the scratch ref and removing the state
@@ -108,10 +119,38 @@ impl NativeRepo<'_> {
             true => self.scratch_left(&state.branch, None)?,
             false => Vec::new(),
         };
-        self.reset_hard_with(state.orig, "rebase", &moved)?;
+        let still = "the rebase is still in progress: `alt rebase --quit` leaves it with the \
+                     index and the files as they are";
+        let reset = self.reset_hard_with(state.orig, "rebase", &moved);
+        reset.map_err(|refused| said::hinted(refused, still))?;
         self.settle_state()?;
         writeln!(out, "Rebase aborted.")?;
         Ok(())
+    }
+
+    /// Refuses, as git does, to give a rebase up where a file nothing
+    /// tracks stands at a path the commit `orig` it goes back to has:
+    /// what is not committed in a tracked file goes, and such a file
+    /// does not.
+    fn ensure_none_stands_back(&self, orig: ObjectId) -> Res<()> {
+        let reset = switch::Words {
+            verb: "reset",
+            commit_first: "",
+            move_first: "Please move or remove them before you reset.",
+        };
+        // a path in conflict is one the index has, whatever its stages
+        let entry = |e: &IndexEntry| WorkEntry {
+            path: e.path.clone(),
+            oid: e.oid,
+            mode: e.mode,
+        };
+        let mut old: Vec<WorkEntry> = self.index()?.entries.iter().map(entry).collect();
+        old.dedup_by(|next, first| next.path == first.path);
+        let back = self.commit_entries(orig)?;
+        let last = format!("fatal: could not move back to {orig}\n");
+        let stands = self.ensure_none_stands_or(&old, &back, &reset, (&last, 128));
+        let still = "the rebase is still in progress";
+        stands.map_err(|refused| said::hinted(refused, still))
     }
 
     /// `alt rebase --quit`: the rebase is forgotten, with the index and

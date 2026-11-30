@@ -101,7 +101,7 @@ impl NativeRepo<'_> {
     ) -> Res<bool> {
         while !state.todo.is_empty() {
             let step = state.todo.remove(0);
-            if let Some(stopped) = self.run_step(&mut state, step, json, out)? {
+            if let Some(stopped) = self.step(&mut state, step, json, out)? {
                 return Ok(stopped);
             }
         }

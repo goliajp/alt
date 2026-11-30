@@ -172,7 +172,40 @@ impl NativeRepo<'_> {
     }
 
     pub(super) fn clear_rebase_state(&self) -> Res<()> {
+        match std::fs::remove_file(self.step_refused_path()) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+            _ => {}
+        }
         self.plan_state("REBASE_STATE", None)
+    }
+
+    fn step_refused_path(&self) -> PathBuf {
+        self.index_path.with_file_name("REBASE_REFUSED")
+    }
+
+    /// Keeps that a step was refused before the `left` that were to
+    /// follow it, with the rebase where it is. Nothing of the step was
+    /// done, and the state is as the step before it left it: this is
+    /// kept apart from it, as what tells `--skip` which step to pass.
+    pub(super) fn note_step_refused(&self, left: usize) -> Res<()> {
+        let noted = format!("{} {left}\n", self.rebase_head()?);
+        Ok(recovery::durable_write(
+            &self.step_refused_path(),
+            noted.as_bytes(),
+        )?)
+    }
+
+    /// How many steps were to follow the step that was refused, where
+    /// one was and the rebase has not moved since.
+    pub(super) fn step_refused_here(&self) -> Res<Option<usize>> {
+        let noted = match std::fs::read_to_string(self.step_refused_path()) {
+            Ok(noted) => noted,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e.into()),
+        };
+        let at = self.rebase_head()?.to_string();
+        let left = noted.trim().strip_prefix(&at).map(str::trim);
+        Ok(left.and_then(|left| left.parse().ok()))
     }
 
     /// An `alt commit` during a stopped rebase records that step itself;

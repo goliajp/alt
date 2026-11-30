@@ -21,6 +21,23 @@ pub(crate) fn refused(text: &str, code: u8) -> Box<dyn std::error::Error> {
     })
 }
 
+/// `error` with `hint` said after it, where it is the refusal of a
+/// command that changed nothing while something is under way: the hint
+/// says that it still is, and how it goes on or is left.
+pub(crate) fn hinted(error: Box<dyn std::error::Error>, hint: &str) -> Box<dyn std::error::Error> {
+    let mut refusal = match error.downcast::<crate::machine::Failure>() {
+        Ok(refusal) if refusal.outcome == "not_applied" => refusal,
+        Ok(other) => return other,
+        Err(other) => return other,
+    };
+    if refusal.kind != crate::machine::REFUSED_AS_SAID {
+        refusal.message = format!("{}\nhint: {hint}", refusal.message);
+    } else if let Err(e) = crate::diagnostics::emit(format!("hint: {hint}\n").as_bytes()) {
+        return e.into();
+    }
+    refusal
+}
+
 /// Why `alt checkout <name>` checks nothing out where `name` is a commit
 /// and no branch: git leaves HEAD at the commit itself, on no branch,
 /// which a store does not have. Says how a branch is made there.
