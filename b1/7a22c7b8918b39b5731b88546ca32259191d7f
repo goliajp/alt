@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: the two forms of a name where case is told apart, and which names a file system is asked about
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/apart.rs
+touched: crates/alt-cli/tests/it/casefold_composed.rs
+touched: crates/alt-cli/tests/it/casefold_left/entered.rs
+touched: crates/alt-cli/tests/it/casefold_left/indexed.rs
