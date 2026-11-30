@@ -175,6 +175,8 @@
 .migration-panel input[type="file"] { max-width: 100%; }
 
 .file-bar .clip-line { flex: 1 1 240px; min-width: 200px; }
+/* beside two rails the last commit of a file has a line of its own, so that its subject, id and time are read */
+@media (max-width: 1799px) { .file-bar .clip-line { flex-basis: 100%; } }
 .page-title + .toolbar { margin-top: 14px; }
 @media (max-width: 1180px) { .two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) {
@@ -195,6 +197,7 @@
   .record-fields > div:not(.kv-row) { grid-template-columns: 1fr; gap: 2px; }
   .resource-row { flex-wrap: wrap; gap: 8px; }
   .file-bar .clip-line { flex-basis: 100%; }
+  .file-bar .signed-email { display: none; }
   /* a table whose columns do not fit is read as one card a row, each value under its heading */
   .grid.cards thead { display: none; }
   .grid.cards tr { display: grid; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); }
