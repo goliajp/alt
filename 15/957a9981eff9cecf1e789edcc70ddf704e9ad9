@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: take the user off an address of an example host
+author-type: human
+author: doracawl
+touched: crates/alt-wire-http/src/userinfo.rs
