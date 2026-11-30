@@ -228,11 +228,7 @@ impl NativeRepo<'_> {
             }
         }
         respell(&mut changes, &respelled);
-        let written = coming.come.iter().map(|(path, _)| *path);
-        self.keep_respelled(
-            &mut changes,
-            written.filter(|path| among.contains(path.as_slice())),
-        )?;
+        self.keep_respelled(&mut changes, coming.come.iter().map(|(path, _)| *path))?;
         let algo = self.store.algo()?;
         let index_after = self.snapshot(&canonical_index(index, algo))?;
         touched.extend(self.plan(index_after.clone(), planned, (&attrs, rescan), &mut changes)?);

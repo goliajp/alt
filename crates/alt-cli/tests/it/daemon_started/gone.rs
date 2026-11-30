@@ -56,6 +56,27 @@ fn a_client_whose_daemon_gave_way_to_another_build_does_not_wait_for_it() {
     assert_eq!(asks, 1);
 }
 
+/// Answers on `listener`, as the daemon of `bin`, each client that asks
+/// until the test has its answer.
+fn answers(listener: &UnixListener, bin: &Path, alt_dir: &Path) {
+    listener.set_nonblocking(true).unwrap();
+    while !alt_dir.join("answered").exists() {
+        let Ok((mut client, _)) = listener.accept() else {
+            std::thread::sleep(Duration::from_millis(5));
+            continue;
+        };
+        client.set_nonblocking(false).unwrap();
+        if asked(&mut client, &declared(bin)).is_some() {
+            let answer = Response {
+                exit_code: 0,
+                stdout: b"answered by the daemon\n".to_vec(),
+                stderr: Vec::new(),
+            };
+            write_frame(&mut client, &answer.encode()).unwrap();
+        }
+    }
+}
+
 /// The daemon that listens where this client's own gave way is gone
 /// before it says which it is, and the meta of a daemon of another build
 /// is still there from before: the client runs the command itself then,
@@ -92,22 +113,7 @@ fn a_client_does_not_wait_for_a_daemon_that_listened_and_is_gone() {
             // and another in its place, which is the client's own
             let listener = UnixListener::bind(&sock).unwrap();
             claim(&bin, &alt_dir);
-            listener.set_nonblocking(true).unwrap();
-            while !alt_dir.join("answered").exists() {
-                let Ok((mut client, _)) = listener.accept() else {
-                    std::thread::sleep(Duration::from_millis(5));
-                    continue;
-                };
-                client.set_nonblocking(false).unwrap();
-                if asked(&mut client, &declared(&bin)).is_some() {
-                    let answer = Response {
-                        exit_code: 0,
-                        stdout: b"answered by the daemon\n".to_vec(),
-                        stderr: Vec::new(),
-                    };
-                    write_frame(&mut client, &answer.encode()).unwrap();
-                }
-            }
+            answers(&listener, &bin, &alt_dir);
         });
         let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
         std::fs::write(alt_dir.join("answered"), "").unwrap();

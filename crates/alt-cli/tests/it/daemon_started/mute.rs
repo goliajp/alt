@@ -187,9 +187,9 @@ fn a_daemon_that_answers_nothing_and_does_not_stop_is_left_no_queue_of_connectio
         assert_eq!(String::from_utf8_lossy(&said.stdout), head);
         let told = String::from_utf8_lossy(&said.stderr).into_owned();
         assert!(told.contains(&stays), "{told}");
-        // the time a daemon has to say what it is, and the time to stop
+        // the time a daemon has to say what it is and the time to stop,
+        // and none is started beside one that stays
         assert!(took >= Duration::from_secs(7), "{took:?}");
-        // none is started beside one that stays
         assert_eq!(starts(&alt_dir), 0);
         assert!(stuck.try_wait().unwrap().is_none());
         let told = std::process::Command::new("kill")

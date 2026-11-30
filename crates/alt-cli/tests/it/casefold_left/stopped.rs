@@ -132,10 +132,6 @@ impl Source {
         ));
         (held, repo)
     }
-
-    pub(super) fn path(&self) -> &Path {
-        self.0.path()
-    }
 }
 
 /// What `command` came to and said, having changed nothing: the refs,
@@ -172,55 +168,61 @@ fn a_merge_that_stops_writes_no_path_over_the_file_of_one_that_stays() {
     });
 }
 
+/// `both` brings a submodule at `A` and changes `c`; `topic` does the
+/// same and takes the submodule away again; `had` took one away with a
+/// change to `c`, and changed `c` once more; `main` changes `c` too.
+fn with_submodules() -> Source {
+    let source = Source::new();
+    source.git(&["switch", "-q", "-c", "both"]);
+    source.commit_with_submodule(&[("c", "theirs\n")], "both");
+    source.git(&["switch", "-q", "-c", "topic"]);
+    source.git(&["update-index", "--force-remove", "A"]);
+    source.commit(&[], "no submodule");
+    source.git(&["switch", "-q", "-c", "had", "main"]);
+    source.commit_with_submodule(&[], "a submodule");
+    source.git(&["update-index", "--force-remove", "A"]);
+    source.commit(&[("c", "without\n")], "no submodule");
+    source.commit(&[("c", "later\n")], "later");
+    source.git(&["switch", "-q", "main"]);
+    source.commit(&[("c", "ours\n")], "ours");
+    source
+}
+
 #[test]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
 fn a_command_that_stops_puts_no_submodule_where_the_file_of_a_path_that_stays_is() {
     each(|| {
-        let source = Source::new();
-        // `both` brings a submodule at `A` and changes `c`; `topic` does the
-        // same and takes the submodule away again; `had` took one away with
-        // a change to `c`, and changed `c` once more
-        source.git(&["switch", "-q", "-c", "both"]);
-        source.commit_with_submodule(&[("c", "theirs\n")], "both");
-        source.git(&["switch", "-q", "-c", "topic"]);
-        source.git(&["update-index", "--force-remove", "A"]);
-        source.commit(&[], "no submodule");
-        source.git(&["switch", "-q", "-c", "had", "main"]);
-        source.commit_with_submodule(&[], "a submodule");
-        source.git(&["update-index", "--force-remove", "A"]);
-        source.commit(&[("c", "without\n")], "no submodule");
-        source.commit(&[("c", "later\n")], "later");
-        source.git(&["switch", "-q", "main"]);
-        source.commit(&[("c", "ours\n")], "ours");
+        let source = with_submodules();
         let (_held, repo) = source.imported("main");
         let whole = |at: &str| {
-            assert_eq!(read(&repo, "a"), "1\n", "{at}");
-            assert!(
-                named(&repo, "a").symlink_metadata().unwrap().is_file(),
-                "{at}"
-            );
+            let file = named(&repo, "a").symlink_metadata().unwrap();
+            assert!(file.is_file() && read(&repo, "a") == "1\n", "{at}");
         };
-        for command in [&["merge", "both"][..], &["cherry-pick", "both"]] {
+        let revert: &[&str] = &["revert", "--no-edit", "HEAD~1"];
+        for (on, command) in [
+            ("main", &["merge", "both"][..]),
+            ("main", &["cherry-pick", "both"]),
+            ("had", revert),
+        ] {
+            ok(alt(&repo, &["switch", on]));
             let (code, said) = left_alone(&repo, command);
-            assert_eq!(code, Some(1), "{command:?}: {said}");
-            assert!(said.contains(&one_file()), "{command:?}: {said}");
+            assert!(
+                code == Some(1) && said.contains(&one_file()),
+                "{command:?}: {said}"
+            );
             whole(command[0]);
             clean(&repo, false);
         }
-        ok(alt(&repo, &["switch", "had"]));
-        let (code, said) = left_alone(&repo, &["revert", "--no-edit", "HEAD~1"]);
-        assert_eq!(code, Some(1), "{said}");
-        assert!(said.contains(&one_file()), "{said}");
-        whole("revert");
-        clean(&repo, false);
         // a rebase has moved HEAD by the step that stops: the step is
         // refused, and given up the branch is where it was
         ok(alt(&repo, &["switch", "topic"]));
         let at = heads(&repo);
         let out = alt(&repo, &["rebase", "main"]);
         let said = String::from_utf8_lossy(&out.stderr).into_owned();
-        assert_eq!(out.status.code(), Some(1), "{said}");
-        assert!(said.contains(&one_file()), "{said}");
+        assert!(
+            out.status.code() == Some(1) && said.contains(&one_file()),
+            "{said}"
+        );
         whole("rebase");
         ok(alt(&repo, &["rebase", "--abort"]));
         assert_eq!(heads(&repo), at);
