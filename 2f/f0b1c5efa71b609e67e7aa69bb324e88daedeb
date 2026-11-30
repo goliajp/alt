@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: keep the column of times as wide as a time, the ring of a button clear of its words and the whole path of a changed file, and name the default branch a repository has
+author-type: human
+author: doracawl
+touched: workbench/src/api.ts
+touched: workbench/src/browse-copy.ts
+touched: workbench/src/data/browse.ts
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/pages/commits.tsx
+touched: workbench/src/pages/file.test.tsx
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/pages/lists.tsx
+touched: workbench/src/pages/repo-frame.tsx
+touched: workbench/src/shell-copy.ts
+touched: workbench/src/style-pages.css
+touched: workbench/src/style.css
