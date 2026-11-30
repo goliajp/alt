@@ -2,53 +2,139 @@
 //! tracked path that stays is, reached under another spelling of its
 //! name: it is refused before it is begun, and the file is as it was.
 
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Output;
+use std::process::{Output, Stdio};
 
 use alt_os::temp::TempDir;
 
+use super::spelt::{alt, each, named, one_file, read, spell};
 use crate::casefold::{clean, code, folded};
-use crate::casefold_meet::{imported, nothing_pending, put};
-use crate::like_git::{alt, git, heads, index, ok};
+use crate::casefold_meet::nothing_pending;
+use crate::like_git::{SIGNING, heads, index, ok};
 
-pub(super) const ONE_FILE: &str = "'A' and 'a' are one file here";
-
-/// A git repository made where case is told apart, with `a` and `c`
-/// committed on `main`.
+/// A git repository with `a` and `c` committed on `main`. It is made
+/// of blobs and index entries alone, no file of it written: it holds
+/// two names in one tree wherever it is made, also where they would be
+/// one file.
 pub(super) struct Source(TempDir);
 
 impl Source {
     pub(super) fn new() -> Self {
         let source = Source(alt_os::temp::tempdir().unwrap());
-        source.git(&["init", "-q", "-b", "main", "."]);
+        source.run(&["init", "-q", "-b", "main", "."], None);
+        // a name is taken as it is spelled, by git and by the store
+        source.run(&["config", "core.precomposeunicode", "false"], None);
         source.commit(&[("a", "1\n"), ("c", "base\n")], "one");
         source
     }
 
-    pub(super) fn git(&self, args: &[&str]) {
-        ok(git(self.0.path(), args));
+    fn run(&self, args: &[&str], input: Option<&str>) -> String {
+        let mut git = alt_testutil::git_command();
+        git.current_dir(self.0.path()).envs(SIGNING).args(args);
+        git.env("GIT_CONFIG_NOSYSTEM", "1");
+        git.stdin(Stdio::piped()).stdout(Stdio::piped());
+        let mut child = git.stderr(Stdio::piped()).spawn().unwrap();
+        let mut stdin = child.stdin.take().unwrap();
+        stdin
+            .write_all(input.unwrap_or_default().as_bytes())
+            .unwrap();
+        drop(stdin);
+        ok(child.wait_with_output().unwrap()).trim().to_owned()
     }
 
-    /// Commits `files` as they are written here, with what is staged.
+    /// The index and HEAD as a checkout of `branch` leaves them.
+    fn on(&self, branch: &str) {
+        self.run(
+            &["symbolic-ref", "HEAD", &format!("refs/heads/{branch}")],
+            None,
+        );
+        self.run(&["read-tree", "HEAD"], None);
+    }
+
+    /// What `git` does of `args` to the branches and the index, the
+    /// names in them spelled for now: a switch, a removal, a merge that
+    /// makes a commit, or what changes the index alone.
+    pub(super) fn git(&self, args: &[&str]) {
+        let spelled: Vec<String> = args.iter().map(|word| spell(word)).collect();
+        let spelled: Vec<&str> = spelled.iter().map(String::as_str).collect();
+        match spelled[..] {
+            ["switch", "-q", "-c", branch] => self.begin(branch, "HEAD"),
+            ["switch", "-q", "-c", branch, from] => self.begin(branch, from),
+            ["switch", "-q", branch] => self.on(branch),
+            ["rm", "-q", path] => drop(self.run(&["update-index", "--force-remove", path], None)),
+            [
+                "merge",
+                "-q",
+                "--no-ff",
+                "-X",
+                "ours",
+                "-m",
+                message,
+                theirs,
+            ] => {
+                let merged = ["merge-tree", "--write-tree", "-X", "ours", "HEAD", theirs];
+                let tree = self.run(&merged, None);
+                let made = [
+                    "commit-tree",
+                    &tree,
+                    "-p",
+                    "HEAD",
+                    "-p",
+                    theirs,
+                    "-m",
+                    message,
+                ];
+                let commit = self.run(&made, None);
+                self.run(&["update-ref", "HEAD", &commit], None);
+                self.run(&["read-tree", "HEAD"], None);
+            }
+            ["update-index", ..] => drop(self.run(&spelled, None)),
+            _ => panic!("{args:?} is not made without files"),
+        }
+    }
+
+    fn begin(&self, branch: &str, from: &str) {
+        let at = self.run(&["rev-parse", from], None);
+        self.run(&["update-ref", &format!("refs/heads/{branch}"), &at], None);
+        self.on(branch);
+    }
+
+    /// Commits `files`, each a path and what is in it, with what the
+    /// index holds.
     pub(super) fn commit(&self, files: &[(&str, &str)], message: &str) {
         for (name, content) in files {
-            put(self.0.path(), name, content);
-            self.git(&["add", name]);
+            let blob = self.run(&["hash-object", "-w", "--stdin"], Some(content));
+            let entry = format!("100644,{blob},{}", spell(name));
+            self.run(&["update-index", "--add", "--cacheinfo", &entry], None);
         }
-        self.git(&["commit", "-q", "-m", message]);
+        self.run(&["commit", "-q", "-m", message], None);
     }
 
     /// Commits `files` and a submodule entry at `A`.
     fn commit_with_submodule(&self, files: &[(&str, &str)], message: &str) {
-        let entry = "160000,1111111111111111111111111111111111111111,A";
-        self.git(&["update-index", "--add", "--cacheinfo", entry]);
+        let entry = format!(
+            "160000,1111111111111111111111111111111111111111,{}",
+            spell("A")
+        );
+        self.run(&["update-index", "--add", "--cacheinfo", &entry], None);
         self.commit(files, message);
     }
 
-    /// The store imported at `branch` where names fold.
+    /// The store imported at `branch` in the place of now.
     pub(super) fn imported(&self, branch: &str) -> (TempDir, PathBuf) {
-        let (held, repo, _) = imported(self.0.path(), branch);
+        self.on(branch);
+        let held = alt_os::temp::tempdir_in(super::spelt::place()).unwrap();
+        let repo = held.path().join("r");
+        ok(crate::like_git::alt(
+            self.0.path(),
+            &["import", repo.to_str().unwrap()],
+        ));
         (held, repo)
+    }
+
+    pub(super) fn path(&self) -> &Path {
+        self.0.path()
     }
 }
 
@@ -63,79 +149,82 @@ pub(super) fn left_alone(repo: &Path, command: &[&str]) -> (Option<i32>, String)
     (code(&out), said)
 }
 
-fn read(repo: &Path, name: &str) -> String {
-    std::fs::read_to_string(repo.join(name)).unwrap()
-}
-
 #[test]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
 fn a_merge_that_stops_writes_no_path_over_the_file_of_one_that_stays() {
-    // `both` brings `A` beside `a`, and changes `c` otherwise than `main`
-    let source = Source::new();
-    source.git(&["switch", "-q", "-c", "both"]);
-    source.commit(&[("A", "other\n"), ("c", "theirs\n")], "both");
-    source.git(&["switch", "-q", "main"]);
-    source.commit(&[("c", "ours\n")], "ours");
-    let (_held, repo) = source.imported("main");
-    let (code, said) = left_alone(&repo, &["merge", "both"]);
-    assert_eq!(code, Some(1), "{said}");
-    assert!(said.contains(ONE_FILE), "{said}");
-    assert_eq!(
-        (read(&repo, "a"), read(&repo, "c")),
-        ("1\n".to_owned(), "ours\n".to_owned())
-    );
-    clean(&repo, false);
-    assert!(!ok(alt(&repo, &["status"])).contains("merg"));
+    each(|| {
+        // `both` brings `A` beside `a`, and changes `c` otherwise than `main`
+        let source = Source::new();
+        source.git(&["switch", "-q", "-c", "both"]);
+        source.commit(&[("A", "other\n"), ("c", "theirs\n")], "both");
+        source.git(&["switch", "-q", "main"]);
+        source.commit(&[("c", "ours\n")], "ours");
+        let (_held, repo) = source.imported("main");
+        let (code, said) = left_alone(&repo, &["merge", "both"]);
+        assert_eq!(code, Some(1), "{said}");
+        assert!(said.contains(&one_file()), "{said}");
+        assert_eq!(
+            (read(&repo, "a"), read(&repo, "c")),
+            ("1\n".to_owned(), "ours\n".to_owned())
+        );
+        clean(&repo, false);
+        assert!(!ok(alt(&repo, &["status"])).contains("merg"));
+    });
 }
 
 #[test]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
 fn a_command_that_stops_puts_no_submodule_where_the_file_of_a_path_that_stays_is() {
-    let source = Source::new();
-    // `both` brings a submodule at `A` and changes `c`; `topic` does the
-    // same and takes the submodule away again; `had` took one away with
-    // a change to `c`, and changed `c` once more
-    source.git(&["switch", "-q", "-c", "both"]);
-    source.commit_with_submodule(&[("c", "theirs\n")], "both");
-    source.git(&["switch", "-q", "-c", "topic"]);
-    source.git(&["update-index", "--force-remove", "A"]);
-    source.commit(&[], "no submodule");
-    source.git(&["switch", "-q", "-c", "had", "main"]);
-    source.commit_with_submodule(&[], "a submodule");
-    source.git(&["update-index", "--force-remove", "A"]);
-    source.commit(&[("c", "without\n")], "no submodule");
-    source.commit(&[("c", "later\n")], "later");
-    source.git(&["switch", "-q", "main"]);
-    source.commit(&[("c", "ours\n")], "ours");
-    let (_held, repo) = source.imported("main");
-    let whole = |at: &str| {
-        assert_eq!(read(&repo, "a"), "1\n", "{at}");
-        assert!(repo.join("a").symlink_metadata().unwrap().is_file(), "{at}");
-    };
-    for command in [&["merge", "both"][..], &["cherry-pick", "both"]] {
-        let (code, said) = left_alone(&repo, command);
-        assert_eq!(code, Some(1), "{command:?}: {said}");
-        assert!(said.contains(ONE_FILE), "{command:?}: {said}");
-        whole(command[0]);
+    each(|| {
+        let source = Source::new();
+        // `both` brings a submodule at `A` and changes `c`; `topic` does the
+        // same and takes the submodule away again; `had` took one away with
+        // a change to `c`, and changed `c` once more
+        source.git(&["switch", "-q", "-c", "both"]);
+        source.commit_with_submodule(&[("c", "theirs\n")], "both");
+        source.git(&["switch", "-q", "-c", "topic"]);
+        source.git(&["update-index", "--force-remove", "A"]);
+        source.commit(&[], "no submodule");
+        source.git(&["switch", "-q", "-c", "had", "main"]);
+        source.commit_with_submodule(&[], "a submodule");
+        source.git(&["update-index", "--force-remove", "A"]);
+        source.commit(&[("c", "without\n")], "no submodule");
+        source.commit(&[("c", "later\n")], "later");
+        source.git(&["switch", "-q", "main"]);
+        source.commit(&[("c", "ours\n")], "ours");
+        let (_held, repo) = source.imported("main");
+        let whole = |at: &str| {
+            assert_eq!(read(&repo, "a"), "1\n", "{at}");
+            assert!(
+                named(&repo, "a").symlink_metadata().unwrap().is_file(),
+                "{at}"
+            );
+        };
+        for command in [&["merge", "both"][..], &["cherry-pick", "both"]] {
+            let (code, said) = left_alone(&repo, command);
+            assert_eq!(code, Some(1), "{command:?}: {said}");
+            assert!(said.contains(&one_file()), "{command:?}: {said}");
+            whole(command[0]);
+            clean(&repo, false);
+        }
+        ok(alt(&repo, &["switch", "had"]));
+        let (code, said) = left_alone(&repo, &["revert", "--no-edit", "HEAD~1"]);
+        assert_eq!(code, Some(1), "{said}");
+        assert!(said.contains(&one_file()), "{said}");
+        whole("revert");
         clean(&repo, false);
-    }
-    ok(alt(&repo, &["switch", "had"]));
-    let (code, said) = left_alone(&repo, &["revert", "--no-edit", "HEAD~1"]);
-    assert_eq!(code, Some(1), "{said}");
-    assert!(said.contains(ONE_FILE), "{said}");
-    whole("revert");
-    clean(&repo, false);
-    // a rebase has moved HEAD by the step that stops: the step is
-    // refused, and given up the branch is where it was
-    ok(alt(&repo, &["switch", "topic"]));
-    let at = heads(&repo);
-    let out = alt(&repo, &["rebase", "main"]);
-    let said = String::from_utf8_lossy(&out.stderr).into_owned();
-    assert_eq!(out.status.code(), Some(1), "{said}");
-    assert!(said.contains(ONE_FILE), "{said}");
-    whole("rebase");
-    ok(alt(&repo, &["rebase", "--abort"]));
-    assert_eq!(heads(&repo), at);
-    whole("rebase given up");
-    clean(&repo, false);
+        // a rebase has moved HEAD by the step that stops: the step is
+        // refused, and given up the branch is where it was
+        ok(alt(&repo, &["switch", "topic"]));
+        let at = heads(&repo);
+        let out = alt(&repo, &["rebase", "main"]);
+        let said = String::from_utf8_lossy(&out.stderr).into_owned();
+        assert_eq!(out.status.code(), Some(1), "{said}");
+        assert!(said.contains(&one_file()), "{said}");
+        whole("rebase");
+        ok(alt(&repo, &["rebase", "--abort"]));
+        assert_eq!(heads(&repo), at);
+        whole("rebase given up");
+        clean(&repo, false);
+    });
 }

@@ -81,12 +81,7 @@ pub(crate) fn refused(repo: &Path, commands: &[&[&str]], first: &str, second: &s
     for command in commands {
         let out = alt(repo, command);
         let said = String::from_utf8_lossy(&out.stderr).into_owned();
-        let fails = if matches!(command[0], "merge" | "cherry-pick") {
-            75
-        } else {
-            1
-        };
-        assert_eq!(code(&out), Some(fails), "{command:?}: {said}");
+        assert_eq!(code(&out), Some(1), "{command:?}: {said}");
         let named = format!("'{first}' and '{second}' {MEET}");
         assert!(said.contains(&named), "{command:?}: {said}");
         assert_eq!(heads(repo), at, "{command:?}");

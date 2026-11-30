@@ -11,6 +11,9 @@ use crate::casefold_wider::cut;
 use crate::like_git::{alt, alt_daemon, git, heads, index, ok, workspaces};
 
 mod edited;
+mod entered;
+mod indexed;
+mod spelt;
 mod stopped;
 
 /// The paths a warning of paths that collided names, sorted.
@@ -83,7 +86,7 @@ fn not_made(repo: &Path, name: &str, tree: &Path, branch: &str) {
     assert_eq!(code(&out), Some(1), "{}", err(&out));
     assert!(err(&out).contains(MEET), "{}", err(&out));
     let listed = ok(alt(repo, &["workspace", "list"]));
-    assert!(!workspaces(&listed).contains(&name), "{listed}");
+    assert_eq!(workspaces(&listed), ["default"], "{name}: {listed}");
     assert!(!repo.join(".alt/workspaces").join(name).exists());
     let left: Vec<_> = std::fs::read_dir(tree).unwrap().collect();
     assert!(left.is_empty(), "{left:?}");

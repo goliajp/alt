@@ -4,8 +4,12 @@
 //! name only where they differ in the case of letters of the alphabet.
 //! Nor is one form written beside the other where a tree holds both.
 
+use std::path::PathBuf;
+
+use alt_os::temp::TempDir;
+
 use crate::casefold::{clean, code, place, same_state};
-use crate::like_git::{Pair, alt, fails, git, ok};
+use crate::like_git::{Pair, alt, fails, git, heads, index, ok};
 
 const COMPOSED: &str = "caf\u{e9}";
 const DECOMPOSED: &str = "cafe\u{301}";
@@ -47,12 +51,11 @@ fn a_tree_that_spells_a_name_in_the_other_form_is_not_checked_out_over_the_file(
     }
 }
 
-#[test]
-#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
-fn a_name_is_not_written_in_one_form_over_the_file_it_has_in_the_other() {
-    // where case is told apart and the two forms are one name all the
-    // same, as on an APFS volume made to tell case apart, the file is the
-    // tracked path's as well
+/// The places where the two forms of a name are one name: the directory
+/// that folds case, and the one the tests make what they bring in where
+/// it tells case apart and takes the two forms for one all the same, as
+/// an APFS volume made to tell case apart does.
+fn places() -> Vec<PathBuf> {
     let mut places = vec![place()];
     let made = std::env::temp_dir();
     let probe = alt_os::temp::tempdir_in(&made).unwrap();
@@ -60,43 +63,98 @@ fn a_name_is_not_written_in_one_form_over_the_file_it_has_in_the_other() {
     if probe.path().join(DECOMPOSED).exists() {
         places.push(made);
     }
+    places
+}
+
+/// A git repository made without composing names: `main` has `first`,
+/// and `both` has `second` beside it, staged by its bytes, so that the
+/// tree holds the two wherever this runs. Each is a path and what is
+/// in its file.
+fn source(first: (&str, &str), second: (&str, &str)) -> TempDir {
+    let made = alt_os::temp::tempdir().unwrap();
+    let source = made.path();
+    let git = |args: &[&str]| {
+        let uncomposed = ["-c", "core.precomposeunicode=false"];
+        ok(git(source, &[&uncomposed, args].concat()))
+    };
+    git(&["init", "-q", "-b", "main", "."]);
+    for (file, content) in [first, (".content", second.1)] {
+        std::fs::create_dir_all(source.join(file).parent().unwrap()).unwrap();
+        std::fs::write(source.join(file), content).unwrap();
+    }
+    git(&["add", "-f", first.0]);
+    git(&["commit", "-q", "-m", "one form"]);
+    git(&["branch", "both"]);
+    let other = git(&["hash-object", "-w", ".content"]);
+    let entry = format!("100644,{},{}", other.trim(), second.0);
+    git(&["symbolic-ref", "HEAD", "refs/heads/both"]);
+    git(&["update-index", "--add", "--cacheinfo", &entry]);
+    git(&["commit", "-q", "-m", "both forms"]);
+    git(&["symbolic-ref", "HEAD", "refs/heads/main"]);
+    git(&["reset", "-q", "--hard"]);
+    made
+}
+
+#[test]
+#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
+fn a_name_is_not_written_in_one_form_over_the_file_it_has_in_the_other() {
     // with and without a rule that hides the name: no rule lets the file
     // of a tracked path give way
-    for (place, rule) in places
-        .iter()
-        .flat_map(|place| [(place, "caf*\n"), (place, "none\n")])
-    {
-        // made without composing names, and the one form staged by its
-        // bytes: wherever this runs, `both` holds the two forms
-        let made = alt_os::temp::tempdir().unwrap();
-        let source = made.path();
-        let git = |args: &[&str]| {
-            ok(git(
-                source,
-                &[&["-c", "core.precomposeunicode=false"], args].concat(),
-            ))
-        };
-        git(&["init", "-q", "-b", "main", "."]);
-        std::fs::write(source.join(".gitignore"), rule).unwrap();
-        std::fs::write(source.join(COMPOSED), "kept\n").unwrap();
-        git(&["add", "-f", ".gitignore", COMPOSED]);
-        git(&["commit", "-q", "-m", "one form"]);
-        git(&["branch", "both"]);
-        let other = git(&["hash-object", "-w", ".gitignore"]);
-        let entry = format!("100644,{},{DECOMPOSED}", other.trim());
-        git(&["symbolic-ref", "HEAD", "refs/heads/both"]);
-        git(&["update-index", "--add", "--cacheinfo", &entry]);
-        git(&["commit", "-q", "-m", "both forms"]);
-        git(&["symbolic-ref", "HEAD", "refs/heads/main"]);
-        git(&["reset", "-q", "--hard"]);
+    let places = places();
+    let ruled = |place| [(place, "caf*\n"), (place, "none\n")];
+    for (place, rule) in places.iter().flat_map(ruled) {
+        let source = source((COMPOSED, "kept\n"), (DECOMPOSED, "other\n"));
+        std::fs::write(source.path().join(".gitignore"), rule).unwrap();
+        ok(git(source.path(), &["add", ".gitignore"]));
+        ok(git(source.path(), &["commit", "-q", "-m", "a rule"]));
+        ok(git(source.path(), &["cherry-pick", "both"]));
+        ok(git(source.path(), &["branch", "-f", "both"]));
+        ok(git(source.path(), &["reset", "-q", "--hard", "HEAD~1"]));
         let held = alt_os::temp::tempdir_in(place).unwrap();
         let repo = held.path().join("r");
-        ok(alt(source, &["import", repo.to_str().unwrap()]));
+        ok(alt(source.path(), &["import", repo.to_str().unwrap()]));
         let said = fails(alt(&repo, &["switch", "both"]), 1);
         let at = place.display();
         assert!(said.contains("are one file here"), "{at}, {rule}: {said}");
         let kept = std::fs::read_to_string(repo.join(COMPOSED)).unwrap();
         assert_eq!(kept, "kept\n", "{at}, {rule}");
         clean(&repo, false);
+    }
+}
+
+/// A file in the one form and a directory in the other are one name
+/// too: a tree that has both is refused before the branch is moved to
+/// it, whichever of the two is there.
+#[test]
+#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
+fn a_file_and_a_directory_that_are_one_name_in_two_forms_are_not_checked_out_together() {
+    let beneath = |form: &str| format!("{form}/x");
+    for place in places() {
+        for (first, second) in [
+            (COMPOSED.to_owned(), beneath(DECOMPOSED)),
+            (beneath(COMPOSED), DECOMPOSED.to_owned()),
+        ] {
+            let source = source((&first, "kept\n"), (&second, "other\n"));
+            let held = alt_os::temp::tempdir_in(&place).unwrap();
+            let repo = held.path().join("r");
+            ok(alt(source.path(), &["import", repo.to_str().unwrap()]));
+            let before = (heads(&repo), index(&repo));
+            let at = place.display();
+            for command in [
+                &["switch", "both"][..],
+                &["merge", "both"],
+                &["reset", "--hard", "both"],
+            ] {
+                let said = fails(alt(&repo, command), 1);
+                assert!(
+                    said.contains("meet in one name here"),
+                    "{at}, {command:?}: {said}"
+                );
+                assert_eq!((heads(&repo), index(&repo)), before, "{at}, {command:?}");
+                let kept = std::fs::read_to_string(repo.join(&first)).unwrap();
+                assert_eq!(kept, "kept\n", "{at}, {command:?}");
+                clean(&repo, false);
+            }
+        }
     }
 }

@@ -295,7 +295,7 @@ fn a_workspace_goes_by_the_file_system_its_own_tree_is_on() {
     ok(ws(&["add", "A"]));
     ok(ws(&["commit", "-m", "two files"]));
     // which the tree of the store cannot hold both of
-    let said = fails(alt(&folding.alt, &["merge", "there"]), 75);
+    let said = fails(alt(&folding.alt, &["merge", "there"]), 1);
     assert!(said.contains("are one file here"), "{said}");
     assert_eq!(read(&folding.alt, "a"), "1\n");
     clean(&folding.alt, false);
