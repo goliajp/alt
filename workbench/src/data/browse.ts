@@ -128,6 +128,9 @@ export const pictured = (name: string) => /\.(?:png|jpe?g|gif|webp)$/i.test(name
 export function rawHref(name: string, commit: string, hexPath: string) {
   return repoPath(name, '/source/content') + query({ commit, path: hexPath });
 }
+/** The service answers the bytes of no file larger than this. */
+export const rawLimit = 16 * 1024 * 1024;
+export const rawAnswered = (bytes: string | number) => BigInt(bytes) <= BigInt(rawLimit);
 /** The whole text of a file, of which a page holds only the beginning. */
 export async function wholeText(name: string, commit: string, hexPath: string, signal?: AbortSignal): Promise<string> {
   const response = await fetch(rawHref(name, commit, hexPath), { credentials: 'same-origin', redirect: 'error', signal });

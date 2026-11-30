@@ -78,6 +78,9 @@ export function Code({ text, name, lit, last = lit }: { text: string; name: stri
   </Rows>)}</table></div>;
 }
 
+/** How many lines a text has, the last counted whether or not it is ended. */
+export const lineCount = (text: string) => text === '' ? 0 : text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
+
 /** The commits that changed this file, the newest first, beside the file. */
 function FileHistory({ repo, at, path, state, retry }: { repo: Repo; at: At; path: string; state: { value?: Page<Commit>; error?: unknown }; retry: () => void }) {
   const { t } = useApp();
@@ -119,22 +122,26 @@ export function FileView({ repo, at, located, left }: { repo: Repo; at: At; loca
   };
   const latest = last.value?.items[0];
   const text = state.value?.text;
-  const count = typeof text === 'string' ? text.split('\n').length - (text.endsWith('\n') ? 1 : 0) : undefined;
+  const count = typeof text === 'string' ? lineCount(text) : undefined;
+  // a file past what the service answers the bytes of has neither its bytes in a tab nor its whole text to copy
+  const answered = state.value ? browse.rawAnswered(state.value.bytes) : true;
   return <Work left={left} leftLabel={t.directoryTree} flush right={<FileHistory repo={repo} at={at} path={located.path} state={last} retry={() => refreshHistory(value => value + 1)}/>}>
     <div className="file-bar">
       <div className="grow small last-commit">{latest && <><Signed signer={latest.author} t={t}/><Link className="ink clip-line" href={href({ page: 'commit', repository: repo.name, oid: latest.oid })}>{shown(subjectOf(latest.message).subject)}</Link><Link className="mono" href={href({ page: 'commit', repository: repo.name, oid: latest.oid })}>{latest.oid.slice(0, 8)}</Link><Time ms={Number(latest.timestamp) * 1000}/></>}</div>
-      {state.value && <span className="small muted nowrap">{count !== undefined && <>{t.lineCount.replace('{n}', String(count))}　</>}{byteSize(BigInt(state.value.bytes))}</span>}
+      {state.value && <span className="small muted nowrap">{count !== undefined && <span data-lines={state.value.truncated ? 'first' : 'all'}>{(state.value.truncated ? t.lineCountFirst : t.lineCount).replace('{n}', String(count))}　</span>}{byteSize(BigInt(state.value.bytes))}</span>}
       {typeof text === 'string' && <Seg label={t.display} value={wrap} choices={[['off', t.noWrap], ['on', <>{t.wrapLines} <kbd>w</kbd></>]]} onChange={toggleWrap}/>}
-      <a className="button button-secondary button-small" href={raw} target="_blank" rel="noopener noreferrer" data-raw>{t.rawContent}</a>
-      {typeof text === 'string' && <button type="button" className="button button-secondary button-small" data-copy-all onClick={() => void copyAll()}>{t.copyAll}</button>}
-      {state.value && <a className="button button-secondary button-small" href={safeDownload(state.value.download_url)} download>{t.downloadFile}</a>}
-      <Copy className="button button-secondary button-small" text={permalink} label={t.copyPermalink}/>
+      <span className="file-acts">
+        {answered ? <a className="button button-secondary button-small" href={raw} target="_blank" rel="noopener noreferrer" data-raw>{t.rawContent}</a> : <span className="small muted nowrap" data-raw-too-large>{t.rawTooLarge}</span>}
+        {typeof text === 'string' && (answered || !state.value?.truncated) && <button type="button" className="button button-secondary button-small" data-copy-all onClick={() => void copyAll()}>{t.copyAll}</button>}
+        {state.value && <a className="button button-secondary button-small" href={safeDownload(state.value.download_url)} download>{t.downloadFile}</a>}
+        <Copy className="button button-secondary button-small" text={permalink} label={t.copyPermalink}/>
+      </span>
     </div>
     <div data-wrap={wrap}>
       <Shown state={state} t={t} retry={() => refresh(value => value + 1)} lines={8}>{value => <>
         {value.truncated && <p className="notice file-note">{t.truncated}</p>}
         {((value.text !== null && hasInvisible(value.text)) || hasInvisible(located.path)) && <p className="notice file-note" data-invisible>{t.invisibleNote}</p>}
-        {value.text !== null ? null : browse.pictured(name) && undrawn !== raw ? <div className="picture"><img src={raw} alt={name} onError={() => setUndrawn(raw)}/></div> : <div className="empty"><h3>{t.binaryTitle}</h3><p>{t.binaryBody.replace('{size}', byteSize(BigInt(value.bytes)))}</p></div>}
+        {value.text !== null ? null : browse.pictured(name) && answered && undrawn !== raw ? <div className="picture"><img src={raw} alt={name} onError={() => setUndrawn(raw)}/></div> : <div className="empty"><h3>{t.binaryTitle}</h3><p>{t.binaryBody.replace('{size}', byteSize(BigInt(value.bytes)))}</p></div>}
         {value.text !== null && <Code text={value.text} name={name} lit={lit} last={litLast}/>}
       </>}</Shown>
     </div>
