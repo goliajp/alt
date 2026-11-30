@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: bound the nodes a document is parsed into and the cells of a table, and show as its source what would be more
+author-type: human
+author: doracawl
+touched: workbench/src/markdown/bounds.test.tsx
+touched: workbench/src/markdown/inline.ts
+touched: workbench/src/markdown/markdown.test.tsx
+touched: workbench/src/markdown/parse.ts
+touched: workbench/src/markdown/render.tsx
+touched: workbench/src/markdown/size.test.tsx
+touched: workbench/src/markdown/work.ts
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/shell-copy.ts
