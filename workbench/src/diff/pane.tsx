@@ -153,8 +153,10 @@ export function useDiffPane({ files, total, storageKey, fileHref, more, rest, es
   // the files the service counted, of which the page may hold only the first pages
   const all = total ?? files.length, partial = files.length < all;
   const loaded = t.loadedFiles.replace('{n}', String(files.length)).replace('{total}', String(all));
-  const { additions, deletions, uncounted } = totals(files);
-  const without = uncounted > 0 && <span className="muted" data-without={uncounted}>{t.totalsWithout.replace('{n}', String(uncounted))}</span>;
+  const { additions, deletions, counted, uncounted } = totals(files);
+  // lines are told only of files that were compared: where none was, no count stands beside what says so
+  const none = counted === 0 && uncounted > 0;
+  const without = uncounted > 0 && <span className="muted" data-without={uncounted}>{(none ? t.totalsNone : t.totalsWithout).replace('{n}', String(uncounted))}</span>;
   const left: ReactNode = <>
     <RailTitle hint={<span id="seen-count">{t.seenCount.replace('{n}', String(files.filter(file => marks.has(file.key)).length)).replace('{total}', String(all))}</span>}>{t.changedFiles.replace('{n}', String(all))}</RailTitle>
     <Input type="search" className="tree-filter" value={filter} placeholder={t.filterByPath} aria-label={t.filterByPath} onChange={event => setFilter(event.target.value)}/>
@@ -169,7 +171,7 @@ export function useDiffPane({ files, total, storageKey, fileHref, more, rest, es
     {!narrow && <Seg label={t.layout} value={layout} choices={[['split', t.sideBySide], ['unified', t.unified]]} onChange={setLayout}/>}
     <label className="check"><input type="checkbox" checked={noBlank} onChange={event => setNoBlank(event.target.checked)}/> {t.ignoreBlank}</label>
     {only && <span className="small">{t.onlyShowing} <span className="mono">{only}</span> <Button small onClick={() => setOnly('')}>{t.showAll}</Button></span>}
-    <span className="grow"/>{extra}<span className="small" data-totals={partial ? 'partial' : 'whole'}>{partial && <>{loaded}{t.colon}</>}<span className="count-add">+{additions}</span> <span className="count-del">−{deletions}</span>{without && <>　{without}</>}</span>
+    <span className="grow"/>{extra}<span className="small" data-totals={partial ? 'partial' : 'whole'}>{partial && <>{loaded}{t.colon}</>}{!none && <><span className="count-add">+{additions}</span> <span className="count-del">−{deletions}</span></>}{without && <>{!none && '　'}{without}</>}</span>
   </div>;
   const body: ReactNode = visible.length === 0 && files.length > 0 ? <div className="empty"><h3>{t.diffFilteredTitle}</h3><div className="acts"><Button small onClick={() => { setOnly(''); setFilter(''); }}>{t.showAll}</Button></div></div>
     : visible.map(({ file, index }) => <FileSection key={file.key} file={file} index={index} layout={layout} noBlank={noBlank} done={marks.has(file.key)} mark={mark} fileHref={fileHref} more={more} drawn={drawn}/>);

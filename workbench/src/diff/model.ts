@@ -31,10 +31,15 @@ export type FileDiff = {
   more: string | null;
 };
 
-/** The lines the files gained and lost between them, and how many files are left out of that because their lines were not counted. */
-export function totals(files: FileDiff[]): { additions: number; deletions: number; uncounted: number } {
+/**
+ * The lines the files gained and lost between them, and how many files are
+ * left out of that because their lines were not counted. A file whose content
+ * is the same gained and lost none: it is left out of nothing. `counted` is
+ * how many files the lines are of.
+ */
+export function totals(files: FileDiff[]): { additions: number; deletions: number; counted: number; uncounted: number } {
   const counted = files.filter(file => file.additions !== null && file.deletions !== null);
-  return { additions: counted.reduce((sum, file) => sum + file.additions!, 0), deletions: counted.reduce((sum, file) => sum + file.deletions!, 0), uncounted: files.length - counted.length };
+  return { counted: counted.length, additions: counted.reduce((sum, file) => sum + file.additions!, 0), deletions: counted.reduce((sum, file) => sum + file.deletions!, 0), uncounted: files.filter(file => file.uncompared !== 'identical').length - counted.length };
 }
 
 /** The lines of a hunk from their text as a patch has it: a blank, `-` or `+`, then the line. */

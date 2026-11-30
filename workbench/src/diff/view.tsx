@@ -77,7 +77,7 @@ export const DiffTable = memo(function DiffTable({ hunks, split, noBlank, side, 
 });
 function HunkRows({ header, rows, split, columns, side, drawn }: { header: string; rows: Row[]; split: boolean; columns: number; side?: Side; drawn: Draw }) {
   return <>
-    {header && <tbody><tr className="hunk" data-hunk><td className="n"/>{split ? <td className="s"/> : !side && <td className="n"/>}<td colSpan={side ? 2 : columns - 2}>{shown(header)}</td></tr></tbody>}
+    {header && <tbody><tr className="hunk" data-hunk><td className="n"/>{split || side ? <td className="s"/> : <td className="n"/>}<td colSpan={side ? 1 : columns - 2}>{shown(header)}</td></tr></tbody>}
     {rowBlocks(rows, blockSize).map((block, index) => <Rows key={index} count={split ? block.length : block.reduce((count, row) => count + (row[0] && row[1] && row[0].kind !== ' ' ? 2 : 1), 0)} columns={columns}>
       {() => block.map((row, at) => split ? <SplitRow key={at} row={row} drawn={drawn}/> : <UnifiedRows key={at} row={row} side={side} drawn={drawn}/>)}
     </Rows>)}

@@ -73,7 +73,9 @@ test('rows are cut into runs, and a file is reckoned as tall as its rows before 
 });
 test('the totals of a change leave out the files whose lines were not counted, and say how many those are', () => {
   const counted = (additions: number | null, deletions: number | null): FileDiff => ({ ...file('a', []), additions, deletions, uncompared: additions === null ? 'size' : null });
-  expect(totals([counted(2, 1), counted(null, null), counted(0, 3), counted(null, null)])).toEqual({ additions: 2, deletions: 4, uncounted: 2 });
-  expect(totals([counted(null, null)])).toEqual({ additions: 0, deletions: 0, uncounted: 1 });
-  expect(totals([])).toEqual({ additions: 0, deletions: 0, uncounted: 0 });
+  expect(totals([counted(2, 1), counted(null, null), counted(0, 3), counted(null, null)])).toEqual({ additions: 2, deletions: 4, counted: 2, uncounted: 2 });
+  expect(totals([counted(null, null)])).toEqual({ additions: 0, deletions: 0, counted: 0, uncounted: 1 });
+  expect(totals([])).toEqual({ additions: 0, deletions: 0, counted: 0, uncounted: 0 });
+  // only its mode changed: no line of it did, and that is known
+  expect(totals([counted(1, 1), { ...counted(null, null), uncompared: 'identical' }])).toEqual({ additions: 1, deletions: 1, counted: 1, uncounted: 0 });
 });
