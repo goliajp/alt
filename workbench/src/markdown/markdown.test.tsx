@@ -71,7 +71,8 @@ test('entities are characters, and what is written past any bound is still shown
 });
 test('an image of the repository is shown from where its bytes are answered, and one of another site is a link that is not fetched', () => {
   const out = renderToStaticMarkup(<Markdown source={'![shot](img/a.png) ![v](img/a.svg) ![out](https://x.test/a.png) ![bad](javascript:x) ![up](../../../a.png)'} directory="docs" pathHref={path => `/f/${path}`} imageHref={path => /\.png$/.test(path) ? `/raw/${path}` : undefined} outsideImage=" (outside)" tooLarge=""/>);
-  expect(out).toBe('<article class="readme"><p><a href="/f/docs/img/a.png"><img src="/raw/docs/img/a.png" alt="shot" loading="lazy"/></a> <a href="/f/docs/img/a.svg">v</a> <a href="https://x.test/a.png" target="_blank" rel="noopener noreferrer" data-outside-image="true">out<span class="muted"> (outside)</span></a> <span>bad</span> <span>up</span></p></article>');
-  // nothing on the page is fetched from another site
-  expect(out.match(/src="[^"]*"/g)).toEqual(['src="/raw/docs/img/a.png"']);
+  expect(out).toBe('<article class="readme"><p><a href="/f/docs/img/a.png"><span data-picture="/raw/docs/img/a.png">shot</span></a> <a href="/f/docs/img/a.svg">v</a> <a href="https://x.test/a.png" target="_blank" rel="noopener noreferrer" data-outside-image="true">out<span class="muted"> (outside)</span></a> <span>bad</span> <span>up</span></p></article>');
+  // nothing on the page is fetched from another site: the one picture there is to ask for is of the repository
+  expect(out).not.toContain('src=');
+  expect(out.match(/data-picture="[^"]*"/g)).toEqual(['data-picture="/raw/docs/img/a.png"']);
 });

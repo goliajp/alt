@@ -3,6 +3,7 @@ import type { Review } from '../api';
 import { byteChar } from '../invisible';
 import { changes, lastChanged, listed, locate, moreLines, pictured, rawHref, refsOf, reviewFiles, wholeText } from './browse';
 import type { LastChange } from './browse';
+import { limiter } from './costly';
 
 const original = globalThis.fetch;
 afterEach(() => { globalThis.fetch = original; });
@@ -157,4 +158,16 @@ test('a picture is told by its name, and the bytes of a file are asked for under
   expect(await wholeText('six', commit, '61')).toBe('whole text');
   await expect(wholeText('six', commit, '6e6f')).rejects.toMatchObject({ status: 413 });
   expect(asked[0]).toBe(`/web/repositories/six/source/content?commit=${commit}&path=61`);
+});
+
+test('the whole text of a file that is told to come again says after how long, and comes to who waits and asks again', async () => {
+  let asked = 0;
+  globalThis.fetch = (async () => ++asked < 3 ? new Response('{}', { status: 503, headers: { 'Retry-After': '2' } }) : new Response('whole text')) as typeof fetch;
+  await expect(wholeText('six', commit, '61')).rejects.toMatchObject({ status: 503, retryAfter: 2 });
+  const slept: number[] = [];
+  const places = limiter({ sleep: async ms => { slept.push(ms); } });
+  expect(await places.run(() => wholeText('six', commit, '61'))).toBe('whole text');
+  expect([asked, slept]).toEqual([3, [2000]]);
+  globalThis.fetch = (async () => new Response('{}', { status: 503, headers: { 'Retry-After': 'soon' } })) as typeof fetch;
+  await expect(wholeText('six', commit, '61')).rejects.toMatchObject({ status: 503, retryAfter: null });
 });

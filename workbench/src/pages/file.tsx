@@ -14,6 +14,7 @@ import { Link, navigate, useLocation } from '../router/nav';
 import { filesHref, href } from '../router/routes';
 import { Shown, useLoad } from '../resource';
 import { Signed } from '../people';
+import { Picture, rawPlaces } from '../picture';
 import { save, saved, useApp, usePageKeys } from '../shell/context';
 import { Copy, Seg, Time, Work } from '../shell/parts';
 import type { At, Repo } from './repo-frame';
@@ -117,7 +118,7 @@ export function FileView({ repo, at, located, left }: { repo: Repo; at: At; loca
   const copyAll = async () => {
     const held = state.value;
     if (!held || held.text === null) return;
-    try { await navigator.clipboard.writeText(held.truncated ? await browse.wholeText(repo.name, at.commit, located.hexPath) : held.text); toast(t.copiedAll); }
+    try { await navigator.clipboard.writeText(held.truncated ? await rawPlaces.run(() => browse.wholeText(repo.name, at.commit, located.hexPath)) : held.text); toast(t.copiedAll); }
     catch { toast(t.failed); }
   };
   const latest = last.value?.items[0];
@@ -141,7 +142,7 @@ export function FileView({ repo, at, located, left }: { repo: Repo; at: At; loca
       <Shown state={state} t={t} retry={() => refresh(value => value + 1)} lines={8}>{value => <>
         {value.truncated && <p className="notice file-note">{t.truncated}</p>}
         {((value.text !== null && hasInvisible(value.text)) || hasInvisible(located.path)) && <p className="notice file-note" data-invisible>{t.invisibleNote}</p>}
-        {value.text !== null ? null : browse.pictured(name) && answered && undrawn !== raw ? <div className="picture"><img src={raw} alt={name} onError={() => setUndrawn(raw)}/></div> : <div className="empty"><h3>{t.binaryTitle}</h3><p>{t.binaryBody.replace('{size}', byteSize(BigInt(value.bytes)))}</p></div>}
+        {value.text !== null ? null : browse.pictured(name) && answered && undrawn !== raw ? <div className="picture"><Picture source={raw} alt={name} undrawn={() => setUndrawn(raw)}/></div> : <div className="empty"><h3>{t.binaryTitle}</h3><p>{t.binaryBody.replace('{size}', byteSize(BigInt(value.bytes)))}</p></div>}
         {value.text !== null && <Code text={value.text} name={name} lit={lit} last={litLast}/>}
       </>}</Shown>
     </div>

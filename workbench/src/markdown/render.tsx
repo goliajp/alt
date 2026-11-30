@@ -1,8 +1,9 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { shown } from '../invisible';
 import { Link } from '../router/nav';
 import { Highlighted } from '../highlight/view';
+import { Picture } from '../picture';
 import { headingPrefix, maxSource, parseMarkdown } from './parse';
 import type { Block } from './parse';
 import type { Inline } from './inline';
@@ -29,7 +30,9 @@ function inline(nodes: Inline[], links: Links): ReactNode {
 }
 /**
  * An image of the repository, where the page is told where its bytes are, is
- * shown and leads to its file. One of another site is not fetched, so that
+ * shown and leads to its file; what it is named stands in its place until it
+ * has come, and where it does not come: nothing is there, or it is not the kind
+ * of image its name says. One of another site is not fetched, so that
  * reading a document tells no one else of it: it is a link that says so.
  */
 function image(target: string, alt: string, links: Links, key: number): ReactNode {
@@ -37,12 +40,7 @@ function image(target: string, alt: string, links: Links, key: number): ReactNod
   if (!resolved || resolved.kind === 'anchor') return <span key={key}>{text}</span>;
   if (resolved.kind === 'external') return <a key={key} href={resolved.href} target="_blank" rel="noopener noreferrer" data-outside-image>{text}{links.outsideImage && <span className="muted">{links.outsideImage}</span>}</a>;
   const source = links.imageHref?.(resolved.path);
-  return <Link key={key} href={links.pathHref(resolved.path)}>{source ? <Picture source={source} alt={alt} text={text}/> : text}</Link>;
-}
-/** An image, or what it is named where the browser could not draw it: nothing is there, or it is not the kind of image its name says. */
-function Picture({ source, alt, text }: { source: string; alt: string; text: string }) {
-  const [undrawn, setUndrawn] = useState(false);
-  return undrawn ? <>{text}</> : <img src={source} alt={alt} loading="lazy" onError={() => setUndrawn(true)}/>;
+  return <Link key={key} href={links.pathHref(resolved.path)}>{source ? <Picture source={source} alt={alt}>{text}</Picture> : text}</Link>;
 }
 /** A link, or only what it says where its target may lead nowhere. */
 function anchor(target: string, title: string, children: ReactNode, links: Links, key: number): ReactNode {
