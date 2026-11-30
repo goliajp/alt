@@ -135,7 +135,8 @@ fn the_files_a_commit_changed_are_found_within_bounds_whatever_its_trees_hold() 
         entries.extend(names.iter().map(|name| (FILE, name.as_bytes(), blob)));
         large = Some(made.tree(&entries));
     }
-    let files = found(large.unwrap());
+    let mut reader = Reader::new(&made as &dyn Objects, None).within_bytes(treediff::TREES);
+    let files = treediff::between(&mut reader, None, large).unwrap();
     assert_eq!((files.files.len(), files.left_out), (0, true));
     // a directory of a name longer than a path is found by: nothing under it is
     let long = made.tree(&[
@@ -410,7 +411,7 @@ fn the_files_of_a_page_are_compared_within_what_comparing_may_come_to() {
     // the first is not compared, the next four are, and the sixth begins the next page
     let compared = |name: &str| (name.to_owned(), None, true);
     let page_one = [
-        ("a".to_owned(), Some("size"), false),
+        ("a".to_owned(), Some("lines"), false),
         compared("b"),
         compared("c"),
         compared("d"),
@@ -425,7 +426,7 @@ fn the_files_of_a_page_are_compared_within_what_comparing_may_come_to() {
     let one = changes::of((&made, "made"), (commit, None), Some(b"g"), 0).unwrap();
     assert_eq!(told(&one), [compared("g")]);
     let one = changes::of((&made, "made"), (commit, None), Some(b"a"), 0).unwrap();
-    assert_eq!(told(&one), [("a".to_owned(), Some("size"), false)]);
+    assert_eq!(told(&one), [("a".to_owned(), Some("lines"), false)]);
 }
 
 #[test]
