@@ -100,13 +100,21 @@ fn a_client_does_not_wait_for_a_daemon_that_listened_and_is_gone() {
     std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
     let sock = alt_dir.join("daemon.sock");
-    let said = std::thread::scope(|scope| {
-        scope.spawn(|| {
+    let (said, asked) = std::thread::scope(|scope| {
+        let asked = scope.spawn(|| {
             wait_for(&alt_dir.join("spawned"));
             let listener = UnixListener::bind(&sock).unwrap();
             std::fs::write(alt_dir.join("listening"), "").unwrap();
             // gone once the client has asked it what it is
-            let (mut client, _) = listener.accept().unwrap();
+            listener.set_nonblocking(true).unwrap();
+            let mut client = loop {
+                match listener.accept() {
+                    Ok((client, _)) => break client,
+                    Err(_) if alt_dir.join("answered").exists() => return false,
+                    Err(_) => std::thread::sleep(Duration::from_millis(5)),
+                }
+            };
+            client.set_nonblocking(false).unwrap();
             assert_eq!(read_frame(&mut client).unwrap(), HELLO);
             drop((client, listener));
             std::fs::remove_file(&sock).unwrap();
@@ -114,12 +122,14 @@ fn a_client_does_not_wait_for_a_daemon_that_listened_and_is_gone() {
             let listener = UnixListener::bind(&sock).unwrap();
             claim(&bin, &alt_dir);
             answers(&listener, &bin, &alt_dir);
+            true
         });
         let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
         std::fs::write(alt_dir.join("answered"), "").unwrap();
-        said
+        (said, asked.join().unwrap())
     });
     left.kill().unwrap();
     left.wait().unwrap();
+    assert!(asked, "the client asked no daemon what it is");
     assert_eq!(String::from_utf8_lossy(&said.stdout), head);
 }
