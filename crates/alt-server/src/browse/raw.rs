@@ -49,6 +49,32 @@ pub struct Answer {
     pub place: Option<Place>,
 }
 
+impl Answer {
+    /// an answer with nothing of the file
+    fn unread(status: u16, headers: Vec<(&'static str, String)>) -> Self {
+        Answer {
+            status,
+            content_type: None,
+            headers,
+            body: Body::none(),
+            place: None,
+        }
+    }
+}
+
+/// The headers every answer about a file of that tag has. Who may read the
+/// file is asked of the service every time it is shown: a browser keeps it
+/// only to be told that it has not changed.
+fn kept(tag: &str) -> Vec<(&'static str, String)> {
+    let policy = "sandbox; default-src 'none'";
+    vec![
+        ("ETag", tag.to_owned()),
+        ("Cache-Control", "private, no-cache".to_owned()),
+        ("Content-Security-Policy", policy.to_owned()),
+        ("Accept-Ranges", "bytes".to_owned()),
+    ]
+}
+
 /// The type bytes are given as and whether a browser shows them in place,
 /// by the `beginning` of a file and whether that is all of it: one of four
 /// kinds of image by how it begins, text where the beginning is UTF-8 and a
@@ -164,24 +190,7 @@ pub(super) fn of(
     let mut reader = Reader::new(objects, gone);
     let (oid, len) = file(&mut reader, commit, path)?;
     let tag = format!("\"{oid}\"");
-    // who may read the file is asked of the service every time it is shown:
-    // a browser keeps it only to be told that it has not changed
-    let mut headers = vec![
-        ("ETag", tag.clone()),
-        ("Cache-Control", "private, no-cache".to_owned()),
-        (
-            "Content-Security-Policy",
-            "sandbox; default-src 'none'".to_owned(),
-        ),
-        ("Accept-Ranges", "bytes".to_owned()),
-    ];
-    let unread = |status, headers| Answer {
-        status,
-        content_type: None,
-        headers,
-        body: Body::none(),
-        place: None,
-    };
+    let (mut headers, unread) = (kept(&tag), Answer::unread);
     let part = match wanted(asked, &tag, len) {
         Wanted::Unmet => return Ok(unread(412, headers)),
         Wanted::Has => return Ok(unread(304, headers)),
