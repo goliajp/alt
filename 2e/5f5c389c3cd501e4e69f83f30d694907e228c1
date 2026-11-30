@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: read every line and span of a document by going over it once, and end a line at a line feed or a carriage return alone
+author-type: human
+author: doracawl
+touched: workbench/src/markdown/bounds.test.tsx
+touched: workbench/src/markdown/inline.ts
+touched: workbench/src/markdown/lines.ts
+touched: workbench/src/markdown/parse.ts
+touched: workbench/src/markdown/spans.ts
+touched: workbench/src/markdown/work.ts
