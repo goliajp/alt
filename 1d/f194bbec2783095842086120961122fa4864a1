@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: ask why a picture did not come and not for one that is not there again, ask anew for one that may come still, and give up the place of one that neither comes nor fails
+author-type: human
+author: doracawl
+touched: workbench/src/picture-asked.test.ts
+touched: workbench/src/picture-asked.ts
+touched: workbench/src/picture.tsx
