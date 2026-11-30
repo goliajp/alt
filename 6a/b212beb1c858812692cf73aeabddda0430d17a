@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: end an answer of last changes where going on from it would read more than a request reads to hold what it says, so that none is refused for what an answer said
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/far_tests.rs
+touched: crates/alt-server/src/browse/last.rs
+touched: crates/alt-server/src/browse/last_owed.rs
+touched: crates/alt-server/src/browse/last_told.rs
+touched: crates/alt-server/src/browse/trees.rs
