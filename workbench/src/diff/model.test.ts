@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { blankOnly, changedSpan, changedTree, hunkHeader, hunkLines, pairRows, parsePatch, rowBlocks, rowCount, withoutBlankChanges } from './model';
+import { blankOnly, changedSpan, changedTree, hunkHeader, hunkLines, pairRows, parsePatch, rowBlocks, rowCount, totals, withoutBlankChanges } from './model';
 import type { FileDiff, Line } from './model';
 
 const patch = ['--- a/src/lib.rs', '+++ b/src/lib.rs', '@@ -7,5 +7,6 @@ fn main() {', ' let a = 1;', '-let b = 2;', '-let c = 3;', '+let b = 20;', '+let c = 3;', '+let d = 4;', ' done();', '@@ -40 +41,0 @@', '-gone', '\\ No newline at end of file', ''].join('\n');
@@ -70,4 +70,10 @@ test('rows are cut into runs, and a file is reckoned as tall as its rows before 
   expect(rowBlocks([], 2)).toEqual([]);
   expect(rowCount(file('a'), false)).toBe(2 + 7 + 1);
   expect(rowCount(file('a'), true)).toBe(2 + 5 + 1);
+});
+test('the totals of a change leave out the files whose lines were not counted, and say how many those are', () => {
+  const counted = (additions: number | null, deletions: number | null): FileDiff => ({ ...file('a', []), additions, deletions, uncompared: additions === null ? 'size' : null });
+  expect(totals([counted(2, 1), counted(null, null), counted(0, 3), counted(null, null)])).toEqual({ additions: 2, deletions: 4, uncounted: 2 });
+  expect(totals([counted(null, null)])).toEqual({ additions: 0, deletions: 0, uncounted: 1 });
+  expect(totals([])).toEqual({ additions: 0, deletions: 0, uncounted: 0 });
 });

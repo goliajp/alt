@@ -79,7 +79,7 @@ test('a page of changes says why a file is not compared, and is asked for withou
     change('text', null, { additions: 2, deletions: 1, hunks: [{ old_start: 1, old_lines: 1, new_start: 1, new_lines: 2, section: null, lines: ['-a', '+b', '+c'] }], hunks_next: '3' }),
   ] }]]);
   const page = await changes('five', commit, undefined);
-  expect(page.files.map(file => [file.path, file.uncompared, file.additions, file.deletions, file.more])).toEqual([['bin', 'binary', 0, 0, null], ['long', 'lines', 0, 0, null], ['text', null, 2, 1, '3']]);
+  expect(page.files.map(file => [file.path, file.uncompared, file.additions, file.deletions, file.more])).toEqual([['bin', 'binary', null, null, null], ['long', 'lines', null, null, null], ['text', null, 2, 1, '3']]);
   expect([page.total, page.next]).toEqual([9, '3']);
   await changes('five', commit, '3', undefined, true);
   expect(asked).toEqual([`/web/repositories/five/commits/${commit}/changes`, `/web/repositories/five/commits/${commit}/changes?after=3&brief=1`]);
@@ -98,6 +98,6 @@ test('the changes of a review say why they are not compared in the words of a re
   ] } as unknown as Review;
   const files = reviewFiles(review);
   expect(files.map(file => [file.path, file.uncompared, file.hunks.length, file.additions, file.deletions])).toEqual([
-    ['compared', null, 1, 1, 1], ['image', 'binary', 0, 0, 0], ['left out', 'room', 0, 0, 0], ['long', 'lines', 1, 2, 1], ['earlier', 'room', 0, 0, 0], ['earlier text', null, 1, 1, 1],
+    ['compared', null, 1, 1, 1], ['image', 'binary', 0, null, null], ['left out', 'room', 0, null, null], ['long', 'lines', 1, null, null], ['earlier', 'room', 0, null, null], ['earlier text', null, 1, 1, 1],
   ]);
 });

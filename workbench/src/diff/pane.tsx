@@ -7,7 +7,7 @@ import { hasInvisible, shown as drawn } from '../invisible';
 import { Link } from '../router/nav';
 import { useApp, usePageKeys } from '../shell/context';
 import { Copy, RailTitle, Seg } from '../shell/parts';
-import { changedTree } from './model';
+import { changedTree, totals } from './model';
 import type { FileDiff, TreeNode } from './model';
 import { DiffTable } from './view';
 
@@ -21,6 +21,13 @@ function useNarrow(): boolean {
     media.addEventListener('change', listener);
     return () => media.removeEventListener('change', listener);
   }, () => window.matchMedia(narrowWindow).matches, () => false);
+}
+/** The lines a file gained and lost, or in a word why they were not counted. */
+function Counts({ file }: { file: FileDiff }) {
+  const { t } = useApp();
+  if (file.additions !== null && file.deletions !== null) return <><span className="count-add">+{file.additions}</span> <span className="count-del">−{file.deletions}</span></>;
+  const words = { binary: t.uncountedBinary, identical: t.uncountedIdentical, link: t.uncountedLink, size: t.uncountedSize, lines: t.uncountedLines, room: t.uncountedRoom, unasked: '' };
+  return <span className="muted" data-uncounted={file.uncompared ?? 'none'}>{file.uncompared ? words[file.uncompared] : '—'}</span>;
 }
 export const kinds = { added: ['a', 'kindAdded'], deleted: ['d', 'kindDeleted'], modified: ['m', 'kindModified'], renamed: ['m', 'kindRenamed'] } as const;
 
@@ -55,7 +62,7 @@ function Tree({ nodes, seen, mark, only, setOnly, shown }: { nodes: TreeNode[]; 
     const done = seen.has(node.file.key);
     return <li key={node.file.key}><span className={`tree-row${done ? ' seen' : ''}`}>
       <span className="tw"/>
-      <a href={`#f${node.index}`}><span className="t">{drawn(node.name)}</span><span className={`st ${tone}`}>{t[word]} +{node.file.additions} −{node.file.deletions}</span></a>
+      <a href={`#f${node.index}`}><span className="t">{drawn(node.name)}</span><span className={`st ${tone}`}>{t[word]} <Counts file={node.file}/></span></a>
       <input type="checkbox" checked={done} aria-label={`${t.seen} ${node.file.path}`} onChange={event => mark(node.file, event.target.checked)}/>
     </span></li>;
   })}</ul>;
@@ -79,7 +86,7 @@ function FileSection({ file, index, layout, noBlank, done, mark, fileHref, more 
       {file.previousPath && <><span className="file muted">{file.previousPath}</span><span className="muted">→</span></>}
       {to ? <Link className="file" href={to}>{drawn(file.path)}</Link> : <span className="file">{drawn(file.path)}</span>}
       {file.objects && <span className="small muted mono objects hide-sm" title={`${file.objects[0] ?? '∅'} → ${file.objects[1] ?? '∅'}`}>{file.objects[0]?.slice(0, 8) ?? '∅'} → {file.objects[1]?.slice(0, 8) ?? '∅'}</span>}
-      <span className="grow"/><span className="count-add">+{file.additions}</span><span className="count-del">−{file.deletions}</span><Copy text={file.path} label={t.copyPath}/>
+      <span className="grow"/><span className="counts"><Counts file={file}/></span><Copy text={file.path} label={t.copyPath}/>
     </div>
     {!done && (hasInvisible(file.path) || file.hunks.some(hunk => hunk.lines.some(line => hasInvisible(line.text)))) && <p className="notice file-note" data-invisible>{t.invisibleNote}</p>}
     {done ? <p className="folded">{t.seenFolded}</p> : <>
@@ -142,11 +149,13 @@ export function useDiffPane({ files, total, storageKey, fileHref, more, rest }: 
   // the files the service counted, of which the page may hold only the first pages
   const all = total ?? files.length, partial = files.length < all;
   const loaded = t.loadedFiles.replace('{n}', String(files.length)).replace('{total}', String(all));
-  const additions = files.reduce((sum, file) => sum + file.additions, 0), deletions = files.reduce((sum, file) => sum + file.deletions, 0);
+  const { additions, deletions, uncounted } = totals(files);
+  const without = uncounted > 0 && <span className="muted" data-without={uncounted}>{t.totalsWithout.replace('{n}', String(uncounted))}</span>;
   const left: ReactNode = <>
     <RailTitle hint={<span id="seen-count">{t.seenCount.replace('{n}', String(files.filter(file => marks.has(file.key)).length)).replace('{total}', String(all))}</span>}>{t.changedFiles.replace('{n}', String(all))}</RailTitle>
     <Input type="search" className="tree-filter" value={filter} placeholder={t.filterByPath} aria-label={t.filterByPath} onChange={event => setFilter(event.target.value)}/>
     <nav className="tree" aria-label={t.changedFilesLabel}><Tree nodes={tree} seen={marks} mark={mark} only={only} setOnly={setOnly} shown={shown}/></nav>
+    {without && <p className="small rail-hint">{without}</p>}
     {partial && <p className="small rail-hint" data-partial>{loaded}{rest && <>　<Button small busy={rest.busy} onClick={rest.load}>{t.loadRest}</Button></>}</p>}
     <p className="small muted rail-hint">{t.diffRailHint}</p>
     <p className="small muted rail-hint"><kbd>n</kbd> <kbd>p</kbd> {t.keysChange}</p>
@@ -156,7 +165,7 @@ export function useDiffPane({ files, total, storageKey, fileHref, more, rest }: 
     {!narrow && <Seg label={t.layout} value={layout} choices={[['split', t.sideBySide], ['unified', t.unified]]} onChange={setLayout}/>}
     <label className="check"><input type="checkbox" checked={noBlank} onChange={event => setNoBlank(event.target.checked)}/> {t.ignoreBlank}</label>
     {only && <span className="small">{t.onlyShowing} <span className="mono">{only}</span> <Button small onClick={() => setOnly('')}>{t.showAll}</Button></span>}
-    <span className="grow"/>{extra}<span className="small" data-totals={partial ? 'partial' : 'whole'}>{partial && <>{loaded}{t.colon}</>}<span className="count-add">+{additions}</span> <span className="count-del">−{deletions}</span></span>
+    <span className="grow"/>{extra}<span className="small" data-totals={partial ? 'partial' : 'whole'}>{partial && <>{loaded}{t.colon}</>}<span className="count-add">+{additions}</span> <span className="count-del">−{deletions}</span>{without && <>　{without}</>}</span>
   </div>;
   const body: ReactNode = visible.length === 0 && files.length > 0 ? <div className="empty"><h3>{t.diffFilteredTitle}</h3><div className="acts"><Button small onClick={() => { setOnly(''); setFilter(''); }}>{t.showAll}</Button></div></div>
     : visible.map(({ file, index }) => <FileSection key={file.key} file={file} index={index} layout={layout} noBlank={noBlank} done={marks.has(file.key)} mark={mark} fileHref={fileHref} more={more}/>);

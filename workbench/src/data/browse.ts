@@ -159,7 +159,7 @@ function fileDiff(change: Change): FileDiff {
   const compared = change.compared;
   return {
     key: change.path, path: change.display_path, previousPath: change.previous_display_path, kind: change.kind,
-    additions: compared?.additions ?? 0, deletions: compared?.deletions ?? 0,
+    additions: change.uncompared === null && compared ? compared.additions : null, deletions: change.uncompared === null && compared ? compared.deletions : null,
     uncompared: change.uncompared, bytes: [change.before_bytes, change.after_bytes], objects: [change.before ?? null, change.after ?? null],
     hunks: hunksOf(compared),
     more: compared?.hunks_next ?? null,
@@ -196,7 +196,7 @@ export function reviewFiles(review: Review): FileDiff[] {
     const why = change.uncompared === 'size' ? 'room' : change.uncompared ?? (!compared && change.patch === null ? 'room' : null);
     return {
       key: change.path, path: change.path, previousPath: null, kind: reviewKinds[change.kind] ?? 'modified',
-      additions: compared?.additions ?? count('+'), deletions: compared?.deletions ?? count('-'),
+      additions: why === null ? compared?.additions ?? count('+') : null, deletions: why === null ? compared?.deletions ?? count('-') : null,
       uncompared: why,
       bytes: [null, null], objects: [change.before, change.after], hunks, more: null,
     };

@@ -16,8 +16,9 @@ export type FileDiff = {
   path: string;
   previousPath: string | null;
   kind: FileKind;
-  additions: number;
-  deletions: number;
+  /** the lines added and taken away, or null where the two versions were not compared and the count is not known */
+  additions: number | null;
+  deletions: number | null;
   /** why the two versions are not compared, where they are not */
   uncompared: Uncompared;
   bytes: [number | null, number | null];
@@ -27,6 +28,12 @@ export type FileDiff = {
   /** what the lines after these are asked for with, where the service held some back */
   more: string | null;
 };
+
+/** The lines the files gained and lost between them, and how many files are left out of that because their lines were not counted. */
+export function totals(files: FileDiff[]): { additions: number; deletions: number; uncounted: number } {
+  const counted = files.filter(file => file.additions !== null && file.deletions !== null);
+  return { additions: counted.reduce((sum, file) => sum + file.additions!, 0), deletions: counted.reduce((sum, file) => sum + file.deletions!, 0), uncounted: files.length - counted.length };
+}
 
 /** The lines of a hunk from their text as a patch has it: a blank, `-` or `+`, then the line. */
 export function hunkLines(lines: string[], oldStart: number, newStart: number): Line[] {
