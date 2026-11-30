@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: have no browser keep the bytes of a file
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/raw.rs
+touched: crates/alt-server/src/browse/raw_tests.rs
+touched: crates/alt-server/tests/it/database/browser/raw.rs
