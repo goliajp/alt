@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { codePoint, displayedParts, hasInvisible, shownBytes, visibleParts } from './invisible';
+import { byteChar, codePoint, displayedParts, hasInvisible, shownBytes, visibleParts } from './invisible';
 
 test('characters that reorder or hide text are told apart from the text around them', () => {
   expect(visibleParts('plain text, 中文, émoji 👩‍💻')).toEqual(['plain text, 中文, émoji 👩‍💻']);
@@ -27,12 +27,14 @@ test('what the service wrote out by its number or its byte is told apart as the 
   expect(displayedParts('zero​width and \\q \\u{zz}')).toEqual(['zero', 0x200b, 'width and \\q \\u{zz}']);
   expect(displayedParts('')).toEqual([]);
 });
-test('a byte the service marked as no text is drawn as the byte it is, and only in a line said to have such marks', () => {
+test('a byte that is no text is drawn as the byte it is, and a character a file has is never taken for one', () => {
   const drawn = (text: string) => renderToStaticMarkup(createElement(Fragment, null, shownBytes(text)));
-  expect(drawn('-caf')).toBe('-caf<span class="ctl" role="img" aria-label="\\xe8" data-byte="true">\\xe8</span>');
-  expect(drawn('+caf')).not.toBe(drawn('+caf'));
-  expect(drawn('a‮')).toBe('<span class="ctl" role="img" aria-label="\\x80" data-byte="true">\\x80</span>a<span class="ctl" role="img" aria-label="\\xff" data-byte="true">\\xff</span><span class="ctl" role="img" aria-label="U+202E RIGHT-TO-LEFT OVERRIDE" title="RIGHT-TO-LEFT OVERRIDE">U+202E</span>');
-  // a character below the marks, and plain text, are as they are
-  expect(drawn('ab')).toBe('ab');
-  expect(drawn('plain')).toBe('plain');
+  expect(drawn(`-caf${byteChar(0xe8)}`)).toBe('-caf<span class="ctl" role="img" aria-label="\\xe8" data-byte="true">\\xe8</span>');
+  expect(drawn(`+caf${byteChar(0xe8)}`)).not.toBe(drawn(`+caf${byteChar(0xe9)}`));
+  expect(drawn(`${byteChar(0x80)}a${byteChar(0xff)}\u202e`)).toBe('<span class="ctl" role="img" aria-label="\\x80" data-byte="true">\\x80</span>a<span class="ctl" role="img" aria-label="\\xff" data-byte="true">\\xff</span><span class="ctl" role="img" aria-label="U+202E RIGHT-TO-LEFT OVERRIDE" title="RIGHT-TO-LEFT OVERRIDE">U+202E</span>');
+  // the characters a byte was once written as, and the one that holds its place, are what a file has where no byte is told of
+  for (const text of ['caf\uf7e9', '\uf780\uf7ff', 'caf\ufffd', 'plain', '']) expect(drawn(text)).toBe(text);
+  expect(drawn('caf\uf7e9')).not.toBe(drawn(`caf${byteChar(0xe9)}`));
+  // the half of a pair that belongs to a character before it is that character
+  expect(drawn(`\u{1f600}\u{10080}${byteChar(0x80)}`)).toBe('\u{1f600}\u{10080}<span class="ctl" role="img" aria-label="\\x80" data-byte="true">\\x80</span>');
 });

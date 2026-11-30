@@ -1,3 +1,6 @@
+import type { ByteMark } from '../api';
+import { byteChar } from '../invisible';
+
 /** One line of a hunk: which version has it, its number in each, and its text without the line end. */
 export type Line = { kind: ' ' | '-' | '+'; old: number | null; new: number | null; text: string };
 export type Hunk = { header: string; lines: Line[] };
@@ -25,7 +28,7 @@ export type FileDiff = {
   /** the ids of the two versions, where the service tells them */
   objects?: [string | null, string | null];
   hunks: Hunk[];
-  /** whether the lines hold marks the service wrote for bytes that are no text */
+  /** whether the lines hold bytes that are no text, which the service told of */
   byteMarks?: boolean;
   /** what the lines after these are asked for with, where the service held some back */
   more: string | null;
@@ -42,6 +45,23 @@ export function totals(files: FileDiff[]): { additions: number; deletions: numbe
   return { counted: counted.length, additions: counted.reduce((sum, file) => sum + file.additions!, 0), deletions: counted.reduce((sum, file) => sum + file.deletions!, 0), uncounted: files.filter(file => file.uncompared !== 'identical').length - counted.length };
 }
 
+/**
+ * Lines with each byte the service lists put where its place is held: the
+ * service writes U+FFFD for a byte that is no text and says beside the lines
+ * which byte it was. A mark that points at anything else is not followed.
+ */
+export function withBytes(lines: string[], marks: ByteMark[] | undefined): string[] {
+  if (!marks?.length) return lines;
+  const byLine = new Map<number, ByteMark[]>();
+  for (const mark of marks) byLine.set(mark[0], [...(byLine.get(mark[0]) ?? []), mark]);
+  return lines.map((line, index) => {
+    const here = byLine.get(index);
+    if (!here) return line;
+    const units = line.split('');
+    for (const [, at, byte] of here) if (units[at] === '\ufffd' && byte >= 0x80 && byte <= 0xff) units[at] = byteChar(byte);
+    return units.join('');
+  });
+}
 /** The lines of a hunk from their text as a patch has it: a blank, `-` or `+`, then the line. */
 export function hunkLines(lines: string[], oldStart: number, newStart: number): Line[] {
   let old = oldStart, next = newStart;
@@ -65,8 +85,8 @@ const header = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
  * the two files) is passed over, and a patch without a hunk header is one hunk
  * from the first line after those names.
  */
-export function parsePatch(patch: string): Hunk[] {
-  const lines = patch.split('\n');
+export function parsePatch(patch: string, marks?: ByteMark[]): Hunk[] {
+  const lines = withBytes(patch.split('\n'), marks);
   if (lines.at(-1) === '') lines.pop();
   const hunks: Hunk[] = [];
   let current: { header: string; old: number; next: number; body: string[] } | undefined;

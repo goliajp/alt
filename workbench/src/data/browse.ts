@@ -1,6 +1,6 @@
 import { api, ApiError, query, repoPath } from '../api';
 import type { Blob, Commit, Compared, Page, Repository, Review, Tree } from '../api';
-import { hunkHeader, hunkLines, parsePatch } from '../diff/model';
+import { hunkHeader, hunkLines, parsePatch, withBytes } from '../diff/model';
 import type { FileDiff, FileKind, Uncompared } from '../diff/model';
 import { pathToHex } from '../router/routes';
 import { costly } from './costly';
@@ -183,7 +183,7 @@ export async function lastChanged(name: string, commit: string, hexPath: string,
 type Change = { before?: string | null; after?: string | null; path: string; display_path: string; previous_display_path: string | null; kind: FileKind; before_bytes: number | null; after_bytes: number | null; uncompared: Exclude<Uncompared, 'room'>; compared: Compared | null };
 type ChangesAnswer = { commit: string; parent: string | null; files: number; files_truncated: boolean; next: string | null; changes: Change[] };
 function hunksOf(compared: Compared | null | undefined) {
-  return (compared?.hunks ?? []).map(hunk => ({ header: hunkHeader(hunk.old_start, hunk.old_lines, hunk.new_start, hunk.new_lines, hunk.section), lines: hunkLines(hunk.lines, hunk.old_start, hunk.new_start) }));
+  return (compared?.hunks ?? []).map(hunk => ({ header: hunkHeader(hunk.old_start, hunk.old_lines, hunk.new_start, hunk.new_lines, hunk.section), lines: hunkLines(withBytes(hunk.lines, hunk.byte_marks), hunk.old_start, hunk.new_start) }));
 }
 function fileDiff(change: Change): FileDiff {
   const compared = change.compared;
@@ -191,7 +191,7 @@ function fileDiff(change: Change): FileDiff {
     key: change.path, path: change.display_path, previousPath: change.previous_display_path, kind: change.kind,
     additions: change.uncompared === null && compared ? compared.additions : null, deletions: change.uncompared === null && compared ? compared.deletions : null,
     uncompared: change.uncompared, bytes: [change.before_bytes, change.after_bytes], objects: [change.before ?? null, change.after ?? null],
-    hunks: hunksOf(compared), byteMarks: compared?.byte_marks ?? false,
+    hunks: hunksOf(compared), byteMarks: (compared?.hunks ?? []).some(hunk => (hunk.byte_marks?.length ?? 0) > 0),
     more: compared?.hunks_next ?? null,
   };
 }
@@ -208,7 +208,8 @@ export async function changes(name: string, commit: string, after: string | unde
 export async function moreLines(name: string, commit: string, file: FileDiff, signal?: AbortSignal): Promise<FileDiff> {
   const answer = await costly.run(() => api.request<ChangesAnswer>(repoPath(name, `/commits/${commit}/changes`) + query({ path: file.key, after: file.more ?? undefined }), undefined, signal), signal);
   const rest = fileDiff(answer.changes[0]);
-  return { ...file, hunks: [...file.hunks, ...rest.hunks], more: rest.more };
+  // each answer tells of the bytes of its own lines alone
+  return { ...file, hunks: [...file.hunks, ...rest.hunks], byteMarks: file.byteMarks || rest.byteMarks, more: rest.more };
 }
 
 const reviewKinds: Record<string, FileKind> = { added: 'added', add: 'added', deleted: 'deleted', delete: 'deleted', renamed: 'renamed' };
@@ -220,7 +221,7 @@ const reviewKinds: Record<string, FileKind> = { added: 'added', add: 'added', de
 export function reviewFiles(review: Review): FileDiff[] {
   return review.changes.map(change => {
     const compared = change.compared;
-    const hunks = compared ? hunksOf(compared) : change.patch === null ? [] : parsePatch(change.patch);
+    const hunks = compared ? hunksOf(compared) : change.patch === null ? [] : parsePatch(change.patch, change.byte_marks);
     const count = (kind: '+' | '-') => hunks.reduce((sum, hunk) => sum + hunk.lines.filter(line => line.kind === kind).length, 0);
     // a review says `size` where it had no room for the two versions, which is another thing than a file too large to compare
     const why = change.uncompared === 'size' ? 'room' : change.uncompared ?? (!compared && change.patch === null ? 'room' : null);
@@ -228,7 +229,7 @@ export function reviewFiles(review: Review): FileDiff[] {
       key: change.path, path: change.path, previousPath: null, kind: reviewKinds[change.kind] ?? 'modified',
       additions: why === null ? compared?.additions ?? count('+') : null, deletions: why === null ? compared?.deletions ?? count('-') : null,
       uncompared: why,
-      bytes: [null, null], objects: [change.before, change.after], hunks, byteMarks: compared?.byte_marks ?? change.byte_marks ?? false, more: null,
+      bytes: [null, null], objects: [change.before, change.after], hunks, byteMarks: (change.byte_marks?.length ?? 0) > 0 || (compared?.hunks ?? []).some(hunk => (hunk.byte_marks?.length ?? 0) > 0), more: null,
     };
   });
 }

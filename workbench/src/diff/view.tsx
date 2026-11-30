@@ -62,7 +62,7 @@ function UnifiedRows({ row, side, drawn }: { row: Row; side?: Side; drawn: Draw 
 }
 
 /** The hunks of one file as a table: two columns side by side, or one. */
-export const DiffTable = memo(function DiffTable({ hunks, split, noBlank, side, byteMarks }: { hunks: Hunk[]; split: boolean; noBlank: boolean; side?: Side; byteMarks?: boolean }) {
+export const DiffTable = memo(function DiffTable({ hunks, split, noBlank, side }: { hunks: Hunk[]; split: boolean; noBlank: boolean; side?: Side }) {
   const columns = split ? 6 : side ? 3 : 4;
   return <div className="scroll-x"><table className={`diff ${split ? 'split' : 'unified'}`}>
     <colgroup>{split ? <><col className="n"/><col className="s"/><col/><col className="n"/><col className="s"/><col/></> : <><col className="n"/>{!side && <col className="n"/>}<col className="s"/><col/></>}</colgroup>
@@ -71,7 +71,7 @@ export const DiffTable = memo(function DiffTable({ hunks, split, noBlank, side, 
       const rows = noBlank ? withoutBlankChanges(paired) : paired;
       // a hunk that changed only blanks has nothing left to show
       if (noBlank && paired.every(row => row[0]?.kind === ' ' || blankOnly(row))) return null;
-      return <HunkRows key={index} header={hunk.header} rows={rows} split={split} columns={columns} side={split ? undefined : side} drawn={byteMarks ? shownBytes : shown}/>;
+      return <HunkRows key={index} header={hunk.header} rows={rows} split={split} columns={columns} side={split ? undefined : side} drawn={shownBytes}/>;
     })}
   </table></div>;
 });

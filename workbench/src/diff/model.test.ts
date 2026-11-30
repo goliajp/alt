@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { blankOnly, changedSpan, changedTree, hunkHeader, hunkLines, pairRows, parsePatch, rowBlocks, rowCount, totals, withoutBlankChanges } from './model';
+import { blankOnly, changedSpan, changedTree, hunkHeader, hunkLines, pairRows, parsePatch, rowBlocks, rowCount, totals, withBytes, withoutBlankChanges } from './model';
 import type { FileDiff, Line } from './model';
 
 const patch = ['--- a/src/lib.rs', '+++ b/src/lib.rs', '@@ -7,5 +7,6 @@ fn main() {', ' let a = 1;', '-let b = 2;', '-let c = 3;', '+let b = 20;', '+let c = 3;', '+let d = 4;', ' done();', '@@ -40 +41,0 @@', '-gone', '\\ No newline at end of file', ''].join('\n');
@@ -78,4 +78,13 @@ test('the totals of a change leave out the files whose lines were not counted, a
   expect(totals([])).toEqual({ additions: 0, deletions: 0, counted: 0, uncounted: 0 });
   // only its mode changed: no line of it did, and that is known
   expect(totals([counted(1, 1), { ...counted(null, null), uncompared: 'identical' }])).toEqual({ additions: 1, deletions: 1, counted: 1, uncounted: 0 });
+});
+test('a byte is put where the service says its place is held, and nowhere else', () => {
+  const byte = (value: number) => String.fromCharCode(0xdc00 + value);
+  expect(withBytes([' a', '-caf\ufffd \ufffd', '+\u{1f600}\ufffd'], [[1, 4, 0xe9], [2, 3, 0x80]])).toEqual([' a', `-caf${byte(0xe9)} \ufffd`, `+\u{1f600}${byte(0x80)}`]);
+  // a mark that points at another character, past the line, at no line, or names what is no such byte, changes nothing
+  expect(withBytes(['-ab\ufffd'], [[0, 1, 0xe9], [0, 9, 0xe9], [4, 0, 0xe9], [0, 3, 0x41], [0, 3, 0x1ff]])).toEqual(['-ab\ufffd']);
+  const lines = ['x'];
+  expect(withBytes(lines, [])).toBe(lines);
+  expect(parsePatch('-a\ufffd\n+a\ufffd\n', [[0, 2, 0xe8], [1, 2, 0xe9]])[0].lines.map(line => line.text)).toEqual([`a${byte(0xe8)}`, `a${byte(0xe9)}`]);
 });

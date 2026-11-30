@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import type { Review } from '../api';
-import { changes, lastChanged, listed, locate, pictured, rawHref, refsOf, reviewFiles, wholeText } from './browse';
+import { byteChar } from '../invisible';
+import { changes, lastChanged, listed, locate, moreLines, pictured, rawHref, refsOf, reviewFiles, wholeText } from './browse';
 import type { LastChange } from './browse';
 
 const original = globalThis.fetch;
@@ -95,13 +96,26 @@ test('the changes of a review say why they are not compared in the words of a re
     // a service that says nothing of why
     change('earlier', null, {}),
     change('earlier text', '-x\n+y\n', {}),
-    change('bytes', '--- before\n+++ after\n-caf\uf7e8\n+caf\uf7e9\n', { uncompared: 'lines', compared: null, byte_marks: true }),
+    change('bytes', '--- before\n+++ after\n-caf\ufffd\n+caf\ufffd \uf7e9\ufffd\n', { uncompared: 'lines', compared: null, byte_marks: [[2, 4, 0xe8], [3, 4, 0xe9]] }),
   ] } as unknown as Review;
   const files = reviewFiles(review);
   expect(files.map(file => [file.path, file.uncompared, file.hunks.length, file.additions, file.deletions])).toEqual([
     ['compared', null, 1, 1, 1], ['image', 'binary', 0, null, null], ['left out', 'room', 0, null, null], ['long', 'lines', 1, null, null], ['earlier', 'room', 0, null, null], ['earlier text', null, 1, 1, 1], ['bytes', 'lines', 1, null, null],
   ]);
   expect(files.map(file => file.byteMarks)).toEqual([false, false, false, false, false, false, true]);
+  // each byte is put where the service says it stands; the character a file has there, and one that held the place of nothing told of, stay
+  expect(files[6].hunks[0].lines.map(line => line.text)).toEqual([`caf${byteChar(0xe8)}`, `caf${byteChar(0xe9)} \uf7e9\ufffd`]);
+});
+
+test('the bytes a later answer tells of among the lines of a file are told of the file', async () => {
+  const change = (compared: unknown) => ({ path: '74', display_path: 't', previous_display_path: null, kind: 'modified', before: null, after: null, before_bytes: 1, after_bytes: 2, uncompared: null, compared });
+  const hunk = (lines: string[], byte_marks: number[][]) => ({ old_start: 1, old_lines: 0, new_start: 1, new_lines: lines.length, section: null, lines, byte_marks });
+  served([['path=74', { commit, parent: null, files: 1, files_truncated: false, next: null, changes: [change({ additions: 2, deletions: 0, hunks: [hunk(['+b\ufffd'], [[0, 2, 0xff]])], hunks_next: null })] }],
+    ['/changes', { commit, parent: null, files: 1, files_truncated: false, next: null, changes: [change({ additions: 2, deletions: 0, hunks: [hunk(['+a'], [])], hunks_next: '1' })] }]]);
+  const [first] = (await changes('six', commit, undefined)).files;
+  expect([first.byteMarks, first.more]).toEqual([false, '1']);
+  const whole = await moreLines('six', commit, first);
+  expect([whole.byteMarks, whole.more, whole.hunks.flatMap(part => part.lines.map(line => line.text))]).toEqual([true, null, ['a', `b${byteChar(0xff)}`]]);
 });
 
 test('a search for last changes that is not over after its rounds says where it goes on from, and goes on from there', async () => {

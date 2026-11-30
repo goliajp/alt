@@ -73,25 +73,30 @@ export function displayed(text: string): ReactNode {
   });
 }
 
-const byteMark = /[\uf780-\uf7ff]/;
 /**
- * A line in which the service wrote each byte that is no text as a character
- * of its own, U+F700 and the byte: every such byte drawn as the byte it is.
- * Only a line the service says has such marks is read so; elsewhere those
- * characters are the characters a file holds.
+ * A byte that is no text, as a page keeps it inside a line: the second half of
+ * a pair standing alone, which no text the service writes can hold. The
+ * service tells where such bytes are beside the text, so a character a file
+ * really has is never taken for one.
  */
+export const byteChar = (byte: number) => String.fromCharCode(0xdc00 + byte);
+const lone = /[\udc80-\udcff]/;
+/** A line with every such byte drawn as the byte it is, and all else as `shown` draws it. */
 export function shownBytes(text: string): ReactNode {
-  if (!byteMark.test(text)) return shown(text);
+  if (!lone.test(text)) return shown(text);
   const out: ReactNode[] = [];
   let from = 0;
   for (let at = 0; at < text.length; at++) {
     const code = text.charCodeAt(at);
-    if (code < 0xf780 || code > 0xf7ff) continue;
+    // the first half of a pair takes the half after it: that one is part of a character
+    if (code >= 0xd800 && code <= 0xdbff) { at++; continue; }
+    if (code < 0xdc80 || code > 0xdcff) continue;
     if (at > from) out.push(<Fragment key={from}>{shown(text.slice(from, at))}</Fragment>);
-    const byte = `\\x${(code - 0xf700).toString(16)}`;
+    const byte = `\\x${(code - 0xdc00).toString(16)}`;
     out.push(<span key={`b${at}`} className="ctl" role="img" aria-label={byte} data-byte>{byte}</span>);
     from = at + 1;
   }
+  if (from === 0) return shown(text);
   if (from < text.length) out.push(<Fragment key={from}>{shown(text.slice(from))}</Fragment>);
   return out;
 }

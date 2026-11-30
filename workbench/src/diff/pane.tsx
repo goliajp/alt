@@ -93,7 +93,7 @@ function FileSection({ file, index, layout, noBlank, done, mark, fileHref, more,
     {!done && file.byteMarks && <p className="notice file-note" data-byte-marks>{t.byteMarksNote}</p>}
     {done ? <p className="folded">{t.seenFolded}</p> : <>
       {why && <p className="pad muted small" data-uncompared={file.uncompared ?? 'none'}>{why}</p>}
-      {file.hunks.length > 0 && <DiffTable hunks={file.hunks} split={layout === 'split' && file.kind !== 'added' && file.kind !== 'deleted'} noBlank={noBlank} byteMarks={file.byteMarks} side={file.uncompared ? undefined : file.kind === 'added' ? 'new' : file.kind === 'deleted' ? 'old' : undefined}/>}
+      {file.hunks.length > 0 && <DiffTable hunks={file.hunks} split={layout === 'split' && file.kind !== 'added' && file.kind !== 'deleted'} noBlank={noBlank} side={file.uncompared ? undefined : file.kind === 'added' ? 'new' : file.kind === 'deleted' ? 'old' : undefined}/>}
       {file.more && more && <p className="pad small"><Button small busy={busy} onClick={async () => { setBusy(true); setFailed(false); try { await more(file); } catch { setFailed(true); } finally { setBusy(false); } }}>{t.diffMoreLines}</Button>{failed && <span className="bad" role="alert">　{t.failed}</span>}</p>}
     </>}
   </section>;
