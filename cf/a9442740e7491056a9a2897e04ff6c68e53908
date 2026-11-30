@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the trees past what is read are read within what finding the files of a commit reads
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/bounds_tests.rs
