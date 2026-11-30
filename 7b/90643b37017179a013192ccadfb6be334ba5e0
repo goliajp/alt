@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: let the names of a list of names and values take six tenths of it at the most, so that a value is not broken letter by letter in a narrow window
+author-type: human
+author: doracawl
+touched: workbench/src/style.css
