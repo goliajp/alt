@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell what the account may do in a repository by what the list of repositories says of it
+author-type: human
+author: doracawl
+touched: workbench/src/data/browse.ts
+touched: workbench/src/pages/files.tsx
