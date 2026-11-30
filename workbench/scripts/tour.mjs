@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { closeMenu, lowContrast, origin, setLocale, setTheme, settled, signIn, signOut, start } from './acceptance-lib.mjs';
 import { states } from './tour-states.mjs';
-import { also, colours, morePages } from './tour-more.mjs';
+import { also, colours, each, morePages } from './tour-more.mjs';
 
 const repository = process.env.ALT_TOUR_REPOSITORY, history = process.env.ALT_TOUR_HISTORY;
 const login = process.env.ALT_TOUR_LOGIN, reader = process.env.ALT_TOUR_READER;
@@ -73,9 +73,12 @@ await run('tour', async current => {
     await page.waitForTimeout(400);
     await page.waitForFunction(() => !document.querySelector('.rail-r .loading') && document.querySelector('.rail-r .changed-list li'), null, { timeout: 120000 });
   };
+  // what is checked where a page is prepared for its picture is checked in every language, and told once
+  const told = new Set();
+  const once = (text, held) => { if (told.has(text)) assert(held, text); else { told.add(text); check(text, held); } };
   /** Each page of the tour: where it is, what tells that it is drawn, and what is checked of it the first time. */
   const pages = [
-    ['repos', '/repos', 'tr[data-row]'],
+    ['repos', '/repos', 'tr[data-row]', () => also.repos(page, { check, others })],
     ['repo-home', `/${repository}`, 'article.readme', async () => {
       check('the first page of a repository renders its README: headings, a table, task items, a code block', await page.locator('article.readme table').count() === 1 && await page.locator('article.readme li.task').count() === 2 && await page.locator('article.readme pre code').count() >= 1);
       check('raw HTML of a README is its characters, and a link to a script is no link', await page.locator('article.readme script, article.readme div[onclick]').count() === 0 && await page.locator('article.readme a[href^="javascript"]').count() === 0 && (await page.locator('article.readme').innerText()).includes('<div onclick'));
@@ -87,8 +90,12 @@ await run('tour', async current => {
       check('what the account may do in the repository is what the list of repositories says', (await page.locator('.rail-r [data-rights] p').innerText()).split(/[、,]/).length === 3);
       check('the last change of each entry is told beside it', await page.locator('.home-main table.grid td.subject a').count() >= 5);
       await also.home(page, { check, repository });
+      await also.narrowHome(page, { check, repository });
       await page.goto(origin + `/${repository}`);
       await page.locator('article.readme').waitFor();
+    }, async () => {
+      await page.locator('.home-main table[data-last=told]').waitFor();
+      await each.home(page, { check: once });
     }],
     ['directory', `${files}/${encodeURIComponent('文档')}`, 'tr[data-row]', async () => {
       check('a directory of a name that is no ASCII has an address and a list', (await page.locator('tr[data-row]').first().innerText()).includes('说明.md'));
@@ -128,6 +135,8 @@ await run('tour', async current => {
       await merge.click();
       await page.locator('tr.merged[data-row]').first().waitFor();
       check('a merge opens to the commits it brought in', await page.locator('tr.merged[data-row]').count() === 2);
+      await page.waitForFunction(() => !document.querySelector('.rail-r .loading') && document.querySelector('.rail-r .changed-list li'), null, { timeout: 120000 });
+      await also.commits(page, { check });
     }, async () => {
       // the picture is of the commit under the cursor with the files it changed beside it
       await previewed();
@@ -190,9 +199,6 @@ await run('tour', async current => {
       await page.locator('dialog[open] .keys').waitFor();
     }, async () => { await page.keyboard.press('Escape'); }],
   ];
-  // what is checked where a page is prepared for its picture is checked in every language, and told once
-  const told = new Set();
-  const once = (text, held) => { if (told.has(text)) assert(held, text); else { told.add(text); check(text, held); } };
   pages.push(...morePages({ page, check: once, repository, main, by, samples, others }));
   if (history) {
     pages.push(['history-home', `/${history}`, 'tr[data-row]', undefined, async () => {
