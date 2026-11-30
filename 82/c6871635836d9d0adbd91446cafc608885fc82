@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: hold the path of an entry to its length before it is made, and end a page of a directory at twenty thousand entries gone through
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/listing.rs
+touched: crates/alt-server/src/browse/tests.rs
