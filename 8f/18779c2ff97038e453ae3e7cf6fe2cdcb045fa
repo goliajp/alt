@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: hold the list of the words a page has text for to the tables they are written from
+author-type: human
+author: doracawl
+touched: crates/alt-server/service-values.json
+touched: crates/alt-server/src/json_tests.rs
