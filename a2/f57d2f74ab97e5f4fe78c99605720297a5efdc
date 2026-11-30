@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take of the room of a review what its two versions were found to need, so that it is never taken below nothing
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/web_review/tests.rs
+touched: crates/alt-server/src/web_review/whole.rs
