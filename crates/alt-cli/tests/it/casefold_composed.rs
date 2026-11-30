@@ -78,6 +78,8 @@ fn source(first: (&str, &str), second: (&str, &str)) -> TempDir {
         ok(git(source, &[&uncomposed, args].concat()))
     };
     git(&["init", "-q", "-b", "main", "."]);
+    // the store takes names as they are spelled too
+    git(&["config", "core.precomposeunicode", "false"]);
     for (file, content) in [first, (".content", second.1)] {
         std::fs::create_dir_all(source.join(file).parent().unwrap()).unwrap();
         std::fs::write(source.join(file), content).unwrap();

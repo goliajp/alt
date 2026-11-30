@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use super::spelt::{alt, each, named, one_file, read};
+use super::spelt::{alt, each, folds_case, in_case, named, one_file, read};
 use super::stopped::{Source, left_alone};
 use crate::like_git::{index, ok};
 
@@ -129,13 +129,14 @@ fn the_one_file_of_two_paths_an_import_brought_is_written_and_removed_for_neithe
     each(|| {
         let (_held, repo) = with_both("other\n").imported("main");
         let file = read(&repo, "a");
-        let commands: [&[&str]; 11] = [
+        let commands: [&[&str]; 12] = [
             &["restore", "a"],
             &["restore", "A"],
             &["checkout", "--", "a"],
             &["reset", "--hard"],
             &["rm", "-f", "A"],
             &["rm", "-f", "a"],
+            &["mv", "a", "moved"],
             &["stash"],
             &["switch", "gone-a"],
             &["switch", "gone-A"],
@@ -156,7 +157,11 @@ fn the_one_file_of_two_paths_an_import_brought_is_written_and_removed_for_neithe
         ok(alt(&repo, &["commit", "-m", "one path"]));
         ok(alt(&repo, &["restore", "a"]));
         assert_eq!(read(&repo, "a"), "1\n");
-        crate::casefold::clean(&repo, false);
+        // where case is told apart the scan goes by the name the
+        // directory lists, in whichever form the file was made
+        if folds_case() {
+            crate::casefold::clean(&repo, false);
+        }
     });
 }
 
@@ -191,8 +196,12 @@ fn a_rebase_that_stopped_among_two_paths_of_one_file_is_not_given_up_over_it() {
 #[test]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
 fn the_content_of_one_of_two_paths_is_not_checked_out_into_their_one_file() {
+    // the two paths are named here, and differ in case
     each(|| {
         use alt_lfs::Pointer;
+        if !in_case() {
+            return;
+        }
         let source = Source::new();
         let attributes = "*.bin filter=lfs diff=lfs merge=lfs -text\n";
         let contents = [("big.bin", vec![1u8; 4096]), ("Big.bin", vec![2u8; 4096])];

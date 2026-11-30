@@ -268,3 +268,24 @@ impl NativeRepo<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::to_ask;
+
+    #[test]
+    fn where_case_is_told_apart_only_names_alike_but_for_their_form_are_asked_about() {
+        let (composed, apart) = ("caf\u{e9}", "cafe\u{301}");
+        let names: [&[u8]; 5] = [
+            b"a",
+            b"A",
+            composed.as_bytes(),
+            apart.as_bytes(),
+            "\u{e9}t\u{e9}".as_bytes(),
+        ];
+        assert_eq!(to_ask(names.into_iter(), true), names);
+        let mut asked = to_ask(names.into_iter(), false);
+        asked.sort();
+        assert_eq!(asked, [apart.as_bytes(), composed.as_bytes()]);
+    }
+}

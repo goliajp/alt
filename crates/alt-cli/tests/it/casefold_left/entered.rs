@@ -2,7 +2,7 @@
 //! a rebase that needs no replaying, a file given another spelling, and
 //! the tree a task is run in, which is made in a directory of its own.
 
-use super::spelt::{alt, each, one_file, place, read, spell};
+use super::spelt::{alt, each, folds_case, in_case, one_file, place, read, spell};
 use super::stopped::Source;
 use crate::casefold::{clean, spelled};
 use crate::like_git::{heads, ok};
@@ -70,6 +70,11 @@ fn a_rebase_steps_onto_no_commit_that_brings_a_path_beside_another_spelling_of_i
 fn a_file_is_not_spelled_otherwise_by_a_move_that_is_refused() {
     each(|| {
         use crate::capability_gate::{alt_as, fails_with, write_policy};
+        // where case is told apart, a name in its other form is one
+        // that exists, and no other spelling to give the file
+        if !folds_case() {
+            return;
+        }
         let (_held, repo) = Source::new().imported("main");
         write_policy(&repo, &format!("agent:* -> path={}\n", spell("a")));
         let listed = spelled(&repo);
@@ -92,9 +97,13 @@ fn a_file_is_not_spelled_otherwise_by_a_move_that_is_refused() {
 #[test]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
 fn the_tree_of_a_task_is_not_made_where_two_of_its_files_are_one() {
+    // of files that are there to be read: of `a` and `A`, made where
+    // the two are two files
     each(|| {
         use alt_input::{Context, Environment, InputPlan, Root};
-        // made where the two names are two files
+        if !in_case() {
+            return;
+        }
         let made = alt_os::temp::tempdir().unwrap();
         let source = made.path();
         for (name, content) in [("A", "other\n"), ("a", "1\n")] {
