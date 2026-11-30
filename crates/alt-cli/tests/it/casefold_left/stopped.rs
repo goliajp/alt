@@ -100,24 +100,34 @@ impl Source {
         self.on(branch);
     }
 
+    /// The repository itself.
+    pub(super) fn path(&self) -> &Path {
+        self.0.path()
+    }
+
+    /// Stages at `name` an entry of `mode`: a file or a link with
+    /// `content`, or a submodule at the commit `content` names.
+    pub(super) fn stage(&self, mode: &str, name: &str, content: &str) {
+        let id = match mode {
+            "160000" => content.to_owned(),
+            _ => self.run(&["hash-object", "-w", "--stdin"], Some(content)),
+        };
+        let entry = format!("{mode},{id},{}", spell(name));
+        self.run(&["update-index", "--add", "--cacheinfo", &entry], None);
+    }
+
     /// Commits `files`, each a path and what is in it, with what the
     /// index holds.
     pub(super) fn commit(&self, files: &[(&str, &str)], message: &str) {
         for (name, content) in files {
-            let blob = self.run(&["hash-object", "-w", "--stdin"], Some(content));
-            let entry = format!("100644,{blob},{}", spell(name));
-            self.run(&["update-index", "--add", "--cacheinfo", &entry], None);
+            self.stage("100644", name, content);
         }
         self.run(&["commit", "-q", "-m", message], None);
     }
 
     /// Commits `files` and a submodule entry at `A`.
     fn commit_with_submodule(&self, files: &[(&str, &str)], message: &str) {
-        let entry = format!(
-            "160000,1111111111111111111111111111111111111111,{}",
-            spell("A")
-        );
-        self.run(&["update-index", "--add", "--cacheinfo", &entry], None);
+        self.stage("160000", "A", "1111111111111111111111111111111111111111");
         self.commit(files, message);
     }
 
