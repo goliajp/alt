@@ -126,20 +126,25 @@ fn a_name_is_not_written_in_one_form_over_the_file_it_has_in_the_other() {
 
 /// A file in the one form and a directory in the other are one name
 /// too: a tree that has both is refused before the branch is moved to
-/// it, whichever of the two is there.
+/// it, whichever of the two is there; also where names are composed as
+/// they are read, which is how a store on macOS is set, and the refusal
+/// is another's.
 #[test]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
 fn a_file_and_a_directory_that_are_one_name_in_two_forms_are_not_checked_out_together() {
     let beneath = |form: &str| format!("{form}/x");
+    let trees = [
+        (COMPOSED.to_owned(), beneath(DECOMPOSED)),
+        (beneath(COMPOSED), DECOMPOSED.to_owned()),
+    ];
     for place in places() {
-        for (first, second) in [
-            (COMPOSED.to_owned(), beneath(DECOMPOSED)),
-            (beneath(COMPOSED), DECOMPOSED.to_owned()),
-        ] {
-            let source = source((&first, "kept\n"), (&second, "other\n"));
+        for ((first, second), composed) in trees.iter().flat_map(|t| [(t, false), (t, true)]) {
+            let source = source((first, "kept\n"), (second, "other\n"));
             let held = alt_os::temp::tempdir_in(&place).unwrap();
             let repo = held.path().join("r");
             ok(alt(source.path(), &["import", repo.to_str().unwrap()]));
+            let set = ["config", "core.precomposeunicode", &composed.to_string()];
+            ok(alt(&repo, &set));
             let before = (heads(&repo), index(&repo));
             let at = place.display();
             for command in [
@@ -148,12 +153,10 @@ fn a_file_and_a_directory_that_are_one_name_in_two_forms_are_not_checked_out_tog
                 &["reset", "--hard", "both"],
             ] {
                 let said = fails(alt(&repo, command), 1);
-                assert!(
-                    said.contains("meet in one name here"),
-                    "{at}, {command:?}: {said}"
-                );
+                let meet = composed || said.contains("meet in one name here");
+                assert!(meet, "{at}, {command:?}: {said}");
                 assert_eq!((heads(&repo), index(&repo)), before, "{at}, {command:?}");
-                let kept = std::fs::read_to_string(repo.join(&first)).unwrap();
+                let kept = std::fs::read_to_string(repo.join(first)).unwrap();
                 assert_eq!(kept, "kept\n", "{at}, {command:?}");
                 clean(&repo, false);
             }
