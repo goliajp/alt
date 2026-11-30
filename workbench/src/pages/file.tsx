@@ -10,7 +10,7 @@ import { lexLines } from '../highlight/lex';
 import { highlightLimit, Tokens } from '../highlight/view';
 import { rowBlocks } from '../diff/model';
 import { Rows } from '../diff/view';
-import { Link, useLocation } from '../router/nav';
+import { Link, navigate, useLocation } from '../router/nav';
 import { filesHref, href } from '../router/routes';
 import { Shown, useLoad } from '../resource';
 import { Signed } from '../people';
@@ -65,12 +65,14 @@ export function Code({ text, name, lit, last = lit }: { text: string; name: stri
     {() => block.map((line, at) => {
       const number = index * blockLines + at + 1;
       return <tr key={number} id={`L${number}`} className={lit && number >= lit && number <= last ? 'lit' : undefined}><td className="n"><a href={`#L${number}`} onClick={event => {
+        // a click that opens the line elsewhere is the browser's
+        if (event.metaKey || event.ctrlKey || event.altKey || event.button !== 0) return;
         // with the shift key held, the lines from the one lit to this one
         const range = event.shiftKey && lit > 0;
         named = range ? `#L${Math.min(lit, number)}-L${Math.max(lit, number)}` : `#L${number}`;
-        if (!range) return;
+        // the address is changed here and not by the browser, which would bring the line to the top of the window
         event.preventDefault();
-        window.location.hash = named;
+        navigate(window.location.pathname + window.location.search + named);
       }}>{number}</a></td><td className="l">{tokens ? <Tokens tokens={tokens[number - 1] ?? []}/> : shown(line)}{line === '' ? '\n' : ''}</td></tr>;
     })}
   </Rows>)}</table></div>;
