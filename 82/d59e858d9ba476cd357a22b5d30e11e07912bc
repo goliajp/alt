@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: tell of a request a daemon was sent at no point it may die at
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/crash.rs
+touched: crates/alt-cli/src/daemon_meta.rs
