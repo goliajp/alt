@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: end no child beside the unit tests of alt-worktree, which hold locks a child holds too for a moment
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/control.rs
+touched: crates/alt-worktree/src/watch/forms.rs
