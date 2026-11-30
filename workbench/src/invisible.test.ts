@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
-import { codePoint, displayedParts, hasInvisible, visibleParts } from './invisible';
+import { createElement, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { codePoint, displayedParts, hasInvisible, shownBytes, visibleParts } from './invisible';
 
 test('characters that reorder or hide text are told apart from the text around them', () => {
   expect(visibleParts('plain text, 中文, émoji 👩‍💻')).toEqual(['plain text, 中文, émoji 👩‍💻']);
@@ -24,4 +26,13 @@ test('what the service wrote out by its number or its byte is told apart as the 
   expect(displayedParts('tab\\there\\n')).toEqual(['tab', 9, 'here', 10]);
   expect(displayedParts('zero​width and \\q \\u{zz}')).toEqual(['zero', 0x200b, 'width and \\q \\u{zz}']);
   expect(displayedParts('')).toEqual([]);
+});
+test('a byte the service marked as no text is drawn as the byte it is, and only in a line said to have such marks', () => {
+  const drawn = (text: string) => renderToStaticMarkup(createElement(Fragment, null, shownBytes(text)));
+  expect(drawn('-caf')).toBe('-caf<span class="ctl" role="img" aria-label="\\xe8" data-byte="true">\\xe8</span>');
+  expect(drawn('+caf')).not.toBe(drawn('+caf'));
+  expect(drawn('a‮')).toBe('<span class="ctl" role="img" aria-label="\\x80" data-byte="true">\\x80</span>a<span class="ctl" role="img" aria-label="\\xff" data-byte="true">\\xff</span><span class="ctl" role="img" aria-label="U+202E RIGHT-TO-LEFT OVERRIDE" title="RIGHT-TO-LEFT OVERRIDE">U+202E</span>');
+  // a character below the marks, and plain text, are as they are
+  expect(drawn('ab')).toBe('ab');
+  expect(drawn('plain')).toBe('plain');
 });

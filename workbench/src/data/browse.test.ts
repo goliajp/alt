@@ -95,11 +95,13 @@ test('the changes of a review say why they are not compared in the words of a re
     // a service that says nothing of why
     change('earlier', null, {}),
     change('earlier text', '-x\n+y\n', {}),
+    change('bytes', '--- before\n+++ after\n-caf\uf7e8\n+caf\uf7e9\n', { uncompared: 'lines', compared: null, byte_marks: true }),
   ] } as unknown as Review;
   const files = reviewFiles(review);
   expect(files.map(file => [file.path, file.uncompared, file.hunks.length, file.additions, file.deletions])).toEqual([
-    ['compared', null, 1, 1, 1], ['image', 'binary', 0, null, null], ['left out', 'room', 0, null, null], ['long', 'lines', 1, null, null], ['earlier', 'room', 0, null, null], ['earlier text', null, 1, 1, 1],
+    ['compared', null, 1, 1, 1], ['image', 'binary', 0, null, null], ['left out', 'room', 0, null, null], ['long', 'lines', 1, null, null], ['earlier', 'room', 0, null, null], ['earlier text', null, 1, 1, 1], ['bytes', 'lines', 1, null, null],
   ]);
+  expect(files.map(file => file.byteMarks)).toEqual([false, false, false, false, false, false, true]);
 });
 
 test('a search for last changes that is not over after its rounds says where it goes on from, and goes on from there', async () => {

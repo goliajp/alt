@@ -25,6 +25,8 @@ export type FileDiff = {
   /** the ids of the two versions, where the service tells them */
   objects?: [string | null, string | null];
   hunks: Hunk[];
+  /** whether the lines hold marks the service wrote for bytes that are no text */
+  byteMarks?: boolean;
   /** what the lines after these are asked for with, where the service held some back */
   more: string | null;
 };

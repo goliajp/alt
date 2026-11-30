@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 
 // Characters that change the order text is shown in, or take no room at all:
@@ -70,4 +71,27 @@ export function displayed(text: string): ReactNode {
     const byte = `\\x${part.byte.toString(16).padStart(2, '0')}`;
     return <span key={index} className="ctl" role="img" aria-label={byte}>{byte}</span>;
   });
+}
+
+const byteMark = /[\uf780-\uf7ff]/;
+/**
+ * A line in which the service wrote each byte that is no text as a character
+ * of its own, U+F700 and the byte: every such byte drawn as the byte it is.
+ * Only a line the service says has such marks is read so; elsewhere those
+ * characters are the characters a file holds.
+ */
+export function shownBytes(text: string): ReactNode {
+  if (!byteMark.test(text)) return shown(text);
+  const out: ReactNode[] = [];
+  let from = 0;
+  for (let at = 0; at < text.length; at++) {
+    const code = text.charCodeAt(at);
+    if (code < 0xf780 || code > 0xf7ff) continue;
+    if (at > from) out.push(<Fragment key={from}>{shown(text.slice(from, at))}</Fragment>);
+    const byte = `\\x${(code - 0xf700).toString(16)}`;
+    out.push(<span key={`b${at}`} className="ctl" role="img" aria-label={byte} data-byte>{byte}</span>);
+    from = at + 1;
+  }
+  if (from < text.length) out.push(<Fragment key={from}>{shown(text.slice(from))}</Fragment>);
+  return out;
 }

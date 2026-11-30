@@ -191,7 +191,7 @@ function fileDiff(change: Change): FileDiff {
     key: change.path, path: change.display_path, previousPath: change.previous_display_path, kind: change.kind,
     additions: change.uncompared === null && compared ? compared.additions : null, deletions: change.uncompared === null && compared ? compared.deletions : null,
     uncompared: change.uncompared, bytes: [change.before_bytes, change.after_bytes], objects: [change.before ?? null, change.after ?? null],
-    hunks: hunksOf(compared),
+    hunks: hunksOf(compared), byteMarks: compared?.byte_marks ?? false,
     more: compared?.hunks_next ?? null,
   };
 }
@@ -228,7 +228,7 @@ export function reviewFiles(review: Review): FileDiff[] {
       key: change.path, path: change.path, previousPath: null, kind: reviewKinds[change.kind] ?? 'modified',
       additions: why === null ? compared?.additions ?? count('+') : null, deletions: why === null ? compared?.deletions ?? count('-') : null,
       uncompared: why,
-      bytes: [null, null], objects: [change.before, change.after], hunks, more: null,
+      bytes: [null, null], objects: [change.before, change.after], hunks, byteMarks: compared?.byte_marks ?? change.byte_marks ?? false, more: null,
     };
   });
 }
