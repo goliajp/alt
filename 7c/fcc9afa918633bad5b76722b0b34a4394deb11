@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: a wait for a daemon told to stop that goes on to its time is not heard of, and fails
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/halted.rs
+touched: crates/alt-cli/tests/it/daemon_started/mute.rs
