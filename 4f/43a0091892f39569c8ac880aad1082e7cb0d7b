@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: trees past what is read before a file is found are told as files left out, and refuse no answer
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/bounds_tests.rs
+touched: crates/alt-server/src/browse/treediff.rs
