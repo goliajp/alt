@@ -93,23 +93,27 @@ pub(in crate::native) struct Words {
     pub verb: &'static str,
     pub commit_first: &'static str,
     pub move_first: &'static str,
-    /// the command refuses by itself a tree two of whose paths are one
-    /// file here; a merge leaves that to the checkout it ends with
-    pub apart: bool,
+}
+
+/// Who refuses a tree two of whose paths are one file here.
+#[derive(PartialEq, Eq, Clone, Copy)]
+pub(in crate::native) enum Apart {
+    /// the command that moves HEAD, as a switch does
+    Here,
+    /// the checkout the command ends with, as that of a merge
+    AtCheckout,
 }
 
 pub(in crate::native) const SWITCH: Words = Words {
     verb: "checkout",
     commit_first: "Please commit your changes or stash them before you switch branches.",
     move_first: "Please move or remove them before you switch branches.",
-    apart: true,
 };
 
 pub(in crate::native) const MERGE: Words = Words {
     verb: "merge",
     commit_first: "Please commit your changes or stash them before you merge.",
     move_first: "Please move or remove them before you merge.",
-    apart: false,
 };
 
 impl NativeRepo<'_> {
@@ -117,13 +121,15 @@ impl NativeRepo<'_> {
     /// the tree `target` with `old` staged, and git's list of what then
     /// differs from `target`. Refused in `words`, with the paths named,
     /// where a change that is not committed or a file that is not
-    /// tracked would be written over.
+    /// tracked would be written over; and where `apart` says so, by
+    /// itself where the file of another tracked path would be.
     pub(in crate::native) fn carry(
         &self,
         head: &[WorkEntry],
         target: &[WorkEntry],
         old: &[WorkEntry],
         words: &Words,
+        apart: Apart,
     ) -> Res<Carried> {
         let state = self.tree_state(alt_worktree::Untracked::No)?;
         // what a submodule has checked out is nothing a checkout writes over
@@ -131,7 +137,7 @@ impl NativeRepo<'_> {
         let dirty: HashSet<&BString> = changed.map(|w| &w.path).collect();
         let gone: HashSet<&BString> = state.delta.deleted.iter().collect();
         let (kept, lost) = carried(head, target, old, &dirty);
-        let standing = self.standing_in_the_way_of(old, &kept, words)?;
+        let standing = self.standing_in_the_way_of(old, &kept, apart)?;
         // git names every kind before it gives up
         let mut said = String::new();
         if !lost.is_empty() {
@@ -176,7 +182,8 @@ impl NativeRepo<'_> {
         kept: &[WorkEntry],
         words: &Words,
     ) -> Res<()> {
-        let said = said::standing(&self.standing_in_the_way_of(old, kept, words)?, words);
+        let standing = self.standing_in_the_way_of(old, kept, Apart::Here)?;
+        let said = said::standing(&standing, words);
         match said.is_empty() {
             true => Ok(()),
             false => Err(said::refused(&format!("{said}Aborting\n"), 1)),
@@ -184,13 +191,13 @@ impl NativeRepo<'_> {
     }
 
     /// What nothing tracks that stands where `kept` has a path the index
-    /// `old` has not. Refused where a path of `kept` reaches the file of
-    /// one that stays, for a command whose `words` say it refuses that.
+    /// `old` has not. Refused `Here` where a path of `kept` is to be
+    /// where the file of another tracked path is.
     fn standing_in_the_way_of(
         &self,
         old: &[WorkEntry],
         kept: &[WorkEntry],
-        words: &Words,
+        apart: Apart,
     ) -> Res<checkout_plan::Standing> {
         let staged = by_path(old);
         let both = old.iter().map(|e| e.path.as_slice()).collect();
@@ -206,8 +213,8 @@ impl NativeRepo<'_> {
         let mut standing = self.standing_where(come, &tracked, &coming.leave)?;
         standing.files.sort();
         standing.directories.sort();
-        if words.apart {
-            self.ensure_apart(&standing.shared, staged.keys().copied())?;
+        if apart == Apart::Here {
+            self.ensure_apart(standing.shared(), staged.keys().copied())?;
         }
         Ok(standing)
     }

@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use super::super::checkout_files::{Listed, names_control_directory};
 use super::super::*;
 use super::holds_untracked;
+use super::standing::{Found, Standing, There};
 
 /// The ignore rules a checkout asks of what it finds in its way, each
 /// ignore file read once, and none before something is found there.
@@ -14,37 +15,6 @@ pub(in crate::native) struct Rules<'r> {
     /// which file each tracked path is, read where names fold
     tracked: Option<HashMap<(u64, u64), BString>>,
     listed: Listed,
-}
-
-/// What a file found in the working tree is to the checkout that meets it.
-#[derive(PartialEq, Eq)]
-enum Found {
-    /// the file of a tracked path, under another spelling
-    Tracked,
-    /// a file nothing tracks and no rule hides
-    Untracked,
-    Ignored,
-}
-
-/// What stands, tracked by nothing, where a checkout brings its paths.
-#[derive(Default, Clone)]
-pub(in crate::native) struct Standing {
-    /// the files that are not ignored: they stop the checkout
-    pub(in crate::native) files: Vec<BString>,
-    /// the directories that hold such files, where a file comes
-    pub(in crate::native) directories: Vec<BString>,
-    /// the files of tracked paths that stay, each reached by a path that
-    /// comes under another spelling of its name: no tree holds both
-    pub(in crate::native) shared: Vec<BString>,
-    /// the ignored files where a path that comes needs a directory: they
-    /// give way, as in git
-    pub(in crate::native) given_way: Vec<BString>,
-}
-
-impl Standing {
-    pub(in crate::native) fn gives_way(&self, path: &[u8]) -> bool {
-        self.given_way.iter().any(|given| given.as_slice() == path)
-    }
 }
 
 /// What one checkout found in its way: it asks more than once, and
@@ -257,25 +227,18 @@ impl NativeRepo<'_> {
                 continue;
             }
             let above = at != *path;
-            let known = |list: &[BString]| list.contains(&at);
-            if known(&standing.files) || known(&standing.given_way) {
+            if standing.knows(&at) {
                 continue;
             }
-            match self.abs(&at)?.symlink_metadata() {
-                Ok(m) if m.is_dir() => {
-                    if self.ignored_beneath(&at, tracked, &mut rules)?.is_none() {
-                        standing.directories.push(at);
-                    }
-                }
-                Ok(_) if !above && self.respells(&at, leaving.iter())? => {}
-                Ok(_) => match self.found(&at, tracked, &mut rules)? {
-                    Found::Untracked => standing.files.push(at),
-                    Found::Tracked if !above => standing.shared.push(at),
-                    Found::Ignored if above => standing.given_way.push(at),
-                    Found::Ignored | Found::Tracked => {}
+            let there = match self.abs(&at)?.symlink_metadata() {
+                Ok(m) if m.is_dir() => There::Directory {
+                    keeps: self.ignored_beneath(&at, tracked, &mut rules)?.is_none(),
                 },
-                Err(_) => {}
-            }
+                Ok(_) if !above && self.respells(&at, leaving.iter())? => There::Free,
+                Ok(_) => There::File(self.found(&at, tracked, &mut rules)?),
+                Err(_) => There::Free,
+            };
+            standing.sort(at, above, there);
         }
         Ok(standing)
     }

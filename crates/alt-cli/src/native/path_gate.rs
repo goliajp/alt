@@ -54,7 +54,9 @@ impl NativeRepo<'_> {
         let (old, target) = (self.commit_entries(orig)?, self.commit_entries(onto)?);
         // git checks the base out first, and says what stops that
         let staged = index_entries(&self.index()?);
-        if let Err(stopped) = self.carry(&old, &target, &staged, &switch::SWITCH) {
+        if let Err(stopped) =
+            self.carry(&old, &target, &staged, &switch::SWITCH, switch::Apart::Here)
+        {
             crate::diagnostics::emit(b"error: could not detach HEAD\n")?;
             return Err(stopped);
         }

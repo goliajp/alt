@@ -7,8 +7,10 @@ use super::*;
 use recovery::canonical_index;
 
 mod in_the_way;
+mod standing;
 
-pub(super) use in_the_way::{Looked, Standing};
+pub(super) use in_the_way::Looked;
+pub(super) use standing::Standing;
 
 /// The paths whose content and mode are the same in both trees. A checkout
 /// leaves them alone, whatever the working tree holds there.
@@ -73,7 +75,7 @@ impl NativeRepo<'_> {
         let respelled = self.respelled_by(&coming).map_err(plainly)?;
         let tracked = |p: &[u8]| old_paths.contains(p) || respelled.contains_key(p);
         let standing = self.standing_of(old, target, &tracked)?;
-        if let Some(file) = standing.files.first().or(standing.shared.first()) {
+        if let Some(file) = standing.stops() {
             let tracked = old.iter().map(|e| &e.path);
             return Err(self.why_in_the_way(file, tracked)?.into());
         }

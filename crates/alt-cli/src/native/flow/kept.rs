@@ -56,7 +56,9 @@ impl NativeRepo<'_> {
     pub(super) fn switched_to(&self, commit: ObjectId) -> Res<Vec<WorkEntry>> {
         let (head, old) = (self.head_entries()?, index_entries(&self.index()?));
         let there = self.commit_entries(commit)?;
-        Ok(self.carry(&head, &there, &old, &switch::SWITCH)?.0)
+        Ok(self
+            .carry(&head, &there, &old, &switch::SWITCH, switch::Apart::Here)?
+            .0)
     }
 
     /// The index HEAD is left with as it goes on from the tree `from`,

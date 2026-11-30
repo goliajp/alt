@@ -75,7 +75,14 @@ impl NativeRepo<'_> {
             Plan::UpToDate => return Ok(None),
             Plan::FastForward(commit) => {
                 let (head, target) = (self.commit_entries(ours)?, self.commit_entries(*commit)?);
-                self.carry(&head, &target, old, &switch::MERGE)?.0
+                self.carry(
+                    &head,
+                    &target,
+                    old,
+                    &switch::MERGE,
+                    switch::Apart::AtCheckout,
+                )?
+                .0
             }
             Plan::Theirs(entries) => {
                 self.ensure_merge_keeps(local::written(old, entries), None)?;

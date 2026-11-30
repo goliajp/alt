@@ -6,7 +6,7 @@ use super::*;
 
 mod carried;
 mod made;
-pub(super) use carried::{MERGE, SWITCH, Words};
+pub(super) use carried::{Apart, MERGE, SWITCH, Words};
 
 /// How a switch makes the branch it goes to.
 #[derive(Clone, Copy)]
@@ -146,7 +146,7 @@ impl NativeRepo<'_> {
             return Err(said::refused(&said, 1));
         }
         let old = index_entries(&index);
-        let (kept, changes) = self.carry(&head, &target, &old, &carried::SWITCH)?;
+        let (kept, changes) = self.carry(&head, &target, &old, &carried::SWITCH, Apart::Here)?;
         let head_ref = self.head_ref.clone();
         let head_old = self.store.refs.get(&head_ref).cloned();
         let was = self.store.refs.get(full).cloned();
