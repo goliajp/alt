@@ -30,9 +30,6 @@ pub(super) const STEPS: u64 = 8000;
 /// any an answer gives takes, two hundred commits each looked for down a path
 /// of two thousand directories.
 const CHECKED: u64 = 1_000_000;
-/// The entries of a tree, sought or held against those sought, that are
-/// gone through in one step of work.
-const COMPARED: usize = 1024;
 /// The first line of what a commit says is told up to this many bytes: a
 /// line of a list, which a longer one does not fit.
 pub(super) const SUMMARY: usize = 200;
@@ -97,16 +94,13 @@ impl Search<'_, '_> {
     /// Which of `sought` the directory `there` has as the one asked about has
     /// them, and which it has otherwise or not at all.
     fn held(&mut self, there: ObjectId, sought: Vec<usize>) -> Result<(Vec<usize>, Vec<usize>)> {
-        let tree = self.trees.tree(self.reader, there)?;
-        let gone_through = (tree.entries.len() + sought.len()) / COMPARED;
-        self.reader.spend(1 + gone_through as u64)?;
-        let (mut same, mut other, mut at) = (Vec::new(), Vec::new(), 0);
-        for index in sought {
-            let entry = &self.target.entries[index];
-            while at < tree.entries.len() && tree.entries[at].tree_order(entry).is_lt() {
-                at += 1;
-            }
-            match tree.entries.get(at) == Some(entry) {
+        let wanted: Vec<_> = (sought.iter())
+            .map(|index| &self.target.entries[*index])
+            .collect();
+        let has = self.trees.has(self.reader, there, &wanted)?;
+        let (mut same, mut other) = (Vec::new(), Vec::new());
+        for (index, has) in sought.into_iter().zip(has) {
+            match has {
                 true => same.push(index),
                 false => other.push(index),
             }
