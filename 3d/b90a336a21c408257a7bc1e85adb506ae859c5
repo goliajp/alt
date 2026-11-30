@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: bring the current tab into view when a window is made narrow under the page too
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-more.mjs
+touched: workbench/src/shell/media.ts
