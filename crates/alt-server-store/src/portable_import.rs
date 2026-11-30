@@ -245,7 +245,7 @@ impl Store {
         crate::browser::audit_details(
             &mut tx,
             &key.actor_id,
-            "portable.import.started",
+            crate::audited::PORTABLE_IMPORT_STARTED,
             repository,
             &Jsonb(
                 alt_json::json!({"intent_digest":digest,"source":intent.source,"import_id":key.request_id}),
@@ -369,7 +369,7 @@ impl Store {
         crate::browser::audit_details(
             &mut tx,
             &key.actor_id,
-            "portable.import.abandoned",
+            crate::audited::PORTABLE_IMPORT_ABANDONED,
             repository,
             &Jsonb(alt_json::json!({"import_id":key.request_id})),
         )?;

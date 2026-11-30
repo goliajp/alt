@@ -81,6 +81,19 @@ pub fn opened_as_it_is(config: &super::Config) -> Result<Store> {
     Ok(Store::open_older(client, bytes, spec, key, factory.limits)?)
 }
 
+/// The repositories named as a path the server answers for itself, as the
+/// operator is told of them before this version serves the instance: what
+/// comes of it, and what there is to do.
+pub fn reserved_repositories(held: Vec<String>) -> Value {
+    let next = match held.is_empty() {
+        true => "nothing to do: every repository has its pages under this version",
+        false => {
+            "to give one its pages, create a repository under another name and push its refs there (git push --mirror); the server serves the instance either way and says these names when it starts"
+        }
+    };
+    json!({"repositories":held,"consequence":"the pages of a repository named here are not reached under this version; Git at /git/<name> and the API at /web/repositories/<name> answer for it as before","next":next})
+}
+
 /// The memory the packs of segments are indexed anew in: what the service
 /// verifies the packs of pushes in, all of it for one pack at a time.
 pub fn memory(bytes: u64) -> &'static Memory {

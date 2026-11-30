@@ -108,7 +108,7 @@ impl Store {
         audit_details(
             &mut tx,
             &doer.audit,
-            "account.email_attributes_commits",
+            crate::audited::ACCOUNT_EMAIL_ATTRIBUTES_COMMITS,
             &id,
             &Jsonb(details),
         )?;
@@ -163,7 +163,7 @@ impl Store {
         audit_details(
             &mut tx,
             &doer.audit,
-            "account.email_remove",
+            crate::audited::ACCOUNT_EMAIL_REMOVE,
             &id,
             &Jsonb(details),
         )?;

@@ -97,7 +97,7 @@ fn document(
 fn audit(
     tx: &mut Transaction<'_>,
     actor: &str,
-    action: &str,
+    action: crate::audited::Action,
     scope: &Scope,
     id: &str,
 ) -> Result<()> {
@@ -229,7 +229,7 @@ impl Store {
             audit(
                 &mut tx,
                 &auth.actor_id,
-                "portable.export.completed",
+                crate::audited::PORTABLE_EXPORT_COMPLETED,
                 scope,
                 id,
             )?;

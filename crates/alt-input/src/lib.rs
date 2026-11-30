@@ -4,6 +4,7 @@ mod filesystem;
 mod manifest;
 mod path;
 mod platform;
+pub mod reason;
 
 pub use filesystem::Root;
 pub use manifest::Tree;

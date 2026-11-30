@@ -43,9 +43,17 @@ pub(super) struct TreeEntry {
 /// that some were.
 pub(super) fn pathed(directory: &[u8], name: &[u8]) -> Option<Vec<u8>> {
     let between: &[u8] = if directory.is_empty() { b"" } else { b"/" };
-    let path = [directory, between, name].concat();
-    (path.len() <= PATH).then_some(path)
+    // held to its length before it is put together: a directory of entries
+    // left out is gone through without a path made for any of them
+    (directory.len() + between.len() + name.len() <= PATH)
+        .then(|| [directory, between, name].concat())
 }
+
+/// The entries of a directory one page goes through, those it leaves out for
+/// their paths counted as those it lists: where they are all gone through
+/// the page ends, with fewer entries than it holds or none, and says where
+/// the next begins.
+pub(super) const GONE_THROUGH: usize = 20_000;
 
 /// the entries of a page, where the next begins, and whether some were left
 /// out for the length of their paths
@@ -57,8 +65,9 @@ pub(super) type Listing = (Vec<TreeEntry>, Option<usize>, bool);
 /// two multiplied: the page ends before the entry that would take what is written
 /// of it past `bound`. The first entry of a page is written whatever it takes, so
 /// every page goes on; an entry is written in a hundred kilobytes at the
-/// most, its path being no longer than [`PATH`]. A file is listed with the
-/// size `sized` tells of it.
+/// most, its path being no longer than [`PATH`]. A page goes through
+/// [`GONE_THROUGH`] entries at the most, listed or left out. A file is listed
+/// with the size `sized` tells of it.
 pub(super) fn listed(
     raw_path: &[u8],
     tree: Tree,
@@ -73,6 +82,9 @@ pub(super) fn listed(
     let mut written = 2;
     let (mut entries, mut left_out) = (Vec::new(), false);
     for (index, entry) in tree.entries.into_iter().enumerate().skip(after) {
+        if index - after == GONE_THROUGH {
+            return Ok((entries, Some(index), left_out));
+        }
         let Some(path) = pathed(raw_path, &entry.name) else {
             left_out = true;
             continue;
@@ -211,6 +223,26 @@ fn filled(
     Ok(())
 }
 
+/// The commit `name` stands for to one who reads the repository, with the
+/// view it is read in and the ref it was named by, where it was by one: the
+/// way every request that names a ref or a commit is held to what its
+/// caller is shown.
+pub(super) fn resolved(
+    store: &mut Store,
+    credential: &Credential,
+    repository: &str,
+    (name, gone): (&str, Option<&std::sync::atomic::AtomicBool>),
+) -> Result<(PackView, Option<String>, ObjectId)> {
+    let view = store.pack_view(credential, repository)?;
+    let (reference, asked) = named(&view, name)?;
+    // what a ref the caller reads names is led to by that ref; a tag among
+    // them is followed to its commit
+    if reference.is_none() {
+        reached::held(store, &view, (asked, gone))?;
+    }
+    Ok((view, reference, asked))
+}
+
 pub fn entry(
     store: &mut Store,
     credential: &Credential,
@@ -220,13 +252,7 @@ pub fn entry(
     after: usize,
 ) -> Result<EntryPage> {
     let raw_path = path_bytes(path)?;
-    let view = store.pack_view(credential, repository)?;
-    let (reference, asked) = named(&view, name)?;
-    // what a ref the caller reads names is led to by that ref; a tag among
-    // them is followed to its commit
-    if reference.is_none() {
-        reached::held(store, &view, (asked, gone))?;
-    }
+    let (view, reference, asked) = resolved(store, credential, repository, (name, gone))?;
     let stored = Stored(store, &view);
     let mut reader = Reader::new(&stored, gone);
     let (commit, read) = reader.commit(asked)?;

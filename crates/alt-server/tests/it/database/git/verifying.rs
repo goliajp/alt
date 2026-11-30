@@ -202,9 +202,11 @@ fn a_pack_is_verified_no_further_once_the_time_of_its_request_is_over() {
     let began = std::time::Instant::now();
     let (status, answered) = std::thread::scope(|scope| {
         let pushing = scope.spawn(|| super::raw_push::receive(&url, &f.token, &body));
-        // the pack is being verified while its request still has time
+        // The pack is being verified before its request is answered: seen
+        // as it comes to that, however long this machine takes to bring the
+        // push there.
         while memory.taken() == (0, 0) {
-            assert!(began.elapsed() < time, "nothing verified in {time:?}");
+            assert!(!pushing.is_finished(), "answered with nothing verified");
             std::thread::sleep(Duration::from_millis(10));
         }
         let (status, _) = pushing.join().unwrap();

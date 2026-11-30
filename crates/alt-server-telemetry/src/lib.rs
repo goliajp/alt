@@ -4,9 +4,13 @@
 //! finish after its HTTP waiter disappears; both observations retain one trace.
 mod body;
 mod failures;
+mod phase;
 mod snapshot;
 pub use body::{ObservedBody, ResponseObservation};
-pub use failures::{BackgroundLog, segment_gone, sign_in_held, storage_failed};
+pub use failures::{
+    BackgroundLog, repositories_without_pages, segment_gone, sign_in_held, storage_failed,
+};
+pub use phase::PhaseGuard;
 use prometheus::{
     Encoder, HistogramOpts, HistogramVec, IntCounter, IntCounterVec, IntGauge, Opts, Registry,
     TextEncoder,
@@ -414,66 +418,6 @@ impl Trace {
         });
     }
     pub fn phase(&self, phase: Phase) -> PhaseGuard {
-        PhaseGuard {
-            trace: Some(self.clone()),
-            phase,
-            start: Instant::now(),
-            outcome: Outcome::Interrupted,
-            bytes: 0,
-        }
-    }
-}
-
-pub struct PhaseGuard {
-    trace: Option<Trace>,
-    phase: Phase,
-    start: Instant,
-    outcome: Outcome,
-    bytes: u64,
-}
-impl PhaseGuard {
-    pub fn current(phase: Phase) -> Self {
-        Self {
-            trace: Trace::current(),
-            phase,
-            start: Instant::now(),
-            outcome: Outcome::Interrupted,
-            bytes: 0,
-        }
-    }
-    pub fn add_bytes(&mut self, bytes: u64) {
-        self.bytes = self.bytes.saturating_add(bytes);
-    }
-    pub fn finish(mut self, outcome: Outcome) {
-        self.outcome = outcome;
-    }
-}
-impl Drop for PhaseGuard {
-    fn drop(&mut self) {
-        if let Some(trace) = &self.trace {
-            let elapsed = self.start.elapsed().as_secs_f64();
-            let labels = [self.phase.as_str(), self.outcome.as_str()];
-            trace
-                .0
-                .metrics
-                .phases
-                .with_label_values(&labels)
-                .observe(elapsed);
-            trace.0.metrics.outcomes.with_label_values(&labels).inc();
-            trace
-                .0
-                .metrics
-                .work_bytes
-                .with_label_values(&[self.phase.as_str()])
-                .inc_by(self.bytes);
-            trace.event(
-                "work.ended",
-                self.phase.as_str(),
-                self.outcome.as_str(),
-                0,
-                self.bytes,
-                elapsed,
-            );
-        }
+        PhaseGuard::of(Some(self.clone()), phase)
     }
 }

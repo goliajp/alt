@@ -10,6 +10,19 @@ use crate::{
 
 const PROTOCOL_3_0: u32 = 196_608;
 
+/// A read that ran out of the time a session has to begin in says what it
+/// waited for: the server took the connection and did not answer.
+fn unanswered(error: Error) -> Error {
+    use std::io::ErrorKind::{TimedOut, WouldBlock};
+    match error {
+        Error::Io(error) if matches!(error.kind(), TimedOut | WouldBlock) => {
+            let told = "the server took the connection and did not begin the session within connect_timeout";
+            Error::Io(std::io::Error::new(TimedOut, told))
+        }
+        other => other,
+    }
+}
+
 impl Link {
     pub fn open(config: &Config) -> Result<Self> {
         let user = config
@@ -50,7 +63,7 @@ impl Link {
         // answers waited for within it too
         link.stream.set_read_timeout(config.connect_timeout)?;
         link.stream.send(&link.out)?;
-        link.authenticate(config)?;
+        link.authenticate(config).map_err(unanswered)?;
         link.stream.set_read_timeout(None)?;
         Ok(link)
     }

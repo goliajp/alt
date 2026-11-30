@@ -19,6 +19,7 @@ mod pages;
 mod private_addresses;
 mod profiles;
 mod published;
+mod raw;
 mod records_page;
 mod reserved;
 mod reviews;

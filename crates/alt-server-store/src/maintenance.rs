@@ -50,9 +50,9 @@ impl Store {
     pub fn record_backup_event(&mut self, operation: &str, event: BackupEvent) -> Result<()> {
         alt_task::check_id(operation).map_err(|_| Error::Precondition("backup operation id"))?;
         let action = match event {
-            BackupEvent::Started => "backup.started",
-            BackupEvent::Created => "backup.created",
-            BackupEvent::Unconfirmed => "backup.unconfirmed",
+            BackupEvent::Started => crate::audited::BACKUP_STARTED.0,
+            BackupEvent::Created => crate::audited::BACKUP_CREATED.0,
+            BackupEvent::Unconfirmed => crate::audited::BACKUP_UNCONFIRMED.0,
         };
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
@@ -454,7 +454,7 @@ impl Store {
         let details = Jsonb(
             alt_json::json!({"backup_digest":backup_digest,"previous_generation":self.spec.runtime_generation,"generation":generation}),
         );
-        tx.execute("INSERT INTO alt_instance_audit(actor_id,action,subject_id,details,occurred_at) VALUES('local-operator','instance.restore',$1,$2,floor(extract(epoch FROM clock_timestamp())*1000)::bigint)", &[&self.spec.installation_id, &details])?;
+        tx.execute("INSERT INTO alt_instance_audit(actor_id,action,subject_id,details,occurred_at) VALUES('local-operator',$3,$1,$2,floor(extract(epoch FROM clock_timestamp())*1000)::bigint)", &[&self.spec.installation_id, &details, &crate::audited::INSTANCE_RESTORE.0])?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)?;
         self.spec.runtime_generation = generation;
         Ok(())

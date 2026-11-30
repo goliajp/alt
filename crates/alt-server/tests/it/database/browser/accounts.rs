@@ -166,6 +166,62 @@ fn every_refusal_of_a_sign_in_is_the_same_answer() {
 
 #[test]
 #[ignore = "requires isolated PostgreSQL and loopback HTTP; exercised by browser acceptance and closing gate"]
+fn a_path_a_page_is_shown_at_is_answered_with_the_document_of_the_bundle() {
+    let mut f = Fixture::new();
+    let server = served(&mut f);
+    let agent = ureq::AgentBuilder::new().redirects(0).build();
+    for page in [
+        "/repos",
+        "/reviews",
+        "/settings/signin",
+        "/admin/accounts",
+        "/people/alice",
+        "/repository",
+        "/repository/files/develop/src/a%20b.rs",
+        "/repository/commits/develop?path=src&author=alice",
+        "/no-such-repository/records",
+    ] {
+        let sent = agent.get(&format!("{}{page}", server.url)).call().unwrap();
+        assert_eq!(sent.status(), 200, "{page}");
+        assert_eq!(
+            sent.header("Content-Type"),
+            Some("text/html; charset=utf-8")
+        );
+        assert!(sent.header("Content-Security-Policy").is_some(), "{page}");
+        assert_eq!(
+            sent.into_string().unwrap(),
+            "<!doctype html><title>alt</title>"
+        );
+    }
+    // asked for its headers only, a page says how long its document is and sends none of it
+    let headers = agent.head(&format!("{}/repos", server.url)).call().unwrap();
+    assert_eq!(headers.status(), 200);
+    assert_eq!(headers.header("Content-Length"), Some("33"));
+    assert_eq!(headers.into_string().unwrap(), "");
+    // what is no page stays what it was: unknown, and never the document
+    for other in [
+        "/search",
+        "/repos/extra",
+        "/repository/unknown",
+        "/assets/missing.js",
+        "/device",
+        "/a.b",
+    ] {
+        let refused = agent.get(&format!("{}{other}", server.url)).call();
+        assert!(
+            matches!(refused, Err(ureq::Error::Status(404, _))),
+            "{other}"
+        );
+    }
+    let posted = agent.post(&format!("{}/repos", server.url)).call();
+    assert!(matches!(posted, Err(ureq::Error::Status(404, _))));
+    // a service keeps its own answers under its first segment
+    let service = agent.get(&format!("{}/web/session", server.url)).call();
+    assert!(matches!(service, Err(ureq::Error::Status(401, _))));
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL and loopback HTTP; exercised by browser acceptance and closing gate"]
 fn a_password_manager_is_sent_to_the_settings_to_change_a_password() {
     let mut f = Fixture::new();
     let server = served(&mut f);
@@ -173,7 +229,7 @@ fn a_password_manager_is_sent_to_the_settings_to_change_a_password() {
     let address = format!("{}/.well-known/change-password", server.url);
     let sent = agent.get(&address).call().unwrap();
     assert_eq!(sent.status(), 303);
-    assert_eq!(sent.header("Location"), Some("/#settings/password"));
+    assert_eq!(sent.header("Location"), Some("/settings/signin"));
     for refused in [
         agent.post(&address).call(),
         agent.get(&format!("{address}?next=elsewhere")).call(),

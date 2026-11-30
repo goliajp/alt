@@ -42,3 +42,10 @@ pub fn sign_in_held() {
     let trace_id = trace.as_ref().map(crate::Trace::id);
     tracing::warn!(target: "alt_server_telemetry", event = "sign_in.held", trace_id);
 }
+
+/// Reports, as the server begins to serve, the repositories named as a path
+/// it answers for itself: their pages are not reached under this version,
+/// and Git and the API answer for them as for any other.
+pub fn repositories_without_pages(repositories: &str) {
+    tracing::warn!(target: "alt_server_telemetry", event = "repositories.without_pages", repositories, consequence = "the pages of these repositories are not reached; Git at /git/ and the API answer for them as before");
+}

@@ -77,7 +77,7 @@ impl Store {
         crate::browser::audit_details(
             &mut tx,
             actor,
-            "instance.bootstrap",
+            crate::audited::INSTANCE_BOOTSTRAP,
             actor,
             &Jsonb(
                 alt_json::json!({"credential_id":token_digest(token),"expires_at_unix_ms":expires_at_unix_ms.to_string()}),

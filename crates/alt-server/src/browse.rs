@@ -1,3 +1,4 @@
+mod asked;
 mod changed;
 mod changes;
 mod costly;
@@ -5,25 +6,29 @@ mod filtered;
 mod history;
 mod last;
 mod last_cursor;
+mod last_owed;
 mod last_told;
 mod listing;
 #[cfg(test)]
 mod made;
+mod raw;
 mod reached;
 mod reader;
 mod signed;
 mod text;
 mod treediff;
 mod trees;
-pub use changes::changes;
-pub use costly::{AGAIN as COSTLY_AGAIN, BUSY as COSTLY_BUSY, Costly};
+pub use asked::Conditions;
+pub use changes::{Told, changes};
+pub use costly::{AGAIN as COSTLY_AGAIN, BUSY as COSTLY_BUSY, Costly, Place, Places};
 #[cfg(test)]
 use history::CommitSummary;
 pub use history::{Sought, commit, history};
 pub use last::last_changed;
 #[cfg(test)]
-use listing::{TreeEntry, TreePage, listed};
+use listing::{GONE_THROUGH, TreeEntry, TreePage, listed};
 pub use listing::{entry, tree};
+pub use raw::{Answer as RawAnswer, Body as RawBody, raw};
 use reader::Reader;
 use text::{display, hex};
 
@@ -150,6 +155,12 @@ pub fn blob(
 #[cfg(test)]
 mod bounds_tests;
 #[cfg(test)]
+mod cursor_tests;
+#[cfg(test)]
+mod far_tests;
+#[cfg(test)]
 mod json_tests;
+#[cfg(test)]
+mod order_tests;
 #[cfg(test)]
 mod tests;

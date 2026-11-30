@@ -1,53 +1,5 @@
 //! Responses: protocol failures, store errors and the outputs of executed requests.
 use super::*;
-use hyper::body::{Frame, SizeHint};
-use std::{
-    io,
-    pin::Pin,
-    task::{Context, Poll},
-};
-
-/// Every body a handler answers with, so that a response is boxed once, with its
-/// observation, when it is handed to the router.
-pub(super) enum ResponseBody {
-    Full(Full<Bytes>),
-    File(file_body::FileBody<tokio::fs::File>),
-    Pack(pack_body::PackBody),
-}
-impl hyper::body::Body for ResponseBody {
-    type Data = Bytes;
-    type Error = io::Error;
-
-    fn poll_frame(
-        self: Pin<&mut Self>,
-        cx: &mut Context<'_>,
-    ) -> Poll<Option<Result<Frame<Bytes>, io::Error>>> {
-        match self.get_mut() {
-            Self::Full(body) => Pin::new(body)
-                .poll_frame(cx)
-                .map_err(|never| match never {}),
-            Self::File(body) => Pin::new(body).poll_frame(cx),
-            Self::Pack(body) => Pin::new(body).poll_frame(cx),
-        }
-    }
-    fn is_end_stream(&self) -> bool {
-        match self {
-            Self::Full(body) => body.is_end_stream(),
-            Self::File(body) => body.is_end_stream(),
-            Self::Pack(body) => body.is_end_stream(),
-        }
-    }
-    fn size_hint(&self) -> SizeHint {
-        match self {
-            Self::Full(body) => body.size_hint(),
-            Self::File(body) => body.size_hint(),
-            Self::Pack(body) => body.size_hint(),
-        }
-    }
-}
-pub(super) fn full(bytes: impl Into<Bytes>) -> ResponseBody {
-    ResponseBody::Full(Full::new(bytes.into()))
-}
 /// A file of known length, declared in the headers, with what it has of the room
 /// of responses kept until it is sent.
 fn file(
@@ -256,6 +208,7 @@ pub(super) fn render_output(
             "application/x-git-upload-pack-result",
             ResponseBody::Pack(pack_body::PackBody::new(pieces, checksum)),
         ),
+        Ok(Output::Raw(answer)) => web::raw(answer),
         Ok(Output::Temporary {
             content_type,
             bytes,

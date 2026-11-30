@@ -70,7 +70,7 @@ impl Store {
         audit_details(
             &mut tx,
             &doer.audit,
-            "account.login_name",
+            crate::audited::ACCOUNT_LOGIN_NAME,
             &id,
             &Jsonb(details),
         )?;

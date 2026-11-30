@@ -6,7 +6,8 @@ export type Session = {
   products: { product: 'alt' | 'sentori'; title: string; url: string }[];
 };
 export type Scope = { installation_id: string; repository_instance_id: string; recovery_epoch: string };
-export type Repository = { scope: Scope; default_branch: string; writes_enabled: boolean; can_review: boolean; can_publish: boolean };
+/** `default_branch_exists` says whether the repository has the branch it names as its default. */
+export type Repository = { scope: Scope; default_branch: string; default_branch_exists: boolean; writes_enabled: boolean; can_review: boolean; can_publish: boolean };
 export type Ref = { name: string; oid: string };
 export type Page<T> = { items: T[]; next: string | null };
 export type RecordKind = 'task' | 'candidate' | 'evidence' | 'review' | 'integration' | 'delivery';
@@ -21,12 +22,19 @@ export type ApprovalContext = {
 export type Review = {
   key: RequestKey; inspected: ApprovalContext; integration_id: string;
   candidate_id: string; historical_reviewer: string;
-  changes: { path: string; kind: string; before: string | null; after: string | null; patch: string | null }[];
+  changes: { path: string; kind: string; before: string | null; after: string | null; patch: string | null; compared?: Compared | null; uncompared?: 'binary' | 'size' | 'lines' | null; byte_marks?: ByteMark[] }[];
   evidence: { id: string; command: string; outcome: string; source: string; accepted: boolean; reason: string }[];
   changes_truncated: boolean; original_changes_url: string;
   approved: boolean; eligible: boolean; reason: string;
 };
-export type Tree = { commit: string; path: string; display_path: string; parent: string | null; entries: { name: string; path: string; display_path: string; oid: string; kind: 'tree' | 'blob' | 'symlink' | 'gitlink'; bytes: number | null }[]; next: string | null };
+/**
+ * A byte of a line that is no UTF-8 text: the line it is in, where in the line as written (in UTF-16 units) the U+FFFD
+ * that holds its place stands, and the byte.
+ */
+export type ByteMark = [line: number, at: number, byte: number];
+/** What changed inside one file: the lines counted, and the hunks, each line led by a blank, `-` or `+`. */
+export type Compared = { additions: number; deletions: number; hunks: { old_start: number; old_lines: number; new_start: number; new_lines: number; section: string | null; lines: string[]; byte_marks?: ByteMark[] }[]; hunks_next: string | null };
+export type Tree = { commit: string; path: string; display_path: string; parent: string | null; entries: { name: string; path: string; display_path: string; oid: string; kind: 'tree' | 'blob' | 'symlink' | 'gitlink'; bytes: number | null }[]; entries_truncated: boolean; next: string | null };
 export type Blob = { oid: string; bytes: string; text: string | null; truncated: boolean; download_url: string };
 /** Who signed a commit: the account its address counts as, shown as that account shows itself, or what the object has. */
 export type Signer = { name: string; email: string | null; at: string | null; email_withheld?: boolean; account: { id: string; login_name: string | null; disabled: boolean } | null; written?: { name: string; email: string } };

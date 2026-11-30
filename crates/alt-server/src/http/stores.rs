@@ -77,15 +77,21 @@ impl StoreFactory {
         }
         Ok(())
     }
+    /// Who a request is, found once: where the lease of a Cloud account was
+    /// gone on with as it is, by what that found.
     pub fn authenticate(
         &self,
         store: &mut Store,
         token: &str,
     ) -> alt_server_store::Result<alt_server_store::Credential> {
-        if let Some(cloud) = &self.cloud {
-            cloud.refresh(store, token)?;
+        let carried = match &self.cloud {
+            Some(cloud) => cloud.refresh(store, token)?,
+            None => None,
+        };
+        match carried {
+            Some(caller) => Ok(caller),
+            None => store.authenticate(token),
         }
-        store.authenticate(token)
     }
     /// authentication and the repository view of a Git request in one transaction
     pub fn git_open(
@@ -95,6 +101,8 @@ impl StoreFactory {
         repository: &str,
         filter: alt_server_store::RefFilter<'_>,
     ) -> alt_server_store::Result<(alt_server_store::Credential, alt_server_store::PackView)> {
+        // who the caller is, is found with the view in one statement: what
+        // refreshing found is not gone on with here
         if let Some(cloud) = &self.cloud {
             cloud.refresh(store, token)?;
         }

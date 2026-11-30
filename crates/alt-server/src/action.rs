@@ -273,6 +273,9 @@ pub(crate) enum Action {
     RefusedObjects {
         repository: Option<String>,
     },
+    /// List the repositories named as a path this version answers for itself, whose pages
+    /// would not be reached; changes nothing and needs no credential
+    ReservedRepositories,
     /// The name refused-objects had while it listed trees alone
     #[command(hide)]
     RefusedTrees {

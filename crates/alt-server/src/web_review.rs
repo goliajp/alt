@@ -6,6 +6,9 @@ use alt_server_store::{Credential, Error, Result, Store};
 use alt_task_service::{ArtifactSource, RecordKey, TaskRecord, VerifiedPublication};
 use std::io::Read;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use whole::patch;
+
+mod whole;
 
 #[derive(alt_json::FromJson)]
 struct Changes {
@@ -22,6 +25,8 @@ struct Version {
     oid: String,
     mode: u32,
     utf8: Option<String>,
+    /// the bytes of the version, which one that is no UTF-8 is read by
+    bytes_hex: Option<String>,
 }
 /// The reviews that are verified for their pages at once. A page has the whole
 /// of what it shows verified anew, on a worker and in the memory that takes, and
@@ -58,12 +63,27 @@ impl Drop for Place<'_> {
     }
 }
 
-/// the text of a version, where it is one
-fn words(version: &Option<Version>) -> Option<&str> {
-    version.as_ref()?.utf8.as_deref()
-}
-fn text(version: &Option<Version>) -> Option<&[u8]> {
-    words(version).map(str::as_bytes)
+/// The bytes of a version: those of its text, or what it has in their place
+/// where it is no UTF-8.
+fn bytes(version: &Option<Version>) -> Result<Option<std::borrow::Cow<'_, [u8]>>> {
+    let Some(version) = version else {
+        return Ok(None);
+    };
+    if let Some(text) = &version.utf8 {
+        return Ok(Some(text.as_bytes().into()));
+    }
+    let hex = version.bytes_hex.as_deref();
+    let hex = hex
+        .ok_or(Error::Integrity("review version bytes"))?
+        .as_bytes();
+    let digit = |b: u8| char::from(b).to_digit(16).map(|digit| digit as u8);
+    let (pairs, rest) = hex.as_chunks::<2>();
+    let read = pairs.iter().map(|p| Some(digit(p[0])? * 16 + digit(p[1])?));
+    let read: Option<Vec<u8>> = read.collect();
+    match (read, rest.is_empty()) {
+        (Some(read), true) => Ok(Some(read.into())),
+        _ => Err(Error::Integrity("review version bytes")),
+    }
 }
 
 /// What is left of what the changes of a review are written in, the whole
@@ -79,59 +99,34 @@ struct Room {
     work: u64,
 }
 
-/// The two whole versions of a change of text, every line of the one after a
-/// `-` and of the other after a `+`; or why they are not given: one is no
-/// text (`binary`), or there is no room for them (`size`).
-fn patch(change: &Change, room: &mut Room) -> std::result::Result<String, &'static str> {
-    let binary = |v: &Option<Version>| v.as_ref().is_some_and(|v| v.utf8.is_none());
-    if binary(&change.before) || binary(&change.after) {
-        return Err("binary");
-    }
-    let (before, after) = (words(&change.before), words(&change.after));
-    let text_size = before.map_or(0, str::len) + after.map_or(0, str::len);
-    if text_size.saturating_mul(2).saturating_add(128) > room.versions {
-        room.truncated = true;
-        return Err("size");
-    }
-    let mut patch = String::from("--- before (complete file)\n+++ after (complete file)\n");
-    for (version, sign) in [(before, '-'), (after, '+')] {
-        for line in version.into_iter().flat_map(|text| text.split('\n')) {
-            patch.push(sign);
-            patch.push_str(line);
-            patch.push('\n');
-        }
-    }
-    room.versions = room.versions.saturating_sub(patch.len());
-    Ok(patch)
-}
-
 /// one change as the page of a review shows it, within the room there is
 fn shown(change: &Change, room: &mut Room) -> Result<Value> {
-    let (patch, mut uncompared) = match patch(change, room) {
-        Ok(patch) => (Some(patch), None),
-        Err(why) => (None, Some(why)),
+    let (before, after) = (bytes(&change.before)?, bytes(&change.after)?);
+    let (before, after) = (before.as_deref(), after.as_deref());
+    let (patch, byte_marks, mut uncompared) = match patch((before, after), room) {
+        Ok((patch, marks)) => (Some(patch), marks, None),
+        Err(why) => (None, Vec::new(), Some(why)),
     };
     // What changed is told beside the two whole versions, as the page of a
     // commit tells it and with the same word for why it is not: within as
     // much again as the versions are given in, and within the lines a review
     // compares. Hunks that were cut or left out are told by a word of their
     // own: what says that the versions were left out says that and nothing else.
-    let (before, after) = (text(&change.before), text(&change.after));
     let takes = crate::compared::lines(before, after);
     let mut compared = None;
     if patch.is_some() && takes > room.work.min(crate::compared::LINES) {
         (room.hunks_cut, uncompared) = (true, Some("lines"));
     } else if patch.is_some() {
         room.work -= takes;
+        // versions given whole are text, which is compared
         compared = crate::compared::compare(before, after, 0, (usize::MAX, room.hunks))?;
         let written = alt_json::to_vec(&compared.as_ref().map(|compared| &compared.hunks))?.len();
         room.hunks = room.hunks.saturating_sub(written);
         room.hunks_cut |= (compared.as_ref()).is_some_and(|compared| compared.hunks_next.is_some());
-        uncompared = compared.is_none().then_some("binary");
     }
     let kind = crate::compared::kind(change.before.is_some(), change.after.is_some());
     Ok(
-        json!({"path":change.path,"kind":kind,"before":change.before.as_ref().map(|v|&v.oid),"after":change.after.as_ref().map(|v|&v.oid),"before_mode":change.before.as_ref().map(|v|v.mode),"after_mode":change.after.as_ref().map(|v|v.mode),"patch":patch,"compared":compared,"uncompared":uncompared}),
+        json!({"path":change.path,"kind":kind,"before":change.before.as_ref().map(|v|&v.oid),"after":change.after.as_ref().map(|v|&v.oid),"before_mode":change.before.as_ref().map(|v|v.mode),"after_mode":change.after.as_ref().map(|v|v.mode),"patch":patch,"byte_marks":byte_marks,"compared":compared,"uncompared":uncompared}),
     )
 }
 
@@ -270,86 +265,4 @@ mod json_tests {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn hunks_that_are_cut_or_left_out_are_told_by_a_word_of_their_own() {
-        // twenty-two thousand lines of two letters, all changed: a line is
-        // written in more among the hunks than among the two whole versions
-        let version = |letters: &str| {
-            Some(Version {
-                oid: "0".repeat(40),
-                mode: 0o100644,
-                utf8: Some(format!("{letters}\n").repeat(22_000)),
-            })
-        };
-        let change = Change {
-            path: "many".into(),
-            before: version("ab"),
-            after: version("cd"),
-        };
-        let mut room = Room {
-            versions: 2 * 1024 * 1024,
-            hunks: 2 * 1024 * 1024,
-            truncated: false,
-            hunks_cut: false,
-            work: crate::compared::ANSWER_LINES,
-        };
-        for _ in 0..7 {
-            let told = shown(&change, &mut room).unwrap();
-            assert!(told["patch"].is_string());
-            assert_eq!(told["compared"]["hunks_next"], Value::Null);
-            assert_eq!(told["uncompared"], Value::Null);
-            assert_eq!(told["compared"]["additions"], 22_000);
-        }
-        assert_eq!((room.truncated, room.hunks_cut), (false, false));
-        // The eighth is given whole, and its hunks are not all told: what says
-        // that versions were left out does not say so for the hunks.
-        let told = shown(&change, &mut room).unwrap();
-        assert!(told["patch"].is_string() && told["compared"]["hunks_next"].is_string());
-        assert_eq!((room.truncated, room.hunks_cut), (false, true));
-        // one past the lines a review compares still is given whole, and not compared
-        (room.hunks_cut, room.work) = (false, 44_001);
-        let told = shown(&change, &mut room).unwrap();
-        assert!(told["patch"].is_string() && told["compared"].is_null());
-        assert_eq!(told["uncompared"], "lines");
-        assert_eq!((room.truncated, room.hunks_cut), (false, true));
-        // a change the versions of which have no room is told so, as before
-        room.versions = 1000;
-        let again = shown(&change, &mut room).unwrap();
-        assert!(again["patch"].is_null() && again["compared"].is_null());
-        assert_eq!(again["uncompared"], "size");
-        assert!(room.truncated);
-        // one of a version that is no text has neither, and is told to be that
-        let change = Change {
-            path: "image".into(),
-            before: None,
-            after: Some(Version {
-                oid: "0".repeat(40),
-                mode: 0o100644,
-                utf8: None,
-            }),
-        };
-        let image = shown(&change, &mut room).unwrap();
-        assert!(image["patch"].is_null() && image["compared"].is_null());
-        assert_eq!(image["uncompared"], "binary");
-    }
-
-    #[test]
-    fn half_of_the_workers_verify_reviews_at_once_and_one_more_is_told_to_come_again() {
-        let reviews = Reviews::of(3);
-        let (first, second) = (reviews.begin().unwrap(), reviews.begin().unwrap());
-        assert!(matches!(reviews.begin(), Err(Error::Busy(_))));
-        assert!(matches!(reviews.begin(), Err(Error::Busy(_))));
-        drop(first);
-        let third = reviews.begin().unwrap();
-        assert!(reviews.begin().is_err());
-        drop((second, third));
-        assert_eq!(reviews.under_way.load(Ordering::Acquire), 0);
-        // one worker has its one review
-        let alone = Reviews::of(1);
-        let _place = alone.begin().unwrap();
-        assert!(alone.begin().is_err());
-    }
-}
+mod tests;

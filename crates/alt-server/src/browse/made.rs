@@ -8,6 +8,8 @@ use alt_server_store::{Error, Result};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 #[derive(Default)]
 pub(super) struct Made {
@@ -16,6 +18,24 @@ pub(super) struct Made {
     deltas: RefCell<HashSet<ObjectId>>,
     /// how many objects were opened, and what they come to
     pub(super) opened: Cell<(u64, u64)>,
+    /// how many bytes were read of the objects opened
+    pub(super) read: Arc<AtomicU64>,
+    /// how many of the objects opened are open still
+    pub(super) open: Arc<AtomicU64>,
+}
+/// an object that counts what is read of it, and is counted while it is open
+struct Counted(std::io::Cursor<Vec<u8>>, Arc<AtomicU64>, Arc<AtomicU64>);
+impl Read for Counted {
+    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+        let read = self.0.read(into)?;
+        self.1.fetch_add(read as u64, Relaxed);
+        Ok(read)
+    }
+}
+impl Drop for Counted {
+    fn drop(&mut self) {
+        self.2.fetch_sub(1, Relaxed);
+    }
 }
 impl Made {
     fn object(&self, kind: ObjectKind, raw: Vec<u8>) -> ObjectId {
@@ -66,7 +86,7 @@ impl Objects for Made {
         let (kind, raw) = objects.get(&oid).ok_or(Error::Unauthorized)?;
         Ok((*kind, raw.len() as u64, self.deltas.borrow().contains(&oid)))
     }
-    fn open(&self, oid: ObjectId) -> Result<(ObjectKind, u64, Box<dyn Read + '_>)> {
+    fn open(&self, oid: ObjectId) -> Result<(ObjectKind, u64, Box<dyn Read + Send + Sync>)> {
         let objects = self.objects.borrow();
         let (kind, raw) = objects.get(&oid).ok_or(Error::Unauthorized)?;
         let (count, bytes) = self.opened.get();
@@ -74,7 +94,14 @@ impl Objects for Made {
         Ok((
             *kind,
             raw.len() as u64,
-            Box::new(std::io::Cursor::new(raw.clone())),
+            Box::new(Counted(
+                std::io::Cursor::new(raw.clone()),
+                self.read.clone(),
+                {
+                    self.open.fetch_add(1, Relaxed);
+                    self.open.clone()
+                },
+            )),
         ))
     }
     fn known(&self, oid: &Oid) -> Option<CommitInfo> {
