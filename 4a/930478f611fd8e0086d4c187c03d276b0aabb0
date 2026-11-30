@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: an entry of a path longer than a request asks for one by is left out of every page of a directory, which says so
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/browse/json_tests.rs
+touched: crates/alt-server/src/browse/last.rs
+touched: crates/alt-server/src/browse/listing.rs
+touched: crates/alt-server/src/browse/tests.rs
+touched: crates/alt-server/tests/it/database/browser/entries.rs
