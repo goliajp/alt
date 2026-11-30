@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: tell the ids of the two versions of each changed file
+author-type: human
+author: doracawl
+touched: workbench/src/data/browse.ts
+touched: workbench/src/diff/model.ts
+touched: workbench/src/diff/pane.tsx
