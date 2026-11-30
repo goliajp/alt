@@ -195,3 +195,76 @@ fn a_command_that_checks_a_tree_out_puts_no_path_where_the_file_of_another_is() 
         clean(&repo, false);
     }
 }
+
+#[test]
+#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
+fn a_merge_a_rebase_makes_again_puts_no_path_where_the_file_of_another_is() {
+    // `up` brings `A` where there is no `a`; `joined` brings `a`, merges
+    // `up` and goes on without `A`. Made again on a `main` that has gone
+    // on, the merge is what brings `A` beside `a`: once with nothing to
+    // stop at, once stopping at `c`
+    for (stops, status) in [(false, 75), (true, 1)] {
+        let source = Source::new();
+        source.git(&["rm", "-q", "a"]);
+        source.commit(&[], "no a");
+        source.git(&["switch", "-q", "-c", "up"]);
+        source.commit(&[("A", "other\n")], "the other");
+        source.git(&["switch", "-q", "-c", "joined", "main"]);
+        source.commit(&[("a", "1\n")], "the one");
+        if stops {
+            source.commit(&[("c", "ours\n")], "ours");
+            source.git(&["switch", "-q", "up"]);
+            source.commit(&[("c", "theirs\n")], "theirs");
+            source.git(&["switch", "-q", "joined"]);
+        }
+        source.git(&["merge", "-q", "--no-ff", "-X", "ours", "-m", "joined", "up"]);
+        source.git(&["rm", "-q", "A"]);
+        source.commit(&[], "one again");
+        source.git(&["switch", "-q", "main"]);
+        source.commit(&[("n", "new\n")], "new");
+        let (_held, repo) = source.imported("joined");
+        let at = heads(&repo);
+        let out = alt(&repo, &["rebase", "--rebase-merges", "main"]);
+        let said = String::from_utf8_lossy(&out.stderr).into_owned();
+        assert_eq!(out.status.code(), Some(status), "{stops}: {said}");
+        assert!(said.contains(ONE_FILE), "{stops}: {said}");
+        // the step before the merge brought `a`, and it is as that left it
+        assert_eq!(read(&repo, "a"), "1\n", "{stops}");
+        assert!(!said.contains("untracked"), "{stops}: {said}");
+        ok(alt(&repo, &["rebase", "--abort"]));
+        assert_eq!(heads(&repo), at, "{stops}");
+        assert_eq!(read(&repo, "a"), "1\n", "{stops}");
+        clean(&repo, false);
+    }
+}
+
+#[test]
+#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
+fn a_topic_is_not_begun_or_landed_where_two_paths_would_be_one_file() {
+    // the release and the hotfix a finish lands have `A`, where `main`
+    // and `develop` have `a`
+    for kind in ["release", "hotfix"] {
+        let landed = Source::new();
+        let topic = format!("{kind}/1.0");
+        landed.git(&["switch", "-q", "-c", &topic]);
+        landed.commit(&[("A", "other\n")], "both");
+        let (_held, repo) = landed.imported("main");
+        ok(alt(&repo, &["flow", "init"]));
+        refused(&repo, &["flow", kind, "finish", "1.0"]);
+        assert_eq!(read(&repo, "a"), "1\n", "{kind}");
+        clean(&repo, false);
+    }
+    // `develop` has `A`, and a topic begun there is begun from `main`,
+    // which has `a`
+    let based = Source::new();
+    based.git(&["switch", "-q", "-c", "develop"]);
+    based.commit(&[("A", "other\n")], "both");
+    let (_held, repo) = based.imported("main");
+    for kind in ["feature", "release"] {
+        let (code, said) = left_alone(&repo, &["flow", kind, "start", "new"]);
+        assert_eq!(code, Some(75), "{kind}: {said}");
+        assert!(said.contains(ONE_FILE), "{kind}: {said}");
+        assert_eq!(read(&repo, "a"), "1\n", "{kind}");
+        clean(&repo, false);
+    }
+}
