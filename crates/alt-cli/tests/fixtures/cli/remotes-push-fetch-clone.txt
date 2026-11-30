@@ -47,8 +47,8 @@ out| fetch 'origin': 1 ref(s), <volatile> byte(s) of packfile
 out|          new  refs/heads/main -> refs/remotes/origin/main
 out| {"schema_version":1,"url":"<server>","dir":"copy","branch":"main","head":"<id40:8>"}
 $ alt clone <server> copy --json
-exit 75
-err| {"error":{"details":{"operation_ids":[]},"kind":"result_unknown","message":"copy/.alt already exists","next_action":"Query the request and its operations before attempting another write","operation_id":null,"outcome":"unknown","request_id":null,"retryable":false},"schema_version":1}
+exit 128
+err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"copy/.alt already exists","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
 $ [copy] alt status --json
 exit 0
 out| {"schema_version":2,"branch":"main","principal":{"kind":"human","id":"json-test","session":null},"staged":[],"unstaged":[],"untracked":[],"unmerged":[],"operation":null,"clean":true}
