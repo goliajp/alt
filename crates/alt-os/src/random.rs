@@ -70,6 +70,21 @@ fn fill_some(buffer: &mut [u8]) -> io::Result<usize> {
     Ok(result as usize)
 }
 
+/// One call of the generator of the process, which fills any length and
+/// does not fail.
+#[cfg(windows)]
+fn fill_some(buffer: &mut [u8]) -> io::Result<usize> {
+    // the import is made from the name: no library of the toolchain
+    // lists this function
+    #[link(name = "bcryptprimitives", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn ProcessPrng(buffer: *mut u8, length: usize) -> i32;
+    }
+    // SAFETY: `buffer` is valid for writes of its length
+    unsafe { ProcessPrng(buffer.as_mut_ptr(), buffer.len()) };
+    Ok(buffer.len())
+}
+
 /// One `getentropy` call; returns how many leading bytes were filled.
 #[cfg(target_os = "macos")]
 fn fill_some(buffer: &mut [u8]) -> io::Result<usize> {

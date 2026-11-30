@@ -1,10 +1,12 @@
 use alt_os::temp::{self, NamedTempFile};
+#[cfg(unix)]
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::{
     io::{self, Read, Seek, Write},
-    os::unix::fs::{MetadataExt, PermissionsExt},
     path::Path,
 };
 
+#[cfg(unix)]
 fn mode(path: &Path) -> u32 {
     std::fs::symlink_metadata(path)
         .unwrap()
@@ -54,6 +56,7 @@ fn directory_names_are_random_and_carry_the_prefix() {
     assert_eq!(entries(parent.path()).len(), 3);
 }
 
+#[cfg(unix)]
 fn directory_has_the_permissions_of_a_plain_mkdir() {
     let parent = temp::tempdir().unwrap();
     std::fs::create_dir(parent.path().join("plain")).unwrap();
@@ -61,6 +64,7 @@ fn directory_has_the_permissions_of_a_plain_mkdir() {
     assert_eq!(mode(directory.path()), mode(&parent.path().join("plain")));
 }
 
+#[cfg(unix)]
 fn directory_of_its_owner_alone_is_closed_to_the_others() {
     let parent = temp::tempdir().unwrap();
     let mut builder = temp::Builder::new();
@@ -111,6 +115,7 @@ fn named_file_is_private_and_removed_on_drop() {
     let parent = temp::tempdir().unwrap();
     let mut file = NamedTempFile::new_in(parent.path()).unwrap();
     let path = file.path().to_owned();
+    #[cfg(unix)]
     assert_eq!(mode(&path), 0o600);
     assert_eq!(path.parent().unwrap(), parent.path());
     file.write_all(b"hello").unwrap();
@@ -150,10 +155,11 @@ fn persist_renames_and_replaces() {
     std::fs::write(&target, b"old").unwrap();
     let mut file = NamedTempFile::new_in(parent.path()).unwrap();
     file.write_all(b"new").unwrap();
-    let inode = file.as_file().metadata().unwrap().ino();
+    let identity = alt_os::fs::identity(file.as_file()).unwrap();
     let mut persisted = file.persist(&target).unwrap();
     assert_eq!(std::fs::read(&target).unwrap(), b"new");
-    assert_eq!(std::fs::metadata(&target).unwrap().ino(), inode);
+    let named = std::fs::File::open(&target).unwrap();
+    assert_eq!(alt_os::fs::identity(&named).unwrap(), identity);
     assert_eq!(entries(parent.path()), ["target"]);
     // the returned handle is the same open file
     persisted.write_all(b"er").unwrap();
@@ -243,7 +249,9 @@ fn unnamed_file_has_no_directory_entry() {
     let parent = temp::tempdir().unwrap();
     let mut file = temp::tempfile_in(parent.path()).unwrap();
     assert!(entries(parent.path()).is_empty());
+    #[cfg(unix)]
     assert_eq!(file.metadata().unwrap().nlink(), 0);
+    #[cfg(unix)]
     assert_eq!(file.metadata().unwrap().mode() & 0o7777, 0o600);
     file.write_all(b"scratch").unwrap();
     file.rewind().unwrap();
@@ -253,13 +261,16 @@ fn unnamed_file_has_no_directory_entry() {
 
     let mut default = temp::tempfile().unwrap();
     default.write_all(b"x").unwrap();
+    #[cfg(unix)]
     assert_eq!(default.metadata().unwrap().nlink(), 0);
 }
 
 tests![
     directory_is_removed_with_its_contents_on_drop,
     directory_names_are_random_and_carry_the_prefix,
+    #[cfg(unix)]
     directory_has_the_permissions_of_a_plain_mkdir,
+    #[cfg(unix)]
     directory_of_its_owner_alone_is_closed_to_the_others,
     kept_directory_stays_and_closed_directory_goes,
     relative_parent_gives_an_absolute_path,

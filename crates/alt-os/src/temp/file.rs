@@ -1,24 +1,12 @@
-use super::{DEFAULT_PREFIX, create_unique};
+use super::{DEFAULT_PREFIX, create_unique, os};
+use crate::fs::{rename_exclusive, replace};
 use std::{
-    ffi::{CString, OsStr},
+    ffi::OsStr,
     fs::{File, OpenOptions},
     io::{self, Read, Seek, SeekFrom, Write},
     ops::Deref,
-    os::unix::{
-        ffi::OsStrExt,
-        fs::{MetadataExt, OpenOptionsExt},
-    },
     path::{Path, PathBuf},
 };
-
-fn create_file(path: &Path, mode: u32) -> io::Result<File> {
-    OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create_new(true)
-        .mode(mode)
-        .open(path)
-}
 
 /// Creates a file inside [`std::env::temp_dir`] that has no name: its
 /// directory entry is removed before this returns, and the storage is freed
@@ -30,54 +18,8 @@ pub fn tempfile() -> io::Result<File> {
 /// Creates a file without a name inside `directory`.
 pub fn tempfile_in(directory: impl AsRef<Path>) -> io::Result<File> {
     create_unique(directory.as_ref(), OsStr::new(DEFAULT_PREFIX), |path| {
-        let file = create_file(&path, 0o600)?;
-        let _ = std::fs::remove_file(&path);
-        Ok(file)
+        os::create_unnamed(&path)
     })
-}
-
-fn c_path(path: &Path) -> io::Result<CString> {
-    CString::new(path.as_os_str().as_bytes())
-        .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "path contains a NUL byte"))
-}
-
-/// Renames `from` to `to` and fails with `AlreadyExists` if `to` exists.
-pub fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
-    use crate::sys;
-    let (from_c, to_c) = (c_path(from)?, c_path(to)?);
-    // SAFETY: both paths are NUL-terminated strings that outlive the call
-    #[cfg(target_os = "linux")]
-    let result = unsafe {
-        sys::renameat2(
-            sys::AT_FDCWD,
-            from_c.as_ptr(),
-            sys::AT_FDCWD,
-            to_c.as_ptr(),
-            sys::RENAME_NOREPLACE,
-        )
-    };
-    // SAFETY: as above
-    #[cfg(target_os = "macos")]
-    let result = unsafe { sys::renamex_np(from_c.as_ptr(), to_c.as_ptr(), sys::RENAME_EXCL) };
-    if result == 0 {
-        return Ok(());
-    }
-    #[cfg(target_os = "linux")]
-    const ENOSYS: i32 = 38;
-    #[cfg(target_os = "macos")]
-    const ENOSYS: i32 = 78;
-    const EINVAL: i32 = 22;
-    let error = io::Error::last_os_error();
-    match error.raw_os_error() {
-        // the kernel or the filesystem has no exclusive rename: make the new
-        // name with a hard link, which also refuses an existing name
-        Some(ENOSYS | EINVAL) => {
-            std::fs::hard_link(from, to)?;
-            let _ = std::fs::remove_file(from);
-            Ok(())
-        }
-        _ => Err(error),
-    }
 }
 
 /// The path of a temporary file; the file is removed when the value is
@@ -96,7 +38,7 @@ impl TempPath {
 
     /// Renames the file to `new_path`, replacing a file already there.
     pub fn persist(self, new_path: impl AsRef<Path>) -> Result<(), PathPersistError> {
-        match std::fs::rename(&self.path, new_path) {
+        match replace(&self.path, new_path.as_ref()) {
             Ok(()) => {
                 self.settle();
                 Ok(())
@@ -153,8 +95,11 @@ impl Drop for TempPath {
 /// An open file with a name; the file is removed when the value is dropped
 /// unless it was persisted or kept.
 ///
-/// Created readable and writable by the owner only (mode 0600), unless it
-/// is made by [`NamedTempFile::new_plain_in`].
+/// Created readable and writable by the owner only (mode 0600; on Windows
+/// with a list of who may use it that names the owner and is not handed
+/// down from the directory), unless it is made by
+/// [`NamedTempFile::new_plain_in`]. It keeps that under the name it is
+/// persisted to.
 #[derive(Debug)]
 pub struct NamedTempFile {
     path: TempPath,
@@ -169,19 +114,20 @@ impl NamedTempFile {
 
     /// Creates the file inside `directory`.
     pub fn new_in(directory: impl AsRef<Path>) -> io::Result<Self> {
-        Self::created_in(directory.as_ref(), 0o600)
+        Self::created_in(directory.as_ref(), true)
     }
 
     /// Creates the file inside `directory` with the permissions
-    /// [`File::create`] gives a file: 0666 less the umask. For a file that
-    /// is to stay where others read it, as a file made at once would be.
+    /// [`File::create`] gives a file: 0666 less the umask, and on Windows
+    /// what the directory hands down. For a file that is to stay where
+    /// others read it, as a file made at once would be.
     pub fn new_plain_in(directory: impl AsRef<Path>) -> io::Result<Self> {
-        Self::created_in(directory.as_ref(), 0o666)
+        Self::created_in(directory.as_ref(), false)
     }
 
-    fn created_in(directory: &Path, mode: u32) -> io::Result<Self> {
+    fn created_in(directory: &Path, owner_only: bool) -> io::Result<Self> {
         create_unique(directory, OsStr::new(DEFAULT_PREFIX), |path| {
-            let file = create_file(&path, mode)?;
+            let file = os::create_file(&path, owner_only)?;
             Ok(Self {
                 path: TempPath { path, keep: false },
                 file,
@@ -202,11 +148,12 @@ impl NamedTempFile {
     }
 
     /// Opens the file a second time, with its own position. Fails with
-    /// `NotFound` if the name no longer refers to this file.
+    /// `NotFound` if the name no longer refers to this file, and on
+    /// Windows where the file system cannot tell: one that numbers no
+    /// files (FAT, exFAT).
     pub fn reopen(&self) -> io::Result<File> {
         let reopened = OpenOptions::new().read(true).write(true).open(&self.path)?;
-        let (old, new) = (self.file.metadata()?, reopened.metadata()?);
-        if old.dev() != new.dev() || old.ino() != new.ino() {
+        if crate::fs::identity(&self.file)? != crate::fs::identity(&reopened)? {
             return Err(io::Error::new(
                 io::ErrorKind::NotFound,
                 "original tempfile has been replaced",

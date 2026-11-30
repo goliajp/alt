@@ -117,7 +117,6 @@ fn overflow_a_pool_thread() -> ! {
 /// A pool thread that overflows its stack says so and aborts, as the
 /// main thread does.
 fn a_pool_thread_that_overflows_its_stack_says_so() {
-    use std::os::unix::process::ExitStatusExt;
     let mut child = Command::new(std::env::current_exe().unwrap());
     let out = child.env(CHILD, "1").stdin(Stdio::null()).output().unwrap();
     let said = String::from_utf8_lossy(&out.stderr);
@@ -125,7 +124,14 @@ fn a_pool_thread_that_overflows_its_stack_says_so() {
         said.contains("thread 'alt-worker-") && said.contains("has overflowed its stack"),
         "no overflow report for a pool thread: {said:?}"
     );
-    assert_eq!(out.status.signal(), Some(6), "an overflow ends in an abort");
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::ExitStatusExt;
+        assert_eq!(out.status.signal(), Some(6), "an overflow ends in an abort");
+    }
+    // the status Windows ends a process with for a stack overflow
+    #[cfg(windows)]
+    assert_eq!(out.status.code(), Some(0xC000_00FDu32 as i32));
 }
 
 #[unsafe(no_mangle)]
