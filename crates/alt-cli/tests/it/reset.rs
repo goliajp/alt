@@ -2,6 +2,8 @@
 
 use crate::like_git::{Pair, alt, alt_daemon, fails, files, git, heads, index, index_at, ok};
 
+mod untracked;
+
 /// Three commits on `main`; the second changes `a` and adds `d/n`, the
 /// third changes `a` again.
 fn history() -> Pair {
