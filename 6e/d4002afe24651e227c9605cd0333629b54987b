@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: find the tracked file a directory lists in another form of its name where case is told apart
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_left/indexed.rs
+touched: crates/alt-worktree/src/walk/listing.rs
