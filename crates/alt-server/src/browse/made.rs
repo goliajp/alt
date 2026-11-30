@@ -20,14 +20,21 @@ pub(super) struct Made {
     pub(super) opened: Cell<(u64, u64)>,
     /// how many bytes were read of the objects opened
     pub(super) read: Arc<AtomicU64>,
+    /// how many of the objects opened are open still
+    pub(super) open: Arc<AtomicU64>,
 }
-/// an object that counts what is read of it
-struct Counted(std::io::Cursor<Vec<u8>>, Arc<AtomicU64>);
+/// an object that counts what is read of it, and is counted while it is open
+struct Counted(std::io::Cursor<Vec<u8>>, Arc<AtomicU64>, Arc<AtomicU64>);
 impl Read for Counted {
     fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
         let read = self.0.read(into)?;
         self.1.fetch_add(read as u64, Relaxed);
         Ok(read)
+    }
+}
+impl Drop for Counted {
+    fn drop(&mut self) {
+        self.2.fetch_sub(1, Relaxed);
     }
 }
 impl Made {
@@ -90,6 +97,10 @@ impl Objects for Made {
             Box::new(Counted(
                 std::io::Cursor::new(raw.clone()),
                 self.read.clone(),
+                {
+                    self.open.fetch_add(1, Relaxed);
+                    self.open.clone()
+                },
             )),
         ))
     }

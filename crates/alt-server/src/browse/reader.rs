@@ -123,11 +123,21 @@ impl<'a> Reader<'a> {
         Ok(Some((kind, raw)))
     }
     /// The object `oid` to be read from its start, all of it counted as read.
-    /// It is not held to its id: whoever is sent it reads it as it comes.
+    /// It is not held to its id: whoever is sent it reads it as it comes. One
+    /// stored as a delta was restored whole to be opened, in memory that
+    /// pushes are verified in: its bytes are taken out here and that memory
+    /// is given back, so that none of it is held for as long as a reader
+    /// takes to be sent the object.
     pub(super) fn opened(&mut self, oid: ObjectId) -> Result<Box<dyn Read + Send + Sync>> {
-        let (_, size, _) = self.objects.sized(oid)?;
+        let (_, size, delta) = self.objects.sized(oid)?;
         self.take(size)?;
-        Ok(self.objects.open(oid)?.2)
+        let file = self.objects.open(oid)?.2;
+        if !delta {
+            return Ok(file);
+        }
+        let mut whole = Vec::new();
+        file.take(size + 1).read_to_end(&mut whole)?;
+        Ok(Box::new(std::io::Cursor::new(whole)))
     }
     /// The first `most` bytes of the object `oid`, or all of it where it is
     /// shorter; none of one that would be restored whole for them and is too

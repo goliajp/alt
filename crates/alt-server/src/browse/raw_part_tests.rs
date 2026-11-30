@@ -99,3 +99,33 @@ fn a_large_file_takes_a_place_until_it_is_sent_and_a_smaller_one_and_one_not_rea
     let third = files.at(b"large", &none).unwrap();
     assert!(third.place.is_some());
 }
+
+#[test]
+fn a_file_stored_as_a_delta_is_taken_out_of_where_it_was_restored_before_it_is_sent() {
+    let made = Made::default();
+    let (plain, delta) = (made.blob(&bytes(LARGE as usize)), made.blob(&bytes(70_000)));
+    made.delta(delta);
+    let tree = made.tree(&[(FILE, b"delta", delta), (FILE, b"plain", plain)]);
+    let commit = made.commit(tree, &[], b"two\n");
+    let places = Arc::new(Costly::of(6));
+    let at = |path: &[u8], asked: &Conditions| {
+        of(&made, (commit, None), path, asked, (&places, "account"))
+    };
+    // one stored whole is open for as long as it is sent
+    let whole = at(b"plain", &Conditions::default()).unwrap();
+    assert_eq!(made.open.load(Relaxed), 1);
+    drop(whole);
+    assert_eq!(made.open.load(Relaxed), 0);
+    // one that was restored is read out and closed with the answer not sent yet
+    made.read.store(0, Relaxed);
+    let whole = at(b"delta", &Conditions::default()).unwrap();
+    assert_eq!(made.open.load(Relaxed), 0);
+    // all of it, beside the commit and its tree
+    let read = made.read.load(Relaxed);
+    assert!((70_000..70_000 + 3 * 1024).contains(&read), "{read}");
+    assert_eq!(sent(whole), bytes(70_000));
+    let asked = conditions(|asked| asked.range = Some("bytes=65530-65545".into()));
+    let part = at(b"delta", &asked).unwrap();
+    assert_eq!(made.open.load(Relaxed), 0);
+    assert_eq!(sent(part), bytes(70_000)[65530..=65545]);
+}
