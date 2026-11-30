@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: colour Java, Kotlin, Swift, Markdown, HTML, Dockerfiles and makefiles, and hold every lexer to work that grows as the text does
+author-type: human
+author: doracawl
+touched: workbench/src/highlight/bounds.test.ts
+touched: workbench/src/highlight/languages.test.ts
+touched: workbench/src/highlight/languages.ts
+touched: workbench/src/highlight/lex.test.ts
+touched: workbench/src/highlight/lex.ts
+touched: workbench/src/highlight/markdown.ts
+touched: workbench/src/highlight/markup.ts
+touched: workbench/src/highlight/scan.ts
+touched: workbench/src/highlight/token.ts
+touched: workbench/src/highlight/view.tsx
