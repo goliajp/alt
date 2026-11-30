@@ -32,6 +32,10 @@ use tokio::net::TcpStream;
 #[derive(Clone)]
 pub(super) struct DeclaredLength;
 
+/// Marks a response whose connection is closed this long after it is answered.
+#[derive(Clone)]
+pub(super) struct Within(pub(super) Duration);
+
 /// How long a connection lives: the time a connection is given, counted again
 /// from every piece of a request body that comes on it, from everything that is
 /// sent on it, and from the answer to a request of it. A connection on which a
@@ -46,8 +50,25 @@ pub(super) struct Life {
     /// What is sent waits for the peer to take more, and the peer takes enough:
     /// whether it goes on taking is looked at window by window where it is sent
     pub(super) taken: AtomicBool,
+    /// when the answer being sent is given up, where it has a time in all
+    ends: Mutex<Option<tokio::time::Instant>>,
+    /// told when that time is set
+    set: tokio::sync::Notify,
 }
 impl Life {
+    fn of(each: Duration) -> Self {
+        Life {
+            each,
+            until: Mutex::new(tokio::time::Instant::now() + each),
+            asked: AtomicUsize::new(0),
+            taken: AtomicBool::new(false),
+            ends: Mutex::new(None),
+            set: tokio::sync::Notify::new(),
+        }
+    }
+    fn ends(&self) -> Option<tokio::time::Instant> {
+        *self.ends.lock().expect("connection")
+    }
     pub(super) fn moved(&self) {
         *self.until.lock().expect("connection") = tokio::time::Instant::now() + self.each;
     }
@@ -71,14 +92,52 @@ impl Drop for Asked {
     }
 }
 
+/// An answer that has a time in all, until it is sent or given up.
+struct Ending(Arc<Life>);
+impl Ending {
+    fn within(life: &Arc<Life>, time: Duration) -> Self {
+        *life.ends.lock().expect("connection") = Some(tokio::time::Instant::now() + time);
+        life.set.notify_one();
+        Ending(life.clone())
+    }
+}
+impl Drop for Ending {
+    fn drop(&mut self) {
+        *self.0.ends.lock().expect("connection") = None;
+    }
+}
+
+/// The connection that is `serving`, for as long as it lives: to its end, to
+/// when nothing moved on it and nothing was asked for its time, or to when
+/// the answer being sent on it has had the time it has in all.
+async fn lived(serving: impl Future, life: &Life) {
+    tokio::pin!(serving);
+    loop {
+        let ends = life.ends();
+        tokio::select! {
+            _ = &mut serving => break,
+            _ = life.set.notified() => {}
+            _ = tokio::time::sleep_until(ends.unwrap_or_else(tokio::time::Instant::now)), if ends.is_some() => {
+                if life.ends().is_some_and(|ends| ends <= tokio::time::Instant::now()) {
+                    break;
+                }
+            }
+            _ = tokio::time::sleep_until(life.until()) => {
+                // how long a request is answered for is its handler's to bound
+                let taken = life.taken.load(Ordering::Acquire);
+                if life.asked.load(Ordering::Acquire) > 0 || taken {
+                    life.moved();
+                } else if life.until() <= tokio::time::Instant::now() {
+                    break;
+                }
+            }
+        }
+    }
+}
+
 pub(super) async fn serve(socket: TcpStream, peer: SocketAddr, router: Router, state: &Arc<App>) {
     let (options, sources) = (&state.options, state.sources.clone());
-    let life = Arc::new(Life {
-        each: options.connection_timeout,
-        until: Mutex::new(tokio::time::Instant::now() + options.connection_timeout),
-        asked: AtomicUsize::new(0),
-        taken: AtomicBool::new(false),
-    });
+    let life = Arc::new(Life::of(options.connection_timeout));
     let lives = life.clone();
     let mut builder = http1::Builder::new();
     builder
@@ -104,34 +163,21 @@ pub(super) async fn serve(socket: TcpStream, peer: SocketAddr, router: Router, s
             let head = request.method() == Method::HEAD;
             (router.call(request), Asked::of(&life), (head, ended), place)
         });
+        let lives = lives.clone();
         async move {
             let Ok((response, asked, (head, ended), place)) = asked else {
                 let refused = crowded().map(Body::new);
-                return Ok(outgoing(false, bodiless, refused, None));
+                return Ok(outgoing(false, bodiless, refused, None, &lives));
             };
             let response = response.await?;
             drop(asked);
             let ended = ended.load(Ordering::Acquire);
-            Ok::<_, std::convert::Infallible>(outgoing(head, ended, response, place))
+            Ok::<_, std::convert::Infallible>(outgoing(head, ended, response, place, &lives))
         }
     });
     let socket = super::paced::Paced::new(socket, life.clone(), options.body_timeout);
     let serving = builder.serve_connection(TokioIo::new(socket), service);
-    tokio::pin!(serving);
-    loop {
-        tokio::select! {
-            _ = &mut serving => break,
-            _ = tokio::time::sleep_until(life.until()) => {
-                // how long a request is answered for is its handler's to bound
-                let taken = life.taken.load(Ordering::Acquire);
-                if life.asked.load(Ordering::Acquire) > 0 || taken {
-                    life.moved();
-                } else if life.until() <= tokio::time::Instant::now() {
-                    break;
-                }
-            }
-        }
-    }
+    lived(serving, &life).await;
 }
 
 /// The request body as the handler receives it; notes that it was read to its end.
@@ -180,6 +226,7 @@ fn outgoing(
     ended: bool,
     response: Response<Body>,
     place: Option<Place>,
+    life: &Arc<Life>,
 ) -> Response<Outgoing> {
     let (mut parts, body) = response.into_parts();
     if !ended {
@@ -194,10 +241,13 @@ fn outgoing(
             length = written.and_then(|value| value.to_str().ok()?.parse().ok());
         }
     }
+    let within = parts.extensions.get::<Within>();
+    let _ending = within.map(|within| Ending::within(life, within.0));
     let body = Outgoing {
         body,
         length,
         _place: place,
+        _ending,
     };
     Response::from_parts(parts, body)
 }
@@ -208,6 +258,8 @@ struct Outgoing {
     length: Option<u64>,
     /// what the request has of its address's, to the end of its response
     _place: Option<Place>,
+    /// the time the response has in all, where it has one
+    _ending: Option<Ending>,
 }
 impl hyper::body::Body for Outgoing {
     type Data = Bytes;
@@ -244,4 +296,69 @@ fn crowded() -> Response<super::ResponseBody> {
     let soon = header::HeaderValue::from_static("1");
     output.headers_mut().insert(header::RETRY_AFTER, soon);
     output
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// a connection that sends a piece every five milliseconds, four hundred in all
+    async fn sending(life: Arc<Life>, sent: Arc<AtomicUsize>, within: Option<Duration>) {
+        let _ending = within.map(|within| Ending::within(&life, within));
+        for _ in 0..400 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+            life.moved();
+            sent.fetch_add(1, Ordering::AcqRel);
+        }
+    }
+
+    #[tokio::test]
+    async fn an_answer_with_a_time_in_all_is_given_up_when_that_is_over_though_it_moves() {
+        let life = Arc::new(Life::of(Duration::from_secs(3600)));
+        let sent = Arc::new(AtomicUsize::new(0));
+        let within = Some(Duration::from_millis(50));
+        lived(sending(life.clone(), sent.clone(), within), &life).await;
+        // it had two seconds of pieces to send and was let go of before
+        assert!(sent.load(Ordering::Acquire) < 400);
+        // what it held went with it
+        assert!(life.ends().is_none());
+    }
+
+    #[tokio::test]
+    async fn a_response_marked_with_a_time_in_all_has_it_from_when_it_is_answered_until_it_is_dropped()
+     {
+        let life = Arc::new(Life::of(Duration::from_secs(3600)));
+        let plain = outgoing(false, true, Response::new(Body::empty()), None, &life);
+        assert!(life.ends().is_none());
+        drop(plain);
+        let mut marked = Response::new(Body::empty());
+        marked
+            .extensions_mut()
+            .insert(Within(Duration::from_secs(60)));
+        let before = tokio::time::Instant::now();
+        let marked = outgoing(false, true, marked, None, &life);
+        let ends = life.ends().expect("a time in all");
+        assert!(ends >= before + Duration::from_secs(60));
+        assert!(ends <= tokio::time::Instant::now() + Duration::from_secs(60));
+        drop(marked);
+        assert!(life.ends().is_none());
+    }
+
+    #[tokio::test]
+    async fn an_answer_without_one_and_a_connection_whose_answer_was_sent_in_time_go_on() {
+        let life = Arc::new(Life::of(Duration::from_secs(3600)));
+        let sent = Arc::new(AtomicUsize::new(0));
+        lived(sending(life.clone(), sent.clone(), None), &life).await;
+        assert_eq!(sent.load(Ordering::Acquire), 400);
+        // sent within its time, and the connection is there past that time
+        let (lives, sent) = (life.clone(), Arc::new(AtomicUsize::new(0)));
+        let count = sent.clone();
+        let serving = async move {
+            drop(Ending::within(&lives, Duration::from_millis(20)));
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            count.fetch_add(1, Ordering::AcqRel);
+        };
+        lived(serving, &life).await;
+        assert_eq!(sent.load(Ordering::Acquire), 1);
+    }
 }

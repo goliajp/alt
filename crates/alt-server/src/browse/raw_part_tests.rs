@@ -101,6 +101,23 @@ fn a_large_file_takes_a_place_until_it_is_sent_and_a_smaller_one_and_one_not_rea
 }
 
 #[test]
+fn a_place_is_held_for_what_a_slow_line_takes_to_be_sent_the_bytes_and_a_minute_at_the_least() {
+    let minute = Duration::from_secs(60);
+    assert_eq!(allowed(1), minute);
+    assert_eq!(allowed(LARGE), minute);
+    assert_eq!(allowed(60 * 64 * 1024), minute);
+    assert_eq!(allowed(60 * 64 * 1024 + 1), Duration::from_secs(61));
+    assert_eq!(allowed(RAW), Duration::from_secs(256));
+    // an answer says how long by what it sends, and one without a place says nothing
+    let files = Files::new();
+    let whole = files.at(b"large", &Conditions::default()).unwrap();
+    assert_eq!(whole.place.unwrap().1, allowed(LARGE));
+    let part = conditions(|asked| asked.range = Some("bytes=0-0".into()));
+    assert_eq!(files.at(b"large", &part).unwrap().place.unwrap().1, minute);
+    assert!(files.at(b"under", &part).unwrap().place.is_none());
+}
+
+#[test]
 fn a_file_stored_as_a_delta_is_taken_out_of_where_it_was_restored_before_it_is_sent() {
     let made = Made::default();
     let (plain, delta) = (made.blob(&bytes(LARGE as usize)), made.blob(&bytes(70_000)));

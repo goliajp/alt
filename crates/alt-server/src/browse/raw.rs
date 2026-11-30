@@ -13,6 +13,7 @@ use alt_server_store::{Credential, Error, Result, Store};
 use std::io::Read;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use std::time::Duration;
 
 /// A file larger than this is not given here: it is downloaded.
 pub(super) const RAW: u64 = 16 * 1024 * 1024;
@@ -23,6 +24,18 @@ pub(super) const BEGINNING: usize = 64 * 1024;
 /// two for one account and half of the workers for all. A smaller one is
 /// read and sent in the time a page is.
 pub(super) const LARGE: u64 = 1024 * 1024;
+
+/// How long an answer that holds such a place is sent for in all, by the
+/// bytes it has: what a line of half a megabit a second, 64 KiB, takes for
+/// them, and a minute at the least, which a short part asked of a large file
+/// is sent in over any line that moves. A reader slower than that is let go
+/// of and its place given to another: what keeps a response going while it
+/// moves asks for a KiB a second, at which a file of 16 MiB held a place for
+/// four hours and a half.
+pub(super) fn allowed(bytes: u64) -> Duration {
+    const RATE: u64 = 64 * 1024;
+    Duration::from_secs(bytes.div_ceil(RATE).max(60))
+}
 
 /// the bytes an answer is sent with: those read already, then `rest` up to
 /// `len` in all
@@ -45,8 +58,9 @@ pub struct Answer {
     pub content_type: Option<&'static str>,
     pub headers: Vec<(&'static str, String)>,
     pub body: Body,
-    /// the place of a large file, held until the answer is sent
-    pub place: Option<Place>,
+    /// the place of a large file, held until the answer is sent, and how
+    /// long it is sent for in all
+    pub place: Option<(Place, Duration)>,
 }
 
 impl Answer {
@@ -219,6 +233,7 @@ pub(super) fn of(
         0 => Body::none(),
         _ => self::run(beginning, rest, run)?,
     };
+    let place = place.map(|place| (place, allowed(body.len)));
     Ok(Answer {
         status,
         content_type: Some(content_type),

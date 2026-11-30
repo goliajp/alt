@@ -53,8 +53,12 @@ pub(super) fn conditions(values: &HeaderMap) -> crate::browse::Conditions {
 /// take. An answer with nothing of the file says no type of it.
 pub(in crate::http) fn raw(answer: crate::browse::RawAnswer) -> Response<ResponseBody> {
     let len = answer.body.len;
-    let body = ResponseBody::Raw(raw_body::RawBody::new(answer.body, answer.place));
+    let (place, within) = answer.place.unzip();
+    let body = ResponseBody::Raw(raw_body::RawBody::new(answer.body, place));
     let mut output = response(answer.status, answer.content_type.unwrap_or(""), body);
+    if let Some(within) = within {
+        output.extensions_mut().insert(connection::Within(within));
+    }
     if answer.content_type.is_none() {
         output.headers_mut().remove(header::CONTENT_TYPE);
     } else {
@@ -87,5 +91,31 @@ mod tests {
         // a line that is no text is no condition
         sent.append(header::RANGE, (&b"\xff"[..]).try_into().unwrap());
         assert_eq!(conditions(&sent).range, None);
+    }
+
+    #[test]
+    fn an_answer_that_holds_a_place_tells_its_connection_how_long_it_is_sent_for() {
+        let places = Arc::new(crate::browse::Costly::of(4));
+        let answer = |place: Option<(crate::browse::Place, Duration)>| crate::browse::RawAnswer {
+            status: 200,
+            content_type: Some("image/png"),
+            headers: Vec::new(),
+            body: crate::browse::RawBody {
+                head: vec![0; 4],
+                rest: None,
+                len: 4,
+            },
+            place,
+        };
+        let held = (places.begin("account").unwrap(), Duration::from_secs(61));
+        let within = raw(answer(Some(held)));
+        let told = within.extensions().get::<connection::Within>();
+        assert_eq!(told.map(|within| within.0), Some(Duration::from_secs(61)));
+        // the place is the body's until that is sent or given up
+        assert!(places.begin("account").is_err());
+        drop(within);
+        assert!(places.begin("account").is_ok());
+        let without = raw(answer(None));
+        assert!(without.extensions().get::<connection::Within>().is_none());
     }
 }
