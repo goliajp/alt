@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: leave the rest of a line past the bound uncoloured where what began on a line above ends in it
+author-type: human
+author: doracawl
+touched: workbench/src/highlight/bounds.test.ts
+touched: workbench/src/highlight/markup.ts
+touched: workbench/src/highlight/scan.ts
+touched: workbench/src/highlight/token.ts
