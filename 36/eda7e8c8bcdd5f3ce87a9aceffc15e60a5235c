@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: keep a cell of a few words on one line, line up what is said above a table with its source, name an account with the brackets of the language, and end the notes above a file alike
+author-type: human
+author: doracawl
+touched: workbench/src/i18n.ts
+touched: workbench/src/markdown/markdown.test.tsx
+touched: workbench/src/markdown/render.tsx
+touched: workbench/src/markdown/size.test.tsx
+touched: workbench/src/settings-admin.tsx
+touched: workbench/src/settings-copy.ts
+touched: workbench/src/style-pages.css
