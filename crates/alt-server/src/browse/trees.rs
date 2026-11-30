@@ -3,6 +3,7 @@
 use super::Reader;
 use alt_git_codec::{ObjectId, Tree, TreeEntry};
 use alt_server_store::Result;
+use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -24,8 +25,11 @@ pub(super) const DIRECTORY: u32 = 0o040000;
 struct Kept {
     tree: Rc<Tree>,
     ordered: bool,
-    /// of a tree out of order: the places of its entries in the order Git
-    /// writes them, made once an entry is looked for among them
+    /// of a tree out of order: whether its entries were gone through for some
+    /// already, after which it is sorted to be looked into again
+    scanned: bool,
+    /// of a tree out of order: the places of its entries sorted by all an
+    /// entry is, made the second time entries are looked for among them
     sorted: Option<Rc<Vec<u32>>>,
 }
 #[derive(Default)]
@@ -41,6 +45,12 @@ fn ordered_by(name: &[u8], directory: bool) -> impl Iterator<Item = u8> + '_ {
 fn key(entry: &TreeEntry) -> impl Iterator<Item = u8> + '_ {
     ordered_by(&entry.name, entry.mode.is_tree())
 }
+/// the order of entries by all they are: two of one name, which a tree out of
+/// order may have, are apart in it
+fn whole(a: &TreeEntry, b: &TreeEntry) -> Ordering {
+    let rest = |entry: &TreeEntry| (entry.oid, entry.mode.value());
+    key(a).cmp(key(b)).then_with(|| rest(a).cmp(&rest(b)))
+}
 /// the entry of that name in a tree whose entries are in order
 fn found<'t>(tree: &'t Tree, name: &[u8]) -> Option<&'t TreeEntry> {
     [false, true].into_iter().find_map(|directory| {
@@ -48,6 +58,49 @@ fn found<'t>(tree: &'t Tree, name: &[u8]) -> Option<&'t TreeEntry> {
         let at = tree.entries.binary_search_by(wanted).ok()?;
         Some(&tree.entries[at])
     })
+}
+
+/// The work of looking for entries as it is done: counted against what an
+/// answer may do each time it comes to a step, not once all is done.
+struct Compared<'a, 'r> {
+    reader: &'a mut Reader<'r>,
+    pending: u64,
+}
+impl Compared<'_, '_> {
+    fn one(&mut self) {
+        self.pending += 1;
+        counted(1);
+    }
+    /// counts the steps that what was compared so far comes to
+    fn settle(&mut self) -> Result<()> {
+        let steps = self.pending / COMPARED;
+        self.pending %= COMPARED;
+        match steps {
+            0 => Ok(()),
+            steps => self.reader.spend(steps),
+        }
+    }
+}
+
+/// Which of `wanted` a tree has, found by going through its entries once:
+/// each is looked up among those wanted by all it is.
+fn gone_through(tree: &Tree, wanted: &[&TreeEntry]) -> Vec<bool> {
+    let all = |entry: &'_ TreeEntry| (entry.oid, entry.mode.value());
+    let mut sought: HashMap<(&[u8], (ObjectId, u32)), Vec<usize>> = HashMap::new();
+    for (index, entry) in wanted.iter().enumerate() {
+        let same = sought.entry((&entry.name, all(entry))).or_default();
+        same.push(index);
+    }
+    let mut has = vec![false; wanted.len()];
+    for entry in &tree.entries {
+        if sought.is_empty() {
+            break;
+        }
+        for index in (sought.remove(&(&entry.name[..], all(entry)))).unwrap_or_default() {
+            has[index] = true;
+        }
+    }
+    has
 }
 
 #[cfg(test)]
@@ -72,12 +125,13 @@ impl Trees {
             self.bytes += bytes;
             let ordered = tree.entries.is_sorted_by(|a, b| key(a).lt(key(b)));
             let tree = Rc::new(tree);
-            let sorted = None;
+            let (scanned, sorted) = (false, None);
             self.kept.insert(
                 oid,
                 Kept {
                     tree,
                     ordered,
+                    scanned,
                     sorted,
                 },
             );
@@ -88,63 +142,75 @@ impl Trees {
     pub(super) fn tree(&mut self, reader: &mut Reader, oid: ObjectId) -> Result<Rc<Tree>> {
         Ok(self.kept(reader, oid)?.tree.clone())
     }
-    /// The places of the entries of a tree in the order Git writes them: those
-    /// they are at in a tree in order, and of one out of order those it would
-    /// have them at, which takes sorting it once and is counted as that.
-    fn places(&mut self, reader: &mut Reader, oid: ObjectId) -> Result<Option<Rc<Vec<u32>>>> {
+    /// The places of the entries of a tree out of order, sorted by all an
+    /// entry is: made once, which is counted as the sorting it takes.
+    fn sorted(&mut self, reader: &mut Reader, oid: ObjectId) -> Result<Rc<Vec<u32>>> {
         let kept = self.kept(reader, oid)?;
-        if kept.ordered || kept.sorted.is_some() {
-            return Ok(kept.sorted.clone());
+        if let Some(sorted) = &kept.sorted {
+            return Ok(sorted.clone());
         }
         let tree = kept.tree.clone();
         let entries = tree.entries.len() as u64;
         reader.spend(entries * u64::from(entries.max(2).ilog2() + 1) / COMPARED)?;
         let mut places: Vec<u32> = (0..entries as u32).collect();
-        places.sort_by(|a, b| key(&tree.entries[*a as usize]).cmp(key(&tree.entries[*b as usize])));
+        places.sort_by(|a, b| whole(&tree.entries[*a as usize], &tree.entries[*b as usize]));
         self.bytes += places.len() * 4;
         let places = Rc::new(places);
         if let Some(kept) = self.kept.get_mut(&oid) {
             kept.sorted = Some(places.clone());
         }
-        Ok(Some(places))
+        Ok(places)
     }
-    /// Which of `wanted` the tree `oid` has, an entry for an entry: each is
-    /// looked for by its name among the entries in order, whatever order the
-    /// tree has them in and `wanted` is in. The entries held against one
-    /// another are counted as work.
+    /// Which of `wanted` the tree `oid` has, an entry for an entry, whatever
+    /// order the tree has them in and `wanted` is in. In a tree in order each
+    /// is looked for by its name. A tree out of order is gone through once
+    /// the first time, which takes no sorting; looked into again, it is
+    /// sorted by all an entry is and each is looked for in that. The entries
+    /// held against one another are counted as work as they are.
     pub(super) fn has(
         &mut self,
         reader: &mut Reader,
         oid: ObjectId,
         wanted: &[&TreeEntry],
     ) -> Result<Vec<bool>> {
-        let places = self.places(reader, oid)?;
-        let tree = self.kept(reader, oid)?.tree.clone();
+        let kept = self.kept(reader, oid)?;
+        let (tree, ordered, scanned) = (kept.tree.clone(), kept.ordered, kept.scanned);
+        reader.spend(1)?;
+        if !ordered && !scanned {
+            reader.spend((tree.entries.len() / SCANNED) as u64)?;
+            if let Some(kept) = self.kept.get_mut(&oid) {
+                kept.scanned = true;
+            }
+            return Ok(gone_through(&tree, wanted));
+        }
+        let places = match ordered {
+            true => None,
+            false => Some(self.sorted(reader, oid)?),
+        };
         let at = |place: usize| match &places {
             Some(places) => &tree.entries[places[place] as usize],
             None => &tree.entries[place],
         };
-        let mut compared = 0u64;
+        let mut compared = Compared { reader, pending: 0 };
         let mut has = Vec::with_capacity(wanted.len());
         for entry in wanted {
             let (mut low, mut high) = (0, tree.entries.len());
             while low < high {
                 let middle = low + (high - low) / 2;
-                compared += 1;
-                match key(at(middle)).cmp(key(entry)).is_lt() {
+                compared.one();
+                // a tree in order has one entry of a name at the most
+                let before = match ordered {
+                    true => key(at(middle)).cmp(key(entry)),
+                    false => whole(at(middle), entry),
+                };
+                match before.is_lt() {
                     true => low = middle + 1,
                     false => high = middle,
                 }
             }
-            // entries of one name follow one another, in a tree that has such
-            let mut found = false;
-            while !found && low < tree.entries.len() && key(at(low)).eq(key(entry)) {
-                (found, low, compared) = (at(low) == *entry, low + 1, compared + 1);
-            }
-            has.push(found);
+            has.push(low < tree.entries.len() && at(low) == *entry);
+            compared.settle()?;
         }
-        counted(compared);
-        reader.spend(1 + compared / COMPARED)?;
         Ok(has)
     }
     /// what the trees kept hold in memory, as it is counted

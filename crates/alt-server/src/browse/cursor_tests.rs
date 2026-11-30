@@ -1,9 +1,8 @@
 //! What commits changed is kept within bounds, and what a request says to go
 //! on from is held to what an answer could have said within work and reading
-//! of its own, whatever order the directory is in.
+//! of its own.
 use super::bounds_tests::{DIRECTORY, FILE, wide};
 use super::made::Made;
-use super::reader::{Objects, Reader};
 use super::{changed, last, trees};
 use alt_git_codec::ObjectId;
 use alt_server_store::Error;
@@ -121,56 +120,10 @@ fn a_commit_that_is_not_gone_through_within_the_work_of_an_answer_is_refused() {
 }
 
 /// the entries an answer found, each by its name with the commit that changed it
-fn found(page: &last::LastPage) -> Vec<(String, String)> {
+pub(super) fn found(page: &last::LastPage) -> Vec<(String, String)> {
     (page.entries.iter())
         .map(|entry| (entry.name.clone(), entry.commit.clone()))
         .collect()
-}
-
-#[test]
-fn a_directory_out_of_order_is_searched_and_gone_on_from_as_one_in_order() {
-    let made = Made::default();
-    let blob = |n: u8| made.blob(&[n, b'\n']);
-    // `z` before `a`, as no tree Git writes has them and a push may bring them
-    let tree = |last: u8| {
-        made.tree(&[
-            (FILE, b"z", blob(0)),
-            (FILE, b"a", blob(1)),
-            (FILE, b"b", blob(last)),
-        ])
-    };
-    let root = made.commit(tree(2), &[], b"root\n");
-    let tip = made.commit(tree(3), &[root], b"tip\n");
-    let by = |commit: ObjectId| commit.to_string();
-    let all = [
-        ("z".to_owned(), by(root)),
-        ("a".to_owned(), by(root)),
-        ("b".to_owned(), by(tip)),
-    ];
-    let page = last::of(&made, (tip, None), ("", 0), "").unwrap();
-    assert_eq!((found(&page), page.pending), (all.to_vec(), 0));
-    // the commit below has the first two as the one asked about: said to be
-    // sought there, they are gone on from there
-    let page = last::of(&made, (tip, None), ("", 0), &format!("{root}:0-1")).unwrap();
-    assert_eq!(found(&page), all[..2]);
-    // the third it has otherwise, which is refused as in a directory in order
-    let forged = last::of(&made, (tip, None), ("", 0), &format!("{root}:2"));
-    assert!(matches!(forged, Err(Error::Precondition(_))));
-    // two entries of one name, which a tree out of order may have: each is
-    // found by what it is
-    let twice = made.tree(&[
-        (FILE, b"n", blob(5)),
-        (FILE, b"a", blob(1)),
-        (FILE, b"n", blob(6)),
-    ]);
-    let (mut kept, mut reader) = (trees::Trees::default(), Reader::new(&made, None));
-    let entries = kept.tree(&mut reader, twice).unwrap();
-    let wanted: Vec<_> = entries.entries.iter().rev().collect();
-    let has = kept.has(&mut reader, twice, &wanted).unwrap();
-    assert_eq!(has, [true, true, true]);
-    let other = kept.tree(&mut reader, tree(2)).unwrap();
-    let has = kept.has(&mut reader, twice, &[&other.entries[0], &other.entries[1]]);
-    assert_eq!(has.unwrap(), [false, true]);
 }
 
 #[test]
@@ -196,110 +149,4 @@ fn what_a_request_says_to_go_on_from_is_held_in_work_that_is_counted() {
     // an entry is looked for by its name: not twenty entries are held against it
     let compared = trees::COMPARISONS.get();
     assert!(compared <= 200 * 20, "{compared} entries compared");
-}
-
-#[test]
-fn the_entries_held_against_one_another_are_taken_of_the_work_of_an_answer() {
-    let made = Made::default();
-    let (mut kept, tree) = (trees::Trees::default(), wide(&made, b"", 1024));
-    let entries = kept.tree(&mut Reader::new(&made, None), tree).unwrap();
-    let wanted: Vec<_> = entries.entries.iter().collect();
-    trees::COMPARISONS.set(0);
-    let mut reader = Reader::new(&made as &dyn Objects, None).within_steps(20);
-    assert_eq!(kept.has(&mut reader, tree, &wanted).unwrap().len(), 1024);
-    let steps = 1 + trees::COMPARISONS.get() / 1024;
-    assert!((10..=20).contains(&steps), "{steps} steps");
-    let mut reader = Reader::new(&made as &dyn Objects, None).within_steps(steps - 1);
-    let refused = kept.has(&mut reader, tree, &wanted);
-    assert!(matches!(refused, Err(Error::Limit("browse work steps"))));
-    // a tree out of order is sorted once to be looked into, which is counted
-    let blob = made.blob(b"x\n");
-    let names: Vec<String> = (0..20_000).rev().map(|n| format!("f{n:05}")).collect();
-    let listed: Vec<(&str, &[u8], ObjectId)> = (names.iter())
-        .map(|name| (FILE, name.as_bytes(), blob))
-        .collect();
-    let unordered = made.tree(&listed);
-    let mut reader = Reader::new(&made as &dyn Objects, None).within_steps(100);
-    assert!(matches!(
-        kept.has(&mut reader, unordered, &wanted[..1]),
-        Err(Error::Limit("browse work steps"))
-    ));
-    let mut reader = Reader::new(&made as &dyn Objects, None).within_steps(400);
-    assert_eq!(
-        kept.has(&mut reader, unordered, &wanted[..1]).unwrap(),
-        [true]
-    );
-    // sorted already, it is looked into in a step
-    let mut reader = Reader::new(&made as &dyn Objects, None).within_steps(1);
-    assert_eq!(
-        kept.has(&mut reader, unordered, &wanted[..1]).unwrap(),
-        [true]
-    );
-}
-
-/// A tree with fourteen files eight directories down, each of those `names`
-/// files of a name of a thousand bytes beside the one below: half a megabyte
-/// of tree for five hundred, and like no tree of another `salt`. A file is
-/// as every such tree has it where `shared` says so, and else as this alone.
-fn far_down(made: &Made, salt: usize, shared: impl Fn(usize) -> bool, names: usize) -> ObjectId {
-    let blobs = (0..14).map(|n| match shared(n) {
-        true => made.blob(format!("{n}\n").as_bytes()),
-        false => made.blob(format!("{n} of {salt}\n").as_bytes()),
-    });
-    let files: Vec<(String, ObjectId)> = blobs
-        .enumerate()
-        .map(|(n, oid)| (format!("f{n:02}"), oid))
-        .collect();
-    let files: Vec<(&str, &[u8], ObjectId)> = (files.iter())
-        .map(|(name, oid)| (FILE, name.as_bytes(), *oid))
-        .collect();
-    let blob = made.blob(b"x\n");
-    (0..8).fold(made.tree(&files), |below, level| {
-        let names: Vec<Vec<u8>> = (0..names)
-            .map(|n| format!("n{salt:02}-{level}-{n:04}-{}", "p".repeat(1000)).into_bytes())
-            .collect();
-        let mut entries = vec![(DIRECTORY, &b"d"[..], below)];
-        entries.extend(names.iter().map(|name| (FILE, name.as_slice(), blob)));
-        made.tree(&entries)
-    })
-}
-
-#[test]
-fn what_an_answer_says_to_go_on_from_is_read_apart_from_what_the_search_reads() {
-    let made = Made::default();
-    // Fourteen files in a directory eight down, under four megabytes of
-    // trees that every commit has otherwise. A merge of fourteen commits has
-    // each file as one of them has it, and each of those has it otherwise
-    // than the one commit below them all, the trees of which are twelve
-    // megabytes.
-    let below = made.commit(far_down(&made, 99, |_| false, 1500), &[], b"below\n");
-    let aside: Vec<ObjectId> = (0..14)
-        .map(|own| far_down(&made, own, |n| n == own, 500))
-        .map(|tree| made.commit(tree, &[below], b"aside\n"))
-        .collect();
-    let tip = made.commit(far_down(&made, 50, |_| true, 500), &aside, b"merge\n");
-    let path = "642f".repeat(8)[..30].to_owned();
-    // the first answer reads the trees of the fifteen and ends there: every
-    // file is sought at the commit that has it the same
-    let first = last::of(&made, (tip, None), (&path, 0), "").unwrap();
-    assert_eq!((first.entries.len(), first.pending), (0, 14));
-    let mut more = first.more.unwrap();
-    assert_eq!(more.split(',').count(), 14);
-    // Going on from that reads the trees of the fourteen again to hold it to
-    // them, and then those of the commit below: more together than one
-    // answer reads, and no answer is refused for it.
-    let mut told = Vec::new();
-    loop {
-        let page = last::of(&made, (tip, None), (&path, 0), &more).unwrap();
-        told.extend(found(&page));
-        match page.more {
-            Some(next) => more = next,
-            None => break,
-        }
-    }
-    told.sort();
-    let all: Vec<(String, String)> = (aside.iter().enumerate())
-        .map(|(n, commit)| (format!("f{n:02}"), commit.to_string()))
-        .collect();
-    assert_eq!(told, all);
 }

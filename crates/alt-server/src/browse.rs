@@ -152,6 +152,10 @@ mod bounds_tests;
 #[cfg(test)]
 mod cursor_tests;
 #[cfg(test)]
+mod far_tests;
+#[cfg(test)]
 mod json_tests;
+#[cfg(test)]
+mod order_tests;
 #[cfg(test)]
 mod tests;
