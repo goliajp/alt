@@ -124,6 +124,19 @@ fn the_files_a_commit_changed_are_found_within_bounds_whatever_its_trees_hold() 
     // a file at every level down to where its path is as long as is found
     assert_eq!(files.files.len(), treediff::PATH / 2);
     assert!(files.bytes() <= treediff::PATHS);
+    // Three directories of two hundred and twenty thousand files, each inside
+    // the one before as its first entry: the trees are more than is read before
+    // a file is come to. Nothing is found, which is told, and no answer refused.
+    let mut large = None;
+    for _ in 0..3 {
+        let names = (0..220_000).map(|n| format!("f{n:06}")).collect::<Vec<_>>();
+        let mut entries: Vec<(&str, &[u8], ObjectId)> = Vec::new();
+        entries.extend(large.map(|inner| (DIRECTORY, &b"0d"[..], inner)));
+        entries.extend(names.iter().map(|name| (FILE, name.as_bytes(), blob)));
+        large = Some(made.tree(&entries));
+    }
+    let files = found(large.unwrap());
+    assert_eq!((files.files.len(), files.left_out), (0, true));
     // a directory of a name longer than a path is found by: nothing under it is
     let long = made.tree(&[
         (DIRECTORY, &[b'n'; 5000], wide(&made, b"", 1000)),

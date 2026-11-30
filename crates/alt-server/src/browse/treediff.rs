@@ -90,8 +90,9 @@ fn read(reader: &mut Reader, oid: Option<ObjectId>) -> Result<Tree> {
 }
 
 /// The two trees of a directory that differs, read; none where neither side
-/// is a directory. Where what an answer may read of the trees is used up
-/// after some files were found, the walk is ended with those.
+/// is a directory. Where what an answer may read of the trees is used up the
+/// walk is ended with the files found so far, which may be none, and is told
+/// to have left some out.
 fn below_read(
     reader: &mut Reader,
     found: &mut Found,
@@ -102,9 +103,8 @@ fn below_read(
     }
     match (read(reader, below.0), read(reader, below.1)) {
         (Ok(old), Ok(new)) => Ok(Some((old, new))),
-        (Err(Error::Limit(READ)), _) | (_, Err(Error::Limit(READ))) if !found.files.is_empty() => {
-            found.left_out = true;
-            found.ended = true;
+        (Err(Error::Limit(READ)), _) | (_, Err(Error::Limit(READ))) => {
+            (found.left_out, found.ended) = (true, true);
             Ok(None)
         }
         (Err(error), _) | (_, Err(error)) => Err(error),
@@ -150,7 +150,11 @@ pub(super) fn between(
 ) -> Result<Found> {
     let mut found = Found::default();
     let mut path = Vec::new();
-    let mut walk = vec![Under::of(0, read(reader, old)?, read(reader, new)?)];
+    // the two trees themselves may be more than is read: then nothing is found
+    let Some(root) = below_read(reader, &mut found, (old, new))? else {
+        return Ok(found);
+    };
+    let mut walk = vec![Under::of(0, root.0, root.1)];
     while let Some(under) = walk.last_mut().filter(|_| !found.ended) {
         reader.spend(0)?;
         path.truncate(under.prefix);
