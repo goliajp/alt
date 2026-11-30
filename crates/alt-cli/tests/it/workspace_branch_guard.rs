@@ -104,10 +104,9 @@ fn a_branch_cannot_be_checked_out_twice_or_deleted_from_elsewhere() {
         "no workspace marker may be left"
     );
     let listed = ok(alt(root, &["workspace", "list"]));
-    assert!(
-        !crate::like_git::workspaces(&listed).contains(&"ws3"),
-        "{listed}"
-    );
+    let mut named = crate::like_git::workspaces(&listed);
+    named.sort();
+    assert_eq!(named, ["default", "ws2"], "{listed}");
 
     // the default workspace switching onto it
     let err = refused(alt(root, &["switch", "feat"]));

@@ -68,7 +68,7 @@ fn no_second_tree(pair: &Pair) {
     );
     assert!(!tree.join(".alt").exists());
     let listed = ok(alt(&pair.alt, &["workspace", "list"]));
-    assert!(!workspaces(&listed).contains(&"second"), "{listed}");
+    assert_eq!(workspaces(&listed), ["default"], "{listed}");
 }
 
 #[test]
