@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a stash stopped by a repository beneath ends as each version of git ends it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/merge_in_the_way/nested.rs
