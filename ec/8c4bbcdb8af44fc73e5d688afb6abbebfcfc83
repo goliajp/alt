@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: ci
+summary: run the casefold tests of the cli with the integration tests where their directory is named
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
+touched: scripts/llm-isolation.sh
+touched: scripts/package-internal.py
+touched: scripts/test-gate-isolation.py
+touched: scripts/test-gate.py
