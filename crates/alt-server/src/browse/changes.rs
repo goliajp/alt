@@ -235,7 +235,7 @@ pub fn changes(
     let only = only.map(path_bytes).transpose()?;
     let view = reached::led_to(store, credential, repository, (asked, gone))?;
     // what a commit changed is kept by the repository of this store it is in
-    let within = store.pack_directory(repository)?;
+    let within = store.pack_directory_name(repository);
     let stored = (
         &Stored(store, &view) as &dyn Objects,
         &*within.to_string_lossy(),

@@ -84,6 +84,28 @@ pub fn segment_failure(error: &alt_pack_segment::Error) -> String {
     }
 }
 
+/// where the directory holding one repository's segments is, made or not:
+/// nothing is looked at nor written for it
+pub(crate) fn pack_directory_named(root: &std::path::Path, repository: &str) -> std::path::PathBuf {
+    let name = alt_hash::blake3::hash(repository.as_bytes()).to_hex();
+    root.join("packs").join(&name[..32])
+}
+
+/// directory holding one repository's segments, created on first use
+pub(crate) fn pack_directory_at(
+    root: &std::path::Path,
+    repository: &str,
+) -> Result<std::path::PathBuf> {
+    let packs = root.join("packs");
+    let path = pack_directory_named(root, repository);
+    if !path.is_dir() {
+        std::fs::create_dir_all(&path)?;
+        std::fs::File::open(&packs)?.sync_all()?;
+        std::fs::File::open(root)?.sync_all()?;
+    }
+    Ok(path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::segment_failure;
