@@ -75,18 +75,18 @@ pub(crate) fn gone(pid: u32) -> bool {
     pid > 0 && alt_os::sys::kill(pid, 0).is_err_and(|e| e.raw_os_error() == Some(ESRCH))
 }
 
-/// The id of a process that has ended and been waited for.
-#[cfg(test)]
-pub(crate) fn ended() -> u32 {
-    let mut child = std::process::Command::new("true").spawn().unwrap();
-    let pid = child.id();
-    child.wait().unwrap();
-    pid
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The id of a process that is gone: one no process has, the kernel
+    /// giving out none so great. No child is made to end for it: beside
+    /// tests that hold locks, a child holds them too for a moment.
+    fn ended() -> u32 {
+        let pid = i32::MAX as u32 - 7;
+        assert!(gone(pid));
+        pid
+    }
 
     #[test]
     fn what_a_killed_process_left_is_removed_and_nothing_else() {

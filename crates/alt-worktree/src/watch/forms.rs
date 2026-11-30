@@ -89,7 +89,11 @@ mod tests {
         let left: Vec<_> = std::fs::read_dir(&tree).unwrap().flatten().collect();
         assert_eq!(left.len(), 1, "{left:?}");
         // what a process that is gone left there goes, and nothing like it
-        let dead = crate::control::ended();
+        // an id no process has: the kernel gives out none so great. None
+        // is made to end here: a child made beside tests that hold locks
+        // holds them too for a moment
+        let dead = i32::MAX as u32 - 7;
+        assert!(crate::control::gone(dead));
         let stale = tree.join(format!("{FORMS}{dead}-0123456789abcdef"));
         let kept = [
             tree.join(format!("{FORMS}{dead}-short")),
