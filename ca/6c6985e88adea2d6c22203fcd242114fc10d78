@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: leave a file whose content is the same out of what the totals say they leave out, tell no count where no file was compared, and set the head of a hunk over the text in one column of numbers
+author-type: human
+author: doracawl
+touched: workbench/src/browse-copy.ts
+touched: workbench/src/diff/model.test.ts
+touched: workbench/src/diff/model.ts
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/diff/view.tsx
