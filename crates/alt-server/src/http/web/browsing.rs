@@ -30,14 +30,14 @@ pub(super) fn run(
             &repository,
             (commit, gone),
         )?),
-        WebRoute::Changes(repository, commit, path, after) => {
-            let (asked, only) = ((commit, gone), path.as_deref());
+        WebRoute::Changes(repository, commit, told, after) => {
+            let asked = (commit, gone);
             output(browse::changes(
                 store,
                 credential,
                 &repository,
                 asked,
-                only,
+                &told,
                 after,
             )?)
         }

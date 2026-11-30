@@ -118,3 +118,45 @@ fn a_page_goes_through_no_more_entries_than_it_is_bounded_to_listed_or_left_out(
     assert_eq!(next, Some(entries.len()));
     assert!(entries.len() <= GONE_THROUGH);
 }
+
+#[test]
+fn the_files_a_commit_changed_are_told_without_what_changed_in_them_where_that_is_not_asked() {
+    let made = made::Made::default();
+    let names: Vec<String> = (0..150).map(|n| format!("f{n:03}")).collect();
+    let tree = |salt: u8| {
+        let blobs = (0..150).map(|n| made.blob(format!("{n} {salt}\n").as_bytes()));
+        let entries: Vec<(&str, &[u8], ObjectId)> = (names.iter().zip(blobs))
+            .map(|(name, oid)| ("100644", name.as_bytes(), oid))
+            .collect();
+        made.tree(&entries)
+    };
+    let first = made.commit(tree(1), &[], b"first\n");
+    let commit = made.commit(tree(2), &[first], b"second\n");
+    let whole = changes::of((&made, "brief"), (commit, None), (None, false), 0).unwrap();
+    assert!(whole.changes.iter().all(|change| change.compared.is_some()));
+    let opened = made.opened.get().0;
+    let page = changes::of((&made, "brief"), (commit, None), (None, true), 0).unwrap();
+    assert_eq!((page.files, page.next.as_deref()), (150, Some("100")));
+    assert_eq!(page.changes.len(), 100);
+    let brief = |change: &changes::FileChange| {
+        change.uncompared == Some("unasked")
+            && change.compared.is_none()
+            && change.after_bytes == Some(6)
+    };
+    assert!(page.changes[1..].iter().all(brief) && page.changes[0].after_bytes == Some(4));
+    // the commit asked for is read, and no file
+    assert_eq!(made.opened.get().0 - opened, 1);
+
+    let asked = |query: &str| {
+        let path = format!("/web/repositories/r/commits/{commit}/changes");
+        crate::web_route::parse("GET", &path, Some(query), "installation")
+    };
+    let told = |query: &str| match asked(query) {
+        Ok(crate::web_route::WebRoute::Changes(_, _, told, after)) => Some((told, after)),
+        _ => None,
+    };
+    assert_eq!(told("brief=1&after=100"), Some((Told::Brief, 100)));
+    assert_eq!(told("after=3"), Some((Told::Compared, 3)));
+    assert_eq!(told("path=61"), Some((Told::File("61".into()), 0)));
+    assert!(asked("brief=2").is_err() && asked("brief=1&path=61").is_err());
+}

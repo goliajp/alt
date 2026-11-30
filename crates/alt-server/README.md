@@ -593,6 +593,7 @@ asks for them one after another, or two at a time at the most.
 | `commits?after={commit}&path={path}&author={who}` | a page of first-parent history |
 | `commits/{commit}` | one commit |
 | `commits/{commit}/changes?after={n}` | the files the commit changed, a page at a time |
+| `commits/{commit}/changes?brief=1&after={n}` | the same files, with nothing of what changed in them |
 | `commits/{commit}/changes?path={path}&after={lines}` | one changed file, from a line of its hunks on |
 | `tree?commit={commit}&path={path}&after={n}` | a page of a directory |
 | `tree/commits?commit={commit}&path={path}&after={n}&more={cursor}` | the commit that last changed each entry of a directory |
@@ -627,7 +628,7 @@ its first parent, a merge too, and a commit without a parent with nothing:
    "before": "blob id or null", "after": "blob id or null",
    "before_mode": 33188, "after_mode": 33261,
    "before_bytes": 1204, "after_bytes": 1310,
-   "uncompared": "identical | link | binary | size | lines, or null",
+   "uncompared": "identical | link | binary | size | lines | unasked, or null",
    "compared": {
      "additions": 3, "deletions": 1,
      "before_unterminated": false, "after_unterminated": false,
@@ -673,6 +674,7 @@ each reason by a word of its own:
 | `binary` | is no text: a version has a NUL in its first 8000 bytes. Only the two sizes are told |
 | `size` | has a version larger than 1 MiB that is not seen to be binary by its first bytes (one stored as a delta of more than 8 MiB is not opened to see) |
 | `lines` | has more than 100,000 lines between its two versions |
+| `unasked` | is on a page asked for with `brief=1`, which opens no file: its path, kind, ids, modes and sizes are told and nothing else |
 
 The two versions of a file that is not compared are had by
 `objects/{id}/download`. One answer tells 2000 lines of the hunks of a file,

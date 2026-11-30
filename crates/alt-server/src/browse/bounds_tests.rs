@@ -236,7 +236,7 @@ fn a_search_for_renames_ends_where_what_an_answer_may_read_is_used_up() {
 
     // a page nobody waits for is ended before it reads anything
     let (gone, opened) = (AtomicBool::new(true), made.opened.get().0);
-    let page = changes::of((&made, "made"), (commit, Some(&gone)), None, 0);
+    let page = changes::of((&made, "made"), (commit, Some(&gone)), (None, false), 0);
     assert!(matches!(page, Err(Error::Busy(_))));
     assert_eq!(made.opened.get().0, opened);
 }
@@ -396,7 +396,7 @@ fn the_files_of_a_page_are_compared_within_what_comparing_may_come_to() {
     };
     let first = made.commit(tree(&version(1)), &[], b"first\n");
     let commit = made.commit(tree(&version(100)), &[first], b"second\n");
-    let page = changes::of((&made, "made"), (commit, None), None, 0).unwrap();
+    let page = changes::of((&made, "made"), (commit, None), (None, false), 0).unwrap();
     let told = |page: &changes::ChangesPage| -> Vec<(String, Option<&'static str>, bool)> {
         (page.changes.iter())
             .map(|change| {
@@ -419,12 +419,12 @@ fn the_files_of_a_page_are_compared_within_what_comparing_may_come_to() {
     ];
     assert_eq!(told(&page), page_one);
     assert_eq!(page.next.as_deref(), Some("5"));
-    let next = changes::of((&made, "made"), (commit, None), None, 5).unwrap();
+    let next = changes::of((&made, "made"), (commit, None), (None, false), 5).unwrap();
     assert_eq!(told(&next), [compared("f"), compared("g")]);
     assert_eq!(next.next, None);
     // asked for by its path, a file is compared whatever the page it is on compared
-    let one = changes::of((&made, "made"), (commit, None), Some(b"g"), 0).unwrap();
+    let one = changes::of((&made, "made"), (commit, None), (Some(b"g"), false), 0).unwrap();
     assert_eq!(told(&one), [compared("g")]);
-    let one = changes::of((&made, "made"), (commit, None), Some(b"a"), 0).unwrap();
+    let one = changes::of((&made, "made"), (commit, None), (Some(b"a"), false), 0).unwrap();
     assert_eq!(told(&one), [("a".to_owned(), Some("lines"), false)]);
 }

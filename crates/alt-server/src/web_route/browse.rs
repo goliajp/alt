@@ -1,6 +1,6 @@
 //! The routes that page through what a repository holds.
 use super::{Error, Result, WebRoute, Within, arguments, id, identity};
-use crate::browse::Sought;
+use crate::browse::{Sought, Told};
 
 /// what a page begins after: how many of what it lists the pages before held
 fn count(after: Option<String>) -> Result<usize> {
@@ -31,15 +31,22 @@ pub(super) fn history(repository: &str, query: Option<&str>) -> Result<WebRoute>
     Ok(WebRoute::History(identity(repository)?, after, sought))
 }
 
-/// what a commit changed: a page of the files, or the file `path` names from
-/// a line of its hunks on
+/// what a commit changed: a page of the files, with what changed in each or,
+/// asked for `brief`, without; or the file `path` names from a line of its
+/// hunks on
 pub(super) fn changes(repository: &str, commit: &str, query: Option<&str>) -> Result<WebRoute> {
-    let mut args = arguments(query, &["path", "after"])?;
+    let mut args = arguments(query, &["path", "after", "brief"])?;
     let after = count(args.remove("after"))?;
+    let told = match (args.remove("path"), args.remove("brief").as_deref()) {
+        (Some(path), None) => Told::File(path),
+        (None, None) => Told::Compared,
+        (None, Some("1")) => Told::Brief,
+        _ => return Err(Error::Precondition("query arguments")),
+    };
     Ok(WebRoute::Changes(
         identity(repository)?,
         id(commit)?,
-        args.remove("path"),
+        told,
         after,
     ))
 }

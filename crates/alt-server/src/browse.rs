@@ -15,7 +15,7 @@ mod signed;
 mod text;
 mod treediff;
 mod trees;
-pub use changes::changes;
+pub use changes::{Told, changes};
 pub use costly::{AGAIN as COSTLY_AGAIN, BUSY as COSTLY_BUSY, Costly};
 #[cfg(test)]
 use history::CommitSummary;

@@ -58,7 +58,7 @@ pub enum WebRoute {
     Commit(String, ObjectId),
     /// what a commit changed: a page of the files after so many, or one file
     /// by its path from so many lines of its hunks on
-    Changes(String, ObjectId, Option<String>, usize),
+    Changes(String, ObjectId, crate::browse::Told, usize),
     Tree(String, ObjectId, String, usize),
     /// what a ref or a commit, by its name, has at a path
     Entry(String, String, String, usize),
