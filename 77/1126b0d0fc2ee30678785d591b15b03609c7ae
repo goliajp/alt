@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: name the workspaces that are listed where one is not to be among them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/held_branches.rs
+touched: crates/alt-cli/tests/it/workspace_branch_guard.rs
