@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: look at the checkout a bisection makes as that checkout is looked at, holding the workspace from before
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/bisect.rs
+touched: crates/alt-cli/src/native/bisect/run.rs
+touched: crates/alt-cli/src/native/checkout_recovery.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/tests/it/bisect.rs
