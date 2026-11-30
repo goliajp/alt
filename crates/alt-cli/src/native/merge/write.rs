@@ -89,8 +89,10 @@ impl NativeRepo<'_> {
         let touched = changed.iter().map(|r| &r.path);
         let touched = touched.filter(|path| was.contains_key(*path));
         let stay = was.keys().filter(|path| !leaving.contains(path));
-        self.ensure_none_shared(touched, stay)?;
+        self.ensure_none_shared(touched, stay.clone())?;
         let come = changed.iter().copied().filter(comes).map(|r| &r.path);
+        let new = come.clone().filter(|path| !was.contains_key(*path));
+        self.ensure_none_unseen(new, stay)?;
         let standing = self.standing_where(come, &tracked, &leaving)?;
         if let Some(found) = standing.stops() {
             let why = self.why_in_the_way(found, was.keys())?;

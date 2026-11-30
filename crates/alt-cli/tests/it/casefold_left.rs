@@ -12,6 +12,7 @@ use crate::like_git::{alt, alt_daemon, git, heads, index, ok, workspaces};
 
 mod edited;
 mod entered;
+mod gone;
 mod indexed;
 mod spelt;
 mod stopped;

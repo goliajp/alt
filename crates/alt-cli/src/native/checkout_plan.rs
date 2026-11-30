@@ -75,9 +75,10 @@ impl NativeRepo<'_> {
         let respelled = self.respelled_by(&coming)?;
         let tracked = |p: &[u8]| old_paths.contains(p) || respelled.contains_key(p);
         let changed = old.iter().filter(|e| !same.contains(e.path.as_slice()));
-        let stay = target.iter().map(|e| &e.path);
-        let stay = stay.filter(|path| old_paths.contains(path.as_slice()));
-        self.ensure_none_shared(changed.map(|e| &e.path), stay)?;
+        let had = |path: &&BString| old_paths.contains(path.as_slice());
+        let stay = target.iter().map(|e| &e.path).filter(had);
+        self.ensure_none_shared(changed.map(|e| &e.path), stay.clone())?;
+        self.ensure_none_unseen(target.iter().map(|e| &e.path).filter(|p| !had(p)), stay)?;
         let standing = self.standing_of(old, target, &tracked)?;
         if let Some(file) = standing.stops() {
             let tracked = old.iter().map(|e| &e.path);

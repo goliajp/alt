@@ -173,6 +173,48 @@ impl NativeRepo<'_> {
         Ok(pairs.iter().find(|(a, b)| folded(a) == folded(b)))
     }
 
+    /// Adds to `unseen` each path of `whose` that `path` may be another
+    /// spelling of, where neither has a file to tell by.
+    fn unseen_near(
+        &self,
+        path: &BString,
+        whose: &mut Whose,
+        unseen: &mut Vec<(BString, BString)>,
+    ) -> Res<()> {
+        let near = whose.near(path);
+        if near.is_empty() || self.file_there(path)?.is_some() {
+            return Ok(());
+        }
+        for other in near {
+            if self.file_of(&other, whose)?.is_none() {
+                unseen.push((path.clone(), other));
+            }
+        }
+        Ok(())
+    }
+
+    /// Refuses the checkout that brings one of the paths `new`, which
+    /// the index has not, where no file is, and one of the paths `stay`
+    /// that it keeps is the same path to the file system and has no
+    /// file either: its file is gone, and that is not staged. The file
+    /// written at the one would be the file of the other.
+    pub(in crate::native) fn ensure_none_unseen<'p>(
+        &self,
+        new: impl Iterator<Item = &'p BString>,
+        stay: impl Iterator<Item = &'p BString>,
+    ) -> Res<()> {
+        let new: Vec<&BString> = new.collect();
+        let mut whose = self.whose_near(&new, stay)?;
+        let mut unseen = Vec::new();
+        for path in new {
+            self.unseen_near(path, &mut whose, &mut unseen)?;
+        }
+        match self.asked_one(&unseen)? {
+            Some((path, other)) => Err(folded::refused_as_one_file(path, other)),
+            None => Ok(()),
+        }
+    }
+
     /// The checks of an edit of the tree worked out path by path, and
     /// those of a checkout. A path the edit brings into the index, or
     /// writes where the index `before` had none, is refused where it
@@ -194,17 +236,10 @@ impl NativeRepo<'_> {
         let mut whose = self.whose_near(&asked, kept)?;
         let mut unseen = Vec::new();
         for path in new {
-            if self.file_there(path)?.is_some() {
-                if let Some(other) = self.sharing(path, &mut whose)? {
-                    return Err(folded::refused_as_one_file(path, &other));
-                }
-                continue;
+            if let Some(other) = self.sharing(path, &mut whose)? {
+                return Err(folded::refused_as_one_file(path, &other));
             }
-            for other in whose.near(path) {
-                if self.file_of(&other, &mut whose)?.is_none() {
-                    unseen.push((path.clone(), other));
-                }
-            }
+            self.unseen_near(path, &mut whose, &mut unseen)?;
         }
         if let Some((path, other)) = self.asked_one(&unseen)? {
             return Err(folded::refused_as_one_file(path, other));

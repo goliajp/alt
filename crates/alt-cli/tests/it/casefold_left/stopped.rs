@@ -145,6 +145,14 @@ pub(super) fn left_alone(repo: &Path, command: &[&str]) -> (Option<i32>, String)
     (code(&out), said)
 }
 
+/// What `command` said as it failed, having changed nothing.
+pub(super) fn kept_out(repo: &Path, command: &[&str]) -> String {
+    let (code, said) = left_alone(repo, command);
+    assert!(code.is_some_and(|code| code != 0), "{command:?}: {said}");
+    eprintln!("{command:?}: {}", said.lines().next().unwrap_or_default());
+    said
+}
+
 #[test]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
 fn a_merge_that_stops_writes_no_path_over_the_file_of_one_that_stays() {
