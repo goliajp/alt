@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: read what a brief page of changes is asked with as a number, and run its test apart from those that count what is kept
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/tests.rs
+touched: crates/alt-server/src/web_route/browse.rs
