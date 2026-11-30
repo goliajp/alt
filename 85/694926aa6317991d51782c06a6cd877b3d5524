@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: keep no message of a merge that was refused as it was to stop
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/native/merge/state.rs
+touched: crates/alt-cli/src/native/said.rs
