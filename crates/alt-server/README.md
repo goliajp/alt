@@ -684,9 +684,12 @@ begins at.
 The review of a request (`…/requests/{actor}/{request}/review`) tells each of
 its changes through the same comparison: beside `patch`, the two whole
 versions, it has `compared` as above, and `uncompared` where that is null:
-`binary` for a version that is no text, `size` where the versions were left
-out for the room of the review, `lines` where the change has more than 100,000
-lines or the changes before it had the 400,000 a review compares. The hunks
+`binary` for a version that is no text, held to be that as the page of a
+commit holds it (a NUL in its first 8000 bytes), `size` where the versions
+were left out for the room of the review, `lines` where the change has more
+than 100,000 lines or the changes before it had the 400,000 a review compares.
+A change said to be `binary` has no `patch`; a version of text that is no
+UTF-8 is given and compared with U+FFFD for the bytes that are not. The hunks
 of one review come to 2 MiB at the most, and `compared_truncated` is true
 where they were cut or left out for their lines; `changes_truncated` says what
 it said before, that a change was left without its two versions or left out.

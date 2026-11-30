@@ -22,6 +22,8 @@ struct Version {
     oid: String,
     mode: u32,
     utf8: Option<String>,
+    /// the bytes of the version, which one that is no UTF-8 is read by
+    bytes_hex: Option<String>,
 }
 /// The reviews that are verified for their pages at once. A page has the whole
 /// of what it shows verified anew, on a worker and in the memory that takes, and
@@ -58,12 +60,27 @@ impl Drop for Place<'_> {
     }
 }
 
-/// the text of a version, where it is one
-fn words(version: &Option<Version>) -> Option<&str> {
-    version.as_ref()?.utf8.as_deref()
-}
-fn text(version: &Option<Version>) -> Option<&[u8]> {
-    words(version).map(str::as_bytes)
+/// The bytes of a version: those of its text, or what it has in their place
+/// where it is no UTF-8.
+fn bytes(version: &Option<Version>) -> Result<Option<std::borrow::Cow<'_, [u8]>>> {
+    let Some(version) = version else {
+        return Ok(None);
+    };
+    if let Some(text) = &version.utf8 {
+        return Ok(Some(text.as_bytes().into()));
+    }
+    let hex = version.bytes_hex.as_deref();
+    let hex = hex
+        .ok_or(Error::Integrity("review version bytes"))?
+        .as_bytes();
+    let digit = |b: u8| char::from(b).to_digit(16).map(|digit| digit as u8);
+    let (pairs, rest) = hex.as_chunks::<2>();
+    let read = pairs.iter().map(|p| Some(digit(p[0])? * 16 + digit(p[1])?));
+    let read: Option<Vec<u8>> = read.collect();
+    match (read, rest.is_empty()) {
+        (Some(read), true) => Ok(Some(read.into())),
+        _ => Err(Error::Integrity("review version bytes")),
+    }
 }
 
 /// What is left of what the changes of a review are written in, the whole
@@ -80,22 +97,30 @@ struct Room {
 }
 
 /// The two whole versions of a change of text, every line of the one after a
-/// `-` and of the other after a `+`; or why they are not given: one is no
-/// text (`binary`), or there is no room for them (`size`).
-fn patch(change: &Change, room: &mut Room) -> std::result::Result<String, &'static str> {
-    let binary = |v: &Option<Version>| v.as_ref().is_some_and(|v| v.utf8.is_none());
-    if binary(&change.before) || binary(&change.after) {
+/// `-` and of the other after a `+`, bytes that are no UTF-8 written as the
+/// mark of that; or why they are not given: one is no text (`binary`), as
+/// the page of a commit holds a file to be, or there is no room for them
+/// (`size`).
+fn patch(
+    (before, after): (Option<&[u8]>, Option<&[u8]>),
+    room: &mut Room,
+) -> std::result::Result<String, &'static str> {
+    if [before, after]
+        .into_iter()
+        .flatten()
+        .any(crate::compared::binary)
+    {
         return Err("binary");
     }
-    let (before, after) = (words(&change.before), words(&change.after));
-    let text_size = before.map_or(0, str::len) + after.map_or(0, str::len);
+    let text_size = before.map_or(0, <[u8]>::len) + after.map_or(0, <[u8]>::len);
     if text_size.saturating_mul(2).saturating_add(128) > room.versions {
         room.truncated = true;
         return Err("size");
     }
     let mut patch = String::from("--- before (complete file)\n+++ after (complete file)\n");
     for (version, sign) in [(before, '-'), (after, '+')] {
-        for line in version.into_iter().flat_map(|text| text.split('\n')) {
+        let text = version.map(String::from_utf8_lossy);
+        for line in text.iter().flat_map(|text| text.split('\n')) {
             patch.push(sign);
             patch.push_str(line);
             patch.push('\n');
@@ -107,7 +132,9 @@ fn patch(change: &Change, room: &mut Room) -> std::result::Result<String, &'stat
 
 /// one change as the page of a review shows it, within the room there is
 fn shown(change: &Change, room: &mut Room) -> Result<Value> {
-    let (patch, mut uncompared) = match patch(change, room) {
+    let (before, after) = (bytes(&change.before)?, bytes(&change.after)?);
+    let (before, after) = (before.as_deref(), after.as_deref());
+    let (patch, mut uncompared) = match patch((before, after), room) {
         Ok(patch) => (Some(patch), None),
         Err(why) => (None, Some(why)),
     };
@@ -116,18 +143,17 @@ fn shown(change: &Change, room: &mut Room) -> Result<Value> {
     // much again as the versions are given in, and within the lines a review
     // compares. Hunks that were cut or left out are told by a word of their
     // own: what says that the versions were left out says that and nothing else.
-    let (before, after) = (text(&change.before), text(&change.after));
     let takes = crate::compared::lines(before, after);
     let mut compared = None;
     if patch.is_some() && takes > room.work.min(crate::compared::LINES) {
         (room.hunks_cut, uncompared) = (true, Some("lines"));
     } else if patch.is_some() {
         room.work -= takes;
+        // versions given whole are text, which is compared
         compared = crate::compared::compare(before, after, 0, (usize::MAX, room.hunks))?;
         let written = alt_json::to_vec(&compared.as_ref().map(|compared| &compared.hunks))?.len();
         room.hunks = room.hunks.saturating_sub(written);
         room.hunks_cut |= (compared.as_ref()).is_some_and(|compared| compared.hunks_next.is_some());
-        uncompared = compared.is_none().then_some("binary");
     }
     let kind = crate::compared::kind(change.before.is_some(), change.after.is_some());
     Ok(
@@ -273,6 +299,16 @@ mod json_tests {
 mod tests {
     use super::*;
 
+    fn room() -> Room {
+        Room {
+            versions: 2 * 1024 * 1024,
+            hunks: 2 * 1024 * 1024,
+            truncated: false,
+            hunks_cut: false,
+            work: crate::compared::ANSWER_LINES,
+        }
+    }
+
     #[test]
     fn hunks_that_are_cut_or_left_out_are_told_by_a_word_of_their_own() {
         // twenty-two thousand lines of two letters, all changed: a line is
@@ -282,6 +318,7 @@ mod tests {
                 oid: "0".repeat(40),
                 mode: 0o100644,
                 utf8: Some(format!("{letters}\n").repeat(22_000)),
+                bytes_hex: None,
             })
         };
         let change = Change {
@@ -289,13 +326,7 @@ mod tests {
             before: version("ab"),
             after: version("cd"),
         };
-        let mut room = Room {
-            versions: 2 * 1024 * 1024,
-            hunks: 2 * 1024 * 1024,
-            truncated: false,
-            hunks_cut: false,
-            work: crate::compared::ANSWER_LINES,
-        };
+        let mut room = room();
         for _ in 0..7 {
             let told = shown(&change, &mut room).unwrap();
             assert!(told["patch"].is_string());
@@ -321,19 +352,62 @@ mod tests {
         assert!(again["patch"].is_null() && again["compared"].is_null());
         assert_eq!(again["uncompared"], "size");
         assert!(room.truncated);
-        // one of a version that is no text has neither, and is told to be that
-        let change = Change {
-            path: "image".into(),
-            before: None,
-            after: Some(Version {
+    }
+
+    #[test]
+    fn a_version_is_no_text_on_the_page_of_a_review_as_on_that_of_a_commit() {
+        let version = |utf8: Option<&str>, bytes: &[u8]| {
+            Some(Version {
                 oid: "0".repeat(40),
                 mode: 0o100644,
-                utf8: None,
-            }),
+                utf8: utf8.map(str::to_owned),
+                bytes_hex: Some(bytes.iter().map(|byte| format!("{byte:02x}")).collect()),
+            })
         };
-        let image = shown(&change, &mut room).unwrap();
-        assert!(image["patch"].is_null() && image["compared"].is_null());
+        let told = |before: Option<Version>, after: Option<Version>| {
+            let (path, mut room) = ("file".to_owned(), room());
+            let change = Change {
+                path,
+                before,
+                after,
+            };
+            shown(&change, &mut room).unwrap()
+        };
+        // no UTF-8 and no NUL in it: text, given whole and compared
+        let latin = told(None, version(None, b"caf\xe9\n"));
+        assert_eq!(latin["uncompared"], Value::Null);
+        assert_eq!(latin["compared"]["hunks"][0]["lines"][0], "+caf\u{fffd}");
+        assert!(
+            latin["patch"]
+                .as_str()
+                .unwrap()
+                .ends_with("+caf\u{fffd}\n+\n")
+        );
+        // UTF-8 with a NUL in it: no text, and neither given nor compared
+        let nul = told(version(Some("a\n"), b"a\n"), version(Some("a\0b"), b"a\0b"));
+        assert_eq!(nul["uncompared"], "binary");
+        assert!(nul["patch"].is_null() && nul["compared"].is_null());
+        let image = told(None, version(None, b"\x89PNG\0\0"));
         assert_eq!(image["uncompared"], "binary");
+        assert!(image["patch"].is_null() && image["compared"].is_null());
+        // whatever is told, a change with its versions given is not said to be no text
+        for change in [&latin, &nul, &image] {
+            assert!(change["patch"].is_null() || change["uncompared"] != "binary");
+        }
+        // a version that is no UTF-8 and has no bytes is not what a review holds
+        let none = Some(Version {
+            bytes_hex: None,
+            ..version(None, b"").unwrap()
+        });
+        let change = Change {
+            path: "file".into(),
+            before: None,
+            after: none,
+        };
+        assert!(matches!(
+            shown(&change, &mut room()),
+            Err(Error::Integrity(_))
+        ));
     }
 
     #[test]

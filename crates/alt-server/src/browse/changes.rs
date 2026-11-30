@@ -88,7 +88,7 @@ fn inside(
         // beginning says so, and where its beginning is read for that
         for oid in [ids.0, ids.1].into_iter().flatten() {
             let beginning = reader.beginning(oid, BEGINNING)?;
-            if beginning.is_some_and(|beginning| alt_diff::is_binary(&beginning)) {
+            if beginning.is_some_and(|beginning| compared::binary(&beginning)) {
                 return Ok((Some("binary"), None));
             }
         }

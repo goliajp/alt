@@ -97,6 +97,12 @@ impl Telling {
     }
 }
 
+/// Whether a version is no text, by its beginning: every page that says
+/// `binary` of a file says it by this.
+pub fn binary(version: &[u8]) -> bool {
+    alt_diff::is_binary(version)
+}
+
 /// What changed from `before` to `after`, a version that is not there counted
 /// as an empty one; none where one of them is no text, of which no lines are
 /// told. All of it is counted. Of the lines of its hunks those
@@ -110,7 +116,7 @@ pub fn compare(
     most: (usize, usize),
 ) -> Result<Option<Compared>> {
     let (old, new) = (before.unwrap_or_default(), after.unwrap_or_default());
-    if alt_diff::is_binary(old) || alt_diff::is_binary(new) {
+    if binary(old) || binary(new) {
         return Ok(None);
     }
     let mut compared = Compared {
