@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: ask for no last changes where a narrow window leaves their columns out, keep the head of a changed file on one line there, and bring the current tab into view
+author-type: human
+author: doracawl
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/settings.tsx
+touched: workbench/src/shell/Shell.tsx
+touched: workbench/src/shell/media.ts
+touched: workbench/src/shell/parts.tsx
+touched: workbench/src/style-pages.css
+touched: workbench/src/style.css
