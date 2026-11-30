@@ -220,7 +220,10 @@ class GateTests(Gate):
     def test_it_of_the_cli_runs_its_casefold_tests_where_their_directory_is_named(self):
         fast = ["test", "--package", "alt-cli", "--tests", "--"]
         folded = ["test", "--package", "alt-cli", "--test", "it", "--", "--ignored", "casefold"]
-        self.assertEqual([c["args"] for c in self.run_gate("it", "-p", "alt-cli")[1]], [fast])
+        result, calls = self.run_gate("it", "-p", "alt-cli")
+        self.assertEqual([c["args"] for c in calls], [fast])
+        not_run = "gate.sh it: casefold tests of alt-cli not run: ALT_CASEFOLD_DIR is not set"
+        self.assertIn(not_run, result.stderr)
         self.env["ALT_CASEFOLD_DIR"] = str(self.root / "folds")
         result, calls = self.run_gate("it", "-p", "alt-cli")
         self.assertEqual(list((self.root / "folds").iterdir()), [])
@@ -230,8 +233,13 @@ class GateTests(Gate):
             self.assertEqual((result.returncode, [c["args"] for c in calls]), (2, [fast]))
             self.assertIn("is on a file system that tells case apart", result.stderr)
         # no other package has such tests, and a filter that reaches none runs none
-        self.assertEqual(len(self.run_gate("it", "-p", "alt-web")[1]), 1)
-        self.assertEqual(len(self.run_gate("it", "-p", "alt-cli", "--filter", "tag_git")[1]), 1)
+        scopes = (["-p", "alt-web"], ["-p", "alt-cli", "--filter", "tag_git"])
+        for scope in scopes:
+            self.assertEqual(len(self.run_gate("it", *scope)[1]), 1)
+        # and is told of none that did not run
+        del self.env["ALT_CASEFOLD_DIR"]
+        for scope in scopes:
+            self.assertNotIn("not run", self.run_gate("it", *scope)[0].stderr)
 
     def test_corpus_filter_covers_ignored_library_tests_without_target(self):
         result, calls = self.run_gate("corpus", "-p", "alt-server-store",

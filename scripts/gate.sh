@@ -207,7 +207,11 @@ casefold_dir() {
 # The casefold tests of alt-cli beside the fast tier, where ALT_CASEFOLD_DIR
 # names their directory: a runner that has one runs them with every "it".
 run_folded() {
-    [ -n "${ALT_CASEFOLD_DIR:-}" ] && needs_casefold_dir || return 0
+    needs_casefold_dir || return 0
+    if [ -z "${ALT_CASEFOLD_DIR:-}" ]; then
+        echo "gate.sh it: casefold tests of alt-cli not run: ALT_CASEFOLD_DIR is not set" >&2
+        return 0
+    fi
     (
         casefold_dir it
         package=alt-cli target=it filter=${filter:-casefold}
