@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: read a range and a list of tags as they are written, and hold what is not to name no file
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/asked.rs
