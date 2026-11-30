@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say of a terminal code that nothing waits under that it may be mistyped or over, in place of a refusal
+author-type: human
+author: doracawl
+touched: workbench/src/browse-copy.ts
+touched: workbench/src/device.tsx
