@@ -91,6 +91,23 @@ pub(super) fn page(state: &App, headers_only: bool) -> Response<ResponseBody> {
         .insert(header::CONTENT_LENGTH, document.bytes.len().into());
     secure(answer)
 }
+/// Whether a request says its body to be what its route takes: JSON, or the
+/// bytes of an archive that is uploaded, and under no encoding.
+fn typed(headers: &HeaderMap, writing: bool, route: &WebRoute) -> bool {
+    let expected = match route {
+        WebRoute::Portable(crate::PortableRoute::Import(_, crate::ImportAction::Upload(_))) => {
+            "application/octet-stream"
+        }
+        _ => "application/json",
+    };
+    let named = || {
+        let value = headers.get(header::CONTENT_TYPE);
+        let kind = value.and_then(|v| v.to_str().ok()?.split(';').next());
+        kind.is_some_and(|kind| kind.trim().eq_ignore_ascii_case(expected))
+    };
+    let one = headers.get_all(header::CONTENT_TYPE).iter().count() == 1;
+    !headers.contains_key(header::CONTENT_ENCODING) && (!writing || one && named())
+}
 async fn handle_inner(request: Request, state: Arc<App>, peer: IpAddr) -> Response<ResponseBody> {
     let browser = state.browser.as_ref().expect("browser dispatch").clone();
     if matches!(
@@ -110,13 +127,6 @@ async fn handle_inner(request: Request, state: Arc<App>, peer: IpAddr) -> Respon
     };
     observation::web(&route);
     let writing = matches!(*request.method(), Method::POST | Method::PUT);
-    let binary_upload = matches!(
-        &route,
-        WebRoute::Portable(crate::PortableRoute::Import(
-            _,
-            crate::ImportAction::Upload(_)
-        ))
-    );
     let archive_download = matches!(
         &route,
         WebRoute::Portable(crate::PortableRoute::Export(
@@ -125,11 +135,6 @@ async fn handle_inner(request: Request, state: Arc<App>, peer: IpAddr) -> Respon
             crate::ExportAction::Archive
         ))
     );
-    let expected_content_type = if binary_upload {
-        "application/octet-stream"
-    } else {
-        "application/json"
-    };
     if request.headers().contains_key(header::AUTHORIZATION) {
         return unauthenticated();
     }
@@ -178,21 +183,7 @@ async fn handle_inner(request: Request, state: Arc<App>, peer: IpAddr) -> Respon
     if !matches!(route, WebRoute::Login | WebRoute::Config) && token.is_none() {
         return unauthenticated();
     }
-    if request.headers().contains_key(header::CONTENT_ENCODING)
-        || writing
-            && (request
-                .headers()
-                .get_all(header::CONTENT_TYPE)
-                .iter()
-                .count()
-                != 1
-                || request
-                    .headers()
-                    .get(header::CONTENT_TYPE)
-                    .and_then(|v| v.to_str().ok())
-                    .and_then(|v| v.split(';').next())
-                    .is_none_or(|v| !v.trim().eq_ignore_ascii_case(expected_content_type)))
-    {
+    if !typed(request.headers(), writing, &route) {
         return failure(
             415,
             ErrorCode::InvalidRequest,
