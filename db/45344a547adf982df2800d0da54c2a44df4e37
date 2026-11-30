@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a file and a directory of one name in two forms where names are composed as they are read
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_composed.rs
