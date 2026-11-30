@@ -12,6 +12,7 @@ import { href } from '../router/routes';
 import { errorText, Failure, Shown, useResource } from '../resource';
 import { useApp } from '../shell/context';
 import { Copy, Panel, RepoHead, State, Time, Work } from '../shell/parts';
+import { outcomeText, reasonTexts } from './evidence';
 
 const safeDownload = (url: string) => url.startsWith('/web/') && !url.startsWith('//') ? url : undefined;
 
@@ -37,8 +38,9 @@ function ReviewBody({ repository, review, path, reload }: { repository: string; 
     <Decision review={review} path={path} reload={reload}/>
     <section><h3>{t.evidence}</h3>{review.evidence.length === 0 ? <p className="small muted">{t.evidenceNone}</p> : <ul className="evidence panel evidence-list">{review.evidence.map(evidence => <li key={evidence.id}>
       <p className="cmdline">{shown(evidence.command)}</p>
-      <p className="small"><State tone={evidence.accepted ? 'ok' : 'bad'}>{evidence.accepted ? t.accepted : t.notAccepted}</State>　{evidence.outcome}　{evidence.source}</p>
-      <p className="small muted">{shown(evidence.reason)}</p>
+      <p className="small"><State tone={evidence.accepted ? 'ok' : 'bad'}>{evidence.accepted ? t.accepted : t.notAccepted}</State>　<span data-outcome>{outcomeText(evidence.outcome, t)}</span></p>
+      {reasonTexts(evidence.reason, t).length > 0 && <div className="small muted" data-why><p>{t.evidenceWhy}</p><ul className="why-list">{reasonTexts(evidence.reason, t).map(why => <li key={why}>{shown(why)}</li>)}</ul></div>}
+      {evidence.source && <p className="small muted">{t.sourceProof}　<span className="mono" title={evidence.source}>{evidence.source.slice(0, 12)}</span><Copy text={evidence.source}/></p>}
     </li>)}</ul>}</section>
     <section><h3>{t.reviewBelongs}</h3><dl className="kv record-fields">
       <div className="kv-row"><dt>{t.candidate}</dt><dd><Link className="mono" href={href({ page: 'record', repository, recordKind: 'candidate', id: review.candidate_id })}>{review.candidate_id.slice(0, 12)}</Link></dd></div>
