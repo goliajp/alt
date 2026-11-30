@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: give up the later pages and lines of a commit with its page, so that they leave the line of what waits
+author-type: human
+author: doracawl
+touched: workbench/src/pages/commit.tsx
