@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: tour every page of the workbench over a repository made for it, in each language and at two widths, and check the states, the keys and the contrast on the way
+author-type: human
+author: doracawl
+touched: workbench/scripts/acceptance-lib.mjs
+touched: workbench/scripts/acceptance.mjs
+touched: workbench/scripts/tour-states.mjs
+touched: workbench/scripts/tour.mjs
