@@ -4,6 +4,9 @@ use alt_wire_http::{BasicAuth, GitTransport, Service, TransportError};
 
 use super::Res;
 
+mod helper;
+use helper::git_credential_fill;
+
 /// The most bytes an answer of a git server that is read into memory may
 /// have: a listing of its refs or of what a push did to them. Ten million
 /// refs of a hundred bytes each fit.
@@ -12,17 +15,18 @@ pub(super) const ANSWER: u64 = 1 << 30;
 /// A remote as its requests go out: the transport to its address, the user
 /// before the host taken off it, and the credentials they carry.
 pub(super) struct Reached {
-    remote: String,
+    /// the name it is configured under; none for an address given as it is
+    remote: Option<String>,
     found: Credentials,
     pub(super) wire: GitTransport,
 }
 
-/// Build the transport for `url` under remote `remote_name`, with the
-/// credentials [`credentials`] finds.
-pub(super) fn build_transport(remote_name: &str, url: &str) -> Res<Reached> {
+/// Build the transport for `url`, the address of remote `remote_name` or
+/// one given as it is, with the credentials [`credentials`] finds.
+pub(super) fn build_transport(remote_name: Option<&str>, url: &str) -> Res<Reached> {
     let found = credentials(remote_name, url)?;
     Ok(Reached {
-        remote: remote_name.to_owned(),
+        remote: remote_name.map(str::to_owned),
         wire: found.wire(),
         found,
     })
@@ -61,7 +65,7 @@ impl Reached {
     fn told(&self, e: TransportError) -> Box<dyn std::error::Error> {
         match e {
             TransportError::HttpStatus { status: 401, .. } => {
-                let hint = self.found.unauthorized(&self.remote);
+                let hint = self.found.unauthorized(self.remote.as_deref());
                 format!("{}\n{hint}", e.to_string().trim_end()).into()
             }
             e => e.into(),
@@ -123,16 +127,18 @@ impl Credentials {
             match alt_lfs::Client::new(endpoint.as_str(), auth).download(missing) {
                 Err(e) if refused(&e) && self.asks_helper() => {}
                 Err(e) if refused(&e) => {
-                    return Err(format!("{e}\n{}", self.unauthorized(remote_name)).into());
+                    let hint = self.unauthorized(Some(remote_name));
+                    return Err(format!("{e}\n{hint}").into());
                 }
                 done => return Ok(done?),
             }
         }
     }
 
-    /// What a 401 from remote `remote_name` is told with: who the request
-    /// was sent as, and the ways credentials are given.
-    fn unauthorized(&self, remote_name: &str) -> String {
+    /// What a 401 from remote `remote_name`, or from an address given as it
+    /// is, is told with: who the request was sent as, and the ways
+    /// credentials are given.
+    fn unauthorized(&self, remote_name: Option<&str>) -> String {
         let user = self
             .auth
             .as_ref()
@@ -144,15 +150,22 @@ impl Credentials {
             (Some(user), false) => format!("the request was sent as user '{user}'"),
             (None, _) => "the request was sent without credentials".to_owned(),
         };
-        let key = env_key(remote_name);
         let helper = match helper_is_off() {
             true => "",
             false => "give them to a git credential helper (`git credential approve`), or ",
         };
-        format!(
-            "hint: {sent}; for the credentials of remote '{remote_name}', {helper}\
-             set ALT_HTTP_USER_{key} and ALT_HTTP_TOKEN_{key}"
-        )
+        match remote_name {
+            Some(name) => format!(
+                "hint: {sent}; for the credentials of remote '{name}', {helper}\
+                 set ALT_HTTP_USER_{key} and ALT_HTTP_TOKEN_{key}",
+                key = env_key(name)
+            ),
+            None => format!(
+                "hint: {sent}; for the credentials of an address given as it is, {helper}\
+                 write the user before its host; no ALT_HTTP_USER_<REMOTE> and \
+                 ALT_HTTP_TOKEN_<REMOTE> is used for it"
+            ),
+        }
     }
 }
 
@@ -181,6 +194,8 @@ fn env_key(remote_name: &str) -> String {
 ///
 /// 1. Env vars: `ALT_HTTP_USER_<NAME>` + `ALT_HTTP_TOKEN_<NAME>` —
 ///    explicit, scripted runs. Always win, over a user in the address too.
+///    They are those of a remote: an address given as it is, under no
+///    name, is sent the credentials of none.
 /// 2. A user and a password in the address, as Git uses them: no helper is
 ///    asked.
 /// 3. A user in the address without a password: that user with an empty
@@ -194,12 +209,14 @@ fn env_key(remote_name: &str) -> String {
 ///    before.
 /// 5. Nothing — anonymous request. Public repos work, private repos
 ///    get HTTP 401 and a pointer at the auth options.
-pub(super) fn credentials(remote_name: &str, url: &str) -> Res<Credentials> {
-    let (url, named) = alt_wire_http::split_userinfo(url)
-        .map_err(|e| format!("the address of remote '{remote_name}' {e}"))?;
-    let key = env_key(remote_name);
-    let user = std::env::var(format!("ALT_HTTP_USER_{key}")).ok();
-    let token = std::env::var(format!("ALT_HTTP_TOKEN_{key}")).ok();
+pub(super) fn credentials(remote_name: Option<&str>, url: &str) -> Res<Credentials> {
+    let whose = match remote_name {
+        Some(name) => format!("the address of remote '{name}'"),
+        None => "the address".to_owned(),
+    };
+    let (url, named) = alt_wire_http::split_userinfo(url).map_err(|e| format!("{whose} {e}"))?;
+    let of = |what: &str| std::env::var(format!("ALT_HTTP_{what}_{}", env_key(remote_name?))).ok();
+    let (user, token) = (of("USER"), of("TOKEN"));
     let mut lacking = false;
     let auth = match (user, token, named) {
         (Some(username), Some(token), _) => Some(BasicAuth { username, token }),
@@ -216,75 +233,4 @@ pub(super) fn credentials(remote_name: &str, url: &str) -> Res<Credentials> {
         lacking,
         unasked,
     })
-}
-
-/// Ask `git credential fill` to resolve auth for `url`, which names no user
-/// before its host, as `username` when there is one. Returns `None` when:
-/// - `ALT_NO_CREDENTIAL_HELPER` is set
-/// - `git` isn't on PATH
-/// - the URL can't be split into a protocol + host (alt-wire's
-///   transport already rejects malformed URLs further down)
-/// - `git credential` exits non-zero (no helper configured, helper
-///   declined, …) — anonymous request is fine, public repos work
-///
-/// Successful invocations carry username/password back over stdout in
-/// the canonical key=value form; we forward them to alt-wire as Basic
-/// auth.
-fn git_credential_fill(url: &str, username: Option<&str>) -> Option<BasicAuth> {
-    if helper_is_off() {
-        return None;
-    }
-    let asked = fill_request(url, username)?;
-    let mut child = std::process::Command::new("git")
-        .args(["credential", "fill"])
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .ok()?;
-
-    {
-        use std::io::Write as _;
-        let mut stdin = child.stdin.take()?;
-        stdin.write_all(asked.as_bytes()).ok()?;
-    }
-    let output = child.wait_with_output().ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    let body = std::str::from_utf8(&output.stdout).ok()?;
-    let mut username: Option<String> = None;
-    let mut password: Option<String> = None;
-    for line in body.lines() {
-        if let Some(rest) = line.strip_prefix("username=") {
-            username = Some(rest.to_owned());
-        } else if let Some(rest) = line.strip_prefix("password=") {
-            password = Some(rest.to_owned());
-        }
-    }
-    Some(BasicAuth {
-        username: username.unwrap_or_default(),
-        token: password?,
-    })
-}
-
-/// What `git credential fill` is asked for `url`:
-/// `protocol=…\nhost=…\n[username=…\n]path=…\n\n`.
-fn fill_request(url: &str, username: Option<&str>) -> Option<String> {
-    // Split scheme://host[:port]/...
-    let scheme_split = url.find("://")?;
-    let scheme = url[..scheme_split].to_ascii_lowercase();
-    if scheme != "http" && scheme != "https" {
-        return None;
-    }
-    let (host, path) = match url[scheme_split + 3..].split_once('/') {
-        Some((host, path)) => (host, path.trim_start_matches('/')),
-        None => (&url[scheme_split + 3..], ""),
-    };
-    let username = username
-        .map(|username| format!("username={username}\n"))
-        .unwrap_or_default();
-    Some(format!(
-        "protocol={scheme}\nhost={host}\n{username}path={path}\n\n"
-    ))
 }

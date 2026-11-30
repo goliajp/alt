@@ -167,7 +167,7 @@ impl NativeRepo<'_> {
                 .find(|r| r.name == remote)
                 .ok_or_else(|| format!("no such remote '{remote}'"))?;
             let url = self.store.git_view()?.rewrite_url(&r.url)?;
-            let found = http_auth::credentials(remote, &url)?;
+            let found = http_auth::credentials(Some(remote), &url)?;
             let contents = found.lfs_download(remote, &missing)?;
             for (_, content) in contents {
                 self.lfs_store(&content)?;

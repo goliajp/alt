@@ -1154,7 +1154,7 @@ impl<'a> NativeRepo<'a> {
             let repo = self.store.git_view()?;
             repo.rewrite_url(&remote.url)?
         };
-        let mut transport = build_transport(&remote.name, &rewritten_url)?;
+        let mut transport = build_transport(Some(&remote.name), &rewritten_url)?;
 
         // capability advertisement — surfaces the protocol version and the
         // server's offered commands; we only need to know v2 is supported
@@ -1345,7 +1345,7 @@ impl<'a> NativeRepo<'a> {
             let repo = self.store.git_view()?;
             repo.rewrite_url(&remote.url)?
         };
-        let mut transport = build_transport(&remote.name, &rewritten_url)?;
+        let mut transport = build_transport(Some(&remote.name), &rewritten_url)?;
 
         // v1 ref advertisement: the receive-pack endpoint speaks v1 even
         // when we ask for v2 (push isn't in protocol v2 in upstream git)

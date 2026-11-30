@@ -40,8 +40,10 @@ impl NativeRepo<'_> {
     pub fn ls_remote(&self, remote: &str, listed: &Listed<'_>, out: &mut impl Write) -> Res<()> {
         let remotes = self.read_remotes()?;
         let (name, url) = match remotes.iter().find(|r| r.name == remote) {
-            Some(named) => (named.name.as_str(), named.url.as_str()),
-            None if remote.contains("://") => ("origin", remote),
+            Some(named) => (Some(named.name.as_str()), named.url.as_str()),
+            // an address is no remote: the credentials kept for one, `origin`
+            // or another, are not for whoever answers at it
+            None if remote.contains("://") => (None, remote),
             None => {
                 let said = format!(
                     "'{remote}' does not appear to be a git repository\n\
