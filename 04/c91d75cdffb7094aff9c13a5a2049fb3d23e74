@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: keep the focus on the account menu that Escape closed
+author-type: human
+author: doracawl
+touched: workbench/src/shell/Shell.tsx
