@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: watch no tree on a file system that takes the two forms of a name for one
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/control.rs
+touched: crates/alt-worktree/src/watch.rs
+touched: crates/alt-worktree/src/watch/forms.rs
+touched: crates/alt-worktree/src/watch/linux.rs
+touched: crates/alt-worktree/tests/it/main.rs
+touched: crates/alt-worktree/tests/it/watch_failed.rs
+touched: crates/alt-worktree/tests/it/watch_forms.rs
