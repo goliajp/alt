@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: a command set beside the one the daemon runs is one the daemon was sent
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/tests/it/casefold_left/served.rs
+touched: crates/alt-cli/tests/it/like_git.rs
