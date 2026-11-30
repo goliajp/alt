@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: count a character drawn as a mark as the element it is, and mark such characters in a document shown as its source and in what an image is named
+author-type: human
+author: doracawl
+touched: workbench/src/invisible.tsx
+touched: workbench/src/markdown/render.tsx
+touched: workbench/src/markdown/size.test.tsx
+touched: workbench/src/markdown/work.ts
