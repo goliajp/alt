@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: why a file is not compared is told by a word for each reason, on the page of a commit and in a review
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote.rs
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/browse/changes.rs
+touched: crates/alt-server/src/browse/json_tests.rs
+touched: crates/alt-server/src/compared.rs
+touched: crates/alt-server/src/web_review.rs
+touched: crates/alt-server/tests/it/database/browser/changes.rs
