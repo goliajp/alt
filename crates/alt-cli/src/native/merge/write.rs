@@ -86,6 +86,10 @@ impl NativeRepo<'_> {
         let leaves =
             |r: &&&Resolved| !r.conflicted && r.entry.is_none() && was.contains_key(&r.path);
         let leaving: Vec<&BString> = changed.iter().filter(leaves).map(|r| &r.path).collect();
+        let touched = changed.iter().map(|r| &r.path);
+        let touched = touched.filter(|path| was.contains_key(*path));
+        let stay = was.keys().filter(|path| !leaving.contains(path));
+        self.ensure_none_shared(touched, stay)?;
         let come = changed.iter().copied().filter(comes).map(|r| &r.path);
         let standing = self.standing_where(come, &tracked, &leaving)?;
         if let Some(found) = standing.stops() {

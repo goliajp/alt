@@ -207,3 +207,27 @@ pub(in crate::native) fn refused_as_one_file(
 ) -> Box<dyn std::error::Error> {
     said::refused(&format!("error: {}\n", one_file(path, other)), 1)
 }
+
+/// What is said of the file at `path`, left as it is by a command that
+/// goes on without it: the index has `other` too, which is that file.
+pub(in crate::native) fn left_as_one_file(path: &BString, other: &BString) -> String {
+    format!(
+        "warning: '{path}' and '{other}' are one file here, where the file system takes the two names for one, and the index has both: the file is left as it is\n"
+    )
+}
+
+/// The refusal of a command that would write or remove the file at
+/// `path` where the index has `other` too, which is that file: a tree
+/// made where the two names are two files, brought here by an import or
+/// a clone, which wrote the one over the other.
+pub(in crate::native) fn refused_as_shared(
+    path: &BString,
+    other: &BString,
+) -> Box<dyn std::error::Error> {
+    let said = format!(
+        "error: '{path}' and '{other}' are one file here, where the file system takes the two names for one, and the index has both: the file of the one is not written or removed, which is the file of the other
+         hint: take one of the two out of the index with `alt rm --cached <path>` and commit, or work on this branch in a workspace on a file system that tells the two names apart (`alt workspace add`)
+"
+    );
+    said::refused(&said, 1)
+}

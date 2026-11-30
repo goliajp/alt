@@ -110,11 +110,11 @@ impl NativeRepo<'_> {
                     break;
                 }
                 Ok(_) => {
-                    return Err(crate::machine::Failure::refusal(
-                        "precondition_failed",
-                        "recovery path traverses an unsafe parent",
-                    )
-                    .into());
+                    let parent = BString::from(parent);
+                    let why = format!(
+                        "'{parent}' is no directory, and '{bytes}' is to be beneath it: it is not this command's to take away"
+                    );
+                    return Err(crate::machine::Failure::refusal("precondition_failed", why).into());
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => break,
                 Err(e) => return Err(e.into()),

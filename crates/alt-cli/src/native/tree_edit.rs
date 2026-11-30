@@ -10,6 +10,8 @@ use super::checkout_recovery::{CheckoutIntent, EMPTY_DIRECTORY, FileChange, File
 use super::*;
 use recovery::canonical_index;
 
+mod named;
+
 /// What a command leaves in the index and puts into the working tree.
 pub(super) struct TreeEdit {
     /// the whole index to come, every stage of every path
@@ -32,6 +34,10 @@ pub(super) enum Put {
     /// nothing: the directory that is there, which holds nothing, is removed
     NoDirectory,
 }
+
+/// An edit found free to be made: its intent, and the paths at which the
+/// index or a file changes.
+pub(super) type Planned = (CheckoutIntent, Vec<BString>);
 
 impl TreeEdit {
     /// An edit that starts from `index` and writes no file.
@@ -87,8 +93,10 @@ fn differing(before: &[IndexEntry], after: &[IndexEntry]) -> BTreeSet<BString> {
 
 /// The files an edit writes and removes, and the paths of the index it
 /// leaves, as a checkout is told of to a file system that takes names
-/// differing in case for one.
-fn coming<'a>(files: &'a [(BString, Put)], index: &'a Index) -> Coming<'a> {
+/// differing in case for one. A path it brings into the index `before`
+/// without a file comes as one with a file does: the index is that of a
+/// tree, which is to stand here.
+fn coming<'a>(files: &'a [(BString, Put)], index: &'a Index, before: &Index) -> Coming<'a> {
     let submodule = |put: &Put| match put {
         Put::Entry(entry) => entry.mode == 0o160000,
         Put::Found(state) => state.mode == 0o160000,
@@ -96,11 +104,16 @@ fn coming<'a>(files: &'a [(BString, Put)], index: &'a Index) -> Coming<'a> {
     };
     let removed = |(_, put): &&(BString, Put)| matches!(put, Put::Nothing | Put::NoDirectory);
     let written = |file: &&(BString, Put)| !removed(file);
+    let had: HashSet<&BString> = before.entries.iter().map(|e| &e.path).collect();
+    let among: HashSet<&BString> = files.iter().map(|(path, _)| path).collect();
+    let staged = index.entries.iter();
+    let staged = staged.filter(|e| !had.contains(&e.path) && !among.contains(&e.path));
     Coming {
         come: files
             .iter()
             .filter(written)
             .map(|(p, put)| (p, submodule(put)))
+            .chain(staged.map(|e| (&e.path, e.mode == 0o160000)))
             .collect(),
         leave: files.iter().filter(removed).map(|(p, _)| p).collect(),
         held: index.entries.iter().map(|e| &e.path).collect(),
@@ -169,7 +182,7 @@ impl NativeRepo<'_> {
     /// to come, and for each path written the file that is there and the
     /// one to come, and the paths at which either differs from what is
     /// there. Nothing is written to the working tree or the index.
-    fn edit_intent(&mut self, mut edit: TreeEdit) -> Res<(CheckoutIntent, Vec<BString>)> {
+    pub(super) fn edit_intent(&mut self, mut edit: TreeEdit) -> Res<Planned> {
         let before = self.index()?;
         edit.index
             .sort_by(|a, b| a.path.cmp(&b.path).then(a.stage().cmp(&b.stage())));
@@ -188,7 +201,7 @@ impl NativeRepo<'_> {
         self.store.odb.flush_synced()?;
         let (attrs, rescan) = self.edit_attributes(&edit.files, &index, edit.whole)?;
         let among: HashSet<&[u8]> = edit.files.iter().map(|(p, _)| p.as_slice()).collect();
-        let coming = coming(&edit.files, &index);
+        let coming = coming(&edit.files, &index, &before);
         let respelled = self.edit_apart(&coming, &before)?;
         let owned = |p: &[u8]| among.contains(p) || respelled.contains_key(p);
         let mut changes = Vec::new();
@@ -215,7 +228,11 @@ impl NativeRepo<'_> {
             }
         }
         respell(&mut changes, &respelled);
-        self.keep_respelled(&mut changes, coming.come.iter().map(|(path, _)| *path))?;
+        let written = coming.come.iter().map(|(path, _)| *path);
+        self.keep_respelled(
+            &mut changes,
+            written.filter(|path| among.contains(path.as_slice())),
+        )?;
         let algo = self.store.algo()?;
         let index_after = self.snapshot(&canonical_index(index, algo))?;
         touched.extend(self.plan(index_after.clone(), planned, (&attrs, rescan), &mut changes)?);
@@ -241,7 +258,18 @@ impl NativeRepo<'_> {
         edit: TreeEdit,
     ) -> Res<Vec<BString>> {
         self.ensure_writable(verb)?;
-        let (intent, touched) = self.edit_intent(edit)?;
+        let planned = self.edit_intent(edit)?;
+        self.apply_planned(verb, refs, planned)
+    }
+
+    /// Makes an edit that [`edit_intent`](Self::edit_intent) found
+    /// nothing to refuse.
+    pub(super) fn apply_planned(
+        &mut self,
+        verb: &str,
+        refs: &[RefChange],
+        (intent, touched): Planned,
+    ) -> Res<Vec<BString>> {
         match (refs.is_empty(), touched.is_empty()) {
             (true, true) => {}
             (true, false) => {
@@ -259,41 +287,5 @@ impl NativeRepo<'_> {
             }
         }
         Ok(touched)
-    }
-
-    /// The commit `rev` names, `HEAD` being that of this workspace; `None`
-    /// where it names nothing.
-    pub(super) fn commit_named(&self, rev: &str) -> Res<Option<ObjectId>> {
-        let spec = pathspec::at_head(&self.head_ref, rev);
-        let repo = self.store.git_view()?;
-        let Some(named) = repo.rev_parse(&spec)? else {
-            return Ok(None);
-        };
-        let (commit, object) = repo.peel(named)?;
-        Ok((object.kind == ObjectKind::Commit).then_some(commit))
-    }
-
-    /// Whether `rev` names a commit.
-    pub fn names_commit(&self, rev: &str) -> Res<bool> {
-        Ok(self.commit_named(rev)?.is_some())
-    }
-
-    /// Whether a file is there by the name `word`, read as a path from
-    /// where the command runs.
-    pub fn file_named(&self, word: &str) -> Res<bool> {
-        let spec = pathspec::Spec::parse(&self.root, &self.prefix, word)?;
-        Ok(self.root.join(&spec.path).symlink_metadata().is_ok())
-    }
-
-    /// What tells the words of a command line apart here: a word that
-    /// names a commit, and one that names a file.
-    pub fn tells(
-        &self,
-    ) -> crate::rev_or_path::Tells<impl Fn(&str) -> Res<bool> + '_, impl Fn(&str) -> Res<bool> + '_>
-    {
-        crate::rev_or_path::Tells {
-            revision: |word: &str| self.names_commit(word),
-            file: |word: &str| self.file_named(word),
-        }
     }
 }

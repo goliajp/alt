@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::os::unix::fs::MetadataExt;
 
-use super::asked::{self, Asked};
+use super::asked::Asked;
 use super::*;
 
 /// A file, to the file system.
@@ -16,10 +16,6 @@ type File = (u64, u64);
 
 /// The path that has each file.
 type Files<'p> = HashMap<File, &'p BString>;
-
-/// The paths an import leaves out of the tree, and each group of paths
-/// that met, those that stay first.
-pub(in crate::native) type LeftOut = (HashSet<Vec<u8>>, Vec<Vec<BString>>);
 
 /// What a checkout is about to do, by its paths.
 pub(in crate::native) struct Coming<'a> {
@@ -75,7 +71,7 @@ pub(in crate::native) fn respell(changes: &mut [FileChange], respelled: &Respell
 /// keeps: one is a file where the other needs a directory of that name.
 fn one_name(path: &BString, other: &BString) -> Box<dyn std::error::Error> {
     let why = format!(
-        "'{path}' and '{other}' meet in one name here, where names that differ in case are one name: a tree that holds both is not checked out"
+        "'{path}' and '{other}' meet in one name here, where the file system takes the two spellings for one: a tree that holds both is not checked out"
     );
     crate::machine::Failure::refusal("precondition_failed", why).into()
 }
@@ -83,9 +79,25 @@ fn one_name(path: &BString, other: &BString) -> Box<dyn std::error::Error> {
 /// Names of one directory that the file system takes for one, a file
 /// among them: the paths that are such files, and the paths beneath such
 /// names, as indexes into the paths asked about.
-struct Clash {
-    files: Vec<usize>,
-    beneath: Vec<usize>,
+pub(super) struct Clash {
+    pub(super) files: Vec<usize>,
+    pub(super) beneath: Vec<usize>,
+}
+
+/// The names among `names` that the file system is asked about: all of
+/// them where it `folds` case, and else those that are the same letters
+/// composed otherwise, the only names such a file system takes for one.
+fn to_ask<'n>(names: impl Iterator<Item = &'n [u8]>, folds: bool) -> Vec<&'n [u8]> {
+    if folds {
+        return names.collect();
+    }
+    let mut composed: HashMap<Vec<u8>, Vec<&[u8]>> = HashMap::new();
+    for name in names.filter(|name| !name.is_ascii()) {
+        let form = alt_worktree::composed(name).unwrap_or_else(|| name.to_vec());
+        composed.entry(form).or_default().push(name);
+    }
+    let alike = composed.into_values().filter(|names| names.len() > 1);
+    alike.flatten().collect()
 }
 
 /// Sorts `items`, each the rest of a path below one directory and the
@@ -94,7 +106,7 @@ struct Clash {
 fn sort(
     root: &Path,
     items: Vec<(&[u8], usize)>,
-    asked: &mut Option<Asked>,
+    (asked, folds): (&mut Option<Asked>, bool),
     clashes: &mut Vec<Clash>,
 ) -> Res<()> {
     type Named<'p> = (Option<usize>, Vec<(&'p [u8], usize)>);
@@ -108,16 +120,18 @@ fn sort(
             None => names.entry(rest).or_default().0 = Some(index),
         }
     }
-    let groups = match names.len() {
-        0 | 1 => vec![names.keys().copied().collect()],
-        _ => {
-            if asked.is_none() {
-                *asked = Some(Asked::at(root)?);
-            }
-            let asked = asked.as_ref().expect("just made");
-            asked.grouped(names.keys().copied())?
+    let ask = to_ask(names.keys().copied(), folds);
+    let alone = names.keys().copied().filter(|name| !ask.contains(name));
+    let mut groups: Vec<Vec<&[u8]>> = alone.map(|name| vec![name]).collect();
+    if ask.len() > 1 {
+        if asked.is_none() {
+            *asked = Some(Asked::at(root)?);
         }
-    };
+        let asked = asked.as_ref().expect("just made");
+        groups.extend(asked.grouped(ask.into_iter())?);
+    } else {
+        groups.extend(ask.into_iter().map(|name| vec![name]));
+    }
     for group in groups {
         let files: Vec<usize> = group.iter().filter_map(|name| names[name].0).collect();
         let below: Vec<(&[u8], usize)> = group
@@ -128,7 +142,7 @@ fn sort(
             let beneath = below.iter().map(|(_, index)| *index).collect();
             clashes.push(Clash { files, beneath });
         } else if !below.is_empty() {
-            sort(root, below, asked, clashes)?;
+            sort(root, below, (&mut *asked, folds), clashes)?;
         }
     }
     Ok(())
@@ -152,9 +166,9 @@ impl NativeRepo<'_> {
     /// that of a path the tree keeps.
     pub(in crate::native) fn respelled_by(&self, coming: &Coming) -> Res<Respelled> {
         let mut respelled = Respelled::new();
-        if !self.folds()? {
-            return Ok(respelled);
-        }
+        // where case is told apart, only letters beyond the plain ones
+        // are spelled in two ways
+        let folds = self.folds()?;
         let leave: HashSet<&[u8]> = coming.leave.iter().map(|p| p.as_slice()).collect();
         let mut known: Option<(Files, Files)> = None;
         let mut met = |found: BString, file: File, path: &BString| -> Res<()> {
@@ -169,7 +183,7 @@ impl NativeRepo<'_> {
             }
             Ok(())
         };
-        for (path, submodule) in &coming.come {
+        for (path, submodule) in coming.come.iter().filter(|(p, _)| folds || !p.is_ascii()) {
             let bytes = path.as_slice();
             let mut below_file = false;
             for at in (0..bytes.len()).filter(|at| bytes[*at] == b'/') {
@@ -216,19 +230,20 @@ impl NativeRepo<'_> {
         };
         let found = BString::from(found.clone());
         let why = format!(
-            "'{found}' is the file of '{tracked}' here, where names that differ in case are one name: a merge that stops with conflicts does not put a file and a directory of one name in each other's place"
+            "'{found}' is the file of '{tracked}' here, where the file system takes the two spellings for one: a merge that stops with conflicts does not put a file and a directory of one name in each other's place"
         );
         Err(crate::machine::Failure::refusal("precondition_failed", why).into())
     }
 
-    /// The clashes among `paths`, which are in the order of an index.
-    fn clashes(&self, paths: &[&BString]) -> Res<Vec<Clash>> {
+    /// The clashes among `paths`, which are in the order of an index,
+    /// on a file system that `folds` case or does not.
+    pub(super) fn clashes(&self, paths: &[&BString], folds: bool) -> Res<Vec<Clash>> {
         let items = paths.iter().enumerate();
         let items = items
             .map(|(index, path)| (path.as_slice(), index))
             .collect();
         let mut clashes = Vec::new();
-        sort(&self.root, items, &mut None, &mut clashes)?;
+        sort(&self.root, items, (&mut None, folds), &mut clashes)?;
         Ok(clashes)
     }
 
@@ -236,27 +251,13 @@ impl NativeRepo<'_> {
     /// where the other, to the file system, has a file or a directory of
     /// the same name.
     pub(in crate::native) fn ensure_new_apart(&self, coming: &Coming) -> Res<()> {
-        match self.folds()? {
-            true => self.new_apart(coming),
-            false => Ok(()),
-        }
+        self.new_apart(coming, self.folds()?)
     }
 
-    /// The checks of a tree that comes into a directory which has no
-    /// `.alt` yet to tell by whether names fold there: those of a
-    /// checkout, and that no two of its paths meet where the directory
-    /// itself, asked, takes their names for one.
-    pub(in crate::native) fn ensure_tree_can_come(&self, target: &[WorkEntry]) -> Res<()> {
-        self.preflight_checkout(&[], target)?;
-        if !self.folds()? && asked::folds_in(&self.root)? {
-            self.new_apart(&Coming::of(&[], target, &HashSet::new()))?;
-        }
-        Ok(())
-    }
-
-    fn new_apart(&self, coming: &Coming) -> Res<()> {
-        let paths: Vec<&BString> = coming.come.iter().map(|(path, _)| *path).collect();
-        match self.clashes(&paths)?.first() {
+    pub(super) fn new_apart(&self, coming: &Coming, folds: bool) -> Res<()> {
+        let paths = coming.come.iter().map(|(path, _)| *path);
+        let paths: Vec<&BString> = paths.filter(|path| folds || !path.is_ascii()).collect();
+        match self.clashes(&paths, folds)?.first() {
             Some(clash) => {
                 let file = paths[clash.files[0]];
                 let others = clash.files[1..].iter().chain(&clash.beneath);
@@ -264,41 +265,6 @@ impl NativeRepo<'_> {
                 Err(one_name(file, other))
             }
             None => Ok(()),
-        }
-    }
-
-    /// What a clone by git leaves out of the tree of `entries` on a file
-    /// system where a file and a directory in it have one name: of such
-    /// names the path written last stays, with the paths beneath it. The
-    /// paths left out, and each group of paths that met, those that stay
-    /// first.
-    pub(in crate::native) fn left_out(&self, entries: &[WorkEntry]) -> Res<LeftOut> {
-        let mut out: HashSet<Vec<u8>> = HashSet::new();
-        let mut groups = Vec::new();
-        if !self.folds()? {
-            return Ok((out, groups));
-        }
-        loop {
-            let live = entries.iter().map(|e| &e.path);
-            let live: Vec<&BString> = live.filter(|p| !out.contains(p.as_slice())).collect();
-            let clashes = self.clashes(&live)?;
-            let mut clashes = clashes.iter().filter(|c| !c.beneath.is_empty()).peekable();
-            if clashes.peek().is_none() {
-                return Ok((out, groups));
-            }
-            for clash in clashes {
-                let last = *clash.files.iter().max().expect("a clash has a file");
-                let after = clash.beneath.iter().filter(|index| **index > last);
-                let mut stay: Vec<usize> = after.copied().collect();
-                if stay.is_empty() {
-                    stay.push(last);
-                }
-                let all = clash.files.iter().chain(&clash.beneath);
-                let gone: Vec<usize> = all.copied().filter(|i| !stay.contains(i)).collect();
-                out.extend(gone.iter().map(|index| live[*index].to_vec()));
-                let group = stay.iter().chain(&gone).map(|index| live[*index].clone());
-                groups.push(group.collect());
-            }
         }
     }
 }

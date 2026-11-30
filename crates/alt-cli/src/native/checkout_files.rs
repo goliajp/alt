@@ -10,6 +10,7 @@ pub(super) mod apart;
 mod asked;
 mod directories;
 mod folded;
+mod left_out;
 mod modes;
 mod moves;
 mod paths;
@@ -19,6 +20,7 @@ mod shared;
 mod spelled;
 
 pub(super) use asked::clear_left;
+pub(super) use folded::left_as_one_file;
 pub(super) use paths::{ensure_no_control_directory, names_control_directory};
 pub(super) use shared::Whose;
 pub(super) use spelled::Listed;

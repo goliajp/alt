@@ -65,7 +65,7 @@ impl Listed {
     }
 }
 
-fn steps(path: &[u8]) -> impl Iterator<Item = &[u8]> {
+pub(super) fn steps(path: &[u8]) -> impl Iterator<Item = &[u8]> + Clone {
     path.split(|b| *b == b'/')
 }
 

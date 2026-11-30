@@ -99,8 +99,10 @@ impl NativeRepo<'_> {
         }
         if !how.dry_run {
             self.ensure_writable("mv")?;
+            // nothing is renamed before the edit is found free to be made
+            let planned = self.edit_intent(edit)?;
             self.respell(&respelled)?;
-            self.apply_edit("mv", &[], edit)?;
+            self.apply_planned("mv", &[], planned)?;
         }
         renamed.extend(beneath);
         Ok(renamed)

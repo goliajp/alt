@@ -112,6 +112,7 @@ impl NativeRepo<'_> {
         let mut written = 0;
         let pointers = self.head_pointers()?;
         let mut index = self.index()?;
+        let mut whose = self.whose(index.entries.iter().map(|e| &e.path))?;
         for (path, p) in pointers {
             let Some(content) = self.lfs_content(&p)? else {
                 continue;
@@ -119,6 +120,12 @@ impl NativeRepo<'_> {
             let abs = self.abs(&path)?;
             if std::fs::read(&abs).ok().as_deref() != Some(&p.encode()[..]) {
                 continue; // edited or already real: leave it alone
+            }
+            // the file of two paths is written for neither
+            if let Some(other) = self.sharing(&path, &mut whose)? {
+                let left = checkout_files::left_as_one_file(&path, &other);
+                crate::diagnostics::emit(left.as_bytes())?;
+                continue;
             }
             crate::durable::write(&abs, &content)?;
             if let Some(e) = index
