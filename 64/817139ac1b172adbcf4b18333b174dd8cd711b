@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: tell a daemon that was back too late from a client that waited on, and a wait the daemon ended from one the time ended
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started/gone.rs
+touched: crates/alt-cli/tests/it/daemon_started/mute.rs
