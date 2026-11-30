@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: show a difference in one column in a narrow window whatever was chosen, and say beside the decision of a review how many files are not marked as seen
+author-type: human
+author: doracawl
+touched: workbench/src/browse-copy.ts
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/pages/review.tsx
