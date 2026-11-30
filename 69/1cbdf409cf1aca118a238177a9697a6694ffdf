@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: tell what a client did of a daemon by what it started and asked, not by how long it took
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/gone.rs
+touched: crates/alt-cli/tests/it/daemon_started/mute.rs
