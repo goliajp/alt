@@ -58,7 +58,7 @@ function CommitChanges({ repository, oid, commit }: { repository: string; oid: s
     catch (error) { if (!signal?.aborted) setMore(current => current.key === key ? { ...current, busy: false, error } : current); }
   };
   const pane = useDiffPane({
-    files, total: first.value?.total, storageKey: `alt.seen:${key}`,
+    files, total: first.value?.total, storageKey: `alt.seen:${key}`, escaped: true,
     fileHref: file => file.kind === 'deleted' ? undefined : filesHref(repository, oid, file.path),
     rest: next ? { busy: rest.busy, load: () => void loadMore() } : undefined,
     more: async file => { const whole = await browse.moreLines(repository, oid, file, leaving.current?.signal); setReplaced(current => ({ key, files: new Map(current.key === key ? current.files : []).set(file.key, whole) })); },

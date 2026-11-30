@@ -3,7 +3,7 @@ import { NativeSelect } from '@golia/ui/controls';
 import type { Page, Profile, Repository, Signer } from './api';
 import * as browse from './data/browse';
 import { subjectOf } from './format';
-import { shown } from './invisible';
+import { displayed, shown } from './invisible';
 import type { Text } from './i18n';
 import { Link } from './router/nav';
 import { href } from './router/routes';
@@ -19,15 +19,15 @@ export function Signed({ signer, t, detail, brief }: { signer: Signer; t: Text; 
   const account = signer.account;
   // an account that goes by no name any more is asked for and shown by its id
   const named = account && (account.login_name ?? account.id);
-  const name = account ? <Link href={`/people/${encodeURIComponent(named!)}`}>{shown(signer.name || named!)}</Link> : <span>{shown(signer.name)}</span>;
+  const name = account ? <Link href={`/people/${encodeURIComponent(named!)}`}>{displayed(signer.name || named!)}</Link> : <span>{displayed(signer.name)}</span>;
   if (brief) return <span className="signed" data-account={named}>{name}</span>;
   return <span className="signed" data-account={named}>
     {name}
     {account?.login_name && <span className="signed-login">@{account.login_name}</span>}
-    {signer.email && <span className="signed-email">{shown(signer.email)}</span>}
+    {signer.email && <span className="signed-email">{displayed(signer.email)}</span>}
     {signer.email_withheld && <span className="signed-withheld" data-withheld>{t.emailWithheld}</span>}
     {account?.disabled && <span className="signed-disabled">{t.stateDisabled}</span>}
-    {detail && signer.written && <span className="signed-written" title={t.writtenNote}>{t.writtenAs}: {shown(signer.written.name)} &lt;{shown(signer.written.email)}&gt;</span>}
+    {detail && signer.written && <span className="signed-written" title={t.writtenNote}>{t.writtenAs}: {displayed(signer.written.name)} &lt;{displayed(signer.written.email)}&gt;</span>}
   </span>;
 }
 

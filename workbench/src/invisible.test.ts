@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { codePoint, hasInvisible, visibleParts } from './invisible';
+import { codePoint, displayedParts, hasInvisible, visibleParts } from './invisible';
 
 test('characters that reorder or hide text are told apart from the text around them', () => {
   expect(visibleParts('plain text, 中文, émoji 👩‍💻')).toEqual(['plain text, 中文, émoji 👩‍💻']);
@@ -14,4 +14,14 @@ test('characters that reorder or hide text are told apart from the text around t
   expect(hasInvisible('a‮b')).toBe(true);
   expect(codePoint(0x202e)).toBe('U+202E');
   expect(codePoint(0x61c)).toBe('U+061C');
+});
+test('what the service wrote out by its number or its byte is told apart as the character itself is', () => {
+  expect(displayedParts('fix: guard the \\u{202e}admin check\\u{202c}')).toEqual(['fix: guard the ', 0x202e, 'admin check', 0x202c]);
+  expect(displayedParts('Evil\\u{202e}retirW')).toEqual(visibleParts('Evil‮retirW'));
+  expect(displayedParts('caf\\xe9.txt')).toEqual(['caf', { byte: 0xe9 }, '.txt']);
+  // a backslash that was written is one backslash, and what follows it is not read as a number
+  expect(displayedParts('a\\\\u{202e}b\\\\')).toEqual(['a\\u{202e}b\\']);
+  expect(displayedParts('tab\\there\\n')).toEqual(['tab', 9, 'here', 10]);
+  expect(displayedParts('zero​width and \\q \\u{zz}')).toEqual(['zero', 0x200b, 'width and \\q \\u{zz}']);
+  expect(displayedParts('')).toEqual([]);
 });

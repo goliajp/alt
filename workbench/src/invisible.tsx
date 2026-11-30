@@ -37,3 +37,37 @@ export function shown(text: string): ReactNode {
   if (!one.test(text)) return text;
   return visibleParts(text).map((part, index) => typeof part === 'string' ? part : <span key={index} className="ctl" role="img" aria-label={`${codePoint(part)} ${names[part]}`} title={names[part]}>{codePoint(part)}</span>);
 }
+
+const escaped = /\\(?:u\{([0-9a-f]{1,6})\}|x([0-9a-f]{2})|([\\tnr]))/g;
+const lettered: Record<string, number> = { t: 9, n: 10, r: 13 };
+/**
+ * A name, a path or a line as the service writes it for a page, cut into what
+ * it is: the service writes a character that reorders text or cannot be shown
+ * as `\u{…}`, a byte that is no text as `\x…`, and a backslash twice. The parts
+ * are stretches of text, the number of a character, and a byte.
+ */
+export function displayedParts(text: string): (string | number | { byte: number })[] {
+  const parts: (string | number | { byte: number })[] = [];
+  let from = 0, plain = '';
+  const flush = () => { for (const part of plain ? visibleParts(plain) : []) parts.push(part); plain = ''; };
+  for (const match of text.matchAll(escaped)) {
+    plain += text.slice(from, match.index);
+    from = match.index + match[0].length;
+    if (match[3] === '\\') { plain += '\\'; continue; }
+    flush();
+    parts.push(match[2] ? { byte: Number.parseInt(match[2], 16) } : match[1] ? Number.parseInt(match[1], 16) : lettered[match[3]]);
+  }
+  plain += text.slice(from);
+  flush();
+  return parts;
+}
+/** Such a text with each of those drawn as a mark, the same mark `shown` draws for the character itself. */
+export function displayed(text: string): ReactNode {
+  if (!text.includes('\\')) return shown(text);
+  return displayedParts(text).map((part, index) => {
+    if (typeof part === 'string') return part;
+    if (typeof part === 'number') return <span key={index} className="ctl" role="img" aria-label={names[part] ? `${codePoint(part)} ${names[part]}` : codePoint(part)} title={names[part]}>{codePoint(part)}</span>;
+    const byte = `\\x${part.byte.toString(16).padStart(2, '0')}`;
+    return <span key={index} className="ctl" role="img" aria-label={byte}>{byte}</span>;
+  });
+}

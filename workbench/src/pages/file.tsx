@@ -4,7 +4,7 @@ import * as browse from '../data/browse';
 import type { Located } from '../data/browse';
 import type { Commit, Page } from '../api';
 import { byteSize, subjectOf } from '../format';
-import { hasInvisible, shown } from '../invisible';
+import { displayed, hasInvisible, shown } from '../invisible';
 import { languageFor } from '../highlight/languages';
 import { lexLines } from '../highlight/lex';
 import { highlightLimit, Tokens } from '../highlight/view';
@@ -77,7 +77,7 @@ function FileHistory({ repo, at, path, state, retry }: { repo: Repo; at: At; pat
   return <section><h3>{t.fileHistory}</h3><Shown state={state} t={t} retry={retry} lines={4} costly>{page => <>
     <ul className="timeline">{page.items.slice(0, 12).map((commit, index) => <li key={commit.oid} className={index === 0 ? 'now' : undefined}>
       <Link className="ink" href={href({ page: 'commit', repository: repo.name, oid: commit.oid })}>{shown(subjectOf(commit.message).subject)}</Link>
-      <span className="meta"><Link className="mono" href={filesHref(repo.name, commit.oid, path)}>{commit.oid.slice(0, 8)}</Link>　<Time ms={Number(commit.timestamp) * 1000}/>　{commit.author.name}</span>
+      <span className="meta"><Link className="mono" href={filesHref(repo.name, commit.oid, path)}>{commit.oid.slice(0, 8)}</Link>　<Time ms={Number(commit.timestamp) * 1000}/>　{displayed(commit.author.name)}</span>
     </li>)}</ul>
     <p className="small rail-more"><Link href={href({ page: 'commits', repository: repo.name, ref: at.ref, path, author: '' })}>{t.fullFileHistory}</Link></p>
   </>}</Shown></section>;

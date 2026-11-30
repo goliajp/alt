@@ -27,14 +27,15 @@ export function State({ tone, children }: { tone?: 'ok' | 'wait' | 'bad'; childr
   return <span className={`state${tone ? ` ${tone}` : ''}`}>{children}</span>;
 }
 
-export type Crumb = readonly [text: string, to?: string];
+/** A step of where a page is: what it is called, a name as the service wrote it already drawn, and where it leads. */
+export type Crumb = readonly [text: ReactNode, to?: string];
 /** The line of a repository: where the page is in it, its four parts, and what the page adds at the end. */
 export function RepoHead({ repository, tab, crumbs, tools }: { repository: string; tab: 'files' | 'commits' | 'reviews' | 'records'; crumbs: Crumb[]; tools?: ReactNode }) {
   const { t } = useApp();
   const base = `/${encodeURIComponent(repository)}`;
   const tabs = [['files', t.files, base], ['commits', t.commits, `${base}/commits`], ['reviews', t.reviews, `${base}/reviews`], ['records', t.records, `${base}/records`]] as const;
   return <div className="repo-head">
-    <h1 className="path">{[[repository, base] as Crumb, ...crumbs].map(([text, to], index, all) => <span key={index}>{index > 0 && <span className="sep">/</span>}{to && index < all.length - 1 ? <Link href={to}>{shown(text)}</Link> : <span>{shown(text)}</span>}</span>)}</h1>
+    <h1 className="path">{[[repository, base] as Crumb, ...crumbs].map(([text, to], index, all) => <span key={index}>{index > 0 && <span className="sep">/</span>}{to && index < all.length - 1 ? <Link href={to}>{typeof text === 'string' ? shown(text) : text}</Link> : <span>{typeof text === 'string' ? shown(text) : text}</span>}</span>)}</h1>
     <nav className="repo-tabs" aria-label={t.repository}>{tabs.map(([key, text, to]) => <Link key={key} href={to} aria-current={key === tab ? 'page' : undefined}>{text}</Link>)}</nav>
     {tools && <div className="repo-tools">{tools}</div>}
   </div>;
