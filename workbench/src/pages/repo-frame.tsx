@@ -93,8 +93,13 @@ export function TreeNav({ repo, at, current }: { repo: Repo; at: At; current: st
   return <nav className="tree" aria-label={t.directoryTree}><TreeLevel repo={repo} at={at} parent="" hexPath="" current={current} open={open} toggle={toggle}/></nav>;
 }
 
-/** The crumbs of a path under a ref: every directory above leads to itself. */
-export function pathCrumbs(repo: Repo, at: At, path: string): Crumb[] {
+/**
+ * The crumbs of a path under a ref: every directory above leads to itself. The
+ * parts of an address are the names themselves, unless the path was found by
+ * the names the service writes for a page (`named`): only those are read as
+ * the service writes them.
+ */
+export function pathCrumbs(repo: Repo, at: At, path: string, named = false): Crumb[] {
   const parts = path.split('/').filter(Boolean);
-  return parts.map((part, index): Crumb => [displayed(part), filesHref(repo.name, at.ref, parts.slice(0, index + 1).join('/'))]);
+  return parts.map((part, index): Crumb => [named ? displayed(part) : part, filesHref(repo.name, at.ref, parts.slice(0, index + 1).join('/'))]);
 }

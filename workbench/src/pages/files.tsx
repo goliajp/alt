@@ -126,7 +126,7 @@ function HomeRail({ repo }: { repo: Repo }) {
   const rights = mine && [t.rightRead, mine.writes_enabled && t.rightPush, mine.can_review && t.rightReview, mine.can_publish && t.rightPublish].filter(Boolean).join(t.listSeparator);
   return <>
     <section><h3>{t.clone}</h3>{['alt', 'git'].map(tool => <CommandLine key={tool} command={`${tool} clone ${address}`}/>)}</section>
-    <section><h3>{t.branches}</h3><dl className="kv">{repo.refs.all.filter(ref => ref.branch).map(ref => <div key={ref.full} className="kv-row"><dt><Link className="mono" href={filesHref(repo.name, ref.name, '')}>{ref.name}</Link></dt><dd>{ref.full === repo.info.default_branch && <>{t.defaultBranch}　</>}<Link className="mono" href={commitHref(repo.name, ref.oid)}>{ref.oid.slice(0, 8)}</Link></dd></div>)}</dl></section>
+    <section><h3>{t.branches}</h3><dl className="kv">{repo.refs.all.filter(ref => ref.branch).map(ref => <div key={ref.full} className="kv-row"><dt><Link className="mono" href={filesHref(repo.name, ref.name, '')}>{ref.name}</Link>{ref.full === repo.info.default_branch && <span className="small" data-default>　{t.defaultMark}</span>}</dt><dd><Link className="mono" href={commitHref(repo.name, ref.oid)}>{ref.oid.slice(0, 8)}</Link></dd></div>)}</dl></section>
     {merges.length > 0 && <section><h3>{t.recentMerges}</h3><ul className="small stack-list">{merges.map(commit => <li key={commit.oid}><Link className="mono" href={commitHref(repo.name, commit.oid)}>{mergedBranch(subjectOf(commit.message).subject) ?? subjectOf(commit.message).subject}</Link><div className="muted"><Time ms={Number(commit.timestamp) * 1000}/></div></li>)}</ul></section>}
     {waiting.length > 0 && <section><h3>{t.awaitingYou}</h3><p className="small"><Link href={href({ page: 'repoReviews', repository: repo.name })}>{t.reviewsWaiting.replace('{n}', String(waiting.length))}</Link></p></section>}
     {rights && <section data-rights><h3>{t.yourRights}</h3><p className="small">{rights}</p></section>}
@@ -156,7 +156,7 @@ function Files({ repo, rest }: { repo: Repo; rest: string[] }) {
     </Work></>;
   }
   const { at, path } = resolved;
-  const head = <RepoHead repository={repo.name} tab="files" crumbs={pathCrumbs(repo, at, path)} tools={<RefSelect repo={repo} value={at.ref} to={ref => filesHref(repo.name, ref, path)}/>}/>;
+  const head = <RepoHead repository={repo.name} tab="files" crumbs={pathCrumbs(repo, at, path, state.value?.kind === 'directory' || state.value?.kind === 'file' ? state.value.named : false)} tools={<RefSelect repo={repo} value={at.ref} to={ref => filesHref(repo.name, ref, path)}/>}/>;
   const left = <><RailTitle hint={<><kbd>[</kbd> {t.collapse}</>}>{t.directoryTree}</RailTitle><TreeNav repo={repo} at={at} current={path}/></>;
   const missing = { title: t.pathMissingTitle.replace('{ref}', at.ref.length === 40 ? at.ref.slice(0, 8) : at.ref).replace('{path}', path), body: t.pathMissingBody, actions: <Link className="button button-secondary button-small" href={href({ page: 'repo', repository: repo.name })}>{t.backToRepository}</Link> };
   const located = state.value;

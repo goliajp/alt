@@ -6,7 +6,8 @@ export type Session = {
   products: { product: 'alt' | 'sentori'; title: string; url: string }[];
 };
 export type Scope = { installation_id: string; repository_instance_id: string; recovery_epoch: string };
-export type Repository = { scope: Scope; default_branch: string; writes_enabled: boolean; can_review: boolean; can_publish: boolean };
+/** `default_branch_exists` says whether the repository has the branch it names as its default. */
+export type Repository = { scope: Scope; default_branch: string; default_branch_exists: boolean; writes_enabled: boolean; can_review: boolean; can_publish: boolean };
 export type Ref = { name: string; oid: string };
 export type Page<T> = { items: T[]; next: string | null };
 export type RecordKind = 'task' | 'candidate' | 'evidence' | 'review' | 'integration' | 'delivery';

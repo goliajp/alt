@@ -81,7 +81,7 @@ function Preview({ repo, commit }: { repo: Repo; commit: Commit | undefined }) {
       <p className="rail-more"><Link className="button button-secondary button-small" href={commitHref(repo.name, commit.oid)}>{t.open} <kbd>Enter</kbd></Link></p>
     </section>
     <section><h3>{t.changedFilesLabel}</h3><Shown state={rested === commit.oid ? changes : {}} t={t} retry={() => refresh(value => value + 1)} lines={3} costly>{value => value && <>
-      <ul className="small mono changed-list">{value.files.slice(0, 40).map(file => <li key={file.key}><span className={`st ${kinds[file.kind][0]}`}>{t[kinds[file.kind][1]]}</span> {displayed(file.path.split('/').slice(-2).join('/'))}</li>)}</ul>
+      <ul className="small mono changed-list">{value.files.slice(0, 40).map(file => <li key={file.key} title={file.path}><span className={`st ${kinds[file.kind][0]}`}>{t[kinds[file.kind][1]]}</span><span className="dir">{displayed(file.path.slice(0, file.path.lastIndexOf('/') + 1))}</span><span className="base">{displayed(file.path.slice(file.path.lastIndexOf('/') + 1))}</span></li>)}</ul>
       {value.total > 40 && <p className="small muted">{t.moreFiles.replace('{n}', String(value.total - 40))}</p>}
     </>}</Shown></section>
   </>;

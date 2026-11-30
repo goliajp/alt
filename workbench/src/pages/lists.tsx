@@ -13,6 +13,9 @@ import { useApp } from '../shell/context';
 import { Copy, RepoHead, Seg, State, Time, Work } from '../shell/parts';
 import { PagedTable } from './paged';
 
+/** The default branch of a repository as a list names it: the branch it has, and nothing where the one it is set to is not there. */
+export const defaultBranchShown = (item: Pick<Repository, 'default_branch' | 'default_branch_exists'>) => item.default_branch_exists ? item.default_branch.replace(/^refs\/heads\//, '') : '';
+
 const reviewHref = (request: RequestSummary) => href({ page: 'review', repository: request.key.scope.repository_instance_id, epoch: request.key.scope.recovery_epoch, actor: request.key.actor_id, request: request.key.request_id });
 
 /** The repositories the account reads, and beside them what waits for it. */
@@ -33,7 +36,7 @@ export function ReposPage() {
       row={item => {
         const name = item.scope.repository_instance_id;
         const rights = [t.rightRead, item.writes_enabled && t.rightPush, item.can_review && t.rightReview, item.can_publish && t.rightPublish].filter(Boolean).join(t.listSeparator);
-        return <tr key={name} data-row><td><Link className="name repo-name" href={href({ page: 'repo', repository: name })}>{name}</Link></td><td className="fit hide-sm mono">{item.default_branch.replace(/^refs\/heads\//, '')}</td><td className="fit">{rights}</td></tr>;
+        return <tr key={name} data-row><td><Link className="name repo-name" href={href({ page: 'repo', repository: name })}>{name}</Link></td><td className="fit hide-sm mono" data-default-branch>{defaultBranchShown(item)}</td><td className="fit">{rights}</td></tr>;
       }}/>
   </Work>;
 }

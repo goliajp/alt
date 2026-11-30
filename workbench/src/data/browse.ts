@@ -80,9 +80,10 @@ export function source(name: string, ref: string, hexPath: string, signal?: Abor
   return api.request<Source>(repoPath(name, '/source') + query({ ref, path: hexPath }), undefined, signal);
 }
 
+/** `named` where the path was found by the names a page shows and not by its bytes: its parts are then written as the service writes names. */
 export type Located =
-  | { kind: 'directory'; path: string; hexPath: string; listing: Tree }
-  | { kind: 'file'; path: string; hexPath: string; entry: Entry }
+  | { kind: 'directory'; path: string; hexPath: string; listing: Tree; named?: boolean }
+  | { kind: 'file'; path: string; hexPath: string; entry: Entry; named?: boolean }
   | { kind: 'link'; path: string }
   | { kind: 'missing'; path: string };
 /**
@@ -101,8 +102,8 @@ async function locateByName(name: string, commit: string, path: string): Promise
   }
   if (!entry) return { kind: 'missing', path };
   if (entry.kind === 'gitlink') return { kind: 'link', path };
-  if (entry.kind === 'tree') return { kind: 'directory', path, hexPath, listing: await wholeTree(name, commit, hexPath) };
-  return { kind: 'file', path, hexPath, entry };
+  if (entry.kind === 'tree') return { kind: 'directory', path, hexPath, listing: await wholeTree(name, commit, hexPath), named: true };
+  return { kind: 'file', path, hexPath, entry, named: true };
 }
 /** What a commit has at `path`: a directory with all it lists, a file, or a link to another repository. */
 export async function locate(name: string, commit: string, path: string): Promise<Located> {

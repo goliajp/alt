@@ -218,17 +218,20 @@ a.button { text-decoration: none; }
 .grid tr[data-cur] td:last-child { box-shadow: inset -1px 0 0 var(--line-strong), inset 0 1px 0 var(--line-strong), inset 0 -1px 0 var(--line-strong); }
 .grid tr[data-cur]:hover td { background: var(--selected-hover); }
 .grid td.fit, .grid th.fit { width: 1%; white-space: nowrap; }
+/* a time that comes after its row keeps the column as wide as a time is, so the columns beside it stay where they are */
+.grid td.when, .grid th.when { min-width: 8em; box-sizing: content-box; }
 .grid td.clip { max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grid .subject a { color: var(--ink); }
 .grid .subject a:hover { color: var(--action); }
 .grid tr.merge:not([data-cur]) td { background: var(--sunken); }
-.grid tr.merged td:first-child { padding-left: 34px; }
+.grid tr.merged td:first-child { padding-left: 38px; }
 .grid tr.day td { background: var(--canvas); color: var(--muted); font-size: 12.5px; font-weight: 600; padding: 12px 12px 4px; border-top: 0; }
 .grid tr.day:hover td { background: var(--canvas); }
 .grid .name { font-family: var(--font-code); font-size: 12.5px; }
 .grid .repo-name { font-size: 14px; }
 .grid .native-select { width: auto; }
-.tw-btn { border: 0; background: none; cursor: pointer; color: var(--muted); padding: 0 6px 0 0; vertical-align: -1px; }
+/* the ring of its focus stays clear of the words after it */
+.tw-btn { border: 0; background: none; cursor: pointer; color: var(--muted); padding: 2px; margin-right: 8px; vertical-align: -3px; }
 .tw-btn:hover { color: var(--ink); }
 .signed { display: inline-flex; gap: 6px; align-items: baseline; flex-wrap: wrap; min-width: 0; }
 .signed-login, .signed-email, .signed-withheld, .signed-disabled, .signed-written { color: var(--muted); font-size: 12.5px; }
@@ -285,6 +288,6 @@ a.button { text-decoration: none; }
   .panel { overflow-x: auto; }
   .grid td, .grid th { padding: 6px 8px; }
   .grid td.clip { max-width: none; white-space: normal; }
-  .grid tr.merged td:first-child { padding-left: 24px; }
+  .grid tr.merged td:first-child { padding-left: 30px; }
   .acts .button { flex: 1; }
 }

@@ -151,7 +151,7 @@ export function useDiffPane({ files, total, storageKey, fileHref, more, rest, es
   const { additions, deletions, counted, uncounted } = totals(files);
   // lines are told only of files that were compared: where none was, no count stands beside what says so
   const none = counted === 0 && uncounted > 0;
-  const without = uncounted > 0 && <span className="muted" data-without={uncounted}>{(none ? t.totalsNone : t.totalsWithout).replace('{n}', String(uncounted))}</span>;
+  const without = uncounted > 0 && <span className="muted" data-without={uncounted}>{(none ? uncounted === 1 ? t.totalsNoneOne : t.totalsNone : t.totalsWithout).replace('{n}', String(uncounted))}</span>;
   const left: ReactNode = <>
     <RailTitle hint={<span id="seen-count">{t.seenCount.replace('{n}', String(files.filter(file => marks.has(file.key)).length)).replace('{total}', String(all))}</span>}>{t.changedFiles.replace('{n}', String(all))}</RailTitle>
     <Input type="search" className="tree-filter" value={filter} placeholder={t.filterByPath} aria-label={t.filterByPath} onChange={event => setFilter(event.target.value)}/>

@@ -2,6 +2,9 @@ import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { rawAnswered, rawLimit } from '../data/browse';
 import { Code, lineCount, lineRange } from './file';
+import { defaultBranchShown } from './lists';
+import { pathCrumbs } from './repo-frame';
+import type { Repo } from './repo-frame';
 
 test('a file of three hundred thousand lines puts a bounded number of rows on the page before any of it is near the window', () => {
   const text = Array.from({ length: 300000 }, (_, index) => `line ${index + 1}`).join('\n');
@@ -28,4 +31,17 @@ test('the lines of a text are counted whether or not the last is ended, and the 
   expect([lineCount(''), lineCount('a'), lineCount('a\n'), lineCount('a\nb'), lineCount('\n\n')]).toEqual([0, 1, 1, 2, 2]);
   expect(rawLimit).toBe(16 * 1024 * 1024);
   expect([rawAnswered(0), rawAnswered(String(rawLimit)), rawAnswered(String(rawLimit + 1)), rawAnswered('99999999999999999999')]).toEqual([true, true, false, false]);
+});
+
+test('a list names the default branch a repository has, and none where the one it is set to is not there', () => {
+  expect(defaultBranchShown({ default_branch: 'refs/heads/main', default_branch_exists: true })).toBe('main');
+  expect(defaultBranchShown({ default_branch: 'refs/heads/main', default_branch_exists: false })).toBe('');
+});
+
+test('the parts of an address are the names themselves, and are read as the service writes names only where the path was found by those', () => {
+  const repo = { name: 'r' } as Repo, at = { ref: 'main', commit: '1'.repeat(40) };
+  const texts = (named: boolean) => pathCrumbs(repo, at, 'a\\x41/b\\\\c', named).map(([text]) => typeof text === 'string' ? text : renderToStaticMarkup(<>{text}</>));
+  expect(texts(false)).toEqual(['a\\x41', 'b\\\\c']);
+  expect(texts(true)).toEqual(['a<span class="ctl" role="img" aria-label="\\x41">\\x41</span>', 'b\\c']);
+  expect(pathCrumbs(repo, at, 'a/b').map(([, to]) => to)).toEqual(['/r/files/main/a', '/r/files/main/a/b']);
 });
