@@ -148,6 +148,16 @@ pub(super) fn content_kept(cell: &Cell) -> Made {
     made.map_err(|e| format!("the content could not be kept: {e}"))
 }
 
+/// The content the tracked path stands for is served by the remote
+/// `origin`, as a server of git-lfs serves it.
+pub(super) fn content_served(cell: &Cell) -> Made {
+    use super::super::history::KEPT_APART;
+    let id = alt_lfs::Pointer::of(KEPT_APART.as_bytes()).oid;
+    let kept = std::collections::HashMap::from([(id, KEPT_APART.as_bytes().to_vec())]);
+    let url = crate::lfs::serve(kept);
+    cell.does(&["remote", "add", "origin", &url])
+}
+
 /// `command` with the operation that waits named after it.
 pub(super) fn of_what_waits(cell: &Cell, command: &[&str]) -> Output {
     let waits = cell.alt(&["operation", "pending"]);

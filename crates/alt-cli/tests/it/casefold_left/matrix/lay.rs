@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use super::Cell;
+use super::{Cell, Tier};
 
 /// What a command brings beside the tracked path `a`: a file `A`, a file
 /// beneath a directory `A`, a submodule `A`, or a link `A`.
@@ -59,11 +59,26 @@ pub(super) enum Row {
     AboveFile,
 }
 
+/// Whether the directory of the tracked path is marked to take names
+/// otherwise than the root of the tree.
+fn marked(tier: Tier) -> bool {
+    matches!(tier, Tier::WithinOne | Tier::WithinTwo)
+}
+
 impl Ground {
-    /// The rows of this ground; the one that is not taken away again last.
-    pub(super) fn rows(self) -> &'static [Row] {
-        match self {
-            Ground::File => &[
+    /// The rows of this ground; the one that is not taken away again
+    /// last. Where the directory of the tracked path is marked it stays,
+    /// and has rows of a file at the top of the tree. Where the tree
+    /// lies otherwise than whole in one place, the rows are those that
+    /// differ in what a name reaches there: the file, nothing, a
+    /// directory, and a directory with what nothing tracks.
+    pub(super) fn rows(self, tier: Tier) -> &'static [Row] {
+        const FEW: &[Row] = &[Row::Same, Row::Gone, Row::Hollow, Row::Untracked];
+        match (self, tier) {
+            (Ground::Within, Tier::Beside) => &[Row::Same, Row::AboveGone],
+            (Ground::Within, Tier::Whole) => &[Row::Same, Row::AboveGone, Row::AboveFile],
+            (Ground::File, Tier::Beside) | (Ground::Within, _) => FEW,
+            (Ground::File, _) => &[
                 Row::Same,
                 Row::Edited,
                 Row::Gone,
@@ -74,8 +89,7 @@ impl Ground {
                 Row::LinkToNothing,
                 Row::Skipped,
             ],
-            Ground::Submodule => &[Row::SubmoduleHollow, Row::SubmoduleFilled],
-            Ground::Within => &[Row::AboveGone, Row::AboveFile],
+            (Ground::Submodule, _) => &[Row::SubmoduleHollow, Row::SubmoduleFilled],
         }
     }
 
@@ -137,6 +151,11 @@ fn link(at: &Path, to: &str) {
 }
 
 impl Row {
+    /// Whether the tracked path has what its commit gave it.
+    pub(super) fn as_committed(self) -> bool {
+        matches!(self, Row::Same | Row::SubmoduleHollow)
+    }
+
     /// Puts the row where the tracked path of `cell` has what its
     /// commit gave it.
     pub(super) fn put(self, cell: &Cell) {
@@ -173,17 +192,17 @@ impl Row {
     pub(super) fn take_away(self, cell: &Cell) {
         let (at, above) = (cell.at(), cell.repo.join("d"));
         match cell.hist.lay.ground {
-            Ground::File if self == Row::Skipped => {}
-            Ground::File => {
+            Ground::File | Ground::Within if self == Row::Skipped => {}
+            Ground::Within if !marked(super::tier()) => {
+                directory(&above, Some(("k", "k\n")));
+                std::fs::write(&at, &cell.hist.own[0]).unwrap();
+            }
+            Ground::File | Ground::Within => {
                 clear(&at);
                 clear(&cell.repo.join(cell.word(&cell.hist.lay.coming_at())));
                 std::fs::write(&at, &cell.hist.own[0]).unwrap();
             }
             Ground::Submodule => directory(&at, None),
-            Ground::Within => {
-                directory(&above, Some(("k", "k\n")));
-                std::fs::write(&at, &cell.hist.own[0]).unwrap();
-            }
         }
     }
 }

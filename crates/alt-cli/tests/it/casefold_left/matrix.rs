@@ -6,135 +6,78 @@
 //! two paths of the index are one file, nothing untracked is lost, and
 //! the tracked path has nothing but its own.
 
-use std::path::{Path, PathBuf};
 use std::process::Output;
 use std::sync::Mutex;
 
-use alt_os::temp::TempDir;
+use super::spelt::{Tier, each_tier, spell, tier};
 
-use super::spelt::{each, folds_case, spell};
-use crate::like_git::{alt, ok};
-
+mod cell;
 mod columns;
 mod history;
 mod lay;
 mod seen;
 
+use cell::Cell;
 use columns::Column;
 use history::Hist;
-use lay::{Comes, Row};
-use seen::{Seen, Tree};
+use lay::Row;
+use seen::Seen;
 
 /// Whether what a cell begins from could be made.
 type Made = Result<(), String>;
-
-/// A store a column is run in: its history imported, and brought to
-/// where the command of the column is given.
-struct Cell<'h> {
-    hist: &'h Hist,
-    held: TempDir,
-    repo: PathBuf,
-}
-
-impl<'h> Cell<'h> {
-    fn make(hist: &'h Hist, column: &Column) -> Result<(Self, Tree), String> {
-        let (held, repo) = hist.source.imported(column.at);
-        let cell = Cell { hist, held, repo };
-        (column.before)(&cell)?;
-        let tree = seen::walk(&cell.repo);
-        Ok((cell, tree))
-    }
-
-    /// A word of a command: `@` is the path that comes, `@a` the
-    /// tracked path, `@held` a place beside the store; any other is
-    /// spelled for now.
-    fn word(&self, word: &str) -> String {
-        match word {
-            "@" => spell(&self.hist.lay.coming()),
-            "@a" => spell(&self.hist.lay.tracked()),
-            "@held" => self.held.path().join("beside").display().to_string(),
-            word => spell(word),
-        }
-    }
-
-    fn words(&self, args: &[&str]) -> Vec<String> {
-        args.iter().map(|word| self.word(word)).collect()
-    }
-
-    fn alt(&self, args: &[&str]) -> Output {
-        let words = self.words(args);
-        let words: Vec<&str> = words.iter().map(String::as_str).collect();
-        alt(&self.repo, &words)
-    }
-
-    /// The command of what a cell begins from, which ends with `code`.
-    fn ends(&self, args: &[&str], code: i32) -> Made {
-        let out = self.alt(args);
-        match out.status.code() == Some(code) {
-            true => Ok(()),
-            false => Err(format!("{args:?}: {}", told(&out))),
-        }
-    }
-
-    fn does(&self, args: &[&str]) -> Made {
-        self.ends(args, 0)
-    }
-
-    /// A command that stops over a conflict, or at a step it refuses.
-    fn stops(&self, args: &[&str]) -> Made {
-        self.ends(args, 1)
-    }
-
-    fn write(&self, name: &str, content: &str) {
-        std::fs::write(self.repo.join(spell(name)), content).unwrap();
-    }
-
-    /// Where the tracked path has its file.
-    fn at(&self) -> PathBuf {
-        self.repo.join(self.word("@a"))
-    }
-
-    /// What git says of the index of the store, or does to it.
-    fn index_by_git(&self, args: &[&str]) -> Vec<String> {
-        let mut git = alt_testutil::git_command();
-        git.current_dir(self.hist.source.path()).args(args);
-        git.env("GIT_INDEX_FILE", self.repo.join(".alt/index"));
-        let said = ok(git.output().unwrap());
-        let entries = said.split('\0').filter(|entry| !entry.is_empty());
-        entries.map(str::to_owned).collect()
-    }
-
-    /// Makes in the tree what the column brings, as a hand would;
-    /// whether it could be made where things are as the row left them.
-    fn put_coming(&self) -> bool {
-        let lay = self.hist.lay;
-        let at = self.repo.join(spell(&lay.coming_at()));
-        let made = match lay.comes {
-            Comes::File => std::fs::write(&at, "other\n"),
-            Comes::Beneath => {
-                std::fs::create_dir_all(&at).and_then(|()| std::fs::write(at.join("x"), "other\n"))
-            }
-            Comes::Link => std::os::unix::fs::symlink("elsewhere", &at),
-            Comes::Submodule => {
-                let free = at.symlink_metadata().is_err() && at.parent().is_some_and(Path::is_dir);
-                return free && !history::submodule(&at).is_empty();
-            }
-        };
-        made.is_ok()
-    }
-
-    /// Takes away what `row` put; whether the tree is then as `ready`.
-    fn back(&self, row: Row, ready: &Tree) -> bool {
-        row.take_away(self);
-        seen::walk(&self.repo) == *ready
-    }
-}
 
 /// How a command ended, and the first line it said.
 fn told(out: &Output) -> String {
     let said = String::from_utf8_lossy(&out.stderr);
     let first = said.lines().next().unwrap_or_default();
     format!("{:?}: {first}", out.status.code())
+}
+
+/// Whether what a command said names the tracked path and the name
+/// that comes where it is, as a refusal over the two names does.
+fn names_both(cell: &Cell, out: &Output) -> bool {
+    let said = String::from_utf8_lossy(&out.stderr);
+    let (tracked, comes) = (cell.word("@a"), cell.word("@A"));
+    let coming = said.contains(&format!("'{comes}'")) || said.contains(&format!("'{comes}/"));
+    let why = ["one file here", "one name here", "is the file of"];
+    said.contains(&format!("'{tracked}'")) && coming && why.iter().any(|why| said.contains(why))
+}
+
+/// Whether the command of `column` comes to ask about the two names
+/// where `row` is: the tracked path has what its commit gave it; or,
+/// for a command that says no in words of its own to a file that is
+/// there or to a directory that is not, the file of the tracked path
+/// is gone and what comes is no path beneath its name.
+fn asked(column: &Column, cell: &Cell, row: Row) -> bool {
+    match column.own_words {
+        true => row == Row::Gone && cell.hist.lay.comes != lay::Comes::Beneath,
+        false => row.as_committed(),
+    }
+}
+
+/// What a command that changed nothing and ended with `code` did, in
+/// a column that `brings` what comes beside the tracked path or does
+/// not. Where the two names are one, and the tracked path has what its
+/// commit gave it, a column that brings is refused for the two names,
+/// and says so. Where they are two, nothing is refused for them.
+fn kept(column: &Column, cell: &Cell, row: Row, out: &Output, brings: bool) -> String {
+    let code = out.status.code();
+    let allowed = |code: i32| code == 1 || column.also.contains(&code);
+    let named = names_both(cell, out);
+    match code {
+        Some(0) if !brings => "nothing done".to_owned(),
+        Some(_) if column.brings && !brings && named => {
+            format!(
+                "FAIL refused for two names that are two here: {}",
+                told(out)
+            )
+        }
+        Some(code) if allowed(code) && brings && asked(column, cell, row) && !named => {
+            format!("FAIL refused, and not for the two names: {}", told(out))
+        }
+        Some(code) if allowed(code) => format!("refused, {code}"),
+        _ => format!("FAIL nothing changed, and it ended with {}", told(out)),
+    }
 }
 
 /// Runs the command of `column` where `row` is put in `cell`: whether
@@ -148,16 +91,13 @@ fn met(column: &Column, cell: &Cell, row: Row) -> (bool, String) {
     let after = Seen::of(cell);
     let code = out.status.code();
     let allowed = |code: i32| code == 1 || column.also.contains(&code);
+    // where the two names are two, what comes may come
+    let brings = column.brings && tier() != Tier::WithinTwo;
     if before == after {
-        let kept = match code {
-            Some(0) if !column.brings => "nothing done".to_owned(),
-            Some(code) if allowed(code) => format!("refused, {code}"),
-            _ => format!("FAIL nothing changed, and it ended with {}", told(&out)),
-        };
-        return (true, kept);
+        return (true, kept(column, cell, row, &out, brings));
     }
     let changed = before.differs(&after);
-    let free = !column.brings && code.is_some_and(|code| code == 0 || allowed(code));
+    let free = !brings && code.is_some_and(|code| code == 0 || allowed(code));
     let broken = match free {
         true => seen::broken(cell, column.puts_away, &before, &after),
         false => Some(format!("changed {changed}")),
@@ -172,18 +112,24 @@ fn met(column: &Column, cell: &Cell, row: Row) -> (bool, String) {
 /// Runs every cell of `columns` for the names and the place of now,
 /// and adds to `failed` those that break what holds of every cell.
 fn run(columns: &[Column], failed: &Mutex<Vec<String>>) {
-    let place = match folds_case() {
-        true => "case folded",
-        false => "case told apart",
+    let folds = super::spelt::place() == crate::casefold::place();
+    let place = match (tier(), folds) {
+        (Tier::Whole, true) => "case folded".to_owned(),
+        (Tier::Whole, false) => "case told apart".to_owned(),
+        (tier, _) => format!("{tier:?}"),
     };
     for column in columns {
-        for lay in column.lays() {
+        for lay in column.lays(tier()) {
             let hist = Hist::new(lay);
             (column.history)(&hist);
             let mut ready = None;
-            for row in lay.ground.rows() {
+            for row in lay.ground.rows(tier()) {
                 let made = ready.take().map_or_else(|| Cell::make(&hist, column), Ok);
                 let outcome = match made {
+                    // a command that is to say no of the two names first says none
+                    Err(_) if tier() == Tier::WithinTwo => {
+                        "not made, the names being two".to_owned()
+                    }
                     Err(why) => format!("FAIL not made: {why}"),
                     Ok((cell, tree)) => {
                         let (kept, outcome) = met(column, &cell, *row);
@@ -214,7 +160,7 @@ fn all(table: &'static str) {
     let failed = Mutex::new(Vec::new());
     std::thread::scope(|at_once| {
         for some in columns.chunks(columns.len().div_ceil(4)) {
-            at_once.spawn(|| each(|| run(some, &failed)));
+            at_once.spawn(|| each_tier(|| run(some, &failed)));
         }
     });
     let failed = failed.into_inner().unwrap();

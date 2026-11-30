@@ -6,9 +6,12 @@ use std::process::Output;
 
 use super::history::{self as on, Hist};
 use super::lay::{COMES, Comes, GROUNDS, Ground, Lay};
-use super::{Cell, Made};
+use super::{Cell, Made, Tier};
 
 mod begun;
+mod tables;
+
+pub(super) use tables::*;
 
 /// One way a command comes to write.
 pub(super) struct Column {
@@ -32,124 +35,24 @@ pub(super) struct Column {
     pub(super) brings: bool,
     /// whether what nothing tracks is the command's to put away
     pub(super) puts_away: bool,
+    /// whether the command is given of the store itself, and not in
+    /// the tree of a parallel workspace
+    of_store: bool,
+    /// whether what it writes is another tree
+    elsewhere: bool,
+    /// whether it says no in its own words where the tracked path has
+    /// its file
+    pub(super) own_words: bool,
 }
-
-/// A table of columns, one to a line: its name, the history it is run
-/// on and the branch the store is at, the command, and what else holds
-/// of it. `free`: the command may go through, and what it leaves is
-/// held to what holds of every store. `alone`: nothing comes by it, and
-/// it is run for one kind alone. `also`: what it may end with beside 1.
-/// `after`: what is done before the row is put. `then`: what a hand
-/// does once it is. `by`: how the command is given. `kinds`, `grounds`:
-/// the cells it has.
-pub(super) const CHECKOUTS: &str = "
-switch | plain main | switch both
-switch -c | plain main | switch -c new both
-checkout <branch> | plain main | checkout both
-checkout -b | plain main | checkout -b new both
-merge, fast-forward | plain main | merge both
-merge --no-ff | plain main | merge --no-ff both | also=2
-merge, a commit | apart main | merge both | also=2
-merge that stops | stopping main | merge both | also=2
-cherry-pick | plain main | cherry-pick both | also=128
-cherry-pick that stops | stopping main | cherry-pick both | also=128
-revert | reverted had | revert --no-edit HEAD | also=128
-revert that stops | reverted_stopping had | revert --no-edit HEAD~1 | also=128
-revert of two | reverted_twice had | revert --no-edit HEAD HEAD~1 | free also=128
-revert --continue, a commit refused | reverted_twice had | revert --continue | after=revert_refused also=128
-revert --skip, a commit refused | reverted_twice had | revert --skip | after=revert_refused free also=128
-";
-
-pub(super) const REBASES: &str = "
-rebase, where it begins | plain work | rebase both
-rebase, a step | line line | rebase main | free
-rebase --continue, a step refused | line line | rebase --continue | after=step_refused
-rebase --skip, a step refused | line line | rebase --skip | after=step_refused free
-rebase --abort, a step refused | line line | rebase --abort | after=step_refused free
-rebase --quit, a step refused | line line | rebase --quit | after=step_refused free
-rebase, a step that stops | line_stopping line | rebase main | free
-rebase --continue, a step that stops refused | line_stopping line | rebase --continue | after=step_refused
-rebase --skip, to a step that brings | later line | rebase --skip | after=step_refused free
-rebase --continue, to a step that brings | later line | rebase --continue | after=step_settled free
-rebase --abort, stopped | later line | rebase --abort | after=step_refused alone
-rebase -i, onto a commit | plain work | rebase -i main | by=picking free
-rebase --continue, onto a commit refused | plain work | rebase --continue | after=onto_refused
-rebase --rebase-merges | remerged_whole joined | rebase --rebase-merges main | free
-rebase --rebase-merges, a merge that stops | remerged_stopping joined | rebase --rebase-merges main | free
-rebase --continue, a merge refused | remerged_whole joined | rebase --continue | after=merge_again_refused
-";
-
-pub(super) const TOPICS: &str = "
-bisect start | bisected old | bisect start main main~5
-bisect good | bisected old | bisect good | after=bisecting
-bisect skip | bisected old | bisect skip | after=bisecting free
-bisect bad | bisected old | bisect bad | after=bisecting free
-bisect reset | bisected old | bisect reset | after=bisecting alone
-flow feature start | developed main | flow feature start new
-flow release start | developed main | flow release start new
-flow hotfix start | developed main | flow hotfix start new | free
-flow feature finish | feature main | flow feature finish both | after=flow also=2
-flow feature finish, onto develop | leaving feature/plain | flow feature finish plain | after=flow also=2
-flow release finish | release main | flow release finish 1.0 | after=flow also=2
-flow hotfix finish | hotfix main | flow hotfix finish 1.0 | after=flow also=2
-";
-
-pub(super) const EDITS: &str = "
-restore --source | plain main | restore --source both -- @
-restore --source --staged --worktree | plain main | restore --source both --staged --worktree -- @
-restore --staged --source | plain main | restore --staged --source both -- @
-checkout <commit> -- <path> | plain main | checkout both -- @
-reset --hard <commit> | plain main | reset --hard both
-reset <commit> | plain main | reset both
-reset <commit> -- <path> | plain main | reset both -- @
-restore, the tracked path | plain main | restore -- @a | alone
-checkout --, the tracked path | plain main | checkout -- @a | alone
-reset --hard | plain main | reset --hard | alone
-stash pop | plain bare | stash pop | after=stashed kinds=hand
-stash apply | plain bare | stash apply | after=stashed kinds=hand
-stash pop --index | plain bare | stash pop --index | after=stashed kinds=hand
-stash | plain main | stash | alone
-stash -u | plain main | stash -u | alone puts-away
-mv | plain main | mv c @ | kinds=files also=128
-mv, a link | plain main | mv l @ | kinds=link also=128
-rm | plain main | rm c | alone
-rm --cached | plain main | rm --cached c | alone
-add <path> | plain main | add @ | then=made free also=128
-add -A | plain main | add -A | then=made free
-";
-
-pub(super) const RESUMED: &str = "
-merge --abort | parted main | merge --abort | after=merge_stopped alone
-merge --quit | parted main | merge --quit | after=merge_stopped alone
-merge --continue | parted main | merge --continue | after=merge_settled alone
-cherry-pick --abort | parted main | cherry-pick --abort | after=pick_stopped alone
-cherry-pick --skip | parted main | cherry-pick --skip | after=pick_stopped alone
-cherry-pick --quit | parted main | cherry-pick --quit | after=pick_stopped alone
-cherry-pick --continue | parted main | cherry-pick --continue | after=pick_settled alone
-revert --abort | parted main | revert --abort | after=revert_stopped alone
-revert --skip | parted main | revert --skip | after=revert_stopped alone
-revert --quit | parted main | revert --quit | after=revert_stopped alone
-revert --continue | parted main | revert --continue | after=revert_settled alone
-undo, a commit | plain main | undo | after=committed alone
-undo, a switch | plain main | undo | after=switched alone
-operation recover | plain main | operation recover | after=cut_short by=of_what_waits alone
-lfs import | kept_apart main | lfs import @held | after=content_kept alone grounds=files
-";
-
-pub(super) const OTHERS: &str = "
-workspace add | plain main | workspace add ws @held both
-import, where a store is | plain main | import | by=imported_again alone
-clone, where a store is | plain main | clone | by=cloned_again alone also=128
-switch, by the daemon | plain main | switch both | by=served
-merge, by the daemon | plain main | merge both | by=served
-restore --source, by the daemon | plain main | restore --source both -- @ | by=served
-reset <commit>, by the daemon | plain main | reset both | by=served
-merge that stops, by the daemon | stopping main | merge both | by=served grounds=file also=2
-";
 
 /// What comes is made in the tree as a hand makes it, where it can be.
 fn made(cell: &Cell) {
     cell.put_coming();
+}
+
+/// `c` is changed, and the change is not staged.
+fn changed(cell: &Cell) {
+    cell.write("c", "changed\n");
 }
 
 fn history(name: &str) -> fn(&Hist) {
@@ -197,6 +100,7 @@ fn before(name: &str) -> fn(&Cell) -> Made {
         "switched" => begun::switched,
         "cut_short" => begun::cut_short,
         "content_kept" => begun::content_kept,
+        "content_served" => begun::content_served,
         _ => panic!("nothing is begun as {name}"),
     }
 }
@@ -232,6 +136,9 @@ impl Column {
             also: Vec::new(),
             brings: true,
             puts_away: false,
+            of_store: false,
+            elsewhere: false,
+            own_words: false,
         };
         more.split_whitespace().fold(column, Column::with)
     }
@@ -243,14 +150,19 @@ impl Column {
             ("free", _) => self.brings = false,
             ("alone", _) => (self.kinds, self.brings) = (&[Comes::File], false),
             ("puts-away", _) => self.puts_away = true,
+            ("store", _) => self.of_store = true,
+            ("elsewhere", _) => self.elsewhere = true,
+            ("own-words", _) => self.own_words = true,
             ("also", codes) => {
                 self.also = codes.split(',').map(|c| c.parse().unwrap()).collect();
             }
             ("after", name) => self.before = before(name),
             ("by", name) => self.by = by(name),
             ("then", "made") => self.then = made,
+            ("then", "changed") => self.then = changed,
             ("kinds", "hand") => self.kinds = &[Comes::File, Comes::Beneath, Comes::Link],
             ("kinds", "files") => self.kinds = &[Comes::File, Comes::Beneath],
+            ("kinds", "file") => self.kinds = &[Comes::File],
             ("kinds", "link") => self.kinds = &[Comes::Link],
             ("grounds", "file") => self.grounds = &[Ground::File],
             ("grounds", "files") => self.grounds = &[Ground::File, Ground::Within],
@@ -259,14 +171,21 @@ impl Column {
         self
     }
 
-    pub(super) fn lays(&self) -> Vec<Lay> {
+    /// The lays of its cells in `tier`: where a directory is marked,
+    /// those of the tracked path in that directory alone.
+    pub(super) fn lays(&self, tier: Tier) -> Vec<Lay> {
+        let marked = matches!(tier, Tier::WithinOne | Tier::WithinTwo);
         let mut lays = Vec::new();
+        if (tier == Tier::Beside && self.of_store) || (tier != Tier::Whole && self.elsewhere) {
+            return lays;
+        }
         for comes in self.kinds {
             let of = |ground: &Ground| Lay {
                 ground: *ground,
                 comes: *comes,
             };
-            lays.extend(self.grounds.iter().map(of));
+            let grounds = self.grounds.iter();
+            lays.extend(grounds.filter(|g| !marked || **g == Ground::Within).map(of));
         }
         lays
     }

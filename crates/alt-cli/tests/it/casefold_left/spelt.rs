@@ -11,10 +11,27 @@ use std::process::Output;
 const COMPOSED: &str = "caf\u{e9}";
 const DECOMPOSED: &str = "cafe\u{301}";
 
+/// How the tree of a store lies to the names of now.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Tier {
+    /// the store and its tree in a place where the two names are one
+    Whole,
+    /// the root of the tree where the two names are two, and its
+    /// directory `d` marked so that they are one in it
+    WithinOne,
+    /// the root where they are one, and `d` marked so that they are two
+    WithinTwo,
+    /// the store where the two names are two, and the tree, that of a
+    /// parallel workspace, where they are one
+    Beside,
+}
+
+type Now = ((&'static str, &'static str), PathBuf, Tier);
+
 thread_local! {
-    /// the names `a` and `A` stand for, and the place stores are made in
-    static NOW: RefCell<Option<((&'static str, &'static str), PathBuf)>> =
-        const { RefCell::new(None) };
+    /// the names `a` and `A` stand for, the place stores are made in,
+    /// and how their trees lie
+    static NOW: RefCell<Option<Now>> = const { RefCell::new(None) };
 }
 
 /// Runs `body` once for each pair of names and place.
@@ -44,25 +61,87 @@ fn each_of(pairs: &[(&'static str, &'static str)], body: impl Fn()) {
         let places = [Some(folding.clone()), apart.then(|| made.clone())];
         for place in places.into_iter().flatten() {
             eprintln!("{names:?} in {}", place.display());
-            NOW.with(|now| *now.borrow_mut() = Some((*names, place)));
+            NOW.with(|now| *now.borrow_mut() = Some((*names, place, Tier::Whole)));
             body();
         }
     }
     NOW.with(|now| *now.borrow_mut() = None);
 }
 
-fn now<T>(of: impl Fn(&((&'static str, &'static str), PathBuf)) -> T) -> T {
+/// Sets or clears on the empty directory `dir` the mark by which a
+/// directory folds case for itself.
+pub(super) fn mark(dir: &Path, folds: bool) {
+    let mut chattr = std::process::Command::new("chattr");
+    chattr.arg(if folds { "+F" } else { "-F" }).arg(dir);
+    let out = chattr.output().expect("chattr marks a directory");
+    let said = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{}: {said}", dir.display());
+}
+
+/// Runs `body` as [`each`] does, and then for each pair of names in
+/// the places where the tree of a store lies otherwise: with a directory
+/// that takes names otherwise than the root, where a file system has
+/// each directory fold case for itself, and as a parallel workspace on
+/// another file system than its store.
+pub(super) fn each_tier(body: impl Fn()) {
+    // `ALT_CASEFOLD_TIERS` names the ones to run, of `whole`, `beside`
+    // and `within`: all of them where it is not set
+    let only = std::env::var("ALT_CASEFOLD_TIERS").ok();
+    let runs = |tier: &str| {
+        let named = |only: &str| only.split(',').any(|named| named == tier);
+        only.as_deref().is_none_or(named)
+    };
+    if runs("whole") {
+        each(&body);
+    }
+    let folding = crate::casefold::place();
+    let made = std::env::temp_dir();
+    let mut tiers = Vec::new();
+    if runs("beside") {
+        tiers.push((Tier::Beside, made));
+    }
+    if cfg!(target_os = "linux") && runs("within") {
+        // the directory above the one that folds is on its volume, and folds nothing
+        let above = folding.parent().expect("a directory above").to_owned();
+        tiers.push((Tier::WithinOne, above));
+        tiers.push((Tier::WithinTwo, folding));
+    }
+    for names in [("a", "A"), (COMPOSED, DECOMPOSED)] {
+        for (tier, place) in &tiers {
+            eprintln!("{names:?} in {}, {tier:?}", place.display());
+            NOW.with(|now| *now.borrow_mut() = Some((names, place.clone(), *tier)));
+            body();
+        }
+    }
+    NOW.with(|now| *now.borrow_mut() = None);
+}
+
+fn now<T>(of: impl Fn(&Now) -> T) -> T {
     NOW.with(|now| of(now.borrow().as_ref().expect("within `each`")))
 }
 
 /// The place stores are made in.
 pub(super) fn place() -> PathBuf {
-    now(|(_, place)| place.clone())
+    now(|(_, place, _)| place.clone())
+}
+
+pub(super) fn tier() -> Tier {
+    now(|(_, _, tier)| *tier)
+}
+
+/// A place where names are taken as where the tracked path of now is.
+pub(super) fn place_of_tracked() -> PathBuf {
+    let folding = crate::casefold::place();
+    match tier() {
+        Tier::Whole => place(),
+        Tier::WithinOne | Tier::Beside => folding,
+        Tier::WithinTwo => folding.parent().expect("a directory above").to_owned(),
+    }
 }
 
 /// Whether the two names differ in case, and the place folds case.
 pub(super) fn in_case() -> bool {
-    now(|(names, _)| *names == ("a", "A"))
+    now(|(names, _, _)| *names == ("a", "A"))
 }
 
 /// Whether the place folds case.
@@ -73,7 +152,7 @@ pub(super) fn folds_case() -> bool {
 /// `word`, a path or any other word of a command, with each step of it
 /// that is `a` or `A` as the name that stands for now.
 pub(super) fn spell(word: &str) -> String {
-    let (one, other) = now(|(names, _)| *names);
+    let (one, other) = now(|(names, _, _)| *names);
     let step = |step: &str| match step {
         "a" => one.to_owned(),
         "A" => other.to_owned(),

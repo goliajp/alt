@@ -34,7 +34,11 @@ fn what(at: &Path) -> Option<String> {
     if found.file_type().is_symlink() {
         return Some(format!("-> {}", std::fs::read_link(at).ok()?.display()));
     }
-    let content = String::from_utf8_lossy(&std::fs::read(at).ok()?).into_owned();
+    // every byte of it: what is no text is told byte by byte
+    let content = match String::from_utf8(std::fs::read(at).ok()?) {
+        Ok(text) => text,
+        Err(bytes) => format!("(bytes) {:02x?}", bytes.into_bytes()),
+    };
     Some(match found.permissions().mode() & 0o100 {
         0 => content,
         _ => format!("(executable) {content}"),
@@ -95,7 +99,9 @@ fn state(control: &Path) -> Vec<(String, Vec<u8>)> {
         let name = path.file_name().unwrap().to_string_lossy().into_owned();
         if name.bytes().all(|b| b.is_ascii_uppercase() || b == b'_') {
             found.push((name, std::fs::read(&path).unwrap_or_default()));
-        } else if ["recovery", "workspaces", "names-asked"].contains(&name.as_str()) {
+        } else if ["recovery", "workspaces", "names-asked", "names-asked.in"]
+            .contains(&name.as_str())
+        {
             found.push((name, listed(&path, "objects")));
         }
     }
@@ -109,8 +115,9 @@ impl Seen {
             let out = alt(&cell.repo, args);
             String::from_utf8_lossy(&out.stdout).into_owned()
         };
-        let control = cell.repo.join(".alt");
-        let log = std::fs::metadata(control.join("oplog/log")).map(|log| log.len());
+        let control = &cell.own;
+        let log = cell.store.join(".alt/oplog/log");
+        let log = std::fs::metadata(log).map(|log| log.len());
         Seen {
             refs: format!(
                 "{}{}{}",
@@ -119,7 +126,7 @@ impl Seen {
                 log.unwrap_or_default()
             ),
             index: cell.index_by_git(&["ls-files", "-s", "-t", "-z"]),
-            state: state(&control),
+            state: state(control),
             tree: walk(&cell.repo),
         }
     }
@@ -163,7 +170,7 @@ impl Seen {
 /// tree here: it is the file of another, or a file where another needs
 /// a directory.
 fn meets(paths: &BTreeSet<&str>) -> Option<String> {
-    let held = alt_os::temp::tempdir_in(super::super::spelt::place()).unwrap();
+    let held = alt_os::temp::tempdir_in(super::super::spelt::place_of_tracked()).unwrap();
     for path in paths {
         let at = held.path().join(path);
         let above = at.parent().unwrap();
@@ -220,10 +227,11 @@ pub(super) fn broken(cell: &Cell, puts_away: bool, before: &Seen, after: &Seen) 
             "'{path}' stays, and has neither what it had nor what is its own"
         ));
     }
-    let control = cell.repo.join(".alt");
+    let control = &cell.own;
     let waits =
         String::from_utf8_lossy(&alt(&cell.repo, &["operation", "pending"]).stdout).into_owned();
-    if !waits.is_empty() || control.join("names-asked").exists() {
+    let asked = ["names-asked", "names-asked.in"].map(|left| control.join(left).exists());
+    if !waits.is_empty() || asked.contains(&true) {
         return Some(format!("something is left to finish: {waits}"));
     }
     None

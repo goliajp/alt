@@ -170,7 +170,7 @@ fn adding_an_lfs_path_commits_the_pointer_git_lfs_would() {
 }
 
 /// Serves `objects` through a minimal batch API; returns the repo URL.
-fn serve(objects: HashMap<String, Vec<u8>>) -> String {
+pub(crate) fn serve(objects: HashMap<String, Vec<u8>>) -> String {
     let server = Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap());
     let base = format!("http://{}", server.server_addr());
     let repo = format!("{base}/team/repo");

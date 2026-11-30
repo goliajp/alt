@@ -1,5 +1,6 @@
 //! The histories the columns are run on. Each begins at `main` with the
-//! tracked path, `c`, a link `l` and a rule that hides `*.ign`; a column
+//! tracked path, `c`, a link `l`, a file `e/f` in a directory of its own,
+//! and a rule that hides `*.ign`; a column
 //! says which branches bring what comes beside the tracked path.
 
 use std::path::Path;
@@ -78,6 +79,7 @@ impl Hist {
             hist.source.stage("100644", "d/k", "k\n");
         }
         hist.source.stage("120000", "l", "c");
+        hist.source.stage("100644", "e/f", "f\n");
         hist.commit(&[(".gitignore", "*.ign\n")], "base");
         hist
     }
