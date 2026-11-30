@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: find who a request is once, and hold no lease that ends after it was let in against it
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/cloud.rs
+touched: crates/alt-server/src/http/stores.rs
+touched: crates/alt-server/tests/it/database/cloud/unanswered.rs
+touched: crates/alt-server/tests/it/database/cloud/unanswered/carried.rs
