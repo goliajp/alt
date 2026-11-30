@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold the words of the pages to the actions and the reasons the service lists, not to how its source is written
+author-type: human
+author: doracawl
+touched: workbench/src/copy.test.ts
