@@ -37,10 +37,11 @@ pub(super) fn history(repository: &str, query: Option<&str>) -> Result<WebRoute>
 pub(super) fn changes(repository: &str, commit: &str, query: Option<&str>) -> Result<WebRoute> {
     let mut args = arguments(query, &["path", "after", "brief"])?;
     let after = count(args.remove("after"))?;
-    let told = match (args.remove("path"), args.remove("brief").as_deref()) {
+    let brief = args.remove("brief").map(|brief| brief.parse::<u8>());
+    let told = match (args.remove("path"), brief) {
         (Some(path), None) => Told::File(path),
         (None, None) => Told::Compared,
-        (None, Some("1")) => Told::Brief,
+        (None, Some(Ok(1))) => Told::Brief,
         _ => return Err(Error::Precondition("query arguments")),
     };
     Ok(WebRoute::Changes(

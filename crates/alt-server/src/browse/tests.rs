@@ -122,6 +122,8 @@ fn a_page_goes_through_no_more_entries_than_it_is_bounded_to_listed_or_left_out(
 #[test]
 fn the_files_a_commit_changed_are_told_without_what_changed_in_them_where_that_is_not_asked() {
     let made = made::Made::default();
+    // what commits changed is kept: the tests that count what is kept run apart
+    let _told = changed::TOLD.lock().unwrap();
     let names: Vec<String> = (0..150).map(|n| format!("f{n:03}")).collect();
     let tree = |salt: u8| {
         let blobs = (0..150).map(|n| made.blob(format!("{n} {salt}\n").as_bytes()));
@@ -139,11 +141,14 @@ fn the_files_a_commit_changed_are_told_without_what_changed_in_them_where_that_i
     assert_eq!((page.files, page.next.as_deref()), (150, Some("100")));
     assert_eq!(page.changes.len(), 100);
     let brief = |change: &changes::FileChange| {
-        change.uncompared == Some("unasked")
-            && change.compared.is_none()
-            && change.after_bytes == Some(6)
+        change.uncompared == Some("unasked") && change.compared.is_none()
     };
-    assert!(page.changes[1..].iter().all(brief) && page.changes[0].after_bytes == Some(4));
+    assert!(page.changes.iter().all(brief));
+    let sizes: Vec<_> = (page.changes.iter().map(|change| change.after_bytes)).collect();
+    assert_eq!(
+        (sizes[0], sizes[10], sizes[99]),
+        (Some(4), Some(5), Some(5))
+    );
     // the commit asked for is read, and no file
     assert_eq!(made.opened.get().0 - opened, 1);
 
