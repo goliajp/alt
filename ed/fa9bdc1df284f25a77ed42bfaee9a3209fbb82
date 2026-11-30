@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: a file that becomes a directory as Git tells it, what the segments say of a delta, and the place of a page that takes work
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/fixtures/json/browse-pages.txt
+touched: crates/alt-server/tests/fixtures/json/browse-responses.txt
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/changes.rs
+touched: crates/alt-server/tests/it/database/browser/stored.rs
