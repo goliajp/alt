@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the names kept for pages take none from a repository in use
+author-type: human
+author: doracawl
+touched: workbench/src/router/routes.test.ts
