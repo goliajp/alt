@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a file that the tree has before a directory of a shorter name, as Git tells what changed beside it
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/changes.rs
