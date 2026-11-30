@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: ask in the directory of the store for a workspace that is being made, and nowhere among its workspaces
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/asking.rs
+touched: crates/alt-cli/tests/it/casefold_asked/unasked.rs
