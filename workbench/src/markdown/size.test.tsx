@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { Inline } from './inline';
 import { maxSource, parseMarkdown } from './parse';
 import type { Block } from './parse';
-import { Markdown } from './render';
+import { Markdown, maxImages } from './render';
 import { maxExpanded, maxNodes, maxTableCells, work } from './work';
 
 /** the nodes of what was parsed, each array a page draws an element for counted, and the characters they hold between them */
@@ -134,4 +134,11 @@ test('a document that would be more nodes than it may is shown as its source and
   const drawn = renderToStaticMarkup(<Markdown source={source} directory="" pathHref={path => path} tooLarge="shown as written"/>);
   expect(drawn.startsWith('<p class="notice file-note">shown as written</p><pre class="readme plain">*a**a*')).toBe(true);
   expect(drawn).not.toContain('<em');
+});
+test('a document shows no more images than it may: one past them is a link to its file', () => {
+  const source = Array.from({ length: maxImages + 6 }, (_, index) => `![p${index}](p${index}.png)`).join('\n\n');
+  const drawn = renderToStaticMarkup(<Markdown source={source} directory="" pathHref={path => `/f/${path}`} imageHref={path => `/raw/${path}`} tooLarge=""/>);
+  expect(drawn.match(/<img /g)).toHaveLength(maxImages);
+  expect(drawn).toContain(`<a href="/f/p${maxImages - 1}.png"><img src="/raw/p${maxImages - 1}.png" alt="p${maxImages - 1}" loading="lazy"/></a>`);
+  expect(drawn).toContain(`<a href="/f/p${maxImages}.png">p${maxImages}</a>`);
 });

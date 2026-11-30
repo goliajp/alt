@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { shown } from '../invisible';
 import { Link } from '../router/nav';
@@ -10,6 +10,9 @@ import { resolveTarget } from './links';
 
 type Links = { directory: string; pathHref: (path: string) => string; imageHref?: (path: string) => string | undefined; outsideImage?: string; tableTooLarge?: string };
 
+/** The images of a document that are shown: one after these is a link to its file, so a document asks for no more than this many. */
+export const maxImages = 64;
+
 function inline(nodes: Inline[], links: Links): ReactNode {
   return nodes.map((node, index) => {
     switch (node.type) {
@@ -19,7 +22,7 @@ function inline(nodes: Inline[], links: Links): ReactNode {
       case 'strong': return <strong key={index}>{inline(node.children, links)}</strong>;
       case 'em': return <em key={index}>{inline(node.children, links)}</em>;
       case 'del': return <del key={index}>{inline(node.children, links)}</del>;
-      case 'image': return image(node.target, node.alt, links, index);
+      case 'image': return image(node.target, node.alt, node.order < maxImages ? links : { ...links, imageHref: undefined }, index);
       case 'link': return anchor(node.target, node.title, inline(node.children, links), links, index);
     }
   });
@@ -34,7 +37,12 @@ function image(target: string, alt: string, links: Links, key: number): ReactNod
   if (!resolved || resolved.kind === 'anchor') return <span key={key}>{text}</span>;
   if (resolved.kind === 'external') return <a key={key} href={resolved.href} target="_blank" rel="noopener noreferrer" data-outside-image>{text}{links.outsideImage && <span className="muted">{links.outsideImage}</span>}</a>;
   const source = links.imageHref?.(resolved.path);
-  return <Link key={key} href={links.pathHref(resolved.path)}>{source ? <img src={source} alt={alt} loading="lazy"/> : text}</Link>;
+  return <Link key={key} href={links.pathHref(resolved.path)}>{source ? <Picture source={source} alt={alt} text={text}/> : text}</Link>;
+}
+/** An image, or what it is named where the browser could not draw it: nothing is there, or it is not the kind of image its name says. */
+function Picture({ source, alt, text }: { source: string; alt: string; text: string }) {
+  const [undrawn, setUndrawn] = useState(false);
+  return undrawn ? <>{text}</> : <img src={source} alt={alt} loading="lazy" onError={() => setUndrawn(true)}/>;
 }
 /** A link, or only what it says where its target may lead nowhere. */
 function anchor(target: string, title: string, children: ReactNode, links: Links, key: number): ReactNode {

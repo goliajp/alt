@@ -135,7 +135,7 @@
 .signin-foot .native-select { width: auto; }
 .signin-state { max-width: 900px; margin: 9vh auto 0; padding: 0 24px; }
 /* a picture of the repository: in a document no wider than its text, on the page of its file no larger than the window leaves it */
-.readme img { max-width: 100%; height: auto; vertical-align: middle; }
+.readme img { max-width: 100%; max-height: 960px; width: auto; height: auto; object-fit: contain; vertical-align: middle; }
 .picture { padding: 16px 14px; background: var(--sunken); }
 .picture img { display: block; max-width: 100%; max-height: 80vh; height: auto; background: var(--surface); border: 1px solid var(--line); }
 .login { max-width: 460px; margin: 9vh auto 0; padding: 0 24px; display: grid; gap: 12px; }
