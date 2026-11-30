@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: carry the ground of a rail to the end of the page, keep a step of the path whole, number the lines of an added or deleted file in one column, and set five more places where they belong
+author-type: human
+author: doracawl
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/diff/view.tsx
+touched: workbench/src/settings.tsx
+touched: workbench/src/shell/parts.tsx
+touched: workbench/src/style-pages.css
+touched: workbench/src/style.css
