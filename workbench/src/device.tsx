@@ -24,6 +24,8 @@ function ConsentView({code,t,loginName}:{code:string;t:Text;loginName:string}) {
   const locked=useRef(false);
   const resource=useResource<Consent>('/web/device?user_code='+encodeURIComponent(code),revision);
   const reload=()=>{setFailure(undefined);refresh(value=>value+1);};
+  // a code no terminal waits under is refused as any other: here that means it was mistyped or its time is over
+  const unknown=resource.error instanceof ApiError&&[403,404,409].includes(resource.error.status);
   async function decide(allow:boolean){
     if(locked.current||!resource.value||resource.value.state!=='pending')return;
     locked.current=true;setBusy(true);setFailure(undefined);
@@ -32,7 +34,7 @@ function ConsentView({code,t,loginName}:{code:string;t:Text;loginName:string}) {
     finally{locked.current=false;setBusy(false);}
   }
   return <><p>{t.deviceMatch}</p><p className="device-code" aria-label={t.deviceCode}>{code}</p>
-    {resource.error?<Failure error={resource.error} t={t} retry={reload}/>:!resource.value?<Loading t={t}/>:resource.value.state==='pending'?<>
+    {unknown?<div className="empty" role="alert" data-state="device-unknown"><h3>{t.deviceUnknownTitle}</h3><p>{t.deviceUnknownBody}</p></div>:resource.error?<Failure error={resource.error} t={t} retry={reload}/>:!resource.value?<Loading t={t}/>:resource.value.state==='pending'?<>
       <p>{t.deviceScope}</p><p>{t.deviceLifetime}</p><p>{t.expiresAt}: {new Date(resource.value.expires_at_unix_ms).toLocaleString(document.documentElement.lang)}</p>
       <div className="document-actions"><Button variant="primary" busy={busy} disabled={failure!==undefined} onClick={()=>void decide(true)}>{t.deviceAllow}</Button><Button disabled={busy||failure!==undefined} onClick={()=>void decide(false)}>{t.deviceDeny}</Button></div>
     </>:<p role="status">{resource.value.state==='approved'?t.deviceApproved:t.deviceDenied}</p>}
