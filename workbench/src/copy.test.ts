@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { messages } from './i18n';
 
 /** what the service may write, as the service lists it: the list is held to the service by a test of its own */
-const listed = JSON.parse(readFileSync(join(import.meta.dir, '..', '..', 'crates', 'alt-server', 'service-values.json'), 'utf8')) as { audit_actions: string[]; evidence_reasons: string[] };
+const listed = JSON.parse(readFileSync(join(import.meta.dir, '..', '..', 'crates', 'alt-server', 'tests', 'fixtures', 'json', 'service-values.json'), 'utf8')) as { audit_actions: string[]; evidence_reasons: string[] };
 const locales = ['en', 'zh', 'ja'] as const;
 const keys = (prefix: string) => Object.keys(messages('en')).filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length)).sort();
 

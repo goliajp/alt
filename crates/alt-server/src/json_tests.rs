@@ -47,8 +47,5 @@ fn the_words_a_page_has_text_for_are_listed_as_recorded() {
         "evidence_reasons": listed(alt_task::reason::ALL),
     });
     let written = alt_json::to_string_pretty(&values).unwrap() + "\n";
-    assert_stored(
-        concat!(env!("CARGO_MANIFEST_DIR"), "/service-values.json"),
-        &written,
-    );
+    assert_stored(&format!("{DIR}/service-values.json"), &written);
 }

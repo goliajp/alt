@@ -20,6 +20,7 @@ mod provision;
 mod raw_body;
 mod receiving;
 mod respond;
+mod response_body;
 mod routes;
 mod serving;
 mod sources;
@@ -40,7 +41,8 @@ use body::{BodyError, spool};
 use bytes::Bytes;
 pub use caller::Network;
 use http_body_util::{BodyExt, Full};
-use respond::{ResponseBody, failure, full, render_output, response, store_failure, unknown};
+use respond::{failure, render_output, response, store_failure, unknown};
+use response_body::{ResponseBody, full};
 use std::{
     io::{Seek, SeekFrom},
     sync::Arc,
