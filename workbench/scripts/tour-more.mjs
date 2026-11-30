@@ -22,8 +22,19 @@ export function morePages({ page, check, repository, main, by, samples, others }
   };
   const pages = [
     ['repo-home-pictures', `/${repository}`, 'article.readme [data-picture]', async () => {
-      // the picture that is not there is asked for again before it is given up: its name stands in its place then
+      // the picture that is not there is asked for, and why it did not come is asked once: its name stands in its place then
+      const asked = [];
+      const listen = request => { if (request.url().includes(hex('assets/none.png'))) asked.push(request.headers().range ?? 'whole'); };
+      page.on('request', listen);
+      await page.reload();
+      await page.locator('article.readme [data-picture]').first().waitFor();
       await pictures(4);
+      // longer than one told to come again waits before it is asked for again
+      await pause(page, 3000);
+      page.off('request', listen);
+      check(`a picture that is not there is asked for once and asked about once, and not again: ${asked}`, asked.join() === 'whole,bytes=0-0');
+      const cell = await page.locator('article.readme td.short', { hasText: '仓库内的文件' }).evaluate(cell => Math.round(cell.getBoundingClientRect().height));
+      check(`a cell of a few words is one line beside a cell that is long: ${cell}`, cell < 40);
       const widths = await page.locator('article.readme img').evaluateAll(images => images.map(image => image.naturalWidth));
       check(`a README shows the pictures of its repository, of each kind, and of one that is not there what it is named: ${widths}`, widths.length === 4 && widths.every(width => width > 0) && await page.locator('article.readme a[href$="none.png"]').evaluate(link => link.querySelector('img') === null && link.textContent.trim() !== ''));
       check('a picture of a document is no larger on the page than the bound', await page.locator('article.readme img').first().evaluate(image => getComputedStyle(image).maxHeight) === '960px');
@@ -53,7 +64,7 @@ export function morePages({ page, check, repository, main, by, samples, others }
       const first = await raw('assets/shot.png'), tag = first.headers().etag;
       const again = await raw('assets/shot.png', { 'If-None-Match': tag }), part = await raw('assets/shot.png', { Range: 'bytes=0-7' });
       const named = await page.context().request.get(`${origin}/web/repositories/${repository}/source/content?ref=refs%2Fheads%2Fmain&path=${hex('assets/shot.png')}`);
-      check(`the bytes of a file are asked for again each time, under a commit as under a branch, are not sent again to who has them, and are sent in part: ${first.headers()['cache-control']} ${named.headers()['cache-control']} ${again.status()} ${part.status()}`, first.headers()['cache-control'] === 'private, no-cache' && named.headers()['cache-control'] === 'private, no-cache' && !!tag && named.headers().etag === tag && again.status() === 304 && again.headers().etag === tag && again.headers()['cache-control'] === 'private, no-cache' && part.status() === 206 && (await part.body()).length === 8);
+      check(`the bytes of a file are kept by no browser, under a commit as under a branch, are not sent again to who says to have them, and are sent in part: ${first.headers()['cache-control']} ${named.headers()['cache-control']} ${again.status()} ${part.status()}`, first.headers()['cache-control'] === 'no-store' && named.headers()['cache-control'] === 'no-store' && !!tag && named.headers().etag === tag && again.status() === 304 && again.headers().etag === tag && again.headers()['cache-control'] === 'no-store' && part.status() === 206 && (await part.body()).length === 8);
       const whole = (await first.body()).length;
       const odd = [];
       for (const headers of [{ Range: 'bytes=0-abc' }, { Range: 'bytes=9-2' }, { Range: 'lines=0-7' }, { Range: 'bytes=0-7', 'If-Range': `W/${tag}` }, { Range: 'bytes=0-7', 'If-Range': '*' }]) { const answer = await raw('assets/shot.png', headers); odd.push(`${answer.status()} ${(await answer.body()).length === whole}`); }
@@ -89,7 +100,7 @@ export function morePages({ page, check, repository, main, by, samples, others }
     ['file-huge', `${files}/data/huge.txt`, '[data-raw-too-large]', async () => {
       const answer = await raw('data/huge.txt');
       check(`a file past what is answered raw offers no raw content and says why, and still its download: ${answer.status()}`, answer.status() === 413 && await page.locator('.file-bar [data-raw]').count() === 0 && await page.locator('.file-bar a[download]').count() === 1 && await page.locator('.file-bar [data-copy-all]').count() === 0);
-    }],
+    }, () => each.fileNotes(page, { check })],
     ['file-backslash', `${files}/docs/names/${encodeURIComponent('a\\x41b.txt')}`, '.code tr#L1', async () => {
       const typed = await page.locator('.repo-head .path').innerText();
       await page.goto(`${origin}${files}/docs/names`);
@@ -101,9 +112,25 @@ export function morePages({ page, check, repository, main, by, samples, others }
     ['readme-table', `${files}/docs/tables`, '[data-table-source]', async () => {
       const cells = await page.locator('.home-main .panel').last().evaluate(panel => [panel.querySelectorAll('td, th').length, panel.querySelectorAll('*').length, panel.textContent.includes('After the table.')]);
       check(`a table of a million cells is shown as it is written and said to be, the document around it as a document: ${cells}`, cells[0] === 0 && cells[1] < 200 && cells[2] === true && await page.locator('article.readme h1').count() === 1);
+      const edges = await page.locator('[data-table-source]').evaluate(note => { const said = note.getBoundingClientRect(), source = note.nextElementSibling.getBoundingClientRect(); return [Math.round(said.left - source.left), Math.round(said.right - source.right)]; });
+      check(`what is said above a table shown as it is written lines up with it on both sides: ${edges}`, edges[0] === 0 && edges[1] === 0);
     }],
     ['readme-dense', `${files}/docs/dense`, 'pre.readme.plain', async () => {
       check('a document of more nodes than one is parsed into is shown as it is written and said to be', await page.locator('article.readme').count() === 0 && await page.locator('.home-main .panel em').count() === 0 && await page.locator('.home-main .panel .notice').count() === 1);
+      const marks = await page.locator('pre.readme.plain').evaluate(source => [source.querySelectorAll('.ctl').length, source.textContent.includes('\u202e')]);
+      check(`a character that reorders what is shown is drawn as its code in a document shown as it is written: ${marks}`, marks[0] === 1 && marks[1] === false);
+    }],
+    ['readme-hidden', `${files}/docs/hidden`, 'pre.readme.plain', async () => {
+      const drawn = await page.locator('pre.readme.plain').evaluate(source => [source.querySelectorAll('*').length, source.textContent.includes('\u200b'), source.textContent.split('U+200B').length - 1]);
+      check(`a document of more characters that cannot be seen than it may have nodes is shown as it is written, with as many marks as that and the rest named in the text: ${drawn}`, drawn[0] === 60000 && drawn[1] === false && drawn[2] === 80000);
+    }],
+    ['file-reordered', `${files}/docs/reordered/${encodeURIComponent('a\u202egnp.txt')}`, '.code tr#L1', async () => {
+      const typed = await page.locator('.repo-head .path .ctl').allInnerTexts();
+      await page.goto(`${origin}${files}/docs/reordered`);
+      await page.locator('tr[data-row] a.name').click();
+      await page.locator('.code tr#L1').waitFor();
+      const listed = await page.locator('.repo-head .path .ctl').allInnerTexts();
+      check(`a name that holds a character that reorders it has that drawn as its code in the path of its page, come to by its address or from its directory: ${typed} | ${listed}`, typed.join() === 'U+202E' && listed.join() === 'U+202E' && !(await page.locator('.repo-head .path').innerText()).includes('\u202e'));
     }],
     ['readme-large', `${files}/docs/large`, 'article.readme [data-picture]', async () => {
       // the service answers two large files at once for an account: four pictures of more than a megabyte each all come, none of them told to come again
@@ -169,6 +196,14 @@ export const each = {
   async home(page, { check }) {
     const rows = await page.locator('.rail-r .kv dd').evaluateAll(cells => cells.map(cell => Math.round(cell.getBoundingClientRect().height)));
     check(`each branch beside the first page of a repository is one line: ${rows}`, rows.length >= 3 && rows.every(height => height < 26));
+  },
+  async fileNotes(page, { check }) {
+    const ends = await page.locator('.notice.file-note').evaluateAll(notes => notes.map(note => note.textContent.trim().slice(-1)));
+    check(`what is said above a file ends the same way in every note, with no full stop: ${ends.length}`, ends.length >= 2 && ends.every(end => end !== '.' && end !== '\u3002'));
+  },
+  async accounts(page, { check }) {
+    const [language, named] = await page.evaluate(() => [document.documentElement.lang, document.querySelector('[data-list=unverified] .notice')?.textContent ?? '']);
+    check(`an account is named with the brackets of the language of the page: ${language}`, language.startsWith('en') ? named.includes(' (@') && !named.includes('\uff08') : named.includes('\uff08@'));
   },
   async fileBar(page, { check }) {
     const tops = await page.locator('.file-bar .file-acts > *').evaluateAll(parts => [...new Set(parts.map(part => Math.round(part.getBoundingClientRect().top + part.getBoundingClientRect().height / 2)))]);

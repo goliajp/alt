@@ -192,7 +192,7 @@ await run('tour', async current => {
     }],
     ['settings-sessions', '/settings/sessions', '.session-row'],
     ['settings-tokens', '/settings/tokens', '[data-page=tokens]', () => also.tokens(page, { check })],
-    ['admin-accounts', '/admin/accounts', '.account-row'],
+    ['admin-accounts', '/admin/accounts', '.account-row', undefined, () => each.accounts(page, { check: once })],
     ['admin-instance', '/admin/instance', '[data-page=instance] td[data-action]', () => also.instance(page, { check })],
     ['keys', '/repos', 'tr[data-row]', undefined, async () => {
       await page.keyboard.press('?');
