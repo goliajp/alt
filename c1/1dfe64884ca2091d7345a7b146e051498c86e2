@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: keep a revert whose checkout is refused as one the sequence refused
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/revert.rs
