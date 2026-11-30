@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a merge that makes a commit puts no path where the file of another tracked path is
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_left/edited.rs
