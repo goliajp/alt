@@ -115,6 +115,7 @@ fn responses_are_written_as_recorded() {
                 .map(|_| WorkbenchRepository {
                     scope: scope(rng),
                     default_branch: any(rng),
+                    default_branch_exists: any(rng),
                     writes_enabled: any(rng),
                     can_review: any(rng),
                     can_publish: any(rng),

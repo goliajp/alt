@@ -143,7 +143,7 @@ impl Store {
             &mut tx,
             &self.spec,
             credential,
-            "repository.default_branch",
+            crate::audited::REPOSITORY_DEFAULT_BRANCH,
             repository,
             Jsonb(alt_json::json!({"branch":branch})),
         )?;

@@ -3,10 +3,12 @@
 //! what it reads and does, and they are bounded in how many are made at once:
 //! two for one account, and half of the workers for all of them. One beyond
 //! that is told to come again, as a review beyond those verified at once is.
+//! The large files given to browsers as they are, are bounded the same way
+//! and apart from the pages: a place of those is held until the file is sent.
 use crate::web_route::WebRoute;
 use alt_server_store::{Error, Result};
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 /// the pages one account has made at once
 const EACH: usize = 2;
@@ -27,8 +29,24 @@ pub struct Costly {
     each: usize,
 }
 
+/// the places of an instance: of the pages that take work, and of the large
+/// files given as they are
+pub struct Places {
+    pub pages: Arc<Costly>,
+    pub files: Arc<Costly>,
+}
+impl Places {
+    pub fn of(workers: usize) -> Self {
+        let places = || Arc::new(Costly::of(workers));
+        Places {
+            pages: places(),
+            files: places(),
+        }
+    }
+}
+
 /// one such page being made, until it is dropped
-pub struct Place<'a>(&'a Costly, String);
+pub struct Place(Arc<Costly>, String);
 
 impl Costly {
     pub fn of(workers: usize) -> Self {
@@ -49,7 +67,7 @@ impl Costly {
         }
     }
 
-    pub fn begin(&self, account: &str) -> Result<Place<'_>> {
+    pub fn begin(self: &Arc<Self>, account: &str) -> Result<Place> {
         let mut under_way = self.under_way.lock().expect("costly pages");
         let all: usize = under_way.values().sum();
         let own = under_way.get(account).copied().unwrap_or(0);
@@ -57,11 +75,11 @@ impl Costly {
             return Err(Error::Busy(BUSY));
         }
         under_way.insert(account.to_owned(), own + 1);
-        Ok(Place(self, account.to_owned()))
+        Ok(Place(self.clone(), account.to_owned()))
     }
 }
 
-impl Drop for Place<'_> {
+impl Drop for Place {
     fn drop(&mut self) {
         let mut under_way = self.0.under_way.lock().expect("costly pages");
         match under_way.get_mut(&self.1) {
@@ -77,7 +95,7 @@ mod tests {
 
     #[test]
     fn an_account_has_two_such_pages_made_at_once_and_all_accounts_half_of_the_workers() {
-        let costly = Costly::of(6);
+        let costly = Arc::new(Costly::of(6));
         let (first, second) = (costly.begin("a").unwrap(), costly.begin("a").unwrap());
         assert!(matches!(costly.begin("a"), Err(Error::Busy(_))));
         // another account is not held to what this one has under way
@@ -92,26 +110,27 @@ mod tests {
         // an account with nothing under way is not held
         assert!(costly.under_way.lock().unwrap().is_empty());
         // one worker has its one page
-        let alone = Costly::of(1);
+        let alone = Arc::new(Costly::of(1));
         let _place = alone.begin("a").unwrap();
         assert!(alone.begin("b").is_err());
         // with two places for all, one account has one and leaves the other
         for workers in [3, 4] {
-            let few = Costly::of(workers);
+            let few = Arc::new(Costly::of(workers));
             let _own = few.begin("a").unwrap();
             assert!(few.begin("a").is_err(), "{workers} workers");
             let _other = few.begin("b").unwrap();
         }
     }
 
+    const BASE: &str = "/web/repositories/repository";
+    fn held(path: &str, query: Option<&str>) -> bool {
+        let route = crate::web_route::parse("GET", path, query, "installation");
+        Costly::is(&route.unwrap_or_else(|_| panic!("{path} {query:?}")))
+    }
+
     #[test]
     fn the_pages_held_to_this_are_the_three_that_take_work() {
-        let (commit, digest) = ("0".repeat(40), "a".repeat(64));
-        let base = "/web/repositories/repository";
-        let held = |path: &str, query: Option<&str>| {
-            let route = crate::web_route::parse("GET", path, query, "installation");
-            Costly::is(&route.unwrap_or_else(|_| panic!("{path} {query:?}")))
-        };
+        let (commit, base) = ("0".repeat(40), BASE);
         let changes = format!("{base}/commits/{commit}/changes");
         for (path, query) in [
             (changes.as_str(), None),
@@ -129,7 +148,11 @@ mod tests {
         ] {
             assert!(held(path, query), "{path} {query:?}");
         }
-        // every other page of a repository, and of anything else, is not
+    }
+
+    #[test]
+    fn every_other_page_of_a_repository_and_of_anything_else_is_not_held_to_it() {
+        let (commit, digest, base) = ("0".repeat(40), "a".repeat(64), BASE);
         let within = format!("commit={commit}&path=61");
         for (path, query) in [
             (format!("{base}/commits"), None),

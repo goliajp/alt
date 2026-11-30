@@ -92,7 +92,13 @@ impl Store {
                 "UPDATE alt_repositories SET portable_freeze=$2 WHERE id=$1",
                 &[repository, &id],
             )?;
-            audit(&mut tx, &auth.actor_id, "portable.export.frozen", scope, id)?;
+            audit(
+                &mut tx,
+                &auth.actor_id,
+                crate::audited::PORTABLE_EXPORT_FROZEN,
+                scope,
+                id,
+            )?;
         }
         tx.commit().map_err(|_| Error::OutcomeUnknown)
     }
@@ -133,7 +139,7 @@ impl Store {
             audit(
                 &mut tx,
                 &auth.actor_id,
-                "portable.export.reopened",
+                crate::audited::PORTABLE_EXPORT_REOPENED,
                 scope,
                 id,
             )?;
@@ -185,7 +191,7 @@ impl Store {
             audit(
                 &mut tx,
                 &auth.actor_id,
-                "portable.export.retired",
+                crate::audited::PORTABLE_EXPORT_RETIRED,
                 scope,
                 id,
             )?;

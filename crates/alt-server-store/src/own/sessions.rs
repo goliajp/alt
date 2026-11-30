@@ -92,7 +92,7 @@ impl Store {
         audit_details(
             &mut tx,
             &actor,
-            "session.revoke",
+            crate::audited::SESSION_REVOKE,
             id,
             &Jsonb(alt_json::json!({})),
         )?;
@@ -125,7 +125,13 @@ impl Store {
             &[&id, &credential.digest, &time],
         )?;
         let details = Jsonb(alt_json::json!({"sessions":ended}));
-        audit_details(&mut tx, &doer.audit, "session.revoke_others", &id, &details)?;
+        audit_details(
+            &mut tx,
+            &doer.audit,
+            crate::audited::SESSION_REVOKE_OTHERS,
+            &id,
+            &details,
+        )?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)?;
         Ok(ended)
     }

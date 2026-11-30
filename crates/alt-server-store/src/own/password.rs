@@ -85,7 +85,7 @@ impl Store {
         audit_details(
             &mut tx,
             &doer.audit,
-            "account.password_change",
+            crate::audited::ACCOUNT_PASSWORD_CHANGE,
             &id,
             &Jsonb(details),
         )?;

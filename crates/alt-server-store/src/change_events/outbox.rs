@@ -87,7 +87,7 @@ pub(super) fn append_outbox(
     crate::browser::audit_details(
         tx,
         &key.actor_id,
-        "change_link.queued",
+        crate::audited::CHANGE_LINK_QUEUED,
         &scope.repository_instance_id,
         &Jsonb(alt_json::json!({"event_digest":digest,"channel":channel.channel})),
     )?;

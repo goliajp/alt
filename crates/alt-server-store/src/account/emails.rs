@@ -128,7 +128,7 @@ impl Store {
         audit_details(
             &mut tx,
             &doer.audit,
-            "account.email_add",
+            crate::audited::ACCOUNT_EMAIL_ADD,
             &id,
             &Jsonb(details),
         )?;
@@ -192,7 +192,7 @@ impl Store {
         audit_details(
             &mut tx,
             &doer.audit,
-            "account.email_primary",
+            crate::audited::ACCOUNT_EMAIL_PRIMARY,
             &id,
             &Jsonb(details),
         )?;
@@ -247,7 +247,7 @@ impl Store {
         audit_details(
             &mut tx,
             &doer.audit,
-            "account.email_public",
+            crate::audited::ACCOUNT_EMAIL_PUBLIC,
             &id,
             &Jsonb(details),
         )?;

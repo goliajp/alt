@@ -54,7 +54,7 @@ pub(crate) fn verified(
     audit_details(
         tx,
         &doer.audit,
-        "account.email_verify",
+        crate::audited::ACCOUNT_EMAIL_VERIFY,
         account,
         &Jsonb(details),
     )?;

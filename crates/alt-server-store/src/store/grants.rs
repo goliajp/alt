@@ -32,7 +32,7 @@ impl Store {
             &mut tx,
             &self.spec,
             admin,
-            "repository.grants",
+            crate::audited::REPOSITORY_GRANTS,
             repository,
             Jsonb(
                 alt_json::json!({"actor_id":actor,"can_read":can_read,"publish_records":publish_records,"grants":grants}),
@@ -63,7 +63,7 @@ impl Store {
             &mut tx,
             &self.spec,
             admin,
-            "repository.review_grant",
+            crate::audited::REPOSITORY_REVIEW_GRANT,
             repository,
             Jsonb(alt_json::json!({"actor_id":actor,"can_review":can_review})),
         )?;

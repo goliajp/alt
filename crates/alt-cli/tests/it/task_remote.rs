@@ -369,10 +369,7 @@ fn two_clients_continue_original_task_revalidate_review_publish_and_export_witho
     );
     // beside the two whole versions, what changed between them
     let compared = &browser_review["changes"][0]["compared"];
-    assert_eq!(
-        browser_review["changes"][0]["uncompared"],
-        alt_json::Value::Null
-    );
+    assert!(browser_review["changes"][0]["uncompared"].is_null());
     assert!(compared["additions"].as_u64().unwrap() > 0, "{compared}");
     assert!(
         compared["hunks"].to_string().contains("+second-client"),

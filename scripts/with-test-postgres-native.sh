@@ -54,7 +54,11 @@ connections=$((threads * 12 + 20))
 as_owner "$bin/pg_ctl" -D "$run/data" -l "$run/server.log" -o "-h '' -k $run -c max_connections=$connections -c max_locks_per_transaction=512 -c autovacuum=off" -w start
 started=1
 "$bin/postgres" --version
-ALT_SERVER_TEST_ADMIN_DSN="host=$run user=alt_test dbname=postgres connect_timeout=5"
+# A server that is gone refuses the connection at once. The minute is for one
+# that took the connection and answers nothing, stopped or stuck as it starts,
+# which a test would wait for without end: it is no time a test is held to, and
+# a loaded machine begins a session well within it.
+ALT_SERVER_TEST_ADMIN_DSN="host=$run user=alt_test dbname=postgres connect_timeout=60"
 ALT_SERVER_TEST_ISOLATED=1
 PATH="$bin:$PATH"
 export ALT_SERVER_TEST_ADMIN_DSN ALT_SERVER_TEST_ISOLATED PATH

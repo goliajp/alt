@@ -6,6 +6,7 @@ mod run;
 pub use run::*;
 mod store;
 mod validity;
+pub use alt_input::reason;
 pub use model::*;
 pub use store::Store;
 pub use validity::{Validity, evaluate};

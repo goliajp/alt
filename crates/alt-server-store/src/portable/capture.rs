@@ -411,7 +411,7 @@ impl Store {
         audit(
             &mut tx,
             &auth.actor_id,
-            "portable.export.preparing",
+            crate::audited::PORTABLE_EXPORT_PREPARING,
             scope,
             id,
         )?;

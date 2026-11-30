@@ -21,6 +21,7 @@ mod browse;
 mod compared;
 mod records;
 mod web_assets;
+mod web_pages;
 mod web_route;
 pub use web_assets::Assets as WebAssets;
 mod web_review;

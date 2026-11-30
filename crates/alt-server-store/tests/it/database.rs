@@ -20,6 +20,7 @@ mod provenance;
 mod reading;
 mod reading_uploads;
 mod registration;
+mod reserved_repositories;
 mod retention;
 mod review_reads;
 mod schema_20;

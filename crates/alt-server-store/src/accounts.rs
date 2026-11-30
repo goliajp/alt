@@ -105,7 +105,7 @@ impl Store {
             audit_details(
                 &mut tx,
                 OPERATOR,
-                "credential.operator_recovery",
+                crate::audited::CREDENTIAL_OPERATOR_RECOVERY,
                 actor,
                 &Jsonb(
                     alt_json::json!({"reason":reason,"credential_id":digest,"old_credentials_revoked":true}),
@@ -147,7 +147,7 @@ impl Store {
         audit_details(
             &mut tx,
             &doer.audit,
-            "account.password_reset",
+            crate::audited::ACCOUNT_PASSWORD_RESET,
             &id,
             &Jsonb(alt_json::json!({"credentials_revoked":true})),
         )?;
@@ -203,7 +203,7 @@ impl Store {
         audit_details(
             &mut tx,
             OPERATOR,
-            "account.administrator_recovery",
+            crate::audited::ACCOUNT_ADMINISTRATOR_RECOVERY,
             &id,
             &Jsonb(alt_json::json!({"reason":reason,"credentials_revoked":true})),
         )?;

@@ -383,7 +383,7 @@ impl Store {
         crate::browser::audit_details(
             &mut tx,
             &auth.actor_id,
-            "change_link.received",
+            crate::audited::CHANGE_LINK_RECEIVED,
             &scope.repository_instance_id,
             &Jsonb(alt_json::json!({"event_digest":digest,"decision":Serde(&decision)})),
         )?;

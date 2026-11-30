@@ -1,4 +1,6 @@
 //! PostgreSQL publication authority and a durable immutable POSIX byte store.
+mod audited;
+pub use audited::AUDIT_ACTIONS;
 mod bytes;
 mod committed;
 mod database;
@@ -28,6 +30,7 @@ mod provenance;
 mod publication;
 mod read;
 mod refs;
+mod reserved_names;
 mod review;
 pub use refs::Refs;
 mod registration;
@@ -52,6 +55,7 @@ pub use serving::{SERVED, Serving, UNHEARD};
 mod store;
 mod tasks;
 pub use bytes::*;
+pub use reserved_names::RESERVED_REPOSITORY_NAMES;
 pub use store::*;
 
 #[derive(Debug)]

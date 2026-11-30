@@ -56,9 +56,21 @@ pub(super) struct FileChange {
     /// Why nothing is told of what changed inside: `identical` where the mode
     /// alone changed, `link` for a link to another repository, `binary` for
     /// what is no text, `size` for a version past what is compared, `lines`
-    /// for versions of more lines than are compared.
+    /// for versions of more lines than are compared, `unasked` on a page
+    /// asked for without.
     pub(super) uncompared: Option<&'static str>,
     pub(super) compared: Option<Compared>,
+}
+
+/// What of the files a commit changed one answer tells.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Told {
+    /// a page of the files, each with what changed in it
+    Compared,
+    /// a page of the files and nothing of what changed in them: no file is opened
+    Brief,
+    /// the file of this path alone, by its hexadecimal digits
+    File(String),
 }
 
 fn link(side: &Option<Side>) -> bool {
@@ -88,7 +100,7 @@ fn inside(
         // beginning says so, and where its beginning is read for that
         for oid in [ids.0, ids.1].into_iter().flatten() {
             let beginning = reader.beginning(oid, BEGINNING)?;
-            if beginning.is_some_and(|beginning| alt_diff::is_binary(&beginning)) {
+            if beginning.is_some_and(|beginning| compared::binary(&beginning)) {
                 return Ok((Some("binary"), None));
             }
         }
@@ -116,14 +128,17 @@ fn inside(
 }
 
 /// `file` as a page tells it, the lines of its hunks from the one after the
-/// first `given` on.
-fn told(reader: &mut Reader, file: &File, given: (usize, &mut u64)) -> Result<FileChange> {
+/// first `given` on; nothing of what changed in it where no work is given.
+fn told(reader: &mut Reader, file: &File, given: Option<(usize, &mut u64)>) -> Result<FileChange> {
     let sized = |side: &Option<Side>| match side {
         Some(side) if side.mode & 0o170000 != LINK => reader.sized(side.oid).map(|v| Some(v.1)),
         _ => Ok(None),
     };
     let (before_bytes, after_bytes) = (sized(&file.before)?, sized(&file.after)?);
-    let (uncompared, compared) = inside(reader, file, (before_bytes, after_bytes), given)?;
+    let (uncompared, compared) = match given {
+        Some(given) => inside(reader, file, (before_bytes, after_bytes), given)?,
+        None => (Some("unasked"), None),
+    };
     let previous = file.previous.as_ref();
     Ok(FileChange {
         path: hex(&file.path),
@@ -151,7 +166,7 @@ fn told(reader: &mut Reader, file: &File, given: (usize, &mut u64)) -> Result<Fi
 fn page(
     reader: &mut Reader,
     listed: &Listed,
-    after: usize,
+    (after, brief): (usize, bool),
 ) -> Result<(Vec<FileChange>, Option<usize>)> {
     if after > listed.files.len() {
         return Err(Error::Precondition("changes page"));
@@ -168,7 +183,7 @@ fn page(
         } else {
             work
         };
-        let change = match told(reader, file, (0, &mut left)) {
+        let change = match told(reader, file, (!brief).then_some((0, &mut left))) {
             // what a page may read is used up: this file begins the next
             Err(Error::Limit(READ)) if !changes.is_empty() => return Ok((changes, Some(index))),
             other => other?,
@@ -187,9 +202,10 @@ fn page(
 pub(super) fn of(
     (objects, within): (&dyn Objects, &str),
     (asked, gone): (ObjectId, Option<&AtomicBool>),
-    only: Option<&[u8]>,
+    asked_for: (Option<&[u8]>, bool),
     after: usize,
 ) -> Result<ChangesPage> {
+    let (only, brief) = asked_for;
     let listed = changed::listed((objects, within), (asked, gone))?;
     // what is read to compare the files of the page is within what an answer
     // may read by itself
@@ -202,12 +218,12 @@ pub(super) fn of(
                 vec![told(
                     &mut reader,
                     file,
-                    (after, &mut compared::ANSWER_LINES.clone()),
+                    Some((after, &mut compared::ANSWER_LINES.clone())),
                 )?],
                 None,
             )
         }
-        None => page(&mut reader, &listed, after)?,
+        None => page(&mut reader, &listed, (after, brief))?,
     };
     Ok(ChangesPage {
         commit: listed.commit.to_string(),
@@ -222,23 +238,31 @@ pub(super) fn of(
 
 /// What the commit `asked` changed from its first parent, or from nothing where
 /// it has none: a page of the files from the one after the first `after` on,
-/// or, where `only` names a file by its path, that file with the lines of its
-/// hunks from the one after the first `after` on.
+/// with what changed in each or without, or one file by its path with the
+/// lines of its hunks from the one after the first `after` on.
 pub fn changes(
     store: &mut Store,
     credential: &Credential,
     repository: &str,
     (asked, gone): (ObjectId, Option<&AtomicBool>),
-    only: Option<&str>,
+    told: &Told,
     after: usize,
 ) -> Result<ChangesPage> {
-    let only = only.map(path_bytes).transpose()?;
+    let only = match told {
+        Told::File(path) => Some(path_bytes(path)?),
+        _ => None,
+    };
     let view = reached::led_to(store, credential, repository, (asked, gone))?;
     // what a commit changed is kept by the repository of this store it is in
-    let within = store.pack_directory(repository)?;
+    let within = store.pack_directory_name(repository);
     let stored = (
         &Stored(store, &view) as &dyn Objects,
         &*within.to_string_lossy(),
     );
-    of(stored, (asked, gone), only.as_deref(), after)
+    of(
+        stored,
+        (asked, gone),
+        (only.as_deref(), *told == Told::Brief),
+        after,
+    )
 }

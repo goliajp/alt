@@ -228,7 +228,7 @@ impl Store {
             crate::browser::audit_details(
                 &mut tx,
                 &actor,
-                "agent.issue",
+                crate::audited::AGENT_ISSUE,
                 &digest,
                 &Jsonb(
                     alt_json::json!({"parent":parent.digest,"attribution":request.attribution,"scope":request.scope,"purpose":request.purpose,"expires_at":expires.to_string()}),
@@ -288,7 +288,7 @@ impl Store {
             &[&digest],
         )? == 1
         {
-            crate::browser::audit(&mut tx, &actor, "agent.revoke", digest)?;
+            crate::browser::audit(&mut tx, &actor, crate::audited::AGENT_REVOKE, digest)?;
         }
         tx.commit().map_err(|_| Error::OutcomeUnknown)
     }

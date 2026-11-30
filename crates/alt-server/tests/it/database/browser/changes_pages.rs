@@ -220,3 +220,41 @@ fn a_commit_past_what_is_searched_and_found_says_what_was_left_out() {
         409
     );
 }
+
+/// Asked for without what changed in them, the files of a commit are the same
+/// files, each with its sizes and none compared.
+#[test]
+#[ignore = "requires isolated PostgreSQL, loopback HTTP and real Git; exercised by browser acceptance and closing gate"]
+fn the_files_a_commit_changed_are_told_alone_where_no_more_is_asked() {
+    let mut f = Fixture::new();
+    let (server, reader, _) = reading(&mut f);
+    let temp = alt_os::temp::tempdir().unwrap();
+    let work = temp.path();
+    init(work, &f.token);
+    for name in ["a.txt", "b.txt", "c.bin"] {
+        write(work, name.as_bytes(), format!("{name}\0\n").as_bytes());
+    }
+    ok(work, &f.token, &["add", "-A"]);
+    ok(work, &f.token, &["commit", "-qm", "three"]);
+    let url = format!("{}/git/repository", server.url);
+    ok(work, &f.token, &["push", "-q", &url, "main"]);
+    let commit = text(ok(work, &f.token, &["rev-parse", "HEAD"]));
+    let base = format!("/web/repositories/repository/commits/{commit}/changes");
+    let (status, whole) = get(&server, &base, &reader);
+    let (brief_status, brief) = get(&server, &format!("{base}?brief=1"), &reader);
+    assert_eq!((status, brief_status), (200, 200), "{whole} {brief}");
+    let told = |page: &Value, field: &str| -> Vec<Value> {
+        let changes = page["changes"].as_array().unwrap().iter();
+        changes.map(|change| change[field].clone()).collect()
+    };
+    for field in ["path", "kind", "after", "after_bytes", "after_mode"] {
+        assert_eq!(told(&brief, field), told(&whole, field), "{field}");
+    }
+    assert_eq!(told(&whole, "uncompared"), vec![json!("binary"); 3]);
+    assert_eq!(told(&brief, "uncompared"), vec![json!("unasked"); 3]);
+    assert_eq!(get(&server, &format!("{base}?brief=0"), &reader).0, 409);
+    assert_eq!(
+        get(&server, &format!("{base}?brief=1&path=61"), &reader).0,
+        409
+    );
+}

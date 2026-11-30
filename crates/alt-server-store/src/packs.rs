@@ -12,10 +12,12 @@ use alt_remote_protocol::{Publication, Receipt, ReceiptBody};
 use alt_repository_service::{Graph, validate_publication};
 use std::{path::PathBuf, sync::Arc};
 
+#[cfg(test)]
+mod named_tests;
 mod opened;
 mod published;
 mod still_led;
-pub(crate) use opened::{INLINE, opened};
+pub(crate) use opened::{INLINE, opened, pack_directory_at, pack_directory_named};
 pub use opened::{SEGMENTS_UNREAD, segment_failure};
 pub use published::{HeldPublication, HeldSegment, SEGMENT_GONE};
 pub use still_led::{
@@ -43,10 +45,7 @@ pub(crate) fn segment_file(
     if segment.len() != 32 || !segment.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return Err(Error::Integrity("segment id"));
     }
-    Ok(root
-        .join("packs")
-        .join(&alt_hash::blake3::hash(repository.as_bytes()).to_hex()[..32])
-        .join(format!("{segment}.seg")))
+    Ok(pack_directory_named(root, repository).join(format!("{segment}.seg")))
 }
 
 impl crate::ByteStore {
@@ -156,18 +155,6 @@ impl Graph for SegmentGraph<'_> {
     }
 }
 
-/// directory holding one repository's segments, created on first use
-pub(crate) fn pack_directory_at(root: &std::path::Path, repository: &str) -> Result<PathBuf> {
-    let packs = root.join("packs");
-    let path = packs.join(&alt_hash::blake3::hash(repository.as_bytes()).to_hex()[..32]);
-    if !path.is_dir() {
-        std::fs::create_dir_all(&path)?;
-        std::fs::File::open(&packs)?.sync_all()?;
-        std::fs::File::open(root)?.sync_all()?;
-    }
-    Ok(path)
-}
-
 /// a segment built from natively uploaded Git objects, not yet published
 pub(crate) struct Materialized {
     pub(crate) id: String,
@@ -255,6 +242,11 @@ impl Store {
 
     pub fn pack_directory(&self, repository: &str) -> Result<PathBuf> {
         pack_directory_at(self.bytes().root(), repository)
+    }
+
+    /// [`Self::pack_directory`] by its name alone, for one who only reads
+    pub fn pack_directory_name(&self, repository: &str) -> PathBuf {
+        pack_directory_named(self.bytes().root(), repository)
     }
 
     pub fn pack_path(&self, repository: &str, segment: &str) -> Result<PathBuf> {

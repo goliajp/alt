@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "bun test src/*.test.ts",
-    "check": "tsc -b --noEmit && bun test src/*.test.ts"
+    "test": "bun test src",
+    "check": "tsc -b --noEmit && bun test src"
   },
   "dependencies": {
     "@golia/ui": "file:vendor/golia-ui-0.1.0.tgz",

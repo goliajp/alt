@@ -1,7 +1,6 @@
 //! A browser request once its body is received: session authority, then the store.
 use super::input::{DeviceDecision, Empty};
 use super::*;
-use crate::git_response::Spill;
 use alt_json::{Value, json};
 use alt_server_store::{Credential, Store};
 use std::io::Read;
@@ -16,7 +15,9 @@ pub(super) struct Call {
     pub(super) claim: Arc<login::Claim>,
     pub(super) attempt: Option<alt_server_store::PasswordAttempt>,
     pub(super) reviews: Arc<crate::web_review::Reviews>,
-    pub(super) costly: Arc<crate::browse::Costly>,
+    pub(super) costly: Arc<crate::browse::Places>,
+    /// what the request says of the file it has already and of the part it wants
+    pub(super) conditions: crate::browse::Conditions,
     /// of the room responses have on disk, for what is written out to be sent
     pub(super) sending: alt_shares::Share,
     /// set once nobody waits for the answer
@@ -42,6 +43,7 @@ impl Call {
             attempt,
             reviews,
             costly,
+            conditions,
             sending,
             gone,
         } = self;
@@ -164,24 +166,11 @@ impl Call {
                     Some(browser.origin.clear_cookie()),
                 ))
             }
-            WebRoute::Object(repository, oid, within, true) => {
-                let asked = (oid, Some(&*gone));
-                crate::browse::shown(&mut store, &credential, &repository, asked, &within)?;
-                let found = store.open_published_object(&credential, &repository, oid)?;
-                // The bytes of a commit say who signed it as the object has it,
-                // which a page says only to some: a clone has the object.
-                if found.0 == alt_git_codec::ObjectKind::Commit {
-                    return Err(Error::Precondition(
-                        "a commit is shown by its page and held by a clone: it is not downloaded here",
-                    ));
-                }
-                // a response that waits for its turn holds no connection of the database
-                drop(store);
-                let (mut file, mut body) = (found.2, Spill::within(Some(sending)));
-                let written = std::io::copy(&mut file, &mut body).map(drop);
-                let sent =
-                    body.into_output("application/octet-stream", written.map_err(Into::into));
-                Ok((sent?, None))
+            route @ (WebRoute::Object(.., true) | WebRoute::Raw(..)) => {
+                let beside = (&costly.files, signed_in.user.id.as_str(), &conditions);
+                let asked = (&*gone, sending);
+                let sent = super::browsing::file(store, &credential, asked, route, beside)?;
+                Ok((sent, None))
             }
             WebRoute::Review(key) => {
                 let _place = reviews.begin()?;
@@ -189,7 +178,7 @@ impl Call {
                 Ok((output(page)?, None))
             }
             route => {
-                let beside = (&*costly, signed_in.user.id.as_str(), &raw[..]);
+                let beside = (&costly.pages, signed_in.user.id.as_str(), &raw[..]);
                 execute(&mut store, &credential, (&options, &gone), route, beside)
                     .map(|out| (out, None))
             }
@@ -217,7 +206,7 @@ fn execute(
     credential: &Credential,
     (options, gone): (&NativeOptions, &std::sync::atomic::AtomicBool),
     route: WebRoute,
-    (costly, account, raw): (&crate::browse::Costly, &str, &[u8]),
+    (costly, account, raw): (&Arc<crate::browse::Costly>, &str, &[u8]),
 ) -> Result<Output> {
     // a page that takes work has a place among those made at once
     let place = crate::browse::Costly::is(&route).then(|| costly.begin(account));

@@ -1,10 +1,48 @@
 //! What a search for last changes found, as an answer tells it.
-use super::last::{Last, SUMMARY, Told};
 use super::{READ, Reader, display, hex, signed};
 use crate::git_packs::id;
 use alt_git_codec::Tree;
 use alt_pack_segment::Oid;
 use alt_server_store::{Error, Result};
+
+/// The first line of what a commit says is told up to this many bytes: a
+/// line of a list, which a longer one does not fit.
+pub(super) const SUMMARY: usize = 200;
+
+#[derive(alt_json::ToJson)]
+pub struct LastPage {
+    pub(super) commit: String,
+    pub(super) path: String,
+    pub(super) display_path: String,
+    /// the entries this answer found, in the order of the directory, each
+    /// with the commit that last changed it
+    pub(super) entries: Vec<Last>,
+    /// entries of the window of a path longer than is told are sought by no answer
+    pub(super) entries_truncated: bool,
+    /// those commits, each once
+    pub(super) commits: Vec<Told>,
+    /// how many entries of the window are sought still
+    pub(super) pending: usize,
+    /// what to ask with for those, where there are any
+    pub(super) more: Option<String>,
+    /// where the window after this one begins, when this is not the last
+    pub(super) next: Option<String>,
+}
+#[derive(alt_json::ToJson)]
+pub(super) struct Last {
+    pub(super) name: String,
+    pub(super) path: String,
+    pub(super) commit: String,
+}
+#[derive(alt_json::ToJson)]
+pub(super) struct Told {
+    pub(super) commit: String,
+    /// The first line of what the commit says, up to two hundred bytes of
+    /// it; none of a commit too large to be read for it.
+    pub(super) summary: Option<String>,
+    /// when it was committed, in seconds since the epoch
+    pub(super) at: Option<String>,
+}
 
 /// what an answer is written in; the entries found past it are told by the next
 const WRITTEN: usize = 512 * 1024;

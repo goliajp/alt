@@ -123,7 +123,9 @@ impl PreparedTaskGraph {
                         || evidence.after.as_ref() == Some(&facts.record.id))
             })
         {
-            validity.reasons.push("attachments_omitted".into());
+            validity
+                .reasons
+                .push(alt_task::reason::ATTACHMENTS_OMITTED.into());
         }
         collectors.validate()?;
         let mut decisions = BTreeMap::new();
@@ -145,7 +147,9 @@ impl PreparedTaskGraph {
             .values()
             .any(|status| *status == CollectorTrust::Trusted)
         {
-            validity.reasons.push("collector_not_trusted".into());
+            validity
+                .reasons
+                .push(alt_task::reason::COLLECTOR_NOT_TRUSTED.into());
         }
         validity.reasons.sort();
         validity.reasons.dedup();

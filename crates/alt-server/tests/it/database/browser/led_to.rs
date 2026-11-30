@@ -82,6 +82,26 @@ fn a_commit_no_ref_leads_to_is_shown_to_nobody_who_knows_its_id() {
         let status = send(&server, "GET", &bare, Some(&cookie), None, None, None).status();
         assert_eq!(status, 409);
     }
+    // What a commit has at a path, as the page of it and as the bytes of the
+    // file, is given under a commit a ref leads to. The commit of the branch
+    // that is gone is in the segments with its file, and neither is given.
+    let at = |last: &str, commit: &str, name: &str| {
+        let named = if last == "source" { "ref" } else { "commit" };
+        let shown = format!("{named}={commit}&path={}", hex(name));
+        let path = format!("/web/repositories/repository/{last}?{shown}");
+        let response = send(&server, "GET", &path, Some(&cookie), None, None, None);
+        (response.status(), response.into_string().unwrap())
+    };
+    for last in ["source", "source/content"] {
+        assert_eq!(at(last, &main, "main").0, 200, "{last}");
+        assert_eq!(at(last, &below, "below").0, 200, "{last}");
+        let (status, told) = at(last, &gone, "gone");
+        assert_eq!(status, 403, "{last}");
+        assert!(!told.contains("gone") && !told.contains(&lost), "{told}");
+        assert_eq!(at(last, never, "main").0, 403, "{last}");
+    }
+    assert_eq!(at("source/content", &main, "main").1, "main\n");
+
     // A tree is downloaded as the object it is. A commit is not: it says who
     // signed it, which its page says as the accounts show themselves.
     let root = text(ok(

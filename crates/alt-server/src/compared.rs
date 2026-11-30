@@ -19,6 +19,10 @@ pub struct Hunk {
     /// old one alone does and a `+` where the new one alone does, without its
     /// line end
     pub lines: Vec<String>,
+    /// The bytes of those lines that are no UTF-8, each written in its line
+    /// as U+FFFD: the line among `lines`, where in it the character is,
+    /// counted in the units of UTF-16 a page counts a text in, and the byte.
+    pub byte_marks: Vec<[u64; 3]>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, alt_json::ToJson)]
@@ -32,6 +36,37 @@ pub struct Compared {
     pub hunks: Vec<Hunk>,
     /// how many lines of the hunks were given up to here, where more follow
     pub hunks_next: Option<String>,
+}
+
+/// What a byte that is no UTF-8 is written as in a line. A text may hold
+/// this character itself: which of them stand for a byte is told beside the
+/// line and not by the character.
+pub const BYTE_MARK: char = '\u{fffd}';
+/// the most bytes one such byte is told in beside its line: `[line,at,byte],`
+/// with a line and a place of ten digits each
+pub const MARK_TOLD: usize = 28;
+
+/// `bytes` as text after what `told` holds already, every byte that is part
+/// of no UTF-8 as [`BYTE_MARK`]. The text begins `at` units of UTF-16 into
+/// its line; each such byte is given to `mark` with where it is in the line.
+pub fn marked(bytes: &[u8], told: &mut String, mut at: u64, mut mark: impl FnMut(u64, u8)) {
+    for chunk in bytes.utf8_chunks() {
+        told.push_str(chunk.valid());
+        at += chunk.valid().encode_utf16().count() as u64;
+        for byte in chunk.invalid() {
+            told.push(BYTE_MARK);
+            mark(at, *byte);
+            at += 1;
+        }
+    }
+}
+/// how many bytes [`marked`] writes `bytes` in at the most, with what its
+/// marks are told in
+pub fn marked_len(bytes: &[u8]) -> usize {
+    let chunks = bytes.utf8_chunks();
+    chunks
+        .map(|chunk| chunk.valid().len() + (3 + MARK_TOLD) * chunk.invalid().len())
+        .sum()
 }
 
 fn text(line: &[u8]) -> &[u8] {
@@ -80,14 +115,21 @@ impl Telling {
             section: (hunk.section.as_deref())
                 .map(|section| String::from_utf8_lossy(section).into_owned()),
             lines: Vec::new(),
+            byte_marks: Vec::new(),
         };
         for (at, (tag, line)) in hunk.lines.iter().enumerate().skip(skipped) {
-            let line = lossy(text(line), *tag);
-            self.written += alt_json::to_vec(&line)?.len() + 1;
+            let (mut told, mut marks) = (String::from(char::from(*tag)), Vec::new());
+            let place = part.lines.len() as u64;
+            marked(text(line), &mut told, 1, |at, byte| {
+                marks.push([place, at, u64::from(byte)])
+            });
+            let line = told;
+            self.written += alt_json::to_vec(&line)?.len() + 1 + MARK_TOLD * marks.len();
             if self.told == self.most.0 || (self.written > self.most.1 && self.told > 0) {
                 self.next = Some((before + at).to_string());
                 break;
             }
+            part.byte_marks.append(&mut marks);
             self.told += 1;
             part.old_lines += u64::from(*tag != b'+');
             part.new_lines += u64::from(*tag != b'-');
@@ -95,6 +137,12 @@ impl Telling {
         }
         Ok(part)
     }
+}
+
+/// Whether a version is no text, by its beginning: every page that says
+/// `binary` of a file says it by this.
+pub fn binary(version: &[u8]) -> bool {
+    alt_diff::is_binary(version)
 }
 
 /// What changed from `before` to `after`, a version that is not there counted
@@ -110,7 +158,7 @@ pub fn compare(
     most: (usize, usize),
 ) -> Result<Option<Compared>> {
     let (old, new) = (before.unwrap_or_default(), after.unwrap_or_default());
-    if alt_diff::is_binary(old) || alt_diff::is_binary(new) {
+    if binary(old) || binary(new) {
         return Ok(None);
     }
     let mut compared = Compared {
@@ -141,14 +189,6 @@ pub fn compare(
     }
     compared.hunks_next = telling.next;
     Ok(Some(compared))
-}
-
-/// `line` after `tag`, what is no text in it written as the mark of that
-fn lossy(line: &[u8], tag: u8) -> String {
-    let mut told = String::with_capacity(line.len() + 1);
-    told.push(char::from(tag));
-    told.push_str(&String::from_utf8_lossy(line));
-    told
 }
 
 /// what became of a file that is there before, after, or both
@@ -256,9 +296,6 @@ mod tests {
         assert_eq!(added.hunks[0].lines, ["+a", "+b"]);
         assert_eq!((added.hunks[0].old_start, added.hunks[0].new_start), (1, 1));
         assert_eq!(compare(Some(b"a\n"), Some(b"a\0b"), 0, all).unwrap(), None);
-        // bytes that are no text are told by the mark of that
-        let latin = compare(None, Some(b"caf\xe9\n"), 0, all).unwrap().unwrap();
-        assert_eq!(latin.hunks[0].lines, ["+caf\u{fffd}"]);
         assert_eq!(
             compare(Some(b"same\n"), Some(b"same\n"), 0, all).unwrap(),
             Some(Compared::default())
@@ -267,5 +304,74 @@ mod tests {
             (kind(false, true), kind(true, false), kind(true, true)),
             ("added", "deleted", "modified")
         );
+    }
+
+    #[test]
+    fn bytes_that_are_no_utf8_are_told_beside_their_lines_and_no_character_of_a_text_is_one() {
+        let all = (usize::MAX, usize::MAX);
+        // two lines that differ in such a byte alone are told otherwise
+        let latin = compare(Some(b"caf\xe8\n"), Some(b"caf\xe9\n"), 0, all);
+        let latin = latin.unwrap().unwrap();
+        assert_eq!(latin.hunks[0].lines, ["-caf\u{fffd}", "+caf\u{fffd}"]);
+        assert_eq!(latin.hunks[0].byte_marks, [[0, 4, 0xe8], [1, 4, 0xe9]]);
+        // The characters a byte was once written as, and the one it is
+        // written as now, are what they are where a text holds them: a line
+        // with the byte and a line with the character are told apart.
+        let before = "\u{f7e9}\u{fffd}\n".as_bytes();
+        let both = compare(Some(before), Some(b"\xe9\xff\n"), 0, all);
+        let both = both.unwrap().unwrap();
+        assert_eq!(
+            both.hunks[0].lines,
+            ["-\u{f7e9}\u{fffd}", "+\u{fffd}\u{fffd}"]
+        );
+        assert_eq!(both.hunks[0].byte_marks, [[1, 1, 0xe9], [1, 2, 0xff]]);
+        let plain = compare(None, Some("caf\u{e9}\u{f7e9}\u{fffd}\n".as_bytes()), 0, all);
+        assert!(plain.unwrap().unwrap().hunks[0].byte_marks.is_empty());
+        // where a byte is in its line is counted as a page counts a text: a
+        // character beyond the first plane is two
+        let (mut told, mut marks) = (String::from("+"), Vec::new());
+        let bytes = b"a\xff\xc3\xa9\xf0\x9f\x98\x80\xe4\xb8";
+        marked(bytes, &mut told, 1, |at, byte| marks.push((at, byte)));
+        assert_eq!(told, "+a\u{fffd}\u{e9}\u{1f600}\u{fffd}\u{fffd}");
+        assert_eq!(marks, [(2, 0xff), (6, 0xe4), (7, 0xb8)]);
+        for (at, _) in &marks {
+            let unit = told.encode_utf16().nth(*at as usize);
+            assert_eq!(unit, Some(0xfffd));
+        }
+        assert!(marked_len(bytes) >= told.len() - 1 + 3 * MARK_TOLD);
+    }
+
+    #[test]
+    fn the_lines_of_a_part_say_their_bytes_by_where_they_are_in_that_part() {
+        // twelve lines each with a byte that is no UTF-8, told four at a time
+        let new: Vec<u8> = (0..12u8)
+            .flat_map(|n| [b'a' + n, 0x80 + n, b'\n'])
+            .collect();
+        let (mut given, mut bytes) = (0, Vec::new());
+        loop {
+            let part = compare(None, Some(&new), given, (4, usize::MAX)).unwrap();
+            let part = part.unwrap();
+            for hunk in &part.hunks {
+                assert_eq!(hunk.byte_marks.len(), hunk.lines.len());
+                for [line, at, byte] in &hunk.byte_marks {
+                    let told = &hunk.lines[*line as usize];
+                    assert_eq!(told.encode_utf16().nth(*at as usize), Some(0xfffd));
+                    bytes.push(*byte as u8);
+                }
+            }
+            match part.hunks_next {
+                Some(next) => given = next.parse().unwrap(),
+                None => break,
+            }
+        }
+        assert_eq!(bytes, (0x80..0x8c).collect::<Vec<u8>>());
+        // what the bytes are told in beside the lines is counted with the lines
+        let most = 10_000;
+        let lines = [0xe9, b'\n'].repeat(4000);
+        let marked = compare(None, Some(&lines), 0, (usize::MAX, most));
+        let hunks = marked.unwrap().unwrap().hunks;
+        assert!(!hunks[0].byte_marks.is_empty());
+        let written = alt_json::to_vec(&hunks).unwrap().len();
+        assert!(written < most + 256, "{written}");
     }
 }

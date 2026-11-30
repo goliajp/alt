@@ -254,15 +254,9 @@ fn an_entry_of_a_path_longer_than_is_told_is_left_out_of_every_page() {
     let url = format!("{}/git/repository", server.url);
     init(work, &f.token);
     let long = format!("under/{}", "n".repeat(5000));
-    let files = [
-        (long.as_str(), "long"),
-        ("under/short", "short"),
-        ("top", "top"),
-    ];
-    import(
-        work,
-        imported_commit(1, "importer@example.test", 1_700_000_001, &files).as_bytes(),
-    );
+    let files = [(&*long, "long"), ("under/short", "short"), ("top", "top")];
+    let imported = imported_commit(1, "importer@example.test", 1_700_000_001, &files);
+    import(work, imported.as_bytes());
     ok(work, &f.token, &["push", "-q", &url, "main"]);
     let commit = text(ok(work, &f.token, &["rev-parse", "main"]));
     let base = "/web/repositories/repository";
@@ -272,24 +266,18 @@ fn an_entry_of_a_path_longer_than_is_told_is_left_out_of_every_page() {
             .map(|entry| entry["name"].as_str().unwrap().to_owned())
             .collect()
     };
+    let within = format!("commit={commit}&path={under}");
     for (asked, left_out) in [
-        (format!("{base}/tree?commit={commit}&path={under}"), true),
+        (format!("{base}/tree?{within}"), true),
         (format!("{base}/source?ref=main&path={under}"), true),
-        (
-            format!("{base}/tree/commits?commit={commit}&path={under}"),
-            true,
-        ),
+        (format!("{base}/tree/commits?{within}"), true),
         (format!("{base}/tree?commit={commit}"), false),
         (format!("{base}/tree/commits?commit={commit}"), false),
     ] {
         let (status, page) = get(&server, &asked, &reader);
         assert_eq!(status, 200, "{asked}: {page}");
         assert_eq!(page["entries_truncated"], left_out, "{asked}");
-        let told = if left_out {
-            vec!["short"]
-        } else {
-            vec!["top", "under"]
-        };
+        let told: &[&str] = [&["top", "under"][..], &["short"]][usize::from(left_out)];
         assert_eq!(names(&page), told, "{asked}");
         assert!(alt_json::to_vec(&page).unwrap().len() < 4096, "{asked}");
     }
@@ -299,12 +287,9 @@ fn an_entry_of_a_path_longer_than_is_told_is_left_out_of_every_page() {
         &format!("{base}/commits/{commit}/changes"),
         &reader,
     );
-    assert_eq!(status, 200, "{page}");
-    assert_eq!(
-        (&page["files"], &page["files_truncated"]),
-        (&json!(2), &json!(true))
-    );
+    let found = (&page["files"], &page["files_truncated"]);
+    assert_eq!((status, found), (200, (&json!(2), &json!(true))), "{page}");
     // what a search goes on from names no entry that is left out
-    let more = format!("{base}/tree/commits?commit={commit}&path={under}&more={commit}:0-1");
+    let more = format!("{base}/tree/commits?{within}&more={commit}:0-1");
     assert_eq!(get(&server, &more, &reader).0, 409);
 }

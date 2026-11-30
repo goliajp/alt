@@ -325,7 +325,7 @@ impl Store {
         crate::browser::audit_details(
             &mut tx,
             claims.account_id.as_str(),
-            "cloud.login",
+            crate::audited::CLOUD_LOGIN,
             &digest,
             &Jsonb(
                 alt_json::json!({"session_id": Serde(&claims.session_id), "membership_id":Serde(&claims.membership_id), "browser":browser}),

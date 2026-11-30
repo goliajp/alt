@@ -182,9 +182,9 @@ mod tests {
         let split =
             |url, bare: &str, who| assert_eq!(split_userinfo(url), Ok((bare.to_owned(), who)));
         split(
-            "https://madpush-push@alt.golia.jp/git/madpush",
-            "https://alt.golia.jp/git/madpush",
-            user("madpush-push", None),
+            "https://courier-push@forge.example/git/courier",
+            "https://forge.example/git/courier",
+            user("courier-push", None),
         );
         split(
             "http://alice:secret@127.0.0.1:8080/r.git",

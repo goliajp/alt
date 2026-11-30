@@ -61,7 +61,7 @@ fn user(row: &alt_pg::Row) -> Result<LocalUser> {
 pub(crate) fn audit(
     tx: &mut Transaction<'_>,
     actor: &str,
-    action: &str,
+    action: crate::audited::Action,
     subject: &str,
 ) -> Result<()> {
     audit_details(tx, actor, action, subject, &Jsonb(alt_json::json!({})))
@@ -69,19 +69,19 @@ pub(crate) fn audit(
 pub(crate) fn audit_details(
     tx: &mut Transaction<'_>,
     actor: &str,
-    action: &str,
+    action: crate::audited::Action,
     subject: &str,
     details: &Jsonb,
 ) -> Result<()> {
     let time = integer(now(tx)?)?;
-    tx.execute("INSERT INTO alt_instance_audit(actor_id,action,subject_id,details,occurred_at) VALUES($1,$2,$3,$4,$5)", &[&actor,&action,&subject,&details,&time])?;
+    tx.execute("INSERT INTO alt_instance_audit(actor_id,action,subject_id,details,occurred_at) VALUES($1,$2,$3,$4,$5)", &[&actor,&action.0,&subject,&details,&time])?;
     Ok(())
 }
 pub(crate) fn audit_admin(
     tx: &mut Transaction<'_>,
     spec: &crate::InstanceSpec,
     admin: &Credential,
-    action: &str,
+    action: crate::audited::Action,
     subject: &str,
     details: Jsonb,
 ) -> Result<()> {
@@ -109,7 +109,12 @@ impl Store {
         tx.execute("INSERT INTO alt_browser_binding(singleton,public_origin) VALUES(true,$1) ON CONFLICT(singleton) DO NOTHING", &[&origin.as_str()])?;
         binding(&mut tx, origin)?;
         let actor: String = credential_row(&mut tx, &self.spec, admin)?.get("actor_id");
-        audit(&mut tx, &actor, "browser.enable", origin.as_str())?;
+        audit(
+            &mut tx,
+            &actor,
+            crate::audited::BROWSER_ENABLE,
+            origin.as_str(),
+        )?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)
     }
     pub fn check_browser_binding(&mut self, origin: Option<&PublicOrigin>) -> Result<()> {
@@ -220,7 +225,7 @@ impl Store {
             &[&credential.digest],
         )?;
         let actor: String = row.get("actor_id");
-        audit(&mut tx, &actor, "session.logout", &actor)?;
+        audit(&mut tx, &actor, crate::audited::SESSION_LOGOUT, &actor)?;
         tx.commit().map_err(|_| Error::OutcomeUnknown)
     }
     pub fn disable_local_user(

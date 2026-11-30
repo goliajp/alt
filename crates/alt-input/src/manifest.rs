@@ -1,4 +1,4 @@
-use crate::{Error, Result, checked_path, identity};
+use crate::{Error, Result, checked_path, identity, reason};
 use alt_json::{FromJson, ToJson};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -139,10 +139,10 @@ impl Context {
     pub fn uncertainty(&self) -> Vec<String> {
         let mut reasons = Vec::new();
         if !self.environment.complete {
-            reasons.push("environment_incomplete".into());
+            reasons.push(reason::ENVIRONMENT_INCOMPLETE.into());
         }
         if self.tools.is_empty() {
-            reasons.push("tools_missing".into());
+            reasons.push(reason::TOOLS_MISSING.into());
         }
         for tool in &self.tools {
             if tool.version.is_empty()
@@ -151,14 +151,14 @@ impl Context {
                     .as_ref()
                     .is_none_or(|id| id.len() != 64 || !id.bytes().all(|b| b.is_ascii_hexdigit()))
             {
-                reasons.push(format!("tool_unknown:{}", tool.name));
+                reasons.push(reason::of(reason::TOOL_UNKNOWN, &tool.name));
             }
         }
         for dependency in &self.external {
             if dependency.provider.is_empty()
                 || dependency.version.as_ref().is_none_or(String::is_empty)
             {
-                reasons.push(format!("external_unknown:{}", dependency.provider));
+                reasons.push(reason::of(reason::EXTERNAL_UNKNOWN, &dependency.provider));
             }
         }
         reasons

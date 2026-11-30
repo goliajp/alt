@@ -1,6 +1,6 @@
 //! The routes that page through what a repository holds.
 use super::{Error, Result, WebRoute, Within, arguments, id, identity};
-use crate::browse::Sought;
+use crate::browse::{Sought, Told};
 
 /// what a page begins after: how many of what it lists the pages before held
 fn count(after: Option<String>) -> Result<usize> {
@@ -31,15 +31,23 @@ pub(super) fn history(repository: &str, query: Option<&str>) -> Result<WebRoute>
     Ok(WebRoute::History(identity(repository)?, after, sought))
 }
 
-/// what a commit changed: a page of the files, or the file `path` names from
-/// a line of its hunks on
+/// what a commit changed: a page of the files, with what changed in each or,
+/// asked for `brief`, without; or the file `path` names from a line of its
+/// hunks on
 pub(super) fn changes(repository: &str, commit: &str, query: Option<&str>) -> Result<WebRoute> {
-    let mut args = arguments(query, &["path", "after"])?;
+    let mut args = arguments(query, &["path", "after", "brief"])?;
     let after = count(args.remove("after"))?;
+    let brief = args.remove("brief").map(|brief| brief.parse::<u8>());
+    let told = match (args.remove("path"), brief) {
+        (Some(path), None) => Told::File(path),
+        (None, None) => Told::Compared,
+        (None, Some(Ok(1))) => Told::Brief,
+        _ => return Err(Error::Precondition("query arguments")),
+    };
     Ok(WebRoute::Changes(
         identity(repository)?,
         id(commit)?,
-        args.remove("path"),
+        told,
         after,
     ))
 }
@@ -73,6 +81,18 @@ pub(super) fn entry(repository: &str, query: Option<&str>) -> Result<WebRoute> {
         args.remove("path").unwrap_or_default(),
         after,
     ))
+}
+
+/// the bytes of the file a ref has at a path, or a commit named as one
+pub(super) fn raw(repository: &str, query: Option<&str>) -> Result<WebRoute> {
+    let mut args = arguments(query, &["ref", "commit", "path"])?;
+    let name = match (args.remove("ref"), args.remove("commit")) {
+        (Some(reference), None) if reference.len() <= 1024 => reference,
+        (None, Some(commit)) => id(&commit)?.to_string(),
+        _ => return Err(Error::Precondition("one of ref and commit")),
+    };
+    let path = args.remove("path").unwrap_or_default();
+    Ok(WebRoute::Raw(identity(repository)?, name, path))
 }
 
 /// the commits that last changed the entries of a directory from the one

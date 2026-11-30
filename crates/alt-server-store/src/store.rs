@@ -203,6 +203,9 @@ impl Store {
             recovery_epoch: 1,
         };
         scope.validate()?;
+        if crate::RESERVED_REPOSITORY_NAMES.contains(&repository) {
+            return Err(Error::Precondition("repository name is reserved"));
+        }
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         require_admin(&mut tx, &self.spec, admin)?;
@@ -212,7 +215,7 @@ impl Store {
             &mut tx,
             &self.spec,
             admin,
-            "repository.create",
+            crate::audited::REPOSITORY_CREATE,
             repository,
             Jsonb(alt_json::json!({"quota_bytes":quota_bytes.to_string()})),
         )?;
@@ -242,7 +245,7 @@ impl Store {
             &mut tx,
             &self.spec,
             admin,
-            "repository.policies",
+            crate::audited::REPOSITORY_POLICIES,
             repository,
             Jsonb(alt_json::json!({"policies":policies})),
         )?;
@@ -267,7 +270,7 @@ impl Store {
         crate::browser::audit_details(
             &mut tx,
             &actor,
-            "credential.revoke",
+            crate::audited::CREDENTIAL_REVOKE,
             &token_digest(token),
             &Jsonb(alt_json::json!({})),
         )?;

@@ -1,7 +1,7 @@
 //! Server-owned platform transport. Network operations never hold a product
 //! database transaction; every resulting lease is checked again by the store.
 use alt_cloud_client::{Client, GrantSealer};
-use alt_server_store::{Error, Renewal, Result, Store};
+use alt_server_store::{Credential, Error, Renewal, Result, Store};
 use asking::Asked;
 use golia_platform_contract::{Audience, Secret};
 
@@ -113,7 +113,13 @@ impl Runtime {
         store.authenticate(token)?;
         Ok(value.public_view())
     }
-    pub fn refresh(&self, store: &mut Store, token: &str) -> Result<()> {
+    /// Has the lease of the service and that of the account of `token`
+    /// renewed where they near their end. Where the platform was not asked
+    /// or gave no answer, the request goes on under the lease as it is: who
+    /// it was found to be then is told, and is who the request is taken to
+    /// be, so that a lease that ends a moment later is not held against a
+    /// request that was let in under it.
+    pub fn refresh(&self, store: &mut Store, token: &str) -> Result<Option<Credential>> {
         // check that a local credential exists before admitting control traffic
         store.cloud_refresh(token)?;
         // one that waited for another's asking goes by what that one was told
@@ -185,13 +191,13 @@ impl Runtime {
                     return Err(Error::Unauthorized);
                 }
                 Some((Err(_), _)) | None => match store.authenticate(token) {
-                    Ok(_) => (),
+                    Ok(caller) => return Ok(Some(caller)),
                     Err(Error::Unauthorized) => return Err(Error::AuthorityUnavailable),
                     Err(error) => return Err(error),
                 },
             }
             break;
         }
-        Ok(())
+        Ok(None)
     }
 }

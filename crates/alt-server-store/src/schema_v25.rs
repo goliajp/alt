@@ -35,7 +35,7 @@ fn the_name_of_the_operator(tx: &mut Transaction<'_>, time: i64) -> Result<()> {
         crate::browser::audit_details(
             tx,
             OPERATOR,
-            "credential.operator_name",
+            crate::audited::CREDENTIAL_OPERATOR_NAME,
             OPERATOR,
             &details,
         )?;
