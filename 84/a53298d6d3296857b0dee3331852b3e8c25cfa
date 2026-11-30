@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: tell the bytes of a line that are no text beside the line, and leave every character of a text what it is
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/json_tests.rs
+touched: crates/alt-server/src/compared.rs
+touched: crates/alt-server/src/web_review.rs
+touched: crates/alt-server/src/web_review/tests.rs
+touched: crates/alt-server/src/web_review/whole.rs
+touched: crates/alt-server/tests/fixtures/json/browse-pages.txt
+touched: crates/alt-server/tests/it/database/browser/changes.rs
