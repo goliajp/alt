@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: tell the actions of the record of operations and every reason of evidence in words, call an agent by one word, and end no words in Chinese or Japanese with a full stop
+author-type: human
+author: doracawl
+touched: workbench/src/audit-copy.ts
+touched: workbench/src/browse-copy.ts
+touched: workbench/src/change-copy.ts
+touched: workbench/src/copy.test.ts
+touched: workbench/src/i18n.ts
+touched: workbench/src/migration-copy.ts
+touched: workbench/src/settings-admin.tsx
+touched: workbench/src/settings-copy.ts
+touched: workbench/src/shell-copy.ts
