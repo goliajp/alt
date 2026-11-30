@@ -48,11 +48,11 @@ function AccountMenu({ signOut }: { signOut: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const close = (event: MouseEvent) => { if (ref.current?.open && event.target instanceof Node && !ref.current.contains(event.target)) ref.current.open = false; };
-    // Escape closes the menu and gives the focus back to what opened it
-    const key = (event: KeyboardEvent) => { if (event.key === 'Escape' && ref.current?.open) { ref.current.open = false; ref.current.querySelector('summary')?.focus(); } };
+    // Escape closes the menu and gives the focus back to what opened it: the key is the menu's then, and goes no further
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape' && ref.current?.open) { ref.current.open = false; ref.current.querySelector('summary')?.focus(); event.stopPropagation(); } };
     document.addEventListener('click', close);
-    document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', key); };
+    document.addEventListener('keydown', key, true);
+    return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', key, true); };
   }, []);
   const shut = () => { if (ref.current) ref.current.open = false; };
   const name = session.user.login_name;
