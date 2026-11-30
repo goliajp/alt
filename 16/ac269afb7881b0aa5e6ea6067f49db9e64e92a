@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: look once at the entries of a directory that lists tracked files under other names
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/walk.rs
+touched: crates/alt-worktree/src/walk/listing.rs
+touched: crates/alt-worktree/src/walk/spelled.rs
