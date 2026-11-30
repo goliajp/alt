@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the tests and the edit of the tree within the lines a function has
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_edit.rs
+touched: crates/alt-cli/tests/it/casefold_left/stopped.rs
+touched: crates/alt-cli/tests/it/daemon_started/gone.rs
+touched: crates/alt-cli/tests/it/daemon_started/mute.rs
