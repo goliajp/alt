@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: show no more images of a document than a bound, none larger than a bound on the page, and what an image is named where it is not drawn
+author-type: human
+author: doracawl
+touched: workbench/src/markdown/render.tsx
+touched: workbench/src/markdown/size.test.tsx
+touched: workbench/src/style-pages.css
