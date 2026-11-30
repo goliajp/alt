@@ -24,6 +24,7 @@ mod reserved;
 mod reviews;
 mod settings;
 mod signers;
+mod stored;
 mod tree_pages;
 mod unwaited;
 mod withheld;

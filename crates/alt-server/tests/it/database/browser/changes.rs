@@ -174,6 +174,10 @@ fn made(work: &Path, token: &str, url: &str) -> Made {
     write(work, b"bin.dat", b"\0\x01\x02 first");
     write(work, b"mode.sh", b"#!/bin/sh\n");
     write(work, b"gone.txt", b"gone\n");
+    // a file that becomes a directory, and a directory that becomes a file
+    write(work, b"turned", b"a file\n");
+    write(work, b"turned-too.txt", b"beside it\n");
+    write(work, b"was-dir/inner.txt", b"inside\n");
     write(work, b"big.txt", big.as_bytes());
     write(work, latin, b"latin\n");
     write(work, special, b"special\n");
@@ -188,6 +192,11 @@ fn made(work: &Path, token: &str, url: &str) -> Made {
     let executable = std::os::unix::fs::PermissionsExt::from_mode(0o755);
     std::fs::set_permissions(work.join("mode.sh"), executable).unwrap();
     std::fs::remove_file(work.join("gone.txt")).unwrap();
+    std::fs::remove_file(work.join("turned")).unwrap();
+    write(work, b"turned/inner.txt", b"now inside\n");
+    write(work, b"turned-too.txt", b"beside it still\n");
+    std::fs::remove_dir_all(work.join("was-dir")).unwrap();
+    write(work, b"was-dir", b"now a file\n");
     write(work, b"added.txt", b"new\n");
     write(
         work,
@@ -297,7 +306,7 @@ fn the_changes_of_a_commit_are_the_files_and_the_lines_git_tells() {
     };
     let root = against(&first, &[&first]);
     assert_eq!(root["parent"], Value::Null);
-    assert_eq!(root["files"], 8);
+    assert_eq!(root["files"], 11);
     assert_eq!(change(&root, b"big.txt")["uncompared"], "size");
     let page = against(&second, &[&first, &second]);
     assert_eq!(page["parent"], first.as_str());
