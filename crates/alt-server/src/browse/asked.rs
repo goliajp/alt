@@ -39,16 +39,17 @@ fn number(text: &str) -> Option<u64> {
 }
 
 /// The part `range` asks for of a file of `len` bytes. One run of bytes is
-/// given. A header that is not written as a range of bytes is, says nothing:
-/// the answer is the whole file, as it is to one that asks for several runs.
+/// given. A header that is not written as a range of bytes is, says nothing,
+/// a blank anywhere in it among that: the answer is the whole file, as it is
+/// to one that asks for several runs.
 pub(super) fn part(range: &str, len: u64) -> Part {
     let Some((unit, run)) = range.split_once('=') else {
         return Part::Whole;
     };
-    if !unit.trim().eq_ignore_ascii_case("bytes") {
+    if !unit.eq_ignore_ascii_case("bytes") {
         return Part::Whole;
     }
-    let Some((first, last)) = run.trim().split_once('-') else {
+    let Some((first, last)) = run.split_once('-') else {
         return Part::Whole;
     };
     match (number(first), number(last)) {
@@ -67,26 +68,38 @@ pub(super) fn part(range: &str, len: u64) -> Part {
     }
 }
 
-/// The tags `listed` names, each with whether it is a weak one. A tag has no
-/// comma in it here: the tag of a file is its id.
-fn tags(listed: &str) -> impl Iterator<Item = (bool, &str)> {
-    (listed.split(',').map(str::trim)).map(|one| match one.strip_prefix("W/") {
-        Some(weak) => (true, weak),
-        None => (false, one),
-    })
+/// The tags `listed` names, each with whether it is a weak one; none where
+/// something in the list is not written as a tag is, which is no list of
+/// tags then. A tag has no comma in it here: the tag of a file is its id.
+fn tags(listed: &str) -> Option<Vec<(bool, &str)>> {
+    fn tag(one: &str) -> Option<(bool, &str)> {
+        let (weak, tag) = match one.strip_prefix("W/") {
+            Some(weak) => (true, weak),
+            None => (false, one),
+        };
+        let within = tag.strip_prefix('"')?.strip_suffix('"')?;
+        let written = |b: u8| b == 0x21 || (0x23..=0x7e).contains(&b) || b >= 0x80;
+        within.bytes().all(written).then_some((weak, tag))
+    }
+    let listed = listed.split(',').map(str::trim);
+    listed.filter(|one| !one.is_empty()).map(tag).collect()
 }
 
 /// What the headers of a request come to for a file of `len` bytes whose tag
 /// is `tag`, in the order HTTP has them weighed: `If-Match`, then
 /// `If-None-Match`, then `Range` under `If-Range`. `If-Match` and `If-Range`
 /// name a file by a strong tag alone; `If-Range` names one tag, and a date
-/// in it is the date of no file here.
+/// in it is the date of no file here. What is neither `*` nor a list of
+/// tags names no file: nobody has the file by it, and nothing is acted on.
 pub(super) fn wanted(asked: &Conditions, tag: &str, len: u64) -> Wanted {
-    let strong = |listed: &str| tags(listed).any(|(weak, one)| !weak && one == tag);
+    let named = |listed: &str, by: fn(bool) -> bool| {
+        tags(listed).is_some_and(|tags| tags.iter().any(|(weak, one)| by(*weak) && *one == tag))
+    };
+    let strong = |listed: &str| named(listed, |weak| !weak);
     if (asked.if_match.as_deref()).is_some_and(|listed| listed.trim() != "*" && !strong(listed)) {
         return Wanted::Unmet;
     }
-    let has = |listed: &str| listed.trim() == "*" || tags(listed).any(|(_, one)| one == tag);
+    let has = |listed: &str| listed.trim() == "*" || named(listed, |_| true);
     if asked.none_match.as_deref().is_some_and(has) {
         return Wanted::Has;
     }
@@ -142,6 +155,11 @@ mod tests {
             "bytes=-abc",
             "bytes=1 - 3",
             "bytes=+1-3",
+            "bytes = 0-3",
+            "bytes =0-3",
+            "bytes= 0-3",
+            "bytes=0-3 ",
+            " bytes=0-3",
             "",
         ] {
             assert_eq!(part(whole, 10), Whole, "{whole}");
@@ -169,6 +187,31 @@ mod tests {
         }
         let other = of(|asked| asked.none_match = Some("\"another\"".into()));
         assert_eq!(other, Wanted::Part(Whole));
+        // an empty place in the list is passed over
+        let spaced = of(|asked| asked.none_match = Some(format!("\"x\", , {TAG},")));
+        assert_eq!(spaced, Wanted::Has);
+    }
+
+    #[test]
+    fn what_is_neither_all_files_nor_a_list_of_tags_names_no_file() {
+        let bare = TAG.trim_matches('"');
+        for listed in [
+            format!("*, {TAG}"),
+            format!("{TAG}, *"),
+            format!("{TAG}, x"),
+            format!("{TAG}, \"a b\""),
+            format!("{TAG}, w/\"x\""),
+            format!("{TAG} {TAG}"),
+            format!("{bare}, {TAG}"),
+            format!("{TAG}, \""),
+        ] {
+            // nobody has the file by it
+            let has = of(|asked| asked.none_match = Some(listed.clone()));
+            assert_eq!(has, Wanted::Part(Whole), "{listed}");
+            // and it is the file nothing is to be done to
+            let matched = of(|asked| asked.if_match = Some(listed.clone()));
+            assert_eq!(matched, Wanted::Unmet, "{listed}");
+        }
     }
 
     #[test]
