@@ -33,13 +33,14 @@ impl NativeRepo<'_> {
     pub(in crate::native) fn left_out(&self, entries: &[WorkEntry]) -> Res<LeftOut> {
         let mut out: HashSet<Vec<u8>> = HashSet::new();
         let mut groups = Vec::new();
-        if !self.folds()? {
+        let folds = self.folds()?;
+        if !self.may_meet(entries.iter().map(|e| &e.path))? {
             return Ok((out, groups));
         }
         loop {
             let live = entries.iter().map(|e| &e.path);
             let live: Vec<&BString> = live.filter(|p| !out.contains(p.as_slice())).collect();
-            let clashes = self.clashes(&live, true)?;
+            let clashes = self.clashes(&live, folds)?;
             let mut clashes = clashes.iter().filter(|c| !c.beneath.is_empty()).peekable();
             if clashes.peek().is_none() {
                 return Ok((out, groups));

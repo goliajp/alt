@@ -163,3 +163,33 @@ fn a_file_and_a_directory_that_are_one_name_in_two_forms_are_not_checked_out_tog
         }
     }
 }
+
+/// An import of a tree that has a name in both forms, or a plain letter
+/// and a letter that comes apart into it, writes one file for the two as
+/// a clone by git does, and says which paths met: where case is folded,
+/// and where it is told apart and the two are one name all the same.
+#[test]
+#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
+fn an_import_says_which_names_met_where_case_is_told_apart_as_well() {
+    for place in places() {
+        for (first, second) in [(COMPOSED, DECOMPOSED), ("K", "\u{212a}")] {
+            let source = source((first, "kept\n"), (second, "other\n"));
+            let head = ["symbolic-ref", "HEAD", "refs/heads/both"];
+            ok(git(source.path(), &head));
+            ok(git(source.path(), &["read-tree", "HEAD"]));
+            let held = alt_os::temp::tempdir_in(&place).unwrap();
+            let repo = held.path().join("r");
+            let out = alt(source.path(), &["import", repo.to_str().unwrap()]);
+            let said = String::from_utf8_lossy(&out.stderr).into_owned() + &ok(out);
+            let at = place.display();
+            let met = "warning: the following paths have collided";
+            assert!(said.contains(met), "{at}, {first}: {said}");
+            for name in [first, second] {
+                assert!(said.contains(&format!("  '{name}'\n")), "{at}: {said}");
+            }
+            let left: Vec<_> = std::fs::read_dir(&repo).unwrap().collect();
+            // the one file, and the directory of the store
+            assert_eq!(left.len(), 2, "{at}, {first}: {left:?}");
+        }
+    }
+}

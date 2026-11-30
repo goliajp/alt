@@ -175,7 +175,7 @@ impl NativeRepo<'_> {
     /// them, each group in the order of its paths: of a group the tree
     /// holds one file, with what the path written last put there.
     pub(in crate::native) fn collided(&self, entries: &[WorkEntry]) -> Res<Vec<Vec<BString>>> {
-        if !self.folds()? {
+        if !self.may_meet(entries.iter().map(|e| &e.path))? {
             return Ok(Vec::new());
         }
         let mut reached: std::collections::BTreeMap<(u64, u64), Vec<BString>> = Default::default();
