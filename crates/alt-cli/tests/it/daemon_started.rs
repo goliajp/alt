@@ -13,6 +13,7 @@ use alt_cli::daemon_meta::{CALLER_SIGNING, EXACT_STATS, HELLO, SYNCED_MARKERS};
 use crate::like_git::{alt, ok};
 
 mod gone;
+mod halted;
 mod mute;
 
 /// A directory with this build's `alt` in it and, for its `altd`, a

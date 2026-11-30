@@ -10,7 +10,7 @@ fn mute(sock: &Path) -> std::process::Child {
 
 /// A process that listens at `sock`, takes no connection and `then`
 /// goes on as that says.
-fn listening(sock: &Path, then: &str) -> std::process::Child {
+pub(super) fn listening(sock: &Path, then: &str) -> std::process::Child {
     let listens = format!(
         "import signal, socket, sys, time\n\
          s = socket.socket(socket.AF_UNIX)\n\
@@ -166,21 +166,6 @@ fn counted(sock: &Path, daemon: u32, round: usize) -> u32 {
         }
         std::thread::sleep(Duration::from_millis(5));
     }
-}
-
-/// The wait for a daemon that was told to stop is over when the daemon
-/// is: given an hour, it ends with the process, and not with the hour.
-#[test]
-fn the_wait_for_a_daemon_told_to_stop_ends_with_the_daemon_and_not_with_the_time_given() {
-    use alt_cli::daemon_meta::{Halted, halt};
-    let dir = alt_os::temp::tempdir().unwrap();
-    let sock = dir.path().join("daemon.sock");
-    let mut daemon = mute(&sock);
-    let named = daemon.id();
-    let ended = std::thread::spawn(move || daemon.wait().unwrap());
-    let hour = Duration::from_secs(3600);
-    assert_eq!(halt(&sock, named, hour), Halted::Stopped);
-    assert!(!ended.join().unwrap().success());
 }
 
 /// A daemon that does not stop when told to: the command that waited
