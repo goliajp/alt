@@ -249,40 +249,41 @@ fn a_verdict_is_not_kept_where_the_checkout_it_leads_to_is_refused() {
     assert!(went.contains("Bisecting: "), "{went}");
 }
 
-/// A bisection looks at the checkout of the commit it is to test as
-/// that checkout is looked at when it is made, and holds the workspace
-/// from before it looks: no other command of the workspace comes
-/// between what it found and what it does.
+/// A command that writes holds the workspace from before it looks at
+/// anything: no other command of the workspace comes between what it
+/// finds and what it does. A bisection is such a command, and so is the
+/// switch to a branch.
 #[test]
-fn a_bisection_holds_the_workspace_from_before_it_looks_at_its_checkout() {
+fn a_command_that_writes_holds_the_workspace_from_where_it_begins() {
     let dir = alt_os::temp::tempdir().unwrap();
     let root = dir.path();
     with_a_file_that_leaves(root);
-    let hold = root.join(".alt/looked");
-    let mut begun = crate::alt_command();
-    begun.current_dir(root).env("ALT_NO_DAEMON", "1");
-    begun.env("ALT_HOLD_AT", format!("bisect-looked:{}", hold.display()));
-    begun.args(["bisect", "start", "main", "main~7"]);
-    begun.stdout(std::process::Stdio::piped());
-    let mut begun = begun.spawn().unwrap();
-    while !hold.exists() {
-        let ended = begun.try_wait().unwrap();
-        assert!(ended.is_none(), "it ended before it had looked: {ended:?}");
-        std::thread::sleep(std::time::Duration::from_millis(5));
+    let hold = root.join(".alt/begun");
+    let asked: [&[&str]; 2] = [
+        &["switch", "-c", "other"],
+        &["bisect", "start", "main", "main~7"],
+    ];
+    for args in asked {
+        let mut begun = crate::alt_command();
+        begun.current_dir(root).env("ALT_NO_DAEMON", "1");
+        begun.env("ALT_HOLD_AT", format!("write-begun:{}", hold.display()));
+        begun.args(args).stdout(std::process::Stdio::piped());
+        let mut begun = begun.spawn().unwrap();
+        while !hold.exists() {
+            let ended = begun.try_wait().unwrap();
+            assert!(ended.is_none(), "{args:?} ended before it began: {ended:?}");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        // nothing of a bisection is there yet
+        assert!(!root.join(".alt/BISECT_STATE").exists());
+        let mut lock = std::fs::File::options();
+        let lock = lock.read(true).write(true);
+        let lock = lock.open(root.join(".alt/write.lock")).unwrap();
+        let free = alt_os::lock::try_acquire(&lock, alt_os::lock::Mode::Exclusive).unwrap();
+        assert!(!free, "the workspace is not held as {args:?} begins");
+        drop(lock);
+        std::fs::remove_file(&hold).unwrap();
+        ok(begun.wait_with_output().unwrap());
     }
-    // it has looked, and nothing of a bisection is there yet
-    assert!(!root.join(".alt/BISECT_STATE").exists());
-    let mut lock = std::fs::File::options();
-    let lock = lock.read(true).write(true);
-    let lock = lock.open(root.join(".alt/write.lock")).unwrap();
-    let free = alt_os::lock::try_acquire(&lock, alt_os::lock::Mode::Exclusive).unwrap();
-    assert!(
-        !free,
-        "the workspace is not held while the checkout is looked at"
-    );
-    drop(lock);
-    std::fs::remove_file(&hold).unwrap();
-    let began = ok(begun.wait_with_output().unwrap());
-    assert!(began.contains("Bisecting: "), "{began}");
     assert!(root.join(".alt/BISECT_STATE").exists());
 }

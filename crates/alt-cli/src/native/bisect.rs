@@ -76,19 +76,14 @@ impl NativeRepo<'_> {
 
     /// The checkout of the commit `next` has tested from `at`, looked
     /// at as any checkout is before it is made, and before a verdict is
-    /// kept or a ref moved; none where there is nothing to test. The
-    /// workspace is locked from here to the end of the command.
+    /// kept or a ref moved; none where there is nothing to test.
     fn looked_test(&mut self, next: &Next, at: ObjectId) -> Res<Option<CheckoutIntent>> {
         let Next::Test(commit, ..) = next else {
             return Ok(None);
         };
-        self.lock_workspace()?;
         self.ensure_clean("bisect")?;
         let (old, target) = (self.commit_entries(at)?, self.commit_entries(*commit)?);
-        let looked = self.looked_checkout(&old, &target)?;
-        #[cfg(debug_assertions)]
-        crate::crash::held("bisect-looked");
-        Ok(Some(looked))
+        Ok(Some(self.looked_checkout(&old, &target)?))
     }
 
     /// `alt bisect good|bad|skip [<rev>...]`: record a verdict (on the
