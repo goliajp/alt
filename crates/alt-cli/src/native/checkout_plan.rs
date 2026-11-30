@@ -61,7 +61,7 @@ impl NativeRepo<'_> {
     pub(super) fn preflight_checkout(&self, old: &[WorkEntry], target: &[WorkEntry]) -> Res<()> {
         self.preflight_paths(old, target)?;
         let coming = Coming::of(old, target, &unchanged(old, target));
-        self.ensure_new_apart(&coming).map_err(plainly)
+        self.ensure_new_apart(&coming)
     }
 
     /// The checks of [`preflight_checkout`](Self::preflight_checkout) but
@@ -72,12 +72,17 @@ impl NativeRepo<'_> {
             old.iter().map(|e| e.path.as_slice()).collect();
         let same = unchanged(old, target);
         let coming = Coming::of(old, target, &same);
-        let respelled = self.respelled_by(&coming).map_err(plainly)?;
+        let respelled = self.respelled_by(&coming)?;
         let tracked = |p: &[u8]| old_paths.contains(p) || respelled.contains_key(p);
+        let changed = old.iter().filter(|e| !same.contains(e.path.as_slice()));
+        let stay = target.iter().map(|e| &e.path);
+        let stay = stay.filter(|path| old_paths.contains(path.as_slice()));
+        self.ensure_none_shared(changed.map(|e| &e.path), stay)?;
         let standing = self.standing_of(old, target, &tracked)?;
         if let Some(file) = standing.stops() {
             let tracked = old.iter().map(|e| &e.path);
-            return Err(self.why_in_the_way(file, tracked)?.into());
+            let why = self.why_in_the_way(file, tracked)?;
+            return Err(crate::machine::Failure::refusal("precondition_failed", why).into());
         }
         if let Some(directory) = standing.directories.first() {
             return Err(holds_untracked(directory));
@@ -138,8 +143,7 @@ impl NativeRepo<'_> {
         let old_paths: std::collections::HashSet<&[u8]> =
             old.iter().map(|e| e.path.as_slice()).collect();
         let same = unchanged(old, target);
-        let respelled = self.respelled_by(&Coming::of(old, target, &same));
-        let respelled = respelled.map_err(plainly)?;
+        let respelled = self.respelled_by(&Coming::of(old, target, &same))?;
         let tracked = |p: &[u8]| old_paths.contains(p) || respelled.contains_key(p);
         let mut rules = self.rules();
         // an ignored file where a directory is needed goes as a tracked
@@ -250,15 +254,6 @@ fn target_index(target: &[WorkEntry]) -> Res<Index> {
     };
     index_file::ensure_sound(&index)?;
     Ok(index)
-}
-
-/// A refusal as a checkout says what stands in its way: as its own
-/// failure, like a file that is not tracked.
-fn plainly(error: Box<dyn std::error::Error>) -> Box<dyn std::error::Error> {
-    match error.downcast::<crate::machine::Failure>() {
-        Ok(refusal) => refusal.message.into(),
-        Err(other) => other,
-    }
 }
 
 /// Says of a submodule directory left in place what git says. A command

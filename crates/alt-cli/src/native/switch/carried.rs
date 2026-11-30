@@ -95,15 +95,6 @@ pub(in crate::native) struct Words {
     pub move_first: &'static str,
 }
 
-/// Who refuses a tree two of whose paths are one file here.
-#[derive(PartialEq, Eq, Clone, Copy)]
-pub(in crate::native) enum Apart {
-    /// the command that moves HEAD, as a switch does
-    Here,
-    /// the checkout the command ends with, as that of a merge
-    AtCheckout,
-}
-
 pub(in crate::native) const SWITCH: Words = Words {
     verb: "checkout",
     commit_first: "Please commit your changes or stash them before you switch branches.",
@@ -121,15 +112,14 @@ impl NativeRepo<'_> {
     /// the tree `target` with `old` staged, and git's list of what then
     /// differs from `target`. Refused in `words`, with the paths named,
     /// where a change that is not committed or a file that is not
-    /// tracked would be written over; and where `apart` says so, by
-    /// itself where the file of another tracked path would be.
+    /// tracked would be written over, and by itself where the file of
+    /// another tracked path would be.
     pub(in crate::native) fn carry(
         &self,
         head: &[WorkEntry],
         target: &[WorkEntry],
         old: &[WorkEntry],
         words: &Words,
-        apart: Apart,
     ) -> Res<Carried> {
         let state = self.tree_state(alt_worktree::Untracked::No)?;
         // what a submodule has checked out is nothing a checkout writes over
@@ -137,7 +127,13 @@ impl NativeRepo<'_> {
         let dirty: HashSet<&BString> = changed.map(|w| &w.path).collect();
         let gone: HashSet<&BString> = state.delta.deleted.iter().collect();
         let (kept, lost) = carried(head, target, old, &dirty);
-        let standing = self.standing_in_the_way_of(old, &kept, apart)?;
+        // a file two paths of the index have is not this move's to write
+        let (was, will) = (by_path(head), by_path(target));
+        let moved = |e: &&WorkEntry| !same(was.get(&e.path).copied(), will.get(&e.path).copied());
+        let moved = old.iter().filter(moved).map(|e| &e.path);
+        let stay = old.iter().map(|e| &e.path);
+        self.ensure_none_shared(moved, stay.filter(|path| will.contains_key(path)))?;
+        let standing = self.standing_in_the_way_of(old, &kept)?;
         // git names every kind before it gives up
         let mut said = String::new();
         if !lost.is_empty() {
@@ -182,22 +178,33 @@ impl NativeRepo<'_> {
         kept: &[WorkEntry],
         words: &Words,
     ) -> Res<()> {
-        let standing = self.standing_in_the_way_of(old, kept, Apart::Here)?;
+        self.ensure_none_stands_or(old, kept, words, ("", 1))
+    }
+
+    /// [`ensure_none_stands`](Self::ensure_none_stands), with the line
+    /// git ends its refusal with and the status it ends with.
+    pub(in crate::native) fn ensure_none_stands_or(
+        &self,
+        old: &[WorkEntry],
+        kept: &[WorkEntry],
+        words: &Words,
+        (last, code): (&str, u8),
+    ) -> Res<()> {
+        let standing = self.standing_in_the_way_of(old, kept)?;
         let said = said::standing(&standing, words);
         match said.is_empty() {
             true => Ok(()),
-            false => Err(said::refused(&format!("{said}Aborting\n"), 1)),
+            false => Err(said::refused(&format!("{said}Aborting\n{last}"), code)),
         }
     }
 
     /// What nothing tracks that stands where `kept` has a path the index
-    /// `old` has not. Refused `Here` where a path of `kept` is to be
-    /// where the file of another tracked path is.
+    /// `old` has not. Refused where a path of `kept` is to be where the
+    /// file of another tracked path is.
     fn standing_in_the_way_of(
         &self,
         old: &[WorkEntry],
         kept: &[WorkEntry],
-        apart: Apart,
     ) -> Res<checkout_plan::Standing> {
         let staged = by_path(old);
         let both = old.iter().map(|e| e.path.as_slice()).collect();
@@ -213,9 +220,7 @@ impl NativeRepo<'_> {
         let mut standing = self.standing_where(come, &tracked, &coming.leave)?;
         standing.files.sort();
         standing.directories.sort();
-        if apart == Apart::Here {
-            self.ensure_apart(standing.shared(), staged.keys().copied())?;
-        }
+        self.ensure_apart(standing.shared(), staged.keys().copied())?;
         Ok(standing)
     }
 }
