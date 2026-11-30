@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: what a commit changed is kept by the repository it was read in
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/bounds_tests.rs
+touched: crates/alt-server/src/browse/changed.rs
+touched: crates/alt-server/src/browse/changes.rs
