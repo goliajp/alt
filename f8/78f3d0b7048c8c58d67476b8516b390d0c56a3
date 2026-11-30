@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: draw a part of a page anew at another address after it failed to draw
+author-type: human
+author: doracawl
+touched: workbench/src/shell/parts.tsx
