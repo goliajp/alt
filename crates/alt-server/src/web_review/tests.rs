@@ -78,12 +78,12 @@ fn a_version_is_no_text_on_the_page_of_a_review_as_on_that_of_a_commit() {
     // no UTF-8 and no NUL in it: text, given whole and compared
     let latin = told(None, version(None, b"caf\xe9\n"));
     assert_eq!(latin["uncompared"], Value::Null);
-    assert_eq!(latin["compared"]["hunks"][0]["lines"][0], "+caf\u{f7e9}");
+    assert_eq!(latin["compared"]["hunks"][0]["lines"][0], "+caf\u{fffd}");
     assert!(
         latin["patch"]
             .as_str()
             .unwrap()
-            .ends_with("+caf\u{f7e9}\n+\n")
+            .ends_with("+caf\u{fffd}\n+\n")
     );
     // UTF-8 with a NUL in it: no text, and neither given nor compared
     let nul = told(version(Some("a\n"), b"a\n"), version(Some("a\0b"), b"a\0b"));
@@ -127,37 +127,46 @@ fn bytes_that_are_no_utf8_are_told_apart_and_counted_as_they_are_written() {
         before: version(before),
         after: version(after),
     };
-    // two lines that differ in a byte that is no UTF-8 alone are written otherwise
+    // two lines that differ in a byte that is no UTF-8 alone are told otherwise
     let told = shown(&change(b"caf\xe8\n", b"caf\xe9\n"), &mut room()).unwrap();
-    assert_eq!(told["byte_marks"], true);
     let patch = told["patch"].as_str().unwrap();
     assert!(
-        patch.ends_with("-caf\u{f7e8}\n-\n+caf\u{f7e9}\n+\n"),
+        patch.ends_with("-caf\u{fffd}\n-\n+caf\u{fffd}\n+\n"),
         "{patch}"
     );
-    let lines = &told["compared"]["hunks"][0]["lines"];
-    assert_eq!(lines[0], "-caf\u{f7e8}");
-    assert_eq!(lines[1], "+caf\u{f7e9}");
-    assert_eq!(told["compared"]["byte_marks"], true);
+    // each by the line of the text it is in and where in that line
+    let marks = alt_json::to_string(&told["byte_marks"]).unwrap();
+    assert_eq!(marks, "[[2,4,232],[4,4,233]]");
+    let lines: Vec<&str> = patch.split('\n').collect();
+    assert_eq!((lines[2], lines[4]), ("-caf\u{fffd}", "+caf\u{fffd}"));
+    let hunk = &told["compared"]["hunks"][0];
+    assert_eq!(hunk["lines"][0], "-caf\u{fffd}");
+    assert_eq!(hunk["lines"][1], "+caf\u{fffd}");
+    let marks = alt_json::to_string(&hunk["byte_marks"]).unwrap();
+    assert_eq!(marks, "[[0,4,232],[1,4,233]]");
+    // a text that holds the characters such bytes are and were written as has none
     let text = Change {
         path: "file".into(),
         before: None,
         after: Some(Version {
-            utf8: Some("caf\u{e9}\n".into()),
+            utf8: Some("caf\u{e9}\u{f7e9}\u{fffd}\n".into()),
             ..version(b"").unwrap()
         }),
     };
-    assert_eq!(shown(&text, &mut room()).unwrap()["byte_marks"], false);
-    // Such a byte is written in three: six hundred thousand of them are
-    // given, and take of the room what they are written in.
+    let told = shown(&text, &mut room()).unwrap();
+    assert_eq!(alt_json::to_string(&told["byte_marks"]).unwrap(), "[]");
+    // Such a byte is written in three and told beside the text in more:
+    // sixty thousand of them are given, and take of the room what they and
+    // what is told of them are written in.
     let mut left = room();
-    let told = shown(&change(b"", &[0xe9; 600_000]), &mut left).unwrap();
-    let written = told["patch"].as_str().unwrap().len();
-    assert!(written > 1_800_000);
+    let told = shown(&change(b"", &[0xe9; 60_000]), &mut left).unwrap();
+    let written = told["patch"].as_str().unwrap().len()
+        + alt_json::to_vec(&told["byte_marks"]).unwrap().len();
+    assert!(written > 900_000);
     assert_eq!(left.versions, room().versions - written);
-    // eight hundred thousand are written in more than there is room for
+    // seventy thousand are written in more than there is room for
     let mut left = room();
-    let told = shown(&change(b"", &[0xe9; 800_000]), &mut left).unwrap();
+    let told = shown(&change(b"", &[0xe9; 70_000]), &mut left).unwrap();
     assert!(told["patch"].is_null());
     assert_eq!(told["uncompared"], "size");
     assert!(left.truncated);

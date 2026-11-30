@@ -96,7 +96,7 @@ fn diffed(work: &Path, token: &str, of: &[&str]) -> Vec<Value> {
             let section = section.strip_prefix(' ').map(str::to_owned);
             hunks.push(
                 json!({"old_start":old_start,"old_lines":old_lines,"new_start":new_start,
-                "new_lines":new_lines,"section":section,"lines":[]}),
+                "new_lines":new_lines,"section":section,"lines":[],"byte_marks":[]}),
             );
         } else if !line.starts_with('\\') {
             let lines = hunks.last_mut().unwrap()["lines"].as_array_mut().unwrap();
@@ -274,7 +274,7 @@ fn what_changed_in_a_file_is_told_as_its_kind_has_it() {
     assert_eq!(compared["hunks_next"], Value::Null);
     assert_eq!(
         compared["hunks"][0],
-        json!({"old_start":7,"old_lines":7,"new_start":7,"new_lines":7,"section":"line 6",
+        json!({"old_start":7,"old_lines":7,"new_start":7,"new_lines":7,"section":"line 6","byte_marks":[],
             "lines":[" line 7"," line 8"," line 9","-line 10","+line ten"," line 11"," line 12"," line 13"]})
     );
     assert_eq!(

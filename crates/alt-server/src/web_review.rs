@@ -6,6 +6,9 @@ use alt_server_store::{Credential, Error, Result, Store};
 use alt_task_service::{ArtifactSource, RecordKey, TaskRecord, VerifiedPublication};
 use std::io::Read;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use whole::patch;
+
+mod whole;
 
 #[derive(alt_json::FromJson)]
 struct Changes {
@@ -96,52 +99,13 @@ struct Room {
     work: u64,
 }
 
-/// The two whole versions of a change of text, every line of the one after a
-/// `-` and of the other after a `+`, each byte that is no UTF-8 written as
-/// its mark, and whether there was one; or why they are not given: one is no
-/// text (`binary`), as the page of a commit holds a file to be, or there is
-/// no room for what they are written in (`size`).
-fn patch(
-    (before, after): (Option<&[u8]>, Option<&[u8]>),
-    room: &mut Room,
-) -> std::result::Result<(String, bool), &'static str> {
-    use crate::compared::{binary, marked, marked_len};
-    if [before, after].into_iter().flatten().any(binary) {
-        return Err("binary");
-    }
-    const HEAD: &str = "--- before (complete file)\n+++ after (complete file)\n";
-    // a line is written after its sign and before its end
-    let written = |version: &[u8]| {
-        marked_len(version) + 2 * (1 + version.iter().filter(|b| **b == b'\n').count())
-    };
-    let size = HEAD.len() + before.map_or(0, written) + after.map_or(0, written);
-    if size > room.versions {
-        room.truncated = true;
-        return Err("size");
-    }
-    let (mut patch, mut marks) = (String::with_capacity(size), false);
-    patch.push_str(HEAD);
-    for (version, sign) in [(before, '-'), (after, '+')] {
-        for line in version
-            .iter()
-            .flat_map(|bytes| bytes.split(|b| *b == b'\n'))
-        {
-            patch.push(sign);
-            marks |= marked(line, &mut patch);
-            patch.push('\n');
-        }
-    }
-    room.versions -= patch.len();
-    Ok((patch, marks))
-}
-
 /// one change as the page of a review shows it, within the room there is
 fn shown(change: &Change, room: &mut Room) -> Result<Value> {
     let (before, after) = (bytes(&change.before)?, bytes(&change.after)?);
     let (before, after) = (before.as_deref(), after.as_deref());
     let (patch, byte_marks, mut uncompared) = match patch((before, after), room) {
         Ok((patch, marks)) => (Some(patch), marks, None),
-        Err(why) => (None, false, Some(why)),
+        Err(why) => (None, Vec::new(), Some(why)),
     };
     // What changed is told beside the two whole versions, as the page of a
     // commit tells it and with the same word for why it is not: within as
