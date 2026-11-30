@@ -40,7 +40,9 @@ integration target. Filters apply to both kinds when no target is selected.
 A corpus run that reaches alt-cli needs ALT_OLD_BIN: an alt built from the
 previous release, which its mixed-version tests run against this build.
 It also needs ALT_CASEFOLD_DIR: a directory on a file system that takes names
-differing in case for one, where its casefold tests run.
+differing in case for one, where its casefold tests run; "it" runs those
+tests as well where the variable is set. They make what they bring in TMPDIR,
+which is to be where case is told apart.
 A package with an ignored test marked "needs --release" has its corpus run
 built with --release.
 EOF
@@ -130,72 +132,6 @@ scoped_cargo() {
     cargo "$@"
 }
 
-# The core never talks to a language model: no LLM, tokenizer or
-# embedding crate anywhere in the dependency graph, and the only crates
-# allowed an HTTP dependency are the protocol transports (git wire, LFS,
-# authenticated server, fixed-origin Cloud client and paired change-link
-# transport). The server uses axum over hyper for ingress; the Cloud adapter owns
-# platform HTTP and golia-change-link-http owns peer delivery. Domain/store and public
-# contract crates remain isolated. A
-# future LLM integration lives in its own opt-in crate, `alt-llm-bridge`,
-# which is the one exemption on both counts.
-LLM_CRATES='async-openai openai openai-api-rs anthropic anthropic-sdk
-misanthropy tiktoken-rs tokenizers llm llm-chain ollama-rs rust-bert
-candle-core candle-transformers ort fastembed genai langchain-rust'
-HTTP_CRATES='reqwest hyper axum ureq isahc surf attohttpc curl awc'
-HTTP_OWNERS='alt-wire-http alt-lfs alt-server alt-cloud-client golia-change-link-http alt-llm-bridge'
-LLM_SOURCE='\b(openai|anthropic|claude|gemini|cohere|mistral|ollama|tiktoken|huggingface)\b|\bllm_|\buse llm\b|api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com'
-
-# workspace members that depend on $1, directly when $2 = 1
-dependents() {
-    cargo tree -i "$1" --workspace --prefix none ${2:+--depth "$2"} 2>/dev/null |
-        sed -n "s|^\([a-z0-9_-]*\) v[^ ]* ($PWD/.*|\1|p" | sort -u
-}
-
-run_isolation() {
-    fail=0
-    # A partial source tree cannot establish the repository-wide policy.
-    # Some grep versions silently skip missing paths with --include filters.
-    for source_root in crates vendor fuzz; do
-        if [ ! -d "$source_root" ]; then
-            echo "llm isolation: missing source directory: $source_root" >&2
-            return 1
-        fi
-    done
-    # probe: the one known HTTP edge must show up, or cargo tree itself
-    # failed and every check below would pass vacuously
-    if ! dependents ureq 1 | grep -qx alt-wire-http; then
-        echo "llm isolation: cannot read the dependency graph" >&2
-        return 1
-    fi
-    for c in $LLM_CRATES; do
-        for m in $(dependents "$c"); do
-            [ "$m" = alt-llm-bridge ] && continue
-            echo "llm isolation: $m pulls in $c" >&2
-            fail=1
-        done
-    done
-    for c in $HTTP_CRATES; do
-        for m in $(dependents "$c" 1); do
-            case " $HTTP_OWNERS " in *" $m "*) continue ;; esac
-            echo "llm isolation: $m depends on HTTP client $c" >&2
-            fail=1
-        done
-    done
-    if grep -rniE "$LLM_SOURCE" crates vendor fuzz --include='*.rs' --include=Cargo.toml \
-        --exclude-dir=alt-llm-bridge --exclude-dir=target >&2; then
-        echo "llm isolation: LLM reference in core source (above)" >&2
-        fail=1
-    else
-        scan_status=$?
-        if [ "$scan_status" -ne 1 ]; then
-            echo "llm isolation: source scan failed (exit $scan_status)" >&2
-            fail=1
-        fi
-    fi
-    [ "$fail" = 0 ]
-}
-
 run_clippy() {
     set -- --all-targets
     [ -z "$release" ] || set -- "$@" --release
@@ -206,7 +142,7 @@ run_lint() {
     scoped_cargo fmt --check
     run_clippy
     with_hooks run_clippy
-    run_isolation
+    sh scripts/llm-isolation.sh
 }
 
 run_tests() {
@@ -247,6 +183,38 @@ needs_casefold_dir() {
     case "$filter" in ''|*casefold*) ;; *) return 1 ;; esac
 }
 
+# whether the directory $1 takes names differing in case for one; 2 where
+# it cannot be written in
+folds() {
+    probe=$1/.gate-case-probe.$$
+    # in a subshell: a redirection that fails ends some shells
+    ( : > "$probe" ) 2>/dev/null || return 2
+    [ -e "$1/.GATE-CASE-PROBE.$$" ] || { rm -f "$probe"; return 1; }
+    rm -f "$probe"
+}
+
+# takes the directory ALT_CASEFOLD_DIR names for the casefold tests of the
+# class $1
+casefold_dir() {
+    folds "$ALT_CASEFOLD_DIR" || case $? in
+        2) die "$1: cannot write in ALT_CASEFOLD_DIR ($ALT_CASEFOLD_DIR)" ;;
+        *) die "$1: ALT_CASEFOLD_DIR ($ALT_CASEFOLD_DIR) is on a file system that tells case apart" ;;
+    esac
+    ALT_CASEFOLD_DIR=$(cd "$ALT_CASEFOLD_DIR" && pwd -P) || exit 2
+    export ALT_CASEFOLD_DIR
+}
+
+# The casefold tests of alt-cli beside the fast tier, where ALT_CASEFOLD_DIR
+# names their directory: a runner that has one runs them with every "it".
+run_folded() {
+    [ -n "${ALT_CASEFOLD_DIR:-}" ] && needs_casefold_dir || return 0
+    (
+        casefold_dir it
+        package=alt-cli target=it filter=${filter:-casefold}
+        tests_of corpus
+    )
+}
+
 # Packages with an ignored test whose reason says it needs --release: the
 # corpus class builds these optimized, whatever profile the rest uses.
 release_packages() {
@@ -269,21 +237,9 @@ run_corpus() {
             export ALT_OLD_BIN
         fi
         if needs_casefold_dir; then
-            if [ -z "${ALT_CASEFOLD_DIR:-}" ]; then
-                die "corpus: set ALT_CASEFOLD_DIR to a directory on a file system that takes names differing in case for one (the casefold tests of alt-cli run there and do not run without it); on Linux: mkfs.ext4 -O casefold,^has_journal -E encoding=utf8 <image>, mount it with -o loop, mkdir <mount>/t, chattr +F <mount>/t, and name <mount>/t; on macOS any directory of a default APFS volume"
-            fi
-            probe=$ALT_CASEFOLD_DIR/.gate-case-probe.$$
-            # in a subshell: a redirection that fails ends some shells
-            ( : > "$probe" ) 2>/dev/null ||
-                die "corpus: cannot write in ALT_CASEFOLD_DIR ($ALT_CASEFOLD_DIR)"
-            if [ -e "$ALT_CASEFOLD_DIR/.GATE-CASE-PROBE.$$" ]; then
-                rm -f "$probe"
-            else
-                rm -f "$probe"
-                die "corpus: ALT_CASEFOLD_DIR ($ALT_CASEFOLD_DIR) is on a file system that tells case apart"
-            fi
-            ALT_CASEFOLD_DIR=$(cd "$ALT_CASEFOLD_DIR" && pwd -P) || exit 2
-            export ALT_CASEFOLD_DIR
+            [ -n "${ALT_CASEFOLD_DIR:-}" ] ||
+                die "corpus: set ALT_CASEFOLD_DIR to a directory on a file system that takes names differing in case for one (the casefold tests of alt-cli run there and do not run without it); on Linux: mkfs.ext4 -O casefold,^has_journal -E encoding=utf8 <image>, mount it with -o loop, mkdir <mount>/t, chattr +F <mount>/t, and name <mount>/t; on macOS any directory of a default APFS volume, with TMPDIR on a volume that tells case apart, where the tests make what they bring"
+            casefold_dir corpus
         fi
         optimized=$(release_packages)
         if [ -n "$package" ]; then
@@ -307,7 +263,7 @@ run_package() {
 case "$class" in
 lint) run_lint ;;
 unit) run_tests unit ;;
-it) run_tests it ;;
+it) run_tests it; run_folded ;;
 corpus) run_corpus ;;
 package) run_package ;;
 all)

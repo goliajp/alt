@@ -34,14 +34,15 @@ if args[:3] == ["tree", "-i", "async-openai"]:
 '''
 
 
-class GateTests(unittest.TestCase):
+class Gate(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="alt gate ")
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         (self.root / "scripts").mkdir()
         self.gate = self.root / "scripts/gate.sh"
-        shutil.copyfile(GATE, self.gate)
+        for script in (GATE, GATE.with_name("llm-isolation.sh")):
+            shutil.copyfile(script, self.root / "scripts" / script.name)
         (self.root / "scripts/test-package.py").write_text(
             "from pathlib import Path\nimport os,sys\n"
             "Path('package-called').write_text('yes')\n"
@@ -78,6 +79,8 @@ class GateTests(unittest.TestCase):
             if self.log.exists() else []
         return result, calls
 
+
+class GateTests(Gate):
     def test_package_class_runs_without_cargo_and_rejects_scope(self):
         result, calls = self.run_gate("package")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -130,66 +133,6 @@ class GateTests(unittest.TestCase):
              "--", "-D", "warnings"]])
         self.assertTrue(all(c["args"][0] == "tree" for c in calls[2:]))
         self.assertGreater(len(calls), 2)
-
-    def test_isolation_scan_errors_fail_the_gate(self):
-        for directory in ("crates", "vendor", "fuzz"):
-            with self.subTest(directory=directory):
-                (self.root / directory).rmdir()
-                try:
-                    result, _ = self.run_gate("lint", "-p", "alt-cli")
-                    self.assertNotEqual(result.returncode, 0, result.stderr)
-                    self.assertNotIn(": OK", result.stdout)
-                finally:
-                    (self.root / directory).mkdir()
-
-    def test_isolation_scan_rejects_forbidden_source_in_each_tree(self):
-        for directory in ("crates", "vendor", "fuzz"):
-            with self.subTest(directory=directory):
-                source = self.root / directory / "forbidden.rs"
-                source.write_text("use openai::Client;\n")
-                try:
-                    result, _ = self.run_gate("lint", "-p", "alt-cli")
-                    self.assertNotEqual(result.returncode, 0, result.stderr)
-                    self.assertIn("LLM reference in core source", result.stderr)
-                    self.assertNotIn(": OK", result.stdout)
-                finally:
-                    source.unlink()
-
-    def test_isolation_scan_execution_error_is_not_a_clean_result(self):
-        real_grep = shutil.which("grep")
-        self.assertIsNotNone(real_grep)
-        grep = self.root / "bin/grep"
-        grep.write_text(
-            "#!/usr/bin/env python3\nimport os,sys\n"
-            "if sys.argv[1:2] == ['-rniE']: sys.exit(2)\n"
-            f"os.execv({real_grep!r}, [{real_grep!r}, *sys.argv[1:]])\n"
-        )
-        grep.chmod(0o755)
-        result, _ = self.run_gate("lint", "-p", "alt-cli")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("source scan failed (exit 2)", result.stderr)
-        self.assertNotIn(": OK", result.stdout)
-
-    def test_server_transport_is_allowed_but_core_http_and_server_llm_are_denied(self):
-        self.env["GATE_HTTP_OWNER"] = "alt-server"
-        result, _ = self.run_gate("lint", "-p", "alt-server")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.env["GATE_HTTP_OWNER"] = "alt-cloud-client"
-        result, _ = self.run_gate("lint", "-p", "alt-cloud-client")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.env["GATE_HTTP_OWNER"] = "golia-platform-contract"
-        result, _ = self.run_gate("lint", "-p", "alt-cloud-client")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("golia-platform-contract depends on HTTP", result.stderr)
-        self.env["GATE_HTTP_OWNER"] = "alt-server-store"
-        result, _ = self.run_gate("lint", "-p", "alt-server")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("alt-server-store depends on HTTP", result.stderr)
-        self.env["GATE_HTTP_OWNER"] = "alt-server"
-        self.env["GATE_LLM_OWNER"] = "alt-server"
-        result, _ = self.run_gate("lint", "-p", "alt-server")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("alt-server pulls in", result.stderr)
 
     def test_all_default_and_explicit_scopes(self):
         self.older_build()
@@ -260,6 +203,22 @@ class GateTests(unittest.TestCase):
         else:
             self.assertEqual((result.returncode, calls), (2, []))
             self.assertIn("is on a file system that tells case apart", result.stderr)
+
+    def test_it_of_the_cli_runs_its_casefold_tests_where_their_directory_is_named(self):
+        fast = ["test", "--package", "alt-cli", "--tests", "--"]
+        folded = ["test", "--package", "alt-cli", "--test", "it", "--", "--ignored", "casefold"]
+        self.assertEqual([c["args"] for c in self.run_gate("it", "-p", "alt-cli")[1]], [fast])
+        self.env["ALT_CASEFOLD_DIR"] = str(self.root / "folds")
+        result, calls = self.run_gate("it", "-p", "alt-cli")
+        self.assertEqual(list((self.root / "folds").iterdir()), [])
+        if self.folds:
+            self.assertEqual((result.returncode, [c["args"] for c in calls]), (0, [fast, folded]))
+        else:
+            self.assertEqual((result.returncode, [c["args"] for c in calls]), (2, [fast]))
+            self.assertIn("is on a file system that tells case apart", result.stderr)
+        # no other package has such tests, and a filter that reaches none runs none
+        self.assertEqual(len(self.run_gate("it", "-p", "alt-web")[1]), 1)
+        self.assertEqual(len(self.run_gate("it", "-p", "alt-cli", "--filter", "tag_git")[1]), 1)
 
     def test_corpus_filter_covers_ignored_library_tests_without_target(self):
         result, calls = self.run_gate("corpus", "-p", "alt-server-store",
