@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: what a request says to go on from is held to what an answer said within work of its own, every entry gone through counted
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/bounds_tests.rs
+touched: crates/alt-server/src/browse/last.rs
+touched: crates/alt-server/src/browse/reader.rs
