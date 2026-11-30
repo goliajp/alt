@@ -34,3 +34,34 @@ fn no_repository_is_created_under_a_name_the_instance_answers_at() {
             .unwrap();
     }
 }
+
+/// Names a repository may well have, which no name kept for a page takes.
+const ORDINARY: [&str; 7] = [
+    "alt", "atlas", "ledger", "courier", "orchard", "harbor", "lantern",
+];
+
+#[test]
+#[ignore = "requires isolated PostgreSQL via scripts/with-test-postgres.sh"]
+fn a_repository_that_has_a_name_kept_after_it_was_created_is_found() {
+    let mut f = Fixture::new();
+    assert_eq!(RESERVED_REPOSITORY_NAMES.len(), 32);
+    for name in ORDINARY {
+        assert!(!RESERVED_REPOSITORY_NAMES.contains(&name), "{name}");
+        f.store
+            .create_repository(&f.credential, name, 1000)
+            .unwrap();
+    }
+    assert_eq!(
+        f.store.repositories_under_reserved_names().unwrap(),
+        [""; 0]
+    );
+    // as an earlier version made them, before these names were kept
+    for name in ["status", "login"] {
+        let made = "INSERT INTO alt_repositories(id,recovery_epoch,object_format,quota_bytes) VALUES($1,1,'sha1',1000)";
+        f.client().execute(made, &[&name]).unwrap();
+    }
+    assert_eq!(
+        f.store.repositories_under_reserved_names().unwrap(),
+        ["login", "status"]
+    );
+}

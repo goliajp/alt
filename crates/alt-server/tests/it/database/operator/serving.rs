@@ -81,3 +81,26 @@ fn a_second_server_of_a_database_is_turned_away_whatever_directory_it_has() {
     assert!(why.contains("another server serves these bytes"), "{why}");
     assert_eq!(healthy(), 200);
 }
+
+/// A repository made before its name was kept for a page of the instance has
+/// no pages under this version: the server says which and does not serve.
+#[test]
+#[ignore = "requires isolated PostgreSQL and real server subprocesses; exercised by closing gate"]
+fn a_server_does_not_serve_over_a_repository_named_as_one_of_its_own_paths() {
+    let db = OperatorDb::new();
+    db.ok(&["secret", "receipt-key", "--output", &db.path("receipt.key")]);
+    assert_eq!(db.ok(&["initialize"])["initialized"], true);
+    let made = "INSERT INTO alt_repositories(id,recovery_epoch,object_format,quota_bytes) VALUES($1,1,'sha1',1000)";
+    let mut client = Client::connect(&db.dsn).unwrap();
+    for name in ["notifications", "ledger", "help"] {
+        client.execute(made, &[&name]).unwrap();
+    }
+    let refused = db.run(&["serve"]);
+    let why = String::from_utf8_lossy(&refused.stderr);
+    assert!(!refused.status.success(), "{why}");
+    assert!(
+        why.contains("would have no pages: help, notifications"),
+        "{why}"
+    );
+    assert!(!why.contains("ledger"), "{why}");
+}

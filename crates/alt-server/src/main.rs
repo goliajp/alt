@@ -143,7 +143,16 @@ fn execute(args: &Args) -> Result<Value> {
     let mut store = config.open()?;
     match &args.command {
         Action::Serve => {
+            // a repository has its pages at the path of its name: one named
+            // as a path the server answers for itself would not be reached
+            let held = store.repositories_under_reserved_names()?;
             drop(store);
+            if !held.is_empty() {
+                return Err(Error::Serve(format!(
+                    "repositories are named as paths this version answers for itself and would have no pages: {}",
+                    held.join(", ")
+                )));
+            }
             return serve(&config);
         }
         Action::Health => {
