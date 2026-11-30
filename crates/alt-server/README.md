@@ -599,6 +599,7 @@ asks for them one after another, or two at a time at the most.
 | `tree/commits?commit={commit}&path={path}&after={n}&more={cursor}` | the commit that last changed each entry of a directory |
 | `source?ref={name}&path={path}&after={n}` | what a branch, a tag or a commit has at a path |
 | `objects/{id}?commit={commit}&path={path}` | the beginning of a file as text; `/download` for all of it |
+| `raw?commit={commit}&path={path}` or `raw?ref={name}&path={path}` | the bytes of a file, for a browser to show as an image or as plain text |
 
 **History.** `commits` answers `{"items": [...], "next": "commit or null"}`,
 forty commits to a page from the default branch down its first parents; `after`
@@ -635,7 +636,7 @@ its first parent, a merge too, and a commit without a parent with nothing:
      "hunks": [{"old_start": 7, "old_lines": 7, "new_start": 7, "new_lines": 9,
                 "section": "fn main() { or null",
                 "lines": [" both have it", "-the old one has it", "+the new one has it"]}],
-     "hunks_next": "2000 or null"}}]}
+     "hunks_next": "2000 or null", "byte_marks": false}}]}
 ```
 
 `files` counts every file that changed and was found. What is found is
@@ -661,8 +662,12 @@ review of a request has them (`33188` is `100644`).
 
 `compared` tells what changed inside a file of text: every line added and
 removed counted, and the hunks with three lines of context. A line of a hunk
-begins with a blank, `-` or `+` and has no line end; bytes that are no UTF-8
-are written as U+FFFD. `old_start` and `new_start` are the number of the first
+begins with a blank, `-` or `+` and has no line end. A byte that is no UTF-8
+is written as the character U+F700 plus the byte (U+F7E9 for `e9`), of an
+area no script has characters in, so that two lines that differ in such a
+byte alone are told apart; `byte_marks` (beside `hunks_next`) is true where a
+line told here has one, and a page shows these characters as the bytes they
+stand for only then. `old_start` and `new_start` are the number of the first
 line of each version in the hunk, or of the line that would follow where the
 hunk has none of that version. Where `compared` is null, `uncompared` says why,
 each reason by a word of its own:
@@ -691,7 +696,10 @@ commit holds it (a NUL in its first 8000 bytes), `size` where the versions
 were left out for the room of the review, `lines` where the change has more
 than 100,000 lines or the changes before it had the 400,000 a review compares.
 A change said to be `binary` has no `patch`; a version of text that is no
-UTF-8 is given and compared with U+FFFD for the bytes that are not. The hunks
+UTF-8 is given and compared with each byte that is not written as its mark,
+as above, and the change has `byte_marks` true where its `patch` holds one.
+The two versions take of the 2 MiB a review has for them what they are
+written in, a mark three bytes. The hunks
 of one review come to 2 MiB at the most, and `compared_truncated` is true
 where they were cut or left out for their lines; `changes_truncated` says what
 it said before, that a change was left without its two versions or left out.
@@ -735,6 +743,34 @@ A directory has `entries` and `next` as `tree` has them, and `after` asks for
 its following pages; a file has `bytes` and `object_url`, where its content is
 asked for; a link to another repository has neither.
 
+**The bytes of a file.** `raw` answers the file a commit has at a path, or a
+ref (a branch or a tag by its short or whole name, the default branch where
+`ref` is empty): exactly one of `commit` and `ref` is given, and `path` is in
+hex as everywhere here. It is held to what its caller is shown as `source`
+is, through the same function. The answer is the bytes and no JSON:
+
+| Header | Value |
+|---|---|
+| `Content-Type` | `image/png`, `image/jpeg`, `image/gif` or `image/webp` where the file begins as one; `text/plain; charset=utf-8` where all of it is UTF-8 and it has no NUL in its first 8000 bytes; else `application/octet-stream`. An SVG and a page of HTML are text |
+| `Content-Disposition` | `inline` for an image and for text, `attachment` for the rest, with `filename*=UTF-8''` and the last part of the path |
+| `X-Content-Type-Options` | `nosniff` |
+| `Content-Security-Policy` | `sandbox; default-src 'none'`: nothing in the file runs or loads anything |
+| `ETag` | the id of the blob, in quotes |
+| `Cache-Control` | `private, max-age=31536000, immutable` asked for by `commit`, `private, no-cache` asked for by `ref` |
+| `Accept-Ranges` | `bytes` |
+
+`If-None-Match` with that `ETag` is answered `304` and the file is not read.
+`Range` with one run of bytes (`bytes=0-99`, `bytes=100-`, `bytes=-100`) is
+answered `206` with `Content-Range`, `416` with `Content-Range: bytes */{size}`
+where the run begins past the end, and with the whole file where it asks for
+several runs, is written as none is, or comes with an `If-Range` that names
+another `ETag`. A file larger than 16 MiB is not given here, whole or in part
+(`413`): it is downloaded by `objects/{id}/download`. A directory, a symbolic
+link, a link to a commit of another repository, a path with nothing at it, and
+a path with an empty part or `.` or `..` in it are answered `409`. The file is
+read into memory for its answer and takes no place among the pages that take
+work, nor of the room downloads have on disk.
+
 **Last changes.** `tree/commits` answers apart from the directory, which is
 shown before it comes:
 
@@ -762,9 +798,20 @@ written in 512 KiB. `entries` holds the entries found and told by then;
 `pending` counts those that were not, and the same request with `more` as the
 answer gave it goes on from where that answer ended and answers the entries
 found since. `more` names commits and entries, and is held to commits the refs
-lead to that have those entries as `commit` has them (`403`, `409`). A
+lead to that have those entries as `commit` has them (`403`, `409`). Holding
+it to them reads their trees down to the directory again, within 64 MiB of
+its own, and no answer says more to go on from than that reads: an answer
+ends before the commits it would be at take more, and where the latest of
+them cannot be gone past for that, the others are gone through first. So what
+an answer gave to go on from is not refused for what it takes to read. A
 commit that cannot be gone through within the work of one answer, which takes
-thousands of parents, is answered `413`.
+thousands of parents or parents whose trees come to more than an answer
+reads, is answered `413`.
+
+A directory whose entries are not in the order Git writes them, which a push
+may bring, is searched as any other: it is gone through once for the entries
+sought in it, a step for each 1024 of them, and sorted where it is looked
+into again.
 
 #### Commits and accounts
 
@@ -1227,6 +1274,17 @@ of as a repository without unread objects. A pack is indexed anew within
 `kept_because`. A segment is read through with each delta applied to its base
 once, whatever the length of its chains; the objects kept for the deltas made of
 them take 256 MiB at the most.
+
+`reserved-repositories` lists the repositories named as a path this version
+answers for itself (`help`, `settings` and the like: a name kept for a page
+after the repository was created). It changes nothing and needs no
+credential, and reads an instance of an older schema, so that it is run with
+the new version before an upgrade. The pages of such a repository are not
+reached under this version; Git at `/git/{name}` and the API at
+`/web/repositories/{name}` answer for it as before. `next` says what there is
+to do: to give it pages, create a repository under another name and push its
+refs there. `serve` starts either way, and says the same names in one line of
+its log (`repositories.without_pages`, a warning) each time it starts.
 
 `refused-objects [repository]` reads the trees, commits and tags of the live
 pack segments, of one repository or of all, and lists those a push is now
