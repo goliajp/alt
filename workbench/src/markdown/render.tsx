@@ -1,6 +1,6 @@
 import { Fragment, useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { shown } from '../invisible';
+import { shown, shownWithin } from '../invisible';
 import { Link } from '../router/nav';
 import { Highlighted } from '../highlight/view';
 import { Picture } from '../picture';
@@ -8,6 +8,7 @@ import { headingPrefix, maxSource, parseMarkdown } from './parse';
 import type { Block } from './parse';
 import type { Inline } from './inline';
 import { resolveTarget } from './links';
+import { maxNodes } from './work';
 
 type Links = { directory: string; pathHref: (path: string) => string; imageHref?: (path: string) => string | undefined; outsideImage?: string; tableTooLarge?: string };
 
@@ -36,7 +37,7 @@ function inline(nodes: Inline[], links: Links): ReactNode {
  * reading a document tells no one else of it: it is a link that says so.
  */
 function image(target: string, alt: string, links: Links, key: number): ReactNode {
-  const resolved = resolveTarget(target, links.directory), text = alt || target;
+  const resolved = resolveTarget(target, links.directory), text = shown(alt || target);
   if (!resolved || resolved.kind === 'anchor') return <span key={key}>{text}</span>;
   if (resolved.kind === 'external') return <a key={key} href={resolved.href} target="_blank" rel="noopener noreferrer" data-outside-image>{text}{links.outsideImage && <span className="muted">{links.outsideImage}</span>}</a>;
   const source = links.imageHref?.(resolved.path);
@@ -86,6 +87,6 @@ export function Markdown({ source, directory, pathHref, imageHref, outsideImage,
   const blocks = useMemo(() => source.length > maxSource ? undefined : parseMarkdown(source), [source]);
   const links = { directory, pathHref, imageHref, outsideImage, tableTooLarge };
   // a text past the bound is shown as it is written, and said to be
-  if (!blocks) return <><p className="notice file-note">{tooLarge}</p><pre className="readme plain">{source}</pre></>;
+  if (!blocks) return <><p className="notice file-note">{tooLarge}</p><pre className="readme plain">{shownWithin(source, maxNodes)}</pre></>;
   return <article className="readme">{blocks.map((node, index) => block(node, links, index))}</article>;
 }

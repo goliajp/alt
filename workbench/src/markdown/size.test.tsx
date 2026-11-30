@@ -142,3 +142,36 @@ test('a document shows no more images than it may: one past them is a link to it
   expect(drawn).toContain(`<a href="/f/p${maxImages - 1}.png"><span data-picture="/raw/p${maxImages - 1}.png">p${maxImages - 1}</span></a>`);
   expect(drawn).toContain(`<a href="/f/p${maxImages}.png">p${maxImages}</a>`);
 });
+
+test('a character drawn as a mark is counted as the element it is, and a document of more of them than it may have nodes is its source with no more marks than that', () => {
+  const marks = (drawn: string) => drawn.split('class="ctl"').length - 1;
+  const draw = (source: string) => renderToStaticMarkup(<Markdown source={source} directory="" pathHref={path => path} imageHref={path => path} tooLarge="too large"/>);
+  // a few in text, in code, in a block of code and in what an image is named: each a node
+  // more, and the one of the image two, counted where it was read and where it is drawn
+  const few = 'a\u200bb `c\u202ed`\n\n```\ne\u2066f\n```\n\n![g\ufeffh](i.png)\n';
+  parseMarkdown(few);
+  const counted = work.nodes;
+  parseMarkdown(few.replace(/[\u200b\u202e\u2066\ufeff]/g, ''));
+  expect(counted - work.nodes).toBe(5);
+  expect(marks(draw(few))).toBe(4);
+  // nothing but such characters, as much as a document may be: parsed into few nodes, drawn as one element each
+  const all = '\u200b'.repeat(maxSource);
+  expect(parseMarkdown(all)).toBeUndefined();
+  const drawn = draw(all);
+  expect(drawn).toContain('too large');
+  expect(marks(drawn)).toBe(maxNodes);
+  expect(drawn).not.toContain('\u200b');
+  // within what a document may have, they are drawn where they are
+  const within = `${'\u200b'.repeat(maxNodes - 10)}`;
+  expect(parseMarkdown(within)).toBeDefined();
+  expect(marks(draw(within))).toBe(maxNodes - 10);
+  // a document shown as its source for what else it holds has them marked too
+  const dense = `${paragraphs('*a*')}\u202e`;
+  expect(parseMarkdown(dense)).toBeUndefined();
+  const plain = draw(dense);
+  expect(marks(plain)).toBe(1);
+  expect(plain).not.toContain('\u202e');
+  // so has a table shown as its source, which is counted with the rest
+  const wide = draw(`${table(1000, 1000)}\u202e\n`);
+  expect(marks(wide)).toBe(1);
+});

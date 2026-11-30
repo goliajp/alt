@@ -36,7 +36,28 @@ export function visibleParts(text: string): (string | number)[] {
  */
 export function shown(text: string): ReactNode {
   if (!one.test(text)) return text;
-  return visibleParts(text).map((part, index) => typeof part === 'string' ? part : <span key={index} className="ctl" role="img" aria-label={`${codePoint(part)} ${names[part]}`} title={names[part]}>{codePoint(part)}</span>);
+  return visibleParts(text).map((part, index) => typeof part === 'string' ? part : mark(part, index));
+}
+const mark = (code: number, key: number) => <span key={key} className="ctl" role="img" aria-label={`${codePoint(code)} ${names[code]}`} title={names[code]}>{codePoint(code)}</span>;
+/** How many such characters a text has: `shown` draws an element for each. */
+export function invisibleCount(text: string): number { return one.test(text) ? text.match(every)!.length : 0; }
+/**
+ * A text as `shown` draws it, with no more than `most` marks: a character past
+ * those is written as its code in the text beside it, so a text of nothing but
+ * such characters puts no more elements on the page than that, and none of
+ * them reorders anything.
+ */
+export function shownWithin(text: string, most: number): ReactNode {
+  if (!one.test(text)) return text;
+  const out: ReactNode[] = [];
+  let marks = 0, plain = '';
+  for (const part of visibleParts(text)) {
+    if (typeof part === 'string' || marks >= most) { plain += typeof part === 'string' ? part : codePoint(part); continue; }
+    if (plain) { out.push(plain); plain = ''; }
+    out.push(mark(part, marks++));
+  }
+  if (plain) out.push(plain);
+  return out;
 }
 
 const escaped = /\\(?:u\{([0-9a-f]{1,6})\}|x([0-9a-f]{2})|([\\tnr]))/g;
