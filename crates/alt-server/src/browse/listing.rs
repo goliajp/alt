@@ -1,5 +1,6 @@
 //! A directory a page at a time, and what a ref has at a path.
 use super::reader::Stored;
+use super::treediff::PATH;
 use super::trees::Trees;
 use super::{ENTRIES, Reader, STRUCTURED, display, hex, path_bytes, reached};
 use alt_git_codec::{ObjectId, ObjectKind, Tree};
@@ -21,6 +22,8 @@ pub struct TreePage {
     pub(super) parent: Option<String>,
     pub(super) display_path: String,
     pub(super) entries: Vec<TreeEntry>,
+    /// entries of a path longer than is told were left out of this page
+    pub(super) entries_truncated: bool,
     /// where the page after this one begins, when this is not the last
     pub(super) next: Option<String>,
 }
@@ -34,31 +37,46 @@ pub(super) struct TreeEntry {
     /// of a file and of a link in the tree: how many bytes it is
     pub(super) bytes: Option<u64>,
 }
+/// The path of the entry `name` of the directory at `directory`; none where
+/// it is longer than a request asks for one by, which is the longest path
+/// any page tells: such an entry is left out of every page, and the page says
+/// that some were.
+pub(super) fn pathed(directory: &[u8], name: &[u8]) -> Option<Vec<u8>> {
+    let between: &[u8] = if directory.is_empty() { b"" } else { b"/" };
+    let path = [directory, between, name].concat();
+    (path.len() <= PATH).then_some(path)
+}
+
+/// the entries of a page, where the next begins, and whether some were left
+/// out for the length of their paths
+pub(super) type Listing = (Vec<TreeEntry>, Option<usize>, bool);
+
 /// A page of `tree`, which is at `raw_path`: up to `limit` entries from the one
 /// at `after` on, and where the next page begins when there is one. Each entry
 /// carries its whole path twice, so what a directory is listed in grows with the
 /// two multiplied: the page ends before the entry that would take what is written
 /// of it past `bound`. The first entry of a page is written whatever it takes, so
-/// every page goes on. A file is listed with the size `sized` tells of it.
+/// every page goes on; an entry is written in a hundred kilobytes at the
+/// most, its path being no longer than [`PATH`]. A file is listed with the
+/// size `sized` tells of it.
 pub(super) fn listed(
     raw_path: &[u8],
     tree: Tree,
     after: usize,
     (limit, bound): (usize, usize),
     mut sized: impl FnMut(ObjectId) -> Result<u64>,
-) -> Result<(Vec<TreeEntry>, Option<usize>)> {
+) -> Result<Listing> {
     if after > tree.entries.len() {
         return Err(Error::Precondition("tree page"));
     }
     // the brackets around the entries, and for each the comma after it
     let mut written = 2;
-    let mut entries = Vec::new();
+    let (mut entries, mut left_out) = (Vec::new(), false);
     for (index, entry) in tree.entries.into_iter().enumerate().skip(after) {
-        let mut path = raw_path.to_vec();
-        if !path.is_empty() {
-            path.push(b'/');
-        }
-        path.extend_from_slice(&entry.name);
+        let Some(path) = pathed(raw_path, &entry.name) else {
+            left_out = true;
+            continue;
+        };
         let entry = TreeEntry {
             name: display(&entry.name),
             path: hex(&path),
@@ -72,11 +90,11 @@ pub(super) fn listed(
         };
         written += alt_json::to_vec(&entry)?.len() + 1;
         if entries.len() == limit || (written > bound && !entries.is_empty()) {
-            return Ok((entries, Some(index)));
+            return Ok((entries, Some(index), left_out));
         }
         entries.push(entry);
     }
-    Ok((entries, None))
+    Ok((entries, None, left_out))
 }
 /// the directory at `parent` of the one at `raw_path`, as an address names it
 fn above(raw_path: &[u8]) -> Option<String> {
@@ -105,13 +123,15 @@ pub fn tree(
     }
     let tree = reader.tree(oid)?;
     let sized = |oid| reader.sized(oid).map(|(_, bytes)| bytes);
-    let (entries, next) = listed(&raw_path, tree, after, (ENTRIES, STRUCTURED), sized)?;
+    let (entries, next, entries_truncated) =
+        listed(&raw_path, tree, after, (ENTRIES, STRUCTURED), sized)?;
     Ok(TreePage {
         commit: commit_id.to_string(),
         path: path.into(),
         parent: above(&raw_path),
         display_path: display(&raw_path),
         entries,
+        entries_truncated,
         next: next.map(|index| index.to_string()),
     })
 }
@@ -131,6 +151,7 @@ pub struct EntryPage {
     pub(super) bytes: Option<u64>,
     /// of a directory: a page of it, as the page of a directory has it
     pub(super) entries: Option<Vec<TreeEntry>>,
+    pub(super) entries_truncated: bool,
     pub(super) next: Option<String>,
     /// of a file: where its content is asked for
     pub(super) object_url: Option<String>,
@@ -175,6 +196,7 @@ fn filled(
             let sized = |oid| reader.sized(oid).map(|(_, bytes)| bytes);
             let listed = listed(raw_path, tree, after, (ENTRIES, STRUCTURED), sized)?;
             page.entries = Some(listed.0);
+            page.entries_truncated = listed.2;
             page.next = listed.1.map(|index| index.to_string());
         }
         "gitlink" => {}
@@ -222,6 +244,7 @@ pub fn entry(
         mode,
         bytes: None,
         entries: None,
+        entries_truncated: false,
         next: None,
         object_url: None,
     };

@@ -1,6 +1,6 @@
 //! What a branch, a tag or a commit has at a path is asked for in one request,
 //! and a directory lists its files with their sizes.
-use super::pages::{held_to_readers, hex, init, reading, write};
+use super::pages::{held_to_readers, hex, import, imported_commit, init, reading, write};
 use super::*;
 use crate::database::git::{ok, text};
 use std::path::Path;
@@ -240,4 +240,71 @@ fn what_a_ref_has_at_a_path_is_a_directory_with_its_sizes_or_a_file() {
         hex(b"a")
     );
     held_to_readers(&server, &asked, &outsider);
+}
+
+/// A file of a name of five thousand bytes, which no request asks for by its
+/// path: every page leaves it out and says that it left something out.
+#[test]
+#[ignore = "requires isolated PostgreSQL, loopback HTTP and real Git; exercised by browser acceptance and closing gate"]
+fn an_entry_of_a_path_longer_than_is_told_is_left_out_of_every_page() {
+    let mut f = Fixture::new();
+    let (server, reader, _) = reading(&mut f);
+    let temp = alt_os::temp::tempdir().unwrap();
+    let work = temp.path();
+    let url = format!("{}/git/repository", server.url);
+    init(work, &f.token);
+    let long = format!("under/{}", "n".repeat(5000));
+    let files = [
+        (long.as_str(), "long"),
+        ("under/short", "short"),
+        ("top", "top"),
+    ];
+    import(
+        work,
+        imported_commit(1, "importer@example.test", 1_700_000_001, &files).as_bytes(),
+    );
+    ok(work, &f.token, &["push", "-q", &url, "main"]);
+    let commit = text(ok(work, &f.token, &["rev-parse", "main"]));
+    let base = "/web/repositories/repository";
+    let under = hex(b"under");
+    let names = |page: &Value| -> Vec<String> {
+        (page["entries"].as_array().unwrap().iter())
+            .map(|entry| entry["name"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    for (asked, left_out) in [
+        (format!("{base}/tree?commit={commit}&path={under}"), true),
+        (format!("{base}/source?ref=main&path={under}"), true),
+        (
+            format!("{base}/tree/commits?commit={commit}&path={under}"),
+            true,
+        ),
+        (format!("{base}/tree?commit={commit}"), false),
+        (format!("{base}/tree/commits?commit={commit}"), false),
+    ] {
+        let (status, page) = get(&server, &asked, &reader);
+        assert_eq!(status, 200, "{asked}: {page}");
+        assert_eq!(page["entries_truncated"], left_out, "{asked}");
+        let told = if left_out {
+            vec!["short"]
+        } else {
+            vec!["top", "under"]
+        };
+        assert_eq!(names(&page), told, "{asked}");
+        assert!(alt_json::to_vec(&page).unwrap().len() < 4096, "{asked}");
+    }
+    // the page of what the commit changed leaves it out the same way
+    let (status, page) = get(
+        &server,
+        &format!("{base}/commits/{commit}/changes"),
+        &reader,
+    );
+    assert_eq!(status, 200, "{page}");
+    assert_eq!(
+        (&page["files"], &page["files_truncated"]),
+        (&json!(2), &json!(true))
+    );
+    // what a search goes on from names no entry that is left out
+    let more = format!("{base}/tree/commits?commit={commit}&path={under}&more={commit}:0-1");
+    assert_eq!(get(&server, &more, &reader).0, 409);
 }

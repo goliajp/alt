@@ -689,13 +689,19 @@ following page:
 
 ```json
 {"commit": "…", "path": "hex", "display_path": "…", "parent": "hex or null",
- "next": "500 or null",
+ "next": "500 or null", "entries_truncated": false,
  "entries": [{"name": "…", "path": "hex", "display_path": "…", "oid": "…",
               "kind": "tree | blob | symlink | gitlink", "bytes": 1204}]}
 ```
 
 `bytes` is the size of a file, and of a link in the tree the length of where
 it leads; it is null for a directory and for a link to another repository.
+An entry whose path is longer than 4096 bytes, the longest a request asks for
+one by, is left out of every page of a directory, `tree`, `source` and
+`tree/commits` alike, and the page has `entries_truncated` true, as the page
+of what a commit changed has `files_truncated`. So an entry is written in a
+hundred kilobytes at the most, and a page in that beyond what it is bounded
+to.
 
 `source` answers what `ref` has at `path` without the directories above being
 asked for one by one. `ref` is a branch or a tag by its short name (a branch
@@ -707,7 +713,7 @@ a branch of such a name is asked for by its whole name:
 {"commit": "…", "reference": "refs/heads/main or null", "path": "hex",
  "display_path": "…", "parent": "hex or null",
  "kind": "tree | blob | symlink | gitlink", "oid": "…", "mode": 33188,
- "bytes": 1204, "entries": null, "next": null,
+ "bytes": 1204, "entries": null, "entries_truncated": false, "next": null,
  "object_url": "/web/repositories/…/objects/{oid}?commit=…&path=…"}
 ```
 
@@ -721,6 +727,7 @@ shown before it comes:
 ```json
 {"commit": "…", "path": "hex", "display_path": "…",
  "entries": [{"name": "…", "path": "hex", "commit": "…"}],
+ "entries_truncated": false,
  "commits": [{"commit": "…", "summary": "the first line of what it says, or null",
               "at": "seconds or null"}],
  "pending": 2, "more": "cursor or null", "next": "200 or null"}

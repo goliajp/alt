@@ -49,6 +49,7 @@ fn responses_are_written_as_recorded() {
                     bytes: any(rng),
                 })
                 .collect(),
+            entries_truncated: false,
             next: any(rng),
         });
         lines += &written_line(&BlobPreview {
@@ -144,6 +145,7 @@ fn the_pages_of_changes_of_an_entry_and_of_last_changes_are_written_as_recorded(
             mode: any(rng),
             bytes: any(rng),
             entries: (rng.below(2) == 1).then(|| (0..rng.below(3)).map(|_| entry(rng)).collect()),
+            entries_truncated: any(rng),
             next: any(rng),
             object_url: any(rng),
         });
@@ -158,6 +160,7 @@ fn the_pages_of_changes_of_an_entry_and_of_last_changes_are_written_as_recorded(
                     commit: any(rng),
                 })
                 .collect(),
+            entries_truncated: any(rng),
             commits: (0..rng.below(3))
                 .map(|_| last::Told {
                     commit: any(rng),

@@ -8,6 +8,7 @@
 //! through from the latest down, each once, with the entries still sought at it.
 use super::last_cursor::{CURSOR, Frontier, read, written};
 use super::last_told::told;
+use super::listing::pathed;
 use super::reader::{self, Objects, Stored};
 use super::trees::{DIRECTORY, Trees};
 use super::{READ, Reader, display, path_bytes, reached};
@@ -39,6 +40,8 @@ pub struct LastPage {
     /// the entries this answer found, in the order of the directory, each
     /// with the commit that last changed it
     pub(super) entries: Vec<Last>,
+    /// entries of the window of a path longer than is told are sought by no answer
+    pub(super) entries_truncated: bool,
     /// those commits, each once
     pub(super) commits: Vec<Told>,
     /// how many entries of the window are sought still
@@ -182,6 +185,30 @@ fn begun(search: &mut Search, begun: Vec<(ObjectId, Vec<usize>)>) -> Result<()> 
     Ok(())
 }
 
+/// What a request asks for of the directory `target` at `raw_path`: the
+/// window of its entries after the first `after`, where the search begins
+/// for which of them, and whether some are of a path longer than is told,
+/// which no answer seeks.
+type Asked = (std::ops::Range<usize>, Vec<(ObjectId, Vec<usize>)>, bool);
+fn asked(
+    target: &Tree,
+    raw_path: &[u8],
+    (commit, after): (ObjectId, usize),
+    more: &str,
+) -> Result<Asked> {
+    let window = after..target.entries.len().min(after + WINDOW);
+    let fits = |index: &usize| pathed(raw_path, &target.entries[*index].name).is_some();
+    let from = match more {
+        "" => vec![(commit, window.clone().filter(fits).collect())],
+        more => read(more, &window)?,
+    };
+    if from.iter().any(|(_, sought)| !sought.iter().all(fits)) {
+        return Err(Error::Precondition(CURSOR));
+    }
+    let left_out = !window.clone().all(|index| fits(&index));
+    Ok((window, from, left_out))
+}
+
 /// [`last_changed`] of the objects of a view, the commits `more` names
 /// held to what the refs lead to already.
 pub(super) fn of(
@@ -200,11 +227,7 @@ pub(super) fn of(
     if after > target.entries.len() {
         return Err(Error::Precondition("tree page"));
     }
-    let window = after..target.entries.len().min(after + WINDOW);
-    let from = match more {
-        "" => vec![(commit, window.clone().collect())],
-        more => read(more, &window)?,
-    };
+    let (window, from, entries_truncated) = asked(&target, &raw_path, (commit, after), more)?;
     let mut search = Search {
         reader: &mut Reader::new(objects, gone).within_steps(STEPS),
         trees: Trees::default(),
@@ -228,6 +251,7 @@ pub(super) fn of(
         path: path.into(),
         display_path: display(&raw_path),
         entries,
+        entries_truncated,
         commits,
         pending: frontier.values().map(Vec::len).sum(),
         more: (!frontier.is_empty()).then(|| written(&frontier)),
