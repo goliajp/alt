@@ -138,7 +138,14 @@ fn a_server_that_never_answers_is_waited_for_as_long_as_the_connect_timeout() {
     let began = std::time::Instant::now();
     let connected = config.connect();
     let took = began.elapsed();
-    assert!(connected.is_err());
+    // and says what it waited for
+    let error = connected.err().expect("no session");
+    let told = error.to_string();
+    assert!(
+        matches!(&error, Error::Io(error) if error.kind() == std::io::ErrorKind::TimedOut),
+        "{told}"
+    );
+    assert!(told.contains("did not begin the session"), "{told}");
     assert!(took >= std::time::Duration::from_secs(1), "{took:?}");
     assert!(took < std::time::Duration::from_secs(10), "{took:?}");
     drop(silent);

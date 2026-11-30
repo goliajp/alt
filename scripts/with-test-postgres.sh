@@ -40,8 +40,8 @@ until docker exec "$container" pg_isready -U postgres >/dev/null 2>&1; do
 done
 docker port "$container" 5432/tcp > "$run/port"
 port=$(python3 -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).read_text().strip().rsplit(":",1)[1])' "$run/port")
-# no connect_timeout, as in with-test-postgres-native.sh
-ALT_SERVER_TEST_ADMIN_DSN="host=127.0.0.1 port=$port user=postgres dbname=postgres password=$password"
+# connect_timeout as in with-test-postgres-native.sh
+ALT_SERVER_TEST_ADMIN_DSN="host=127.0.0.1 port=$port user=postgres dbname=postgres password=$password connect_timeout=60"
 ALT_SERVER_TEST_ISOLATED=1
 export ALT_SERVER_TEST_ADMIN_DSN ALT_SERVER_TEST_ISOLATED
 "$@"
