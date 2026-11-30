@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: look for the entries of a directory by name whatever order it has them in, and count what is compared as work
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/cursor_tests.rs
+touched: crates/alt-server/src/browse/last.rs
+touched: crates/alt-server/src/browse/trees.rs
