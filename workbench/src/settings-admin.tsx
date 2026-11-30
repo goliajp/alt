@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { auditText } from './audit-copy';
 import { Button, Field, Input, NativeSelect } from '@golia/ui/controls';
 import { Dialog } from '@golia/ui/Dialog';
 import { api } from './api';
@@ -85,7 +86,7 @@ function InstanceBody({ session, t }: PageProps) {
     <PagedTable<InstanceAuditEntry> path="/web/instance/audit" revision={revision}
       head={<tr><th>{t.operation}</th><th className="fit hide-sm">{t.operator}</th><th className="hide-sm">{t.subject}</th><th className="fit">{t.time}</th></tr>}
       empty={<Empty title={t.auditEmptyTitle}/>}
-      row={entry => <tr key={entry.sequence}><td>{entry.action}</td><td className="fit mono hide-sm">{entry.actor_id}</td><td className="mono hide-sm">{entry.subject_id}</td><td className="fit"><Time ms={Number(entry.occurred_at_unix_ms)}/></td></tr>}/>
+      row={entry => <tr key={entry.sequence}><td title={entry.action} data-action={entry.action}>{auditText(entry.action, t)}</td><td className="fit mono hide-sm">{entry.actor_id}</td><td className="mono hide-sm">{entry.subject_id}</td><td className="fit"><Time ms={Number(entry.occurred_at_unix_ms)}/></td></tr>}/>
   </>;
 }
 function InstanceFacts({ status, t }: { status: InstanceStatus; t: Text }) {
