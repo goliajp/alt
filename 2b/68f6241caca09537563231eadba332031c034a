@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: name the directory of a repository for a page of changes without making it
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/packs.rs
+touched: crates/alt-server-store/src/packs/named_tests.rs
+touched: crates/alt-server-store/src/packs/opened.rs
+touched: crates/alt-server/src/browse/changes.rs
