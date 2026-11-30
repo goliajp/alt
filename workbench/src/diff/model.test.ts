@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { blankOnly, changedSpan, changedTree, hunkHeader, hunkLines, pairRows, parsePatch, rowBlocks, rowCount, totals, withBytes, withoutBlankChanges } from './model';
+import { blankOnly, changedSpan, changedTree, hunkHeader, hunkLines, pairRows, parsePatch, rowBlocks, rowCount, totals, withBytes, withoutBlankChanges, work } from './model';
 import type { FileDiff, Line } from './model';
 
 const patch = ['--- a/src/lib.rs', '+++ b/src/lib.rs', '@@ -7,5 +7,6 @@ fn main() {', ' let a = 1;', '-let b = 2;', '-let c = 3;', '+let b = 20;', '+let c = 3;', '+let d = 4;', ' done();', '@@ -40 +41,0 @@', '-gone', '\\ No newline at end of file', ''].join('\n');
@@ -87,4 +87,17 @@ test('a byte is put where the service says its place is held, and nowhere else',
   const lines = ['x'];
   expect(withBytes(lines, [])).toBe(lines);
   expect(parsePatch('-a\ufffd\n+a\ufffd\n', [[0, 2, 0xe8], [1, 2, 0xe9]])[0].lines.map(line => line.text)).toEqual([`a${byte(0xe8)}`, `a${byte(0xe9)}`]);
+});
+
+test('bytes are put in their places in steps that grow as the marks and the lines do, however many a line has', () => {
+  // as many marks as an answer of the service holds, all in one line, and spread a few to a line
+  for (const [lines, each] of [[1, 67000], [3, 20000], [20000, 3]]) {
+    const text = Array.from({ length: lines }, () => `+${'\ufffd'.repeat(each)}`);
+    const marks = text.flatMap((_, line) => Array.from({ length: each }, (_, at): [number, number, number] => [line, at + 1, 0x80 + at % 128]));
+    work.steps = 0;
+    const put = withBytes(text, marks);
+    expect(work.steps).toBeLessThanOrEqual(4 * marks.length + 2 * lines);
+    expect(put[lines - 1].charCodeAt(each)).toBe(0xdc00 + 0x80 + (each - 1) % 128);
+    expect(put.every(line => !line.includes('\ufffd'))).toBe(true);
+  }
 });

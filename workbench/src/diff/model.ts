@@ -45,6 +45,9 @@ export function totals(files: FileDiff[]): { additions: number; deletions: numbe
   return { counted: counted.length, additions: counted.reduce((sum, file) => sum + file.additions!, 0), deletions: counted.reduce((sum, file) => sum + file.deletions!, 0), uncounted: files.filter(file => file.uncompared !== 'identical').length - counted.length };
 }
 
+/** How much putting bytes in their places did, counted at every mark, line and character it handles: what its test holds it to, in place of a clock. */
+export const work = { steps: 0 };
+
 /**
  * Lines with each byte the service lists put where its place is held: the
  * service writes U+FFFD for a byte that is no text and says beside the lines
@@ -53,11 +56,17 @@ export function totals(files: FileDiff[]): { additions: number; deletions: numbe
 export function withBytes(lines: string[], marks: ByteMark[] | undefined): string[] {
   if (!marks?.length) return lines;
   const byLine = new Map<number, ByteMark[]>();
-  for (const mark of marks) byLine.set(mark[0], [...(byLine.get(mark[0]) ?? []), mark]);
+  for (const mark of marks) {
+    work.steps++;
+    const here = byLine.get(mark[0]);
+    if (here) here.push(mark); else byLine.set(mark[0], [mark]);
+  }
   return lines.map((line, index) => {
+    work.steps++;
     const here = byLine.get(index);
     if (!here) return line;
     const units = line.split('');
+    work.steps += units.length + here.length;
     for (const [, at, byte] of here) if (units[at] === '\ufffd' && byte >= 0x80 && byte <= 0xff) units[at] = byteChar(byte);
     return units.join('');
   });
