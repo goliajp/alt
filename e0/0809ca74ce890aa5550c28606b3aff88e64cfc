@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: every command that writes, set against whatever is where a tracked path has its file
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_left.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/columns.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/columns/begun.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/history.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/history/more.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/lay.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/seen.rs
+touched: crates/alt-cli/tests/it/casefold_left/stopped.rs
