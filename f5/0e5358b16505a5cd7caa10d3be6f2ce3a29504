@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: read whether a request says its body to be what its route takes apart from handling it
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/web.rs
