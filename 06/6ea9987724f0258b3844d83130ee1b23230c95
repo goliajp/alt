@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: go through a directory out of order once for the entries sought in it, sort it by all an entry is when it is looked into again, and count the work as it is done
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/cursor_tests.rs
+touched: crates/alt-server/src/browse/far_tests.rs
+touched: crates/alt-server/src/browse/order_tests.rs
+touched: crates/alt-server/src/browse/trees.rs
