@@ -82,11 +82,16 @@ impl Compared<'_, '_> {
     }
 }
 
+/// all an entry is: its name, and its id and mode
+type Whole<'a> = (&'a [u8], (ObjectId, u32));
+/// what is at a path, and the trees looked into on the way with their bytes
+type Weighed = (Option<(ObjectId, u32)>, Vec<(ObjectId, u64)>);
+
 /// Which of `wanted` a tree has, found by going through its entries once:
 /// each is looked up among those wanted by all it is.
 fn gone_through(tree: &Tree, wanted: &[&TreeEntry]) -> Vec<bool> {
     let all = |entry: &'_ TreeEntry| (entry.oid, entry.mode.value());
-    let mut sought: HashMap<(&[u8], (ObjectId, u32)), Vec<usize>> = HashMap::new();
+    let mut sought: HashMap<Whole, Vec<usize>> = HashMap::new();
     for (index, entry) in wanted.iter().enumerate() {
         let same = sought.entry((&entry.name, all(entry))).or_default();
         same.push(index);
@@ -236,7 +241,7 @@ impl Trees {
         reader: &mut Reader,
         root: ObjectId,
         path: &[u8],
-    ) -> Result<(Option<(ObjectId, u32)>, Vec<(ObjectId, u64)>)> {
+    ) -> Result<Weighed> {
         let (mut at, mut looked) = ((root, DIRECTORY), Vec::new());
         if path.is_empty() {
             return Ok((Some(at), looked));
