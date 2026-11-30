@@ -12,6 +12,7 @@ use alt_cli::daemon_meta::{CALLER_SIGNING, EXACT_STATS, HELLO, SYNCED_MARKERS};
 
 use crate::like_git::{alt, ok};
 
+mod gone;
 mod mute;
 
 /// A directory with this build's `alt` in it and, for its `altd`, a
@@ -159,97 +160,6 @@ fn waits_for_the_one_that_listens(left: Option<u32>) {
         other.join().unwrap()
     });
     assert_eq!(other, ["rev-parse", "HEAD"]);
-}
-
-/// The daemon another build started listens where this client's own gave
-/// way: the client runs the command itself, and does not wait out the
-/// time a daemon of its own has to say which it is.
-#[test]
-fn a_client_whose_daemon_gave_way_to_another_build_does_not_wait_for_it() {
-    let dir = alt_os::temp::tempdir().unwrap();
-    let root = dir.path().join("r");
-    let alt_dir = repo(&root);
-    let bin = programs(
-        dir.path(),
-        ": > \"$1/spawned\"\nwhile [ ! -e \"$1/listening\" ]; do sleep 0.01; done\nexit 0",
-    );
-    // the process the other daemon is: alive, and not this test
-    let mut other = std::process::Command::new("sleep")
-        .arg("60")
-        .spawn()
-        .unwrap();
-    let head = ok(alt(&root, &["rev-parse", "HEAD"]));
-    let (said, took) = std::thread::scope(|scope| {
-        scope.spawn(|| {
-            wait_for(&alt_dir.join("spawned"));
-            let listener = UnixListener::bind(alt_dir.join("daemon.sock")).unwrap();
-            // it declares nothing this build needs of a daemon, in its
-            // meta and to each client that asks
-            let meta = format!("{}\n/another/altd\n1\n1\n\n\n", other.id());
-            std::fs::write(alt_dir.join("daemon.meta"), &meta).unwrap();
-            std::fs::write(alt_dir.join("listening"), "").unwrap();
-            listener.set_nonblocking(true).unwrap();
-            while !alt_dir.join("answered").exists() {
-                let Ok((mut client, _)) = listener.accept() else {
-                    std::thread::sleep(Duration::from_millis(5));
-                    continue;
-                };
-                client.set_nonblocking(false).unwrap();
-                drop(asked(&mut client, &meta));
-            }
-            drop(listener);
-        });
-        let started = Instant::now();
-        let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
-        let took = started.elapsed();
-        std::fs::write(alt_dir.join("answered"), "").unwrap();
-        (said, took)
-    });
-    other.kill().unwrap();
-    other.wait().unwrap();
-    assert_eq!(String::from_utf8_lossy(&said.stdout), head);
-    // a client that waited for the daemon to become its own waited five
-    // seconds before it ran the command
-    assert!(took < Duration::from_secs(5), "{took:?}");
-}
-
-/// The daemon that listens where this client's own gave way is gone
-/// before it says which it is, and the meta of a daemon of another build
-/// is still there from before: the client runs the command itself then,
-/// and does not wait out the time for a meta nobody will write.
-#[test]
-fn a_client_does_not_wait_for_a_daemon_that_listened_and_is_gone() {
-    let dir = alt_os::temp::tempdir().unwrap();
-    let root = dir.path().join("r");
-    let alt_dir = repo(&root);
-    let bin = programs(
-        dir.path(),
-        ": > \"$1/spawned\"\nwhile [ ! -e \"$1/listening\" ]; do sleep 0.01; done\nexit 0",
-    );
-    let mut left = std::process::Command::new("sleep")
-        .arg("60")
-        .spawn()
-        .unwrap();
-    let meta = format!("{}\n/another/altd\n1\n1\n\n\n", left.id());
-    std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
-    let head = ok(alt(&root, &["rev-parse", "HEAD"]));
-    let (said, took) = std::thread::scope(|scope| {
-        scope.spawn(|| {
-            wait_for(&alt_dir.join("spawned"));
-            let listener = UnixListener::bind(alt_dir.join("daemon.sock")).unwrap();
-            std::fs::write(alt_dir.join("listening"), "").unwrap();
-            // long enough for the client to find it listening
-            std::thread::sleep(Duration::from_millis(400));
-            drop(listener);
-        });
-        let started = Instant::now();
-        let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
-        (said, started.elapsed())
-    });
-    left.kill().unwrap();
-    left.wait().unwrap();
-    assert_eq!(String::from_utf8_lossy(&said.stdout), head);
-    assert!(took < Duration::from_secs(5), "{took:?}");
 }
 
 #[test]

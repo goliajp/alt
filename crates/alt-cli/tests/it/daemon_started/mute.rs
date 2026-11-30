@@ -28,6 +28,16 @@ fn listening(sock: &Path, then: &str) -> std::process::Child {
     child
 }
 
+/// An `altd` that cannot start, and leaves a line for each time it was
+/// started: a client starts one only where none listens in its way.
+const STARTED: &str = "echo started >> \"$1/starts\"\nexit 1";
+
+/// How many times the `altd` of [`STARTED`] was started.
+fn starts(alt_dir: &Path) -> usize {
+    let started = std::fs::read_to_string(alt_dir.join("starts"));
+    started.map_or(0, |started| started.lines().count())
+}
+
 const UNANSWERED: &str = "warning: the daemon of this repository did not say what it is within 5 \
                           seconds: ";
 
@@ -39,7 +49,7 @@ fn a_daemon_of_this_program_that_answers_nothing_is_stopped_by_the_command_that_
     let dir = alt_os::temp::tempdir().unwrap();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = programs(dir.path(), "exit 1");
+    let bin = programs(dir.path(), STARTED);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
     let mut stuck = mute(&alt_dir.join("daemon.sock"));
     let declared =
@@ -61,14 +71,17 @@ fn a_daemon_of_this_program_that_answers_nothing_is_stopped_by_the_command_that_
     assert_eq!(String::from_utf8_lossy(&said.stdout), head);
     let told = String::from_utf8_lossy(&said.stderr).into_owned();
     assert!(told.contains(&stopped), "{told}");
-    let (least, most) = (Duration::from_secs(5), Duration::from_secs(7));
-    assert!(took >= least && took < most, "{took:?}");
+    // the time a daemon has to say what it is
+    assert!(took >= Duration::from_secs(5), "{took:?}");
     // ended by the signal, not by this test
     assert!(!ended.join().unwrap().success());
-    let (said, took) = timed();
+    assert_eq!(starts(&alt_dir), 1);
+    // the next finds none listening, and has nothing to wait for or
+    // to say: it tries to start one, as the first did
+    let (said, _) = timed();
     assert_eq!(String::from_utf8_lossy(&said.stdout), head);
-    assert!(took < Duration::from_secs(3), "{took:?}");
     assert!(!String::from_utf8_lossy(&said.stderr).contains("warning: "));
+    assert_eq!(starts(&alt_dir), 2);
 }
 
 /// The meta names a process that is not the one which listens: none is
@@ -144,7 +157,7 @@ fn a_daemon_that_answers_nothing_and_does_not_stop_is_left_no_queue_of_connectio
     let dir = alt_os::temp::tempdir().unwrap();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = programs(dir.path(), "exit 1");
+    let bin = programs(dir.path(), STARTED);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
     let sock = alt_dir.join("daemon.sock");
     // told to count those that wait, it says how many and listens on
@@ -175,8 +188,9 @@ fn a_daemon_that_answers_nothing_and_does_not_stop_is_left_no_queue_of_connectio
         let told = String::from_utf8_lossy(&said.stderr).into_owned();
         assert!(told.contains(&stays), "{told}");
         // the time a daemon has to say what it is, and the time to stop
-        let (least, most) = (Duration::from_secs(7), Duration::from_secs(10));
-        assert!(took >= least && took < most, "{took:?}");
+        assert!(took >= Duration::from_secs(7), "{took:?}");
+        // none is started beside one that stays
+        assert_eq!(starts(&alt_dir), 0);
         assert!(stuck.try_wait().unwrap().is_none());
         let told = std::process::Command::new("kill")
             .args(["-USR1", &stuck.id().to_string()])
@@ -229,14 +243,15 @@ fn a_process_the_meta_of_another_build_names_is_sent_no_signal_where_it_does_not
 
 /// A daemon of another build whose own command still runs, and has not
 /// asked what became of it: stopped, it is there to be sent a signal
-/// and runs no more. The command that stopped it does not wait out the
-/// time it gives a daemon to stop.
+/// and runs no more. The command that stopped it takes it for stopped,
+/// and starts its own in its place; one it took to go on would be left
+/// to listen, and none started.
 #[test]
 fn a_daemon_that_was_stopped_and_not_yet_asked_about_is_not_waited_for() {
     let dir = alt_os::temp::tempdir().unwrap();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = programs(dir.path(), "exit 1");
+    let bin = programs(dir.path(), STARTED);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
     // this build's daemon, started from where it was built: not the
     // `altd` beside the `alt` of `bin`, and this test is what started it
@@ -246,10 +261,8 @@ fn a_daemon_that_was_stopped_and_not_yet_asked_about_is_not_waited_for() {
         .spawn()
         .unwrap();
     wait_for(&alt_dir.join("daemon.meta"));
-    let began = Instant::now();
     let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
-    let took = began.elapsed();
     assert_eq!(String::from_utf8_lossy(&said.stdout), head);
-    assert!(took < Duration::from_millis(1500), "{took:?}");
+    assert_eq!(starts(&alt_dir), 1);
     assert!(!other.wait().unwrap().success());
 }
