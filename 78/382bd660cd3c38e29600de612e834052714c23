@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: keep on one line what the pictures of the pages showed wrapped or cut: the account in a narrow bar, the name of a changed file, the cells of a table of a document, the command to sign in, an operation and two labels
+author-type: human
+author: doracawl
+touched: workbench/scripts/settings-acceptance.mjs
+touched: workbench/src/browse-copy.ts
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/pages/lists.tsx
+touched: workbench/src/settings-admin.tsx
+touched: workbench/src/settings-copy.ts
+touched: workbench/src/style-pages.css
+touched: workbench/src/style.css
