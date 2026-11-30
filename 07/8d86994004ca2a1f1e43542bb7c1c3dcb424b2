@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: give the last commit of a file a line of its own beside two rails, and write counts in English without a plural
+author-type: human
+author: doracawl
+touched: workbench/src/settings-copy.ts
+touched: workbench/src/shell-copy.ts
+touched: workbench/src/style-pages.css
