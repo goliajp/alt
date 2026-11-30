@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: hold what a search goes on from within reading of its own, apart from what the search reads
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/cursor_tests.rs
+touched: crates/alt-server/src/browse/last.rs
+touched: crates/alt-server/src/browse/reader.rs
