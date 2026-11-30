@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: the bytes of a file, the marks of bytes that are no UTF-8, what a search of last changes goes on from, and the repositories without pages
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
