@@ -38,7 +38,7 @@ fn git(repo: &Path, args: &[&str]) -> String {
     ok(o)
 }
 
-fn ok(o: Output) -> String {
+pub(crate) fn ok(o: Output) -> String {
     assert!(
         o.status.success(),
         "stdout: {}\nstderr: {}",
@@ -54,7 +54,7 @@ fn clean(root: &Path) -> bool {
 
 /// A git repository as git-lfs leaves it: pointers committed, contents in
 /// `.git/lfs/objects`. Returns the content of `model.bin`.
-fn git_lfs_repo(src: &Path) -> Vec<u8> {
+pub(crate) fn git_lfs_repo(src: &Path) -> Vec<u8> {
     let content: Vec<u8> = (0..200_000u32).map(|i| (i % 251) as u8).collect();
     let p = Pointer::of(&content);
     git(src, &["init", "-q", "-b", "main"]);

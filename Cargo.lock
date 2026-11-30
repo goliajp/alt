@@ -362,6 +362,7 @@ dependencies = [
 name = "alt-lfs"
 version = "0.1.0"
 dependencies = [
+ "alt-base64",
  "alt-hash",
  "alt-json",
  "tiny_http",

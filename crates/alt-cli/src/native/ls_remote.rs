@@ -51,7 +51,7 @@ impl NativeRepo<'_> {
             }
         };
         let url = self.store.git_view()?.rewrite_url(url)?;
-        let transport = build_transport(name, &url);
+        let mut transport = build_transport(name, &url)?;
         let service = alt_wire_http::Service::UploadPack;
         let ad_bytes = transport.info_refs(service, ANSWER)?;
         let ad =

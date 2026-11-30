@@ -2333,7 +2333,7 @@ Usage: alt remote add [OPTIONS] <NAME> <URL>
 
 Arguments:
   <NAME>  Remote name (e.g. `origin`)
-  <URL>   Remote URL
+  <URL>   Remote URL; it is shown with the user before its host and without the password; write a '%', '/', '?', '#' or '@' of a password as %25, %2F, %3F, %23 or %40
 
 Options:
       --json                   Emit a structured JSON result instead of the human view

@@ -277,3 +277,5 @@ mod native;
 mod change_links;
 #[path = "it/silence.rs"]
 mod silence;
+#[path = "it/userinfo.rs"]
+mod userinfo;

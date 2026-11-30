@@ -24,17 +24,28 @@ const MEDIA_TYPE: &str = "application/vnd.git-lfs+json";
 
 #[derive(Debug)]
 pub enum Error {
-    Http { url: String, reason: String },
+    /// `status` is what the server answered with, where it answered.
+    Http {
+        url: String,
+        status: Option<u16>,
+        reason: String,
+    },
     Response(String),
-    Missing { oid: String, message: String },
-    Corrupt { oid: String, reason: String },
+    Missing {
+        oid: String,
+        message: String,
+    },
+    Corrupt {
+        oid: String,
+        reason: String,
+    },
     Io(std::io::Error),
 }
 
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Http { url, reason } => write!(f, "LFS request to {url} failed: {reason}"),
+            Self::Http { url, reason, .. } => write!(f, "LFS request to {url} failed: {reason}"),
             Self::Response(v) => write!(
                 f,
                 "LFS server answered with something that is not a batch response: {v}"
@@ -306,35 +317,20 @@ fn agent(silence: Duration) -> ureq::Agent {
 }
 
 fn http(url: &str, e: ureq::Error) -> Error {
+    let (status, reason) = match e {
+        ureq::Error::Status(code, _) => (Some(code), format!("status {code}")),
+        ureq::Error::Transport(t) => (None, t.to_string()),
+    };
     Error::Http {
         url: url.to_owned(),
-        reason: match e {
-            ureq::Error::Status(code, _) => format!("status {code}"),
-            ureq::Error::Transport(t) => t.to_string(),
-        },
+        status,
+        reason,
     }
 }
 
 fn basic(user: &str, token: &str) -> String {
-    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let raw = format!("{user}:{token}").into_bytes();
-    let mut out = String::from("Basic ");
-    for chunk in raw.chunks(3) {
-        let b = [
-            chunk[0],
-            *chunk.get(1).unwrap_or(&0),
-            *chunk.get(2).unwrap_or(&0),
-        ];
-        let n = u32::from(b[0]) << 16 | u32::from(b[1]) << 8 | u32::from(b[2]);
-        for i in 0..4 {
-            if i <= chunk.len() {
-                out.push(TABLE[(n >> (18 - 6 * i) & 63) as usize] as char);
-            } else {
-                out.push('=');
-            }
-        }
-    }
-    out
+    let raw = format!("{user}:{token}");
+    format!("Basic {}", alt_base64::STANDARD.encode(raw))
 }
 
 fn hex(bytes: &[u8]) -> String {
