@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: the commands that write the working tree leave the file of another tracked path as it is, where names fold
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold.rs
+touched: crates/alt-cli/tests/it/casefold_composed.rs
+touched: crates/alt-cli/tests/it/casefold_left.rs
+touched: crates/alt-cli/tests/it/casefold_left/edited.rs
+touched: crates/alt-cli/tests/it/casefold_left/stopped.rs
+touched: crates/alt-cli/tests/it/casefold_stopped.rs
+touched: crates/alt-cli/tests/it/casefold_untracked.rs
+touched: crates/alt-cli/tests/it/casefold_wider.rs
+touched: crates/alt-cli/tests/it/main.rs
