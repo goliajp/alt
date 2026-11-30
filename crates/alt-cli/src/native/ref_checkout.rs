@@ -113,12 +113,8 @@ impl NativeRepo<'_> {
         old: &[WorkEntry],
         target: &[WorkEntry],
     ) -> Res<OpId> {
-        self.lock_workspace()?;
-        self.ensure_no_pending_recovery()?;
-        self.preflight_checkout(old, target)?;
-        let intent = self.prepare_checkout(old, target)?;
         // whatever refuses the files refuses before the refs move
-        self.ensure_directories_replaceable(&intent)?;
+        let intent = self.looked_checkout(old, target)?;
         self.checkout_intent = Some(intent.clone());
         let result = self.commit_refs(verb, changes);
         self.checkout_intent = None;

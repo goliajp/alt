@@ -2,8 +2,10 @@
 //! git does. While it runs, the workspace HEAD points at a scratch ref on the
 //! commit being tested; `reset` puts HEAD back on the branch.
 
+use super::checkout_recovery::CheckoutIntent;
 use super::*;
 
+mod run;
 mod state;
 pub(super) use state::BisectState;
 
@@ -49,7 +51,7 @@ impl NativeRepo<'_> {
         // the checkout of the first commit to test is refused before
         // HEAD leaves the branch
         let next = self.bisect_next(&state)?;
-        self.ensure_can_test(&next, tip)?;
+        let looked = self.looked_test(&next, tip)?;
         let scratch = self.bisect_ref();
         let head_ref = self.head_ref.clone();
         self.commit_refs(
@@ -68,18 +70,25 @@ impl NativeRepo<'_> {
             ],
         )?;
         self.save_bisect_state(&state)?;
-        self.bisect_step(&state, next, out)?;
+        self.bisect_step(&state, next, looked, out)?;
         Ok(())
     }
 
-    /// Refuses, before a verdict is kept or a ref moved, where the
-    /// checkout of the commit `next` has tested from `at` would be.
-    fn ensure_can_test(&self, next: &Next, at: ObjectId) -> Res<()> {
+    /// The checkout of the commit `next` has tested from `at`, looked
+    /// at as any checkout is before it is made, and before a verdict is
+    /// kept or a ref moved; none where there is nothing to test. The
+    /// workspace is locked from here to the end of the command.
+    fn looked_test(&mut self, next: &Next, at: ObjectId) -> Res<Option<CheckoutIntent>> {
         let Next::Test(commit, ..) = next else {
-            return Ok(());
+            return Ok(None);
         };
+        self.lock_workspace()?;
         self.ensure_clean("bisect")?;
-        self.preflight_checkout(&self.commit_entries(at)?, &self.commit_entries(*commit)?)
+        let (old, target) = (self.commit_entries(at)?, self.commit_entries(*commit)?);
+        let looked = self.looked_checkout(&old, &target)?;
+        #[cfg(debug_assertions)]
+        crate::crash::held("bisect-looked");
+        Ok(Some(looked))
     }
 
     /// `alt bisect good|bad|skip [<rev>...]`: record a verdict (on the
@@ -112,10 +121,11 @@ impl NativeRepo<'_> {
         let next = self.bisect_next(&state)?;
         let still = "the bisection is still in progress, and this verdict of it is not kept: \
                      `alt bisect reset` gives the bisection up";
-        let can = self.ensure_can_test(&next, self.bisect_head()?);
-        can.map_err(|refused| said::hinted(refused, still))?;
+        let at = self.bisect_head()?;
+        let looked = self.looked_test(&next, at);
+        let looked = looked.map_err(|refused| said::hinted(refused, still))?;
         self.save_bisect_state(&state)?;
-        self.bisect_step(&state, next, out)
+        self.bisect_step(&state, next, looked, out)
     }
 
     /// `alt bisect reset`: end the session and put HEAD back on the branch.
@@ -159,54 +169,29 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
-    /// `alt bisect run <cmd> [<arg>...]`: let a command decide each step, with
-    /// git's exit-code rules: 0 good, 125 skip, 1–127 bad, 128 or more stops.
-    pub fn bisect_run(&mut self, cmd: &[String], out: &mut impl Write) -> Res<()> {
-        if self.bisect_state()?.is_none() {
-            return Err("bisect run: no bisect in progress; run `alt bisect start`".into());
-        }
-        let script = format!("{} \"$@\"", cmd[0]);
-        loop {
-            let at = self.bisect_head()?;
-            writeln!(out, "running {}", cmd.join(" "))?;
-            let output = std::process::Command::new("sh")
-                .arg("-c")
-                .arg(&script)
-                .arg(&cmd[0])
-                .args(&cmd[1..])
-                .current_dir(&self.root)
-                .output()
-                .map_err(|e| format!("bisect run: could not run '{}': {e}", cmd[0]))?;
-            out.write_all(&output.stdout)?;
-            crate::diagnostics::emit(&output.stderr)?;
-            let status = output.status;
-            let verdict = match status.code() {
-                Some(0) => "good",
-                Some(125) => "skip",
-                Some(c) if (1..128).contains(&c) => "bad",
-                _ => {
-                    return Err(format!(
-                        "bisect run: '{}' exited with {status} on {at}; stopping",
-                        cmd.join(" ")
-                    )
-                    .into());
-                }
-            };
-            match self.mark(verdict, &[], out)? {
-                Next::Test(..) => continue,
-                Next::Found(_) => return Ok(()),
-                Next::OnlySkipped(_) => {
-                    return Err(
-                        "bisect run: cannot bisect more, only skipped commits are left".into(),
-                    );
-                }
-                Next::Waiting => unreachable!("run marks the commit it tested"),
-            }
-        }
+    /// Makes the checkout `looked` of `commit`, which is to be tested,
+    /// and puts the scratch ref there.
+    fn test(&mut self, commit: ObjectId, looked: CheckoutIntent) -> Res<()> {
+        let at = self.bisect_head()?;
+        self.record_and_checkout(looked)?;
+        let moved = RefChange {
+            name: self.bisect_ref(),
+            old: Some(RefTarget::Oid(at)),
+            new: Some(RefTarget::Oid(commit)),
+        };
+        self.commit_refs("bisect", &[moved])?;
+        Ok(())
     }
 
-    /// Checks out the commit `next` has tested and reports, as git does.
-    fn bisect_step(&mut self, state: &BisectState, next: Next, out: &mut impl Write) -> Res<Next> {
+    /// Makes the checkout `looked` of the commit `next` has tested, and
+    /// reports as git does.
+    fn bisect_step(
+        &mut self,
+        state: &BisectState,
+        next: Next,
+        looked: Option<CheckoutIntent>,
+        out: &mut impl Write,
+    ) -> Res<Next> {
         match &next {
             Next::Waiting => {
                 let missing = match (state.bad, state.good.is_empty()) {
@@ -232,20 +217,7 @@ impl NativeRepo<'_> {
                 writeln!(out, "We cannot bisect more!")?;
             }
             Next::Test(c, left, steps) => {
-                self.ensure_clean("bisect")?;
-                let at = self.bisect_head()?;
-                let old = self.commit_entries(at)?;
-                let target = self.commit_entries(*c)?;
-                self.checkout(&old, &target)?;
-                let scratch = self.bisect_ref();
-                self.commit_refs(
-                    "bisect",
-                    &[RefChange {
-                        name: scratch,
-                        old: Some(RefTarget::Oid(at)),
-                        new: Some(RefTarget::Oid(*c)),
-                    }],
-                )?;
+                self.test(*c, looked.ok_or("bisect: a test that was not looked at")?)?;
                 let s = |n: usize| if n == 1 { "" } else { "s" };
                 writeln!(
                     out,
