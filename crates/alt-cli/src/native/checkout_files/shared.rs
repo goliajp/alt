@@ -38,9 +38,20 @@ fn may_be_one(a: &[u8], b: &[u8], folds: bool) -> bool {
     steps(a).count() == steps(b).count() && steps(a).zip(steps(b)).all(step)
 }
 
+/// A number two plain names that differ in case alone have in common.
+fn lowered(path: &[u8]) -> u64 {
+    let step = |hash: u64, byte: &u8| {
+        (hash ^ u64::from(byte.to_ascii_lowercase())).wrapping_mul(0x0000_0100_0000_01b3)
+    };
+    path.iter().fold(0xcbf2_9ce4_8422_2325, step)
+}
+
 impl Whose {
     /// The paths kept that `path` may be another spelling of.
     fn near(&self, path: &BString) -> Vec<BString> {
+        if self.lowered.is_empty() && self.wide.is_empty() {
+            return Vec::new();
+        }
         let near = |other: &&BString| *other != path && may_be_one(path, other, self.folds);
         let plain = self.lowered.get(&path.to_ascii_lowercase());
         let plain = match path.is_ascii() {
@@ -79,6 +90,28 @@ impl NativeRepo<'_> {
         Ok(whose)
     }
 
+    /// [`whose`](Self::whose) of those among `tracked` that one of the
+    /// paths `of` may be another spelling of: no other is ever asked
+    /// about, and none is kept. Of plain names told apart by their case
+    /// there are none, and nothing of `tracked` is looked at.
+    pub(in crate::native) fn whose_near<'p>(
+        &self,
+        of: &[&BString],
+        tracked: impl Iterator<Item = &'p BString>,
+    ) -> Res<Whose> {
+        let folds = self.folds()?;
+        let wide = of.iter().any(|path| !path.is_ascii());
+        if !folds && !wide {
+            return self.whose(std::iter::empty());
+        }
+        let plain: HashSet<u64> = of.iter().map(|path| lowered(path)).collect();
+        let near = |path: &&BString| match path.is_ascii() {
+            true => folds && (wide || plain.contains(&lowered(path))),
+            false => true,
+        };
+        self.whose(tracked.filter(near))
+    }
+
     fn file_of(&self, path: &BString, whose: &mut Whose) -> Res<Option<(u64, u64)>> {
         if let Some(known) = whose.files.get(path) {
             return Ok(*known);
@@ -97,10 +130,16 @@ impl NativeRepo<'_> {
         path: &BString,
         whose: &mut Whose,
     ) -> Res<Option<BString>> {
-        let Some(there) = self.file_there(path)? else {
+        // no file is looked at for a name that is no other's spelling
+        let near = whose.near(path);
+        let there = match near.is_empty() {
+            true => None,
+            false => self.file_there(path)?,
+        };
+        let Some(there) = there else {
             return Ok(None);
         };
-        for other in whose.near(path) {
+        for other in near {
             if self.file_of(&other, whose)? != Some(there) {
                 continue;
             }
@@ -144,15 +183,15 @@ impl NativeRepo<'_> {
     /// that came with both has another path of that file.
     pub(in crate::native) fn edit_apart(&self, coming: &Coming, before: &Index) -> Res<Respelled> {
         let had: HashSet<&BString> = before.entries.iter().map(|e| &e.path).collect();
-        let kept = coming
-            .held
-            .iter()
-            .copied()
-            .filter(|path| had.contains(path));
-        let mut whose = self.whose(kept)?;
+        let held = coming.held.iter().copied();
+        let kept = held.clone().filter(|path| had.contains(path));
         let come = coming.come.iter().map(|(path, _)| *path);
-        let new = coming.held.iter().copied().chain(come.clone());
-        let new: BTreeSet<&BString> = new.filter(|path| !had.contains(path)).collect();
+        let new = held.chain(come.clone()).filter(|path| !had.contains(path));
+        let new: BTreeSet<&BString> = new.collect();
+        let touched = come.chain(coming.leave.iter().copied());
+        let touched: Vec<&BString> = touched.filter(|path| had.contains(path)).collect();
+        let asked: Vec<&BString> = new.iter().chain(&touched).copied().collect();
+        let mut whose = self.whose_near(&asked, kept)?;
         let mut unseen = Vec::new();
         for path in new {
             if self.file_there(path)?.is_some() {
@@ -170,8 +209,7 @@ impl NativeRepo<'_> {
         if let Some((path, other)) = self.asked_one(&unseen)? {
             return Err(folded::refused_as_one_file(path, other));
         }
-        let touched = come.chain(coming.leave.iter().copied());
-        for path in touched.filter(|path| had.contains(path)) {
+        for path in touched {
             if let Some(other) = self.sharing(path, &mut whose)? {
                 return Err(folded::refused_as_shared(path, &other));
             }
@@ -188,7 +226,8 @@ impl NativeRepo<'_> {
         changed: impl Iterator<Item = &'p BString>,
         stay: impl Iterator<Item = &'p BString>,
     ) -> Res<()> {
-        let mut whose = self.whose(stay)?;
+        let changed: Vec<&BString> = changed.collect();
+        let mut whose = self.whose_near(&changed, stay)?;
         for path in changed {
             if let Some(other) = self.sharing(path, &mut whose)? {
                 return Err(folded::refused_as_shared(path, &other));

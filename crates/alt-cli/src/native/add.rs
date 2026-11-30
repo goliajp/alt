@@ -178,10 +178,14 @@ impl NativeRepo<'_> {
         // the scan looked at more than is named where a path has wildcards
         let given = pathspec::Named::of(specs);
         let named = |path: &[u8]| given.has(path);
-        delta.changed.retain(|w| named(&w.path));
+        pathspec::keep_named(specs, &mut delta.untracked);
+        // a file named by another spelling of the path that has it
+        let respelled = self.take_respelled(&mut delta, before)?;
+        delta
+            .changed
+            .retain(|w| named(&w.path) || respelled.contains(&w.path));
         delta.deleted.retain(|path| named(path));
         delta.unmerged.retain(|path| named(path));
-        pathspec::keep_named(specs, &mut delta.untracked);
         if mode.update && !mode.renormalize {
             self.take_replaced(&mut delta)?;
         }

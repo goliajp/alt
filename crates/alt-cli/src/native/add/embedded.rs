@@ -54,6 +54,24 @@ impl NativeRepo<'_> {
 }
 
 impl NativeRepo<'_> {
+    /// Takes out of what the scan found untracked each file that is the
+    /// file of a tracked path, listed by its directory under another
+    /// spelling of the name: it is that path's file, as it is git's
+    /// where case is ignored, and no path of its own. Returns the
+    /// tracked paths, which are staged in its place.
+    pub(super) fn take_respelled(&self, delta: &mut Delta, before: &Index) -> Res<Vec<BString>> {
+        let found: Vec<&BString> = delta.untracked.iter().collect();
+        let mut whose = self.whose_near(&found, before.entries.iter().map(|e| &e.path))?;
+        let mut tracked = Vec::new();
+        for path in std::mem::take(&mut delta.untracked) {
+            match self.sharing(&path, &mut whose)? {
+                Some(other) => tracked.push(other),
+                None => delta.untracked.push(path),
+            }
+        }
+        Ok(tracked)
+    }
+
     /// For `add -u`, which looks for no new file: a tracked file in whose
     /// place a repository of its own stands, with a commit checked out, is
     /// staged as that repository and not as gone, and without a warning,
