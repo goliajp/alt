@@ -83,6 +83,18 @@ pub(super) fn entry(repository: &str, query: Option<&str>) -> Result<WebRoute> {
     ))
 }
 
+/// the bytes of the file a ref has at a path, or a commit named as one
+pub(super) fn raw(repository: &str, query: Option<&str>) -> Result<WebRoute> {
+    let mut args = arguments(query, &["ref", "commit", "path"])?;
+    let name = match (args.remove("ref"), args.remove("commit")) {
+        (Some(reference), None) if reference.len() <= 1024 => reference,
+        (None, Some(commit)) => id(&commit)?.to_string(),
+        _ => return Err(Error::Precondition("one of ref and commit")),
+    };
+    let path = args.remove("path").unwrap_or_default();
+    Ok(WebRoute::Raw(identity(repository)?, name, path))
+}
+
 /// the commits that last changed the entries of a directory from the one
 /// after the first `after` on, the search gone on with from `more`
 pub(super) fn last_changed(repository: &str, query: Option<&str>) -> Result<WebRoute> {

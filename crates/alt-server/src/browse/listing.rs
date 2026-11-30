@@ -223,6 +223,26 @@ fn filled(
     Ok(())
 }
 
+/// The commit `name` stands for to one who reads the repository, with the
+/// view it is read in and the ref it was named by, where it was by one: the
+/// way every request that names a ref or a commit is held to what its
+/// caller is shown.
+pub(super) fn resolved(
+    store: &mut Store,
+    credential: &Credential,
+    repository: &str,
+    (name, gone): (&str, Option<&std::sync::atomic::AtomicBool>),
+) -> Result<(PackView, Option<String>, ObjectId)> {
+    let view = store.pack_view(credential, repository)?;
+    let (reference, asked) = named(&view, name)?;
+    // what a ref the caller reads names is led to by that ref; a tag among
+    // them is followed to its commit
+    if reference.is_none() {
+        reached::held(store, &view, (asked, gone))?;
+    }
+    Ok((view, reference, asked))
+}
+
 pub fn entry(
     store: &mut Store,
     credential: &Credential,
@@ -232,13 +252,7 @@ pub fn entry(
     after: usize,
 ) -> Result<EntryPage> {
     let raw_path = path_bytes(path)?;
-    let view = store.pack_view(credential, repository)?;
-    let (reference, asked) = named(&view, name)?;
-    // what a ref the caller reads names is led to by that ref; a tag among
-    // them is followed to its commit
-    if reference.is_none() {
-        reached::held(store, &view, (asked, gone))?;
-    }
+    let (view, reference, asked) = resolved(store, credential, repository, (name, gone))?;
     let stored = Stored(store, &view);
     let mut reader = Reader::new(&stored, gone);
     let (commit, read) = reader.commit(asked)?;

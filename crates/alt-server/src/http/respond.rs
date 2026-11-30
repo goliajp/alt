@@ -256,6 +256,7 @@ pub(super) fn render_output(
             "application/x-git-upload-pack-result",
             ResponseBody::Pack(pack_body::PackBody::new(pieces, checksum)),
         ),
+        Ok(Output::Raw(answer)) => web::raw(answer),
         Ok(Output::Temporary {
             content_type,
             bytes,

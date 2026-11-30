@@ -62,6 +62,8 @@ pub enum WebRoute {
     Tree(String, ObjectId, String, usize),
     /// what a ref or a commit, by its name, has at a path
     Entry(String, String, String, usize),
+    /// the bytes of the file a ref or a commit, by its name, has at a path
+    Raw(String, String, String),
     /// the commits that last changed the entries of a directory at a path,
     /// after so many of them, and what the search goes on from
     LastChanged(String, ObjectId, (String, usize), String),

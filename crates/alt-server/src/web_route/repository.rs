@@ -68,6 +68,7 @@ pub(super) fn parse(
         ("GET", ["tree"]) => browse::tree(repo, query)?,
         ("GET", ["tree", "commits"]) => browse::last_changed(repo, query)?,
         ("GET", ["source"]) => browse::entry(repo, query)?,
+        ("GET", ["raw"]) => browse::raw(repo, query)?,
         ("GET", ["objects", oid]) => browse::object(repo, oid, query, false)?,
         ("GET", ["objects", oid, "download"]) => browse::object(repo, oid, query, true)?,
         ("GET", ["content", digest, "download"]) => {

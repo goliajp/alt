@@ -17,6 +17,8 @@ pub(super) struct Call {
     pub(super) attempt: Option<alt_server_store::PasswordAttempt>,
     pub(super) reviews: Arc<crate::web_review::Reviews>,
     pub(super) costly: Arc<crate::browse::Costly>,
+    /// what the request says of the file it has already and of the part it wants
+    pub(super) conditions: crate::browse::Conditions,
     /// of the room responses have on disk, for what is written out to be sent
     pub(super) sending: alt_shares::Share,
     /// set once nobody waits for the answer
@@ -42,6 +44,7 @@ impl Call {
             attempt,
             reviews,
             costly,
+            conditions,
             sending,
             gone,
         } = self;
@@ -182,6 +185,18 @@ impl Call {
                 let sent =
                     body.into_output("application/octet-stream", written.map_err(Into::into));
                 Ok((sent?, None))
+            }
+            WebRoute::Raw(repository, name, path) => {
+                let asked = (name.as_str(), Some(&*gone));
+                let answer = crate::browse::raw(
+                    &mut store,
+                    &credential,
+                    &repository,
+                    asked,
+                    &path,
+                    &conditions,
+                )?;
+                Ok((Output::Raw(answer), None))
             }
             WebRoute::Review(key) => {
                 let _place = reviews.begin()?;

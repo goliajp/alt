@@ -29,6 +29,8 @@ pub enum Output {
     /// a whole repository as one Git pack: the stretches of stored bytes it consists
     /// of, and whether the pack checksum has to be computed over them and sent last
     WholePack(Vec<alt_pack_segment::Piece>, bool),
+    /// the bytes of a file of a repository, as a browser is told to hold them
+    Raw(crate::browse::RawAnswer),
     Temporary {
         content_type: &'static str,
         bytes: u64,

@@ -10,6 +10,7 @@ mod last_told;
 mod listing;
 #[cfg(test)]
 mod made;
+mod raw;
 mod reached;
 mod reader;
 mod signed;
@@ -25,6 +26,7 @@ pub use last::last_changed;
 #[cfg(test)]
 use listing::{GONE_THROUGH, TreeEntry, TreePage, listed};
 pub use listing::{entry, tree};
+pub use raw::{Answer as RawAnswer, Conditions, raw};
 use reader::Reader;
 use text::{display, hex};
 

@@ -4,6 +4,7 @@ mod browsing;
 mod cloud_login;
 mod content;
 mod execute;
+mod headers;
 mod input;
 mod login;
 mod portable;
@@ -11,6 +12,8 @@ use super::*;
 use crate::web_route::{self, WebRoute};
 use alt_browser_auth::PublicOrigin;
 use alt_server_store::Result;
+pub(super) use headers::raw;
+use headers::{conditions, csrf, headers, secure};
 use std::net::IpAddr;
 
 #[derive(Clone)]
@@ -26,33 +29,6 @@ impl WebOptions {
         }
         Ok(())
     }
-}
-fn csrf(token: &str, key: &alt_crypto::ed25519::SigningKey) -> String {
-    let secret = alt_hash::blake3::derive_key("alt browser CSRF key v1", &key.to_bytes());
-    alt_hash::blake3::keyed_hash(&secret, token.as_bytes())
-        .to_hex()
-        .to_string()
-}
-fn headers<'a>(values: &'a HeaderMap, name: &str) -> Result<Vec<&'a str>> {
-    values
-        .get_all(name)
-        .iter()
-        .map(|v| v.to_str().map_err(|_| Error::Unauthorized))
-        .collect()
-}
-fn secure(mut value: Response<ResponseBody>) -> Response<ResponseBody> {
-    value.headers_mut().insert("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'".parse().unwrap());
-    value
-        .headers_mut()
-        .insert("Referrer-Policy", "no-referrer".parse().unwrap());
-    value
-        .headers_mut()
-        .insert("X-Frame-Options", "DENY".parse().unwrap());
-    value.headers_mut().insert(
-        "Cross-Origin-Resource-Policy",
-        "same-origin".parse().unwrap(),
-    );
-    value
 }
 fn unauthenticated() -> Response<ResponseBody> {
     let mut value = failure(
@@ -225,6 +201,7 @@ async fn handle_inner(request: Request, state: Arc<App>, peer: IpAddr) -> Respon
             Retry::Never,
         );
     }
+    let conditions = conditions(request.headers());
     let agent = (request.headers().get(header::USER_AGENT))
         .and_then(|agent| agent.to_str().ok())
         .map(str::to_owned);
@@ -248,6 +225,7 @@ async fn handle_inner(request: Request, state: Arc<App>, peer: IpAddr) -> Respon
         attempt,
         reviews: state.reviews.clone(),
         costly: state.costly.clone(),
+        conditions,
         sending: (state.options.sending.share(alt_shares::address(peer)))
             .waiting(None, Some(waiting.0.clone()))
             .aside(worker.aside(waiting.0.clone())),
