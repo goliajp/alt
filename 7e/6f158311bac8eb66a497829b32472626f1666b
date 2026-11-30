@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: say which paths of an import met where case is told apart and the forms of a name are one
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/folded.rs
+touched: crates/alt-cli/src/native/checkout_files/left_out.rs
+touched: crates/alt-cli/tests/it/casefold_composed.rs
