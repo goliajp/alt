@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: ci
+summary: say that the casefold tests of the cli did not run where their directory is not named
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
+touched: scripts/test-gate.py
