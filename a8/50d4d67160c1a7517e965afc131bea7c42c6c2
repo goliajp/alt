@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a name is not written in one form over the file it has in the other where case is told apart and the two forms are one name
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_composed.rs
