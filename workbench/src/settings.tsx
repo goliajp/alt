@@ -106,7 +106,7 @@ function PasswordBody({ session, t, saved }: PageProps) {
       <Field label={t.currentPassword} error={failure?.field === 'current' ? failure.text : undefined} reserveMessage><Input name="current-password" type="password" autoComplete="current-password" required maxLength={1024}/></Field>
       <Field label={t.newPassword} hint={t.passwordRule} reserveMessage><Input name="new-password" type="password" autoComplete="new-password" required minLength={12} maxLength={1024}/></Field>
       <Field label={t.repeatPassword} error={failure?.field === 'repeat' ? failure.text : undefined} reserveMessage><Input name="repeat-password" type="password" autoComplete="new-password" required minLength={12} maxLength={1024}/></Field>
-      <div className="feedback">{failure?.field === 'form' && <p role="alert" className="bad">{failure.text}</p>}{done && <p role="status">{t.passwordChanged}</p>}</div>
+      <div className="feedback after-field">{failure?.field === 'form' && <p role="alert" className="bad">{failure.text}</p>}{done && <p role="status">{t.passwordChanged}</p>}</div>
       <div><Button type="submit" variant="primary" busy={busy}>{t.changePassword}</Button></div>
     </form>
   </Panel></>;

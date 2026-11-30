@@ -59,6 +59,8 @@
 .diff { width: 100%; border-collapse: collapse; font-family: var(--font-code); font-size: 12.5px; line-height: 19px; table-layout: fixed; }
 .diff td { padding: 0 8px; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }
 .diff col.n { width: 48px; } .diff col.s { width: 18px; }
+/* a page of changes without its left rail, while it is asked for or where it failed, begins where the other pages of states begin */
+@media (min-width: 901px) { :is(.work.plain, .work.no-left) > .content.flush > :is(.commit-top, .loading, .empty) { padding-left: 44px; } }
 .diff .n { text-align: right; color: var(--muted); user-select: none; white-space: nowrap; }
 .diff .s { padding: 0; text-align: center; user-select: none; }
 .diff tr.hunk td { background: var(--sunken); color: var(--muted); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -133,6 +135,7 @@
 .signin-foot .native-select { width: auto; }
 .signin-state { max-width: 900px; margin: 9vh auto 0; padding: 0 24px; }
 .login { max-width: 460px; margin: 9vh auto 0; padding: 0 24px; display: grid; gap: 12px; }
+.login + .signin-foot { max-width: 460px; }
 .login h1 { font-size: 22px; font-weight: 650; }
 .login form { display: grid; gap: 14px; }
 .device-code { font-family: var(--font-code); font-size: 28px; letter-spacing: 0.12em; overflow-wrap: anywhere; }

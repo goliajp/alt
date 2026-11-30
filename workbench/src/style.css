@@ -104,6 +104,8 @@ a.button { text-decoration: none; }
 .path { font-family: var(--font-code); font-size: 15px; font-weight: 600; line-height: 1.35; align-self: center; overflow-wrap: anywhere; min-width: 0; }
 .path a { color: var(--ink); }
 .path a:hover { color: var(--action); text-decoration: none; }
+/* a step of the path goes to the next line whole, and breaks inside only where it is longer than a line */
+.path > span { display: inline-block; max-width: 100%; }
 .path .sep { color: var(--muted); padding: 0 5px; font-weight: 400; }
 .repo-tabs { display: flex; gap: 2px; align-self: stretch; overflow-x: auto; flex: none; }
 .repo-tabs a { display: flex; align-items: center; gap: 6px; padding: 0 12px; color: var(--ink-2); border-bottom: 2px solid transparent; white-space: nowrap; }
@@ -122,9 +124,12 @@ a.button { text-decoration: none; }
 :root[data-rail="off"] .rail-l:not(.always) { display: none; }
 :root[data-rail="off"] .work:has(> .rail-l.always) { grid-template-columns: var(--rail-l) minmax(0, 1fr) var(--rail-r); }
 :root[data-rail="off"] .work.no-right:has(> .rail-l.always) { grid-template-columns: var(--rail-l) minmax(0, 1fr); }
-.rail-l, .rail-r { position: sticky; top: 0; max-height: 100vh; overflow: auto; padding: 14px 12px 40px; }
-.rail-l { border-right: 1px solid var(--line); background: var(--surface); min-height: calc(100vh - var(--chrome)); }
-.rail-r { border-left: 1px solid var(--line); padding: 16px 20px 40px; min-height: calc(100vh - var(--chrome)); }
+/* a rail is as tall as what is read beside it, so its ground and its line reach the end of the page; what it holds stays in the window */
+.rail-l, .rail-r { align-self: stretch; min-height: calc(100vh - var(--chrome)); }
+.rail-in { position: sticky; top: 0; max-height: 100vh; overflow: auto; padding: 14px 12px 40px; }
+.rail-l { border-right: 1px solid var(--line); background: var(--surface); }
+.rail-r { border-left: 1px solid var(--line); }
+.rail-r > .rail-in { padding: 16px 20px 40px; }
 .content { min-width: 0; padding: 16px 24px 48px; }
 .content.flush { padding: 0 0 48px; }
 .rail-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); margin: 0 4px 8px; }
@@ -142,7 +147,7 @@ a.button { text-decoration: none; }
 .section-title { font-size: 14px; font-weight: 650; margin: 22px 0 8px; }
 .section-title.first, .toolbar .section-title { margin-top: 0; }
 .toolbar .section-title { margin-bottom: 0; }
-.section-bar { margin-top: 22px; }
+.section-bar, .toolbar.section-bar { margin-top: 22px; }
 .panel { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .panel > header:last-child { border-bottom: 0; }
@@ -170,6 +175,8 @@ a.button { text-decoration: none; }
 .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .list-note { margin-top: 12px; }
 .feedback { min-height: 22px; margin-top: 8px; }
+/* after a field that keeps room for its own message, the place of what is said of the whole form is taken only when something is said */
+.feedback.after-field:empty { display: none; }
 .notice { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 6px; padding: 10px 14px; display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 .notice > * { min-width: 0; }
 .notice.bad { border-color: var(--del); color: var(--del); }
@@ -260,10 +267,12 @@ a.button { text-decoration: none; }
   .repo-tabs { order: 3; flex-basis: 100%; }
   .repo-tabs a { padding: 8px 10px; }
   .work, .work.no-right, .work.no-left, .work.plain { grid-template-columns: minmax(0, 1fr) !important; }
-  .rail-l { position: static; display: none; max-height: none; min-height: 0; border-right: 0; border-bottom: 1px solid var(--line); }
+  .rail-in { position: static; max-height: none; }
+  .rail-l { display: none; min-height: 0; border-right: 0; border-bottom: 1px solid var(--line); }
   .work[data-rail-open] > .rail-l, .rail-l.always { display: block; }
-  .rail-l.always { padding: 8px 12px; }
-  .rail-r { position: static; max-height: none; min-height: 0; border-left: 0; border-top: 1px solid var(--line); padding: 16px; }
+  .rail-l.always > .rail-in { padding: 8px 12px; }
+  .rail-r { min-height: 0; border-left: 0; border-top: 1px solid var(--line); }
+  .rail-r > .rail-in { padding: 16px; }
   .rail-toggle-line { display: block; }
   .content { padding: 12px 16px 40px; }
   .content.flush { padding: 0 0 40px; }

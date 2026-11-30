@@ -55,12 +55,12 @@ export function Work({ left, leftLabel, right, flush, always, children }: { left
   const guard = (part: ReactNode) => <Boundary title={t.brokenTitle} body={t.brokenBody} retry={t.retry} resetKey={at}>{part}</Boundary>;
   const shape = left && right ? '' : left ? ' no-right' : right ? ' no-left' : ' plain';
   return <div className={`work${shape}`} data-rail-open={open || undefined}>
-    {left && <aside className={`rail-l${always ? ' always' : ''}`} id="rail">{guard(left)}</aside>}
+    {left && <aside className={`rail-l${always ? ' always' : ''}`} id="rail"><div className="rail-in">{guard(left)}</div></aside>}
     <main className={`content${flush ? ' flush' : ''}`} id="content">
       {left && !always && <p className="rail-toggle-line"><button type="button" className="button button-secondary button-small rail-toggle" aria-controls="rail" aria-expanded={open} onClick={() => setOpen(value => !value)}>{leftLabel}</button></p>}
       {guard(children)}
     </main>
-    {right && <aside className="rail-r">{guard(right)}</aside>}
+    {right && <aside className="rail-r"><div className="rail-in">{guard(right)}</div></aside>}
   </div>;
 }
 
