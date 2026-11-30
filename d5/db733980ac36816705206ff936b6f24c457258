@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a commit no ref leads to is shown neither by what it has at a path nor by the bytes of a file
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/led_to.rs
