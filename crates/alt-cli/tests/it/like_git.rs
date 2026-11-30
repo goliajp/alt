@@ -38,6 +38,13 @@ pub fn alt_daemon(repo: &Path, args: &[&str]) -> Output {
         .unwrap()
 }
 
+/// The names `workspace list` gives, without the places beside them: a
+/// place is named at random and may hold any short name.
+pub fn workspaces(listed: &str) -> Vec<&str> {
+    let named = listed.lines().filter_map(|line| line.get(2..));
+    named.filter_map(|line| line.split('\t').next()).collect()
+}
+
 pub fn git(repo: &Path, args: &[&str]) -> Output {
     alt_testutil::git_command()
         .current_dir(repo)
