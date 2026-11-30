@@ -105,6 +105,7 @@ fn the_pages_of_changes_of_an_entry_and_of_last_changes_are_written_as_recorded(
         after_unterminated: any(rng),
         hunks: (0..rng.below(3)).map(|_| hunk(rng)).collect(),
         hunks_next: any(rng),
+        byte_marks: any(rng),
     };
     let change = |rng: &mut Rng| changes::FileChange {
         path: any(rng),

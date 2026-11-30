@@ -32,6 +32,35 @@ pub struct Compared {
     pub hunks: Vec<Hunk>,
     /// how many lines of the hunks were given up to here, where more follow
     pub hunks_next: Option<String>,
+    /// a line told here holds bytes that are no UTF-8, each written as the
+    /// character [`BYTE_MARK`] and the byte above
+    pub byte_marks: bool,
+}
+
+/// What a byte that is no UTF-8 is written from: the character this many
+/// above the byte, of an area no script has characters in. Two lines that
+/// differ in such bytes alone are written otherwise.
+pub const BYTE_MARK: u32 = 0xf700;
+
+/// `bytes` as text after what `told` holds already, every byte that is part
+/// of no UTF-8 as its mark; whether there was one.
+pub fn marked(bytes: &[u8], told: &mut String) -> bool {
+    let mut marks = false;
+    for chunk in bytes.utf8_chunks() {
+        told.push_str(chunk.valid());
+        for byte in chunk.invalid() {
+            told.extend(char::from_u32(BYTE_MARK + u32::from(*byte)));
+            marks = true;
+        }
+    }
+    marks
+}
+/// how many bytes [`marked`] writes `bytes` in
+pub fn marked_len(bytes: &[u8]) -> usize {
+    let chunks = bytes.utf8_chunks();
+    chunks
+        .map(|chunk| chunk.valid().len() + 3 * chunk.invalid().len())
+        .sum()
 }
 
 fn text(line: &[u8]) -> &[u8] {
@@ -62,6 +91,8 @@ struct Telling {
     most: (usize, usize),
     /// how many lines were told up to where the telling ended, once it has
     next: Option<String>,
+    /// a line gone through held a byte that is no UTF-8
+    marks: bool,
 }
 impl Telling {
     /// The lines of `hunk` after its first `skipped`, as far as there is room:
@@ -82,7 +113,9 @@ impl Telling {
             lines: Vec::new(),
         };
         for (at, (tag, line)) in hunk.lines.iter().enumerate().skip(skipped) {
-            let line = lossy(text(line), *tag);
+            let mut told = String::from(char::from(*tag));
+            self.marks |= marked(text(line), &mut told);
+            let line = told;
             self.written += alt_json::to_vec(&line)?.len() + 1;
             if self.told == self.most.0 || (self.written > self.most.1 && self.told > 0) {
                 self.next = Some((before + at).to_string());
@@ -129,6 +162,7 @@ pub fn compare(
         written: 0,
         most,
         next: None,
+        marks: false,
     };
     let mut seen = 0;
     for hunk in alt_diff::hunks(old, new, CONTEXT) {
@@ -145,16 +179,8 @@ pub fn compare(
             compared.hunks.push(part);
         }
     }
-    compared.hunks_next = telling.next;
+    (compared.hunks_next, compared.byte_marks) = (telling.next, telling.marks);
     Ok(Some(compared))
-}
-
-/// `line` after `tag`, what is no text in it written as the mark of that
-fn lossy(line: &[u8], tag: u8) -> String {
-    let mut told = String::with_capacity(line.len() + 1);
-    told.push(char::from(tag));
-    told.push_str(&String::from_utf8_lossy(line));
-    told
 }
 
 /// what became of a file that is there before, after, or both
@@ -262,9 +288,18 @@ mod tests {
         assert_eq!(added.hunks[0].lines, ["+a", "+b"]);
         assert_eq!((added.hunks[0].old_start, added.hunks[0].new_start), (1, 1));
         assert_eq!(compare(Some(b"a\n"), Some(b"a\0b"), 0, all).unwrap(), None);
-        // bytes that are no text are told by the mark of that
-        let latin = compare(None, Some(b"caf\xe9\n"), 0, all).unwrap().unwrap();
-        assert_eq!(latin.hunks[0].lines, ["+caf\u{fffd}"]);
+        // bytes that are no UTF-8 are told each by a mark of its own: two lines
+        // that differ in such a byte alone are told otherwise
+        let latin = compare(Some(b"caf\xe8\n"), Some(b"caf\xe9\n"), 0, all);
+        let latin = latin.unwrap().unwrap();
+        assert_eq!(latin.hunks[0].lines, ["-caf\u{f7e8}", "+caf\u{f7e9}"]);
+        assert!(latin.byte_marks);
+        let plain = compare(None, Some("caf\u{e9}\u{f7e9}\n".as_bytes()), 0, all);
+        assert!(!plain.unwrap().unwrap().byte_marks);
+        let mut told = String::new();
+        assert!(marked(b"a\xff\xc3\xa9\xe4\xb8", &mut told));
+        assert_eq!(told, "a\u{f7ff}\u{e9}\u{f7e4}\u{f7b8}");
+        assert_eq!(marked_len(b"a\xff\xc3\xa9\xe4\xb8"), told.len());
         assert_eq!(
             compare(Some(b"same\n"), Some(b"same\n"), 0, all).unwrap(),
             Some(Compared::default())
