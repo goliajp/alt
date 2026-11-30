@@ -21,6 +21,7 @@ const MANY_FILES: usize = 256;
 mod found;
 mod listing;
 mod reach;
+mod spelled;
 pub(crate) use found::Found;
 pub(crate) use reach::Reach;
 use reach::Within;

@@ -3,6 +3,7 @@
 
 use std::io;
 
+use super::spelled::Reached;
 use super::{Below, Child, Found, Reach, Walk, with_name};
 use crate::fsdir::{DirFd, Kind, Listing, kind_of};
 use crate::ignore::IgnoreStack;
@@ -19,6 +20,8 @@ struct Here {
     /// index directories that are, to the file system, a directory of
     /// `below` under another spelling: the name both have, and the directory
     twins: Vec<(usize, usize)>,
+    /// what is found out of the listing where a name is missed in it
+    reached: Reached,
 }
 
 impl Walk<'_> {
@@ -55,6 +58,7 @@ impl Walk<'_> {
             below: Vec::new(),
             files: Vec::new(),
             twins: Vec::new(),
+            reached: Reached::default(),
         };
         for &dir in std::iter::once(&dir).chain(twins) {
             self.tracked_in(&fd, dir, &names, ignore, hidden, reach, &mut here, found)?;
@@ -108,7 +112,7 @@ impl Walk<'_> {
                         continue;
                     }
                     let item = match names.find(name, false) {
-                        None => self.spelled(fd, names, name, false)?,
+                        None => self.spelled(fd, names, name, false, &mut here.reached)?,
                         item => item,
                     };
                     let Some(item) = item else {
@@ -120,7 +124,7 @@ impl Walk<'_> {
                 }
                 Child::Dir(c) => {
                     let item = match names.find(name, true) {
-                        None => self.spelled(fd, names, name, true)?,
+                        None => self.spelled(fd, names, name, true, &mut here.reached)?,
                         item => item,
                     };
                     let Some(item) = item else {
@@ -149,44 +153,6 @@ impl Walk<'_> {
             }
         }
         Ok(())
-    }
-
-    /// Where the file system takes two names for one: the name the
-    /// listing has for what `name` reaches there, a directory or not as
-    /// `dir` says. The file system tells which it is, by the file the two
-    /// names reach. Where it tells case apart it is not asked of plain
-    /// names alone: such a one has one form, and is no other's.
-    fn spelled(
-        &self,
-        fd: &DirFd,
-        names: &Listing,
-        name: &[u8],
-        dir: bool,
-    ) -> io::Result<Option<usize>> {
-        let wide = |other: &[u8]| !name.is_ascii() || !other.is_ascii();
-        let plain = || (0..names.len()).all(|item| names.name(item).is_ascii());
-        if !self.ignore_case && name.is_ascii() && plain() {
-            return Ok(None);
-        }
-        let reached = std::ffi::CString::new(name).map_err(io::Error::other)?;
-        let Some(stat) = fd.stat(&reached)? else {
-            return Ok(None);
-        };
-        if (kind_of(stat.mode) == Kind::Dir) != dir {
-            return Ok(None);
-        }
-        // a file may be that of two paths of the index at once, and so may
-        // a directory be that of two directories of it
-        for item in 0..names.len() {
-            let same = |s: crate::snapshot::FileStat| (s.dev, s.ino) == (stat.dev, stat.ino);
-            if (names.kind(item) == Kind::Dir) == dir
-                && (self.ignore_case || wide(names.name(item)))
-                && fd.stat(names.c_name(item))?.is_some_and(same)
-            {
-                return Ok(Some(item));
-            }
-        }
-        Ok(None)
     }
 
     /// The entries `at` have no file by their `name`. A directory by that
