@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: draw a byte the service marked as no text as the byte it is, so that two lines that differ in such bytes alone are seen to differ
+author-type: human
+author: doracawl
+touched: workbench/src/api.ts
+touched: workbench/src/browse-copy.ts
+touched: workbench/src/data/browse.test.ts
+touched: workbench/src/data/browse.ts
+touched: workbench/src/diff/model.ts
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/diff/view.tsx
+touched: workbench/src/invisible.test.ts
+touched: workbench/src/invisible.tsx
