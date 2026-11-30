@@ -12,7 +12,7 @@ import type { FileDiff, TreeNode } from './model';
 import { DiffTable } from './view';
 
 type Layout = 'split' | 'unified';
-const kinds = { added: ['a', 'kindAdded'], deleted: ['d', 'kindDeleted'], modified: ['m', 'kindModified'], renamed: ['m', 'kindRenamed'] } as const;
+export const kinds = { added: ['a', 'kindAdded'], deleted: ['d', 'kindDeleted'], modified: ['m', 'kindModified'], renamed: ['m', 'kindRenamed'] } as const;
 
 const seenIndex = 'alt.seen.index', seenKept = 100;
 /**
@@ -55,8 +55,14 @@ function FileSection({ file, index, layout, noBlank, done, mark, fileHref, more 
   const { t } = useApp();
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
   const to = fileHref?.(file);
-  const why = file.binary ? t.diffBinary.replace('{before}', byteSize(file.bytes[0])).replace('{after}', byteSize(file.bytes[1]))
-    : file.uncompared === 'identical' ? t.diffModeOnly : file.uncompared === 'link' ? t.diffLink : file.uncompared === 'size' ? t.diffTooLarge : file.hunks.length === 0 ? t.diffNoLines : '';
+  const sized = file.bytes[0] !== null || file.bytes[1] !== null;
+  const reasons = {
+    binary: sized ? t.diffBinary.replace('{before}', byteSize(file.bytes[0])).replace('{after}', byteSize(file.bytes[1])) : t.diffBinaryPlain,
+    identical: t.diffModeOnly, link: t.diffLink, size: t.diffTooLarge, room: t.diffNoRoom, unasked: '',
+    // a review gives the two whole versions of what it did not compare
+    lines: file.hunks.length > 0 ? t.diffWholeVersions : t.diffTooManyLines,
+  };
+  const why = file.uncompared ? reasons[file.uncompared] : file.hunks.length === 0 ? t.diffNoLines : '';
   return <section className={`diff-file${done ? ' seen' : ''}`} id={`f${index}`} data-path={file.path}>
     <div className="diff-head">
       <label className="check" title={t.seenHint}><input type="checkbox" checked={done} onChange={event => mark(file, event.target.checked)}/> {t.seen}</label>
@@ -67,7 +73,7 @@ function FileSection({ file, index, layout, noBlank, done, mark, fileHref, more 
     </div>
     {!done && (hasInvisible(file.path) || file.hunks.some(hunk => hunk.lines.some(line => hasInvisible(line.text)))) && <p className="notice file-note" data-invisible>{t.invisibleNote}</p>}
     {done ? <p className="folded">{t.seenFolded}</p> : <>
-      {why && <p className="pad muted small">{why}</p>}
+      {why && <p className="pad muted small" data-uncompared={file.uncompared ?? 'none'}>{why}</p>}
       {file.hunks.length > 0 && <DiffTable hunks={file.hunks} split={layout === 'split' && file.kind !== 'added' && file.kind !== 'deleted'} noBlank={noBlank}/>}
       {file.more && more && <p className="pad small"><Button small busy={busy} onClick={async () => { setBusy(true); setFailed(false); try { await more(file); } catch { setFailed(true); } finally { setBusy(false); } }}>{t.diffMoreLines}</Button>{failed && <span className="bad" role="alert">　{t.failed}</span>}</p>}
     </>}

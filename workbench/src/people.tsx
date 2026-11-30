@@ -44,7 +44,7 @@ function PersonCommits({ name }: { name: string }) {
   return <>
     <div className="toolbar"><h2 className="section-title">{t.recentCommits}</h2><span className="grow"/>
       {names.length > 1 && <NativeSelect aria-label={t.repository} value={repository} onChange={event => choose(event.target.value)}>{names.map(item => <option key={item}>{item}</option>)}</NativeSelect>}</div>
-    <Panel><Shown state={commits} t={t} retry={() => refresh(value => value + 1)}>{page => !page || page.items.length === 0 ? <Empty title={t.personNoCommitsTitle.replace('{repository}', repository)}>{t.personNoCommitsBody}</Empty> : <table className="grid">
+    <Panel><Shown state={commits} t={t} retry={() => refresh(value => value + 1)} costly>{page => !page || page.items.length === 0 ? <Empty title={t.personNoCommitsTitle.replace('{repository}', repository)}>{t.personNoCommitsBody}</Empty> : <table className="grid">
       <thead><tr><th>{t.message}</th><th className="fit hide-sm">{t.repository}</th><th className="fit">{t.time}</th><th className="fit">{t.commitId}</th></tr></thead>
       <tbody>{page.items.map(commit => <tr key={commit.oid} data-row>
         <td className="clip subject"><Link href={href({ page: 'commit', repository, oid: commit.oid })}>{shown(subjectOf(commit.message).subject)}</Link></td>

@@ -1,8 +1,9 @@
-import { api, query, repoPath } from '../api';
+import { api, ApiError, query, repoPath } from '../api';
 import type { Blob, Commit, Compared, Page, Repository, Review, Tree } from '../api';
 import { hunkHeader, hunkLines, parsePatch } from '../diff/model';
-import type { FileDiff, FileKind } from '../diff/model';
+import type { FileDiff, FileKind, Uncompared } from '../diff/model';
 import { pathToHex } from '../router/routes';
+import { costly } from './costly';
 
 // Everything the pages of a repository ask the service for goes through this
 // module, so that a change in what the service answers is met in one place.
@@ -29,73 +30,118 @@ export function repository(name: string, signal?: AbortSignal) {
 export function tree(name: string, commit: string, hexPath: string, after: string | undefined, signal?: AbortSignal) {
   return api.request<Tree>(repoPath(name, '/tree') + query({ commit, path: hexPath, after }), undefined, signal);
 }
+/** The pages of a directory after its first, added to it: a page may hold no entry and still say that another follows. */
+async function rest(name: string, commit: string, first: Tree): Promise<Tree> {
+  const entries = [...first.entries];
+  let next = first.next, truncated = first.entries_truncated;
+  while (next) {
+    const page = await tree(name, commit, first.path, next);
+    entries.push(...page.entries);
+    truncated ||= page.entries_truncated;
+    next = page.next;
+  }
+  return { ...first, entries, entries_truncated: truncated, next: null };
+}
 // what a commit has at a path never changes, so a directory asked for once is kept for the page's life
 const trees = new Map<string, Promise<Tree>>();
-/** Every entry of a directory, its pages asked for one after another. */
-export function wholeTree(name: string, commit: string, hexPath: string): Promise<Tree> {
-  const key = `${name}:${commit}:${hexPath}`;
+function kept(key: string, ask: () => Promise<Tree>): Promise<Tree> {
   let whole = trees.get(key);
   if (!whole) {
-    whole = (async () => {
-      const first = await tree(name, commit, hexPath, undefined);
-      let next = first.next;
-      while (next) {
-        const page = await tree(name, commit, hexPath, next);
-        first.entries.push(...page.entries);
-        next = page.next;
-      }
-      return { ...first, next: null };
-    })();
+    whole = ask();
     trees.set(key, whole);
     // an answer that failed is asked for again the next time
     whole.catch(() => { if (trees.get(key) === whole) trees.delete(key); });
   }
   return whole;
 }
+/** Every entry of a directory, its pages asked for one after another. */
+export function wholeTree(name: string, commit: string, hexPath: string): Promise<Tree> {
+  return kept(`${name}:${commit}:${hexPath}`, async () => rest(name, commit, await tree(name, commit, hexPath, undefined)));
+}
+
+/** What a ref or a commit has at a path, as the service answers it in one request. */
+type Source = { commit: string; path: string; display_path: string; parent: string | null; kind: Entry['kind']; oid: string; bytes: number | null; entries: Entry[] | null; entries_truncated: boolean; next: string | null };
+export function source(name: string, ref: string, hexPath: string, signal?: AbortSignal) {
+  return api.request<Source>(repoPath(name, '/source') + query({ ref, path: hexPath }), undefined, signal);
+}
 
 export type Located =
   | { kind: 'directory'; path: string; hexPath: string; listing: Tree }
-  | { kind: 'file'; path: string; hexPath: string; entry: Entry; siblings: Entry[] }
+  | { kind: 'file'; path: string; hexPath: string; entry: Entry }
+  | { kind: 'link'; path: string }
   | { kind: 'missing'; path: string };
 /**
- * What a commit has at `path`: a directory with what it lists, or a file. The
- * directory above is asked for, and the entry found in it by its name, which is
- * how a name that is no text is still reached from its directory.
+ * A path whose bytes an address does not write, a name that is no text among
+ * them: each directory from the root down is asked for, and the next name
+ * found in it as a page shows it.
  */
-export async function locate(name: string, commit: string, path: string): Promise<Located> {
-  if (path === '') return { kind: 'directory', path, hexPath: '', listing: await wholeTree(name, commit, '') };
-  const parts = path.split('/');
-  const last = parts.pop()!;
-  const above = await wholeTree(name, commit, pathToHex(parts.join('/')));
-  const entry = above.entries.find(candidate => candidate.name === last);
+async function locateByName(name: string, commit: string, path: string): Promise<Located> {
+  let hexPath = '', entry: Entry | undefined;
+  for (const part of path.split('/')) {
+    if (entry && entry.kind !== 'tree') return { kind: 'missing', path };
+    const above = await wholeTree(name, commit, hexPath);
+    entry = above.entries.find(candidate => candidate.name === part);
+    if (!entry) return { kind: 'missing', path };
+    hexPath = entry.path;
+  }
   if (!entry) return { kind: 'missing', path };
-  if (entry.kind === 'tree') return { kind: 'directory', path, hexPath: entry.path, listing: await wholeTree(name, commit, entry.path) };
-  return { kind: 'file', path, hexPath: entry.path, entry, siblings: above.entries };
+  if (entry.kind === 'gitlink') return { kind: 'link', path };
+  if (entry.kind === 'tree') return { kind: 'directory', path, hexPath, listing: await wholeTree(name, commit, hexPath) };
+  return { kind: 'file', path, hexPath, entry };
+}
+/** What a commit has at `path`: a directory with all it lists, a file, or a link to another repository. */
+export async function locate(name: string, commit: string, path: string): Promise<Located> {
+  const hexPath = pathToHex(path);
+  let found: Source;
+  try { found = await source(name, commit, hexPath); }
+  catch (error) {
+    // nothing is at the bytes the address is written in: the path is looked for by the names a page shows
+    if (path !== '' && error instanceof ApiError && error.status === 409) return locateByName(name, commit, path);
+    throw error;
+  }
+  if (found.kind === 'gitlink') return { kind: 'link', path };
+  if (found.kind === 'tree') {
+    const first: Tree = { commit: found.commit, path: found.path, display_path: found.display_path, parent: found.parent, entries: found.entries ?? [], entries_truncated: found.entries_truncated, next: found.next };
+    return { kind: 'directory', path, hexPath, listing: await kept(`${name}:${commit}:${hexPath}`, () => rest(name, commit, first)) };
+  }
+  const entry: Entry = { name: path.split('/').at(-1)!, path: found.path, display_path: found.display_path, oid: found.oid, kind: found.kind, bytes: found.bytes };
+  return { kind: 'file', path, hexPath, entry };
 }
 export function blob(name: string, commit: string, entry: { oid: string; path: string }, signal?: AbortSignal) {
   return api.request<Blob>(repoPath(name, `/objects/${entry.oid}`) + query({ commit, path: entry.path }), undefined, signal);
 }
 
 export type HistoryFilter = { path?: string; author?: string };
-/** A page of first-parent history from `start` down, or from the default branch. */
+/**
+ * A page of first-parent history from `start` down, or from the default
+ * branch. One sought by a path or an author takes the service work, and is
+ * asked for among the pages that do.
+ */
 export function history(name: string, start: string | undefined, filter: HistoryFilter = {}, signal?: AbortSignal) {
-  return api.request<Page<Commit>>(repoPath(name, '/commits') + query({ after: start, path: filter.path ? pathToHex(filter.path.replace(/\/+$/, '')) : undefined, author: filter.author || undefined }), undefined, signal);
+  const path = filter.path ? pathToHex(filter.path.replace(/\/+$/, '')) : undefined, author = filter.author || undefined;
+  const ask = () => api.request<Page<Commit>>(repoPath(name, '/commits') + query({ after: start, path, author }), undefined, signal);
+  return path || author ? costly.run(ask, signal) : ask();
 }
 
-export type LastChange = { commit: string; summary: string; at: number };
-type LastChangedAnswer = { entries: { name: string; commit: string; summary: string; at: string }[]; pending: number; more: string | null; next: string | null };
+/** The commit that last changed an entry: what it says first and when it was committed, where the service read them. */
+export type LastChange = { commit: string; summary: string | null; at: number | null };
+type LastChangedAnswer = { entries: { name: string; path: string; commit: string }[]; commits: { commit: string; summary: string | null; at: string | null }[]; pending: number; more: string | null; next: string | null };
 /**
- * The commit that last changed each entry of a directory, by the name of the
+ * The commit that last changed each entry of a directory, by the path of the
  * entry. The service searches a bounded stretch of history for each answer:
- * it is asked again from where it stopped, `rounds` times at most, and `found`
- * is told what is known after each answer.
+ * it is asked again from where it stopped, one answer after another and
+ * `rounds` times at most, and `found` is told what is known after each answer.
  */
 export async function lastChanged(name: string, commit: string, hexPath: string, found: (known: Map<string, LastChange>) => void, signal?: AbortSignal, rounds = 6): Promise<void> {
   const known = new Map<string, LastChange>();
   let after: string | undefined, more: string | undefined;
   for (let round = 0; round < rounds; round++) {
-    const answer = await api.request<LastChangedAnswer>(repoPath(name, '/tree/commits') + query({ commit, path: hexPath, after, more }), undefined, signal);
-    for (const entry of answer.entries) known.set(entry.name, { commit: entry.commit, summary: entry.summary, at: Number(entry.at) });
+    const answer = await costly.run(() => api.request<LastChangedAnswer>(repoPath(name, '/tree/commits') + query({ commit, path: hexPath, after, more }), undefined, signal), signal);
+    const told = new Map(answer.commits.map(item => [item.commit, item]));
+    for (const entry of answer.entries) {
+      const by = told.get(entry.commit);
+      known.set(entry.path, { commit: entry.commit, summary: by?.summary ?? null, at: by?.at === null || by?.at === undefined ? null : Number(by.at) });
+    }
     found(new Map(known));
     if (answer.pending > 0 && answer.more) more = answer.more;
     else if (answer.next) { after = answer.next; more = undefined; }
@@ -103,7 +149,7 @@ export async function lastChanged(name: string, commit: string, hexPath: string,
   }
 }
 
-type Change = { before?: string | null; after?: string | null; path: string; display_path: string; previous_display_path: string | null; kind: FileKind; before_bytes: number | null; after_bytes: number | null; uncompared: 'identical' | 'link' | 'size' | null; compared: Compared | null };
+type Change = { before?: string | null; after?: string | null; path: string; display_path: string; previous_display_path: string | null; kind: FileKind; before_bytes: number | null; after_bytes: number | null; uncompared: Exclude<Uncompared, 'room'>; compared: Compared | null };
 type ChangesAnswer = { commit: string; parent: string | null; files: number; files_truncated: boolean; next: string | null; changes: Change[] };
 function hunksOf(compared: Compared | null | undefined) {
   return (compared?.hunks ?? []).map(hunk => ({ header: hunkHeader(hunk.old_start, hunk.old_lines, hunk.new_start, hunk.new_lines, hunk.section), lines: hunkLines(hunk.lines, hunk.old_start, hunk.new_start) }));
@@ -112,21 +158,24 @@ function fileDiff(change: Change): FileDiff {
   const compared = change.compared;
   return {
     key: change.path, path: change.display_path, previousPath: change.previous_display_path, kind: change.kind,
-    additions: compared?.additions ?? 0, deletions: compared?.deletions ?? 0, binary: compared?.binary ?? false,
+    additions: compared?.additions ?? 0, deletions: compared?.deletions ?? 0,
     uncompared: change.uncompared, bytes: [change.before_bytes, change.after_bytes], objects: [change.before ?? null, change.after ?? null],
     hunks: hunksOf(compared),
     more: compared?.hunks_next ?? null,
   };
 }
 export type Changes = { parent: string | null; total: number; truncated: boolean; files: FileDiff[]; next: string | null };
-/** A page of the files a commit changed against its first parent, each with what changed in it. */
-export async function changes(name: string, commit: string, after: string | undefined, signal?: AbortSignal): Promise<Changes> {
-  const answer = await api.request<ChangesAnswer>(repoPath(name, `/commits/${commit}/changes`) + query({ after }), undefined, signal);
+/**
+ * A page of the files a commit changed against its first parent, each with
+ * what changed in it; asked for `brief`, the files alone, which opens none.
+ */
+export async function changes(name: string, commit: string, after: string | undefined, signal?: AbortSignal, brief = false): Promise<Changes> {
+  const answer = await costly.run(() => api.request<ChangesAnswer>(repoPath(name, `/commits/${commit}/changes`) + query({ after, brief: brief ? '1' : undefined }), undefined, signal), signal);
   return { parent: answer.parent, total: answer.files, truncated: answer.files_truncated, files: answer.changes.map(fileDiff), next: answer.next };
 }
 /** The lines of one changed file after those the page of files held. */
 export async function moreLines(name: string, commit: string, file: FileDiff, signal?: AbortSignal): Promise<FileDiff> {
-  const answer = await api.request<ChangesAnswer>(repoPath(name, `/commits/${commit}/changes`) + query({ path: file.key, after: file.more ?? undefined }), undefined, signal);
+  const answer = await costly.run(() => api.request<ChangesAnswer>(repoPath(name, `/commits/${commit}/changes`) + query({ path: file.key, after: file.more ?? undefined }), undefined, signal), signal);
   const rest = fileDiff(answer.changes[0]);
   return { ...file, hunks: [...file.hunks, ...rest.hunks], more: rest.more };
 }
@@ -142,10 +191,12 @@ export function reviewFiles(review: Review): FileDiff[] {
     const compared = change.compared;
     const hunks = compared ? hunksOf(compared) : change.patch === null ? [] : parsePatch(change.patch);
     const count = (kind: '+' | '-') => hunks.reduce((sum, hunk) => sum + hunk.lines.filter(line => line.kind === kind).length, 0);
+    // a review says `size` where it had no room for the two versions, which is another thing than a file too large to compare
+    const why = change.uncompared === 'size' ? 'room' : change.uncompared ?? (!compared && change.patch === null ? 'room' : null);
     return {
       key: change.path, path: change.path, previousPath: null, kind: reviewKinds[change.kind] ?? 'modified',
-      additions: compared?.additions ?? count('+'), deletions: compared?.deletions ?? count('-'), binary: compared?.binary ?? false,
-      uncompared: !compared && change.patch === null ? 'size' : null,
+      additions: compared?.additions ?? count('+'), deletions: compared?.deletions ?? count('-'),
+      uncompared: why,
       bytes: [null, null], objects: [change.before, change.after], hunks, more: null,
     };
   });

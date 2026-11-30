@@ -62,7 +62,7 @@ function CommitChanges({ repository, oid, commit }: { repository: string; oid: s
   useAnchor(location.hash, first.value !== undefined);
   return <Work left={first.value ? pane.left : undefined} leftLabel={t.changedFiles.replace('{n}', String(first.value?.total ?? 0))} flush>
     {commit.value ? <CommitTop repository={repository} commit={commit.value}/> : commit.error === undefined && <div className="commit-top"><Loading t={t} lines={2}/></div>}
-    <Shown state={first} t={t} retry={() => refresh(value => value + 1)} lines={10}>{value => <>
+    <Shown state={first} t={t} retry={() => refresh(value => value + 1)} lines={10} costly>{value => <>
       {pane.toolbar()}
       {value.truncated && <p className="notice file-note">{t.filesTruncated.replace('{n}', String(value.total))}</p>}
       {files.length === 0 ? <div className="empty"><h3>{t.noChangesTitle}</h3><p>{t.noChangesBody}</p></div> : pane.body}

@@ -3,7 +3,7 @@ import { blankOnly, changedSpan, changedTree, hunkHeader, hunkLines, pairRows, p
 import type { FileDiff, Line } from './model';
 
 const patch = ['--- a/src/lib.rs', '+++ b/src/lib.rs', '@@ -7,5 +7,6 @@ fn main() {', ' let a = 1;', '-let b = 2;', '-let c = 3;', '+let b = 20;', '+let c = 3;', '+let d = 4;', ' done();', '@@ -40 +41,0 @@', '-gone', '\\ No newline at end of file', ''].join('\n');
-const file = (path: string, hunks = parsePatch(patch)): FileDiff => ({ key: path, path, previousPath: null, kind: 'modified', additions: 0, deletions: 0, binary: false, uncompared: null, bytes: [null, null], hunks, more: null });
+const file = (path: string, hunks = parsePatch(patch)): FileDiff => ({ key: path, path, previousPath: null, kind: 'modified', additions: 0, deletions: 0, uncompared: null, bytes: [null, null], hunks, more: null });
 
 test('a patch is read into hunks whose lines carry their numbers in both versions', () => {
   const hunks = parsePatch(patch);
@@ -13,6 +13,9 @@ test('a patch is read into hunks whose lines carry their numbers in both version
   expect(parsePatch('')).toEqual([]);
   // a patch that names no hunk is one hunk from the first line of both versions
   expect(parsePatch('-old\n+second-client\n')).toEqual([{ header: '', lines: [{ kind: '-', old: 1, new: null, text: 'old' }, { kind: '+', old: null, new: 1, text: 'second-client' }] }]);
+  // the two whole versions a review gives, under the two lines that name them
+  expect(parsePatch('--- before (complete file)\n+++ after (complete file)\n-old\n+new\n').map(hunk => hunk.lines.map(line => line.kind + line.text))).toEqual([['-old', '+new']]);
+  expect(parsePatch('--- before (complete file)\n+++ after (complete file)\n')).toEqual([]);
   expect(hunkLines([' a', '', '+b'], 3, 5).map(line => [line.kind, line.old, line.new, line.text])).toEqual([[' ', 3, 5, 'a'], [' ', 4, 6, ''], ['+', null, 7, 'b']]);
   expect(hunkHeader(7, 7, 7, 9, 'fn main() {')).toBe('@@ -7,7 +7,9 @@ fn main() {');
   expect(hunkHeader(1, 0, 1, 3, null)).toBe('@@ -1,0 +1,3 @@');

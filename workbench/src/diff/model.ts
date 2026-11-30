@@ -2,6 +2,13 @@
 export type Line = { kind: ' ' | '-' | '+'; old: number | null; new: number | null; text: string };
 export type Hunk = { header: string; lines: Line[] };
 export type FileKind = 'added' | 'deleted' | 'modified' | 'renamed';
+/**
+ * Why nothing is told of what changed inside a file: only its mode changed, it
+ * is a link to another repository, it is no text, a version is too large or
+ * the two have too many lines, the page was asked for without, or a review had
+ * no room for its two versions.
+ */
+export type Uncompared = 'identical' | 'link' | 'binary' | 'size' | 'lines' | 'unasked' | 'room' | null;
 /** What changed in one file, as every page that shows a difference is given it. */
 export type FileDiff = {
   /** what the file is asked for by; `path` is that for a person to read */
@@ -11,9 +18,8 @@ export type FileDiff = {
   kind: FileKind;
   additions: number;
   deletions: number;
-  binary: boolean;
-  /** why there are no hunks where there are none: only the mode changed, a link to another repository, or too large to compare */
-  uncompared: 'identical' | 'link' | 'size' | null;
+  /** why the two versions are not compared, where they are not */
+  uncompared: Uncompared;
   bytes: [number | null, number | null];
   /** the ids of the two versions, where the service tells them */
   objects?: [string | null, string | null];
@@ -43,7 +49,7 @@ const header = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
 /**
  * The hunks of a unified patch. What comes before the first hunk (the names of
  * the two files) is passed over, and a patch without a hunk header is one hunk
- * from the first line.
+ * from the first line after those names.
  */
 export function parsePatch(patch: string): Hunk[] {
   const lines = patch.split('\n');
@@ -52,7 +58,12 @@ export function parsePatch(patch: string): Hunk[] {
   let current: { header: string; old: number; next: number; body: string[] } | undefined;
   const close = () => { if (current) hunks.push({ header: current.header, lines: hunkLines(current.body, current.old, current.next) }); };
   const headed = lines.some(line => header.test(line));
-  if (!headed) return lines.length ? [{ header: '', lines: hunkLines(lines.filter(line => !line.startsWith('\\')), 1, 1) }] : [];
+  if (!headed) {
+    // the two lines that name the versions are no lines of them
+    const named = lines.length >= 2 && lines[0].startsWith('--- ') && lines[1].startsWith('+++ ');
+    const body = (named ? lines.slice(2) : lines).filter(line => !line.startsWith('\\'));
+    return body.length ? [{ header: '', lines: hunkLines(body, 1, 1) }] : [];
+  }
   for (const line of lines) {
     const match = header.exec(line);
     if (match) { close(); current = { header: line, old: Number(match[1]), next: Number(match[3]), body: [] }; }

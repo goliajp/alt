@@ -52,7 +52,7 @@ export function Code({ text, name, lit }: { text: string; name: string; lit: num
 /** The commits that changed this file, the newest first, beside the file. */
 function FileHistory({ repo, at, path, state, retry }: { repo: Repo; at: At; path: string; state: { value?: Page<Commit>; error?: unknown }; retry: () => void }) {
   const { t } = useApp();
-  return <section><h3>{t.fileHistory}</h3><Shown state={state} t={t} retry={retry} lines={4}>{page => <>
+  return <section><h3>{t.fileHistory}</h3><Shown state={state} t={t} retry={retry} lines={4} costly>{page => <>
     <ul className="timeline">{page.items.slice(0, 12).map((commit, index) => <li key={commit.oid} className={index === 0 ? 'now' : undefined}>
       <Link className="ink" href={href({ page: 'commit', repository: repo.name, oid: commit.oid })}>{shown(subjectOf(commit.message).subject)}</Link>
       <span className="meta"><Link className="mono" href={filesHref(repo.name, commit.oid, path)}>{commit.oid.slice(0, 8)}</Link>　<Time ms={Number(commit.timestamp) * 1000}/>　{commit.author.name}</span>

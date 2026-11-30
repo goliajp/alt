@@ -8,6 +8,7 @@ import { shown } from '../invisible';
 import { Markdown } from '../markdown/render';
 import { Link } from '../router/nav';
 import { filesHref, href } from '../router/routes';
+import { useQueued } from '../data/costly';
 import { Empty, errorText, Shown, useLoad, useResource } from '../resource';
 import { Signed } from '../people';
 import { useApp } from '../shell/context';
@@ -31,8 +32,9 @@ function Latest({ repo, at }: { repo: Repo; at: At }) {
 }
 
 /** What a directory lists. The commit that last changed each entry comes after the list, and its columns are there once it has. */
-function FileList({ repo, at, path, entries, hexPath }: { repo: Repo; at: At; path: string; entries: Entry[]; hexPath: string }) {
+function FileList({ repo, at, path, entries, hexPath, truncated }: { repo: Repo; at: At; path: string; entries: Entry[]; hexPath: string; truncated: boolean }) {
   const { t } = useApp();
+  const queued = useQueued();
   const [last, setLast] = useState<{ key: string; known?: Map<string, LastChange>; error?: unknown }>();
   const [attempt, again] = useState(0);
   const key = `${repo.name}:${at.commit}:${hexPath}`;
@@ -46,18 +48,20 @@ function FileList({ repo, at, path, entries, hexPath }: { repo: Repo; at: At; pa
   const known = last?.key === key ? last.known : undefined;
   const failed = last?.key === key ? last.error : undefined;
   const sizes = entries.some(entry => entry.bytes !== null);
-  if (entries.length === 0) return <Empty title={t.directoryEmptyTitle}>{t.directoryEmptyBody}</Empty>;
+  if (entries.length === 0) return <Empty title={t.directoryEmptyTitle}>{truncated ? t.entriesTruncated : t.directoryEmptyBody}</Empty>;
   return <Panel><table className="grid"><thead><tr><th>{t.name}</th>{known && <><th className="hide-sm">{t.lastChange}</th><th className="fit hide-sm">{t.time}</th></>}{sizes && <th className="fit right">{t.size}</th>}</tr></thead><tbody>
     {sorted(entries).map(entry => {
-      const change = known?.get(entry.name);
+      const change = known?.get(entry.path);
       const target = path ? `${path}/${entry.name}` : entry.name;
       return <tr key={entry.path} data-row>
         <td className={known ? 'fit' : undefined}>{entry.kind === 'gitlink' ? <span className="name muted" title={t.gitlink}>{shown(entry.name)}</span> : <Link className="name" href={filesHref(repo.name, at.ref, target)}>{shown(entry.name)}{entry.kind === 'tree' ? '/' : ''}</Link>}</td>
-        {known && <><td className="clip subject hide-sm">{change ? <Link href={commitHref(repo.name, change.commit)}>{shown(change.summary)}</Link> : <span className="muted">—</span>}</td><td className="fit hide-sm">{change ? <Time ms={change.at * 1000}/> : <span className="muted">—</span>}</td></>}
+        {known && <><td className="clip subject hide-sm">{change ? <Link className={change.summary === null ? 'mono' : undefined} href={commitHref(repo.name, change.commit)}>{change.summary === null ? change.commit.slice(0, 8) : shown(change.summary)}</Link> : <span className="muted">—</span>}</td><td className="fit hide-sm">{change && change.at !== null ? <Time ms={change.at * 1000}/> : <span className="muted">—</span>}</td></>}
         {sizes && <td className="fit num muted right">{entry.kind === 'tree' ? '' : byteSize(entry.bytes)}</td>}
       </tr>;
     })}
   </tbody></table>
+    {truncated && <p className="pad small muted panel-foot" data-truncated>{t.entriesTruncated}</p>}
+    {failed === undefined && queued && <p className="pad small muted panel-foot" role="status" data-state="queued">{t.lastChangeQueued}</p>}
     {failed !== undefined && <p className="pad small muted panel-foot" role="status">{t.lastChangeFailed}　{errorText(failed, t)}　<button type="button" className="link" onClick={() => again(value => value + 1)}>{t.retry}</button></p>}
   </Panel>;
 }
@@ -98,7 +102,7 @@ function Directory({ repo, at, located, home }: { repo: Repo; at: At; located: E
   return <>
     {home && <Latest repo={repo} at={at}/>}
     <div className="home-main">
-      <FileList repo={repo} at={at} path={located.path} entries={entries} hexPath={located.hexPath}/>
+      <FileList repo={repo} at={at} path={located.path} entries={entries} hexPath={located.hexPath} truncated={located.listing.entries_truncated}/>
       <Readme repo={repo} at={at} path={located.path} entries={entries}/>
     </div>
   </>;
@@ -123,6 +127,7 @@ function Files({ repo, rest }: { repo: Repo; rest: string[] }) {
   if (located?.kind === 'file') return <>{head}<FileView repo={repo} at={at} located={located} left={left}/></>;
   return <>{head}<Work left={left} leftLabel={t.directoryTree} right={located?.kind === 'directory' && path === '' ? <HomeRail repo={repo}/> : undefined}>
     {located?.kind === 'missing' ? <Empty title={missing.title} actions={missing.actions}>{missing.body}</Empty>
+      : located?.kind === 'link' ? <Empty title={t.linkTitle} actions={missing.actions}>{t.linkBody}</Empty>
       : <Shown state={state} t={t} retry={() => refresh(value => value + 1)} missing={missing}>{value => value?.kind === 'directory' ? <Directory repo={repo} at={at} located={value} home={path === ''}/> : null}</Shown>}
   </Work></>;
 }

@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Button, Field, Input } from '@golia/ui/controls';
 import type { Commit } from '../api';
 import * as browse from '../data/browse';
+import { kinds } from '../diff/pane';
 import { mergedBranch, subjectOf } from '../format';
 import { shown } from '../invisible';
 import { Link, navigate } from '../router/nav';
@@ -65,7 +66,8 @@ function Preview({ repo, commit }: { repo: Repo; commit: Commit | undefined }) {
   // the files are asked for once the cursor has rested on a row: moving through a list asks for nothing
   const [rested, setRested] = useState<string>();
   useEffect(() => { const timer = window.setTimeout(() => setRested(commit?.oid), 200); return () => window.clearTimeout(timer); }, [commit?.oid]);
-  const changes = useLoad(`preview:${repo.name}:${rested ?? ''}`, async signal => rested ? browse.changes(repo.name, rested, undefined, signal) : null, revision);
+  // the files alone: the lines of each are read on the page of the commit
+  const changes = useLoad(`preview:${repo.name}:${rested ?? ''}`, async signal => rested ? browse.changes(repo.name, rested, undefined, signal, true) : null, revision);
   if (!commit) return <p className="small muted">{t.previewHint}　<kbd>j</kbd> <kbd>k</kbd></p>;
   const { subject, body } = subjectOf(commit.message);
   return <>
@@ -78,8 +80,8 @@ function Preview({ repo, commit }: { repo: Repo; commit: Commit | undefined }) {
       </dl>
       <p className="rail-more"><Link className="button button-secondary button-small" href={commitHref(repo.name, commit.oid)}>{t.open} <kbd>Enter</kbd></Link></p>
     </section>
-    <section><h3>{t.changedFilesLabel}</h3><Shown state={rested === commit.oid ? changes : {}} t={t} retry={() => refresh(value => value + 1)} lines={3}>{value => value && <>
-      <ul className="small mono changed-list">{value.files.slice(0, 40).map(file => <li key={file.key}>{shown(file.path.split('/').slice(-2).join('/'))} <span className="count-add">+{file.additions}</span> <span className="count-del">−{file.deletions}</span></li>)}</ul>
+    <section><h3>{t.changedFilesLabel}</h3><Shown state={rested === commit.oid ? changes : {}} t={t} retry={() => refresh(value => value + 1)} lines={3} costly>{value => value && <>
+      <ul className="small mono changed-list">{value.files.slice(0, 40).map(file => <li key={file.key}><span className={`st ${kinds[file.kind][0]}`}>{t[kinds[file.kind][1]]}</span> {shown(file.path.split('/').slice(-2).join('/'))}</li>)}</ul>
       {value.total > 40 && <p className="small muted">{t.moreFiles.replace('{n}', String(value.total - 40))}</p>}
     </>}</Shown></section>
   </>;
@@ -128,7 +130,7 @@ function History({ repo, refName, path, author }: { repo: Repo; refName: string;
     <Work left={left} leftLabel={t.filters} flush right={<Preview repo={repo} commit={cursor ? known.get(cursor) ?? brought.current.get(cursor) : undefined}/>}>
       {!start ? <Empty title={repo.refs.all.length === 0 ? t.repositoryEmptyTitle : t.refMissingTitle.replace('{name}', refName)}>{repo.refs.all.length === 0 ? t.repositoryEmptyBody : t.refMissingBody}</Empty>
         : first.error !== undefined ? <Failure error={first.error} t={t} retry={() => refresh(value => value + 1)}/>
-        : !first.value ? <div className="pad"><Loading t={t} lines={8}/></div>
+        : !first.value ? <div className="pad"><Loading t={t} lines={8} costly={filtered}/></div>
         : items.length === 0 && !next ? (filtered ? <Empty title={t.historyFilteredTitle} actions={<Button small onClick={() => navigate(to({ path: '', author: '' }))}>{t.clearFilters}</Button>}>{[author && `${t.author} ${author}`, path && `${t.path} ${path}`].filter(Boolean).join(t.listSeparator)}</Empty> : <Empty title={t.historyEmptyTitle}>{t.repositoryEmptyBody}</Empty>)
         : <>
           <table className="grid surface" ref={table}>
