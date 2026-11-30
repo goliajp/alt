@@ -25,6 +25,11 @@ const WINDOW: usize = 200;
 /// looked into and gone through as many as that takes. An entry not found by
 /// then is asked for again with what the answer says to go on from.
 pub(super) const STEPS: u64 = 8000;
+/// The work of holding what a request says to go on from to what an answer
+/// could have said, which is not taken of the work of the search: more than
+/// any an answer gives takes, two hundred commits each looked for down a path
+/// of two thousand directories.
+const CHECKED: u64 = 1_000_000;
 /// The entries of a tree, sought or held against those sought, that are
 /// gone through in one step of work.
 const COMPARED: usize = 1024;
@@ -174,10 +179,9 @@ fn begun(search: &mut Search, begun: Vec<(ObjectId, Vec<usize>)>) -> Result<()> 
     for (commit, sought) in begun {
         let info = search.reader.known(&raw(commit))?;
         let here = search.directory(&info.tree)?;
-        let tree = here.map(|oid| search.trees.tree(search.reader, oid));
-        let tree = tree.transpose()?.ok_or(Error::Precondition(CURSOR))?;
-        let target = search.target;
-        if (sought.iter()).any(|index| !tree.entries.contains(&target.entries[*index])) {
+        let here = here.ok_or(Error::Precondition(CURSOR))?;
+        let (_, other) = search.held(here, sought.clone())?;
+        if !other.is_empty() {
             return Err(Error::Precondition(CURSOR));
         }
         search.seek(raw(commit), sought)?;
@@ -229,7 +233,7 @@ pub(super) fn of(
     }
     let (window, from, entries_truncated) = asked(&target, &raw_path, (commit, after), more)?;
     let mut search = Search {
-        reader: &mut Reader::new(objects, gone).within_steps(STEPS),
+        reader: &mut Reader::new(objects, gone).within_steps(CHECKED),
         trees: Trees::default(),
         path: &raw_path,
         target: &target,
@@ -237,6 +241,7 @@ pub(super) fn of(
         found: Vec::new(),
     };
     begun(&mut search, from)?;
+    search.reader.allow(STEPS);
     search.run()?;
     let (mut frontier, mut found) = (search.frontier, search.found);
     found.sort_unstable();
