@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { repoPath } from '../api';
-import type { Commit, CommitDetail, Page, RequestSummary } from '../api';
+import type { Commit, CommitDetail, Page, Repository, RequestSummary } from '../api';
 import * as browse from '../data/browse';
 import type { Entry, LastChange, Located } from '../data/browse';
 import { byteSize, mergedBranch, subjectOf } from '../format';
@@ -87,13 +87,16 @@ function HomeRail({ repo }: { repo: Repo }) {
   const inbox = useResource<Page<RequestSummary>>('/web/inbox?after=');
   const merges = (recent.value?.items ?? []).filter((commit: Commit) => commit.parents.length > 1).slice(0, 3);
   const waiting = (inbox.value?.items ?? []).filter(request => request.key.scope.repository_instance_id === repo.name);
-  const rights = [t.rightRead, repo.info.writes_enabled && t.rightPush, repo.info.can_review && t.rightReview, repo.info.can_publish && t.rightPublish].filter(Boolean).join(t.listSeparator);
+  // what the account may do here is told by the list of repositories, and shown once that has come
+  const listed = useResource<Page<Repository>>('/web/repositories');
+  const mine = listed.value?.items.find(item => item.scope.repository_instance_id === repo.name);
+  const rights = mine && [t.rightRead, mine.writes_enabled && t.rightPush, mine.can_review && t.rightReview, mine.can_publish && t.rightPublish].filter(Boolean).join(t.listSeparator);
   return <>
     <section><h3>{t.clone}</h3>{['alt', 'git'].map(tool => <div className="cmd" key={tool}><span>{tool} clone {address}</span><Copy text={`${tool} clone ${address}`}/></div>)}</section>
     <section><h3>{t.branches}</h3><dl className="kv">{repo.refs.all.filter(ref => ref.branch).map(ref => <div key={ref.full} className="kv-row"><dt><Link className="mono" href={filesHref(repo.name, ref.name, '')}>{ref.name}</Link></dt><dd>{ref.full === repo.info.default_branch && <>{t.defaultBranch}　</>}<Link className="mono" href={commitHref(repo.name, ref.oid)}>{ref.oid.slice(0, 8)}</Link></dd></div>)}</dl></section>
     {merges.length > 0 && <section><h3>{t.recentMerges}</h3><ul className="small stack-list">{merges.map(commit => <li key={commit.oid}><Link className="mono" href={commitHref(repo.name, commit.oid)}>{mergedBranch(subjectOf(commit.message).subject) ?? subjectOf(commit.message).subject}</Link><div className="muted"><Time ms={Number(commit.timestamp) * 1000}/></div></li>)}</ul></section>}
     {waiting.length > 0 && <section><h3>{t.awaitingYou}</h3><p className="small"><Link href={href({ page: 'repoReviews', repository: repo.name })}>{t.reviewsWaiting.replace('{n}', String(waiting.length))}</Link></p></section>}
-    <section><h3>{t.yourRights}</h3><p className="small">{rights}</p></section>
+    {rights && <section data-rights><h3>{t.yourRights}</h3><p className="small">{rights}</p></section>}
   </>;
 }
 

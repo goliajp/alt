@@ -9,7 +9,8 @@ import { costly } from './costly';
 // module, so that a change in what the service answers is met in one place.
 
 export type Entry = Tree['entries'][number];
-export type RepositoryInfo = Repository & { refs: Record<string, string> };
+/** What the service tells of one repository: where it is, its default branch and its refs. What the account may do in it is told by the list of repositories. */
+export type RepositoryInfo = Pick<Repository, 'scope' | 'default_branch'> & { refs: Record<string, string> };
 export type Ref = { name: string; full: string; oid: string; branch: boolean };
 export type Refs = { all: Ref[]; fallback: Ref | undefined };
 
