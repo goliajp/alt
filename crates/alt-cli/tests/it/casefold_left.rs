@@ -17,6 +17,7 @@ mod indexed;
 mod matrix;
 mod served;
 mod spelt;
+mod staged;
 mod stopped;
 
 /// The paths a warning of paths that collided names, sorted.

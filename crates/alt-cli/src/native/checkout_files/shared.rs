@@ -89,31 +89,48 @@ impl NativeRepo<'_> {
         coming: &Coming,
         asking: &mut Asking,
     ) -> Res<()> {
+        match self.brought_onto(coming, asking)? {
+            Some((path, other, true)) => Err(folded::refused_as_one_file(path, &other)),
+            Some((path, other, false)) => Err(one_name(path, &other)),
+            None => Ok(()),
+        }
+    }
+
+    /// The first path `coming.new` brings that is here the name of a
+    /// path that stays, with that path, and whether the two are one
+    /// file: where not, one is a file where the other needs a directory.
+    fn brought_onto<'c>(
+        &self,
+        coming: &Coming<'c>,
+        asking: &mut Asking,
+    ) -> Res<Option<(&'c BString, BString, bool)>> {
         if coming.new.is_empty() {
-            return Ok(());
+            return Ok(None);
         }
         let gone: HashSet<&BString> = coming.new.iter().chain(&coming.leave).copied().collect();
         let stay = coming.held.iter().copied();
         let stay = worth(&coming.new, stay.filter(|path| !gone.contains(path)));
         let mut names = Names::of(stay.into_iter());
         if names.is_empty() {
-            return Ok(());
+            return Ok(None);
         }
         for path in &coming.new {
-            let met = names.meets(path, asking)?;
-            match met.first() {
-                Some(Met::One(other)) => return Err(folded::refused_as_one_file(path, other)),
-                Some(Met::Across(other)) => return Err(one_name(path, other)),
+            match names.meets(path, asking)?.first() {
+                Some(Met::One(other)) => return Ok(Some((*path, (*other).clone(), true))),
+                Some(Met::Across(other)) => return Ok(Some((*path, (*other).clone(), false))),
                 None => {}
             }
         }
-        Ok(())
+        Ok(None)
     }
 
-    /// [`ensure_names_apart`](Self::ensure_names_apart) for the command
-    /// that asks the file system nothing else.
-    pub(in crate::native) fn ensure_brought_apart(&self, coming: &Coming) -> Res<()> {
-        self.ensure_names_apart(coming, &mut Asking::new(self))
+    /// [`brought_onto`](Self::brought_onto) for the command that asks
+    /// the file system nothing else.
+    pub(in crate::native) fn brought_beside<'c>(
+        &self,
+        coming: &Coming<'c>,
+    ) -> Res<Option<(&'c BString, BString, bool)>> {
+        self.brought_onto(coming, &mut Asking::new(self))
     }
 
     /// The checks of an edit of the tree worked out path by path, and

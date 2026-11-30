@@ -76,18 +76,28 @@ impl NativeRepo<'_> {
     /// here, the name of a path the index `after` keeps: one file with
     /// it, which nothing tells from the file of the other, or a file
     /// where the other needs a directory. An index that has both is of
-    /// a tree that cannot stand here.
+    /// a tree that cannot stand here. Said as of a path that is not
+    /// staged, with the ways to stage it.
     pub(super) fn ensure_staged_apart(&self, before: &Index, after: &Index) -> Res<()> {
         use std::collections::HashSet;
         let had: HashSet<&BString> = before.entries.iter().map(|e| &e.path).collect();
         let held: Vec<&BString> = after.entries.iter().map(|e| &e.path).collect();
         let new = held.iter().copied().filter(|path| !had.contains(path));
-        self.ensure_brought_apart(&checkout_files::apart::Coming {
+        let coming = checkout_files::apart::Coming {
             come: Vec::new(),
             leave: Vec::new(),
             new: new.collect(),
             held,
-        })
+        };
+        let Some((path, other, _)) = self.brought_beside(&coming)? else {
+            return Ok(());
+        };
+        let said = format!(
+            "error: '{path}' is not staged: '{path}' and '{other}' are one name here, where the file system takes the two spellings for one, and the index has '{other}'
+hint: stage '{other}' as it is now together with it (`alt add -A`, or both paths given to `alt add`), or take '{other}' out of the index first (`alt rm --cached`)
+"
+        );
+        Err(said::refused(&said, 1))
     }
 
     /// For `add -u`, which looks for no new file: a tracked file in whose
