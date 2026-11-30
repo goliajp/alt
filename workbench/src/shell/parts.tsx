@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from '../router/nav';
 import { shown } from '../invisible';
 import { Boundary } from './boundary';
 import { useApp } from './context';
+import { useCurrentCentered } from './media';
 import { Copy as PlainCopy } from './parts-plain';
 
 /** A time as the language writes it; hovering it tells every part of it. */
@@ -33,10 +34,12 @@ export type Crumb = readonly [text: ReactNode, to?: string];
 export function RepoHead({ repository, tab, crumbs, tools }: { repository: string; tab: 'files' | 'commits' | 'reviews' | 'records'; crumbs: Crumb[]; tools?: ReactNode }) {
   const { t } = useApp();
   const base = `/${encodeURIComponent(repository)}`;
+  const row = useRef<HTMLElement>(null);
+  useCurrentCentered(row, tab);
   const tabs = [['files', t.files, base], ['commits', t.commits, `${base}/commits`], ['reviews', t.reviews, `${base}/reviews`], ['records', t.records, `${base}/records`]] as const;
   return <div className="repo-head">
     <h1 className="path">{[[repository, base] as Crumb, ...crumbs].map(([text, to], index, all) => <span key={index}>{index > 0 && <span className="sep">/</span>}{to && index < all.length - 1 ? <Link href={to}>{typeof text === 'string' ? shown(text) : text}</Link> : <span>{typeof text === 'string' ? shown(text) : text}</span>}</span>)}</h1>
-    <nav className="repo-tabs" aria-label={t.repository}>{tabs.map(([key, text, to]) => <Link key={key} href={to} aria-current={key === tab ? 'page' : undefined}>{text}</Link>)}</nav>
+    <nav className="repo-tabs" aria-label={t.repository} ref={row}>{tabs.map(([key, text, to]) => <Link key={key} href={to} aria-current={key === tab ? 'page' : undefined}>{text}</Link>)}</nav>
     {tools && <div className="repo-tools">{tools}</div>}
   </div>;
 }

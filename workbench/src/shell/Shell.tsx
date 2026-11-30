@@ -57,7 +57,7 @@ function AccountMenu({ signOut }: { signOut: () => Promise<void> }) {
   const shut = () => { if (ref.current) ref.current.open = false; };
   const name = session.user.login_name;
   return <details className="who" ref={ref}>
-    <summary>{session.user.display_name}<ChevronDown size={14} aria-hidden="true"/></summary>
+    <summary><span className="who-name">{session.user.display_name}</span><ChevronDown size={14} aria-hidden="true"/></summary>
     <div className="menu" onClick={event => { if (event.target instanceof HTMLAnchorElement) shut(); }}>
       <p className="id">@{name}{session.user.administrator && <>　{t.accountAdministrator}</>}</p><hr/>
       <Link href={`/people/${encodeURIComponent(name)}`}>{t.myPage}</Link>

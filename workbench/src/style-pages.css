@@ -54,6 +54,8 @@
 .diff-file { border-top: 1px solid var(--line); background: var(--surface); scroll-margin-top: 44px; }
 .diff-head { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 5px 14px; border-bottom: 1px solid var(--line); background: var(--sunken); flex-wrap: wrap; }
 .diff-head .file { font-family: var(--font-code); font-size: 12.5px; overflow-wrap: anywhere; color: var(--ink); }
+/* what is counted and the copy of the path stay together at the end of the line, and go to the next as one */
+.diff-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; }
 .count-add { color: var(--add); font-family: var(--font-code); font-size: 12.5px; }
 .count-del { color: var(--del); font-family: var(--font-code); font-size: 12.5px; }
 .diff { width: 100%; border-collapse: collapse; font-family: var(--font-code); font-size: 12.5px; line-height: 19px; table-layout: fixed; }
@@ -208,6 +210,8 @@
   .record-fields > div:not(.kv-row) { grid-template-columns: 1fr; gap: 2px; }
   .resource-row { flex-wrap: wrap; gap: 8px; }
   .file-bar .signed-email { display: none; }
+  /* the box says what it marks to a reader of the screen; its word is left out where a line has no room */
+  .diff-head .check-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .file-bar .last-commit { flex-wrap: wrap; gap: 2px 10px; }
   .file-bar .last-commit > .clip-line { order: 1; flex-basis: 100%; }
   /* a table whose columns do not fit is read as one card a row, each value under its heading */

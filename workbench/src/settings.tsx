@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Field, Input } from '@golia/ui/controls';
 import { api, ApiError } from './api';
@@ -13,6 +13,7 @@ import { EmailsPage } from './settings-emails';
 import { SessionsPage, TokensPage } from './settings-sessions';
 import { AccountsPage, InstancePage } from './settings-admin';
 import { useApp } from './shell/context';
+import { useCurrentCentered } from './shell/media';
 import { Copy, Panel, Work } from './shell/parts';
 
 type Section = SettingsSection | AdminSection;
@@ -43,7 +44,9 @@ export function SettingsView({ section }: { section: Section }) {
   const allowed = own.some(item => item === section) || admin.some(item => item === section);
   const props: PageProps = { session, t, guard, refreshSession, saved: () => toast(t.saved) };
   const item = (target: Section) => <Link key={target} href={sectionHref(target)} aria-current={target === section ? 'page' : undefined}>{sectionTitle(target, t)}</Link>;
-  const nav = <nav className="settings-nav" aria-label={t.settingsPages}><h2>{t.myAccount}</h2>{own.map(item)}{admin.length > 0 && <><h2>{t.instanceAdmin}</h2>{admin.map(item)}</>}</nav>;
+  const row = useRef<HTMLElement>(null);
+  useCurrentCentered(row, section);
+  const nav = <nav className="settings-nav" aria-label={t.settingsPages} ref={row}><h2>{t.myAccount}</h2>{own.map(item)}{admin.length > 0 && <><h2>{t.instanceAdmin}</h2>{admin.map(item)}</>}</nav>;
   if (!allowed) return <Work left={nav} always><div data-page={section}><Empty title={t.settingsDeniedTitle} actions={<><Link className="button button-secondary button-small" href="/repos">{t.backToRepos}</Link><Link className="button button-secondary button-small" href={sectionHref(own[0])}>{t.mySettings}</Link></>}>{t.settingsDeniedBody.replace('{name}', session.user.display_name).replace('{login}', session.user.login_name)}</Empty></div></Work>;
   const page = section === 'account' ? AccountPage(props) : section === 'signin' ? PasswordPage(props) : section === 'emails' ? EmailsPage(props) : section === 'sessions' ? SessionsPage(props) : section === 'tokens' ? TokensPage(props) : section === 'accounts' ? AccountsPage(props) : InstancePage(props);
   return <Work left={nav} always right={page.aside}>

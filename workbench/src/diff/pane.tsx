@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Button, Input } from '@golia/ui/controls';
@@ -6,6 +6,7 @@ import { byteSize } from '../format';
 import { displayed, hasInvisible, shown as plain } from '../invisible';
 import { Link } from '../router/nav';
 import { useApp, usePageKeys } from '../shell/context';
+import { useMedia } from '../shell/media';
 import { Copy, RailTitle, Seg } from '../shell/parts';
 import { changedTree, totals } from './model';
 import type { FileDiff, TreeNode } from './model';
@@ -15,13 +16,7 @@ type Layout = 'split' | 'unified';
 
 const narrowWindow = '(max-width: 899px)';
 /** Whether the window is too narrow for two columns of a difference, as it is now. */
-function useNarrow(): boolean {
-  return useSyncExternalStore(listener => {
-    const media = window.matchMedia(narrowWindow);
-    media.addEventListener('change', listener);
-    return () => media.removeEventListener('change', listener);
-  }, () => window.matchMedia(narrowWindow).matches, () => false);
-}
+const useNarrow = () => useMedia(narrowWindow);
 /** The lines a file gained and lost, or in a word why they were not counted. */
 function Counts({ file }: { file: FileDiff }) {
   const { t } = useApp();
@@ -83,11 +78,11 @@ function FileSection({ file, index, layout, noBlank, done, mark, fileHref, more,
   const why = file.uncompared ? reasons[file.uncompared] : file.hunks.length === 0 ? t.diffNoLines : '';
   return <section className={`diff-file${done ? ' seen' : ''}`} id={`f${index}`} data-path={file.path}>
     <div className="diff-head">
-      <label className="check" title={t.seenHint}><input type="checkbox" checked={done} onChange={event => mark(file, event.target.checked)}/> {t.seen}</label>
+      <label className="check" title={t.seenHint}><input type="checkbox" checked={done} onChange={event => mark(file, event.target.checked)}/> <span className="check-text">{t.seen}</span></label>
       {file.previousPath && <><span className="file muted">{drawn(file.previousPath)}</span><span className="muted">→</span></>}
       {to ? <Link className="file" href={to}>{drawn(file.path)}</Link> : <span className="file">{drawn(file.path)}</span>}
       {file.objects && <span className="small muted mono objects hide-sm" title={`${file.objects[0] ?? '∅'} → ${file.objects[1] ?? '∅'}`}>{file.objects[0]?.slice(0, 8) ?? '∅'} → {file.objects[1]?.slice(0, 8) ?? '∅'}</span>}
-      <span className="grow"/><span className="counts"><Counts file={file}/></span><Copy text={file.path} label={t.copyPath}/>
+      <span className="diff-acts"><span className="counts"><Counts file={file}/></span><Copy text={file.path} label={t.copyPath}/></span>
     </div>
     {!done && (hasInvisible(file.path) || file.hunks.some(hunk => hunk.lines.some(line => hasInvisible(line.text)))) && <p className="notice file-note" data-invisible>{t.invisibleNote}</p>}
     {!done && file.byteMarks && <p className="notice file-note" data-byte-marks>{t.byteMarksNote}</p>}

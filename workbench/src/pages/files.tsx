@@ -12,6 +12,7 @@ import { useQueued } from '../data/costly';
 import { Empty, errorText, Shown, useLoad, useResource } from '../resource';
 import { Signed } from '../people';
 import { useApp } from '../shell/context';
+import { useMedia, wideWindow } from '../shell/media';
 import { Panel, RailTitle, RepoHead, Time, Work } from '../shell/parts';
 import { FileView } from './file';
 import { pathCrumbs, RefSelect, resolveFiles, sorted, TreeNav, WithRepository } from './repo-frame';
@@ -38,19 +39,21 @@ type Last = { key: string; known: Map<string, LastChange>; state: 'asking' | 'to
  * answer by answer, and a search that is not over after its rounds waits to be
  * told to go on.
  */
-function useLastChanges(repo: Repo, at: At, hexPath: string) {
+function useLastChanges(repo: Repo, at: At, hexPath: string, shown: boolean) {
   const key = `${repo.name}:${at.commit}:${hexPath}`;
   const [last, setLast] = useState<Last>({ key, known: new Map(), state: 'asking' });
   const [turn, setTurn] = useState<{ key: string; attempt: number; from?: Resume }>({ key, attempt: 0 });
   const from = turn.key === key ? turn.from : undefined, attempt = turn.key === key ? turn.attempt : 0;
   useEffect(() => {
+    // where the window leaves the columns out, the service is not asked to search for what fills them
+    if (!shown) return;
     const controller = new AbortController();
     const live = (change: (value: Last) => Last) => { if (!controller.signal.aborted) setLast(value => change(value.key === key ? value : { key, known: new Map(), state: 'asking' })); };
     live(value => ({ ...value, state: 'asking', error: undefined }));
     browse.lastChanged(repo.name, at.commit, hexPath, known => live(value => ({ ...value, known: new Map([...value.known, ...known]) })), controller.signal, from)
       .then(rest => live(value => ({ ...value, state: rest ? 'paused' : 'told', from: rest })), (error: unknown) => live(value => ({ ...value, state: 'failed', error })));
     return () => controller.abort();
-  }, [key, repo.name, at.commit, hexPath, attempt, from]);
+  }, [key, repo.name, at.commit, hexPath, attempt, from, shown]);
   const current: Last = last.key === key ? last : { key, known: new Map(), state: 'asking' };
   // going on takes up the search where it stopped; trying again after a failure does too
   return { ...current, more: () => setTurn({ key, attempt: attempt + 1, from: current.from ?? from }) };
@@ -60,28 +63,29 @@ function useLastChanges(repo: Repo, at: At, hexPath: string) {
 function FileList({ repo, at, path, entries, hexPath, truncated }: { repo: Repo; at: At; path: string; entries: Entry[]; hexPath: string; truncated: boolean }) {
   const { t } = useApp();
   const queued = useQueued();
-  const last = useLastChanges(repo, at, hexPath);
+  const wide = useMedia(wideWindow);
+  const last = useLastChanges(repo, at, hexPath, wide);
   const sizes = entries.some(entry => entry.bytes !== null);
   if (entries.length === 0) return <Empty title={t.directoryEmptyTitle}>{truncated ? t.entriesTruncated : t.directoryEmptyBody}</Empty>;
   const unknown = entries.filter(entry => !last.known.has(entry.path)).length;
   // an entry whose last change has not come holds its place while it is asked for, and says that it is not known once it is not
   const blank = last.state === 'asking' ? <span className="skeleton cell" data-pending/> : <span className="muted" title={t.lastChangeUnknown}>—</span>;
-  return <Panel><table className="grid" data-last={last.state}><thead><tr><th>{t.name}</th><th className="hide-sm">{t.lastChange}</th><th className="fit hide-sm">{t.time}</th>{sizes && <th className="fit right">{t.size}</th>}</tr></thead><tbody>
+  return <Panel><table className="grid" data-last={wide ? last.state : 'unasked'}><thead><tr><th>{t.name}</th>{wide && <><th>{t.lastChange}</th><th className="fit when">{t.time}</th></>}{sizes && <th className="fit right">{t.size}</th>}</tr></thead><tbody>
     {sorted(entries).map(entry => {
       const change = last.known.get(entry.path);
       const target = path ? `${path}/${entry.name}` : entry.name;
       return <tr key={entry.path} data-row>
         <td className="fit">{entry.kind === 'gitlink' ? <span className="name muted" title={t.gitlink}>{displayed(entry.name)}</span> : <Link className="name" href={filesHref(repo.name, at.ref, target)}>{displayed(entry.name)}{entry.kind === 'tree' ? '/' : ''}</Link>}</td>
-        <td className="clip subject hide-sm">{change ? <Link className={change.summary === null ? 'mono' : undefined} href={commitHref(repo.name, change.commit)}>{change.summary === null ? change.commit.slice(0, 8) : displayed(change.summary)}</Link> : blank}</td>
-        <td className="fit hide-sm">{change ? change.at !== null ? <Time ms={change.at * 1000}/> : <span className="muted">—</span> : blank}</td>
+        {wide && <><td className="clip subject">{change ? <Link className={change.summary === null ? 'mono' : undefined} href={commitHref(repo.name, change.commit)}>{change.summary === null ? change.commit.slice(0, 8) : displayed(change.summary)}</Link> : blank}</td>
+        <td className="fit when">{change ? change.at !== null ? <Time ms={change.at * 1000}/> : <span className="muted">—</span> : blank}</td></>}
         {sizes && <td className="fit num muted right">{entry.kind === 'tree' ? '' : byteSize(entry.bytes)}</td>}
       </tr>;
     })}
   </tbody></table>
     {truncated && <p className="pad small muted panel-foot" data-truncated>{t.entriesTruncated}</p>}
-    {last.state === 'asking' && queued && <p className="pad small muted panel-foot" role="status" data-state="queued">{t.lastChangeQueued}</p>}
-    {last.state === 'paused' && unknown > 0 && <p className="pad small muted panel-foot" role="status" data-last-paused>{t.lastChangePaused.replace('{n}', String(unknown))}　<button type="button" className="link" onClick={last.more}>{t.lastChangeGoOn}</button></p>}
-    {last.state === 'failed' && <p className="pad small muted panel-foot" role="status" data-last-failed>{t.lastChangeFailed}　{errorText(last.error, t)}　<button type="button" className="link" onClick={last.more}>{t.retry}</button></p>}
+    {wide && last.state === 'asking' && queued && <p className="pad small muted panel-foot" role="status" data-state="queued">{t.lastChangeQueued}</p>}
+    {wide && last.state === 'paused' && unknown > 0 && <p className="pad small muted panel-foot" role="status" data-last-paused>{t.lastChangePaused.replace('{n}', String(unknown))}　<button type="button" className="link" onClick={last.more}>{t.lastChangeGoOn}</button></p>}
+    {wide && last.state === 'failed' && <p className="pad small muted panel-foot" role="status" data-last-failed>{t.lastChangeFailed}　{errorText(last.error, t)}　<button type="button" className="link" onClick={last.more}>{t.retry}</button></p>}
   </Panel>;
 }
 
