@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: look whether the checkout a bisection begins with or a verdict leads to is refused before a ref moves or the verdict is kept
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/bisect.rs
+touched: crates/alt-cli/src/native/bisect/state.rs
+touched: crates/alt-cli/tests/it/bisect.rs
+touched: crates/alt-cli/tests/it/casefold_left/edited.rs
