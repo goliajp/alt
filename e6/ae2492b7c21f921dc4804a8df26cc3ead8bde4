@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: draw what the service wrote out by its number as the mark the character itself is drawn as, in names, paths and last changes alike
+author-type: human
+author: doracawl
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/invisible.test.ts
+touched: workbench/src/invisible.tsx
+touched: workbench/src/pages/commit.tsx
+touched: workbench/src/pages/commits.tsx
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/pages/repo-frame.tsx
+touched: workbench/src/people.tsx
+touched: workbench/src/shell/parts.tsx
