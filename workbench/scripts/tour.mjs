@@ -87,7 +87,7 @@ await run('tour', async current => {
       await page.locator('.code tr#L5 .n a').click();
       await page.locator('.code tr#L9 .n a').click({ modifiers: ['Shift'] });
       check('a click on a line number names the line, and one with the shift key the lines from it to that one', new URL(page.url()).hash === '#L5-L9' && await page.locator('.code tr.lit').count() === 5);
-      check('the file bar keeps the last commit readable', (await page.locator('.file-bar .clip-line').evaluate(node => node.scrollWidth <= node.clientWidth + 1)));
+      check('the file bar keeps the id and the time of the last commit in view, whatever the length of its subject', await page.locator('.file-bar .last-commit').evaluate(node => { const edge = node.getBoundingClientRect().right; return [...node.querySelectorAll('.mono, time')].every(part => part.getBoundingClientRect().right <= edge + 1 && part.getBoundingClientRect().width > 20); }));
     }],
     ['file-long', `${files}/data/long.txt#L250000`, '.code tr#L250000.lit', async () => {
       // the runs around the line are drawn after it: where it is once they are is what counts

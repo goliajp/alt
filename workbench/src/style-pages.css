@@ -174,9 +174,12 @@
 .migration-panel .button { white-space: normal; }
 .migration-panel input[type="file"] { max-width: 100%; }
 
-.file-bar .clip-line { flex: 1 1 240px; min-width: 200px; }
-/* beside two rails the last commit of a file has a line of its own, so that its subject, id and time are read */
-@media (max-width: 1799px) { .file-bar .clip-line { flex-basis: 100%; } }
+/* the last commit of a file: who, its subject as far as there is room, and its id and time always */
+.file-bar .last-commit { display: flex; align-items: baseline; gap: 10px; flex: 1 1 240px; min-width: 200px; }
+.file-bar .last-commit > * { flex: none; }
+.file-bar .last-commit > .clip-line { flex: 0 1 auto; min-width: 0; }
+/* beside two rails it has a line of its own */
+@media (max-width: 1799px) { .file-bar .last-commit { flex-basis: 100%; } }
 .page-title + .toolbar { margin-top: 14px; }
 @media (max-width: 1180px) { .two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) {
@@ -196,8 +199,9 @@
   .settings-nav a { white-space: nowrap; }
   .record-fields > div:not(.kv-row) { grid-template-columns: 1fr; gap: 2px; }
   .resource-row { flex-wrap: wrap; gap: 8px; }
-  .file-bar .clip-line { flex-basis: 100%; }
   .file-bar .signed-email { display: none; }
+  .file-bar .last-commit { flex-wrap: wrap; gap: 2px 10px; }
+  .file-bar .last-commit > .clip-line { order: 1; flex-basis: 100%; }
   /* a table whose columns do not fit is read as one card a row, each value under its heading */
   .grid.cards thead { display: none; }
   .grid.cards tr { display: grid; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); }

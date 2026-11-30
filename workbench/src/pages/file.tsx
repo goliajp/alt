@@ -106,7 +106,7 @@ export function FileView({ repo, at, located, left }: { repo: Repo; at: At; loca
   const count = typeof text === 'string' ? text.split('\n').length - (text.endsWith('\n') ? 1 : 0) : undefined;
   return <Work left={left} leftLabel={t.directoryTree} flush right={<FileHistory repo={repo} at={at} path={located.path} state={last} retry={() => refreshHistory(value => value + 1)}/>}>
     <div className="file-bar">
-      <div className="grow small clip-line">{latest && <><Signed signer={latest.author} t={t}/>　<Link className="ink" href={href({ page: 'commit', repository: repo.name, oid: latest.oid })}>{shown(subjectOf(latest.message).subject)}</Link>　<Link className="mono" href={href({ page: 'commit', repository: repo.name, oid: latest.oid })}>{latest.oid.slice(0, 8)}</Link>　<Time ms={Number(latest.timestamp) * 1000}/></>}</div>
+      <div className="grow small last-commit">{latest && <><Signed signer={latest.author} t={t}/><Link className="ink clip-line" href={href({ page: 'commit', repository: repo.name, oid: latest.oid })}>{shown(subjectOf(latest.message).subject)}</Link><Link className="mono" href={href({ page: 'commit', repository: repo.name, oid: latest.oid })}>{latest.oid.slice(0, 8)}</Link><Time ms={Number(latest.timestamp) * 1000}/></>}</div>
       {state.value && <span className="small muted nowrap">{count !== undefined && <>{t.lineCount.replace('{n}', String(count))}　</>}{byteSize(BigInt(state.value.bytes))}</span>}
       {typeof text === 'string' && <Seg label={t.display} value={wrap} choices={[['off', t.noWrap], ['on', <>{t.wrapLines} <kbd>w</kbd></>]]} onChange={toggleWrap}/>}
       {state.value && <a className="button button-secondary button-small" href={safeDownload(state.value.download_url)} download>{t.downloadFile}</a>}
