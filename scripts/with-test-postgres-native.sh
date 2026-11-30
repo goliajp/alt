@@ -54,7 +54,9 @@ connections=$((threads * 12 + 20))
 as_owner "$bin/pg_ctl" -D "$run/data" -l "$run/server.log" -o "-h '' -k $run -c max_connections=$connections -c max_locks_per_transaction=512 -c autovacuum=off" -w start
 started=1
 "$bin/postgres" --version
-ALT_SERVER_TEST_ADMIN_DSN="host=$run user=alt_test dbname=postgres connect_timeout=5"
+# No connect_timeout: a test waits for this server to begin its session however
+# loaded the machine is, and a server that is gone refuses the connection at once.
+ALT_SERVER_TEST_ADMIN_DSN="host=$run user=alt_test dbname=postgres"
 ALT_SERVER_TEST_ISOLATED=1
 PATH="$bin:$PATH"
 export ALT_SERVER_TEST_ADMIN_DSN ALT_SERVER_TEST_ISOLATED PATH
