@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: write each byte of a change that is no UTF-8 as a mark of its own, and take of the room of a review what its versions are written in
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/json_tests.rs
+touched: crates/alt-server/src/compared.rs
+touched: crates/alt-server/src/web_review.rs
+touched: crates/alt-server/src/web_review/tests.rs
+touched: crates/alt-server/tests/fixtures/json/browse-pages.txt
