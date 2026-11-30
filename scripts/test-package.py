@@ -235,7 +235,7 @@ class ServerBundleTests(unittest.TestCase):
                  "README.md", "dependencies.json", "LICENSE-MIT", "LICENSE-APACHE", "server-operator.md"}
         if version >= 2:
             files |= {"docs/task-remote.md", "docs/change-links.md"}
-        files |= {name for since, name in [(3, "image_identity.py"), (4, "edge_network.py")] if version >= since}
+        files |= {name for since, name in [(3, "image_identity.py"), (4, "edge_network.py"), (5, "LICENSE-THIRD-PARTY.md")] if version >= since}
         hashes = {}
         for name in files:
             path = root / name
@@ -253,7 +253,7 @@ class ServerBundleTests(unittest.TestCase):
         return root
 
     def test_all_formats_verify_and_new_document_tampering_is_refused(self):
-        for version in [1, 2, 3, 4]:
+        for version in [1, 2, 3, 4, 5]:
             root = self.make_bundle(version)
             self.assertEqual(self.manager["bundle"](root)["format"], version)
         root = self.root / "2"

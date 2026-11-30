@@ -35,7 +35,7 @@ version, then verifies that its source inputs did not change. Its JSON result
 contains the archive SHA-256, release identity, version and target. Run builds on
 your normal build host and respect its resource/benchmark scheduling rules.
 
-The archive contains only `alt`, `altd`, `altd-server`, two licenses, README,
+The archive contains only `alt`, `altd`, `altd-server`, two licenses and the licenses of the data they carry, README,
 five guides and the server operator guide, the example, the installer and `manifest.json`. It contains no
 repository, task records, validation logs or deployment configuration. The
 manifest identifies the source inputs, lockfile, actual binaries, toolchain and

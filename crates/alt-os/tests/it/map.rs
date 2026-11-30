@@ -36,7 +36,12 @@ fn mapping_outlives_the_file_and_crosses_threads() {
 
 fn directory_cannot_be_mapped() {
     let directory = temp::tempdir().unwrap();
-    let file = std::fs::File::open(directory.path()).unwrap();
+    let mut open = std::fs::File::options();
+    open.read(true);
+    // what a directory is not opened without there
+    #[cfg(windows)]
+    std::os::windows::fs::OpenOptionsExt::custom_flags(&mut open, 0x0200_0000);
+    let file = open.open(directory.path()).unwrap();
     // SAFETY: the call is expected to fail without creating a mapping
     assert!(unsafe { Mmap::map(&file) }.is_err());
 }

@@ -54,16 +54,6 @@ pub(crate) fn read_at(file: &File, at: u64, len: usize) -> std::io::Result<Vec<u
     Ok(data)
 }
 
-#[cfg(not(unix))]
-pub(crate) fn read_at(file: &File, at: u64, len: usize) -> std::io::Result<Vec<u8>> {
-    use std::io::Read;
-    let mut file = file.try_clone()?;
-    let mut data = vec![0u8; len];
-    file.seek(SeekFrom::Start(at))?;
-    file.read_exact(&mut data)?;
-    Ok(data)
-}
-
 /// Reads what an open has to verify: everything after `anchor` when the
 /// record it names still ends where it says (the checksum closing a record
 /// is the op id's first bytes), the whole file otherwise.
