@@ -38,6 +38,23 @@ pub fn alt_daemon(repo: &Path, args: &[&str]) -> Output {
         .unwrap()
 }
 
+/// `alt` run by the daemon of the repository, and by nothing else: a
+/// command the client ran by itself fails here.
+pub fn alt_served(repo: &Path, args: &[&str]) -> Output {
+    let points = repo.join(".alt/served");
+    let served = || {
+        let passed = std::fs::read_to_string(&points).unwrap_or_default();
+        passed.lines().filter(|point| *point == "served").count()
+    };
+    let before = served();
+    let mut alt = alt_in(repo, args);
+    alt.env("ALT_DAEMON_IDLE_MS", "1500");
+    alt.env("ALT_CRASH_POINT", format!("list:{}", points.display()));
+    let out = alt.output().unwrap();
+    assert!(served() > before, "{args:?} was not run by the daemon");
+    out
+}
+
 /// The names `workspace list` gives, without the places beside them: a
 /// place is named at random and may hold any short name.
 pub fn workspaces(listed: &str) -> Vec<&str> {

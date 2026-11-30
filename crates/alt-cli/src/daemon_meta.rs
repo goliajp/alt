@@ -75,15 +75,17 @@ fn declaration() -> Option<&'static str> {
 pub const HELLO: &[u8] = b"\xff\xff\xff\xffdeclare";
 
 /// The frame of the request a client sends on `stream`, the daemon
-/// having first said what it is where the client asked.
+/// having first said what it is where the client asked. A daemon has
+/// the request from here on, and runs it.
 pub fn asked(stream: &mut (impl std::io::Read + std::io::Write)) -> std::io::Result<Vec<u8>> {
-    let frame = crate::daemon::read_frame(stream)?;
-    if frame != HELLO {
-        return Ok(frame);
+    let mut frame = crate::daemon::read_frame(stream)?;
+    if frame == HELLO {
+        let said = declaration().unwrap_or_default();
+        crate::daemon::write_frame(stream, said.as_bytes())?;
+        frame = crate::daemon::read_frame(stream)?;
     }
-    let said = declaration().unwrap_or_default();
-    crate::daemon::write_frame(stream, said.as_bytes())?;
-    crate::daemon::read_frame(stream)
+    crash_point!("served");
+    Ok(frame)
 }
 
 /// What came of asking the daemon on a socket what it is.

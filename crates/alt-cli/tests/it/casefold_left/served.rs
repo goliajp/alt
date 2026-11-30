@@ -7,7 +7,7 @@ use std::path::Path;
 use super::spelt::{each, one_file, read, spell};
 use super::stopped::Source;
 use crate::casefold::folded;
-use crate::like_git::{alt, alt_daemon, heads, index};
+use crate::like_git::{alt, alt_served, heads, index};
 
 /// What a command ended with and said, but for the line that names
 /// the request, which is another each time.
@@ -37,7 +37,7 @@ fn a_command_the_daemon_runs_is_refused_as_the_command_run_by_itself() {
             let words: Vec<String> = command.iter().map(|word| spell(word)).collect();
             let words: Vec<&str> = words.iter().map(String::as_str).collect();
             let alone = told(&alt(&repo, &words));
-            let served = told(&alt_daemon(&repo, &words));
+            let served = told(&alt_served(&repo, &words));
             assert_eq!(served, alone, "{command:?}");
             assert_eq!(alone.0, Some(1), "{command:?}: {}", alone.1);
             assert!(alone.1.contains(&one_file()), "{command:?}: {}", alone.1);
