@@ -16,7 +16,7 @@ import { outcomeText, reasonTexts } from './evidence';
 
 const safeDownload = (url: string) => url.startsWith('/web/') && !url.startsWith('//') ? url : undefined;
 
-function Decision({ review, path, reload }: { review: Review; path: string; reload: () => void }) {
+function Decision({ review, path, reload, unseen }: { review: Review; path: string; reload: () => void; unseen: number }) {
   const { t, toast } = useApp();
   const [busy, setBusy] = useState(false), [result, setResult] = useState<string>(), [failure, setFailure] = useState<unknown>();
   return <section className="approval"><h3>{t.currentDecision}</h3>
@@ -26,6 +26,7 @@ function Decision({ review, path, reload }: { review: Review; path: string; relo
       try { await api.request(`${path}/approve`, { integration_id: review.integration_id, inspected: review.inspected }); setResult(t.approved); toast(t.approved); }
       catch (error) { setFailure(error); } finally { setBusy(false); }
     }}>{t.approve}</Button></p>
+    {!review.approved && unseen > 0 && <p className="small muted" data-unseen>{t.unseenLeft.replace('{n}', String(unseen))}</p>}
     <div className="feedback small">{failure !== undefined && <p role="alert" className="bad">{errorText(failure, t)}　<button type="button" className="link" onClick={() => { setFailure(undefined); setResult(undefined); reload(); }}>{t.refresh}</button></p>}{result && <p role="status">{result}</p>}</div>
   </section>;
 }
@@ -35,7 +36,7 @@ function ReviewBody({ repository, review, path, reload }: { repository: string; 
   const files = useMemo(() => browse.reviewFiles(review), [review]);
   const pane = useDiffPane({ files, storageKey: `alt.seen:review:${repository}:${review.key.actor_id}:${review.key.request_id}:${review.inspected.request_digest}` });
   return <Work left={pane.left} leftLabel={t.changedFiles.replace('{n}', String(files.length))} flush right={<>
-    <Decision review={review} path={path} reload={reload}/>
+    <Decision review={review} path={path} reload={reload} unseen={pane.unseen}/>
     <section><h3>{t.evidence}</h3>{review.evidence.length === 0 ? <p className="small muted">{t.evidenceNone}</p> : <ul className="evidence panel evidence-list">{review.evidence.map(evidence => <li key={evidence.id}>
       <p className="cmdline">{shown(evidence.command)}</p>
       <p className="small"><State tone={evidence.accepted ? 'ok' : 'bad'}>{evidence.accepted ? t.accepted : t.notAccepted}</State>　<span data-outcome>{outcomeText(evidence.outcome, t)}</span></p>

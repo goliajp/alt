@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Button, Input } from '@golia/ui/controls';
@@ -12,6 +12,16 @@ import type { FileDiff, TreeNode } from './model';
 import { DiffTable } from './view';
 
 type Layout = 'split' | 'unified';
+
+const narrowWindow = '(max-width: 899px)';
+/** Whether the window is too narrow for two columns of a difference, as it is now. */
+function useNarrow(): boolean {
+  return useSyncExternalStore(listener => {
+    const media = window.matchMedia(narrowWindow);
+    media.addEventListener('change', listener);
+    return () => media.removeEventListener('change', listener);
+  }, () => window.matchMedia(narrowWindow).matches, () => false);
+}
 export const kinds = { added: ['a', 'kindAdded'], deleted: ['d', 'kindDeleted'], modified: ['m', 'kindModified'], renamed: ['m', 'kindRenamed'] } as const;
 
 const seenIndex = 'alt.seen.index', seenKept = 100;
@@ -88,7 +98,9 @@ function FileSection({ file, index, layout, noBlank, done, mark, fileHref, more 
  */
 export function useDiffPane({ files, total, storageKey, fileHref, more, rest }: { files: FileDiff[]; total?: number; storageKey: string; fileHref?: (file: FileDiff) => string | undefined; more?: (file: FileDiff) => Promise<void>; rest?: { busy: boolean; load: () => void } }) {
   const { t } = useApp();
-  const [layout, setLayout] = useState<Layout>(() => window.innerWidth >= 1100 ? 'split' : 'unified');
+  const [chosen, setLayout] = useState<Layout>(() => window.innerWidth >= 1100 ? 'split' : 'unified');
+  // a narrow window has one column, whatever was chosen for a wide one
+  const narrow = useNarrow(), layout = narrow ? 'unified' : chosen;
   const [noBlank, setNoBlank] = useState(false), [only, setOnly] = useState(''), [filter, setFilter] = useState('');
   const [seen, setSeen] = useState(() => ({ key: storageKey, paths: readSeen(storageKey) }));
   const marks = seen.key === storageKey ? seen.paths : readSeen(storageKey);
@@ -141,12 +153,12 @@ export function useDiffPane({ files, total, storageKey, fileHref, more, rest }: 
     <p className="small muted rail-hint"><kbd>v</kbd> {t.keysSeen}</p>
   </>;
   const toolbar = (extra?: ReactNode): ReactNode => <div className="file-bar">
-    <Seg label={t.layout} value={layout} choices={[['split', t.sideBySide], ['unified', t.unified]]} onChange={setLayout}/>
+    {!narrow && <Seg label={t.layout} value={layout} choices={[['split', t.sideBySide], ['unified', t.unified]]} onChange={setLayout}/>}
     <label className="check"><input type="checkbox" checked={noBlank} onChange={event => setNoBlank(event.target.checked)}/> {t.ignoreBlank}</label>
     {only && <span className="small">{t.onlyShowing} <span className="mono">{only}</span> <Button small onClick={() => setOnly('')}>{t.showAll}</Button></span>}
     <span className="grow"/>{extra}<span className="small" data-totals={partial ? 'partial' : 'whole'}>{partial && <>{loaded}{t.colon}</>}<span className="count-add">+{additions}</span> <span className="count-del">−{deletions}</span></span>
   </div>;
   const body: ReactNode = visible.length === 0 && files.length > 0 ? <div className="empty"><h3>{t.diffFilteredTitle}</h3><div className="acts"><Button small onClick={() => { setOnly(''); setFilter(''); }}>{t.showAll}</Button></div></div>
     : visible.map(({ file, index }) => <FileSection key={file.key} file={file} index={index} layout={layout} noBlank={noBlank} done={marks.has(file.key)} mark={mark} fileHref={fileHref} more={more}/>);
-  return { left, toolbar, body };
+  return { left, toolbar, body, unseen: all - files.filter(file => marks.has(file.key)).length };
 }
