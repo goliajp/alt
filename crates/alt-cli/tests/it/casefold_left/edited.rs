@@ -163,15 +163,18 @@ fn a_command_that_checks_a_tree_out_puts_no_path_where_the_file_of_another_is() 
     source.commit(&[], "one again");
     source.git(&["switch", "-q", "-c", "line", "main"]);
     for (file, message) in [("A", "both"), ("x", "more"), ("y", "yet more")] {
-        source.commit(&[(file, "other\n")], message);
+        source.commit(&[(file, "line\n")], message);
     }
     source.git(&["switch", "-q", "main"]);
     source.commit(&[("c", "ours\n")], "ours");
     let (_held, repo) = source.imported("had");
-    let (code, said) = left_alone(&repo, &["revert", "--no-edit", "HEAD"]);
-    assert_eq!(code, Some(75), "{said}");
-    assert!(said.contains(ONE_FILE), "{said}");
-    clean(&repo, false);
+    // a revert and a merge that makes a commit, neither of them stopping
+    for command in [&["revert", "--no-edit", "HEAD"][..], &["merge", "line"]] {
+        let (code, said) = left_alone(&repo, command);
+        assert_eq!(code, Some(75), "{command:?}: {said}");
+        assert!(said.contains(ONE_FILE), "{command:?}: {said}");
+        clean(&repo, false);
+    }
     // a bisection and a rebase have begun by the checkout that is
     // refused: the file is as it was, and they are given up
     let at = heads(&repo);
