@@ -28,7 +28,9 @@
 .readme th { background: var(--sunken); font-weight: 600; }
 /* a cell is as wide as its longest word at the least: a table too wide for its place is scrolled, not broken letter by letter */
 .readme table { overflow-wrap: break-word; }
-.readme th { white-space: nowrap; }
+.readme th, .readme td.short { white-space: nowrap; }
+/* what is said above a table shown as its source lines up with that source */
+.readme .notice.file-note { margin: 10px 0; }
 
 /* code */
 .tok-comment { color: var(--ui-code-comment); }

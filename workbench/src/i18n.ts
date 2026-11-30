@@ -37,7 +37,7 @@ const en = {
   source: 'Source', publishedBy: 'Published by', evidence: 'Evidence', changes: 'Changes',
       committed: 'Published', receiving: 'Uploading', ready: 'Ready', rejected: 'Rejected', expiredRequest: 'Expired',
   record: 'Record', task: 'Task', integration: 'Integration', delivery: 'Delivery', attachments: 'Attachments', related: 'Related records',
-  download: 'Download original', omitted: 'Not published', binary: 'Binary content', truncated: 'Preview is limited. Download the original for the full content.',
+  download: 'Download original', omitted: 'Not published', binary: 'Binary content', truncated: 'Preview is limited. Download the original for the full content',
   branch: 'Branch', commit: 'Commit', parent: 'Parent', author: 'Author', name: 'Name', path: 'Path',
   readOnly: 'Read only', writable: 'Writes enabled', noReview: 'No requests require your review.',
   scopeNote: 'This document remains attached to its original repository.',

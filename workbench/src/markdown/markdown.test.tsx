@@ -36,7 +36,7 @@ test('code blocks keep their text as it is, quotes hold blocks, tables align', (
   expect(html('```\n[x]: http://a.test\n```\n[x]')).toBe('<pre><code>[x]: http://a.test</code></pre><p>[x]</p>');
   expect(html('    indented\n      more')).toBe('<pre><code>indented\n  more</code></pre>');
   expect(html('> Status: `0.1.0`\n> next\n\nafter')).toBe('<blockquote><p>Status: <code>0.1.0</code>\nnext</p></blockquote><p>after</p>');
-  expect(html('| a | b |\n|:--|--:|\n| 1 | 2 \\| 3 |\n| 4 |')).toBe('<div class="scroll-x"><table><thead><tr><th style="text-align:left">a</th><th style="text-align:right">b</th></tr></thead><tbody><tr><td style="text-align:left">1</td><td style="text-align:right">2 | 3</td></tr><tr><td style="text-align:left">4</td><td style="text-align:right"></td></tr></tbody></table></div>');
+  expect(html('| a | b |\n|:--|--:|\n| 1 | 2 \\| 3 |\n| 4 |')).toBe('<div class="scroll-x"><table><thead><tr><th style="text-align:left">a</th><th style="text-align:right">b</th></tr></thead><tbody><tr><td class="short" style="text-align:left">1</td><td class="short" style="text-align:right">2 | 3</td></tr><tr><td class="short" style="text-align:left">4</td><td class="short" style="text-align:right"></td></tr></tbody></table></div>');
   expect(html('a\n\n***\n\nb')).toBe('<p>a</p><hr/><p>b</p>');
 });
 test('raw HTML is never markup: a tag is the characters it is written with', () => {

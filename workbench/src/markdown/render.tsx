@@ -9,8 +9,18 @@ import type { Block } from './parse';
 import type { Inline } from './inline';
 import { resolveTarget } from './links';
 import { maxNodes } from './work';
+import { plain } from './inline';
 
 type Links = { directory: string; pathHref: (path: string) => string; imageHref?: (path: string) => string | undefined; outsideImage?: string; tableTooLarge?: string };
+
+/**
+ * A cell of no more text than this is kept on one line: a few words are not
+ * broken so that a long cell beside them has a little more room. The text is
+ * counted in columns, a character of Chinese, Japanese or Korean as two.
+ */
+const shortCell = 24;
+const wide = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/g;
+const short = (cell: Inline[]) => { const text = plain(cell); return text.length + (text.match(wide)?.length ?? 0) <= shortCell; };
 
 /** The images of a document that are shown: one after these is a link to its file, so a document asks for no more than this many. */
 export const maxImages = 64;
@@ -73,7 +83,7 @@ function block(node: Block, links: Links, key: number): ReactNode {
     }
     case 'table': return <div key={key} className="scroll-x"><table>
       <thead><tr>{node.head.map((cell, index) => <th key={index} style={{ textAlign: node.align[index] ?? undefined }}>{inline(cell, links)}</th>)}</tr></thead>
-      <tbody>{node.rows.map((row, at) => <tr key={at}>{row.map((cell, index) => <td key={index} style={{ textAlign: node.align[index] ?? undefined }}>{inline(cell, links)}</td>)}</tr>)}</tbody>
+      <tbody>{node.rows.map((row, at) => <tr key={at}>{row.map((cell, index) => <td key={index} className={short(cell) ? 'short' : undefined} style={{ textAlign: node.align[index] ?? undefined }}>{inline(cell, links)}</td>)}</tr>)}</tbody>
     </table></div>;
   }
 }

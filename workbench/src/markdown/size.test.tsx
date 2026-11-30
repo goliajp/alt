@@ -175,3 +175,7 @@ test('a character drawn as a mark is counted as the element it is, and a documen
   const wide = draw(`${table(1000, 1000)}\u202e\n`);
   expect(marks(wide)).toBe(1);
 });
+test('a cell of a few words is kept on one line and a long one is not', () => {
+  const drawn = renderToStaticMarkup(<Markdown source={'|a|b|\n|-|-|\n|[\u4ed3\u5e93\u5185\u7684\u6587\u4ef6](x.md)|the quick brown fox jumps over the lazy dog|\n|\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u4e00\u4e8c\u4e09|twenty four columns here|\n'} directory="" pathHref={path => path} tooLarge="too large"/>);
+  expect(drawn.split('<td').slice(1).map(cell => cell.startsWith(' class="short"'))).toEqual([true, false, false, true]);
+});

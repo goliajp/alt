@@ -28,11 +28,12 @@ function AccountsBody({ session, t, saved }: PageProps) {
     catch (error) { setFailure(settingsError(error, t)); return false; }
     finally { setBusy(false); }
   };
+  const named = (name: string, login: string) => t.accountNamed.replace('{name}', name).replace('{login}', login);
   const kinds = { human: t.kindHuman, agent: t.kindAgent, service: t.kindService, managed: t.kindManaged } as Record<string, string>;
   const states = { active: t.stateActive, read_only: t.stateReadOnly, disabled: t.stateDisabled } as Record<string, string>;
   return <>
     <div data-list="unverified">{(waiting.value?.items ?? []).map(item => <div className="notice" key={`${item.account}:${item.email}`} data-email={item.email}>
-      <span><strong>{t.accountsUnverified}</strong>　<span className="mono">{item.email}</span>　{item.display_name}（@{item.login_name}）　<Time ms={Number(item.added_at_unix_ms)}/></span>
+      <span><strong>{t.accountsUnverified}</strong>　<span className="mono">{item.email}</span>　{named(item.display_name, item.login_name)}　<Time ms={Number(item.added_at_unix_ms)}/></span>
       <span className="acts"><Button small disabled={busy} onClick={() => void change(`/web/users/${encodeURIComponent(item.account)}/emails/verify`, { email: item.email })}>{t.accountsMarkVerified}</Button></span>
     </div>)}{waiting.value?.next && <p className="small muted">{t.accountsMoreWaiting}</p>}</div>
     <div className="toolbar"><span className="grow"/><Button variant="primary" onClick={() => { setFailure(''); setCreating(true); }}>{t.createUser}</Button></div>
@@ -50,7 +51,7 @@ function AccountsBody({ session, t, saved }: PageProps) {
       </tr>}/>
     <div className="feedback">{failure && !creating && <p role="alert" className="notice bad">{failure}</p>}</div>
     <Dialog open={pending !== null} onClose={() => setPending(null)} title={t.stateChangeTitle} closeLabel={t.close} footer={<><Button onClick={() => setPending(null)}>{t.cancel}</Button><Button variant="primary" data-confirm="state" onClick={() => { const asked = pending!; setPending(null); void change(`/web/users/${encodeURIComponent(asked.user.id)}/state`, { state: asked.state }); }}>{t.confirm}</Button></>}>
-      {pending && <><p>{t.stateChangeBody.replace('{name}', `${pending.user.display_name}（@${pending.user.login_name}）`).replace('{state}', states[pending.state] ?? pending.state)}</p><p className="small muted">{pending.state === 'disabled' ? t.stateDisabledMeans : pending.state === 'read_only' ? t.stateReadOnlyMeans : t.stateActiveMeans}</p></>}
+      {pending && <><p>{t.stateChangeBody.replace('{name}', named(pending.user.display_name, pending.user.login_name)).replace('{state}', states[pending.state] ?? pending.state)}</p><p className="small muted">{pending.state === 'disabled' ? t.stateDisabledMeans : pending.state === 'read_only' ? t.stateReadOnlyMeans : t.stateActiveMeans}</p></>}
     </Dialog>
     <Dialog open={creating} onClose={() => setCreating(false)} title={t.createUser} closeLabel={t.close}>
       <form className="stack user-form" data-form="create-user" onSubmit={async event => {
