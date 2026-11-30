@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: hold the places trees out of order are sorted by within what trees are kept in
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/far_tests.rs
+touched: crates/alt-server/src/browse/trees.rs
