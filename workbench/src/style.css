@@ -234,6 +234,7 @@ a.button { text-decoration: none; }
 .empty h3 { font-size: 15px; color: var(--ink); margin-bottom: 6px; overflow-wrap: anywhere; }
 .empty .acts { margin-top: 12px; }
 .loading { display: grid; gap: 14px; padding: 16px 14px; }
+.loading .queued { margin: 0; }
 .skeleton { display: block; height: 12px; border-radius: 4px; background: var(--selected); animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

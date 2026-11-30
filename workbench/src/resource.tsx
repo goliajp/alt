@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@golia/ui/controls';
 import { api, ApiError } from './api';
+import { useQueued } from './data/costly';
 import type { Text } from './i18n';
 import { Link } from './router/nav';
 
@@ -38,7 +39,7 @@ let expired: () => void = () => {};
 /** What is done when a page finds the session ended: the application asks who is signed in again. */
 export function onSessionExpired(handler: () => void) { expired = handler; }
 
-type Kind = 'uncertain' | 'expired' | 'denied' | 'missing' | 'offline' | 'failed';
+type Kind = 'uncertain' | 'expired' | 'denied' | 'missing' | 'offline' | 'busy' | 'failed';
 function kindOf(error: unknown): Kind {
   if (!(error instanceof ApiError)) return 'failed';
   if (error.uncertain) return 'uncertain';
@@ -47,6 +48,8 @@ function kindOf(error: unknown): Kind {
   // the service answers a path, a ref or a page that is not there as a precondition that does not hold
   if (error.status === 404 || error.status === 409) return 'missing';
   if (error.status === 0) return 'offline';
+  // told to come again more times than a page asks by itself
+  if (error.status === 503) return 'busy';
   return 'failed';
 }
 
@@ -63,6 +66,7 @@ export function Failure({ error, retry, t, missing }: { error: unknown; retry: (
     denied: [t.stateDeniedTitle, t.stateDeniedBody],
     missing: [missing?.title ?? t.stateMissingTitle, missing?.body ?? t.stateMissingBody],
     offline: [t.stateOfflineTitle.replace('{host}', location.host), t.stateOfflineBody],
+    busy: [t.stateBusyTitle, t.stateBusyBody],
     failed: [t.stateFailedTitle, t.stateFailedBody],
   }[kind];
   return <div className="empty" role="alert" data-state={kind}>
@@ -78,16 +82,21 @@ export function Failure({ error, retry, t, missing }: { error: unknown; retry: (
 
 const widths = [72, 58, 80, 46, 66];
 /** The place of what is being asked for, in the shape of lines, while the rest of the page stays. */
-export function Loading({ t, lines = 5 }: { t: Text; lines?: number }) {
-  return <div className="loading" role="status" aria-label={t.loading}>{Array.from({ length: lines }, (_, index) => <span key={index} className="skeleton" style={{ width: `${widths[index % widths.length]}%` }}/>)}</div>;
+export function Loading({ t, lines = 5, costly }: { t: Text; lines?: number; costly?: boolean }) {
+  // what takes the service work may be told to wait its turn: the page says so while it does
+  const queued = useQueued() && costly;
+  return <div className="loading" role="status" aria-label={queued ? undefined : t.loading} data-state={queued ? 'queued' : undefined}>
+    {queued && <p className="small queued">{t.queued}</p>}
+    {Array.from({ length: lines }, (_, index) => <span key={index} className="skeleton" style={{ width: `${widths[index % widths.length]}%` }}/>)}
+  </div>;
 }
 /** A list that holds nothing: what would be here, and how it comes to be here. */
 export function Empty({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
   return <div className="empty" data-state="empty"><h3>{title}</h3>{children && <p>{children}</p>}{actions && <div className="acts">{actions}</div>}</div>;
 }
 /** What `value` holds once it is there; the place of it while it is asked for; what went wrong where it did. */
-export function Shown<T>({ state, t, retry, missing, lines, children }: { state: { value?: T; error?: unknown }; t: Text; retry: () => void; missing?: { title: string; body: string; actions?: ReactNode }; lines?: number; children: (value: T) => ReactNode }) {
+export function Shown<T>({ state, t, retry, missing, lines, costly, children }: { state: { value?: T; error?: unknown }; t: Text; retry: () => void; missing?: { title: string; body: string; actions?: ReactNode }; lines?: number; costly?: boolean; children: (value: T) => ReactNode }) {
   if (state.error !== undefined) return <Failure error={state.error} retry={retry} t={t} missing={missing}/>;
-  if (state.value === undefined) return <Loading t={t} lines={lines}/>;
+  if (state.value === undefined) return <Loading t={t} lines={lines} costly={costly}/>;
   return <>{children(state.value)}</>;
 }
