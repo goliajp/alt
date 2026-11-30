@@ -185,7 +185,7 @@ fn a_search_for_renames_past_what_it_may_come_to_opens_no_file() {
     let first = made.commit(made.tree(&[(FILE, b"old", files[0])]), &[], b"first\n");
     let commit = made.commit(made.tree(&entries), &[first], b"second\n");
     let opened = made.opened.get();
-    let listed = changed::listed(&made, (commit, None)).unwrap();
+    let listed = changed::listed((&made, "made"), (commit, None)).unwrap();
     assert_eq!((listed.files.len(), listed.similar), (301, false));
     // the two commits and the two trees, and no file
     assert_eq!(made.opened.get().0 - opened.0, 4);
@@ -199,8 +199,9 @@ fn a_search_for_renames_ends_where_what_an_answer_may_read_is_used_up() {
     // to, and more than is read for it
     let (removed, added) = (large(&made, 1, 1), large(&made, 100, 2));
     let commit = replaced(&made, &removed, &added);
+    let _told = changed::TOLD.lock().unwrap();
     let opened = made.opened.get();
-    let listed = changed::listed(&made, (commit, None)).unwrap();
+    let listed = changed::listed((&made, "made"), (commit, None)).unwrap();
     assert_eq!((listed.files.len(), listed.similar), (101, false));
     let (count, bytes) = (
         made.opened.get().0 - opened.0,
@@ -213,7 +214,7 @@ fn a_search_for_renames_ends_where_what_an_answer_may_read_is_used_up() {
     // what a commit changed is found once: the pages after the first read
     // the commit that is asked for, and the files they tell
     let opened = made.opened.get().0;
-    let again = changed::listed(&made, (commit, None)).unwrap();
+    let again = changed::listed((&made, "made"), (commit, None)).unwrap();
     assert!(std::sync::Arc::ptr_eq(&listed, &again));
     assert_eq!(made.opened.get().0 - opened, 1);
     let (commits, bytes) = changed::held();
@@ -221,7 +222,7 @@ fn a_search_for_renames_ends_where_what_an_answer_may_read_is_used_up() {
 
     // a page nobody waits for is ended before it reads anything
     let (gone, opened) = (AtomicBool::new(true), made.opened.get().0);
-    let page = changes::of(&made, (commit, Some(&gone)), None, 0);
+    let page = changes::of((&made, "made"), (commit, Some(&gone)), None, 0);
     assert!(matches!(page, Err(Error::Busy(_))));
     assert_eq!(made.opened.get().0, opened);
 }
@@ -381,7 +382,7 @@ fn the_files_of_a_page_are_compared_within_what_comparing_may_come_to() {
     };
     let first = made.commit(tree(&version(1)), &[], b"first\n");
     let commit = made.commit(tree(&version(100)), &[first], b"second\n");
-    let page = changes::of(&made, (commit, None), None, 0).unwrap();
+    let page = changes::of((&made, "made"), (commit, None), None, 0).unwrap();
     let told = |page: &changes::ChangesPage| -> Vec<(String, Option<&'static str>, bool)> {
         (page.changes.iter())
             .map(|change| {
@@ -404,12 +405,58 @@ fn the_files_of_a_page_are_compared_within_what_comparing_may_come_to() {
     ];
     assert_eq!(told(&page), page_one);
     assert_eq!(page.next.as_deref(), Some("5"));
-    let next = changes::of(&made, (commit, None), None, 5).unwrap();
+    let next = changes::of((&made, "made"), (commit, None), None, 5).unwrap();
     assert_eq!(told(&next), [compared("f"), compared("g")]);
     assert_eq!(next.next, None);
     // asked for by its path, a file is compared whatever the page it is on compared
-    let one = changes::of(&made, (commit, None), Some(b"g"), 0).unwrap();
+    let one = changes::of((&made, "made"), (commit, None), Some(b"g"), 0).unwrap();
     assert_eq!(told(&one), [compared("g")]);
-    let one = changes::of(&made, (commit, None), Some(b"a"), 0).unwrap();
+    let one = changes::of((&made, "made"), (commit, None), Some(b"a"), 0).unwrap();
     assert_eq!(told(&one), [("a".to_owned(), Some("size"), false)]);
+}
+
+#[test]
+fn what_commits_changed_is_kept_within_bounds_and_by_repository() {
+    let made = Made::default();
+    let _told = changed::TOLD.lock().unwrap();
+    // seventy commits of a file each: the sixty-four asked for last are kept
+    let small: Vec<ObjectId> = (0..70)
+        .map(|n| {
+            let file = made.blob(format!("{n}\n").as_bytes());
+            made.commit(made.tree(&[(FILE, b"f", file)]), &[], b"one file\n")
+        })
+        .collect();
+    for commit in &small {
+        changed::listed((&made, "kept"), (*commit, None)).unwrap();
+    }
+    let kept = |commit: &ObjectId| changed::is_kept("kept", *commit);
+    assert!(small[..6].iter().all(|commit| !kept(commit)));
+    assert!(small[6..].iter().all(kept));
+    assert_eq!(changed::held().0, 64);
+    // one asked for again is the one let go of last
+    changed::listed((&made, "kept"), (small[6], None)).unwrap();
+    changed::listed((&made, "kept"), (small[0], None)).unwrap();
+    assert!(kept(&small[6]) && kept(&small[0]) && !kept(&small[7]));
+    // a commit is kept for the repository it was read in, and found for no other
+    assert!(!changed::is_kept("another", small[0]));
+    let own = changed::listed((&made, "kept"), (small[0], None)).unwrap();
+    let other = changed::listed((&made, "another"), (small[0], None)).unwrap();
+    assert!(!std::sync::Arc::ptr_eq(&own, &other));
+    assert!(changed::is_kept("another", small[0]) && kept(&small[0]));
+
+    // Seven commits of fifty thousand files under names of a hundred bytes:
+    // each is kept in twelve megabytes, and five of them in sixty-four.
+    let wide: Vec<ObjectId> = (0..7u8)
+        .map(|n| made.commit(wide(&made, &[b'a' + n; 100], 50_000), &[], b"wide\n"))
+        .collect();
+    for commit in &wide {
+        changed::listed((&made, "kept"), (*commit, None)).unwrap();
+        assert!(
+            changed::held().1 <= 64 * 1024 * 1024,
+            "{:?}",
+            changed::held()
+        );
+    }
+    assert!(kept(&wide[6]) && !kept(&wide[0]) && !kept(&wide[1]));
+    assert!(changed::held().0 <= 5, "{:?}", changed::held());
 }

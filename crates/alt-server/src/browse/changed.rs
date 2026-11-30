@@ -25,7 +25,9 @@ const READ_FOR_IT: u64 = 4 * 1024 * 1024;
 /// The commits whose files are kept, and what those hold in memory together,
 /// a file counted as its paths and what else is kept of it. What a commit
 /// changed is the same whenever it is asked, so nothing kept is ever wrong:
-/// the one asked for longest ago is let go where there is no room.
+/// the one asked for longest ago is let go where there is no room. A commit
+/// is kept for the repository it was read in, and found for no other.
+/// Each repository reads its own objects for what it tells.
 const KEPT: (usize, usize) = (64, 64 * 1024 * 1024);
 /// what is kept of a file beside its paths
 const FILE: usize = 128;
@@ -38,6 +40,8 @@ pub(super) struct File {
 }
 /// what a commit changed, as every page of it is made of
 pub(super) struct Listed {
+    /// the repository the commit was read in, as its store names it
+    pub(super) within: String,
     pub(super) commit: ObjectId,
     pub(super) parent: Option<ObjectId>,
     pub(super) files: Vec<File>,
@@ -56,16 +60,17 @@ impl Listed {
 
 static LISTED: Mutex<VecDeque<Arc<Listed>>> = Mutex::new(VecDeque::new());
 
-fn kept(commit: ObjectId) -> Option<Arc<Listed>> {
+fn kept(within: &str, commit: ObjectId) -> Option<Arc<Listed>> {
     let mut kept = LISTED.lock().expect("listed changes");
-    let at = kept.iter().position(|listed| listed.commit == commit)?;
+    let same = |listed: &Arc<Listed>| listed.commit == commit && listed.within == within;
+    let at = kept.iter().position(same)?;
     let listed = kept.remove(at)?;
     kept.push_back(listed.clone());
     Some(listed)
 }
 fn keep(listed: &Arc<Listed>) {
     let mut kept = LISTED.lock().expect("listed changes");
-    kept.retain(|other| other.commit != listed.commit);
+    kept.retain(|other| (other.commit, &other.within) != (listed.commit, &listed.within));
     kept.push_back(listed.clone());
     let mut bytes: usize = kept.iter().map(|listed| listed.bytes()).sum();
     while kept.len() > KEPT.0 || bytes > KEPT.1 {
@@ -74,6 +79,16 @@ fn keep(listed: &Arc<Listed>) {
         };
         bytes -= gone.bytes();
     }
+}
+/// held by a test that tells what is kept, while it does
+#[cfg(test)]
+pub(super) static TOLD: Mutex<()> = Mutex::new(());
+/// whether what that commit changed is kept for that repository
+#[cfg(test)]
+pub(super) fn is_kept(within: &str, commit: ObjectId) -> bool {
+    let kept = LISTED.lock().expect("listed changes");
+    kept.iter()
+        .any(|listed| listed.commit == commit && listed.within == within)
 }
 /// how many commits are kept and what they hold, as it is counted
 #[cfg(test)]
@@ -196,12 +211,12 @@ fn paired(reader: &mut Reader, found: Vec<Changed>) -> Result<(Vec<File>, bool)>
 /// its first parent, or from nothing where it has none: as it is kept, or
 /// found now and kept for the pages after this one.
 pub(super) fn listed(
-    objects: &dyn Objects,
+    (objects, within): (&dyn Objects, &str),
     (asked, gone): (ObjectId, Option<&AtomicBool>),
 ) -> Result<Arc<Listed>> {
     let mut reader = Reader::new(objects, gone);
     let (oid, commit) = reader.commit(asked)?;
-    if let Some(listed) = kept(oid) {
+    if let Some(listed) = kept(within, oid) {
         return Ok(listed);
     }
     let tree =
@@ -217,6 +232,7 @@ pub(super) fn listed(
     let mut reader = Reader::new(objects, gone).within_bytes(READ_FOR_IT);
     let (files, similar) = paired(&mut reader, found.files)?;
     let listed = Arc::new(Listed {
+        within: within.to_owned(),
         commit: oid,
         parent,
         files,

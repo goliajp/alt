@@ -181,12 +181,12 @@ fn page(
 
 /// [`changes`] of the objects of a view the commit was found led to in.
 pub(super) fn of(
-    objects: &dyn Objects,
+    (objects, within): (&dyn Objects, &str),
     (asked, gone): (ObjectId, Option<&AtomicBool>),
     only: Option<&[u8]>,
     after: usize,
 ) -> Result<ChangesPage> {
-    let listed = changed::listed(objects, (asked, gone))?;
+    let listed = changed::listed((objects, within), (asked, gone))?;
     // what is read to compare the files of the page is within what an answer
     // may read by itself
     let mut reader = Reader::new(objects, gone);
@@ -230,5 +230,11 @@ pub fn changes(
 ) -> Result<ChangesPage> {
     let only = only.map(path_bytes).transpose()?;
     let view = reached::led_to(store, credential, repository, (asked, gone))?;
-    of(&Stored(store, &view), (asked, gone), only.as_deref(), after)
+    // what a commit changed is kept by the repository of this store it is in
+    let within = store.pack_directory(repository)?;
+    let stored = (
+        &Stored(store, &view) as &dyn Objects,
+        &*within.to_string_lossy(),
+    );
+    of(stored, (asked, gone), only.as_deref(), after)
 }
