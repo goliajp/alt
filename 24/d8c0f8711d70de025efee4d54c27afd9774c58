@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: fix
+summary: send the bytes of a file as they are read, ask of the service each time they are shown, read the conditions of a request as http has them read, and give large files in places of their own
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/asked.rs
+touched: crates/alt-server/src/browse/costly.rs
+touched: crates/alt-server/src/browse/made.rs
+touched: crates/alt-server/src/browse/raw.rs
+touched: crates/alt-server/src/browse/raw_tests.rs
+touched: crates/alt-server/src/browse/reader.rs
+touched: crates/alt-server/src/http.rs
+touched: crates/alt-server/src/http/raw_body.rs
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/src/http/web/browsing.rs
+touched: crates/alt-server/src/http/web/execute.rs
+touched: crates/alt-server/src/http/web/headers.rs
+touched: crates/alt-server/tests/it/database/browser/raw.rs
+touched: crates/alt-server/tests/it/database/browser/raw/served.rs
