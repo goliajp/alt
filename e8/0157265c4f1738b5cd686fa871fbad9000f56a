@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: refuse to serve over a repository named as a path the server answers for itself
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server-store/src/reserved_names.rs
+touched: crates/alt-server-store/src/store.rs
+touched: crates/alt-server-store/tests/it/database/reserved_repositories.rs
+touched: crates/alt-server/src/main.rs
+touched: crates/alt-server/tests/it/database/operator/serving.rs
