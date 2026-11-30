@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: answer the bytes of a file at source/content, whose parts are names no account is given
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/browse/raw.rs
+touched: crates/alt-server/src/web_route/repository.rs
+touched: crates/alt-server/tests/it/database/browser/raw/served.rs
