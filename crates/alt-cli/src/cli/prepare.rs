@@ -90,13 +90,20 @@ pub(super) fn prepare(repo: &mut NativeRepo, cmd: &Command) -> Res<Option<&'stat
         {
             return Ok(Some(said));
         }
-        repo.begin_workspace_write()?;
-        #[cfg(debug_assertions)]
-        crate::crash::held("write-begun");
-        repo.forget_stale_cherry_pick()?;
-        if is_step(cmd) {
-            repo.begin_step(several_records(cmd))?;
-        }
+        begin(repo, cmd)?;
     }
     Ok(None)
+}
+
+/// Begins the write of `cmd`: its workspace is held from here to the
+/// end of the command, before the command looks at anything.
+fn begin(repo: &mut NativeRepo, cmd: &Command) -> Res<()> {
+    repo.begin_workspace_write()?;
+    #[cfg(debug_assertions)]
+    crate::crash::held("write-begun");
+    repo.forget_stale_cherry_pick()?;
+    if is_step(cmd) {
+        repo.begin_step(several_records(cmd))?;
+    }
+    Ok(())
 }
