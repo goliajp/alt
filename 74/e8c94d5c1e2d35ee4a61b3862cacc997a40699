@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wait for no client that never asks the daemon what it is
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started/gone.rs
