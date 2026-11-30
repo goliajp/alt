@@ -168,6 +168,8 @@ impl NativeRepo<'_> {
         let old = index_entries(&self.index()?);
         self.preflight_checkout(&old, &entries)?;
         let intent = self.prepare_checkout(&old, &entries)?;
+        // whatever refuses the files refuses before the commit is made
+        self.ensure_directories_replaceable(&intent)?;
         let msg = self.revert_message(target, mainline)?;
         self.save_revert_rest(&rest)?;
         self.checkout_intent = Some(intent);

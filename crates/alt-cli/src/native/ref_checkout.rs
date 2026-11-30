@@ -117,6 +117,8 @@ impl NativeRepo<'_> {
         self.ensure_no_pending_recovery()?;
         self.preflight_checkout(old, target)?;
         let intent = self.prepare_checkout(old, target)?;
+        // whatever refuses the files refuses before the refs move
+        self.ensure_directories_replaceable(&intent)?;
         self.checkout_intent = Some(intent.clone());
         let result = self.commit_refs(verb, changes);
         self.checkout_intent = None;
