@@ -38,7 +38,7 @@ COPY --from=build /out/alt-server /usr/local/bin/alt-server
 COPY --from=build /out/age/age /out/age/age-keygen /usr/local/bin/
 COPY --from=web /build/workbench/dist /opt/alt/workbench
 COPY self-hosted/entrypoint.sh /usr/local/bin/alt-entrypoint
-COPY LICENSE-MIT LICENSE-APACHE /opt/alt/licenses/
+COPY LICENSE-MIT LICENSE-APACHE LICENSE-THIRD-PARTY.md /opt/alt/licenses/
 # Keep the target stage executable-free so cross builds need no emulation.
 COPY --from=build --chown=9000:9000 /out/directories/ /var/lib/
 ENV TMPDIR=/tmp HOME=/tmp

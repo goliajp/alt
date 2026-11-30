@@ -5,6 +5,10 @@ use alt_bytes::{BStr, ByteSlice};
 use crate::wildmatch::wildmatch;
 use crate::{ConfigError, Entry, Origin, parse};
 
+mod gitdir;
+#[cfg(any(windows, test))]
+mod legacy;
+
 /// git's include recursion cap (`MAX_INCLUDE_DEPTH`).
 pub(crate) const MAX_INCLUDE_DEPTH: usize = 10;
 
@@ -143,7 +147,7 @@ fn expand_path(
     ctx: &IncludeContext,
     moved: Option<&Moved>,
 ) -> Option<PathBuf> {
-    let s = PathBuf::from(value.to_os_str().expect("unix bytes").to_owned());
+    let s = named(value);
     if let Ok(rest) = s.strip_prefix("~") {
         return ctx.home.as_ref().map(|home| home.join(rest));
     }
@@ -160,12 +164,27 @@ fn expand_path(
     })
 }
 
+/// The path the bytes of a value name: the bytes themselves where a path
+/// is bytes, and on Windows the name Git for Windows makes of them, by
+/// which a value that is not UTF-8 names a file as well.
+#[cfg(unix)]
+fn named(value: &BStr) -> PathBuf {
+    use std::os::unix::ffi::OsStrExt;
+    std::ffi::OsStr::from_bytes(value).into()
+}
+
+#[cfg(windows)]
+fn named(value: &BStr) -> PathBuf {
+    use std::os::windows::ffi::OsStringExt;
+    std::ffi::OsString::from_wide(&legacy::wide(value)).into()
+}
+
 fn condition_holds(cond: &BStr, ctx: &IncludeContext) -> bool {
     if let Some(pat) = cond.strip_prefix(b"gitdir:") {
-        return gitdir_matches(pat, ctx, false);
+        return gitdir::matches(pat, ctx, false);
     }
     if let Some(pat) = cond.strip_prefix(b"gitdir/i:") {
-        return gitdir_matches(pat, ctx, true);
+        return gitdir::matches(pat, ctx, true);
     }
     if let Some(pat) = cond.strip_prefix(b"onbranch:") {
         let Some(branch) = &ctx.branch else {
@@ -180,33 +199,6 @@ fn condition_holds(cond: &BStr, ctx: &IncludeContext) -> bool {
     // unknown conditions are false, never an error (forward compatibility,
     // matching git)
     false
-}
-
-fn gitdir_matches(pattern: &[u8], ctx: &IncludeContext, case_insensitive: bool) -> bool {
-    let Some(git_dir) = &ctx.git_dir else {
-        return false;
-    };
-    let mut pat = pattern.to_vec();
-    if let Some(rest) = pat.strip_prefix(b"~/") {
-        let Some(home) = &ctx.home else { return false };
-        let mut p = home.as_os_str().as_encoded_bytes().to_vec();
-        p.push(b'/');
-        p.extend_from_slice(rest);
-        pat = p;
-    }
-    // `./` is relative to the including file — git resolves it against the
-    // config file's directory; only repo-local config is read, where the only
-    // sensible anchor is the git dir's parent. Revisit with global config.
-    if !(pat.starts_with(b"/") || pat.starts_with(b"**") || pat.starts_with(b"./")) {
-        let mut p = b"**/".to_vec();
-        p.extend_from_slice(&pat);
-        pat = p;
-    }
-    if pat.ends_with(b"/") {
-        pat.extend_from_slice(b"**");
-    }
-    let dir = git_dir.as_os_str().as_encoded_bytes();
-    wildmatch(&pat, dir, case_insensitive)
 }
 
 #[cfg(test)]
@@ -238,15 +230,29 @@ mod tests {
     }
 
     #[test]
-    fn gitdir_conditions() {
-        let c = ctx("/work/proj/.git", "main");
-        assert!(condition_holds(b"gitdir:/work/proj/.git".into(), &c));
-        assert!(condition_holds(b"gitdir:proj/.git".into(), &c)); // **/ prepended
-        assert!(condition_holds(b"gitdir:/work/".into(), &c)); // ** appended
-        assert!(condition_holds(b"gitdir:**/proj/**".into(), &c));
-        assert!(!condition_holds(b"gitdir:/other/".into(), &c));
-        assert!(!condition_holds(b"gitdir:/WORK/".into(), &c));
-        assert!(condition_holds(b"gitdir/i:/WORK/".into(), &c));
+    fn an_included_path_that_is_not_utf8_names_a_file_and_is_passed_over_where_there_is_none() {
+        let dir = alt_os::temp::tempdir().unwrap();
+        let config = dir.path().join("config");
+        std::fs::write(&config, b"[include]\n\tpath = caf\xe9.inc\n[a]\n\tb = c\n").unwrap();
+        #[cfg(unix)]
+        let looked_for = {
+            use std::os::unix::ffi::OsStrExt;
+            dir.path().join(std::ffi::OsStr::from_bytes(b"caf\xe9.inc"))
+        };
+        #[cfg(windows)]
+        let looked_for = dir.path().join("caf\u{e9}.inc");
+        let load = || load_with_includes(&config, &IncludeContext::default(), None).unwrap();
+        let (entries, files) = load();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(files, [config.clone(), looked_for.clone()]);
+        // a file system that takes names that are no UTF-8, or one whose
+        // names are not bytes
+        if std::fs::write(&looked_for, b"[in]\n\tcluded = yes\n").is_ok() {
+            let (entries, files) = load();
+            let keys: Vec<&str> = entries.iter().map(|entry| entry.key.as_str()).collect();
+            assert_eq!(keys, ["path", "cluded", "b"]);
+            assert_eq!(files, [config.clone(), looked_for]);
+        }
     }
 
     #[test]

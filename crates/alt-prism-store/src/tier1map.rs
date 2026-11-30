@@ -28,16 +28,8 @@ fn checksum(checked: &[u8]) -> [u8; 8] {
 }
 
 /// Durability of a file create/rename needs the directory entry on disk too.
-fn fsync_dir(dir: &Path) -> std::io::Result<()> {
-    #[cfg(unix)]
-    {
-        File::open(dir)?.sync_all()
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = dir;
-        Ok(())
-    }
+fn fsync_dir(dir: &Path) -> std::io::Result<alt_os::fs::Flushed> {
+    alt_os::fs::sync_dir(dir)
 }
 
 pub(crate) struct Tier1Map {

@@ -144,8 +144,8 @@ pub(super) fn parse(bytes: &[u8]) -> Option<Zone> {
     }
     Some(Zone {
         changes,
-        first: *offsets.first()?,
         rule,
+        ..Zone::fixed(*offsets.first()?)
     })
 }
 

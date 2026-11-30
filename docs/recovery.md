@@ -737,6 +737,40 @@ cut, and the receipt must then be there with everything it records.
 writes unsynced, commits included, whatever `core.fsync` says. It is for tests
 and for diagnosis.
 
+### File systems that do not sync a directory
+
+Syncing a file makes its content last through a power cut. That the file is
+still under its name afterwards, when it was made, renamed over another or
+put in the place of older files, takes a sync of the directory that holds
+the name, and some file systems have no such operation. alt asks each of them
+for what it has and goes on when the answer is that there is none: on such a
+file system the writes of a command succeed, and whether a name made or
+changed shortly before a power cut is there afterwards is for that file
+system, or for the server behind it, to say. What is described above as
+synced is then synced as far as the files go and not as far as their names
+go. A power cut there can leave a new file missing under its name, or an
+older file still under a name that had been given to a newer one; the check
+in [Check the store](#check-the-store) reports what is missing, and nothing
+alt does on such a file system can rule it out.
+
+File systems seen to answer so:
+
+| System | File system | What it answers |
+|---|---|---|
+| Windows | a network share, of a Windows server and of a Samba server alike | the flush of a directory is refused as an operation the share does not have |
+| macOS | an SMB share | the directory is synced without the request that the drive write out its cache, which the share refuses. The same request is refused for a file there, and a command of alt that syncs a file fails on such a share |
+| macOS | devfs (`/dev`) and autofs | as an SMB share |
+| Linux | procfs and sysfs, and any other file system whose directories answer `fsync` with `EINVAL` | there is no sync of a directory |
+
+On the local disks of each system (NTFS, ReFS, FAT and exFAT on Windows,
+APFS on macOS, ext4 on Linux), and on a share mounted on Linux over SMB, the
+request is taken. On Windows a directory flushed is still not documented to
+have its names on the disk, on any file system: there alt can only rely on
+the sync of the files themselves.
+
+Keep a repository whose every commit must outlast a power cut on a local
+disk, or on a server whose own storage is protected against one.
+
 ### Older repositories, upgrades and unsynced commits
 
 A repository that an older alt wrote records only how long its files were
