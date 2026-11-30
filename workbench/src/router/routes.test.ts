@@ -81,3 +81,12 @@ test('a fragment is read as text, and one that is no valid encoding as it is wri
   expect(fragmentId('#%')).toBe('%');
   expect(fragmentId('')).toBe('');
 });
+test('the names kept for pages leave ordinary names to repositories', () => {
+  expect(reservedNames.length).toBe(32);
+  expect(new Set(reservedNames).size).toBe(32);
+  for (const name of ['alt', 'atlas', 'ledger', 'courier', 'orchard', 'harbor', 'lantern']) {
+    expect(reservedNames as readonly string[]).not.toContain(name);
+    expect(parseRoute(`/${name}`)).toEqual({ page: 'repo', repository: name });
+    expect(parseRoute(`/${name}/commits`)).toMatchObject({ page: 'commits', repository: name });
+  }
+});
