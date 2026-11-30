@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the transcript of a clone into a directory that holds a store
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/remotes-push-fetch-clone.txt
