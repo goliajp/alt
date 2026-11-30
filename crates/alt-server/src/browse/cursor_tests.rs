@@ -1,7 +1,7 @@
 //! What commits changed is kept within bounds, and what a request says to go
 //! on from is held to what an answer could have said within work and reading
 //! of its own.
-use super::bounds_tests::{DIRECTORY, FILE, wide};
+use super::bounds_tests::{DIRECTORY, FILE, large, wide};
 use super::made::Made;
 use super::{changed, last, trees};
 use alt_git_codec::ObjectId;
@@ -149,4 +149,26 @@ fn what_a_request_says_to_go_on_from_is_held_in_work_that_is_counted() {
     // an entry is looked for by its name: not twenty entries are held against it
     let compared = trees::COMPARISONS.get();
     assert!(compared <= 200 * 20, "{compared} entries compared");
+}
+
+#[test]
+fn a_search_for_renames_past_what_it_may_come_to_opens_no_file() {
+    let made = Made::default();
+    let _told = changed::TOLD.lock().unwrap();
+    // one file removed and three hundred added, a megabyte each: comparing
+    // them comes to six hundred megabytes, which the index says beforehand
+    let files = large(&made, 2, 1);
+    let names: Vec<String> = (0..300).map(|n| format!("new{n:04}")).collect();
+    let entries: Vec<(&str, &[u8], ObjectId)> = names
+        .iter()
+        .map(|name| (FILE, name.as_bytes(), files[1]))
+        .collect();
+    let first = made.commit(made.tree(&[(FILE, b"old", files[0])]), &[], b"first\n");
+    let commit = made.commit(made.tree(&entries), &[first], b"second\n");
+    let opened = made.opened.get();
+    let listed = changed::listed((&made, "made"), (commit, None)).unwrap();
+    assert_eq!((listed.files.len(), listed.similar), (301, false));
+    // the two commits and the two trees, and no file
+    assert_eq!(made.opened.get().0 - opened.0, 4);
+    assert!(made.opened.get().1 - opened.1 < 64 * 1024);
 }

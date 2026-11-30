@@ -156,7 +156,7 @@ fn the_files_a_commit_changed_are_found_within_bounds_whatever_its_trees_hold() 
 }
 
 /// `count` files of a megabyte each, no two alike nor like in any part
-fn large(made: &Made, count: usize, salt: u8) -> Vec<ObjectId> {
+pub(super) fn large(made: &Made, count: usize, salt: u8) -> Vec<ObjectId> {
     (0..count)
         .map(|n| {
             let mut state = (n as u32 + 1).wrapping_mul(2_654_435_761) ^ u32::from(salt) << 24;
@@ -183,27 +183,6 @@ fn replaced(made: &Made, removed: &[ObjectId], added: &[ObjectId]) -> ObjectId {
     };
     let first = made.commit(tree("old", removed), &[], b"first\n");
     made.commit(tree("new", added), &[first], b"second\n")
-}
-
-#[test]
-fn a_search_for_renames_past_what_it_may_come_to_opens_no_file() {
-    let made = Made::default();
-    // one file removed and three hundred added, a megabyte each: comparing
-    // them comes to six hundred megabytes, which the index says beforehand
-    let files = large(&made, 2, 1);
-    let names: Vec<String> = (0..300).map(|n| format!("new{n:04}")).collect();
-    let entries: Vec<(&str, &[u8], ObjectId)> = names
-        .iter()
-        .map(|name| (FILE, name.as_bytes(), files[1]))
-        .collect();
-    let first = made.commit(made.tree(&[(FILE, b"old", files[0])]), &[], b"first\n");
-    let commit = made.commit(made.tree(&entries), &[first], b"second\n");
-    let opened = made.opened.get();
-    let listed = changed::listed((&made, "made"), (commit, None)).unwrap();
-    assert_eq!((listed.files.len(), listed.similar), (301, false));
-    // the two commits and the two trees, and no file
-    assert_eq!(made.opened.get().0 - opened.0, 4);
-    assert!(made.opened.get().1 - opened.1 < 64 * 1024);
 }
 
 #[test]
@@ -378,6 +357,7 @@ fn short_lines(seed: u32, lines: usize) -> Vec<u8> {
 #[test]
 fn the_files_of_a_page_are_compared_within_what_comparing_may_come_to() {
     let made = Made::default();
+    let _told = changed::TOLD.lock().unwrap();
     // Seven files changed from top to bottom: one of sixty thousand lines a
     // version, which is more than is compared at all, and six of forty
     // thousand, of which four are what a page compares.
