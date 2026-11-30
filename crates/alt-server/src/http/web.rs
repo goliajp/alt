@@ -1,5 +1,6 @@
 mod account;
 mod admission;
+mod browsing;
 mod cloud_login;
 mod content;
 mod execute;
@@ -246,6 +247,7 @@ async fn handle_inner(request: Request, state: Arc<App>, peer: IpAddr) -> Respon
         claim: claim.clone(),
         attempt,
         reviews: state.reviews.clone(),
+        costly: state.costly.clone(),
         sending: (state.options.sending.share(alt_shares::address(peer)))
             .waiting(None, Some(waiting.0.clone()))
             .aside(worker.aside(waiting.0.clone())),

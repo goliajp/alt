@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 
-FORMAT = "alt-internal-package-v3"
+FORMAT = "alt-internal-package-v4"
 OWNER = {"format": "alt-internal-install-v1"}
 LEGACY_FILES = {
     "bin/alt", "bin/altd", "bin/altd-server", "install.py", "README.md",
@@ -31,10 +31,13 @@ ZSH = "share/alt/zsh"
 ZSH_FUNCTIONS = ["+vi-alt-backend", "VCS_INFO_detect_alt", "VCS_INFO_get_data_alt",
                  "alt_prompt_arrived", "alt_prompt_info", "alt_prompt_root",
                  "alt_prompt_setup", "alt_prompt_update", "instant_prompt_alt", "prompt_alt"]
-FILES = (V2_FILES | {"docs/shell.md", f"{ZSH}/alt.plugin.zsh", f"{ZSH}/_alt"}
-         | {f"{ZSH}/functions/{name}" for name in ZSH_FUNCTIONS})
+V3_FILES = (V2_FILES | {"docs/shell.md", f"{ZSH}/alt.plugin.zsh", f"{ZSH}/_alt"}
+            | {f"{ZSH}/functions/{name}" for name in ZSH_FUNCTIONS})
+# the licences of the data the binaries carry go with the binaries
+FILES = V3_FILES | {"LICENSE-THIRD-PARTY.md"}
 PAYLOAD_FORMATS = {"alt-internal-package-v1": LEGACY_FILES,
-                   "alt-internal-package-v2": V2_FILES, FORMAT: FILES}
+                   "alt-internal-package-v2": V2_FILES,
+                   "alt-internal-package-v3": V3_FILES, FORMAT: FILES}
 DIRECTORIES = ["bin", "docs", "examples", "share", "share/alt", ZSH, f"{ZSH}/functions"]
 TARGETS = {("Darwin", "arm64"): "aarch64-apple-darwin",
            ("Linux", "x86_64"): "x86_64-unknown-linux-gnu"}

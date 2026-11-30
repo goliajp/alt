@@ -18,6 +18,7 @@ pub use git::execute_git;
 pub mod operator;
 
 mod browse;
+mod compared;
 mod records;
 mod web_assets;
 mod web_pages;

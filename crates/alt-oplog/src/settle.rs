@@ -64,16 +64,6 @@ pub(crate) fn read_end(meta: &std::fs::Metadata) -> u64 {
     }
 }
 
-#[cfg(not(unix))]
-pub fn end_reads_at(_dir: &Path, _at: u64) -> std::io::Result<()> {
-    Ok(())
-}
-
-#[cfg(not(unix))]
-pub(crate) fn read_end(meta: &std::fs::Metadata) -> u64 {
-    meta.len()
-}
-
 /// The log and the bytes of it an open of this process did not read.
 static PASSED_DAMAGE: OnceLock<(PathBuf, u64, u64)> = OnceLock::new();
 

@@ -13,16 +13,32 @@ macro_rules! tests {
     };
 }
 
+mod clock;
+mod dir;
+mod fs;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod heap;
 mod holes;
+#[cfg(unix)]
 mod layout;
+mod lock;
 mod map;
+mod overflow;
+mod path;
+#[cfg(windows)]
+mod plain;
+mod process;
 mod random;
+#[cfg(windows)]
+mod reparse;
+#[cfg(windows)]
+mod share;
+#[cfg(unix)]
 mod sys;
 mod temp;
-
-use std::process::{Command, Stdio};
+#[cfg(windows)]
+mod windows;
+mod zone;
 
 const CHILD: &str = "ALT_OS_TEST_CHILD";
 
@@ -36,8 +52,19 @@ fn recurse(depth: u64) -> u64 {
 }
 
 fn child(mode: &str) -> ! {
+    #[cfg(unix)]
     if mode == "setrlimit" {
         sys::setrlimit_child();
+        std::process::exit(0);
+    }
+    if let Some(mode) = mode.strip_prefix("lock-") {
+        lock::child(mode);
+    }
+    if mode == "zone" {
+        zone::child();
+    }
+    if mode == "sleep" {
+        std::thread::sleep(std::time::Duration::from_secs(60));
         std::process::exit(0);
     }
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
@@ -78,41 +105,8 @@ fn child(mode: &str) -> ! {
     std::process::exit(0)
 }
 
-fn run(mode: &str) -> (Option<i32>, String) {
-    finish(Command::new(std::env::current_exe().unwrap()).env(CHILD, mode))
-}
-
-/// The main thread overflowing a stack with no size limit, in an address
-/// space small enough for the stack to run into its end.
-#[cfg(target_os = "linux")]
-fn run_unlimited() -> (Option<i32>, String) {
-    use std::os::unix::process::CommandExt;
-    unsafe extern "C" {
-        fn setrlimit(resource: std::ffi::c_int, limit: *const [u64; 2]) -> std::ffi::c_int;
-    }
-    const RLIMIT_STACK: std::ffi::c_int = 3;
-    const RLIMIT_AS: std::ffi::c_int = 9;
-    let mut command = Command::new(std::env::current_exe().unwrap());
-    command.env(CHILD, "overflow");
-    // SAFETY: setrlimit is async-signal-safe and the arrays are constants
-    unsafe {
-        command.pre_exec(|| {
-            setrlimit(RLIMIT_STACK, &[u64::MAX; 2]);
-            setrlimit(RLIMIT_AS, &[512 << 20; 2]);
-            Ok(())
-        });
-    }
-    finish(&mut command)
-}
-
-fn finish(command: &mut Command) -> (Option<i32>, String) {
-    use std::os::unix::process::ExitStatusExt;
-    let out = command.stdin(Stdio::null()).output().unwrap();
-    (
-        out.status.signal(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
-    )
-}
+/// A module of tests by its name.
+type Suite = (&'static str, &'static [(&'static str, fn())]);
 
 #[unsafe(no_mangle)]
 pub extern "C" fn main(
@@ -122,70 +116,55 @@ pub extern "C" fn main(
     if let Ok(mode) = std::env::var(CHILD) {
         child(&mode);
     }
-    let suites = [
+    let suites: &[Suite] = &[
+        ("clock", clock::TESTS),
+        ("dir", dir::TESTS),
+        ("fs", fs::TESTS),
         ("holes", holes::TESTS),
+        #[cfg(unix)]
         ("layout", layout::TESTS),
+        ("lock", lock::TESTS),
         ("map", map::TESTS),
+        ("path", path::TESTS),
+        #[cfg(windows)]
+        ("plain", plain::TESTS),
+        ("process", process::TESTS),
         ("random", random::TESTS),
+        #[cfg(windows)]
+        ("reparse", reparse::TESTS),
+        #[cfg(windows)]
+        ("share", share::TESTS),
+        #[cfg(unix)]
         ("sys", sys::TESTS),
         ("temp", temp::TESTS),
+        #[cfg(windows)]
+        ("windows", windows::TESTS),
+        ("zone", zone::TESTS),
     ];
+    // the suites that need what the one who runs the tests has to give
+    let unmet: &[(&str, Option<&str>)] = &[
+        #[cfg(windows)]
+        ("plain", plain::unmet()),
+        #[cfg(windows)]
+        ("share", share::unmet()),
+    ];
+    let mut ignored = 0;
     for (module, tests) in suites {
-        for (name, test) in tests {
+        let unmet = unmet.iter().find(|(named, _)| named == module);
+        for (name, test) in *tests {
+            if let Some((_, Some(reason))) = unmet {
+                println!("test {module}::{name} ... ignored, {reason}");
+                ignored += 1;
+                continue;
+            }
             // a test that fails panics, which ends the process here
             test();
             println!("test {module}::{name} ... ok");
         }
     }
-    let (signal, stderr) = run("overflow");
-    assert!(
-        stderr.contains("thread 'main' has overflowed its stack"),
-        "no overflow report: {stderr:?}"
-    );
-    assert_eq!(signal, Some(6), "an overflow ends in an abort");
-
-    let (signal, stderr) = run("worker");
-    assert!(
-        stderr.contains("thread 'worker' has overflowed its stack"),
-        "no overflow report for a worker thread: {stderr:?}"
-    );
-    assert_eq!(signal, Some(6), "an overflow ends in an abort");
-    // the control: a thread that was not given a signal stack just dies
-    let (signal, stderr) = run("uncovered");
-    assert!(!stderr.contains("overflowed"), "{stderr:?}");
-    assert!(
-        matches!(signal, Some(11) | Some(10) | Some(7) | Some(4)),
-        "got {signal:?}"
-    );
-    let (signal, _) = run("ended");
-    assert_eq!(signal, None, "covered threads come and go");
-
-    #[cfg(target_os = "linux")]
-    {
-        let (signal, stderr) = run_unlimited();
-        assert!(
-            stderr.contains("thread 'main' has overflowed its stack"),
-            "no overflow report with an unlimited stack: {stderr:?}"
-        );
-        assert_eq!(signal, Some(6));
-    }
-
-    let (signal, stderr) = run("wild");
-    assert!(!stderr.contains("overflowed"), "{stderr:?}");
-    assert!(
-        matches!(signal, Some(11) | Some(10) | Some(7)),
-        "an unrelated fault keeps its signal, got {signal:?}"
-    );
-
-    let (signal, stderr) = run("bare");
-    assert!(!stderr.contains("overflowed"), "{stderr:?}");
-    assert!(
-        matches!(signal, Some(11) | Some(10) | Some(7)),
-        "got {signal:?}"
-    );
-
-    let (signal, _) = run("quiet");
-    assert_eq!(signal, None, "installing the handler disturbs nothing");
+    println!("tests not run: {ignored}");
+    overflow::an_overflow_is_reported_by_the_thread_that_is_covered();
+    overflow::what_is_no_reported_overflow_ends_as_it_did();
     println!("stack overflow report: ok");
 
     #[cfg(all(target_os = "linux", target_env = "gnu"))]

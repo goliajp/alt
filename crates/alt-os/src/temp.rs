@@ -3,6 +3,15 @@
 //! Every name is a prefix (`.tmp` unless a [`Builder`] sets one) followed by
 //! twelve random letters and digits, and is created exclusively, so a name
 //! that already exists is never reused.
+//!
+//! What is made "for its owner alone" is made with mode 0700 or 0600, and
+//! on Windows with a list of who may use it that has one entry, for the
+//! owner, and takes nothing from the directory above. The owner of what
+//! a process of Windows makes is its account, and for a process that
+//! runs elevated as an administrator it is the group of administrators:
+//! every elevated process of an administrator is then among those the
+//! entry is for. An administrator, like root, can take any file of the
+//! machine for its own in any case.
 
 use std::{
     ffi::{OsStr, OsString},
@@ -11,11 +20,15 @@ use std::{
 };
 
 mod file;
+#[cfg(unix)]
+#[path = "temp/unix.rs"]
+mod os;
+#[cfg(windows)]
+#[path = "temp/windows.rs"]
+mod os;
 
-pub use file::{
-    NamedTempFile, PathPersistError, PersistError, TempPath, rename_exclusive, tempfile,
-    tempfile_in,
-};
+pub use crate::fs::rename_exclusive;
+pub use file::{NamedTempFile, PathPersistError, PersistError, TempPath, tempfile, tempfile_in};
 
 const RANDOM_LENGTH: usize = 12;
 const ATTEMPTS: usize = 1 << 16;
@@ -135,20 +148,20 @@ impl Drop for TempDir {
 }
 
 /// Makes `directory` where it is not there, has it its owner's alone (mode
-/// 0700), and removes whatever is in it: the place of a process for what
-/// it writes for a time, in which nothing an earlier process left is of use.
-/// A link that stands where the directory is to be is an error: what it
-/// points to is not this process's to empty.
+/// 0700; on Windows a list of who may use it that names the owner and is
+/// not handed down from above), and removes whatever is in it: the place
+/// of a process for what it writes for a time, in which nothing an earlier
+/// process left is of use. A link that stands where the directory is to
+/// be is an error: what it points to is not this process's to empty.
 pub fn emptied(directory: &Path) -> io::Result<()> {
-    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
-    match std::fs::DirBuilder::new().mode(0o700).create(directory) {
+    match os::create_dir(directory, true) {
         Err(error) if error.kind() != io::ErrorKind::AlreadyExists => return Err(error),
         _ => {}
     }
     if !std::fs::symlink_metadata(directory)?.file_type().is_dir() {
         return Err(io::ErrorKind::NotADirectory.into());
     }
-    std::fs::set_permissions(directory, std::fs::Permissions::from_mode(0o700))?;
+    os::restrict_dir(directory)?;
     for entry in std::fs::read_dir(directory)? {
         let entry = entry?;
         if entry.file_type()?.is_dir() {
@@ -187,8 +200,9 @@ impl<'a> Builder<'a> {
         self
     }
 
-    /// Has the directory created for its owner alone (mode 0700): what a
-    /// server keeps of its peers in it is no other account's to read.
+    /// Has the directory created for its owner alone (mode 0700, or on
+    /// Windows as [`emptied`] has it): what a server keeps of its peers in
+    /// it is no other account's to read.
     pub fn owner_only(&mut self) -> &mut Self {
         self.owner_only = true;
         self
@@ -197,13 +211,8 @@ impl<'a> Builder<'a> {
     /// Creates the directory inside `directory`, with the permissions a
     /// plain `mkdir` gives it unless it is [`Self::owner_only`].
     pub fn tempdir_in(&self, directory: impl AsRef<Path>) -> io::Result<TempDir> {
-        use std::os::unix::fs::DirBuilderExt;
-        let mut builder = std::fs::DirBuilder::new();
-        if self.owner_only {
-            builder.mode(0o700);
-        }
         create_unique(directory.as_ref(), self.prefix, |path| {
-            builder.create(&path)?;
+            os::create_dir(&path, self.owner_only)?;
             Ok(TempDir { path, keep: false })
         })
     }

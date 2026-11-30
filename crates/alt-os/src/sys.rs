@@ -140,6 +140,7 @@ unsafe extern "C" {
         link_name = "close$NOCANCEL"
     )]
     pub fn close(fd: c_int) -> c_int;
+    pub fn fsync(fd: c_int) -> c_int;
     pub fn openat(dirfd: c_int, pathname: *const c_char, flags: c_int, ...) -> c_int;
     #[cfg_attr(
         all(target_os = "macos", target_arch = "x86_64"),

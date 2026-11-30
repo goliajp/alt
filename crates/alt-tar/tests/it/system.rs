@@ -81,15 +81,53 @@ fn is_gnu(program: &str) -> bool {
     String::from_utf8_lossy(&version).contains("GNU tar")
 }
 
+/// The lines of a listing. On Windows the tar that is not GNU's writes
+/// its listing as text, where a line ends in a carriage return and a
+/// line feed.
+fn lines<'a>(listing: &'a [u8], program: &str) -> Vec<&'a [u8]> {
+    let lines = listing.split(|&b| b == b'\n');
+    if cfg!(windows) && !is_gnu(program) {
+        return lines
+            .filter(|line| !line.is_empty())
+            .map(|line| line.strip_suffix(b"\r").expect("a line of text"))
+            .collect();
+    }
+    lines.collect()
+}
+
+/// Whether a listing has `path` byte for byte. On Windows a listing is
+/// written in the code page of the machine, which may not have the
+/// characters of a name outside ASCII; such a member is looked for among
+/// the files extracted alone.
+fn in_listing(path: &[u8]) -> bool {
+    !cfg!(windows) || path.is_ascii()
+}
+
+/// What has the tar of Windows take the names for UTF-8 in the formats
+/// that do not say how names are encoded, written or read: it takes them
+/// to be in the code page of the machine otherwise.
+const NAMES_IN_UTF8: [&str; 2] = ["--options", "hdrcharset=UTF-8"];
+
+/// The arguments `program` is to begin with for names to be UTF-8: none
+/// but on Windows, where the tar that is not GNU's needs telling. On the
+/// other systems every tar is run as one who knows nothing of it would.
+fn encoding(program: &str) -> Vec<&'static str> {
+    if !cfg!(windows) || is_gnu(program) {
+        return Vec::new();
+    }
+    NAMES_IN_UTF8.to_vec()
+}
+
 #[test]
 fn system_tar_reads_what_the_builder_writes() {
     let members = tree();
     let scratch = Scratch::new();
     std::fs::write(scratch.0.join("archive.tar"), write(&members)).unwrap();
     for program in programs() {
-        let listing = run(program, &scratch.0, &["-tf", "archive.tar"]);
-        let listed: Vec<&[u8]> = listing.split(|&b| b == b'\n').collect();
-        for (path, _) in &members {
+        let with = |rest: [&'static str; 2]| [encoding(program), rest.to_vec()].concat();
+        let listing = run(program, &scratch.0, &with(["-tf", "archive.tar"]));
+        let listed = lines(&listing, program);
+        for (path, _) in members.iter().filter(|(path, _)| in_listing(path)) {
             assert!(
                 listed.contains(&&path[..]),
                 "{program} did not list a member"
@@ -97,7 +135,7 @@ fn system_tar_reads_what_the_builder_writes() {
         }
         let out = scratch.0.join(program);
         std::fs::create_dir(&out).unwrap();
-        run(program, &out, &["-xf", "../archive.tar"]);
+        run(program, &out, &with(["-xf", "../archive.tar"]));
         for (path, data) in &members {
             let extracted = std::fs::read(out.join(std::str::from_utf8(path).unwrap()));
             assert!(
@@ -121,7 +159,8 @@ fn archive_reads_what_system_tar_writes() {
     for program in programs() {
         let gnu = if is_gnu(program) { "gnu" } else { "gnutar" };
         for format in [None, Some("pax"), Some(gnu)] {
-            let mut arguments = vec!["-cf", "-"];
+            let mut arguments = encoding(program);
+            arguments.extend(["-cf", "-"]);
             let flag = format.map(|format| format!("--format={format}"));
             arguments.extend(flag.as_deref());
             arguments.extend(&names);

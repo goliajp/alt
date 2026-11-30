@@ -203,3 +203,18 @@ fn a_marker_reads_the_same_whatever_follows_it_in_the_file() {
     std::fs::write(&path, b"abc").unwrap();
     assert_eq!(said(&path), Marker::Unreadable);
 }
+
+/// A network share of Windows has no flush of a directory.
+#[cfg(windows)]
+#[test]
+#[ignore = "needs ALT_OS_TEST_SHARE to name a directory on a network share"]
+fn a_marker_is_made_where_a_directory_cannot_be_flushed() {
+    let share = std::env::var_os("ALT_OS_TEST_SHARE").unwrap();
+    let dir = alt_os::temp::tempdir_in(share).unwrap();
+    let flushed = alt_os::fs::sync_dir(dir.path()).unwrap();
+    assert_eq!(flushed, alt_os::fs::Flushed::Unsupported);
+    let path = dir.path().join("durable");
+    set(&path, 1);
+    set(&path, 2);
+    assert_eq!(said(&path), Marker::Recorded(state(2)));
+}

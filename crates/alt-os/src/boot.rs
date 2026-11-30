@@ -8,7 +8,9 @@
 use std::sync::OnceLock;
 
 /// The identity the kernel gave the running boot: sixteen bytes that no
-/// other boot has. `None` where the kernel tells none.
+/// other boot has. `None` where the kernel tells none. On Windows they
+/// are made of the instant the machine was started at, and no other boot
+/// of the same machine has them.
 pub fn id() -> Option<[u8; 16]> {
     static ID: OnceLock<Option<[u8; 16]>> = OnceLock::new();
     *ID.get_or_init(|| parse(&told()?))
@@ -61,6 +63,55 @@ fn told() -> Option<Vec<u8>> {
         )
     };
     (rc == 0).then(|| text[..len].to_vec())
+}
+
+/// Windows gives a boot no identity of its own. The instant the machine
+/// was started at is told with the same error as the clock had then, and
+/// the two are moved together whenever the clock is set: their difference
+/// is one number for as long as the machine runs. A machine that is shut
+/// down to be started fast has its kernel put to sleep and woken, with
+/// the volumes flushed before, and tells the same instant after.
+#[cfg(windows)]
+fn told() -> Option<Vec<u8>> {
+    /// `SYSTEM_TIMEOFDAY_INFORMATION`
+    #[repr(C)]
+    #[derive(Default)]
+    struct TimeOfDay {
+        boot_time: i64,
+        current_time: i64,
+        time_zone_bias: i64,
+        time_zone_id: u32,
+        reserved: u32,
+        boot_time_bias: u64,
+        sleep_time_bias: u64,
+    }
+    const _: () = assert!(size_of::<TimeOfDay>() == 48);
+    const _: () = assert!(std::mem::offset_of!(TimeOfDay, boot_time_bias) == 32);
+    const SYSTEM_TIME_OF_DAY_INFORMATION: u32 = 3;
+    #[link(name = "ntdll")]
+    unsafe extern "system" {
+        fn NtQuerySystemInformation(
+            class: u32,
+            information: *mut core::ffi::c_void,
+            length: u32,
+            returned: *mut u32,
+        ) -> i32;
+    }
+    let mut told = TimeOfDay::default();
+    let length = size_of_val(&told) as u32;
+    // SAFETY: the call writes at most `length` bytes of the structure of
+    // this class to `told`, which is that long
+    let status = unsafe {
+        NtQuerySystemInformation(
+            SYSTEM_TIME_OF_DAY_INFORMATION,
+            (&raw mut told).cast(),
+            length,
+            std::ptr::null_mut(),
+        )
+    };
+    let started = told.boot_time.wrapping_sub(told.boot_time_bias as i64);
+    // a status of the kind "success" is not negative
+    (status >= 0).then(|| format!("{started:016x}77696e2d626f6f74").into_bytes())
 }
 
 #[cfg(test)]

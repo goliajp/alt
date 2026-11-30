@@ -411,6 +411,9 @@ dependencies = [
 [[package]]
 name = "alt-os"
 version = "0.1.0"
+dependencies = [
+ "alt-hash",
+]
 
 [[package]]
 name = "alt-pack-segment"
@@ -526,6 +529,7 @@ name = "alt-regex"
 version = "0.1.0"
 dependencies = [
  "alt-bytes",
+ "alt-os",
 ]
 
 [[package]]
@@ -594,6 +598,7 @@ dependencies = [
  "alt-command-protocol",
  "alt-crypto",
  "alt-deflate",
+ "alt-diff",
  "alt-git-codec",
  "alt-git-pack",
  "alt-hash",
@@ -772,6 +777,7 @@ version = "0.1.0"
 dependencies = [
  "alt-deflate",
  "alt-git-codec",
+ "alt-os",
 ]
 
 [[package]]

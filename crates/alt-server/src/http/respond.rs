@@ -113,6 +113,8 @@ pub(super) fn failure(
 pub(super) fn store_failure(error: Error, key: Option<RequestKey>) -> Response<ResponseBody> {
     let again = match &error {
         Error::Attempts(left) => Some(left.div_ceil(1000)),
+        // a place among the pages that take work is free again in no time
+        Error::Busy(crate::browse::COSTLY_BUSY) => Some(crate::browse::COSTLY_AGAIN),
         // what it waited for is other pushes being verified: gone in less
         Error::Busy(_) => Some(60),
         _ => None,

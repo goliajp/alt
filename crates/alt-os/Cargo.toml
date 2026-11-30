@@ -8,6 +8,9 @@ publish = false
 
 [dependencies]
 
+[dev-dependencies]
+alt-hash.workspace = true
+
 [[test]]
 name = "it"
 path = "tests/it/main.rs"

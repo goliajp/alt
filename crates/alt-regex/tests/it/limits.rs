@@ -1,17 +1,19 @@
 //! Patterns at and past the sizes this crate reads: each is compiled
 //! within a bound on time and memory, or refused.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use alt_regex::{Error, Options, Regex, Syntax};
 
 /// The deepest that groups and repetitions nest.
 const DEEPEST: usize = 400;
 
+/// Compiles `pattern`, which is to take this thread no more than `limit`
+/// of the processor.
 fn within(limit: Duration, pattern: &[u8]) -> Result<Regex, Error> {
-    let begun = Instant::now();
+    let begun = crate::thread_time();
     let compiled = Regex::new(pattern);
-    let cost = begun.elapsed();
+    let cost = crate::thread_time() - begun;
     assert!(cost < limit, "{} bytes took {cost:?}", pattern.len());
     compiled
 }
