@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: tour the pictures and raw bytes of a repository, last changes as they come, a repository without its default branch, what is not compared and where things stand, and go on past what does not hold when asked to
+author-type: human
+author: doracawl
+touched: workbench/scripts/acceptance-lib.mjs
+touched: workbench/scripts/acceptance.mjs
+touched: workbench/scripts/tour-more.mjs
+touched: workbench/scripts/tour-states.mjs
+touched: workbench/scripts/tour.mjs
