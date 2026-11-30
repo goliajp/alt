@@ -439,18 +439,7 @@ pub fn clone(
             cwd.join(derived)
         }
     };
-    let alt_dir = target.join(".alt");
-    if alt_dir.exists() {
-        return Err(format!("{} already exists", alt_dir.display()).into());
-    }
-    if target.exists() {
-        let empty = std::fs::read_dir(&target)?.next().is_none();
-        if !empty {
-            return Err(format!("'{}' exists and is not empty", target.display()).into());
-        }
-    } else {
-        std::fs::create_dir_all(&target)?;
-    }
+    init::made_for_clone(&target)?;
 
     // init: same control-dir layout as `alt init`, so subsequent commands
     // can discover this clone like any local repo

@@ -2,6 +2,27 @@
 
 use super::*;
 
+/// Makes the directory `target` for a clone where it is not there.
+/// Refused as git refuses it, with what git ends with, where a store is
+/// there or the directory holds anything.
+pub(super) fn made_for_clone(target: &Path) -> Res<()> {
+    let alt_dir = target.join(".alt");
+    if alt_dir.exists() {
+        let taken = format!("{} already exists", alt_dir.display());
+        return Err(crate::git_settings::fatal(taken));
+    }
+    if !target.exists() {
+        return Ok(std::fs::create_dir_all(target)?);
+    }
+    match std::fs::read_dir(target)?.next() {
+        None => Ok(()),
+        Some(_) => {
+            let taken = format!("'{}' exists and is not empty", target.display());
+            Err(crate::git_settings::fatal(taken))
+        }
+    }
+}
+
 pub fn init(dir: Option<PathBuf>, out: &mut impl Write) -> Res<()> {
     let root = dir.unwrap_or_else(|| PathBuf::from("."));
     let alt_dir = root.join(".alt");
