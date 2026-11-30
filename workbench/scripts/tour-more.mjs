@@ -124,13 +124,14 @@ export function morePages({ page, check, repository, main, by, samples, others }
       const drawn = await page.locator('pre.readme.plain').evaluate(source => [source.querySelectorAll('*').length, source.textContent.includes('\u200b'), source.textContent.split('U+200B').length - 1]);
       check(`a document of more characters that cannot be seen than it may have nodes is shown as it is written, with as many marks as that and the rest named in the text: ${drawn}`, drawn[0] === 60000 && drawn[1] === false && drawn[2] === 80000);
     }],
-    ['file-reordered', `${files}/docs/reordered/${encodeURIComponent('a\u202egnp.txt')}`, '.code tr#L1', async () => {
+    ['file-reordered', `${files}/docs/reordered/${encodeURIComponent('a\\x41\u202egnp.txt')}`, '.code tr#L1', async () => {
+      // the name is found by its bytes: read as the service writes names, its backslash would begin a byte
       const typed = await page.locator('.repo-head .path .ctl').allInnerTexts();
       await page.goto(`${origin}${files}/docs/reordered`);
       await page.locator('tr[data-row] a.name').click();
       await page.locator('.code tr#L1').waitFor();
       const listed = await page.locator('.repo-head .path .ctl').allInnerTexts();
-      check(`a name that holds a character that reorders it has that drawn as its code in the path of its page, come to by its address or from its directory: ${typed} | ${listed}`, typed.join() === 'U+202E' && listed.join() === 'U+202E' && !(await page.locator('.repo-head .path').innerText()).includes('\u202e'));
+      check(`a name that holds a character that reorders it has that drawn as its code in the path of its page, come to by its address or from its directory: ${typed} | ${listed}`, typed.join() === 'U+202E' && listed.join() === 'U+202E' && (path => !path.includes('\u202e') && path.includes('a\\x41'))(await page.locator('.repo-head .path').innerText()));
     }],
     ['readme-large', `${files}/docs/large`, 'article.readme [data-picture]', async () => {
       // the service answers two large files at once for an account: four pictures of more than a megabyte each all come, none of them told to come again
