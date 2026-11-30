@@ -136,7 +136,7 @@ fn a_file_is_given_in_part_and_not_again_to_one_who_has_it() {
     let policy = same.header("content-security-policy");
     assert_eq!(policy, "sandbox; default-src 'none'");
     for unsent in ["content-type", "content-disposition", "content-range"] {
-        assert_eq!(same.header(unsent), "", "{unsent}");
+        assert!(!same.has(unsent), "{unsent}");
     }
     let weak = format!("W/{tag}");
     assert_eq!(at(&[("If-None-Match", &weak)]).status, 304);

@@ -366,14 +366,11 @@ mod tests {
         }
         assert_eq!(bytes, (0x80..0x8c).collect::<Vec<u8>>());
         // what the bytes are told in beside the lines is counted with the lines
-        let marked = compare(None, Some(&[0xe9; 4000]), 0, (usize::MAX, 1 << 20));
-        let lines = vec![b'\n'; 4000];
-        let plain = compare(None, Some(&lines), 0, (usize::MAX, 1 << 20));
-        let written = |compared: Option<Compared>| {
-            let hunks = compared.unwrap().hunks;
-            alt_json::to_vec(&hunks).unwrap().len()
-        };
-        assert!(written(marked.unwrap()) < (1 << 20) + 4096);
-        assert!(written(plain.unwrap()) < (1 << 20) + 4096);
+        let most = 10_000;
+        let marked = compare(None, Some(&[0xe9; 4000]), 0, (usize::MAX, most));
+        let hunks = marked.unwrap().unwrap().hunks;
+        assert!(!hunks[0].byte_marks.is_empty());
+        let written = alt_json::to_vec(&hunks).unwrap().len();
+        assert!(written < most + 256, "{written}");
     }
 }
