@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a merge a rebase makes again, a topic begun and a release or a hotfix landed put no path where the file of another is
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_left/edited.rs
