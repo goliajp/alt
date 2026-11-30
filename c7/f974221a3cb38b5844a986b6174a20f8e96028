@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: read the frames of a file off the thread that serves connections
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/raw_body.rs
