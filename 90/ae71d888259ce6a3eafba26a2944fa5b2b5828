@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: a search for renames keeps no word of its own for what the reader refuses, and the tests of the bounds hold them to the step
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/bounds_tests.rs
+touched: crates/alt-server/src/browse/changed.rs
+touched: crates/alt-server/src/browse/last_told.rs
