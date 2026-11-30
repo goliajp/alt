@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: an untracked file at the path a command brings, beside git, and a sequence that goes on past a step it refused
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/conflict_untracked.rs
+touched: crates/alt-cli/tests/it/reset.rs
+touched: crates/alt-cli/tests/it/reset/untracked.rs
