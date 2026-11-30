@@ -12,6 +12,7 @@ use held::{Cached, merged, stats, sure};
 use paths::{beneath, tracked};
 
 mod dirs;
+mod forms;
 mod held;
 mod mounts;
 mod moved;

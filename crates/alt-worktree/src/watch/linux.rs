@@ -168,7 +168,8 @@ impl Watcher {
         self.skipped.clear();
         self.pending = Seen::default();
         self.ident = ident(&self.root)?;
-        if mounts::elsewhere(&self.root)? || self.mounts.beneath(&self.root)? {
+        let told_all = !mounts::elsewhere(&self.root)? && !self.mounts.beneath(&self.root)?;
+        if !told_all || super::forms::one(&self.root)? {
             return Err(io::ErrorKind::Unsupported.into());
         }
         let whole = self.add_tree(Vec::new(), tracked);

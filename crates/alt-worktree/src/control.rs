@@ -15,6 +15,12 @@ pub(crate) fn outside(name: &[u8]) -> bool {
 /// clock from; the id of the process follows.
 const CLOCK: &str = ".clock";
 
+/// Starts the name of the file a process asks with whether the two
+/// forms of a name are one name: a letter with its mark, put together
+/// and taken apart. The id of the process follows.
+pub(crate) const FORMS: &str = ".forms\u{e4}";
+pub(crate) const FORMS_APART: &str = ".formsa\u{308}";
+
 /// Where this process puts the probe it reads the clock of `dir` from.
 pub(crate) fn clock_probe(dir: &Path) -> PathBuf {
     dir.join(format!("{CLOCK}{}", std::process::id()))
@@ -33,7 +39,7 @@ pub(crate) fn put(path: &Path, bytes: &[u8]) -> std::io::Result<std::fs::Metadat
     Ok(meta)
 }
 
-/// Removes the temporary files of `path` and the clock probes beside it
+/// Removes the temporary files of `path` and the probes beside it
 /// whose process is gone. One that belongs to a process of another
 /// machine sharing the directory may go too: that process then keeps no
 /// snapshot this time, which costs it a second read of the files.
@@ -51,6 +57,8 @@ fn sweep(path: &Path) {
         let owner = name
             .strip_prefix(temp.as_slice())
             .or_else(|| name.strip_prefix(CLOCK.as_bytes()))
+            .or_else(|| name.strip_prefix(FORMS.as_bytes()))
+            .or_else(|| name.strip_prefix(FORMS_APART.as_bytes()))
             .and_then(|digits| std::str::from_utf8(digits).ok()?.parse::<u32>().ok());
         if owner.is_some_and(gone) {
             // another command may be sweeping at the same moment
