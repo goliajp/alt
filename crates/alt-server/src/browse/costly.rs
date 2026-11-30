@@ -10,11 +10,21 @@ use std::sync::Mutex;
 
 /// the pages one account has made at once
 const EACH: usize = 2;
+/// What one beyond that is refused with. A place is free again once a page
+/// is made, which the worst of them takes half a second for: it is told to
+/// come again in [`AGAIN`] seconds, and not in the minute other work that
+/// the instance is busy with is waited out for.
+pub const BUSY: &str = "pages that take work being made";
+pub const AGAIN: u64 = 2;
 
 pub struct Costly {
     /// how many each account has under way; an account with none is not held
     under_way: Mutex<HashMap<String, usize>>,
+    /// how many all accounts have between them, and how many one has: one
+    /// fewer than all where that is fewer than two, so that one account
+    /// leaves a place to the others wherever there are two places
     most: usize,
+    each: usize,
 }
 
 /// one such page being made, until it is dropped
@@ -22,9 +32,11 @@ pub struct Place<'a>(&'a Costly, String);
 
 impl Costly {
     pub fn of(workers: usize) -> Self {
+        let most = workers.div_ceil(2);
         Costly {
             under_way: Mutex::new(HashMap::new()),
-            most: workers.div_ceil(2),
+            most,
+            each: EACH.min(most.saturating_sub(1)).max(1),
         }
     }
 
@@ -41,8 +53,8 @@ impl Costly {
         let mut under_way = self.under_way.lock().expect("costly pages");
         let all: usize = under_way.values().sum();
         let own = under_way.get(account).copied().unwrap_or(0);
-        if own >= EACH || all >= self.most {
-            return Err(Error::Busy("pages that take work being made"));
+        if own >= self.each || all >= self.most {
+            return Err(Error::Busy(BUSY));
         }
         under_way.insert(account.to_owned(), own + 1);
         Ok(Place(self, account.to_owned()))
@@ -83,5 +95,72 @@ mod tests {
         let alone = Costly::of(1);
         let _place = alone.begin("a").unwrap();
         assert!(alone.begin("b").is_err());
+        // with two places for all, one account has one and leaves the other
+        for workers in [3, 4] {
+            let few = Costly::of(workers);
+            let _own = few.begin("a").unwrap();
+            assert!(few.begin("a").is_err(), "{workers} workers");
+            let _other = few.begin("b").unwrap();
+        }
+    }
+
+    #[test]
+    fn the_pages_held_to_this_are_the_three_that_take_work() {
+        let (commit, digest) = ("0".repeat(40), "a".repeat(64));
+        let base = "/web/repositories/repository";
+        let held = |path: &str, query: Option<&str>| {
+            let route = crate::web_route::parse("GET", path, query, "installation");
+            Costly::is(&route.unwrap_or_else(|_| panic!("{path} {query:?}")))
+        };
+        let changes = format!("{base}/commits/{commit}/changes");
+        for (path, query) in [
+            (changes.as_str(), None),
+            (changes.as_str(), Some("path=61&after=3")),
+            (
+                &format!("{base}/tree/commits"),
+                Some(&*format!("commit={commit}")),
+            ),
+            (&format!("{base}/commits"), Some("path=61")),
+            (&format!("{base}/commits"), Some("author=someone")),
+            (
+                &format!("{base}/commits"),
+                Some(&*format!("after={commit}&author=a&path=61")),
+            ),
+        ] {
+            assert!(held(path, query), "{path} {query:?}");
+        }
+        // every other page of a repository, and of anything else, is not
+        let within = format!("commit={commit}&path=61");
+        for (path, query) in [
+            (format!("{base}/commits"), None),
+            (format!("{base}/commits"), Some(format!("after={commit}"))),
+            (format!("{base}/commits/{commit}"), None),
+            (format!("{base}/tree"), Some(within.clone())),
+            (
+                format!("{base}/source"),
+                Some("ref=main&path=61".to_owned()),
+            ),
+            (format!("{base}/objects/{commit}"), Some(within.clone())),
+            (format!("{base}/objects/{commit}/download"), Some(within)),
+            (format!("{base}/content/{digest}/download"), None),
+            (
+                format!("{base}/epochs/1/requests/actor/request/review"),
+                None,
+            ),
+            (base.to_owned(), None),
+            ("/web/repositories".to_owned(), None),
+            ("/web/inbox".to_owned(), None),
+            ("/web/session".to_owned(), None),
+            ("/web/sessions".to_owned(), None),
+            ("/web/users".to_owned(), None),
+            ("/web/instance".to_owned(), None),
+            ("/web/instance/audit".to_owned(), None),
+            ("/web/config".to_owned(), None),
+            ("/web/navigation".to_owned(), None),
+            ("/web/delegations".to_owned(), None),
+            ("/web/client-credentials".to_owned(), None),
+        ] {
+            assert!(!held(&path, query.as_deref()), "{path} {query:?}");
+        }
     }
 }

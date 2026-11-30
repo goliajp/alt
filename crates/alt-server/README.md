@@ -583,8 +583,10 @@ What a commit changed, the last changes of a directory and a history asked
 for by a path or an author take work. Each answer is bounded in what it
 reads, does and writes whatever the repository holds, as told below, and one
 account has two of them made at once, all accounts together half of
-`http.workers`: one beyond that is answered `503` with `Retry-After`, as a
-review beyond those verified at once is.
+`http.workers`, of which one account leaves one to the others wherever there
+are two: one beyond that is answered `503` with `Retry-After: 2`, a place
+being free again once a page is made. A page that asks for several of these
+asks for them one after another, or two at a time at the most.
 
 | Route | Answer |
 |---|---|
