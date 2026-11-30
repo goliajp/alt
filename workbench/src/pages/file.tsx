@@ -106,6 +106,15 @@ export function FileView({ repo, at, located, left }: { repo: Repo; at: At; loca
     y: () => { void navigator.clipboard.writeText(permalink()).then(() => toast(t.permalinkCopied.replace('{commit}', at.commit.slice(0, 8)))); },
   });
   const name = located.path.split('/').at(-1)!;
+  const raw = browse.rawHref(repo.name, at.commit, located.hexPath);
+  // a picture that the browser could not draw is told as any other file that is no text
+  const [undrawn, setUndrawn] = useState<string>();
+  const copyAll = async () => {
+    const held = state.value;
+    if (!held || held.text === null) return;
+    try { await navigator.clipboard.writeText(held.truncated ? await browse.wholeText(repo.name, at.commit, located.hexPath) : held.text); toast(t.copiedAll); }
+    catch { toast(t.failed); }
+  };
   const latest = last.value?.items[0];
   const text = state.value?.text;
   const count = typeof text === 'string' ? text.split('\n').length - (text.endsWith('\n') ? 1 : 0) : undefined;
@@ -114,6 +123,8 @@ export function FileView({ repo, at, located, left }: { repo: Repo; at: At; loca
       <div className="grow small last-commit">{latest && <><Signed signer={latest.author} t={t}/><Link className="ink clip-line" href={href({ page: 'commit', repository: repo.name, oid: latest.oid })}>{shown(subjectOf(latest.message).subject)}</Link><Link className="mono" href={href({ page: 'commit', repository: repo.name, oid: latest.oid })}>{latest.oid.slice(0, 8)}</Link><Time ms={Number(latest.timestamp) * 1000}/></>}</div>
       {state.value && <span className="small muted nowrap">{count !== undefined && <>{t.lineCount.replace('{n}', String(count))}　</>}{byteSize(BigInt(state.value.bytes))}</span>}
       {typeof text === 'string' && <Seg label={t.display} value={wrap} choices={[['off', t.noWrap], ['on', <>{t.wrapLines} <kbd>w</kbd></>]]} onChange={toggleWrap}/>}
+      <a className="button button-secondary button-small" href={raw} target="_blank" rel="noopener noreferrer" data-raw>{t.rawContent}</a>
+      {typeof text === 'string' && <button type="button" className="button button-secondary button-small" data-copy-all onClick={() => void copyAll()}>{t.copyAll}</button>}
       {state.value && <a className="button button-secondary button-small" href={safeDownload(state.value.download_url)} download>{t.downloadFile}</a>}
       <Copy className="button button-secondary button-small" text={permalink} label={t.copyPermalink}/>
     </div>
@@ -121,7 +132,8 @@ export function FileView({ repo, at, located, left }: { repo: Repo; at: At; loca
       <Shown state={state} t={t} retry={() => refresh(value => value + 1)} lines={8}>{value => <>
         {value.truncated && <p className="notice file-note">{t.truncated}</p>}
         {((value.text !== null && hasInvisible(value.text)) || hasInvisible(located.path)) && <p className="notice file-note" data-invisible>{t.invisibleNote}</p>}
-        {value.text === null ? <div className="empty"><h3>{t.binaryTitle}</h3><p>{t.binaryBody.replace('{size}', byteSize(BigInt(value.bytes)))}</p></div> : <Code text={value.text} name={name} lit={lit} last={litLast}/>}
+        {value.text !== null ? null : browse.pictured(name) && undrawn !== raw ? <div className="picture"><img src={raw} alt={name} onError={() => setUndrawn(raw)}/></div> : <div className="empty"><h3>{t.binaryTitle}</h3><p>{t.binaryBody.replace('{size}', byteSize(BigInt(value.bytes)))}</p></div>}
+        {value.text !== null && <Code text={value.text} name={name} lit={lit} last={litLast}/>}
       </>}</Shown>
     </div>
   </Work>;

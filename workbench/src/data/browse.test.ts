@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import type { Review } from '../api';
-import { changes, lastChanged, listed, locate, refsOf, reviewFiles } from './browse';
+import { changes, lastChanged, listed, locate, pictured, rawHref, refsOf, reviewFiles, wholeText } from './browse';
 import type { LastChange } from './browse';
 
 const original = globalThis.fetch;
@@ -130,4 +130,15 @@ test('what the list of repositories says of one is looked for on every page of t
   expect(await listed('none')).toBeUndefined();
   expect(await listed('a')).toMatchObject({ writes_enabled: false });
   expect(asked.length).toBe(7);
+});
+
+test('a picture is told by its name, and the bytes of a file are asked for under the commit and the path it is shown at', async () => {
+  expect(['a.png', 'b.JPG', 'c.jpeg', 'd.gif', 'e.webp'].every(pictured)).toBe(true);
+  expect(['a.svg', 'b.png.txt', 'png', 'c.bmp', 'd.html'].some(pictured)).toBe(false);
+  expect(rawHref('six', commit, '612e706e67')).toBe(`/web/repositories/six/raw?commit=${commit}&path=612e706e67`);
+  const asked: string[] = [];
+  globalThis.fetch = (async (path: string) => { asked.push(path); return new Response(path.includes('6e6f') ? 'no' : 'whole text', { status: path.includes('6e6f') ? 413 : 200 }); }) as typeof fetch;
+  expect(await wholeText('six', commit, '61')).toBe('whole text');
+  await expect(wholeText('six', commit, '6e6f')).rejects.toMatchObject({ status: 413 });
+  expect(asked[0]).toBe(`/web/repositories/six/raw?commit=${commit}&path=61`);
 });

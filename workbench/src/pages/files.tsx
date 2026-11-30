@@ -7,7 +7,7 @@ import { byteSize, mergedBranch, subjectOf } from '../format';
 import { displayed, shown } from '../invisible';
 import { Markdown } from '../markdown/render';
 import { Link } from '../router/nav';
-import { filesHref, href } from '../router/routes';
+import { filesHref, href, pathToHex } from '../router/routes';
 import { useQueued } from '../data/costly';
 import { Empty, errorText, Shown, useLoad, useResource } from '../resource';
 import { Signed } from '../people';
@@ -93,7 +93,7 @@ function Readme({ repo, at, path, entries }: { repo: Repo; at: At; path: string;
   const file = path ? `${path}/${entry.name}` : entry.name;
   const markdown = !/\.txt$/i.test(entry.name) && /\./.test(entry.name);
   return <Panel title={<span className="mono">{entry.name}</span>} tools={<Link className="small" href={filesHref(repo.name, at.ref, file)}>{t.viewSource}</Link>}>
-    {markdown ? <Markdown source={state.value.text} directory={path} pathHref={target => filesHref(repo.name, at.ref, target)} tooLarge={t.markdownTooLarge}/> : <pre className="readme plain">{state.value.text}</pre>}
+    {markdown ? <Markdown source={state.value.text} directory={path} pathHref={target => filesHref(repo.name, at.ref, target)} imageHref={target => browse.pictured(target) ? browse.rawHref(repo.name, at.commit, pathToHex(target)) : undefined} outsideImage={t.outsideImage} tooLarge={t.markdownTooLarge}/> : <pre className="readme plain">{state.value.text}</pre>}
     {state.value.truncated && <p className="pad small muted">{t.truncated}</p>}
   </Panel>;
 }

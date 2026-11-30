@@ -8,7 +8,7 @@ import type { Block } from './parse';
 import type { Inline } from './inline';
 import { resolveTarget } from './links';
 
-type Links = { directory: string; pathHref: (path: string) => string };
+type Links = { directory: string; pathHref: (path: string) => string; imageHref?: (path: string) => string | undefined; outsideImage?: string };
 
 function inline(nodes: Inline[], links: Links): ReactNode {
   return nodes.map((node, index) => {
@@ -19,12 +19,24 @@ function inline(nodes: Inline[], links: Links): ReactNode {
       case 'strong': return <strong key={index}>{inline(node.children, links)}</strong>;
       case 'em': return <em key={index}>{inline(node.children, links)}</em>;
       case 'del': return <del key={index}>{inline(node.children, links)}</del>;
-      case 'image': return anchor(node.target, '', node.alt || node.target, links, index);
+      case 'image': return image(node.target, node.alt, links, index);
       case 'link': return anchor(node.target, node.title, inline(node.children, links), links, index);
     }
   });
 }
-/** A link, or only what it says where its target may lead nowhere. An image is shown as a link to it. */
+/**
+ * An image of the repository, where the page is told where its bytes are, is
+ * shown and leads to its file. One of another site is not fetched, so that
+ * reading a document tells no one else of it: it is a link that says so.
+ */
+function image(target: string, alt: string, links: Links, key: number): ReactNode {
+  const resolved = resolveTarget(target, links.directory), text = alt || target;
+  if (!resolved || resolved.kind === 'anchor') return <span key={key}>{text}</span>;
+  if (resolved.kind === 'external') return <a key={key} href={resolved.href} target="_blank" rel="noopener noreferrer" data-outside-image>{text}{links.outsideImage && <span className="muted">{links.outsideImage}</span>}</a>;
+  const source = links.imageHref?.(resolved.path);
+  return <Link key={key} href={links.pathHref(resolved.path)}>{source ? <img src={source} alt={alt} loading="lazy"/> : text}</Link>;
+}
+/** A link, or only what it says where its target may lead nowhere. */
 function anchor(target: string, title: string, children: ReactNode, links: Links, key: number): ReactNode {
   const resolved = resolveTarget(target, links.directory);
   if (!resolved) return <span key={key}>{children}</span>;
@@ -63,9 +75,9 @@ function block(node: Block, links: Links, key: number): ReactNode {
  * every element here is made from a parsed node, and a link is one only where
  * its target may be followed.
  */
-export function Markdown({ source, directory, pathHref, tooLarge }: { source: string; directory: string; pathHref: (path: string) => string; tooLarge: string }) {
+export function Markdown({ source, directory, pathHref, imageHref, outsideImage, tooLarge }: { source: string; directory: string; pathHref: (path: string) => string; imageHref?: (path: string) => string | undefined; outsideImage?: string; tooLarge: string }) {
   const blocks = useMemo(() => source.length > maxSource ? undefined : parseMarkdown(source), [source]);
-  const links = { directory, pathHref };
+  const links = { directory, pathHref, imageHref, outsideImage };
   // a text past the bound is shown as it is written, and said to be
   if (!blocks) return <><p className="notice file-note">{tooLarge}</p><pre className="readme plain">{source}</pre></>;
   return <article className="readme">{blocks.map((node, index) => block(node, links, index))}</article>;

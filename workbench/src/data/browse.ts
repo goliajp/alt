@@ -122,6 +122,18 @@ export async function locate(name: string, commit: string, path: string): Promis
   const entry: Entry = { name: path.split('/').at(-1)!, path: found.path, display_path: found.display_path, oid: found.oid, kind: found.kind, bytes: found.bytes };
   return { kind: 'file', path, hexPath, entry };
 }
+/** Whether a file is shown as a picture, by its name: the kinds the service answers as pictures once it has found them to be what they are named. */
+export const pictured = (name: string) => /\.(?:png|jpe?g|gif|webp)$/i.test(name);
+/** Where the bytes of the file a commit has at a path are answered, for a browser to show as a picture or as plain text. */
+export function rawHref(name: string, commit: string, hexPath: string) {
+  return repoPath(name, '/raw') + query({ commit, path: hexPath });
+}
+/** The whole text of a file, of which a page holds only the beginning. */
+export async function wholeText(name: string, commit: string, hexPath: string, signal?: AbortSignal): Promise<string> {
+  const response = await fetch(rawHref(name, commit, hexPath), { credentials: 'same-origin', redirect: 'error', signal });
+  if (!response.ok) throw new ApiError(response.status, 'request', false);
+  return response.text();
+}
 export function blob(name: string, commit: string, entry: { oid: string; path: string }, signal?: AbortSignal) {
   return api.request<Blob>(repoPath(name, `/objects/${entry.oid}`) + query({ commit, path: entry.path }), undefined, signal);
 }
