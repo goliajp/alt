@@ -14,6 +14,7 @@ mod edited;
 mod entered;
 mod gone;
 mod indexed;
+mod served;
 mod spelt;
 mod stopped;
 
