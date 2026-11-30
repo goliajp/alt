@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: draw the separators of a path in the colour of minor text, which stands out from what is behind it
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour.mjs
+touched: workbench/src/style.css
