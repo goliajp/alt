@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: refactor
+summary: give the reasons evidence does not count by from one table of their words
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/task/evidence.rs
+touched: crates/alt-input/src/lib.rs
+touched: crates/alt-input/src/manifest.rs
+touched: crates/alt-input/src/reason.rs
+touched: crates/alt-task-service/src/acceptance.rs
+touched: crates/alt-task/src/lib.rs
+touched: crates/alt-task/src/validity.rs
