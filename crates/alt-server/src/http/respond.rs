@@ -13,6 +13,7 @@ pub(super) enum ResponseBody {
     Full(Full<Bytes>),
     File(file_body::FileBody<tokio::fs::File>),
     Pack(pack_body::PackBody),
+    Raw(raw_body::RawBody),
 }
 impl hyper::body::Body for ResponseBody {
     type Data = Bytes;
@@ -28,6 +29,7 @@ impl hyper::body::Body for ResponseBody {
                 .map_err(|never| match never {}),
             Self::File(body) => Pin::new(body).poll_frame(cx),
             Self::Pack(body) => Pin::new(body).poll_frame(cx),
+            Self::Raw(body) => Pin::new(body).poll_frame(cx),
         }
     }
     fn is_end_stream(&self) -> bool {
@@ -35,6 +37,7 @@ impl hyper::body::Body for ResponseBody {
             Self::Full(body) => body.is_end_stream(),
             Self::File(body) => body.is_end_stream(),
             Self::Pack(body) => body.is_end_stream(),
+            Self::Raw(body) => body.is_end_stream(),
         }
     }
     fn size_hint(&self) -> SizeHint {
@@ -42,6 +45,7 @@ impl hyper::body::Body for ResponseBody {
             Self::Full(body) => body.size_hint(),
             Self::File(body) => body.size_hint(),
             Self::Pack(body) => body.size_hint(),
+            Self::Raw(body) => body.size_hint(),
         }
     }
 }

@@ -19,7 +19,7 @@ pub(super) trait Objects {
     /// the kind of an object, its size and whether it is stored as a delta,
     /// with nothing of it read
     fn sized(&self, oid: ObjectId) -> Result<(ObjectKind, u64, bool)>;
-    fn open(&self, oid: ObjectId) -> Result<(ObjectKind, u64, Box<dyn Read + '_>)>;
+    fn open(&self, oid: ObjectId) -> Result<(ObjectKind, u64, Box<dyn Read + Send + Sync>)>;
     /// the tree and the parents of a commit, as the commit graph has them
     fn known(&self, oid: &Oid) -> Option<CommitInfo>;
 }
@@ -30,7 +30,7 @@ impl Objects for Stored<'_> {
     fn sized(&self, oid: ObjectId) -> Result<(ObjectKind, u64, bool)> {
         self.0.viewed_object(self.1, oid)
     }
-    fn open(&self, oid: ObjectId) -> Result<(ObjectKind, u64, Box<dyn Read + '_>)> {
+    fn open(&self, oid: ObjectId) -> Result<(ObjectKind, u64, Box<dyn Read + Send + Sync>)> {
         let (kind, size, stream) = self.0.open_viewed_object(self.1, oid)?;
         Ok((kind, size, Box::new(stream)))
     }
@@ -121,6 +121,13 @@ impl<'a> Reader<'a> {
             return Err(Error::Integrity("preview object identity"));
         }
         Ok(Some((kind, raw)))
+    }
+    /// The object `oid` to be read from its start, all of it counted as read.
+    /// It is not held to its id: whoever is sent it reads it as it comes.
+    pub(super) fn opened(&mut self, oid: ObjectId) -> Result<Box<dyn Read + Send + Sync>> {
+        let (_, size, _) = self.objects.sized(oid)?;
+        self.take(size)?;
+        Ok(self.objects.open(oid)?.2)
     }
     /// The first `most` bytes of the object `oid`, or all of it where it is
     /// shorter; none of one that would be restored whole for them and is too

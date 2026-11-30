@@ -51,7 +51,7 @@ fn the_bytes_of_a_file_are_given_as_what_they_are_and_as_nothing_that_runs() {
         assert_eq!(policy, "sandbox; default-src 'none'", "{path}");
         assert_eq!(told.header("accept-ranges"), "bytes", "{path}");
         let kept = told.header("cache-control");
-        assert_eq!(kept, "private, max-age=31536000, immutable", "{path}");
+        assert_eq!(kept, "private, no-cache", "{path}");
         let named = format!("HEAD:{path}");
         let blob = ok(served.work.path(), &served.f.token, &["rev-parse", &named]);
         assert_eq!(told.header("etag"), format!("\"{}\"", text(blob)));
@@ -89,16 +89,16 @@ fn what_is_no_file_or_no_path_has_no_bytes_given() {
 
 #[test]
 #[ignore = "requires isolated PostgreSQL, loopback HTTP and real Git; exercised by browser acceptance and closing gate"]
-fn a_file_is_asked_for_by_a_ref_or_by_a_commit_and_kept_only_as_a_commit_has_it() {
+fn a_file_is_asked_for_by_a_ref_or_by_a_commit_and_asked_of_again_each_time_it_is_shown() {
     let served = Served::new();
     let (commit, notes) = (&served.commit, hex("notes.txt"));
-    // a ref moves and a commit does not
+    // who reads a commit may change as what a ref names does: neither is
+    // shown again without the service being asked
     let fixed = served.ask(&format!("commit={commit}&path={notes}"), &[]);
     let moving = served.ask(&format!("ref=main&path={notes}"), &[]);
     assert_eq!((fixed.status, moving.status), (200, 200));
     assert_eq!(moving.header("cache-control"), "private, no-cache");
-    let kept = fixed.header("cache-control");
-    assert_eq!(kept, "private, max-age=31536000, immutable");
+    assert_eq!(fixed.header("cache-control"), "private, no-cache");
     assert_eq!(fixed.body, moving.body);
     assert_eq!(moving.header("etag"), fixed.header("etag"));
     let whole = served.ask(&format!("ref=refs/heads/main&path={notes}"), &[]);
@@ -129,6 +129,21 @@ fn a_file_is_given_in_part_and_not_again_to_one_who_has_it() {
     let same = at(&[("If-None-Match", &tag)]);
     assert_eq!((same.status, same.body.len()), (304, 0));
     assert_eq!(same.header("etag"), tag);
+    // it is told how the file is kept as the answer with the file told it,
+    // and nothing of a file that is not sent
+    assert_eq!(same.header("cache-control"), "private, no-cache");
+    assert_eq!(same.header("x-content-type-options"), "nosniff");
+    let policy = same.header("content-security-policy");
+    assert_eq!(policy, "sandbox; default-src 'none'");
+    for unsent in ["content-type", "content-disposition", "content-range"] {
+        assert_eq!(same.header(unsent), "", "{unsent}");
+    }
+    let weak = format!("W/{tag}");
+    assert_eq!(at(&[("If-None-Match", &weak)]).status, 304);
+    assert_eq!(at(&[("If-None-Match", "*")]).status, 304);
+    let unmet = at(&[("If-Match", "\"another\"")]);
+    assert_eq!((unmet.status, unmet.body.len()), (412, 0));
+    assert_eq!(at(&[("If-Match", &tag)]).status, 200);
     assert_eq!(at(&[("If-None-Match", "\"another\"")]).status, 200);
     // a run of its bytes, and none past its end
     let part = at(&[("Range", "bytes=6-9")]);
@@ -148,6 +163,44 @@ fn a_file_is_given_in_part_and_not_again_to_one_who_has_it() {
     assert_eq!((other.status, other.body.len()), (200, whole.len()));
     let current = at(&[("Range", "bytes=6-9"), ("If-Range", &tag)]);
     assert_eq!(current.status, 206);
+    // a weak tag and any tag name no file a part is given of
+    for named in [weak.as_str(), "*"] {
+        let all = at(&[("Range", "bytes=6-9"), ("If-Range", named)]);
+        assert_eq!((all.status, all.body.len()), (200, whole.len()), "{named}");
+    }
+    // a range that is not written as one says nothing, wherever it begins
+    for range in ["bytes=6-abc", "bytes=1000-abc", "bytes=9-6", "lines=1-2"] {
+        let all = at(&[("Range", range)]);
+        assert_eq!((all.status, all.body.len()), (200, whole.len()), "{range}");
+        assert_eq!(all.header("content-range"), "", "{range}");
+    }
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL, loopback HTTP and real Git; exercised by browser acceptance and closing gate"]
+fn a_file_longer_than_its_beginning_is_sent_whole_and_in_any_part() {
+    let served = Served::new();
+    let long = served::long();
+    let whole = served.at("long.txt", &[]);
+    assert_eq!(whole.status, 200);
+    assert_eq!(whole.header("content-length"), long.len().to_string());
+    assert_eq!(whole.header("content-type"), "text/plain; charset=utf-8");
+    assert!(whole.body == long);
+    for (first, last) in [
+        (0, 11),
+        (65_530, 65_545),
+        (200_000, 329_999),
+        (329_988, 329_999),
+    ] {
+        let range = format!("bytes={first}-{last}");
+        let part = served.at("long.txt", &[("Range", &range)]);
+        assert_eq!(part.status, 206, "{range}");
+        assert_eq!(
+            part.header("content-length"),
+            (last - first + 1).to_string()
+        );
+        assert!(part.body == long[first..=last], "{range}");
+    }
 }
 
 #[test]

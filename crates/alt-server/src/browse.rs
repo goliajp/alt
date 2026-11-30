@@ -1,3 +1,4 @@
+mod asked;
 mod changed;
 mod changes;
 mod costly;
@@ -17,8 +18,9 @@ mod signed;
 mod text;
 mod treediff;
 mod trees;
+pub use asked::Conditions;
 pub use changes::{Told, changes};
-pub use costly::{AGAIN as COSTLY_AGAIN, BUSY as COSTLY_BUSY, Costly};
+pub use costly::{AGAIN as COSTLY_AGAIN, BUSY as COSTLY_BUSY, Costly, Place, Places};
 #[cfg(test)]
 use history::CommitSummary;
 pub use history::{Sought, commit, history};
@@ -26,7 +28,7 @@ pub use last::last_changed;
 #[cfg(test)]
 use listing::{GONE_THROUGH, TreeEntry, TreePage, listed};
 pub use listing::{entry, tree};
-pub use raw::{Answer as RawAnswer, Conditions, raw};
+pub use raw::{Answer as RawAnswer, Body as RawBody, raw};
 use reader::Reader;
 use text::{display, hex};
 

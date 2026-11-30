@@ -17,6 +17,7 @@ use alt_server_telemetry::{Outcome, Phase};
 pub(crate) use observation::{scope as trace_scope, spawn_blocking, spawn_observed};
 mod pool;
 mod provision;
+mod raw_body;
 mod receiving;
 mod respond;
 mod routes;
@@ -91,7 +92,7 @@ struct App {
     browser: Option<WebOptions>,
     passwords: hashers::Hashers,
     reviews: Arc<crate::web_review::Reviews>,
-    costly: Arc<crate::browse::Costly>,
+    costly: Arc<crate::browse::Places>,
 }
 pub fn authorization(headers: &HeaderMap) -> Option<String> {
     if headers.get_all(header::AUTHORIZATION).iter().count() != 1 {
@@ -183,7 +184,7 @@ pub async fn serve_with_browser(
         sources: sources::Sources::new(options.connections_each, &options.trusted_proxies),
         passwords: hashers::Hashers::new(options.password_places),
         reviews: Arc::new(crate::web_review::Reviews::of(options.workers)),
-        costly: Arc::new(crate::browse::Costly::of(options.workers)),
+        costly: Arc::new(crate::browse::Places::of(options.workers)),
         options,
         browser,
     });

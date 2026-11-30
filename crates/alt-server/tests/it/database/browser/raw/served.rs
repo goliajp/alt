@@ -62,12 +62,21 @@ pub(super) fn hex(path: &str) -> String {
     path.bytes().map(|byte| format!("{byte:02x}")).collect()
 }
 
+/// a text longer than what a file is told by, each line saying where it is
+pub(super) fn long() -> Vec<u8> {
+    (0..30_000)
+        .flat_map(|line| format!("line {line:>6}\n").into_bytes())
+        .collect()
+}
+
 /// A repository pushed with one file of each kind; the id of its commit.
 fn pushed(f: &Fixture, server: &Running, work: &std::path::Path) -> String {
     ok(work, &f.token, &["init", "-q", "--initial-branch=main"]);
     identity(work, &f.token);
     std::fs::create_dir(work.join("docs")).unwrap();
-    let files: [(&str, &[u8]); 10] = [
+    let long = long();
+    let files: [(&str, &[u8]); 11] = [
+        ("long.txt", &long),
         ("docs/logo.png", PNG),
         ("photo.jpg", b"\xff\xd8\xff\xe0\0\x10JFIF\0\x01"),
         ("moving.gif", b"GIF89a\x01\0\x01\0\0\0\0"),
