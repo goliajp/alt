@@ -161,7 +161,11 @@ impl Trees {
         places.sort_by(|a, b| whole(&tree.entries[*a as usize], &tree.entries[*b as usize]));
         self.bytes += places.len() * 4;
         let places = Rc::new(places);
-        if let Some(kept) = self.kept.get_mut(&oid) {
+        // the places are held as the trees are: past what is kept, all is let go
+        if self.bytes > KEPT.1 {
+            self.kept.clear();
+            self.bytes = 0;
+        } else if let Some(kept) = self.kept.get_mut(&oid) {
             kept.sorted = Some(places.clone());
         }
         Ok(places)
