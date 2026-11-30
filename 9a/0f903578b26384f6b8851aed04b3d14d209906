@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: hold what is kept of commits while a test fills it, in the two tests that did not
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/bounds_tests.rs
+touched: crates/alt-server/src/browse/cursor_tests.rs
