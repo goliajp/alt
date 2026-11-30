@@ -4,15 +4,8 @@
 
 use super::*;
 
-/// What a bisect session knows so far.
-#[derive(Default)]
-pub(super) struct BisectState {
-    /// The branch HEAD was on when the session started.
-    pub(super) branch: String,
-    bad: Option<ObjectId>,
-    good: Vec<ObjectId>,
-    skip: Vec<ObjectId>,
-}
+mod state;
+pub(super) use state::BisectState;
 
 /// Where the search stands after the latest verdict.
 enum Next {
@@ -46,15 +39,17 @@ impl NativeRepo<'_> {
             .refs
             .resolve(&branch)?
             .ok_or("bisect start: the branch has no commits yet")?;
-        let mut state = BisectState {
+        let state = BisectState {
             branch: branch.clone(),
+            bad: bad.map(|r| self.rev(r)).transpose()?,
+            good: good.iter().map(|g| self.rev(g)).collect::<Res<_>>()?,
             ..Default::default()
         };
-        state.bad = bad.map(|r| self.rev(r)).transpose()?;
-        for g in good {
-            state.good.push(self.rev(g)?);
-        }
 
+        // the checkout of the first commit to test is refused before
+        // HEAD leaves the branch
+        let next = self.bisect_next(&state)?;
+        self.ensure_can_test(&next, tip)?;
         let scratch = self.bisect_ref();
         let head_ref = self.head_ref.clone();
         self.commit_refs(
@@ -73,8 +68,18 @@ impl NativeRepo<'_> {
             ],
         )?;
         self.save_bisect_state(&state)?;
-        self.bisect_step(&state, out)?;
+        self.bisect_step(&state, next, out)?;
         Ok(())
+    }
+
+    /// Refuses, before a verdict is kept or a ref moved, where the
+    /// checkout of the commit `next` has tested from `at` would be.
+    fn ensure_can_test(&self, next: &Next, at: ObjectId) -> Res<()> {
+        let Next::Test(commit, ..) = next else {
+            return Ok(());
+        };
+        self.ensure_clean("bisect")?;
+        self.preflight_checkout(&self.commit_entries(at)?, &self.commit_entries(*commit)?)
     }
 
     /// `alt bisect good|bad|skip [<rev>...]`: record a verdict (on the
@@ -104,8 +109,13 @@ impl NativeRepo<'_> {
             "skip" => state.skip.extend(commits),
             _ => unreachable!("the caller passes one of three verdicts"),
         }
+        let next = self.bisect_next(&state)?;
+        let still = "the bisection is still in progress, and this verdict of it is not kept: \
+                     `alt bisect reset` gives the bisection up";
+        let can = self.ensure_can_test(&next, self.bisect_head()?);
+        can.map_err(|refused| said::hinted(refused, still))?;
         self.save_bisect_state(&state)?;
-        self.bisect_step(&state, out)
+        self.bisect_step(&state, next, out)
     }
 
     /// `alt bisect reset`: end the session and put HEAD back on the branch.
@@ -195,9 +205,8 @@ impl NativeRepo<'_> {
         }
     }
 
-    /// Works out the next commit, checks it out and reports, as git does.
-    fn bisect_step(&mut self, state: &BisectState, out: &mut impl Write) -> Res<Next> {
-        let next = self.bisect_next(state)?;
+    /// Checks out the commit `next` has tested and reports, as git does.
+    fn bisect_step(&mut self, state: &BisectState, next: Next, out: &mut impl Write) -> Res<Next> {
         match &next {
             Next::Waiting => {
                 let missing = match (state.bad, state.good.is_empty()) {
@@ -320,66 +329,6 @@ impl NativeRepo<'_> {
         Ok(alt_git_codec::Commit::parse(&obj.data)?
             .committer_date()
             .unwrap_or(0))
-    }
-
-    fn bisect_ref(&self) -> String {
-        format!("bisect/{}", self.workspace)
-    }
-
-    fn bisect_head(&self) -> Res<ObjectId> {
-        Ok(self
-            .store
-            .refs
-            .resolve(&self.bisect_ref())?
-            .ok_or("bisect: the scratch ref is missing")?)
-    }
-
-    fn bisect_state_path(&self) -> PathBuf {
-        self.index_path.with_file_name("BISECT_STATE")
-    }
-
-    pub(super) fn bisect_in_progress(&self) -> bool {
-        self.bisect_state_path().exists()
-    }
-
-    pub(super) fn bisect_state(&self) -> Res<Option<BisectState>> {
-        let text = match std::fs::read_to_string(self.bisect_state_path()) {
-            Ok(t) => t,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-            Err(e) => return Err(e.into()),
-        };
-        let corrupt = || "corrupt BISECT_STATE";
-        let mut state = BisectState::default();
-        for line in text.lines() {
-            let (key, value) = line.split_once(' ').ok_or_else(corrupt)?;
-            let oid = || value.parse::<ObjectId>().map_err(|_| corrupt());
-            match key {
-                "branch" => state.branch = value.to_owned(),
-                "bad" => state.bad = Some(oid()?),
-                "good" => state.good.push(oid()?),
-                "skip" => state.skip.push(oid()?),
-                _ => return Err(corrupt().into()),
-            }
-        }
-        if state.branch.is_empty() {
-            return Err(corrupt().into());
-        }
-        Ok(Some(state))
-    }
-
-    fn save_bisect_state(&self, s: &BisectState) -> Res<()> {
-        let mut text = format!("branch {}\n", s.branch);
-        if let Some(b) = s.bad {
-            text.push_str(&format!("bad {b}\n"));
-        }
-        for g in &s.good {
-            text.push_str(&format!("good {g}\n"));
-        }
-        for k in &s.skip {
-            text.push_str(&format!("skip {k}\n"));
-        }
-        crate::durable::write(self.bisect_state_path(), text)?;
-        Ok(())
     }
 }
 

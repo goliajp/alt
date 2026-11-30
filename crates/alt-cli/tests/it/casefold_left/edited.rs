@@ -184,25 +184,24 @@ fn a_command_that_checks_a_tree_out_puts_no_path_where_the_file_of_another_is() 
             assert!(said.contains(&one_file()), "{command:?}: {said}");
             clean(&repo, false);
         }
-        // a bisection and a rebase have begun by the checkout that is
-        // refused: the file is as it was, and they are given up
+        // a bisection has not begun where its first checkout is refused
+        let (code, said) = left_alone(&repo, &["bisect", "start", "line", "main"]);
+        assert_eq!(code, Some(1), "{said}");
+        assert!(said.contains(&one_file()), "{said}");
+        let none = alt(&repo, &["bisect", "reset"]);
+        let said = String::from_utf8_lossy(&none.stderr).into_owned();
+        assert!(said.contains("no bisect in progress"), "{said}");
+        // a rebase has begun by the step that is refused: the file is as
+        // it was, and the rebase is given up
         let at = heads(&repo);
-        for (begin, end) in [
-            (
-                &["bisect", "start", "line", "main"][..],
-                &["bisect", "reset"][..],
-            ),
-            (&["rebase", "main"], &["rebase", "--abort"]),
-        ] {
-            let out = alt(&repo, begin);
-            let said = String::from_utf8_lossy(&out.stderr).into_owned();
-            assert_eq!(out.status.code(), Some(1), "{begin:?}: {said}");
-            assert!(said.contains(&one_file()), "{begin:?}: {said}");
-            assert_eq!(read(&repo, "a"), "1\n", "{begin:?}");
-            ok(alt(&repo, end));
-            assert_eq!(heads(&repo), at, "{begin:?}");
-            clean(&repo, false);
-        }
+        let out = alt(&repo, &["rebase", "main"]);
+        let said = String::from_utf8_lossy(&out.stderr).into_owned();
+        assert_eq!(out.status.code(), Some(1), "{said}");
+        assert!(said.contains(&one_file()), "{said}");
+        assert_eq!(read(&repo, "a"), "1\n");
+        ok(alt(&repo, &["rebase", "--abort"]));
+        assert_eq!(heads(&repo), at);
+        clean(&repo, false);
     });
 }
 
