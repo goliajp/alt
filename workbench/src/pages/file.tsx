@@ -21,13 +21,21 @@ import type { At, Repo } from './repo-frame';
 const safeDownload = (url: string) => url.startsWith('/web/') && !url.startsWith('//') ? url : undefined;
 
 const blockLines = 200;
+
+/** The lines a fragment names, `#L12` or `#L12-L20`: the first and the last, or nothing. */
+export function lineRange(hash: string): [number, number] {
+  const named = /^#L(\d+)(?:-L?(\d+))?$/.exec(hash);
+  if (!named) return [0, 0];
+  const first = Number(named[1]), second = Number(named[2] ?? named[1]);
+  return [Math.min(first, second), Math.max(first, second)];
+}
 /**
  * The text of a file as numbered lines, drawn in runs of two hundred and only
  * the runs near the window: a file of any length puts a bounded number of rows
  * on the page. The line an address names is brought into view through its run,
  * which is drawn once it is near.
  */
-export function Code({ text, name, lit }: { text: string; name: string; lit: number }) {
+export function Code({ text, name, lit, last = lit }: { text: string; name: string; lit: number; last?: number }) {
   const lines = useMemo(() => { const all = text.split('\n'); if (all.at(-1) === '') all.pop(); return all; }, [text]);
   const tokens = useMemo(() => {
     const language = text.length <= highlightLimit ? languageFor(name) : undefined;
@@ -35,16 +43,30 @@ export function Code({ text, name, lit }: { text: string; name: string; lit: num
   }, [text, name]);
   useEffect(() => {
     if (!lit) return;
-    const run = document.getElementById(`LB${Math.floor((lit - 1) / blockLines)}`);
-    run?.scrollIntoView({ block: 'center' });
-    // the run draws its lines after it came near: the line itself is then brought to the middle
-    const timer = window.setTimeout(() => document.getElementById(`L${lit}`)?.scrollIntoView({ block: 'center' }), 250);
-    return () => window.clearTimeout(timer);
+    const started = performance.now();
+    let frame = 0, steady = 0;
+    // The runs around the line are drawn as they come near, each as tall as
+    // its lines turn out to be, which moves the line: it is brought to the
+    // middle again until it stays there.
+    const step = () => {
+      const line = document.getElementById(`L${lit}`), at = line ?? document.getElementById(`LB${Math.floor((lit - 1) / blockLines)}`);
+      const box = at?.getBoundingClientRect();
+      if (box && line && Math.abs(box.top + box.height / 2 - window.innerHeight / 2) <= window.innerHeight / 4) steady++;
+      else { at?.scrollIntoView({ block: 'center' }); steady = 0; }
+      if (steady < 20 && performance.now() - started < 4000) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
   }, [lit, lines]);
   return <div className="code-wrap"><table className="code">{rowBlocks(lines, blockLines).map((block, index) => <Rows key={index} id={`LB${index}`} count={block.length} columns={2} each={20}>
     {() => block.map((line, at) => {
       const number = index * blockLines + at + 1;
-      return <tr key={number} id={`L${number}`} className={number === lit ? 'lit' : undefined}><td className="n"><a href={`#L${number}`}>{number}</a></td><td className="l">{tokens ? <Tokens tokens={tokens[number - 1] ?? []}/> : shown(line)}{line === '' ? '\n' : ''}</td></tr>;
+      return <tr key={number} id={`L${number}`} className={lit && number >= lit && number <= last ? 'lit' : undefined}><td className="n"><a href={`#L${number}`} onClick={event => {
+        // with the shift key held, the lines from the one lit to this one
+        if (!event.shiftKey || !lit) return;
+        event.preventDefault();
+        window.location.hash = `#L${Math.min(lit, number)}-L${Math.max(lit, number)}`;
+      }}>{number}</a></td><td className="l">{tokens ? <Tokens tokens={tokens[number - 1] ?? []}/> : shown(line)}{line === '' ? '\n' : ''}</td></tr>;
     })}
   </Rows>)}</table></div>;
 }
@@ -70,7 +92,8 @@ export function FileView({ repo, at, located, left }: { repo: Repo; at: At; loca
   const state = useLoad(`blob:${repo.name}:${at.commit}:${located.entry.oid}:${located.hexPath}`, signal => browse.blob(repo.name, at.commit, located.entry, signal), revision);
   const [historyRevision, refreshHistory] = useState(0);
   const last = useLoad(`file-history:${repo.name}:${at.commit}:${located.path}`, signal => browse.history(repo.name, at.commit, { path: located.path }, signal), historyRevision);
-  const lit = /^#L(\d+)$/.exec(location.hash)?.[1];
+  // one line, or the lines from one to another
+  const [lit, litLast] = lineRange(location.hash);
   const permalink = () => `${window.location.origin}${filesHref(repo.name, at.commit, located.path)}${window.location.hash}`;
   const toggleWrap = () => setWrap(value => { const next = value === 'on' ? 'off' : 'on'; save('alt.wrap', next); return next; });
   usePageKeys({
@@ -93,7 +116,7 @@ export function FileView({ repo, at, located, left }: { repo: Repo; at: At; loca
       <Shown state={state} t={t} retry={() => refresh(value => value + 1)} lines={8}>{value => <>
         {value.truncated && <p className="notice file-note">{t.truncated}</p>}
         {((value.text !== null && hasInvisible(value.text)) || hasInvisible(located.path)) && <p className="notice file-note" data-invisible>{t.invisibleNote}</p>}
-        {value.text === null ? <div className="empty"><h3>{t.binaryTitle}</h3><p>{t.binaryBody.replace('{size}', byteSize(BigInt(value.bytes)))}</p></div> : <Code text={value.text} name={name} lit={lit ? Number(lit) : 0}/>}
+        {value.text === null ? <div className="empty"><h3>{t.binaryTitle}</h3><p>{t.binaryBody.replace('{size}', byteSize(BigInt(value.bytes)))}</p></div> : <Code text={value.text} name={name} lit={lit} last={litLast}/>}
       </>}</Shown>
     </div>
   </Work>;
