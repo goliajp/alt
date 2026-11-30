@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: write no path a restore, a checkout of paths, a reset or a stash brings where the file of another tracked path is
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files.rs
+touched: crates/alt-cli/src/native/checkout_files/folded.rs
+touched: crates/alt-cli/src/native/checkout_files/shared.rs
+touched: crates/alt-cli/src/native/checkout_files/spelled.rs
+touched: crates/alt-cli/src/native/checkout_plan/in_the_way.rs
+touched: crates/alt-cli/src/native/tree_edit.rs
