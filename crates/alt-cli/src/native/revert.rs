@@ -166,16 +166,30 @@ impl NativeRepo<'_> {
             return Ok(Reverted::Empty);
         }
         let old = index_entries(&self.index()?);
-        self.preflight_checkout(&old, &entries)?;
-        let intent = self.prepare_checkout(&old, &entries)?;
-        // whatever refuses the files refuses before the commit is made
-        self.ensure_directories_replaceable(&intent)?;
+        let intent = match self.looked_revert(&old, &entries)? {
+            Ok(intent) => intent,
+            Err(why) => return Ok(Reverted::Refused(why)),
+        };
         let msg = self.revert_message(target, mainline)?;
         self.save_revert_rest(&rest)?;
         self.checkout_intent = Some(intent);
         let result = self.commit_revert(head, tree, &msg);
         self.checkout_intent = None;
         Ok(Reverted::Committed(result?))
+    }
+
+    /// The checkout a revert makes with its commit, looked at before
+    /// the commit is made: whatever refuses the files refuses before it,
+    /// and the revert so refused waits as any that is refused.
+    fn looked_revert(
+        &mut self,
+        old: &[WorkEntry],
+        entries: &[WorkEntry],
+    ) -> Res<Result<checkout_recovery::CheckoutIntent, Box<dyn std::error::Error>>> {
+        match self.looked_checkout(old, entries) {
+            Err(why) if said::changed_nothing(why.as_ref()) => Ok(Err(why)),
+            looked => looked.map(Ok),
+        }
     }
 
     /// Refuses the revert that resolved to `resolved` over `ours` where it
