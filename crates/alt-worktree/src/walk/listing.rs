@@ -224,7 +224,7 @@ impl Walk<'_> {
         let mut path = base.to_vec();
         for item in (0..names.len()).filter(|&i| !here.taken[i]) {
             let name = names.name(item);
-            if crate::control::outside(base.is_empty(), name) {
+            if crate::control::outside(name) {
                 continue;
             }
             let (is_dir, plain) = names.dir_or_plain(item);

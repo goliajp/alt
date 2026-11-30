@@ -4,10 +4,11 @@
 
 use std::path::{Path, PathBuf};
 
-/// Whether `name`, found in the root of the tree or in a directory
-/// beneath it, is no part of the tree.
-pub(crate) fn outside(at_root: bool, name: &[u8]) -> bool {
-    matches!(name, b".alt" | b".git") || (at_root && name == crate::NAMES_ASKED.as_bytes())
+/// Whether `name`, found in any directory of the tree, is no part of
+/// the tree: a control directory, or the directory a command asks the
+/// file system in, which is made beside what it asks about.
+pub(crate) fn outside(name: &[u8]) -> bool {
+    matches!(name, b".alt" | b".git") || name == crate::NAMES_ASKED.as_bytes()
 }
 
 /// Starts the name of the file whose time of writing a scan reads the

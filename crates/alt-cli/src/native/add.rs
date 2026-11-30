@@ -247,6 +247,7 @@ impl NativeRepo<'_> {
             Some(_) => None,
             None => Some(Snapshot::of_index(&after, &[], algo, Some(&snapshot))),
         };
+        self.ensure_staged_apart(&before, &after)?;
         self.write_index_transaction(before, after, touched, None)?;
         let id = tree_state::index_checksum(&self.index_path, algo.raw_len())?.unwrap_or_default();
         let mut next = match (changes, anew) {

@@ -71,9 +71,35 @@ pub(super) fn to_ask<'n>(names: impl Iterator<Item = &'n [u8]>, folds: bool) -> 
     wide.iter().copied().chain(apart).collect()
 }
 
+/// The names among `names` that a file system which folds case may
+/// take for one name with another of them: those of plain letters that
+/// differ from another in case alone, and all of them where one has a
+/// letter beyond the plain ones.
+pub(super) fn alike<'n>(names: impl Iterator<Item = &'n [u8]>) -> Vec<&'n [u8]> {
+    let names: Vec<&[u8]> = names.collect();
+    if names.iter().any(|name| !name.is_ascii()) {
+        return names;
+    }
+    let mut spelled: std::collections::HashMap<Vec<u8>, usize> = Default::default();
+    for name in &names {
+        *spelled.entry(name.to_ascii_lowercase()).or_default() += 1;
+    }
+    let shared = |name: &&[u8]| spelled[&name.to_ascii_lowercase()] > 1;
+    names.into_iter().filter(shared).collect()
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{may_be_one, to_ask};
+    use super::{alike, may_be_one, to_ask};
+
+    #[test]
+    fn names_are_alike_that_differ_in_case_or_stand_beside_a_letter_beyond_the_plain_ones() {
+        let plain: [&[u8]; 4] = [b"a", b"b", b"A", b"c"];
+        assert_eq!(alike(plain.into_iter()), [&b"a"[..], b"A"]);
+        assert!(alike(plain[1..].iter().copied()).is_empty());
+        let wide: [&[u8]; 3] = [b"a", b"b", "\u{e9}".as_bytes()];
+        assert_eq!(alike(wide.into_iter()), wide);
+    }
 
     #[test]
     fn two_paths_may_be_one_only_where_each_step_may() {

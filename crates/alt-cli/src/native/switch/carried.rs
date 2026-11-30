@@ -213,8 +213,6 @@ impl NativeRepo<'_> {
         let tracked =
             |path: &[u8]| staged.contains_key(&BString::from(path)) || respelled.contains_key(path);
         let new = kept.iter().filter(|e| !staged.contains_key(&e.path));
-        let stay = kept.iter().filter(|e| staged.contains_key(&e.path));
-        self.ensure_none_unseen(new.clone().map(|e| &e.path), stay.map(|e| &e.path))?;
         // a submodule comes where its directory is, whatever that holds
         let in_place =
             |e: &&WorkEntry| e.mode == 0o160000 && self.abs(&e.path).is_ok_and(|at| at.is_dir());

@@ -10,20 +10,65 @@ use alt_worktree::NAMES_ASKED;
 
 use super::*;
 
-/// A directory to ask the file system in which names are one name.
+/// A directory to ask the file system in which names are one name. It
+/// is this command's alone while it is asked in: another command that
+/// asks in the same place waits.
 pub(super) struct Asked {
     dir: PathBuf,
+    _held: std::fs::File,
+}
+
+/// Where the tree at `root` is asked about: in `.alt` where that is a
+/// directory, and else in the tree itself.
+fn place(root: &Path) -> PathBuf {
+    let control = root.join(".alt");
+    match control.is_dir() {
+        true => control.join("names-asked"),
+        false => root.join(NAMES_ASKED),
+    }
+}
+
+/// The lock of the place a command asks in: a file beside a place in
+/// the control directory, and else the directory the place is made in.
+fn held(dir: &Path) -> Res<std::fs::File> {
+    let above = dir.parent().ok_or("the directory to ask in has no name")?;
+    let file = match dir.file_name().is_some_and(|name| name == NAMES_ASKED) {
+        true => std::fs::File::open(above)?,
+        false => std::fs::File::create(dir.with_extension("lock"))?,
+    };
+    loop {
+        match alt_os::sys::flock(&file, alt_os::sys::LOCK_EX) {
+            Ok(()) => return Ok(file),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(e.into()),
+        }
+    }
 }
 
 impl Asked {
     /// An empty directory where names fold as they do in the tree at
     /// `root`; one left by a command cut short is cleared first.
     pub(super) fn at(root: &Path) -> Res<Self> {
-        let control = root.join(".alt");
-        let dir = match control.is_dir() {
-            true => control.join("names-asked"),
-            false => root.join(NAMES_ASKED),
-        };
+        Self::made(place(root))
+    }
+
+    /// An empty directory where names are taken as they are in `within`,
+    /// a directory of the tree at `root`: the one the root is asked in
+    /// where that is on the same volume, and else one in `within`.
+    pub(super) fn on(root: &Path, within: &Path) -> Res<Self> {
+        let place = place(root);
+        let volume = |dir: &Path| dir.symlink_metadata().map(|found| found.dev());
+        let above = place
+            .parent()
+            .ok_or("the directory to ask in has no name")?;
+        match volume(above)? == volume(within)? {
+            true => Self::made(place),
+            false => Self::made(within.join(NAMES_ASKED)),
+        }
+    }
+
+    fn made(dir: PathBuf) -> Res<Self> {
+        let held = held(&dir)?;
         match left_there(&dir)? {
             Some(true) => std::fs::remove_dir_all(&dir)?,
             Some(false) => {
@@ -36,7 +81,7 @@ impl Asked {
             None => {}
         }
         std::fs::create_dir(&dir)?;
-        Ok(Asked { dir })
+        Ok(Asked { dir, _held: held })
     }
 
     /// `names` in groups of those that are one name here.

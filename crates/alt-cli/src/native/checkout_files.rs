@@ -8,11 +8,14 @@ use recovery::hash;
 
 pub(super) mod apart;
 mod asked;
+mod asking;
+mod clash;
 mod directories;
 mod folded;
 mod left_out;
 mod modes;
 mod moves;
+mod names;
 mod near;
 mod paths;
 #[cfg(debug_assertions)]
@@ -21,6 +24,7 @@ mod shared;
 mod spelled;
 
 pub(super) use asked::clear_left;
+pub(super) use asking::Known;
 pub(super) use folded::left_as_one_file;
 pub(super) use paths::{ensure_no_control_directory, names_control_directory};
 pub(super) use shared::Whose;

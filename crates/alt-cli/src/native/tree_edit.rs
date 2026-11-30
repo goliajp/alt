@@ -117,6 +117,15 @@ fn coming<'a>(files: &'a [(BString, Put)], index: &'a Index, before: &Index) -> 
             .collect(),
         leave: files.iter().filter(removed).map(|(p, _)| p).collect(),
         held: index.entries.iter().map(|e| &e.path).collect(),
+        new: index
+            .entries
+            .iter()
+            .map(|e| &e.path)
+            .chain(files.iter().filter(written).map(|(p, _)| p))
+            .filter(|p| !had.contains(p))
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect(),
     }
 }
 

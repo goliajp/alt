@@ -20,7 +20,7 @@ impl NativeRepo<'_> {
     pub(in crate::native) fn ensure_tree_can_come(&self, target: &[WorkEntry]) -> Res<()> {
         self.preflight_checkout(&[], target)?;
         if !self.folds()? && asked::folds_in(&self.root)? {
-            self.new_apart(&Coming::of(&[], target, &HashSet::new()), true)?;
+            self.new_apart_fresh(&Coming::of(&[], target, &HashSet::new()), true)?;
         }
         Ok(())
     }

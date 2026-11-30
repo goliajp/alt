@@ -130,9 +130,9 @@ fn a_workspace_is_not_made_of_a_tree_whose_names_meet() {
 fn what_a_command_cut_short_left_to_ask_in_is_no_part_of_the_tree_and_goes() {
     let source = source();
     let root = source.path();
-    // a branch that brings two names into one directory: they are asked about
+    // a branch that brings a name with a letter beyond the plain ones: its volume is asked
     ok(git(root, &["switch", "-q", "-c", "two", "main"]));
-    put(root, "p", "p\n");
+    put(root, "\u{e9}", "p\n");
     put(root, "q", "q\n");
     ok(git(root, &["add", "-A"]));
     ok(git(root, &["commit", "-q", "-m", "two"]));
@@ -162,7 +162,7 @@ fn what_a_command_cut_short_left_to_ask_in_is_no_part_of_the_tree_and_goes() {
     let cut_short = || {
         let killed = cut(&tree, &["merge", "two"], &asks.to_string());
         assert_eq!(code(&killed), None);
-        assert!(left.join("p").exists());
+        assert!(left.join("a").exists());
     };
     cut_short();
     assert_eq!(ok(alt(&tree, &["operation", "pending"])), "");

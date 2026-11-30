@@ -197,3 +197,55 @@ fn a_letter_that_comes_apart_into_a_plain_one_is_one_file_with_it() {
         meet(&repo, &["switch", "both"]);
     });
 }
+
+/// The directory a command asks the file system in is that command's
+/// while it asks: another command that comes to ask in it waits, and
+/// clears nothing away from under the first.
+#[test]
+#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
+fn the_place_a_command_asks_in_is_held_for_as_long_as_it_asks() {
+    use crate::casefold_wider::cut;
+    each(|| {
+        let (held, repo) = source().imported("main");
+        lose(&repo);
+        let (list, waits) = (held.path().join("points"), held.path().join("asking"));
+        let whole = cut(
+            &repo,
+            &["switch", "both"],
+            &format!("list:{}", list.display()),
+        );
+        assert_eq!(whole.status.code(), Some(1), "{whole:?}");
+        let points = std::fs::read_to_string(&list).unwrap();
+        let asks = points.lines().position(|point| point == "names asked");
+        let asks = asks.unwrap_or_else(|| panic!("{points}")) + 1;
+        // stopped where it asks, with its names in the place
+        let mut asking = crate::alt_command();
+        asking.current_dir(&repo).env("ALT_NO_DAEMON", "1");
+        asking.env(
+            "ALT_CRASH_POINT",
+            format!("wait:{asks}:0:{}", waits.display()),
+        );
+        asking
+            .args(["switch", "both"])
+            .stderr(std::process::Stdio::piped());
+        let mut asking = asking.spawn().unwrap();
+        while !waits.exists() {
+            let ended = asking.try_wait().unwrap();
+            assert!(ended.is_none(), "it ended before it asked: {ended:?}");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(repo.join(".alt/names-asked").is_dir());
+        let mut lock = std::fs::File::options();
+        let lock = lock.read(true).write(true);
+        let lock = lock.open(repo.join(".alt/names-asked.lock")).unwrap();
+        let free = alt_os::lock::try_acquire(&lock, alt_os::lock::Mode::Exclusive).unwrap();
+        assert!(!free, "the place is not held while a command asks in it");
+        drop(lock);
+        std::fs::remove_file(&waits).unwrap();
+        let out = asking.wait_with_output().unwrap();
+        let said = String::from_utf8_lossy(&out.stderr).into_owned();
+        assert_eq!(out.status.code(), Some(1), "{said}");
+        assert!(said.contains(&one_file()), "{said}");
+        crate::casefold_meet::nothing_pending(&repo);
+    });
+}

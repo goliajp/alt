@@ -28,6 +28,8 @@ pub(in crate::native) struct Looked {
     beneath: HashMap<BString, Option<Vec<BString>>>,
     /// whether the file system takes the forms of a name for one
     pub(in crate::native) forms: Option<bool>,
+    /// what the file system told of names
+    pub(in crate::native) names: super::super::checkout_files::Known,
 }
 
 impl NativeRepo<'_> {

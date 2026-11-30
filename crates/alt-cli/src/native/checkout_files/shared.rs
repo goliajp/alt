@@ -3,56 +3,28 @@
 //! path under another spelling. Nothing is written there: the two paths
 //! are one file, and a tree that holds both cannot stand.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::HashSet;
 
-use super::apart::{Coming, Respelled};
+use super::apart::{Coming, Respelled, one_name};
 use super::asked::Asked;
-use super::near::{lowered, may_be_one};
-use super::spelled::steps;
+use super::asking::Asking;
+use super::names::{Met, Names, worth};
 use super::*;
 
 /// Some tracked paths, kept so that those a name may be another spelling
 /// of are found without the file system: only they are looked at.
 #[derive(Default)]
 pub(in crate::native) struct Whose {
-    /// where case is not told apart, the paths of plain letters by those
-    /// letters in lower case
-    lowered: HashMap<Vec<u8>, Vec<BString>>,
-    /// the paths gone through one by one: those with a letter beyond
-    /// the plain ones, and every path where case is told apart
-    rest: Vec<BString>,
-    folds: bool,
-    /// which file each path looked at is
-    files: HashMap<BString, Option<(u64, u64)>>,
-    listed: Listed,
-}
-
-impl Whose {
-    /// The paths kept that `path` may be another spelling of.
-    fn near(&self, path: &BString) -> Vec<BString> {
-        if self.lowered.is_empty() && self.rest.is_empty() {
-            return Vec::new();
-        }
-        let near = |other: &&BString| *other != path && may_be_one(path, other, self.folds);
-        let plain = self.lowered.get(&path.to_ascii_lowercase());
-        let plain = match path.is_ascii() {
-            true => plain.into_iter().flatten().filter(near).collect(),
-            false => self.lowered.values().flatten().filter(near).collect(),
-        };
-        let rest = self.rest.iter().filter(near);
-        [plain, rest.collect::<Vec<_>>()]
-            .concat()
-            .into_iter()
-            .cloned()
-            .collect()
-    }
+    names: Names,
 }
 
 impl NativeRepo<'_> {
-    /// Whether the file system takes a name whose letters are put
-    /// together and the same name with them taken apart for one name:
-    /// asked of it, once for a checkout, with a letter that has been of
-    /// two forms as long as there have been forms.
+    /// Whether the file system the root of the tree is on takes a name
+    /// whose letters are put together and the same name with them taken
+    /// apart for one name: asked of it, once for a checkout, with a
+    /// letter that has been of two forms as long as there have been
+    /// forms. It holds of a tree nothing is in yet; a directory of a
+    /// tree that is there is asked itself.
     pub(in crate::native) fn forms_one(&self) -> Res<bool> {
         if let Some(known) = self.looked.borrow().as_ref().and_then(|l| l.forms) {
             return Ok(known);
@@ -64,156 +36,84 @@ impl NativeRepo<'_> {
     }
 
     /// The paths `tracked`, kept to be asked whose file a name reaches.
-    /// None is kept where the file system takes no two names for one:
-    /// it tells case apart, and the forms of a name.
+    /// Nothing is asked of the file system here: which of them a name
+    /// is another spelling of is told by the files the two reach.
     pub(in crate::native) fn whose<'p>(
         &self,
         tracked: impl Iterator<Item = &'p BString>,
     ) -> Res<Whose> {
-        let mut whose = Whose {
-            folds: self.folds()?,
-            ..Whose::default()
-        };
-        let mut tracked = tracked.peekable();
-        if !whose.folds && (tracked.peek().is_none() || !self.forms_one()?) {
-            return Ok(whose);
-        }
-        for path in tracked {
-            match whose.folds && path.is_ascii() {
-                true => {
-                    let lowered = whose.lowered.entry(path.to_ascii_lowercase());
-                    lowered.or_default().push(path.clone());
-                }
-                false => whose.rest.push(path.clone()),
-            }
-        }
-        Ok(whose)
+        Ok(Whose {
+            names: Names::of(tracked),
+        })
     }
 
     /// [`whose`](Self::whose) of those among `tracked` that one of the
     /// paths `of` may be another spelling of: no other is ever asked
-    /// about, and none is kept. Told apart by its case, a plain name is
-    /// one with none but a name of other letters: where there is none
-    /// of those on either side, nothing is kept or asked.
+    /// about, and none is kept.
     pub(in crate::native) fn whose_near<'p>(
         &self,
         of: &[&BString],
         tracked: impl Iterator<Item = &'p BString>,
     ) -> Res<Whose> {
-        let folds = self.folds()?;
-        let wide = of.iter().any(|path| !path.is_ascii());
-        let plain: HashSet<u64> = match folds {
-            true => of.iter().map(|path| lowered(path)).collect(),
-            false => HashSet::new(),
-        };
-        let near = |path: &&BString| match path.is_ascii() {
-            true => wide || plain.contains(&lowered(path)),
-            false => true,
-        };
-        self.whose(tracked.filter(near))
-    }
-
-    fn file_of(&self, path: &BString, whose: &mut Whose) -> Res<Option<(u64, u64)>> {
-        if let Some(known) = whose.files.get(path) {
-            return Ok(*known);
-        }
-        let file = self.file_there(path)?;
-        whose.files.insert(path.clone(), file);
-        Ok(file)
+        self.whose(worth(of, tracked).into_iter())
     }
 
     /// The path among those of `whose` that has the file `path` reaches
     /// by another spelling of its name, or of a directory above it. Two
     /// names a directory lists are two links to a file, each a name of
-    /// its own, and no spellings of one.
+    /// its own, and no spellings of one. No file is looked at for a
+    /// name that is no other's spelling.
     pub(in crate::native) fn sharing(
         &self,
         path: &BString,
         whose: &mut Whose,
     ) -> Res<Option<BString>> {
-        // no file is looked at for a name that is no other's spelling
-        let near = whose.near(path);
-        let there = match near.is_empty() {
-            true => None,
-            false => self.file_there(path)?,
-        };
-        let Some(there) = there else {
-            return Ok(None);
-        };
-        for other in near {
-            if self.file_of(&other, whose)? != Some(there) {
-                continue;
-            }
-            if self.listed_otherwise(path, &mut whose.listed)?
-                || self.listed_otherwise(&other, &mut whose.listed)?
-            {
-                return Ok(Some(other));
-            }
-        }
-        Ok(None)
+        let met = whose.names.meets(path, &mut Asking::of_files(self))?;
+        Ok(met.into_iter().find_map(|met| match met {
+            Met::One(other) => Some(other.clone()),
+            Met::Across(_) => None,
+        }))
     }
 
-    /// The first of `pairs`, each of two paths neither of which has a
-    /// file, that the file system takes for one path: asked of it, with
-    /// no file to tell by.
-    fn asked_one<'p>(
+    /// Refuses the command that brings the paths `coming.new`, which
+    /// the index has not, where one of them is here the name of a path
+    /// that stays: the two are one file, or one is a file where the
+    /// other needs a directory. Every name of a path that comes which
+    /// may be another spelling of a name that stays is asked of the
+    /// file system, whatever is at it or is not: a file, a directory,
+    /// a link, the directory of a submodule, or nothing where the file
+    /// of the path that stays is gone. A name that is near no other is
+    /// asked nothing.
+    pub(in crate::native) fn ensure_names_apart(
         &self,
-        pairs: &'p [(BString, BString)],
-    ) -> Res<Option<&'p (BString, BString)>> {
-        if pairs.is_empty() {
-            return Ok(None);
-        }
-        let both = pairs.iter().flat_map(|(a, b)| steps(a).chain(steps(b)));
-        let names: BTreeSet<&[u8]> = both.collect();
-        let groups = Asked::at(&self.root)?.grouped(names.into_iter())?;
-        let mut group: HashMap<&[u8], usize> = HashMap::new();
-        for (index, names) in groups.iter().enumerate() {
-            group.extend(names.iter().map(|name| (*name, index)));
-        }
-        let folded = |path: &BString| -> Vec<usize> { steps(path).map(|s| group[s]).collect() };
-        Ok(pairs.iter().find(|(a, b)| folded(a) == folded(b)))
-    }
-
-    /// Adds to `unseen` each path of `whose` that `path` may be another
-    /// spelling of, where neither has a file to tell by.
-    fn unseen_near(
-        &self,
-        path: &BString,
-        whose: &mut Whose,
-        unseen: &mut Vec<(BString, BString)>,
+        coming: &Coming,
+        asking: &mut Asking,
     ) -> Res<()> {
-        let near = whose.near(path);
-        if near.is_empty() || self.file_there(path)?.is_some() {
+        if coming.new.is_empty() {
             return Ok(());
         }
-        for other in near {
-            if self.file_of(&other, whose)?.is_none() {
-                unseen.push((path.clone(), other));
+        let gone: HashSet<&BString> = coming.new.iter().chain(&coming.leave).copied().collect();
+        let stay = coming.held.iter().copied();
+        let stay = worth(&coming.new, stay.filter(|path| !gone.contains(path)));
+        let mut names = Names::of(stay.into_iter());
+        if names.is_empty() {
+            return Ok(());
+        }
+        for path in &coming.new {
+            let met = names.meets(path, asking)?;
+            match met.first() {
+                Some(Met::One(other)) => return Err(folded::refused_as_one_file(path, other)),
+                Some(Met::Across(other)) => return Err(one_name(path, other)),
+                None => {}
             }
         }
         Ok(())
     }
 
-    /// Refuses the checkout that brings one of the paths `new`, which
-    /// the index has not, where no file is, and one of the paths `stay`
-    /// that it keeps is the same path to the file system and has no
-    /// file either: its file is gone, and that is not staged. The file
-    /// written at the one would be the file of the other.
-    pub(in crate::native) fn ensure_none_unseen<'p>(
-        &self,
-        new: impl Iterator<Item = &'p BString>,
-        stay: impl Iterator<Item = &'p BString>,
-    ) -> Res<()> {
-        let new: Vec<&BString> = new.collect();
-        let mut whose = self.whose_near(&new, stay)?;
-        let mut unseen = Vec::new();
-        for path in new {
-            self.unseen_near(path, &mut whose, &mut unseen)?;
-        }
-        match self.asked_one(&unseen)? {
-            Some((path, other)) => Err(folded::refused_as_one_file(path, other)),
-            None => Ok(()),
-        }
+    /// [`ensure_names_apart`](Self::ensure_names_apart) for the command
+    /// that asks the file system nothing else.
+    pub(in crate::native) fn ensure_brought_apart(&self, coming: &Coming) -> Res<()> {
+        self.ensure_names_apart(coming, &mut Asking::new(self))
     }
 
     /// The checks of an edit of the tree worked out path by path, and
@@ -226,31 +126,25 @@ impl NativeRepo<'_> {
     /// that came with both has another path of that file.
     pub(in crate::native) fn edit_apart(&self, coming: &Coming, before: &Index) -> Res<Respelled> {
         let had: HashSet<&BString> = before.entries.iter().map(|e| &e.path).collect();
-        let held = coming.held.iter().copied();
-        let kept = held.clone().filter(|path| had.contains(path));
+        let kept = coming
+            .held
+            .iter()
+            .copied()
+            .filter(|path| had.contains(path));
         let come = coming.come.iter().map(|(path, _)| *path);
-        let new = held.chain(come.clone()).filter(|path| !had.contains(path));
-        let new: BTreeSet<&BString> = new.collect();
         let touched = come.chain(coming.leave.iter().copied());
         let touched: Vec<&BString> = touched.filter(|path| had.contains(path)).collect();
-        let asked: Vec<&BString> = new.iter().chain(&touched).copied().collect();
-        let mut whose = self.whose_near(&asked, kept)?;
-        let mut unseen = Vec::new();
-        for path in new {
-            if let Some(other) = self.sharing(path, &mut whose)? {
-                return Err(folded::refused_as_one_file(path, &other));
-            }
-            self.unseen_near(path, &mut whose, &mut unseen)?;
-        }
-        if let Some((path, other)) = self.asked_one(&unseen)? {
-            return Err(folded::refused_as_one_file(path, other));
-        }
+        let mut asking = Asking::new(self);
+        self.ensure_names_apart(coming, &mut asking)?;
+        let mut whose = self.whose_near(&touched, kept)?;
         for path in touched {
             if let Some(other) = self.sharing(path, &mut whose)? {
                 return Err(folded::refused_as_shared(path, &other));
             }
         }
-        self.kept_apart(coming)
+        let respelled = self.respelled_of(coming, &mut asking)?;
+        self.ensure_new_apart(coming)?;
+        Ok(respelled)
     }
 
     /// Refuses the checkout that writes or removes the file of one of

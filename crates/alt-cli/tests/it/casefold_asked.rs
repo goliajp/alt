@@ -2,6 +2,8 @@
 //! for that of the directory alt asks it in, `.alt-names-asked`, written
 //! in another case: it is somebody's, and no command clears it away.
 
+mod unasked;
+
 use crate::casefold::{code, place};
 use crate::like_git::{alt, ok};
 
@@ -15,9 +17,9 @@ fn a_directory_spelled_like_the_one_alt_asks_in_is_not_cleared_away() {
     std::fs::write(repo.join("f"), "f\n").unwrap();
     ok(alt(&repo, &["add", "f"]));
     ok(alt(&repo, &["commit", "-m", "one"]));
-    // a branch that brings two names into one directory: they are asked about
+    // a branch that brings a name with a letter beyond the plain ones: it is asked about
     ok(alt(&repo, &["switch", "-c", "two"]));
-    std::fs::write(repo.join("p"), "p\n").unwrap();
+    std::fs::write(repo.join("\u{e9}"), "p\n").unwrap();
     std::fs::write(repo.join("q"), "q\n").unwrap();
     ok(alt(&repo, &["add", "-A"]));
     ok(alt(&repo, &["commit", "-m", "two"]));
