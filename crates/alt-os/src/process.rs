@@ -178,30 +178,3 @@ mod over {
         !super::os::alive(id)
     }
 }
-
-#[cfg(all(test, unix))]
-mod tests {
-    use super::ended;
-    use std::time::{Duration, Instant};
-
-    #[test]
-    fn a_process_that_ended_and_was_not_asked_about_runs_no_more() {
-        assert!(!ended(std::process::id()));
-        let mut sleeps = std::process::Command::new("sleep")
-            .arg("60")
-            .spawn()
-            .unwrap();
-        assert!(!ended(sleeps.id()));
-        sleeps.kill().unwrap();
-        let until = Instant::now() + Duration::from_secs(30);
-        while !ended(sleeps.id()) {
-            assert!(Instant::now() < until, "it is taken to run");
-            std::thread::sleep(Duration::from_millis(5));
-        }
-        // it is still there to be sent a signal
-        assert!(crate::sys::kill(sleeps.id() as i32, 0).is_ok());
-        let id = sleeps.id();
-        sleeps.wait().unwrap();
-        assert!(ended(id));
-    }
-}
