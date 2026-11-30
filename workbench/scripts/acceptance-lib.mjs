@@ -76,6 +76,24 @@ export async function fits(page, widths) {
   }
   return wide;
 }
+/**
+ * The page in each language at two widths, saved under the language in
+ * `directory`; it is left in English. A page outside the frame says how its
+ * language is chosen.
+ */
+export async function localized(page, directory, name, choose = async locale => { await setLocale(page, locale); await closeMenu(page); }) {
+  for (const locale of ['zh', 'ja', 'en']) {
+    await choose(locale);
+    await mkdir(`${directory}/${locale}`, { recursive: true });
+    for (const [width, height] of [[1440, 900], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await settled(page);
+      await page.screenshot({ path: `${directory}/${locale}/${name}--${width}.png` });
+    }
+  }
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.setViewportSize({ width: 1440, height: 1000 });
+}
 /** The page as a window of each size shows it, in both themes, saved under `directory`. */
 export async function shots(page, directory, name) {
   await mkdir(directory, { recursive: true });
@@ -91,4 +109,40 @@ export async function shots(page, directory, name) {
   // the menu keeps the focus it was opened with: the keys of the page go to the page again
   await page.evaluate(() => document.activeElement?.blur());
   await page.setViewportSize({ width: 1440, height: 1000 });
+}
+
+/**
+ * The texts of the page that stand out too little from what is behind them:
+ * less than 4.5 to 1, or 3 to 1 for large text, as each is drawn now. What is
+ * disabled is left out.
+ */
+export function lowContrast(page) {
+  return page.evaluate(() => {
+    const parse = text => {
+      const parts = text.match(/-?[\d.]+/g).map(Number), unit = text.startsWith('color(') ? 255 : 1;
+      return { r: parts[0] * unit, g: parts[1] * unit, b: parts[2] * unit, a: parts[3] ?? 1 };
+    };
+    const over = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
+    const light = ({ r, g, b }) => [r, g, b].map(value => value / 255).map(value => value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+    const behind = node => {
+      const layers = [];
+      for (let at = node; at; at = at.parentElement) {
+        const color = parse(getComputedStyle(at).backgroundColor);
+        if (color.a > 0) layers.push(color);
+        if (color.a === 1) break;
+      }
+      return layers.reverse().reduce((under, layer) => over(layer, under), { r: 255, g: 255, b: 255, a: 1 });
+    };
+    const low = new Set();
+    for (const node of document.querySelectorAll('body *')) {
+      if (!node.checkVisibility() || node.closest(':disabled, [aria-disabled=true], [aria-hidden=true]')) continue;
+      if (![...node.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent.trim())) continue;
+      const style = getComputedStyle(node), back = behind(node), front = over(parse(style.color), back);
+      const [more, less] = [light(front), light(back)].sort((a, b) => b - a);
+      const ratio = (more + 0.05) / (less + 0.05), size = parseFloat(style.fontSize);
+      const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
+      if (ratio < (large ? 3 : 4.5)) low.add(`${node.tagName.toLowerCase()}.${String(node.className).split(' ')[0]} ${ratio.toFixed(2)} "${node.textContent.trim().slice(0, 16)}"`);
+    }
+    return [...low];
+  });
 }

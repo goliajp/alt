@@ -2,8 +2,8 @@
 // against the real dual-client fixture through ALT_WORKBENCH_ACCEPTANCE.
 // Requires a production build and a locally installed Playwright Chromium.
 import assert from 'node:assert/strict';
-import { closeMenu, fits, origin, password, setLocale, setTheme, settled, shots, signIn, signOut, start } from './acceptance-lib.mjs';
-const review = process.env.ALT_BROWSER_REVIEW;
+import { closeMenu, fits, localized, origin, password, setLocale, setTheme, settled, shots, signIn, signOut, start } from './acceptance-lib.mjs';
+const review = process.env.ALT_BROWSER_REVIEW, task = process.env.ALT_BROWSER_TASK;
 assert(review?.startsWith('/web/repositories/'));
 const { report, check, opened, run, checks } = await start('browser');
 const shotsDirectory = process.env.ALT_WORKBENCH_SHOTS ?? `${report}/shots`;
@@ -183,6 +183,17 @@ await run('browser', async current => {
   await setLocale(page, 'en'); await setTheme(page, 'light'); await closeMenu(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await shots(page, shotsDirectory, 'review');
+  const evidence = page.locator('.rail-r .evidence > li').first();
+  check('evidence says how its command ended in words, and its proof by a short id that is copied whole', /^Exit code \d+$/.test(await evidence.locator('[data-outcome]').innerText()) && !(await evidence.innerText()).includes('{') && !/[0-9a-f]{20}/.test(await evidence.innerText()));
+  check('beside the decision the review says how many files are not yet marked as seen', (await page.locator('.approval [data-unseen]').innerText()).includes('1'));
+  await localized(page, shotsDirectory, 'review');
+  // a terminal that asks to be confirmed while the page is open is asked about at once
+  await page.evaluate(() => { location.hash = '#device?user_code=BCDF-GHJK'; });
+  await page.locator('.device-code').waitFor();
+  check('a terminal code put in the address of an open page brings its confirmation', (await page.locator('.device-code').innerText()) === 'BCDF-GHJK' && await page.locator('.patch').count() === 0);
+  await localized(page, shotsDirectory, 'device', locale => page.locator('#language').selectOption(locale));
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Approve these changes', exact: true }).waitFor();
   await page.route(origin + review + '/approve', async route => {
     const accepted = await route.fetch();
     check('approval committed before dropped response', accepted.ok());
@@ -198,18 +209,20 @@ await run('browser', async current => {
   await page.locator('.approval').getByText('Approved', { exact: true }).waitFor();
   check('refresh queries existing approval', await approve.isDisabled());
 
-  // the other lists of the frame, in a window of their own
-  const lists = await context.newPage();
-  lists.setDefaultTimeout(20000);
-  current.page = lists;
-  for (const [name, path, shown] of [['reviews', '/reviews', '.panel'], ['records', '/repository/records', '.panel'], ['repos', '/repos', 'tr[data-row]'], ['person', '/people/reviewer', '[data-person]'], ['settings-account', '/settings/account', '[data-own=account]']]) {
+  // the other lists of the frame, in the window everything before was done in
+  const lists = page;
+  for (const [name, path, shown] of [['reviews', '/reviews', '.panel'], ['records', '/repository/records', '.panel'], ['repos', '/repos', 'tr[data-row]'], ['person', '/people/reviewer', '[data-person]'], ['settings-account', '/settings/account', '[data-own=account]'], ['record', `/repository/records/task/${task}`, '.chain']]) {
     await lists.goto(origin + path);
     await lists.locator(shown).first().waitFor();
     await settled(lists);
     const wide = await fits(lists, [390, 1440, 1920]);
     check(`${name} fits: ${wide.join(' ')}`, wide.length === 0);
     await shots(lists, shotsDirectory, name);
+    if (['reviews', 'records', 'record'].includes(name)) await localized(lists, shotsDirectory, name);
   }
+  await lists.goto(`${origin}/repository/records/task/${task}`);
+  await lists.locator('.chain [aria-current=step]').waitFor();
+  check('a record says where it is among the steps of its task, and its id is copied whole', await lists.locator('.chain > div').count() === 6 && (await lists.locator('.record-line .mono').first().getAttribute('title')) === task);
   await lists.goto(`${origin}/repository/records`);
   await lists.locator('.seg button').nth(1).click();
   await lists.waitForURL(`${origin}/repository/records/delivery`);
