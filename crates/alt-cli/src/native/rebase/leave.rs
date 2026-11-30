@@ -89,7 +89,7 @@ impl NativeRepo<'_> {
         let open = state.current.is_some() || state.merging.is_some() || state.ran;
         if !open
             && state.concluded.is_none()
-            && let Some(left) = self.step_refused_here()?
+            && let Some(left) = self.step_refused_here(&state)?
             && left < state.todo.len()
         {
             // the steps before it that the state still lists made no commit

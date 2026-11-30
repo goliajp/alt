@@ -1895,7 +1895,7 @@ Arguments:
 Options:
   -i, --interactive            Edit the list of commits first (pick, reword, squash, fixup, drop) in $GIT_SEQUENCE_EDITOR, $GIT_EDITOR, $VISUAL or $EDITOR
       --continue               Commit the resolved step and go on
-      --skip                   Drop the stopped step and go on
+      --skip                   Drop the stopped step, or the one that was refused, and go on
       --abort                  Put the branch back as it was before the rebase
       --quit                   Forget the rebase: HEAD goes back to the branch, which did not move; the index and the files stay as they are
   -x, --exec <COMMAND>         Run a shell command after each commit replayed; the rebase stops where one fails

@@ -183,12 +183,19 @@ impl NativeRepo<'_> {
         self.index_path.with_file_name("REBASE_REFUSED")
     }
 
+    /// Where a rebase is, as what is kept of a step it refused is held
+    /// against: the commit it stands on, and where it began and goes.
+    fn stands_at(&self, state: &RebaseState) -> Res<String> {
+        let (at, orig, onto) = (self.rebase_head()?, state.orig, state.onto);
+        Ok(format!("{at} {orig} {onto}"))
+    }
+
     /// Keeps that a step was refused before the `left` that were to
     /// follow it, with the rebase where it is. Nothing of the step was
     /// done, and the state is as the step before it left it: this is
     /// kept apart from it, as what tells `--skip` which step to pass.
-    pub(super) fn note_step_refused(&self, left: usize) -> Res<()> {
-        let noted = format!("{} {left}\n", self.rebase_head()?);
+    pub(super) fn note_step_refused(&self, state: &RebaseState, left: usize) -> Res<()> {
+        let noted = format!("{} {left}\n", self.stands_at(state)?);
         Ok(recovery::durable_write(
             &self.step_refused_path(),
             noted.as_bytes(),
@@ -197,15 +204,14 @@ impl NativeRepo<'_> {
 
     /// How many steps were to follow the step that was refused, where
     /// one was and the rebase has not moved since.
-    pub(super) fn step_refused_here(&self) -> Res<Option<usize>> {
+    pub(super) fn step_refused_here(&self, state: &RebaseState) -> Res<Option<usize>> {
         let noted = match std::fs::read_to_string(self.step_refused_path()) {
             Ok(noted) => noted,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(e.into()),
         };
-        let at = self.rebase_head()?.to_string();
-        let left = noted.trim().strip_prefix(&at).map(str::trim);
-        Ok(left.and_then(|left| left.parse().ok()))
+        let left = noted.trim().strip_prefix(&self.stands_at(state)?);
+        Ok(left.and_then(|left| left.trim().parse().ok()))
     }
 
     /// An `alt commit` during a stopped rebase records that step itself;
