@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: hold what bytes are told in to what an answer writes, and an answer without the file to saying no type
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/compared.rs
+touched: crates/alt-server/tests/it/database/browser/raw.rs
+touched: crates/alt-server/tests/it/database/browser/raw/served.rs
