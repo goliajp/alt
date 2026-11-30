@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: a page that takes work and is refused comes again in two seconds, and one account leaves a place to the others
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/costly.rs
+touched: crates/alt-server/src/http/respond.rs
