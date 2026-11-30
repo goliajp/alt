@@ -75,6 +75,21 @@ impl NativeRepo<'_> {
         )?)
     }
 
+    /// `refused`, the refusal of a merge that was to stop and changed
+    /// nothing: the message kept for its commit is forgotten with it.
+    pub(in crate::native) fn not_begun(
+        &self,
+        refused: Box<dyn std::error::Error>,
+    ) -> Box<dyn std::error::Error> {
+        if !said::changed_nothing(refused.as_ref()) {
+            return refused;
+        }
+        match std::fs::remove_file(self.merge_message_path()) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => e.into(),
+            _ => refused,
+        }
+    }
+
     /// The message kept for the merge of `theirs`; where an older alt
     /// began the merge and kept none, git's for a commit without a name.
     fn kept_merge_message(&self, theirs: ObjectId) -> Res<String> {

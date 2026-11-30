@@ -21,6 +21,12 @@ pub(crate) fn refused(text: &str, code: u8) -> Box<dyn std::error::Error> {
     })
 }
 
+/// Whether `error` is the refusal of a command that changed nothing.
+pub(crate) fn changed_nothing(error: &(dyn std::error::Error + 'static)) -> bool {
+    let refusal = error.downcast_ref::<crate::machine::Failure>();
+    refusal.is_some_and(|refusal| refusal.outcome == "not_applied")
+}
+
 /// `error` with `hint` said after it, where it is the refusal of a
 /// command that changed nothing while something is under way: the hint
 /// says that it still is, and how it goes on or is left.

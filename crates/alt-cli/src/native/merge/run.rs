@@ -53,7 +53,8 @@ impl NativeRepo<'_> {
                 let theirs = brought.commit;
                 self.keep_merge_message(theirs, &self.merge_message(&brought, ours, &into)?)?;
                 self.start_merge(theirs)?;
-                self.write_conflicted(&resolved)?;
+                let written = self.write_conflicted(&resolved);
+                written.map_err(|refused| self.not_begun(refused))?;
                 self.say_stopped(&resolved, json, out)?;
                 return Ok(true);
             }
