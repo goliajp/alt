@@ -34,7 +34,7 @@ fn a_task_command_speaks_to_the_service_as_its_caller_beside_a_daemon_another_st
         let daemon = started(&work);
         let (connected, said) = asked(&work, Some(hers), &connect(name), true);
         assert_eq!(daemon_pid(&work), daemon.0, "another daemon was started");
-        assert!(crate::old_daemon::alive(daemon.0), "the daemon is gone");
+        assert!(listens(&work), "the daemon is gone");
         assert_eq!(connected, hers == &own, "{said}");
         let binding = work.join(".alt/task-remotes").join(format!("{name}.json"));
         assert_eq!(binding.exists(), connected);

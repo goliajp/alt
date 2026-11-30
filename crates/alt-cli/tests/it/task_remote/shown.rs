@@ -50,9 +50,13 @@ fn asked(root: &Path, credential: Option<&Path>, args: &[&str], daemon: bool) ->
 /// The daemon a command through one has just started in `root`, ended
 /// when this is dropped: the next command there starts another.
 fn started(root: &Path) -> Stop {
-    let listens = std::os::unix::net::UnixStream::connect(root.join(".alt/daemon.sock"));
-    assert!(listens.is_ok(), "no daemon served the command");
+    assert!(listens(root), "no daemon served the command");
     Stop(daemon_pid(root), false)
+}
+
+/// Whether the daemon of `root` takes a connection.
+fn listens(root: &Path) -> bool {
+    std::os::unix::net::UnixStream::connect(root.join(".alt/daemon.sock")).is_ok()
 }
 
 /// A service with the account `example-user` of the actor `alice`, which
@@ -288,6 +292,6 @@ fn the_credential_a_caller_names_is_asked_with_whichever_the_daemon_was_started_
         let (_, said) = asked(&work, None, &commit, true);
         assert!(plain(&said), "{said}");
         assert_eq!(daemon_pid(&work), daemon.0, "another daemon was started");
-        assert!(crate::old_daemon::alive(daemon.0), "the daemon is gone");
+        assert!(listens(&work), "the daemon is gone");
     }
 }
