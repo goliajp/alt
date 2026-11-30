@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: take the lock of the workspace once for a bisection, where every command that writes takes it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/prepare.rs
+touched: crates/alt-cli/src/native/bisect.rs
+touched: crates/alt-cli/tests/it/bisect.rs
