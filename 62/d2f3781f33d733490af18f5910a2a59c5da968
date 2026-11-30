@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: keep two files of tests under five hundred lines and four tests under fifty
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote.rs
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/bounds_tests.rs
+touched: crates/alt-server/src/browse/costly.rs
+touched: crates/alt-server/src/browse/cursor_tests.rs
+touched: crates/alt-server/tests/it/database/browser/changes.rs
+touched: crates/alt-server/tests/it/database/browser/changes/made.rs
+touched: crates/alt-server/tests/it/database/browser/entries.rs
+touched: crates/alt-server/tests/it/database/browser/stored.rs
