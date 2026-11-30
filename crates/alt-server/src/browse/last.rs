@@ -26,9 +26,10 @@ const WINDOW: usize = 200;
 /// then is asked for again with what the answer says to go on from.
 pub(super) const STEPS: u64 = 8000;
 /// The work of holding what a request says to go on from to what an answer
-/// could have said, which is not taken of the work of the search: more than
-/// any an answer gives takes, two hundred commits each looked for down a path
-/// of two thousand directories.
+/// could have said, which is not taken of the work of the search, nor what is
+/// read for it of what the search may read: more than any an answer gives
+/// takes, two hundred commits each looked for down a path of two thousand
+/// directories.
 const CHECKED: u64 = 1_000_000;
 /// The first line of what a commit says is told up to this many bytes: a
 /// line of a list, which a longer one does not fit.

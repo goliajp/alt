@@ -67,9 +67,11 @@ impl<'a> Reader<'a> {
         self.steps = steps;
         self
     }
-    /// has it do `steps` of work from here on, whatever it did so far
+    /// has it do `steps` of work and read all an answer may from here on,
+    /// whatever it did and read so far
     pub(super) fn allow(&mut self, steps: u64) {
         self.steps = steps;
+        self.remaining = WORK;
     }
     /// Counts `steps` of work done: an answer nobody waits for is ended, and
     /// one that did all the work an answer does.
