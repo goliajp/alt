@@ -28,3 +28,27 @@ fn shipped_configuration_is_written_as_recorded() {
     );
     assert_stored(&format!("{DIR}/example-config.txt"), &written);
 }
+
+/// The actions of the record of operations and the reasons evidence does not
+/// count by, as whoever has words for them reads the list: a word added to
+/// either table is one this file is recorded with anew.
+#[test]
+fn the_words_a_page_has_text_for_are_listed_as_recorded() {
+    let listed = |words: &[&'static str]| {
+        let mut listed = words.to_vec();
+        listed.sort();
+        let all = listed.len();
+        listed.dedup();
+        assert_eq!(listed.len(), all, "a word is in its table twice");
+        listed
+    };
+    let values = alt_json::json!({
+        "audit_actions": listed(alt_server_store::AUDIT_ACTIONS),
+        "evidence_reasons": listed(alt_task::reason::ALL),
+    });
+    let written = alt_json::to_string_pretty(&values).unwrap() + "\n";
+    assert_stored(
+        concat!(env!("CARGO_MANIFEST_DIR"), "/service-values.json"),
+        &written,
+    );
+}
