@@ -15,9 +15,11 @@ fn a_directory_is_listed_a_page_at_a_time_within_what_a_page_is_written_in() {
     let names = |entries: &[TreeEntry]| -> Vec<String> {
         entries.iter().map(|entry| entry.name.clone()).collect()
     };
+    let none = |_| Ok(7);
     // as long a path as is taken: all of it in one page is past a hundred times the bound
-    let deep = [b'd'; 4096];
-    let (all, next) = listed(&deep, directory(10_000), 0, usize::MAX, usize::MAX).unwrap();
+    let deep = [b'd'; 4000];
+    let (all, next, _) =
+        listed(&deep, directory(10_000), 0, (usize::MAX, usize::MAX), none).unwrap();
     assert!(written(&all) > 100 << 20, "{} bytes", written(&all));
     assert_eq!((all.len(), next), (10_000, None));
     let all = names(&all);
@@ -26,7 +28,14 @@ fn a_directory_is_listed_a_page_at_a_time_within_what_a_page_is_written_in() {
     // and they give every entry once and in order
     let (mut seen, mut after, mut pages) = (Vec::new(), 0, 0);
     loop {
-        let (page, next) = listed(&deep, directory(10_000), after, usize::MAX, STRUCTURED).unwrap();
+        let (page, next, _) = listed(
+            &deep,
+            directory(10_000),
+            after,
+            (usize::MAX, STRUCTURED),
+            none,
+        )
+        .unwrap();
         assert!(!page.is_empty() && written(&page) <= STRUCTURED);
         seen.extend(names(&page));
         pages += 1;
@@ -42,17 +51,48 @@ fn a_directory_is_listed_a_page_at_a_time_within_what_a_page_is_written_in() {
     assert!(pages > 10, "{pages} pages");
 
     // near the root the pages are as long as a page is, and more than ten thousand entries are listed
-    let (page, next) = listed(b"src", directory(12_345), 0, ENTRIES, STRUCTURED).unwrap();
+    let (page, next, _) =
+        listed(b"src", directory(12_345), 0, (ENTRIES, STRUCTURED), none).unwrap();
     assert_eq!((page.len(), next), (ENTRIES, Some(ENTRIES)));
-    let (page, next) = listed(b"src", directory(12_345), 12_000, ENTRIES, STRUCTURED).unwrap();
+    let (page, next, _) = listed(
+        b"src",
+        directory(12_345),
+        12_000,
+        (ENTRIES, STRUCTURED),
+        none,
+    )
+    .unwrap();
     assert_eq!((page.len(), next), (345, None));
     assert_eq!(page[0].name, "file-12000");
     // the page after the last is empty, and there is none after that
-    let (page, next) = listed(b"src", directory(12_345), 12_345, ENTRIES, STRUCTURED).unwrap();
+    let (page, next, _) = listed(
+        b"src",
+        directory(12_345),
+        12_345,
+        (ENTRIES, STRUCTURED),
+        none,
+    )
+    .unwrap();
     assert_eq!((page.len(), next), (0, None));
-    let past = listed(b"src", directory(12_345), 12_346, ENTRIES, STRUCTURED);
+    let past = listed(
+        b"src",
+        directory(12_345),
+        12_346,
+        (ENTRIES, STRUCTURED),
+        none,
+    );
     assert!(matches!(past, Err(Error::Precondition("tree page"))));
     // an entry that is past the bound by itself is a page
-    let (page, next) = listed(&deep, directory(3), 0, ENTRIES, 100).unwrap();
+    let (page, next, _) = listed(&deep, directory(3), 0, (ENTRIES, 100), none).unwrap();
     assert_eq!((page.len(), next), (1, Some(1)));
+    // an entry of a path longer than is told is left out, and the page says so
+    let long = [b'd'; 4090];
+    let (page, next, left_out) =
+        listed(&long, directory(3), 0, (ENTRIES, STRUCTURED), none).unwrap();
+    assert_eq!((page.len(), next, left_out), (0, None, true));
+    let (page, _, left_out) =
+        listed(&long[..4085], directory(3), 0, (ENTRIES, STRUCTURED), none).unwrap();
+    assert_eq!((page.len(), left_out), (3, false));
+    // a file is listed with its size
+    assert_eq!(page[0].bytes, Some(7));
 }
