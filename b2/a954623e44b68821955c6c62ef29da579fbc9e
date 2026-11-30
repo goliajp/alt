@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: take a letter that comes apart into plain ones for a name that may be one with them, and ask the file system once whether it takes the forms of a name for one
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files.rs
+touched: crates/alt-cli/src/native/checkout_files/apart.rs
+touched: crates/alt-cli/src/native/checkout_files/near.rs
+touched: crates/alt-cli/src/native/checkout_files/shared.rs
+touched: crates/alt-cli/src/native/checkout_plan/in_the_way.rs
+touched: crates/alt-cli/tests/it/casefold_left/gone.rs
+touched: crates/alt-cli/tests/it/casefold_left/spelt.rs
