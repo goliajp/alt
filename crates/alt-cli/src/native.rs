@@ -18,7 +18,7 @@ use alt_worktree::{
     ChangeKind, Sig, WorkEntry, build_commit_bytes, flatten_tree, index_entries, write_commit,
     write_tree,
 };
-use http_auth::{ANSWER, build_transport, http_auth};
+use http_auth::{ANSWER, build_transport};
 
 mod add;
 mod ahead_behind;
@@ -427,14 +427,8 @@ pub fn clone(
     id: Identity,
     out: &mut impl Write,
 ) -> Res<()> {
-    let target = match dir {
-        Some(d) => d.to_owned(),
-        None => {
-            let derived = derive_clone_dir(url)
-                .ok_or_else(|| format!("cannot derive clone dir from URL '{url}'"))?;
-            cwd.join(derived)
-        }
-    };
+    let (stored, url) = (url, &alt_wire_http::without_password(url));
+    let target = remotes::clone_target(stored, dir, cwd)?;
     let alt_dir = target.join(".alt");
     if alt_dir.exists() {
         return Err(format!("{} already exists", alt_dir.display()).into());
@@ -456,7 +450,7 @@ pub fn clone(
     // freshly-created store
     let mut open = OpenRepo::discover(&target, None, id)?;
     let mut repo = open.repo();
-    repo.remote_add("origin", url, /*json=*/ false, out)?;
+    repo.remote_add("origin", stored, /*json=*/ false, out)?;
     repo.fetch("origin", &[], /*json=*/ false, out)?;
 
     // pick the local branch to materialise: prefer the remote's HEAD
@@ -1231,65 +1225,6 @@ impl<'a> NativeRepo<'a> {
         Ok(())
     }
 
-    /// `alt remote add <name> <url>`: register a git remote. Writes
-    /// `<alt-dir>/remotes/<name>` as a tiny `key=value` text file
-    /// (zero-serde, human-editable; same调性 as `.alt/policy`). Duplicate
-    /// names are rejected so `alt remote add origin <new-url>` doesn't
-    /// silently rewire an existing remote.
-    pub fn remote_add(
-        &mut self,
-        name: &str,
-        url: &str,
-        json: bool,
-        out: &mut impl Write,
-    ) -> Res<()> {
-        check_remote_name(name)?;
-        let path = self.remote_path(name);
-        if path.exists() {
-            return Err(format!("remote '{name}' already exists").into());
-        }
-        std::fs::create_dir_all(path.parent().unwrap())?;
-        let fetch = default_fetch_refspec(name);
-        let body = format!("url={url}\nfetch={fetch}\n");
-        crate::durable::write(&path, body)?;
-        if json {
-            use crate::json::Json;
-            crate::json::emit(
-                out,
-                vec![
-                    ("name", Json::str(name)),
-                    ("url", Json::str(url)),
-                    ("fetch", Json::str(&fetch)),
-                ],
-            )?;
-        } else {
-            writeln!(out, "added remote '{name}' → {url}")?;
-        }
-        Ok(())
-    }
-
-    /// `alt remote remove <name>`: drop a configured remote. The
-    /// `refs/remotes/<name>/*` refs are *not* touched — removing the
-    /// remote config doesn't pretend the ingested history never happened.
-    pub fn remote_remove(&mut self, name: &str, json: bool, out: &mut impl Write) -> Res<()> {
-        let path = self.remote_path(name);
-        if !path.exists() {
-            return Err(format!("no such remote '{name}'").into());
-        }
-        crate::durable::remove_file(&path)?;
-        if json {
-            use crate::json::Json;
-            crate::json::emit(out, vec![("removed", Json::str(name))])?;
-        } else {
-            writeln!(out, "removed remote '{name}'")?;
-        }
-        Ok(())
-    }
-
-    fn remote_path(&self, name: &str) -> PathBuf {
-        self.store.alt_dir.join("remotes").join(name)
-    }
-
     /// `alt identity init [<principal>]`: generate a fresh Ed25519
     /// keypair under `<alt-dir>/identity/<principal>.{pub,sec}`. The
     /// secret file is created with mode 0600; the public file is 0644
@@ -1460,8 +1395,8 @@ impl<'a> NativeRepo<'a> {
     /// thin-pack ingest are follow-up steps once they buy real dogfood.
     ///
     /// Auth: per-remote env vars `ALT_HTTP_USER_<NAME>` +
-    /// `ALT_HTTP_TOKEN_<NAME>` (uppercased, hyphen→underscore). Falls back
-    /// to anonymous (public read).
+    /// `ALT_HTTP_TOKEN_<NAME>` (uppercased, hyphen→underscore), then the user
+    /// and password of the address, then a git credential helper.
     pub fn fetch(
         &mut self,
         remote_name: &str,
@@ -1492,7 +1427,7 @@ impl<'a> NativeRepo<'a> {
             let repo = self.store.git_view()?;
             repo.rewrite_url(&remote.url)?
         };
-        let transport = build_transport(&remote.name, &rewritten_url);
+        let mut transport = build_transport(&remote.name, &rewritten_url)?;
 
         // capability advertisement — surfaces the protocol version and the
         // server's offered commands; we only need to know v2 is supported
@@ -1683,7 +1618,7 @@ impl<'a> NativeRepo<'a> {
             let repo = self.store.git_view()?;
             repo.rewrite_url(&remote.url)?
         };
-        let transport = build_transport(&remote.name, &rewritten_url);
+        let mut transport = build_transport(&remote.name, &rewritten_url)?;
 
         // v1 ref advertisement: the receive-pack endpoint speaks v1 even
         // when we ask for v2 (push isn't in protocol v2 in upstream git)
@@ -1696,7 +1631,7 @@ impl<'a> NativeRepo<'a> {
         // what a signature of this push is over: the nonce the server gave for
         // it, and where the server takes them, the repository as it is named here
         let server_nonce: Option<String> = ad.cap_value(alt_wire::CAP_ALT_NONCE).map(str::to_owned);
-        let pushee = push_signed::pushee(&ad, &transport, self.signs_pushes()?)?;
+        let pushee = push_signed::pushee(&ad, &transport.wire, self.signs_pushes()?)?;
         let signed_for = server_nonce.as_deref().zip(pushee.as_deref());
 
         // resolve the refspecs to (local oid, remote ref name) pairs
