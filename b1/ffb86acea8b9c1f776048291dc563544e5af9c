@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: name repositories in tests by names made up for them
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/reserved_repositories.rs
+touched: crates/alt-server/tests/it/database/operator/serving.rs
+touched: workbench/src/router/routes.test.ts
