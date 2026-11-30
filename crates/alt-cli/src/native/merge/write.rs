@@ -71,18 +71,22 @@ impl NativeRepo<'_> {
     /// What gives way to the resolutions `changed` over the index `was`:
     /// the ignored files of each directory that becomes a file, and the
     /// ignored files where a directory is needed. Refused before the
-    /// first write, as a checkout is, where a file that comes finds a
-    /// file nothing tracks or ignores, the file of another tracked path,
-    /// or a directory that holds what does not give way.
+    /// first write, as a checkout is, where a file that comes, or a
+    /// submodule whose directory is not there, finds a file nothing
+    /// tracks or ignores, the file of another tracked path, or a
+    /// directory that holds what does not give way.
     fn giving_way(&self, changed: &[&Resolved], was: &Whole) -> Res<(Vec<BString>, Vec<BString>)> {
         let tracked = |p: &[u8]| was.contains_key(&BString::from(p.to_vec()));
         let file = |r: &&Resolved| {
             r.worktree.is_some() || r.entry.as_ref().is_some_and(|e| e.mode != 0o160000)
         };
+        // a submodule comes where its directory is, whatever that holds
+        let in_place = |r: &&Resolved| !file(r) && self.abs(&r.path).is_ok_and(|at| at.is_dir());
+        let comes = |r: &&Resolved| (r.worktree.is_some() || r.entry.is_some()) && !in_place(r);
         let leaves =
             |r: &&&Resolved| !r.conflicted && r.entry.is_none() && was.contains_key(&r.path);
         let leaving: Vec<&BString> = changed.iter().filter(leaves).map(|r| &r.path).collect();
-        let come = changed.iter().copied().filter(file).map(|r| &r.path);
+        let come = changed.iter().copied().filter(comes).map(|r| &r.path);
         let standing = self.standing_where(come, &tracked, &leaving)?;
         if let Some(found) = standing.stops() {
             let why = self.why_in_the_way(found, was.keys())?;

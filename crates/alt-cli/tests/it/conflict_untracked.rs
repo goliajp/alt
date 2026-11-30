@@ -131,3 +131,51 @@ fn an_untracked_file_where_both_sides_deleted_one_stays_through_merge_and_abort(
     alike(&trees, "after the abort");
     assert_eq!(working_tree(&trees, "direct")["e.txt"].0, b"mine\n");
 }
+
+/// A step of a rebase that stops in conflict and brings a submodule is
+/// refused where a file nothing tracks is at the submodule's path: the
+/// file stays, and the rebase can be given up.
+#[test]
+fn a_rebase_step_that_stops_puts_no_submodule_over_an_untracked_file() {
+    use crate::like_git::{alt, git, heads, ok};
+    let (made, held) = (
+        alt_os::temp::tempdir().unwrap(),
+        alt_os::temp::tempdir().unwrap(),
+    );
+    let (source, repo) = (made.path(), held.path().join("r"));
+    let commit = |file: Option<&str>, message: &str| {
+        if let Some(content) = file {
+            std::fs::write(source.join("f.txt"), content).unwrap();
+            ok(git(source, &["add", "f.txt"]));
+        }
+        ok(git(source, &["commit", "-q", "-m", message]));
+    };
+    ok(git(source, &["init", "-q", "-b", "main", "."]));
+    commit(Some("base\n"), "base");
+    // `topic` changes the file and brings a submodule, then takes the
+    // submodule away again; `main` changes the file otherwise
+    ok(git(source, &["switch", "-q", "-c", "topic"]));
+    let entry = "160000,1111111111111111111111111111111111111111,sub";
+    ok(git(
+        source,
+        &["update-index", "--add", "--cacheinfo", entry],
+    ));
+    commit(Some("topic\n"), "a submodule");
+    ok(git(source, &["update-index", "--force-remove", "sub"]));
+    commit(None, "no submodule");
+    ok(git(source, &["switch", "-q", "main"]));
+    commit(Some("main\n"), "main");
+    ok(git(source, &["switch", "-q", "topic"]));
+    ok(alt(source, &["import", repo.to_str().unwrap()]));
+    let at = heads(&repo);
+    std::fs::write(repo.join("sub"), "mine\n").unwrap();
+    let out = alt(&repo, &["rebase", "main"]);
+    let said = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert_eq!(out.status.code(), Some(1), "{said}");
+    let why = "untracked working tree file 'sub' would be overwritten";
+    assert!(said.contains(why), "{said}");
+    let mine = || std::fs::read_to_string(repo.join("sub")).unwrap();
+    assert_eq!(mine(), "mine\n");
+    ok(alt(&repo, &["rebase", "--abort"]));
+    assert_eq!((heads(&repo), mine()), (at, "mine\n".to_owned()));
+}
