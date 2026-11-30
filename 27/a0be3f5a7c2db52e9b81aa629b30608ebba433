@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: change the address on a click on a line number without the jump the browser makes to a fragment
+author-type: human
+author: doracawl
+touched: workbench/src/pages/file.tsx
