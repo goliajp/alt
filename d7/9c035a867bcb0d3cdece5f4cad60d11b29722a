@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: ask the ignore rules of a file in the way by the name its directory lists it under
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/spelled.rs
+touched: crates/alt-cli/src/native/checkout_plan/in_the_way.rs
