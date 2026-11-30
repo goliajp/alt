@@ -130,6 +130,11 @@ fn execute(args: &Args) -> Result<Value> {
             let mut store = operator::scrub::opened_as_it_is(&config)?;
             return operator::scrub::refused_objects(&mut store, repository.as_deref());
         }
+        Action::ReservedRepositories => {
+            let mut store = operator::scrub::opened_as_it_is(&config)?;
+            let held = store.repositories_under_reserved_names()?;
+            return Ok(operator::scrub::reserved_repositories(held));
+        }
         _ => (),
     }
     if let Action::Initialize { resume } = &args.command {
@@ -144,14 +149,12 @@ fn execute(args: &Args) -> Result<Value> {
     match &args.command {
         Action::Serve => {
             // a repository has its pages at the path of its name: one named
-            // as a path the server answers for itself would not be reached
+            // as a path the server answers for itself has none, which is
+            // said and keeps no other repository from being served
             let held = store.repositories_under_reserved_names()?;
             drop(store);
             if !held.is_empty() {
-                return Err(Error::Serve(format!(
-                    "repositories are named as paths this version answers for itself and would have no pages: {}",
-                    held.join(", ")
-                )));
+                alt_server_telemetry::repositories_without_pages(&held.join(", "));
             }
             return serve(&config);
         }
@@ -257,6 +260,7 @@ fn main() -> ExitCode {
                     | Action::BackupVerify { .. }
                     | Action::RefusedObjects { .. }
                     | Action::RefusedTrees { .. }
+                    | Action::ReservedRepositories
             );
             let unknown = matches!(error, Error::Unknown | Error::RestoreStage(_))
                 || (writing && matches!(error, Error::Store | Error::Database));
