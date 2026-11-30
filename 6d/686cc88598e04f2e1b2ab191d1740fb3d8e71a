@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: cut a long subject of an operation short where it would push its table wide, and shorten a label so the actions of a file fit one line
+author-type: human
+author: doracawl
+touched: workbench/src/settings-admin.tsx
+touched: workbench/src/shell-copy.ts
