@@ -37,9 +37,8 @@ impl Takes {
 pub(in crate::native) struct Known {
     /// how the directories of each kind take names
     kinds: HashMap<Kind, Takes>,
-    /// the directory the workspace keeps what is its own in, or the one
-    /// that is there above it while the workspace is being made, and
-    /// its kind
+    /// the directory the workspace keeps what is its own in, or that
+    /// of the store while the workspace is being made, and its kind
     own: Option<(PathBuf, Kind)>,
     /// the directory that is there at or above each path, and its kind
     grounds: HashMap<Vec<u8>, (PathBuf, Kind)>,
@@ -129,8 +128,10 @@ impl<'r, 'a> Asking<'r, 'a> {
         let (own, own_kind) = match self.known(|known| known.own.clone()) {
             Some(known) => known,
             None => {
-                let mut own = self.repo.index_path.clone();
-                while own.pop() && !own.is_dir() {}
+                // a workspace that is being made has none yet: the store's
+                // own is asked in, and never the directory of the workspaces
+                let own = self.repo.index_path.parent().filter(|own| own.is_dir());
+                let own = own.unwrap_or(&self.repo.store.alt_dir).to_owned();
                 let found = (own.clone(), Kind::at(&own)?);
                 self.known(|known| known.own = Some(found.clone()));
                 found

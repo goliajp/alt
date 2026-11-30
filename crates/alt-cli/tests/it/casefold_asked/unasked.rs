@@ -152,3 +152,29 @@ fn each_kind_of_directory_is_asked_once_by_a_command_how_it_takes_names() {
         assert_eq!(kinds(command), 1, "{command:?}");
     }
 }
+
+/// A workspace that is being made has no directory of its own to ask
+/// in yet: it asks in that of the store, and puts nothing among the
+/// workspaces of the store, where whatever is there is a workspace.
+#[test]
+fn a_workspace_being_made_asks_nowhere_among_the_workspaces() {
+    let (dir, trees) = (
+        alt_os::temp::tempdir().unwrap(),
+        alt_os::temp::tempdir().unwrap(),
+    );
+    let repo = dir.path();
+    ok(alt(repo, &["init", "."]));
+    commit(repo, &["a"], "base");
+    for name in ["w1", "w2", "w3"] {
+        let tree = trees.path().join(name);
+        ok(alt(
+            repo,
+            &["workspace", "add", name, tree.to_str().unwrap()],
+        ));
+        ok(alt(&tree, &["status"]));
+    }
+    let among = std::fs::read_dir(repo.join(".alt/workspaces")).unwrap();
+    let mut among: Vec<_> = among.map(|entry| entry.unwrap().file_name()).collect();
+    among.sort();
+    assert_eq!(among, ["w1", "w2", "w3"]);
+}
