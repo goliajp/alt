@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: the daemon beside a task command takes a connection to the end
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote/shown.rs
+touched: crates/alt-cli/tests/it/task_remote/shown/beside_daemon.rs
