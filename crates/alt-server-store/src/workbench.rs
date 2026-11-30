@@ -13,6 +13,8 @@ pub struct Page<T> {
 pub struct WorkbenchRepository {
     pub scope: Scope,
     pub default_branch: String,
+    /// whether the repository has that branch
+    pub default_branch_exists: bool,
     pub writes_enabled: bool,
     pub can_review: bool,
     pub can_publish: bool,
@@ -53,7 +55,7 @@ impl Store {
             return Err(Error::Unauthorized);
         }
         // an account that only reads publishes nothing and decides no review, whatever it was granted
-        let rows=tx.query(concat!("SELECT r.id,r.recovery_epoch,r.default_branch,r.writes_enabled,g.publish_records AND w.writes,COALESCE(v.can_review,false) AND w.writes FROM (SELECT COALESCE(", crate::account::standing_of!("$1"), "<>'read_only',true) AS writes) w,alt_repositories r JOIN alt_grants g ON g.repository=r.id AND g.actor_id=$1 LEFT JOIN alt_review_grants v ON v.repository=r.id AND v.actor_id=$1 WHERE g.can_read AND r.id>$2 ORDER BY r.id LIMIT $3"), &[&actor,&after,&bound])?;
+        let rows=tx.query(concat!("SELECT r.id,r.recovery_epoch,r.default_branch,r.writes_enabled,g.publish_records AND w.writes,COALESCE(v.can_review,false) AND w.writes,EXISTS(SELECT 1 FROM alt_refs f WHERE f.repository=r.id AND f.name=r.default_branch) FROM (SELECT COALESCE(", crate::account::standing_of!("$1"), "<>'read_only',true) AS writes) w,alt_repositories r JOIN alt_grants g ON g.repository=r.id AND g.actor_id=$1 LEFT JOIN alt_review_grants v ON v.repository=r.id AND v.actor_id=$1 WHERE g.can_read AND r.id>$2 ORDER BY r.id LIMIT $3"), &[&actor,&after,&bound])?;
         let service_writes = crate::cloud::writes_enabled(&mut tx, &self.spec)?;
         let has_more = rows.len() > limit;
         let items = rows
@@ -67,6 +69,7 @@ impl Store {
                         recovery_epoch: unsigned(row.get(1))?,
                     },
                     default_branch: row.get(2),
+                    default_branch_exists: row.get(6),
                     writes_enabled: row.get::<_, bool>(3) && service_writes,
                     can_publish: row.get(4),
                     can_review: row.get(5),
