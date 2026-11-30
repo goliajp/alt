@@ -13,6 +13,7 @@ mod folded;
 mod left_out;
 mod modes;
 mod moves;
+mod near;
 mod paths;
 #[cfg(debug_assertions)]
 mod racing;

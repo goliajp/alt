@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::os::unix::fs::MetadataExt;
 
 use super::asked::Asked;
+use super::near::to_ask;
 use super::*;
 
 /// A file, to the file system.
@@ -84,22 +85,6 @@ pub(super) struct Clash {
     pub(super) beneath: Vec<usize>,
 }
 
-/// The names among `names` that the file system is asked about: all of
-/// them where it `folds` case, and else those that are the same letters
-/// composed otherwise, the only names such a file system takes for one.
-fn to_ask<'n>(names: impl Iterator<Item = &'n [u8]>, folds: bool) -> Vec<&'n [u8]> {
-    if folds {
-        return names.collect();
-    }
-    let mut composed: HashMap<Vec<u8>, Vec<&[u8]>> = HashMap::new();
-    for name in names.filter(|name| !name.is_ascii()) {
-        let form = alt_worktree::composed(name).unwrap_or_else(|| name.to_vec());
-        composed.entry(form).or_default().push(name);
-    }
-    let alike = composed.into_values().filter(|names| names.len() > 1);
-    alike.flatten().collect()
-}
-
 /// Sorts `items`, each the rest of a path below one directory and the
 /// index of the path, by the name they begin with, and tells in
 /// `clashes` where names that are one name have a file among them.
@@ -166,9 +151,10 @@ impl NativeRepo<'_> {
     /// that of a path the tree keeps.
     pub(in crate::native) fn respelled_by(&self, coming: &Coming) -> Res<Respelled> {
         let mut respelled = Respelled::new();
-        // where case is told apart, only letters beyond the plain ones
-        // are spelled in two ways
-        let folds = self.folds()?;
+        let all = coming.come.iter().map(|(path, _)| *path);
+        if !self.may_meet(all.chain(coming.leave.iter().chain(&coming.held).copied()))? {
+            return Ok(respelled);
+        }
         let leave: HashSet<&[u8]> = coming.leave.iter().map(|p| p.as_slice()).collect();
         let mut known: Option<(Files, Files)> = None;
         let mut met = |found: BString, file: File, path: &BString| -> Res<()> {
@@ -183,7 +169,7 @@ impl NativeRepo<'_> {
             }
             Ok(())
         };
-        for (path, submodule) in coming.come.iter().filter(|(p, _)| folds || !p.is_ascii()) {
+        for (path, submodule) in &coming.come {
             let bytes = path.as_slice();
             let mut below_file = false;
             for at in (0..bytes.len()).filter(|at| bytes[*at] == b'/') {
@@ -251,12 +237,21 @@ impl NativeRepo<'_> {
     /// where the other, to the file system, has a file or a directory of
     /// the same name.
     pub(in crate::native) fn ensure_new_apart(&self, coming: &Coming) -> Res<()> {
-        self.new_apart(coming, self.folds()?)
+        match self.may_meet(coming.come.iter().map(|(path, _)| *path))? {
+            true => self.new_apart(coming, self.folds()?),
+            false => Ok(()),
+        }
+    }
+
+    /// Whether the file system takes any two names for one, of which
+    /// one may be among `paths`: it folds case, or a path has a letter
+    /// beyond the plain ones and the forms of a name are one to it.
+    pub(super) fn may_meet<'p>(&self, mut paths: impl Iterator<Item = &'p BString>) -> Res<bool> {
+        Ok(self.folds()? || (paths.any(|path| !path.is_ascii()) && self.forms_one()?))
     }
 
     pub(super) fn new_apart(&self, coming: &Coming, folds: bool) -> Res<()> {
-        let paths = coming.come.iter().map(|(path, _)| *path);
-        let paths: Vec<&BString> = paths.filter(|path| folds || !path.is_ascii()).collect();
+        let paths: Vec<&BString> = coming.come.iter().map(|(path, _)| *path).collect();
         match self.clashes(&paths, folds)?.first() {
             Some(clash) => {
                 let file = paths[clash.files[0]];
@@ -266,26 +261,5 @@ impl NativeRepo<'_> {
             }
             None => Ok(()),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::to_ask;
-
-    #[test]
-    fn where_case_is_told_apart_only_names_alike_but_for_their_form_are_asked_about() {
-        let (composed, apart) = ("caf\u{e9}", "cafe\u{301}");
-        let names: [&[u8]; 5] = [
-            b"a",
-            b"A",
-            composed.as_bytes(),
-            apart.as_bytes(),
-            "\u{e9}t\u{e9}".as_bytes(),
-        ];
-        assert_eq!(to_ask(names.into_iter(), true), names);
-        let mut asked = to_ask(names.into_iter(), false);
-        asked.sort();
-        assert_eq!(asked, [apart.as_bytes(), composed.as_bytes()]);
     }
 }

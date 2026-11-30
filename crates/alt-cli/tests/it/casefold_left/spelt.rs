@@ -19,21 +19,34 @@ thread_local! {
 
 /// Runs `body` once for each pair of names and place.
 pub(super) fn each(body: impl Fn()) {
+    each_of(&[("a", "A"), (COMPOSED, DECOMPOSED)], body);
+}
+
+/// Runs `body` of a plain letter and a letter that comes apart into it,
+/// which are one name wherever the two forms of a name are.
+pub(super) fn each_plain(body: impl Fn()) {
+    let (kelvin, question, varia) = ("\u{212a}", "\u{37e}", "\u{1fef}");
+    each_of(
+        &[("K", kelvin), (kelvin, "K"), (";", question), (varia, "`")],
+        body,
+    );
+}
+
+fn each_of(pairs: &[(&'static str, &'static str)], body: impl Fn()) {
     let folding = crate::casefold::place();
-    let mut all = vec![
-        (("a", "A"), folding.clone()),
-        ((COMPOSED, DECOMPOSED), folding),
-    ];
     let made = std::env::temp_dir();
     let probe = alt_os::temp::tempdir_in(&made).unwrap();
     std::fs::write(probe.path().join(COMPOSED), "").unwrap();
-    if probe.path().join(DECOMPOSED).exists() {
-        all.push(((COMPOSED, DECOMPOSED), made));
-    }
-    for (names, place) in all {
-        eprintln!("{names:?} in {}", place.display());
-        NOW.with(|now| *now.borrow_mut() = Some((names, place)));
-        body();
+    let forms = probe.path().join(DECOMPOSED).exists();
+    for names in pairs {
+        // told apart by its case alone, a pair is two names there
+        let apart = forms && !names.0.eq_ignore_ascii_case(names.1);
+        let places = [Some(folding.clone()), apart.then(|| made.clone())];
+        for place in places.into_iter().flatten() {
+            eprintln!("{names:?} in {}", place.display());
+            NOW.with(|now| *now.borrow_mut() = Some((*names, place)));
+            body();
+        }
     }
     NOW.with(|now| *now.borrow_mut() = None);
 }

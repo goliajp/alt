@@ -26,6 +26,8 @@ pub(in crate::native) struct Looked {
     /// the ignored files in each directory that is to become a file;
     /// none where it holds what does not give way
     beneath: HashMap<BString, Option<Vec<BString>>>,
+    /// whether the file system takes the forms of a name for one
+    pub(in crate::native) forms: Option<bool>,
 }
 
 impl NativeRepo<'_> {

@@ -7,6 +7,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use super::apart::{Coming, Respelled};
 use super::asked::Asked;
+use super::near::{lowered, may_be_one};
 use super::spelled::steps;
 use super::*;
 
@@ -17,39 +18,19 @@ pub(in crate::native) struct Whose {
     /// where case is not told apart, the paths of plain letters by those
     /// letters in lower case
     lowered: HashMap<Vec<u8>, Vec<BString>>,
-    /// the paths with a letter beyond those: a file system may take such
-    /// a name for another in ways only it knows
-    wide: Vec<BString>,
+    /// the paths gone through one by one: those with a letter beyond
+    /// the plain ones, and every path where case is told apart
+    rest: Vec<BString>,
     folds: bool,
     /// which file each path looked at is
     files: HashMap<BString, Option<(u64, u64)>>,
     listed: Listed,
 }
 
-/// Whether a file system may take the two paths for one: step by step
-/// they are the same letters but for their case where `folds`, or both
-/// have letters beyond the plain ones, or one has where `folds`.
-fn may_be_one(a: &[u8], b: &[u8], folds: bool) -> bool {
-    let step = |(a, b): (&[u8], &[u8])| match (a.is_ascii(), b.is_ascii()) {
-        (true, true) => a == b || (folds && a.eq_ignore_ascii_case(b)),
-        (false, false) => true,
-        _ => folds,
-    };
-    steps(a).count() == steps(b).count() && steps(a).zip(steps(b)).all(step)
-}
-
-/// A number two plain names that differ in case alone have in common.
-fn lowered(path: &[u8]) -> u64 {
-    let step = |hash: u64, byte: &u8| {
-        (hash ^ u64::from(byte.to_ascii_lowercase())).wrapping_mul(0x0000_0100_0000_01b3)
-    };
-    path.iter().fold(0xcbf2_9ce4_8422_2325, step)
-}
-
 impl Whose {
     /// The paths kept that `path` may be another spelling of.
     fn near(&self, path: &BString) -> Vec<BString> {
-        if self.lowered.is_empty() && self.wide.is_empty() {
+        if self.lowered.is_empty() && self.rest.is_empty() {
             return Vec::new();
         }
         let near = |other: &&BString| *other != path && may_be_one(path, other, self.folds);
@@ -58,8 +39,8 @@ impl Whose {
             true => plain.into_iter().flatten().filter(near).collect(),
             false => self.lowered.values().flatten().filter(near).collect(),
         };
-        let wide = self.wide.iter().filter(near);
-        [plain, wide.collect::<Vec<_>>()]
+        let rest = self.rest.iter().filter(near);
+        [plain, rest.collect::<Vec<_>>()]
             .concat()
             .into_iter()
             .cloned()
@@ -68,7 +49,23 @@ impl Whose {
 }
 
 impl NativeRepo<'_> {
+    /// Whether the file system takes a name whose letters are put
+    /// together and the same name with them taken apart for one name:
+    /// asked of it, once for a checkout, with a letter that has been of
+    /// two forms as long as there have been forms.
+    pub(in crate::native) fn forms_one(&self) -> Res<bool> {
+        if let Some(known) = self.looked.borrow().as_ref().and_then(|l| l.forms) {
+            return Ok(known);
+        }
+        let forms = ["\u{e4}".as_bytes(), "a\u{308}".as_bytes()];
+        let one = Asked::at(&self.root)?.grouped(forms.into_iter())?.len() == 1;
+        self.looked.borrow_mut().get_or_insert_default().forms = Some(one);
+        Ok(one)
+    }
+
     /// The paths `tracked`, kept to be asked whose file a name reaches.
+    /// None is kept where the file system takes no two names for one:
+    /// it tells case apart, and the forms of a name.
     pub(in crate::native) fn whose<'p>(
         &self,
         tracked: impl Iterator<Item = &'p BString>,
@@ -77,14 +74,17 @@ impl NativeRepo<'_> {
             folds: self.folds()?,
             ..Whose::default()
         };
+        let mut tracked = tracked.peekable();
+        if !whose.folds && (tracked.peek().is_none() || !self.forms_one()?) {
+            return Ok(whose);
+        }
         for path in tracked {
-            match path.is_ascii() {
-                false => whose.wide.push(path.clone()),
-                true if whose.folds => {
+            match whose.folds && path.is_ascii() {
+                true => {
                     let lowered = whose.lowered.entry(path.to_ascii_lowercase());
                     lowered.or_default().push(path.clone());
                 }
-                true => {}
+                false => whose.rest.push(path.clone()),
             }
         }
         Ok(whose)
@@ -92,8 +92,9 @@ impl NativeRepo<'_> {
 
     /// [`whose`](Self::whose) of those among `tracked` that one of the
     /// paths `of` may be another spelling of: no other is ever asked
-    /// about, and none is kept. Of plain names told apart by their case
-    /// there are none, and nothing of `tracked` is looked at.
+    /// about, and none is kept. Told apart by its case, a plain name is
+    /// one with none but a name of other letters: where there is none
+    /// of those on either side, nothing is kept or asked.
     pub(in crate::native) fn whose_near<'p>(
         &self,
         of: &[&BString],
@@ -101,12 +102,12 @@ impl NativeRepo<'_> {
     ) -> Res<Whose> {
         let folds = self.folds()?;
         let wide = of.iter().any(|path| !path.is_ascii());
-        if !folds && !wide {
-            return self.whose(std::iter::empty());
-        }
-        let plain: HashSet<u64> = of.iter().map(|path| lowered(path)).collect();
+        let plain: HashSet<u64> = match folds {
+            true => of.iter().map(|path| lowered(path)).collect(),
+            false => HashSet::new(),
+        };
         let near = |path: &&BString| match path.is_ascii() {
-            true => folds && (wide || plain.contains(&lowered(path))),
+            true => wide || plain.contains(&lowered(path)),
             false => true,
         };
         self.whose(tracked.filter(near))
@@ -269,25 +270,5 @@ impl NativeRepo<'_> {
             }
         }
         Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::may_be_one;
-
-    #[test]
-    fn two_paths_may_be_one_only_where_each_step_may() {
-        assert!(may_be_one(b"Dir/a", b"dir/A", true));
-        assert!(!may_be_one(b"Dir/a", b"dir/A", false));
-        assert!(!may_be_one(b"dir/a", b"dir/b", true));
-        assert!(!may_be_one(b"dir/a", b"a", true));
-        // a name composed in one way and in the other
-        let (composed, apart) = ("d/\u{e9}", "d/e\u{301}");
-        assert!(may_be_one(composed.as_bytes(), apart.as_bytes(), false));
-        assert!(!may_be_one(composed.as_bytes(), b"D/e", false));
-        // a letter beyond the plain ones may fold to a plain one
-        assert!(may_be_one("\u{212a}".as_bytes(), b"k", true));
-        assert!(!may_be_one("\u{212a}".as_bytes(), b"k", false));
     }
 }
