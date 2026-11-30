@@ -84,7 +84,8 @@ pub fn asked(stream: &mut (impl std::io::Read + std::io::Write)) -> std::io::Res
         crate::daemon::write_frame(stream, said.as_bytes())?;
         frame = crate::daemon::read_frame(stream)?;
     }
-    crash_point!("served");
+    #[cfg(debug_assertions)]
+    crate::crash::noted("served");
     Ok(frame)
 }
 
