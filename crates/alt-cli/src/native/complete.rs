@@ -63,7 +63,8 @@ impl NativeRepo<'_> {
                     answer.group(group::REMOTES);
                 }
                 for remote in &remotes {
-                    answer.candidate(&remote.name, &remote.url);
+                    let url = alt_wire_http::without_password(&remote.url);
+                    answer.candidate(&remote.name, &url);
                 }
             }
             "refspec" => self.refspecs(asked, answer)?,

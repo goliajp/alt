@@ -16,15 +16,18 @@
 //! of one that failed, even after its whole answer, as cut short. A client
 //! that goes away has the service's output closed, and the service ends.
 
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::thread;
 
 mod ended;
+mod guarded;
+mod head;
 mod held;
 mod pack_dir;
+pub use guarded::{Guard, spawn_guarded};
 
 /// Spawn the test HTTP server bound to a free port on 127.0.0.1, returning
 /// the URL prefix. The listener thread is leaked; the OS cleans it up when
@@ -35,53 +38,45 @@ pub fn spawn(repo_dir: PathBuf) -> String {
 
 /// [`spawn`], with `env` set on every git process the server runs.
 pub fn spawn_with_env(repo_dir: PathBuf, env: Vec<(String, String)>) -> String {
+    serve(repo_dir, env, None)
+}
+
+fn serve(
+    repo_dir: PathBuf,
+    env: Vec<(String, String)>,
+    guard: Option<std::sync::Arc<Guard>>,
+) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     let url = format!("http://127.0.0.1:{port}");
     thread::spawn(move || {
         for stream in listener.incoming() {
             let Ok(stream) = stream else { continue };
-            let (repo_dir, env) = (repo_dir.clone(), env.clone());
+            let (repo_dir, env, guard) = (repo_dir.clone(), env.clone(), guard.clone());
             thread::spawn(move || {
-                let _ = handle_one(stream, &repo_dir, &env);
+                let _ = handle_one(stream, &repo_dir, &env, guard.as_deref());
             });
         }
     });
     url
 }
 
-fn handle_one(mut stream: TcpStream, repo: &Path, env: &[(String, String)]) -> std::io::Result<()> {
+fn handle_one(
+    mut stream: TcpStream,
+    repo: &Path,
+    env: &[(String, String)],
+    guard: Option<&Guard>,
+) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream.try_clone()?);
-
-    let mut line = String::new();
-    reader.read_line(&mut line)?;
-    let parts: Vec<&str> = line.trim_end().split(' ').collect();
-    if parts.len() < 3 {
+    let Some(asked) = head::read(&mut reader)? else {
         return Ok(());
-    }
-    let method = parts[0].to_owned();
-    let url = parts[1].to_owned();
-
-    let mut content_length: usize = 0;
-    let mut git_protocol: Option<String> = None;
-    loop {
-        let mut header = String::new();
-        reader.read_line(&mut header)?;
-        let trimmed = header.trim_end_matches(['\r', '\n']);
-        if trimmed.is_empty() {
-            break;
-        }
-        let lower = trimmed.to_ascii_lowercase();
-        if let Some(v) = lower.strip_prefix("content-length:") {
-            content_length = v.trim().parse().unwrap_or(0);
-        }
-        if let Some(v) = lower.strip_prefix("git-protocol:") {
-            git_protocol = Some(v.trim().to_string());
-        }
-    }
-
-    let mut body = vec![0u8; content_length];
+    };
+    let (method, url, git_protocol) = (asked.method, asked.url, asked.git_protocol);
+    let mut body = vec![0u8; asked.content_length];
     reader.read_exact(&mut body)?;
+    if guard.is_some_and(|guard| !guard.admits(asked.host, asked.authorization)) {
+        return stream.write_all(guarded::REFUSAL);
+    }
 
     let push = url.contains("git-receive-pack");
     let (service, subcommand) = if push {

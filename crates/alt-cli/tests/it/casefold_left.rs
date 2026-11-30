@@ -8,7 +8,7 @@ use crate::casefold::{clean, code, folded, place};
 use crate::casefold_dirs::{read, told};
 use crate::casefold_meet::{MEET, imported, nothing_pending, put, source};
 use crate::casefold_wider::cut;
-use crate::like_git::{alt, alt_daemon, git, heads, index, ok};
+use crate::like_git::{alt, alt_daemon, git, heads, index, ok, workspaces};
 
 /// The paths a warning of paths that collided names, sorted.
 fn warned(text: &str) -> Vec<String> {
@@ -79,7 +79,8 @@ fn not_made(repo: &Path, name: &str, tree: &Path, branch: &str) {
     );
     assert_eq!(code(&out), Some(1), "{}", err(&out));
     assert!(err(&out).contains(MEET), "{}", err(&out));
-    assert!(!ok(alt(repo, &["workspace", "list"])).contains(name));
+    let listed = ok(alt(repo, &["workspace", "list"]));
+    assert!(!workspaces(&listed).contains(&name), "{listed}");
     assert!(!repo.join(".alt/workspaces").join(name).exists());
     let left: Vec<_> = std::fs::read_dir(tree).unwrap().collect();
     assert!(left.is_empty(), "{left:?}");

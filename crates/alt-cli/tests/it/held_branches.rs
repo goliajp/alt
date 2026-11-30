@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use crate::like_git::{Pair, alt, fails, git, heads, ok};
+use crate::like_git::{Pair, alt, fails, git, heads, ok, workspaces};
 use crate::of_late;
 
 /// `main` gone one commit on from where `topic`, with two commits of its
@@ -67,7 +67,8 @@ fn no_second_tree(pair: &Pair) {
         "{ours}"
     );
     assert!(!tree.join(".alt").exists());
-    assert!(!ok(alt(&pair.alt, &["workspace", "list"])).contains("second"));
+    let listed = ok(alt(&pair.alt, &["workspace", "list"]));
+    assert!(!workspaces(&listed).contains(&"second"), "{listed}");
 }
 
 #[test]

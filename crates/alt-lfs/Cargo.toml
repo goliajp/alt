@@ -6,6 +6,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+alt-base64.workspace = true
 alt-hash.workspace = true
 alt-json.workspace = true
 ureq.workspace = true

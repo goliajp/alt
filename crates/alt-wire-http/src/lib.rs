@@ -81,7 +81,7 @@ pub struct BasicAuth {
 /// A handle to one git remote. Cheap to construct; each request goes out
 /// on a connection of its own.
 pub struct GitTransport {
-    base_url: String,
+    base_url: Result<String, UserinfoError>,
     auth: Option<BasicAuth>,
     agent: ureq::Agent,
 }
@@ -89,17 +89,20 @@ pub struct GitTransport {
 impl GitTransport {
     /// Build a transport bound to `base_url` — the repository URL, e.g.
     /// `https://github.com/user/repo.git`. Trailing slashes are stripped
-    /// so the caller can be sloppy.
+    /// so the caller can be sloppy. A `user[:password]@` before the host is
+    /// taken off it, and is the credentials of the requests.
     pub fn new(base_url: impl Into<String>) -> Self {
-        let mut url = base_url.into();
-        while url.ends_with('/') {
-            url.pop();
-        }
+        let (base_url, auth) = userinfo::sent_to(&base_url.into());
         Self {
-            base_url: url,
-            auth: None,
+            base_url,
+            auth,
             agent: agent(Duration::from_secs(30)),
         }
+    }
+
+    fn base(&self) -> Result<&str, TransportError> {
+        let base = self.base_url.as_deref();
+        base.map_err(|e| TransportError::Other(format!("the address {e}")))
     }
 
     /// Attach Basic auth credentials. Without this the transport sends
@@ -123,7 +126,7 @@ impl GitTransport {
     /// are named here as they are sent.
     pub fn pushed_to(&self) -> Result<String, TransportError> {
         let service = Service::ReceivePack.name();
-        let url = format!("{}/{service}", self.base_url);
+        let url = format!("{}/{service}", self.base()?);
         let sent = self.agent.post(&url).request_url();
         let sent = sent.map_err(|e| TransportError::Other(e.to_string()))?;
         let of_scheme = match sent.scheme() {
@@ -145,7 +148,7 @@ impl GitTransport {
     /// Returns the body, read into memory: one of more than `most` bytes is
     /// an error.
     pub fn info_refs(&self, svc: Service, most: u64) -> Result<Vec<u8>, TransportError> {
-        let url = format!("{}/info/refs?service={}", self.base_url, svc.name());
+        let url = format!("{}/info/refs?service={}", self.base()?, svc.name());
         let mut req = self
             .agent
             .get(&url)
@@ -178,7 +181,7 @@ impl GitTransport {
     }
 
     fn sent(&self, svc: Service, body: &[u8]) -> Result<ureq::Response, TransportError> {
-        let url = format!("{}/{}", self.base_url, svc.name());
+        let url = format!("{}/{}", self.base()?, svc.name());
         let mut req = self
             .agent
             .post(&url)
@@ -385,9 +388,11 @@ mod tests {
     #[test]
     fn base_url_trailing_slashes_are_stripped() {
         let t = GitTransport::new("https://github.com/user/repo.git///");
-        assert_eq!(t.base_url, "https://github.com/user/repo.git");
+        assert_eq!(t.base().unwrap(), "https://github.com/user/repo.git");
     }
 }
 
 pub mod device;
 pub mod native;
+mod userinfo;
+pub use userinfo::{UrlUser, UserinfoError, escaped, split_userinfo, without_password};
