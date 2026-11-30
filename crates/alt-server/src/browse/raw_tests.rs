@@ -115,15 +115,12 @@ impl Files {
 }
 
 #[test]
-fn a_file_is_given_under_headers_that_keep_it_from_running_and_asked_of_again_each_time() {
+fn a_file_is_given_under_headers_that_keep_it_from_running_and_from_being_kept() {
     let files = Files::new();
     let whole = files.at(b"ten", &Conditions::default()).unwrap();
     assert_eq!(whole.status, 200);
     assert_eq!(whole.content_type, Some("text/plain; charset=utf-8"));
-    assert_eq!(
-        header(&whole, "Cache-Control").unwrap(),
-        "private, no-cache"
-    );
+    assert_eq!(header(&whole, "Cache-Control").unwrap(), "no-store");
     let policy = header(&whole, "Content-Security-Policy").unwrap();
     assert_eq!(policy, "sandbox; default-src 'none'");
     assert_eq!(header(&whole, "Accept-Ranges").unwrap(), "bytes");
@@ -146,7 +143,7 @@ fn one_who_has_the_file_is_told_so_under_the_headers_it_was_given_with_and_nothi
     assert!(same.body.rest.is_none() && same.content_type.is_none());
     // what an answer with the file would say of how it is kept, and no more
     assert_eq!(header(&same, "ETag"), Some(tag.clone()));
-    assert_eq!(header(&same, "Cache-Control").unwrap(), "private, no-cache");
+    assert_eq!(header(&same, "Cache-Control").unwrap(), "no-store");
     assert_eq!(header(&same, "Content-Disposition"), None);
     assert_eq!(header(&same, "Content-Range"), None);
     let unmet = conditions(|asked| asked.if_match = Some("\"another\"".into()));

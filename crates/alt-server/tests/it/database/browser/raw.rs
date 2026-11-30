@@ -51,7 +51,7 @@ fn the_bytes_of_a_file_are_given_as_what_they_are_and_as_nothing_that_runs() {
         assert_eq!(policy, "sandbox; default-src 'none'", "{path}");
         assert_eq!(told.header("accept-ranges"), "bytes", "{path}");
         let kept = told.header("cache-control");
-        assert_eq!(kept, "private, no-cache", "{path}");
+        assert_eq!(kept, "no-store", "{path}");
         let named = format!("HEAD:{path}");
         let blob = ok(served.work.path(), &served.f.token, &["rev-parse", &named]);
         assert_eq!(told.header("etag"), format!("\"{}\"", text(blob)));
@@ -97,8 +97,8 @@ fn a_file_is_asked_for_by_a_ref_or_by_a_commit_and_asked_of_again_each_time_it_i
     let fixed = served.ask(&format!("commit={commit}&path={notes}"), &[]);
     let moving = served.ask(&format!("ref=main&path={notes}"), &[]);
     assert_eq!((fixed.status, moving.status), (200, 200));
-    assert_eq!(moving.header("cache-control"), "private, no-cache");
-    assert_eq!(fixed.header("cache-control"), "private, no-cache");
+    assert_eq!(moving.header("cache-control"), "no-store");
+    assert_eq!(fixed.header("cache-control"), "no-store");
     assert_eq!(fixed.body, moving.body);
     assert_eq!(moving.header("etag"), fixed.header("etag"));
     let whole = served.ask(&format!("ref=refs/heads/main&path={notes}"), &[]);
@@ -131,7 +131,7 @@ fn a_file_is_given_in_part_and_not_again_to_one_who_has_it() {
     assert_eq!(same.header("etag"), tag);
     // it is told how the file is kept as the answer with the file told it,
     // and nothing of a file that is not sent
-    assert_eq!(same.header("cache-control"), "private, no-cache");
+    assert_eq!(same.header("cache-control"), "no-store");
     assert_eq!(same.header("x-content-type-options"), "nosniff");
     let policy = same.header("content-security-policy");
     assert_eq!(policy, "sandbox; default-src 'none'");

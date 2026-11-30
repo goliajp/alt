@@ -62,14 +62,14 @@ impl Answer {
     }
 }
 
-/// The headers every answer about a file of that tag has. Who may read the
-/// file is asked of the service every time it is shown: a browser keeps it
-/// only to be told that it has not changed.
+/// The headers every answer about a file of that tag has. A browser keeps
+/// nothing of the file: what one who may read it no longer was shown is not
+/// there to go back to, and who may read it is asked every time it is shown.
 fn kept(tag: &str) -> Vec<(&'static str, String)> {
     let policy = "sandbox; default-src 'none'";
     vec![
         ("ETag", tag.to_owned()),
-        ("Cache-Control", "private, no-cache".to_owned()),
+        ("Cache-Control", "no-store".to_owned()),
         ("Content-Security-Policy", policy.to_owned()),
         ("Accept-Ranges", "bytes".to_owned()),
     ]
