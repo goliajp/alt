@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: say that the lines counted of a cut file are its first, offer no raw content past what is answered, and keep the actions of a file together
+author-type: human
+author: doracawl
+touched: workbench/src/browse-copy.ts
+touched: workbench/src/data/browse.ts
+touched: workbench/src/pages/file.test.tsx
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/shell-copy.ts
+touched: workbench/src/style-pages.css
