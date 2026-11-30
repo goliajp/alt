@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use super::super::checkout_files::{Whose, names_control_directory};
+use super::super::checkout_files::{Listed, Whose, names_control_directory};
 use super::super::*;
 use super::holds_untracked;
 use super::standing::{Found, Standing, There};
@@ -14,6 +14,7 @@ pub(in crate::native) struct Rules<'r> {
     hidden: Option<alt_worktree::Hidden<'r>>,
     /// which file each tracked path is, read when a file is found
     tracked: Option<Whose>,
+    listed: Listed,
 }
 
 /// What one checkout found in its way: it asks more than once, and
@@ -32,11 +33,15 @@ impl NativeRepo<'_> {
         Rules {
             hidden: None,
             tracked: None,
+            listed: Listed::default(),
         }
     }
 
-    /// Whether a rule hides `found`: the settings and the ignore files
-    /// outside the working tree are read when the first file is asked of.
+    /// Whether a rule hides `found`, asked by the name its directory
+    /// lists it under: a rule is held against that name, as a scan holds
+    /// it, and not against another spelling a path that comes reaches the
+    /// file by. The settings and the ignore files outside the working
+    /// tree are read when the first file is asked of.
     fn rule_hides<'r>(&'r self, found: &BString, rules: &mut Rules<'r>) -> Res<bool> {
         if rules.hidden.is_none() {
             let excludes = self.exclude_files(&self.settings()?)?;
@@ -44,7 +49,8 @@ impl NativeRepo<'_> {
             rules.hidden = Some(alt_worktree::Hidden::new(&self.root, &excludes)?);
         }
         let hidden = rules.hidden.as_mut().expect("just made");
-        Ok(hidden.by(found)?.is_some())
+        let found = self.as_listed(found, &mut rules.listed)?;
+        Ok(hidden.by(&found)?.is_some())
     }
 
     /// Whether the file at `found` is that of a `tracked` path which the

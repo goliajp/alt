@@ -7,6 +7,7 @@
 use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::os::unix::fs::MetadataExt;
 
 use super::asked::Asked;
 use super::*;
@@ -43,6 +44,24 @@ impl Listed {
             self.missed.insert(at);
         }
         Ok(found)
+    }
+}
+
+impl Listed {
+    /// The name `dir` lists for the file `name` reaches in it; `name`
+    /// where it is listed so, or reaches none.
+    fn name_of(&mut self, dir: &Path, name: &OsStr) -> Res<OsString> {
+        let file = |name: &OsStr| {
+            let there = dir.join(name).symlink_metadata().ok();
+            there.map(|m| (m.dev(), m.ino()))
+        };
+        let reached = file(name);
+        if reached.is_none() || self.lists(dir, name)? {
+            return Ok(name.to_owned());
+        }
+        let names = self.names.get(dir).into_iter().flatten();
+        let listed = names.into_iter().find(|listed| file(listed) == reached);
+        Ok(listed.map_or_else(|| name.to_owned(), OsString::clone))
     }
 }
 
@@ -85,6 +104,22 @@ impl NativeRepo<'_> {
             at.push(name);
         }
         Ok(false)
+    }
+
+    /// The path `path` reaches a file by, as the directories list each
+    /// step of it: the spelling a scan of the working tree finds it by.
+    pub(in crate::native) fn as_listed(&self, path: &[u8], listed: &mut Listed) -> Res<BString> {
+        listed.composed = self.composes()?;
+        let (mut at, mut spelled) = (self.root.clone(), Vec::new());
+        for step in steps(path) {
+            let name = listed.name_of(&at, OsStr::from_bytes(step))?;
+            if !spelled.is_empty() {
+                spelled.push(b'/');
+            }
+            spelled.extend_from_slice(name.as_bytes());
+            at.push(name);
+        }
+        Ok(BString::from(spelled))
     }
 
     /// Whether a name a directory lists is taken composed, as the scan
