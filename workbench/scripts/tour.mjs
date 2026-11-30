@@ -9,7 +9,8 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { closeMenu, lowContrast, origin, setLocale, setTheme, settled, signIn, signOut, start } from './acceptance-lib.mjs';
 import { states } from './tour-states.mjs';
-import { also, colours, each, morePages } from './tour-more.mjs';
+import { also, colours, each } from './tour-also.mjs';
+import { morePages } from './tour-more.mjs';
 
 const repository = process.env.ALT_TOUR_REPOSITORY, history = process.env.ALT_TOUR_HISTORY;
 const login = process.env.ALT_TOUR_LOGIN, reader = process.env.ALT_TOUR_READER;
