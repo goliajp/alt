@@ -151,10 +151,11 @@ impl Walk<'_> {
         Ok(())
     }
 
-    /// Where the file system takes names that differ in case for one:
-    /// the name the listing has for what `name` reaches there, a
-    /// directory or not as `dir` says. The file system tells which it is,
-    /// by the file the two names reach.
+    /// Where the file system takes two names for one: the name the
+    /// listing has for what `name` reaches there, a directory or not as
+    /// `dir` says. The file system tells which it is, by the file the two
+    /// names reach. Where it tells case apart it is not asked of plain
+    /// names alone: such a one has one form, and is no other's.
     fn spelled(
         &self,
         fd: &DirFd,
@@ -162,7 +163,9 @@ impl Walk<'_> {
         name: &[u8],
         dir: bool,
     ) -> io::Result<Option<usize>> {
-        if !self.ignore_case {
+        let wide = |other: &[u8]| !name.is_ascii() || !other.is_ascii();
+        let plain = || (0..names.len()).all(|item| names.name(item).is_ascii());
+        if !self.ignore_case && name.is_ascii() && plain() {
             return Ok(None);
         }
         let reached = std::ffi::CString::new(name).map_err(io::Error::other)?;
@@ -177,6 +180,7 @@ impl Walk<'_> {
         for item in 0..names.len() {
             let same = |s: crate::snapshot::FileStat| (s.dev, s.ino) == (stat.dev, stat.ino);
             if (names.kind(item) == Kind::Dir) == dir
+                && (self.ignore_case || wide(names.name(item)))
                 && fd.stat(names.c_name(item))?.is_some_and(same)
             {
                 return Ok(Some(item));

@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use super::spelt::{alt, each, folds_case, in_case, named, one_file, read};
+use super::spelt::{alt, each, in_case, named, one_file, read};
 use super::stopped::{Source, left_alone};
 use crate::like_git::{index, ok};
 
@@ -71,20 +71,43 @@ fn a_file_added_or_moved_under_another_spelling_is_one_path_of_the_index() {
         let (_held, repo) = source().imported("main");
         // the two names beside `c`
         let both = |repo: &Path| staged(repo).len() > 2;
-        // named in the other spelling
+        // named in the other spelling: a path is taken as it is spelled,
+        // as by git, and nothing is staged for the one the index has
         std::fs::write(named(&repo, "a"), "more\n").unwrap();
         let added = alt(&repo, &["add", "A"]);
         assert!(!both(&repo), "{added:?}");
-        // listed in the other spelling
-        std::fs::rename(named(&repo, "a"), named(&repo, "A")).unwrap();
-        for command in [
-            &["add", "A"][..],
-            &["add", "-A"],
-            &["commit", "-a", "-m", "x"],
-        ] {
-            let added = alt(&repo, command);
-            assert!(!both(&repo), "{command:?}: {added:?}");
-        }
+        // listed in the other spelling, it is the file of the path the
+        // index has to a scan: changed, and no file nothing tracks
+        let respell = || {
+            // by way of another name: a name is not always listed anew
+            // for a rename to another form of itself
+            std::fs::rename(named(&repo, "a"), repo.join("moved")).unwrap();
+            std::fs::rename(repo.join("moved"), named(&repo, "A")).unwrap();
+        };
+        respell();
+        let unstaged = |what: &dyn std::fmt::Debug| {
+            let state = ok(alt(&repo, &["status"]));
+            let changed = state.contains("not staged") && !state.contains("Untracked");
+            assert!(
+                changed && !state.contains("to be committed"),
+                "{what:?}: {state}"
+            );
+        };
+        unstaged(&"listed otherwise");
+        ok(alt(&repo, &["stash", "-u"]));
+        assert_eq!(read(&repo, "a"), "1\n");
+        ok(alt(&repo, &["stash", "pop"]));
+        assert_eq!(read(&repo, "a"), "more\n");
+        respell();
+        let added = alt(&repo, &["add", "A"]);
+        assert!(!both(&repo), "{added:?}");
+        unstaged(&added);
+        // staged with all else, it is staged for the path the index has
+        let added = alt(&repo, &["add", "-A"]);
+        assert!(!both(&repo), "{added:?}");
+        all_staged(&repo, &added);
+        ok(alt(&repo, &["commit", "-m", "x"]));
+        crate::casefold::clean(&repo, false);
         // another file is not moved onto the name
         let (code, _) = left_alone(&repo, &["mv", "c", "a"]);
         assert_ne!(code, Some(0));
@@ -92,6 +115,15 @@ fn a_file_added_or_moved_under_another_spelling_is_one_path_of_the_index() {
         assert_ne!(code, Some(0));
         assert!(!both(&repo));
     });
+}
+
+/// What the file holds is staged for the path the index has, and
+/// nothing is left to stage.
+fn all_staged(repo: &Path, what: &dyn std::fmt::Debug) {
+    let state = ok(alt(repo, &["status"]));
+    let staged = state.contains("to be committed") && state.contains("modified:");
+    let rest = state.contains("not staged") || state.contains("Untracked");
+    assert!(staged && !rest, "{what:?}: {state}");
 }
 
 /// `main` has `a`, `A` with `other` in it, and `c`, so that an index
@@ -157,11 +189,7 @@ fn the_one_file_of_two_paths_an_import_brought_is_written_and_removed_for_neithe
         ok(alt(&repo, &["commit", "-m", "one path"]));
         ok(alt(&repo, &["restore", "a"]));
         assert_eq!(read(&repo, "a"), "1\n");
-        // where case is told apart the scan goes by the name the
-        // directory lists, in whichever form the file was made
-        if folds_case() {
-            crate::casefold::clean(&repo, false);
-        }
+        crate::casefold::clean(&repo, false);
     });
 }
 
