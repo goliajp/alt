@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: serve over a repository named as a path the server answers for itself and say so in the log, and list such repositories to the operator without serving
+author-type: human
+author: doracawl
+touched: crates/alt-server-telemetry/src/failures.rs
+touched: crates/alt-server-telemetry/src/lib.rs
+touched: crates/alt-server/src/action.rs
+touched: crates/alt-server/src/main.rs
+touched: crates/alt-server/src/operator/scrub.rs
+touched: crates/alt-server/tests/it/database/operator/serving.rs
