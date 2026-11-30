@@ -44,4 +44,7 @@ test('the parts of an address are the names themselves, and are read as the serv
   expect(texts(false)).toEqual(['a\\x41', 'b\\\\c']);
   expect(texts(true)).toEqual(['a<span class="ctl" role="img" aria-label="\\x41">\\x41</span>', 'b\\c']);
   expect(pathCrumbs(repo, at, 'a/b').map(([, to]) => to)).toEqual(['/r/files/main/a', '/r/files/main/a/b']);
+  // a name itself may hold a character that reorders what is shown: it is drawn as its code however the path was found
+  const reordered = pathCrumbs(repo, at, 'a\u202egnp.exe').map(([text]) => renderToStaticMarkup(<>{text}</>));
+  expect(reordered).toEqual(['a<span class="ctl" role="img" aria-label="U+202E RIGHT-TO-LEFT OVERRIDE" title="RIGHT-TO-LEFT OVERRIDE">U+202E</span>gnp.exe']);
 });

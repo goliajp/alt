@@ -7,7 +7,7 @@ import type { Entry, Refs, RepositoryInfo } from '../data/browse';
 import { Link, navigate } from '../router/nav';
 import { filesHref, splitRef } from '../router/routes';
 import { Failure, Loading, Shown, useLoad } from '../resource';
-import { displayed } from '../invisible';
+import { displayed, shown } from '../invisible';
 import { useApp } from '../shell/context';
 import { RepoHead, Work } from '../shell/parts';
 import type { Crumb } from '../shell/parts';
@@ -101,5 +101,5 @@ export function TreeNav({ repo, at, current }: { repo: Repo; at: At; current: st
  */
 export function pathCrumbs(repo: Repo, at: At, path: string, named = false): Crumb[] {
   const parts = path.split('/').filter(Boolean);
-  return parts.map((part, index): Crumb => [named ? displayed(part) : part, filesHref(repo.name, at.ref, parts.slice(0, index + 1).join('/'))]);
+  return parts.map((part, index): Crumb => [named ? displayed(part) : shown(part), filesHref(repo.name, at.ref, parts.slice(0, index + 1).join('/'))]);
 }
