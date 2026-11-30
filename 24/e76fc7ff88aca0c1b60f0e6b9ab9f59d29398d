@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: a command the daemon runs is refused as the command run by itself
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_left.rs
+touched: crates/alt-cli/tests/it/casefold_left/served.rs
