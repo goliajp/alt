@@ -275,12 +275,17 @@ fn the_changes_of_a_commit_are_the_files_and_the_lines_git_tells() {
         assert_eq!(page["similar_renames"], true);
         for (path, counted) in counts(work, &f.token, range) {
             let change = change(&page, &path);
+            // what Git counts no lines of is what is told to be no text
+            assert_eq!(
+                change["uncompared"] == "binary",
+                counted.is_none(),
+                "{change}"
+            );
             if !change["uncompared"].is_null() {
                 assert!(change["compared"].is_null(), "{change}");
                 continue;
             }
             let compared = &change["compared"];
-            assert_eq!(compared["binary"], counted.is_none(), "{change}");
             let (added, removed) = counted.unwrap_or_default();
             assert_eq!(
                 (&compared["additions"], &compared["deletions"]),
@@ -427,9 +432,8 @@ fn what_changed_in_a_file_is_told_as_its_kind_has_it() {
     // a file that is no text is told to be none, with the two sizes
     let binary = change(&page, b"bin.dat");
     assert_eq!(
-        binary["compared"],
-        json!({"binary":true,"additions":0,"deletions":0,"before_unterminated":false,
-        "after_unterminated":false,"hunks":[],"hunks_next":null})
+        (&binary["uncompared"], &binary["compared"]),
+        (&json!("binary"), &Value::Null)
     );
     assert_eq!(
         (&binary["before_bytes"], &binary["after_bytes"]),

@@ -627,9 +627,9 @@ its first parent, a merge too, and a commit without a parent with nothing:
    "before": "blob id or null", "after": "blob id or null",
    "before_mode": 33188, "after_mode": 33261,
    "before_bytes": 1204, "after_bytes": 1310,
-   "uncompared": "identical | link | size, or null",
+   "uncompared": "identical | link | binary | size | lines, or null",
    "compared": {
-     "binary": false, "additions": 3, "deletions": 1,
+     "additions": 3, "deletions": 1,
      "before_unterminated": false, "after_unterminated": false,
      "hunks": [{"old_start": 7, "old_lines": 7, "new_start": 7, "new_lines": 9,
                 "section": "fn main() { or null",
@@ -658,31 +658,38 @@ is renamed only where another has its very content, and `similar_renames` is
 false. Modes are numbers, as the
 review of a request has them (`33188` is `100644`).
 
-`compared` tells what changed inside a file: `binary` where a version has a NUL
-in its first 8000 bytes, and then no lines, only the two sizes; else every line
-added and removed counted, and the hunks with three lines of context. A line of
-a hunk begins with a blank, `-` or `+` and has no line end; bytes that are no
-UTF-8 are written as U+FFFD. `old_start` and `new_start` are the number of the
-first line of each version in the hunk, or of the line that would follow where
-the hunk has none of that version. `uncompared` says why there is no
-`compared`: `identical` where only the mode changed, `link` for a link to a
-commit of another repository, `size` for a file whose two versions have more
-than 100,000 lines between them, or of which a version is larger than 1 MiB
-and is not seen to be binary by its first bytes (the two versions
-are had by `objects/{id}/download`; a version stored as a delta of more than
-8 MiB is not opened to see). One answer
-tells 2000 lines of the hunks of a file, or fewer where they come to 256 KiB;
-`hunks_next` is then how many lines were told, and
-`changes?path={path}&after={hunks_next}` answers the same file from that line
-on, in the same form, the hunk it begins inside saying the lines it begins at.
+`compared` tells what changed inside a file of text: every line added and
+removed counted, and the hunks with three lines of context. A line of a hunk
+begins with a blank, `-` or `+` and has no line end; bytes that are no UTF-8
+are written as U+FFFD. `old_start` and `new_start` are the number of the first
+line of each version in the hunk, or of the line that would follow where the
+hunk has none of that version. Where `compared` is null, `uncompared` says why,
+each reason by a word of its own:
+
+| `uncompared` | The file |
+|---|---|
+| `identical` | has the same content before and after: its mode alone changed |
+| `link` | is a link to a commit of another repository |
+| `binary` | is no text: a version has a NUL in its first 8000 bytes. Only the two sizes are told |
+| `size` | has a version larger than 1 MiB that is not seen to be binary by its first bytes (one stored as a delta of more than 8 MiB is not opened to see) |
+| `lines` | has more than 100,000 lines between its two versions |
+
+The two versions of a file that is not compared are had by
+`objects/{id}/download`. One answer tells 2000 lines of the hunks of a file,
+or fewer where they come to 256 KiB; `hunks_next` is then how many lines were
+told, and `changes?path={path}&after={hunks_next}` answers the same file from
+that line on, in the same form, the hunk it begins inside saying the lines it
+begins at.
 
 The review of a request (`…/requests/{actor}/{request}/review`) tells each of
 its changes through the same comparison: beside `patch`, the two whole
-versions, it has `compared` as above, or null where `patch` is null. The hunks
-of one review come to 2 MiB at the most and are of versions of 400,000 lines
-in all, 100,000 for one change, and `compared_truncated` is true where they
-were cut or left out; `changes_truncated` says what it said before, that a
-change was left without its two versions or left out.
+versions, it has `compared` as above, and `uncompared` where that is null:
+`binary` for a version that is no text, `size` where the versions were left
+out for the room of the review, `lines` where the change has more than 100,000
+lines or the changes before it had the 400,000 a review compares. The hunks
+of one review come to 2 MiB at the most, and `compared_truncated` is true
+where they were cut or left out for their lines; `changes_truncated` says what
+it said before, that a change was left without its two versions or left out.
 
 **Directories.** `tree` answers a page of 500 entries, `next` the `after` of the
 following page:

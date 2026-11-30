@@ -53,8 +53,10 @@ pub(super) struct FileChange {
     pub(super) after_mode: Option<u32>,
     pub(super) before_bytes: Option<u64>,
     pub(super) after_bytes: Option<u64>,
-    /// why nothing is told of what changed inside: `identical`, `link` or
-    /// `size`, which is also said of versions of too many lines
+    /// Why nothing is told of what changed inside: `identical` where the mode
+    /// alone changed, `link` for a link to another repository, `binary` for
+    /// what is no text, `size` for a version past what is compared, `lines`
+    /// for versions of more lines than are compared.
     pub(super) uncompared: Option<&'static str>,
     pub(super) compared: Option<Compared>,
 }
@@ -87,7 +89,7 @@ fn inside(
         for oid in [ids.0, ids.1].into_iter().flatten() {
             let beginning = reader.beginning(oid, BEGINNING)?;
             if beginning.is_some_and(|beginning| alt_diff::is_binary(&beginning)) {
-                return Ok((None, Some(Compared::binary())));
+                return Ok((Some("binary"), None));
             }
         }
         return Ok((Some("size"), None));
@@ -104,11 +106,13 @@ fn inside(
     // there is no work left for on this page begin the next
     let takes = compared::lines(before.as_deref(), after.as_deref());
     if takes > compared::LINES {
-        return Ok((Some("size"), None));
+        return Ok((Some("lines"), None));
     }
     *work = work.checked_sub(takes).ok_or(Error::Limit(READ))?;
-    let compared = compared::compare(before.as_deref(), after.as_deref(), given, HUNKS)?;
-    Ok((None, Some(compared)))
+    match compared::compare(before.as_deref(), after.as_deref(), given, HUNKS)? {
+        Some(compared) => Ok((None, Some(compared))),
+        None => Ok((Some("binary"), None)),
+    }
 }
 
 /// `file` as a page tells it, the lines of its hunks from the one after the

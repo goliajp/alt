@@ -99,7 +99,6 @@ fn the_pages_of_changes_of_an_entry_and_of_last_changes_are_written_as_recorded(
         lines: any(rng),
     };
     let compared = |rng: &mut Rng| Compared {
-        binary: any(rng),
         additions: any(rng),
         deletions: any(rng),
         before_unterminated: any(rng),
@@ -120,7 +119,8 @@ fn the_pages_of_changes_of_an_entry_and_of_last_changes_are_written_as_recorded(
         after_mode: any(rng),
         before_bytes: any(rng),
         after_bytes: any(rng),
-        uncompared: (rng.below(2) == 1).then(|| *rng.pick(&["identical", "link", "size"])),
+        uncompared: (rng.below(2) == 1)
+            .then(|| *rng.pick(&["identical", "link", "binary", "size", "lines"])),
         compared: (rng.below(2) == 1).then(|| compared(rng)),
     };
     let mut lines = String::new();

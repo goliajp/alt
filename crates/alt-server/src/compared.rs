@@ -23,8 +23,6 @@ pub struct Hunk {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, alt_json::ToJson)]
 pub struct Compared {
-    /// one of the versions is no text: no lines are told of it
-    pub binary: bool,
     /// lines the new version alone has, and lines the old one alone has
     pub additions: u64,
     pub deletions: u64,
@@ -34,16 +32,6 @@ pub struct Compared {
     pub hunks: Vec<Hunk>,
     /// how many lines of the hunks were given up to here, where more follow
     pub hunks_next: Option<String>,
-}
-
-impl Compared {
-    /// what is told of a file one version of which is no text
-    pub fn binary() -> Self {
-        Compared {
-            binary: true,
-            ..Compared::default()
-        }
-    }
 }
 
 fn text(line: &[u8]) -> &[u8] {
@@ -110,7 +98,8 @@ impl Telling {
 }
 
 /// What changed from `before` to `after`, a version that is not there counted
-/// as an empty one. All of it is counted. Of the lines of its hunks those
+/// as an empty one; none where one of them is no text, of which no lines are
+/// told. All of it is counted. Of the lines of its hunks those
 /// after the first `given` are told, until `lines` of them are told or what is
 /// written of them is past `bound`; one line is told whatever it takes. A hunk
 /// that begins part of the way down says the lines it begins at.
@@ -119,10 +108,10 @@ pub fn compare(
     after: Option<&[u8]>,
     given: usize,
     most: (usize, usize),
-) -> Result<Compared> {
+) -> Result<Option<Compared>> {
     let (old, new) = (before.unwrap_or_default(), after.unwrap_or_default());
     if alt_diff::is_binary(old) || alt_diff::is_binary(new) {
-        return Ok(Compared::binary());
+        return Ok(None);
     }
     let mut compared = Compared {
         before_unterminated: !old.is_empty() && !old.ends_with(b"\n"),
@@ -151,7 +140,7 @@ pub fn compare(
         }
     }
     compared.hunks_next = telling.next;
-    Ok(compared)
+    Ok(Some(compared))
 }
 
 /// `line` after `tag`, what is no text in it written as the mark of that
@@ -189,9 +178,11 @@ mod tests {
         new = new.replace("line 10\n", "line ten\nand more\n");
         new.push_str("no end");
         let all = (usize::MAX, usize::MAX);
-        let compared = compare(Some(&old), Some(new.as_bytes()), 0, all).unwrap();
+        let compared = compare(Some(&old), Some(new.as_bytes()), 0, all)
+            .unwrap()
+            .unwrap();
         assert_eq!((compared.additions, compared.deletions), (3, 1));
-        assert!(!compared.binary && !compared.before_unterminated && compared.after_unterminated);
+        assert!(!compared.before_unterminated && compared.after_unterminated);
         assert_eq!(compared.hunks_next, None);
         let first = &compared.hunks[0];
         assert_eq!(
@@ -227,7 +218,9 @@ mod tests {
         // and the parts together are the lines of the whole
         let (mut given, mut lines, mut parts) = (0, Vec::new(), Vec::new());
         loop {
-            let part = compare(Some(&old), Some(new.as_bytes()), given, (4, usize::MAX)).unwrap();
+            let part = compare(Some(&old), Some(new.as_bytes()), given, (4, usize::MAX))
+                .unwrap()
+                .unwrap();
             assert_eq!((part.additions, part.deletions), (3, 1));
             lines.extend(part.hunks.iter().flat_map(|hunk| hunk.lines.clone()));
             parts.extend(
@@ -248,7 +241,9 @@ mod tests {
         // the third goes on into the second hunk, and the last begins inside it
         assert_eq!(parts, [(7, 7), (11, 10), (13, 14), (18, 19), (21, 22)]);
         // a bound on what is written ends a part as a count of lines does, after one line at least
-        let part = compare(Some(&old), Some(new.as_bytes()), 0, (usize::MAX, 1)).unwrap();
+        let part = compare(Some(&old), Some(new.as_bytes()), 0, (usize::MAX, 1))
+            .unwrap()
+            .unwrap();
         assert_eq!(part.hunks[0].lines, [" line 7"]);
         assert_eq!(part.hunks_next.as_deref(), Some("1"));
     }
@@ -256,19 +251,17 @@ mod tests {
     #[test]
     fn a_version_that_is_not_there_is_empty_and_one_that_is_no_text_is_not_compared() {
         let all = (usize::MAX, usize::MAX);
-        let added = compare(None, Some(b"a\nb\n"), 0, all).unwrap();
+        let added = compare(None, Some(b"a\nb\n"), 0, all).unwrap().unwrap();
         assert_eq!((added.additions, added.deletions), (2, 0));
         assert_eq!(added.hunks[0].lines, ["+a", "+b"]);
         assert_eq!((added.hunks[0].old_start, added.hunks[0].new_start), (1, 1));
-        let binary = compare(Some(b"a\n"), Some(b"a\0b"), 0, all).unwrap();
-        assert!(binary.binary && binary.hunks.is_empty());
-        assert_eq!((binary.additions, binary.deletions), (0, 0));
+        assert_eq!(compare(Some(b"a\n"), Some(b"a\0b"), 0, all).unwrap(), None);
         // bytes that are no text are told by the mark of that
-        let latin = compare(None, Some(b"caf\xe9\n"), 0, all).unwrap();
+        let latin = compare(None, Some(b"caf\xe9\n"), 0, all).unwrap().unwrap();
         assert_eq!(latin.hunks[0].lines, ["+caf\u{fffd}"]);
         assert_eq!(
             compare(Some(b"same\n"), Some(b"same\n"), 0, all).unwrap(),
-            Compared::default()
+            Some(Compared::default())
         );
         assert_eq!(
             (kind(false, true), kind(true, false), kind(true, true)),

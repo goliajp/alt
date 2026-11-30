@@ -80,18 +80,18 @@ struct Room {
 }
 
 /// The two whole versions of a change of text, every line of the one after a
-/// `-` and of the other after a `+`; none where one is no text or there is
-/// no room for them.
-fn patch(change: &Change, room: &mut Room) -> Option<String> {
+/// `-` and of the other after a `+`; or why they are not given: one is no
+/// text (`binary`), or there is no room for them (`size`).
+fn patch(change: &Change, room: &mut Room) -> std::result::Result<String, &'static str> {
     let binary = |v: &Option<Version>| v.as_ref().is_some_and(|v| v.utf8.is_none());
     if binary(&change.before) || binary(&change.after) {
-        return None;
+        return Err("binary");
     }
     let (before, after) = (words(&change.before), words(&change.after));
     let text_size = before.map_or(0, str::len) + after.map_or(0, str::len);
     if text_size.saturating_mul(2).saturating_add(128) > room.versions {
         room.truncated = true;
-        return None;
+        return Err("size");
     }
     let mut patch = String::from("--- before (complete file)\n+++ after (complete file)\n");
     for (version, sign) in [(before, '-'), (after, '+')] {
@@ -102,38 +102,36 @@ fn patch(change: &Change, room: &mut Room) -> Option<String> {
         }
     }
     room.versions = room.versions.saturating_sub(patch.len());
-    Some(patch)
+    Ok(patch)
 }
 
 /// one change as the page of a review shows it, within the room there is
 fn shown(change: &Change, room: &mut Room) -> Result<Value> {
-    let patch = patch(change, room);
+    let (patch, mut uncompared) = match patch(change, room) {
+        Ok(patch) => (Some(patch), None),
+        Err(why) => (None, Some(why)),
+    };
     // What changed is told beside the two whole versions, as the page of a
-    // commit tells it, within as much again as the versions are given in.
-    // Hunks that were cut are told by a word of their own: what says that
-    // the versions were left out says that and nothing else.
+    // commit tells it and with the same word for why it is not: within as
+    // much again as the versions are given in, and within the lines a review
+    // compares. Hunks that were cut or left out are told by a word of their
+    // own: what says that the versions were left out says that and nothing else.
     let (before, after) = (text(&change.before), text(&change.after));
     let takes = crate::compared::lines(before, after);
-    let compared = match &patch {
-        // what there is no work left to compare in this review is cut as well
-        Some(_) if takes > room.work.min(crate::compared::LINES) => {
-            room.hunks_cut = true;
-            None
-        }
-        Some(_) => {
-            room.work -= takes;
-            let told = (usize::MAX, room.hunks);
-            let compared = crate::compared::compare(before, after, 0, told)?;
-            let written = alt_json::to_vec(&compared.hunks)?.len();
-            room.hunks = room.hunks.saturating_sub(written);
-            room.hunks_cut |= compared.hunks_next.is_some();
-            Some(compared)
-        }
-        None => None,
-    };
+    let mut compared = None;
+    if patch.is_some() && takes > room.work.min(crate::compared::LINES) {
+        (room.hunks_cut, uncompared) = (true, Some("lines"));
+    } else if patch.is_some() {
+        room.work -= takes;
+        compared = crate::compared::compare(before, after, 0, (usize::MAX, room.hunks))?;
+        let written = alt_json::to_vec(&compared.as_ref().map(|compared| &compared.hunks))?.len();
+        room.hunks = room.hunks.saturating_sub(written);
+        room.hunks_cut |= (compared.as_ref()).is_some_and(|compared| compared.hunks_next.is_some());
+        uncompared = compared.is_none().then_some("binary");
+    }
     let kind = crate::compared::kind(change.before.is_some(), change.after.is_some());
     Ok(
-        json!({"path":change.path,"kind":kind,"before":change.before.as_ref().map(|v|&v.oid),"after":change.after.as_ref().map(|v|&v.oid),"before_mode":change.before.as_ref().map(|v|v.mode),"after_mode":change.after.as_ref().map(|v|v.mode),"patch":patch,"compared":compared}),
+        json!({"path":change.path,"kind":kind,"before":change.before.as_ref().map(|v|&v.oid),"after":change.after.as_ref().map(|v|&v.oid),"before_mode":change.before.as_ref().map(|v|v.mode),"after_mode":change.after.as_ref().map(|v|v.mode),"patch":patch,"compared":compared,"uncompared":uncompared}),
     )
 }
 
@@ -302,6 +300,7 @@ mod tests {
             let told = shown(&change, &mut room).unwrap();
             assert!(told["patch"].is_string());
             assert_eq!(told["compared"]["hunks_next"], Value::Null);
+            assert_eq!(told["uncompared"], Value::Null);
             assert_eq!(told["compared"]["additions"], 22_000);
         }
         assert_eq!((room.truncated, room.hunks_cut), (false, false));
@@ -314,12 +313,27 @@ mod tests {
         (room.hunks_cut, room.work) = (false, 44_001);
         let told = shown(&change, &mut room).unwrap();
         assert!(told["patch"].is_string() && told["compared"].is_null());
+        assert_eq!(told["uncompared"], "lines");
         assert_eq!((room.truncated, room.hunks_cut), (false, true));
         // a change the versions of which have no room is told so, as before
         room.versions = 1000;
         let again = shown(&change, &mut room).unwrap();
         assert!(again["patch"].is_null() && again["compared"].is_null());
+        assert_eq!(again["uncompared"], "size");
         assert!(room.truncated);
+        // one of a version that is no text has neither, and is told to be that
+        let change = Change {
+            path: "image".into(),
+            before: None,
+            after: Some(Version {
+                oid: "0".repeat(40),
+                mode: 0o100644,
+                utf8: None,
+            }),
+        };
+        let image = shown(&change, &mut room).unwrap();
+        assert!(image["patch"].is_null() && image["compared"].is_null());
+        assert_eq!(image["uncompared"], "binary");
     }
 
     #[test]
