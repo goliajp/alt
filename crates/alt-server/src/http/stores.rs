@@ -77,15 +77,21 @@ impl StoreFactory {
         }
         Ok(())
     }
+    /// Who a request is, found once: where the lease of a Cloud account was
+    /// gone on with as it is, by what that found.
     pub fn authenticate(
         &self,
         store: &mut Store,
         token: &str,
     ) -> alt_server_store::Result<alt_server_store::Credential> {
-        if let Some(cloud) = &self.cloud {
-            cloud.refresh(store, token)?;
+        let carried = match &self.cloud {
+            Some(cloud) => cloud.refresh(store, token)?,
+            None => None,
+        };
+        match carried {
+            Some(caller) => Ok(caller),
+            None => store.authenticate(token),
         }
-        store.authenticate(token)
     }
     /// authentication and the repository view of a Git request in one transaction
     pub fn git_open(
@@ -95,9 +101,21 @@ impl StoreFactory {
         repository: &str,
         filter: alt_server_store::RefFilter<'_>,
     ) -> alt_server_store::Result<(alt_server_store::Credential, alt_server_store::PackView)> {
-        if let Some(cloud) = &self.cloud {
-            cloud.refresh(store, token)?;
+        let carried = match &self.cloud {
+            Some(cloud) => cloud.refresh(store, token)?,
+            None => None,
+        };
+        match store.git_open(token, repository, filter) {
+            // The lease the caller was let in under a moment ago is over, and
+            // the platform could not be asked: that is no refusal. One who is
+            // still who they were is refused the repository.
+            Err(Error::Unauthorized)
+                if carried.is_some()
+                    && matches!(store.authenticate(token), Err(Error::Unauthorized)) =>
+            {
+                Err(Error::AuthorityUnavailable)
+            }
+            opened => opened,
         }
-        store.git_open(token, repository, filter)
     }
 }
