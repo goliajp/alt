@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: ask for the bytes of a file where the service answers them
+author-type: human
+author: doracawl
+touched: workbench/src/data/browse.test.ts
+touched: workbench/src/data/browse.ts
