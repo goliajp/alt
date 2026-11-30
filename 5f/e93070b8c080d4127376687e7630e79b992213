@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: end the lease after the request was found to be its caller's, and count what bytes are told in over lines
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/compared.rs
+touched: crates/alt-server/src/http/stores.rs
+touched: crates/alt-server/tests/it/database/cloud/unanswered/carried.rs
