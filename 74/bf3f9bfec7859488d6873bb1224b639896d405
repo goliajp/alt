@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: tell of a daemon of another build that goes on or is stopped by a signal, and wait for none that is stopped
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/src/daemon_meta/halted.rs
+touched: crates/alt-cli/tests/it/old_daemon.rs
+touched: crates/alt-cli/tests/it/old_daemon/in_the_way.rs
+touched: crates/alt-os/src/process.rs
+touched: crates/alt-os/src/sys/linux.rs
+touched: crates/alt-os/src/sys/macos.rs
