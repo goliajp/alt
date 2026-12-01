@@ -197,7 +197,7 @@ fn a_note_that_cannot_be_followed_is_told_of_and_stops_no_command() {
 #[test]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
 fn a_workspace_cut_short_as_it_is_made_leaves_nothing_in_the_tree_it_is_made_in_again() {
-    let (_plain, folding, repo, _tree) = apart();
+    let (_plain, folding, repo, ws) = apart();
     let list = repo.join(".alt/points");
     let place = |name: &str| folding.path().join(name).display().to_string();
     for branch in ["third", "fourth"] {
@@ -217,7 +217,9 @@ fn a_workspace_cut_short_as_it_is_made_leaves_nothing_in_the_tree_it_is_made_in_
         left.iter().any(|(name, _)| name.starts_with(".alt-asked-")),
         "{left:?}"
     );
-    ok(alt(&repo, &again));
+    // made again from another workspace, whose own lock clears nothing
+    // of what the store keeps
+    ok(alt(&ws, &again));
     let tree = folding.path().join("b");
     assert_eq!(
         all_but(&tree, &[".alt"]),
