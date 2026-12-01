@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: read what a delta makes as the delta is applied
+author-type: human
+author: doracawl
+touched: crates/alt-git-pack/src/delta_read.rs
+touched: crates/alt-git-pack/src/lib.rs
