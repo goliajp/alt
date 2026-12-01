@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: end a session by its time in the store
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/barred.rs
