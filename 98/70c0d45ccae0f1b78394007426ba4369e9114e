@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: show how far a history was sought beside a file and on a person's page, and lay a commit out in a narrow window as a person's page does
+author-type: human
+author: doracawl
+touched: workbench/src/pages/commits.tsx
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/pages/sought.test.tsx
+touched: workbench/src/pages/sought.tsx
+touched: workbench/src/people.tsx
