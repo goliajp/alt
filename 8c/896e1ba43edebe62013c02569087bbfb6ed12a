@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: name the history of a path as git log names it, through merges and wherever an answer ends
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/filtered.rs
+touched: crates/alt-server/src/browse/followed.rs
+touched: crates/alt-server/src/browse/followed_tests.rs
+touched: crates/alt-server/src/browse/history.rs
+touched: crates/alt-server/src/browse/made.rs
+touched: crates/alt-server/src/web_route.rs
+touched: crates/alt-server/src/web_route/browse.rs
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/history_followed.rs
+touched: crates/alt-server/tests/it/database/browser/history_sought.rs
+touched: workbench/src/data/browse.ts
