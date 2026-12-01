@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell a session that ended while its request was answered that it is signed out
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/web/execute.rs
+touched: crates/alt-server/tests/it/database/browser/history_long.rs
