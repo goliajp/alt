@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: show a browser that went where no page is the bundle saying so
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/routes.rs
+touched: crates/alt-server/src/http/web.rs
+touched: crates/alt-server/src/web_pages.rs
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/accounts.rs
+touched: crates/alt-server/tests/it/database/browser/astray.rs
