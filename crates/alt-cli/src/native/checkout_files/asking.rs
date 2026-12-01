@@ -37,6 +37,8 @@ impl Takes {
 pub(in crate::native) struct Known {
     /// how the directories of each kind take names
     kinds: HashMap<Kind, Takes>,
+    /// the volumes that mark none of their directories to fold case
+    markless: HashSet<u64>,
     /// the directory the workspace keeps what is its own in, or that
     /// of the store while the workspace is being made, and its kind
     own: Option<(PathBuf, Kind)>,
@@ -58,6 +60,7 @@ impl Known {
     pub(in crate::native) fn after_writing(self) -> Known {
         Known {
             kinds: self.kinds,
+            markless: self.markless,
             own: self.own,
             ..Known::default()
         }
@@ -122,7 +125,8 @@ impl<'r, 'a> Asking<'r, 'a> {
                 _ => drop(at.pop()),
             }
         };
-        let found = (at.clone(), Kind::of(&at, volume)?);
+        let kind = self.known(|known| Kind::of(&at, volume, &mut known.markless));
+        let found = (at.clone(), kind);
         self.known(|known| known.grounds.insert(dir.to_vec(), found.clone()));
         Ok(found)
     }
@@ -138,7 +142,9 @@ impl<'r, 'a> Asking<'r, 'a> {
                 // own is asked in, and never the directory of the workspaces
                 let own = self.repo.index_path.parent().filter(|own| own.is_dir());
                 let own = own.unwrap_or(&self.repo.store.alt_dir).to_owned();
-                let found = (own.clone(), Kind::at(&own)?);
+                let volume = own.symlink_metadata()?.dev();
+                let kind = self.known(|known| Kind::of(&own, volume, &mut known.markless));
+                let found = (own.clone(), kind);
                 self.known(|known| known.own = Some(found.clone()));
                 found
             }
