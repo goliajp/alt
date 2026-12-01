@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: bring the sought histories and the pictures that gave up their places about in the tour
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-further.mjs
+touched: workbench/scripts/tour-sought.mjs
+touched: workbench/scripts/tour-states.mjs
+touched: workbench/scripts/tour.mjs
