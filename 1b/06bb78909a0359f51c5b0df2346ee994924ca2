@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: ask for the history of a file by the bytes of its path, and mark it in the tree by them
+author-type: human
+author: doracawl
+touched: workbench/src/pages/file.test.tsx
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/pages/repo-frame.tsx
