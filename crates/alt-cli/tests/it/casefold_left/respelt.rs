@@ -12,15 +12,22 @@ use std::sync::Mutex;
 use super::spelt::{Tier, each_tier, in_case, spell, tier};
 use crate::like_git::ok;
 
+mod columns;
+mod emptied;
+mod stashed;
 mod store;
 
+use columns::{COLUMNS, Column};
 use store::Store;
 
-/// What takes the other spelling: a file, or the directory of one.
+/// What takes the other spelling: a file, the directory of one, or a
+/// file that is alone in its directory, which a command that takes it
+/// away leaves empty before it writes there again.
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Kind {
     File,
     Directory,
+    Lone,
 }
 
 /// What is where the path has its file when the command is given.
@@ -33,89 +40,10 @@ enum Row {
 
 const MINE: &str = "my edit\n";
 
-struct Column {
-    name: &'static str,
-    /// the branch the store is at
-    at: &'static str,
-    /// what is done before the row is put
-    before: &'static [&'static [&'static str]],
-    command: &'static [&'static str],
-    /// whether the path goes back to the spelling `main` has
-    back: bool,
-    /// whether an edit that is not staged is the command's to drop
-    drops: bool,
-    /// whether the command leaves what it did staged
-    stages: bool,
-    /// whether it renames, and so leaves the name a directory shows for
-    /// the file to the file system
-    renames: bool,
-}
-
-const fn column(name: &'static str, at: &'static str, command: &'static [&'static str]) -> Column {
-    Column {
-        name,
-        at,
-        before: &[],
-        command,
-        back: false,
-        drops: false,
-        stages: false,
-        renames: false,
-    }
-}
-
-const COLUMNS: &[Column] = &[
-    column("switch", "main", &["switch", "re"]),
-    column("checkout <branch>", "main", &["checkout", "re"]),
-    column("merge, fast-forward", "main", &["merge", "re"]),
-    column("merge --no-ff", "main", &["merge", "--no-ff", "re"]),
-    column("cherry-pick", "main", &["cherry-pick", "re"]),
-    column("rebase", "work", &["rebase", "re"]),
-    Column {
-        drops: true,
-        ..column("reset --hard <commit>", "main", &["reset", "--hard", "re"])
-    },
-    Column {
-        drops: true,
-        stages: true,
-        ..column(
-            "restore --source",
-            "main",
-            &[
-                "restore",
-                "--source",
-                "re",
-                "--staged",
-                "--worktree",
-                "--",
-                "d",
-            ],
-        )
-    },
-    Column {
-        back: true,
-        ..column("switch, back", "re", &["switch", "main"])
-    },
-    Column {
-        back: true,
-        ..column("revert", "re", &["revert", "--no-edit", "HEAD"])
-    },
-    Column {
-        back: true,
-        before: &[&["switch", "re"]],
-        ..column("undo, a switch", "main", &["undo"])
-    },
-    Column {
-        stages: true,
-        renames: true,
-        ..column("mv", "main", &["mv", "d/a", "d/A"])
-    },
-];
-
 /// The file of the path under the spelling `name`, from the root.
 fn file(kind: Kind, name: &str) -> String {
     spell(&match kind {
-        Kind::File => format!("d/{name}"),
+        Kind::File | Kind::Lone => format!("d/{name}"),
         Kind::Directory => format!("d/{name}/x"),
     })
 }
@@ -191,7 +119,7 @@ fn met(column: &Column, kind: Kind, content: &str, row: Row) -> String {
     match (row, kind) {
         (Row::Same, _) => {}
         (Row::Edited, _) => std::fs::write(&at, MINE).unwrap(),
-        (Row::Gone, Kind::File) => std::fs::remove_file(&at).unwrap(),
+        (Row::Gone, Kind::File | Kind::Lone) => std::fs::remove_file(&at).unwrap(),
         (Row::Gone, Kind::Directory) => std::fs::remove_dir_all(at.parent().unwrap()).unwrap(),
     }
     let before = store.seen();
@@ -222,10 +150,10 @@ fn met(column: &Column, kind: Kind, content: &str, row: Row) -> String {
 
 fn run(columns: &[Column], failed: &Mutex<Vec<String>>) {
     for column in columns {
-        for kind in [Kind::File, Kind::Directory] {
+        for kind in [Kind::File, Kind::Directory, Kind::Lone] {
             for content in ["1\n", "2\n"] {
                 // a move brings no commit: what it moves is as it was
-                if column.renames && content != "1\n" {
+                if column.own && content != "1\n" {
                     continue;
                 }
                 for row in [Row::Same, Row::Edited, Row::Gone] {

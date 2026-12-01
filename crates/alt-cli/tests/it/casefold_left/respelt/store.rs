@@ -15,11 +15,14 @@ use crate::like_git::{alt, ok};
 fn history(kind: Kind, content: &str) -> Source {
     let source = Source::new();
     let path = |name: &str| match kind {
-        Kind::File => format!("d/{name}"),
+        Kind::File | Kind::Lone => format!("d/{name}"),
         Kind::Directory => format!("d/{name}/x"),
     };
     source.git(&["rm", "-q", "a"]);
-    source.commit(&[(&path("a"), "1\n"), ("d/k", "k\n")], "base");
+    // beside a file that stays, but for the one that is alone in `d`
+    let beside = [("d/k", "k\n")];
+    let beside = &beside[usize::from(kind == Kind::Lone)..];
+    source.commit(&[&[(path("a").as_str(), "1\n")], beside].concat(), "base");
     source.git(&["switch", "-q", "-c", "re"]);
     source.git(&["rm", "-q", &path("a")]);
     source.commit(&[(&path("A"), content)], "respelt");
@@ -48,7 +51,11 @@ pub(super) struct Store {
 
 impl Store {
     pub(super) fn make(kind: Kind, content: &str, at: &str) -> Store {
-        let source = history(kind, content);
+        Store::of(history(kind, content), at)
+    }
+
+    /// The store of the history `source` at the branch `at`.
+    pub(super) fn of(source: Source, at: &str) -> Store {
         let (held, store) = source.imported(at);
         let (mut tree, mut own, mut beside) = (store.clone(), store.join(".alt"), None);
         match tier() {

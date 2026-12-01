@@ -920,17 +920,6 @@ impl<'a> NativeRepo<'a> {
         self.recoverable_checkout(old, target)
     }
 
-    /// Removes now-empty directories from `dir` up toward the root.
-    fn prune_empty_dirs(&self, dir: Option<&Path>) {
-        let mut cur = dir;
-        while let Some(d) = cur {
-            if d == self.root || std::fs::remove_dir(d).is_err() {
-                break; // reached the root or a non-empty directory
-            }
-            cur = d.parent();
-        }
-    }
-
     fn abs(&self, rel: &BString) -> Res<PathBuf> {
         Ok(self.root.join(rel.to_path().map_err(|_| "non-utf8 path")?))
     }

@@ -39,6 +39,11 @@ pub(in crate::native) struct Known {
     kinds: HashMap<Kind, Takes>,
     /// the volumes that mark none of their directories to fold case
     markless: HashSet<u64>,
+    /// whether the root of the tree is reached by another spelling
+    pub(super) root_one: Option<bool>,
+    /// whether each directory looked at is marked otherwise than the
+    /// one above it
+    pub(super) apart: HashMap<PathBuf, bool>,
     /// whether the directories above the paths whose names are near
     /// another's have been asked
     pub(super) near_asked: bool,
@@ -65,6 +70,7 @@ impl Known {
             kinds: self.kinds,
             markless: self.markless,
             near_asked: self.near_asked,
+            root_one: self.root_one,
             own: self.own,
             ..Known::default()
         }

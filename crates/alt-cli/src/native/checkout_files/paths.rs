@@ -187,6 +187,36 @@ impl NativeRepo<'_> {
     }
 }
 
+impl NativeRepo<'_> {
+    /// Removes now-empty directories from `dir` up toward the root. One
+    /// that is marked to fold case otherwise than the directory it is
+    /// in stays, empty: made again it would take names as that one
+    /// does, and no longer as it was asked about before anything was
+    /// written, nor as whoever marked it would have it.
+    pub(in crate::native) fn prune_empty_dirs(&self, dir: Option<&Path>) {
+        let mut cur = dir;
+        while let Some(d) = cur {
+            if d == self.root || self.marked_apart(d) || std::fs::remove_dir(d).is_err() {
+                break; // reached the root or a directory that stays
+            }
+            cur = d.parent();
+        }
+    }
+
+    /// Whether the directory at `dir` is marked otherwise than the one
+    /// above it: asked once of a directory in a command.
+    pub(super) fn marked_apart(&self, dir: &Path) -> bool {
+        let mark = alt_worktree::control::marked::mark_of;
+        let asked = || match (mark(dir), dir.parent()) {
+            (Some(own), Some(above)) => mark(above) != Some(own),
+            _ => false,
+        };
+        let mut looked = self.looked.borrow_mut();
+        let known = &mut looked.get_or_insert_default().names.apart;
+        *known.entry(dir.to_owned()).or_insert_with(asked)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::names_control_directory as taken;

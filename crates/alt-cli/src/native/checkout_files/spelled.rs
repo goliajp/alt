@@ -164,7 +164,10 @@ impl NativeRepo<'_> {
                 }
                 // taken away by the checkout this one finishes
                 Err(_) if change.before.is_some() => {}
-                Err(_) => continue,
+                Err(_) => {
+                    self.respell_kept(&change.path)?;
+                    continue;
+                }
             }
             let mut above = abs.parent();
             while let Some(dir) = above
@@ -173,6 +176,26 @@ impl NativeRepo<'_> {
                 above = dir.parent();
             }
             self.prune_empty_dirs(above);
+            self.respell_kept(&change.path)?;
+        }
+        Ok(())
+    }
+
+    /// Has each directory above `path` that was left empty and not
+    /// taken away, being marked otherwise than the one it is in, listed
+    /// under the spelling `path` has for it: as one made anew would be.
+    fn respell_kept(&self, path: &[u8]) -> Res<()> {
+        for at in (0..path.len()).filter(|at| path[*at] == b'/') {
+            let wanted = BString::from(path[..at].to_vec());
+            let dir = self.abs(&wanted)?;
+            let empty = std::fs::read_dir(&dir).is_ok_and(|mut held| held.next().is_none());
+            if !empty || !self.marked_apart(&dir) {
+                continue;
+            }
+            let listed = self.as_listed(&wanted, &mut Listed::default())?;
+            if listed != wanted {
+                std::fs::rename(self.abs(&listed)?, &dir)?;
+            }
         }
         Ok(())
     }
