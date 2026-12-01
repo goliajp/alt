@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: fix
+summary: keep looking where an answer of a sought history holds no commit, and seek an author by the name shown
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/filtered.rs
+touched: crates/alt-server/src/browse/followed_tests.rs
+touched: crates/alt-server/src/browse/history.rs
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/history_named.rs
+touched: crates/alt-server/tests/it/database/browser/history_sought.rs
+touched: workbench/src/data/browse.test.ts
+touched: workbench/src/data/browse.ts
+touched: workbench/src/pages/commits.tsx
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/people.tsx
+touched: workbench/src/shell-copy.ts
+touched: workbench/src/style-pages.css
