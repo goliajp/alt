@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a place that says how far on it is without its seal before anything is read for it
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/followed.rs
+touched: crates/alt-server/src/browse/resumed_tests.rs
+touched: crates/alt-server/tests/it/database/browser/history_long.rs
