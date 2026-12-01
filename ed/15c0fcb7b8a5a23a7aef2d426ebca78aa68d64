@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: end what is said above a file the same way in English, and tell sizes in the units their bounds are told in
+author-type: human
+author: doracawl
+touched: workbench/src/copy.test.ts
+touched: workbench/src/format.test.ts
+touched: workbench/src/format.ts
+touched: workbench/src/people-copy.ts
+touched: workbench/src/shell-copy.ts
