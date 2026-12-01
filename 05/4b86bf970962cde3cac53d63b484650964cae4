@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: walk the lines of a wide history without indexing them
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/followed_wide_tests.rs
