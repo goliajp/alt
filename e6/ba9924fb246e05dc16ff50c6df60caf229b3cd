@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold the words of every language to ending without a full stop
+author-type: human
+author: doracawl
+touched: workbench/src/copy.test.ts
