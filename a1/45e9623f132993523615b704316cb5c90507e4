@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: ask the directories above near names once in a command, and none on a volume that marks none
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/apart.rs
+touched: crates/alt-cli/src/native/checkout_files/asking.rs
+touched: crates/alt-cli/src/native/checkout_files/folded.rs
