@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: ask no further directory for its mark once the file system is found to have none
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/watch/dirs.rs
