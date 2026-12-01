@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: map the file a history is kept in and look commits up in the mapping
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/followed.rs
+touched: crates/alt-server/src/browse/history_passed.rs
+touched: crates/alt-server/src/browse/history_state.rs
+touched: crates/alt-server/src/browse/history_state_tests.rs
+touched: crates/alt-server/src/browse/resumed.rs
+touched: crates/alt-server/src/browse/resumed_file.rs
+touched: crates/alt-server/src/browse/resumed_tests.rs
