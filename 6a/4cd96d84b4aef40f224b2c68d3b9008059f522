@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take a directory that does not tell of its mark for one without
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/asking.rs
+touched: crates/alt-cli/src/native/checkout_files/kind.rs
