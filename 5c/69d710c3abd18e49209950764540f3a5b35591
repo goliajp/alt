@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold the first two pictures that are there and tell the rest by which were asked for after
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-sought.mjs
