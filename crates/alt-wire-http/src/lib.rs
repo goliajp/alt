@@ -261,8 +261,12 @@ impl TransportError {
 /// limits of a connection it keeps for another request and sets them again
 /// only on a new one, so a request on a kept connection would wait without
 /// end for a peer that does not answer.
+///
+/// A request sent on to another address takes no credentials along:
+/// they are those of the address they were given for.
 fn agent(silence: Duration) -> ureq::Agent {
     ureq::AgentBuilder::new()
+        .redirect_auth_headers(ureq::RedirectAuthHeaders::Never)
         .timeout_connect(silence)
         .timeout_read(silence)
         .timeout_write(silence)

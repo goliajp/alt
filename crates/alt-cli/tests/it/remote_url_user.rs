@@ -10,6 +10,7 @@ use crate::wire_test_server::spawn_guarded;
 
 mod addressed;
 mod helper;
+mod redirected;
 mod refused;
 use helper::nowhere;
 pub(crate) use helper::{Helper, failed};
