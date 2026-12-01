@@ -241,7 +241,11 @@ mod imp {
         if sock.as_os_str().len() >= started::SOCKET_PATH_MAX || started::cannot_start() {
             return None;
         }
-        let stream = started::started(alt_dir, sock);
+        let stopped = match way {
+            started::Way::Cleared(stopped) | started::Way::Stopped(stopped) => Some(stopped),
+            _ => None,
+        };
+        let stream = started::started(alt_dir, sock, stopped);
         if let started::Way::Cleared(stopped) = way {
             started::say_cleared(stopped, stream.is_some());
         }

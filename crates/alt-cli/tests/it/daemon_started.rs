@@ -15,6 +15,7 @@ use crate::like_git::{alt, ok};
 mod gone;
 mod halted;
 mod mute;
+mod queued;
 
 /// A directory with this build's `alt` in it and, for its `altd`, a
 /// script of `lines`, which is given the directory of the store.

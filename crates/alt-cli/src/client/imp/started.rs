@@ -18,8 +18,11 @@ pub(super) fn cannot_start() -> bool {
 /// it is this program's own: no longer than a daemon is given to start.
 /// One that answers in its place and says anything else, or hangs up,
 /// is not waited for; nor is the place, once the daemon started here is
-/// gone and nothing listens.
-pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
+/// gone and nothing listens. `stopped` is the process that listened
+/// there and was stopped to make way: a connection may still be taken
+/// into its queue for a moment after it has ended, and is hung up on.
+/// That is nobody answering, and no reason to give the place up.
+pub(super) fn started(alt_dir: &Path, sock: &Path, stopped: Option<u32>) -> Option<UnixStream> {
     let mut child = spawn_daemon(alt_dir)?;
     let deadline = Instant::now() + super::STARTS_WITHIN;
     let mut gone = false;
@@ -28,6 +31,10 @@ pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
         // listening, none will
         gone = gone || !matches!(child.try_wait(), Ok(None));
         let left = deadline.saturating_duration_since(Instant::now());
+        if !gone && !left.is_zero() && stopped.is_some() && queue_of(sock) == stopped {
+            std::thread::sleep(Duration::from_millis(2));
+            continue;
+        }
         match daemon_meta::greet(sock, left) {
             Greeted::Ours(stream) => return Some(stream),
             Greeted::Other | Greeted::Mute => return None,
@@ -41,11 +48,21 @@ pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
     }
 }
 
+/// The process whose queue a connection to `sock` is taken into, where
+/// one is.
+fn queue_of(sock: &Path) -> Option<u32> {
+    let taken = UnixStream::connect(sock).ok()?;
+    alt_os::socket::peer_process(&taken).ok()
+}
+
 /// What became of a daemon that listened in the way of this program's
 /// own.
 pub(super) enum Way {
     /// nothing listens there now
     Clear,
+    /// so, because the daemon of another build, the process named, was
+    /// stopped
+    Stopped(u32),
     /// so, because this program's own daemon, the process named, said
     /// nothing of what it is and was stopped
     Cleared(u32),
@@ -94,7 +111,8 @@ pub(super) fn make_way(alt_dir: &Path, sock: &Path, running: &Daemon, mute: bool
     match (daemon_meta::halt(sock, named, Duration::from_secs(2)), mute) {
         (Halted::Stopped, true) => Way::Cleared(named),
         // gone of itself, or stopped as another build's is, without a word
-        (Halted::Gone, _) | (Halted::Stopped, false) => Way::Clear,
+        (Halted::Gone, _) => Way::Clear,
+        (Halted::Stopped, false) => Way::Stopped(named),
         (Halted::Another, true) => {
             say("another process listens in its place and is left alone");
             Way::Held
