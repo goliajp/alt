@@ -39,6 +39,9 @@ pub(in crate::native) struct Known {
     kinds: HashMap<Kind, Takes>,
     /// the volumes that mark none of their directories to fold case
     markless: HashSet<u64>,
+    /// whether the directories above the paths whose names are near
+    /// another's have been asked
+    pub(super) near_asked: bool,
     /// the directory the workspace keeps what is its own in, or that
     /// of the store while the workspace is being made, and its kind
     own: Option<(PathBuf, Kind)>,
@@ -61,6 +64,7 @@ impl Known {
         Known {
             kinds: self.kinds,
             markless: self.markless,
+            near_asked: self.near_asked,
             own: self.own,
             ..Known::default()
         }
@@ -102,7 +106,7 @@ impl<'r, 'a> Asking<'r, 'a> {
     }
 
     /// What the command knows so far, which every asking of it shares.
-    fn known<T>(&self, of: impl FnOnce(&mut Known) -> T) -> T {
+    pub(super) fn known<T>(&self, of: impl FnOnce(&mut Known) -> T) -> T {
         let mut looked = self.repo.looked.borrow_mut();
         of(&mut looked.get_or_insert_default().names)
     }

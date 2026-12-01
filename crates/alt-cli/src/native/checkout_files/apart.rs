@@ -142,6 +142,7 @@ impl NativeRepo<'_> {
     /// it, asked itself, takes two names for one.
     pub(super) fn respelled_of(&self, coming: &Coming, asking: &mut Asking) -> Res<Respelled> {
         let (mut respelled, nearby) = (Respelled::new(), coming.nearby());
+        asking.known(|known| known.near_asked = true);
         if !nearby.any() {
             return Ok(respelled);
         }

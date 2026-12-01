@@ -19,14 +19,17 @@ impl NativeRepo<'_> {
     /// Asks the directories above each of `paths` whose name is near
     /// another's, among them or among `others`, how they take names:
     /// what a command that begins a checkout has asked by its checks,
-    /// for one that only finishes it.
+    /// for one that only finishes it. Nothing is asked a second time.
     pub(in crate::native) fn ask_near<'p>(
         &self,
         paths: impl Iterator<Item = &'p [u8]> + Clone,
         others: impl Iterator<Item = &'p [u8]>,
     ) -> Res<()> {
-        let nearby = near::Nearby::of(paths.clone(), others);
         let mut asking = asking::Asking::new(self);
+        if asking.known(|known| std::mem::replace(&mut known.near_asked, true)) {
+            return Ok(());
+        }
+        let nearby = near::Nearby::of(paths.clone(), others);
         for path in paths.filter(|path| nearby.near(path)) {
             asking.takes_above(path)?;
         }
