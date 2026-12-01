@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect the line for an unknown person without its full stop
+author-type: human
+author: doracawl
+touched: workbench/scripts/people-acceptance.mjs
