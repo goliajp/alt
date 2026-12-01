@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: hold every page of commits and files to telling nothing to one who may not read, end a loop of asking in its test, and tell pictures giving way by the order they are asked for
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/barred.rs
+touched: workbench/scripts/tour-sought.mjs
