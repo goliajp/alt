@@ -109,7 +109,7 @@ impl Watcher {
         }
         // an event names a file as it is spelled where it lies, which in
         // a directory that folds case need not be how the index has it
-        if crate::marked::mark_of(abs) == Some(true) {
+        if crate::control::asked::mark_of(abs) == Some(true) {
             return Err(io::ErrorKind::Unsupported.into());
         }
         let was = self.dirs.insert(wd, rel.to_vec());

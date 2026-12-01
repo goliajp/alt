@@ -22,7 +22,7 @@ impl Kind {
     /// and is of the kind of the others on its volume that have none.
     pub(super) fn of(dir: &Path, volume: u64, markless: &mut HashSet<u64>) -> Kind {
         let marked = !markless.contains(&volume)
-            && alt_worktree::mark_of(dir).unwrap_or_else(|| {
+            && alt_worktree::control::asked::mark_of(dir).unwrap_or_else(|| {
                 markless.insert(volume);
                 false
             });

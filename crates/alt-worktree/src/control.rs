@@ -4,10 +4,18 @@
 
 use std::path::{Path, PathBuf};
 
+pub mod asked;
+
 /// Whether `name`, found in any directory of the tree, is no part of
 /// the tree: a control directory.
 pub(crate) fn outside(name: &[u8]) -> bool {
     matches!(name, b".alt" | b".git")
+}
+
+/// [`outside`], or a directory noted as made at `path` in the tree at
+/// `root` to ask the file system in.
+pub(crate) fn apart(root: &Path, path: &Path, name: &[u8]) -> bool {
+    outside(name) || asked::is_noted(root, path, name)
 }
 
 /// Starts the name of the file whose time of writing a scan reads the

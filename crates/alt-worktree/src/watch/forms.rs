@@ -36,8 +36,8 @@ pub(crate) fn one(root: &Path) -> io::Result<bool> {
     if control.is_dir() {
         return one_in(&control, &id);
     }
-    let own = crate::asked::own_of(root).ok_or(io::ErrorKind::Unsupported)?;
-    let asked = crate::asked::Among::note(&own, root)?;
+    let own = crate::control::asked::own_of(root).ok_or(io::ErrorKind::Unsupported)?;
+    let asked = crate::control::asked::Among::note(&own, root)?;
     asked.make()?;
     one_in(asked.dir(), &id)
 }

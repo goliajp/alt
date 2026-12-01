@@ -24,7 +24,9 @@ enum Kept {
     /// lock is held: another that asks there waits
     Own { _held: crate::locked::Lock },
     /// in the tree, with the note that tells of it; gone with it
-    Among { _noted: alt_worktree::Among },
+    Among {
+        _noted: alt_worktree::control::asked::Among,
+    },
 }
 
 impl Asked {
@@ -49,7 +51,7 @@ impl Asked {
     /// in `own` before it is made. Its name is drawn anew each time, and
     /// is no name alt keeps to itself: one that is taken is not touched.
     pub(super) fn among(own: &Path, within: &Path) -> Res<Self> {
-        let noted = alt_worktree::Among::note(own, within)?;
+        let noted = alt_worktree::control::asked::Among::note(own, within)?;
         crash_point!("asked among:noted");
         noted.make()?;
         Ok(Asked {
@@ -118,7 +120,7 @@ impl Drop for Asked {
 /// notes in `own`, the directory of the workspace. What cannot be
 /// removed is told of and stays noted: the command goes on.
 pub(in crate::native) fn clear_left(own: &Path) -> Res<()> {
-    for told in alt_worktree::clear_left(own) {
+    for told in alt_worktree::control::asked::clear_left(own) {
         crate::diagnostics::emit(told.as_bytes())?;
     }
     Ok(())

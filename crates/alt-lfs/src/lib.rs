@@ -304,10 +304,8 @@ impl Client {
     }
 }
 
-/// An agent that gives up on a connection silent for `silence`, and on no
-/// content that goes on coming. Each request has a connection of its own:
-/// ureq clears the limits of a connection it keeps for another request.
-/// A request sent on to another address takes no credentials along.
+/// An agent that gives up on a connection silent for `silence`, has a connection for each
+/// request (ureq clears the limits of one it keeps), and sends on no credentials.
 fn agent(silence: Duration) -> ureq::Agent {
     ureq::AgentBuilder::new()
         .redirect_auth_headers(ureq::RedirectAuthHeaders::Never)

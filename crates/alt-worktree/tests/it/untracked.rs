@@ -205,7 +205,9 @@ fn a_directory_noted_as_made_to_ask_in_is_passed_over_and_one_only_named_so_is_n
     assert!(before.contains(&format!("{theirs}/mine")), "{before:?}");
     // at the root, in a tracked directory, and in one nothing tracks
     for within in ["", "t", "u1"] {
-        let asked = alt_worktree::Among::note(&root.join(".alt"), &root.join(within)).unwrap();
+        let asked =
+            alt_worktree::control::asked::Among::note(&root.join(".alt"), &root.join(within))
+                .unwrap();
         asked.make().unwrap();
         std::fs::write(asked.dir().join("a"), "").unwrap();
         assert_eq!(all(root), before, "{within}");

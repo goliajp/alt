@@ -108,8 +108,7 @@ impl NativeRepo<'_> {
             // so is a file that is written again under another spelling
             // of its name: it goes first, with what it held kept
             let files = matches!(kinds, [Some(false), Some(false)]);
-            let between =
-                between || (actual.is_none() && files && self.takes_one_above(&change.path)?);
+            let between = between || (actual.is_none() && files && self.takes_one_above(&path)?);
             if actual != change.before && actual != change.after && !between {
                 let Some(index) = conflicts else {
                     return Err(refusal(format!(

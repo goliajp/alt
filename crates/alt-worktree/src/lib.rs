@@ -6,15 +6,13 @@
 //! Domain-aware (it knows git object kinds and the index) but bound to no
 //! specific command.
 
-#[cfg(unix)]
-mod asked;
 pub mod attributes;
 mod cachetree;
 #[cfg(unix)]
 mod clock;
 mod commit;
 #[cfg(unix)]
-mod control;
+pub mod control;
 #[cfg(unix)]
 mod delta;
 mod error;
@@ -23,8 +21,6 @@ mod glob;
 pub mod ident;
 mod ignore;
 mod kind;
-#[cfg(unix)]
-mod marked;
 mod scan;
 mod snapshot;
 mod stored;
@@ -35,8 +31,6 @@ mod walk;
 #[cfg(target_os = "linux")]
 mod watch;
 
-#[cfg(unix)]
-pub use asked::{Among, clear_left, own_of};
 pub use stored::unstored_blob;
 
 pub use cachetree::Staged;
@@ -44,12 +38,9 @@ pub use cachetree::Staged;
 pub use clock::{Clock, Stamp};
 pub use commit::{Sig, build_commit_bytes, write_commit};
 #[cfg(unix)]
-#[cfg(unix)]
 pub use delta::{CleanTracked, Delta, ScanOptions, scan};
 pub use error::WorktreeError;
 pub use kind::ChangeKind;
-#[cfg(unix)]
-pub use marked::mark_of;
 pub use snapshot::{Dir, Entry, FileStat, Replaced, Snapshot, save::Locked, save::Unsaved};
 pub use untracked::{Hidden, Untracked, composed::composed};
 #[cfg(target_os = "linux")]

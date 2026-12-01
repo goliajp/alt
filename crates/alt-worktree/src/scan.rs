@@ -180,13 +180,9 @@ fn scan_dir(
     for entry in std::fs::read_dir(dir)? {
         let entry = entry?;
         let name = entry.file_name();
-        if crate::control::outside(name.as_encoded_bytes()) {
-            continue; // control directories are not working-tree content
-        }
         let path = entry.path();
-        #[cfg(unix)]
-        if crate::asked::is_noted(root, &path, name.as_encoded_bytes()) {
-            continue;
+        if crate::control::apart(root, &path, name.as_encoded_bytes()) {
+            continue; // control directories are not working-tree content
         }
         let meta = std::fs::symlink_metadata(&path)?;
         let rel = path.strip_prefix(root).unwrap();

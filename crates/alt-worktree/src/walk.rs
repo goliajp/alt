@@ -36,7 +36,7 @@ pub(crate) struct Walk<'a> {
     /// a name listed is taken in its composed form
     pub(crate) precompose: bool,
     /// what a command made in the tree to ask the file system in
-    pub(crate) noted: crate::asked::Noted<'a>,
+    pub(crate) noted: crate::control::asked::Noted<'a>,
 }
 
 /// A directory in the one being walked, which takes a walk of its own:
@@ -65,7 +65,7 @@ pub(crate) fn walk(
         untracked,
         file_mode: opts.file_mode,
         precompose: opts.precompose,
-        noted: crate::asked::Noted::of(root),
+        noted: crate::control::asked::Noted::of(root),
     };
     let reach = match within.is_empty() {
         true => Reach::Inside,

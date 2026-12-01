@@ -38,9 +38,8 @@ pub struct ScanOptions<'a> {
     /// `core.fileMode`: whether a file can be executed is told from its
     /// stat; where not, a tracked file has the mode the index has for it
     pub file_mode: bool,
-    /// names that differ in case are one name at the root of the tree:
-    /// its events then name a file otherwise than the index may have it.
-    /// A scan takes nothing from it: it asks each directory itself
+    /// names that differ in case are one name at the root of the tree: a
+    /// scan asks each directory itself, and only a watch goes by this
     pub ignore_case: bool,
     /// `core.precomposeUnicode`: a name listed is taken in its composed form
     pub precompose: bool,
