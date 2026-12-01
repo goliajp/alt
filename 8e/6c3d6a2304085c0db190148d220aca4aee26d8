@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: name the type of what an account keeps, record the listing with its new field, and wait in the tour until held pictures gave up their places
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/fixtures/responses.txt
+touched: crates/alt-server/src/browse/history_state.rs
+touched: crates/alt-server/src/browse/resumed.rs
+touched: crates/alt-server/tests/it/database/operator/schema_21.rs
+touched: workbench/scripts/tour-sought.mjs
