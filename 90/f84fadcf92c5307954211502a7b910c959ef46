@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: end a session in the database for the tour, hold refused pages to showing nothing, picture every language in the same state, and count no attempt against a tab that waits for its own account
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/barred.rs
+touched: crates/alt-server/tests/it/database/browser/migration.rs
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/scripts/tour-ended.mjs
+touched: workbench/scripts/tour-further.mjs
+touched: workbench/scripts/tour-sought.mjs
+touched: workbench/scripts/tour-states.mjs
+touched: workbench/scripts/tour.mjs
+touched: workbench/src/data/costly.test.ts
