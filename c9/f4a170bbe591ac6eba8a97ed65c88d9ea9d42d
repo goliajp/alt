@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: wait for the daemon of this build to serve, and judge by no time it takes
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/old_daemon.rs
+touched: crates/alt-cli/tests/it/old_daemon/served.rs
