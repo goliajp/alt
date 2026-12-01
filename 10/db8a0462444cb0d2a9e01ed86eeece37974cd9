@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: show in a narrow window what its columns leave out, say that an svg is shown as text, and give tables and code the width of a readme
+author-type: human
+author: doracawl
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/people.tsx
+touched: workbench/src/shell-copy.ts
+touched: workbench/src/style-pages.css
