@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: ask for the page of a file by its ref, and hold an ended session to what it is answered
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/barred.rs
