@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: find the next commit of a history without going through all that wait, and read their times an answer at a time, kept between answers
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/filtered.rs
+touched: crates/alt-server/src/browse/followed.rs
+touched: crates/alt-server/src/browse/followed_dated.rs
+touched: crates/alt-server/src/browse/history_state.rs
+touched: crates/alt-server/src/browse/history_state_tests.rs
+touched: crates/alt-server/src/browse/history_waiting.rs
+touched: crates/alt-server/src/browse/resumed.rs
+touched: crates/alt-server/src/browse/resumed_ways_tests.rs
+touched: crates/alt-server/src/operator/bounds/memory.rs
+touched: self-hosted/README.md
