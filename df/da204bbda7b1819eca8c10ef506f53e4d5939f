@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the helpers of the access and delta tests and the mapping of refusals within their lengths
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/tests/it/database/browser/barred.rs
+touched: crates/alt-server/tests/it/database/browser/raw/held.rs
