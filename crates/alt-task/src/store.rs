@@ -31,6 +31,12 @@ fn decode<T: Record>(bytes: &[u8]) -> Result<T> {
     envelope.record.validate()?;
     Ok(envelope.record)
 }
+impl Drop for Store {
+    fn drop(&mut self) {
+        // by unlocking: a close alone waits on any child made just now
+        let _ = alt_os::lock::release(&self._lock);
+    }
+}
 impl Store {
     pub fn open(directory: &Path) -> Result<Self> {
         fs::create_dir_all(directory)?;

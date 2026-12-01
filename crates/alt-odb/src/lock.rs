@@ -30,6 +30,17 @@ pub(crate) fn unlock(file: &File) -> std::io::Result<()> {
     alt_os::sys::flock(file, alt_os::sys::LOCK_UN)
 }
 
+/// A lock file opened for one lock, which is let go of where this is
+/// dropped: by unlocking it. Closed alone, it would stay locked for as
+/// long as a child another thread makes at that moment has it open.
+pub(crate) struct Held(pub(crate) File);
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        let _ = unlock(&self.0);
+    }
+}
+
 /// Gives up the lock [`hold_exclusive`] or [`try_hold_exclusive`] took.
 pub(crate) fn release_exclusive(file: &File) {
     held::note_released(file);

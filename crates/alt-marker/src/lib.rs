@@ -172,6 +172,20 @@ pub fn update<S: Slot>(path: &Path, next: impl Fn(&Marker<S>) -> Option<S>) -> s
         Err(e) => return Err(e),
     };
     lock_exclusive(&file)?;
+    // let go of by unlocking: a close alone waits on any child made just now
+    let written = written(&mut file, created.then_some(path), next);
+    let _ = alt_os::lock::release(&file);
+    written
+}
+
+/// The body of [`update`], under the lock on `file`; `made` is the path
+/// of a marker made just now.
+fn written<S: Slot>(
+    file: &mut std::fs::File,
+    made: Option<&Path>,
+    next: impl Fn(&Marker<S>) -> Option<S>,
+) -> std::io::Result<()> {
+    let created = made.is_some();
     let mut data = Vec::with_capacity(len::<S>());
     file.read_to_end(&mut data)?;
     let (marker, slot) = match created && data.is_empty() {
@@ -194,7 +208,7 @@ pub fn update<S: Slot>(path: &Path, next: impl Fn(&Marker<S>) -> Option<S>) -> s
     file.seek(SeekFrom::Start(at as u64))?;
     file.write_all(&bytes)?;
     file.sync_data()?;
-    if let (true, Some(dir)) = (created, path.parent()) {
+    if let Some(dir) = made.and_then(Path::parent) {
         // a file system with no flush of a directory keeps the name as
         // well as it keeps any
         let _: alt_os::fs::Flushed = alt_os::fs::sync_dir(dir)?;

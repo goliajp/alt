@@ -218,3 +218,49 @@ fn a_marker_is_made_where_a_directory_cannot_be_flushed() {
     set(&path, 2);
     assert_eq!(said(&path), Marker::Recorded(state(2)));
 }
+
+/// Updates a marker again and again while other threads make children,
+/// and tries its lock after each: free at once, whatever child holds
+/// the file open for a moment. Run by the test beneath it in a process
+/// of its own: the children would hold what the tests beside it have
+/// open.
+#[test]
+#[ignore = "run by the test beneath it, in a process of its own"]
+fn locks_let_go_beside_children_being_made() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    if std::env::var_os("ALT_LOCK_WINDOW").is_none() {
+        return;
+    }
+    let dir = alt_os::temp::tempdir().unwrap();
+    let path = dir.path().join("marker");
+    let done = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| {
+                while !done.load(Ordering::Relaxed) {
+                    std::process::Command::new("true").status().unwrap();
+                }
+            });
+        }
+        let free = |n: u64| {
+            set(&path, n);
+            let file = std::fs::File::open(&path).unwrap();
+            let free = alt_os::lock::try_acquire(&file, alt_os::lock::Mode::Exclusive).unwrap();
+            let _ = alt_os::lock::release(&file);
+            free
+        };
+        let all = (1..=3000).all(free);
+        done.store(true, Ordering::Relaxed);
+        assert!(all, "the lock was found held while nobody held it");
+    });
+}
+
+#[test]
+fn the_lock_of_an_update_is_free_at_once_while_children_are_being_made() {
+    let mut alone = std::process::Command::new(std::env::current_exe().unwrap());
+    let named = "tests::locks_let_go_beside_children_being_made";
+    alone.args(["--ignored", "--exact", named]);
+    let out = alone.env("ALT_LOCK_WINDOW", "1").output().unwrap();
+    let said = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success() && said.contains("1 passed"), "{said}");
+}
