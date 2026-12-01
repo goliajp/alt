@@ -203,3 +203,41 @@ fn a_switch_that_respells_a_directory_cut_short_ends_with_the_names_of_a_branch(
         assert!(finished > 0 && finished < points, "{finished} of {points}");
     }
 }
+
+/// A file its directory lists otherwise than the index spells it, as
+/// after a rename by hand, which a checkout writes again: it takes the
+/// spelling of the index, as by git. One the checkout leaves alone
+/// keeps the spelling it was given, and so does a directory that keeps
+/// a file.
+#[test]
+#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
+fn a_file_written_again_takes_the_spelling_the_index_has_for_it() {
+    let pair = crate::like_git::Pair::new_in(&place());
+    for name in ["README.md", "same.txt", "d/k"] {
+        pair.write(name, "one\n");
+    }
+    pair.commit_all("one");
+    pair.both(&["switch", "-c", "other"]);
+    pair.write("README.md", "two\n");
+    pair.write("d/k", "two\n");
+    pair.commit_all("two");
+    pair.both(&["switch", "main"]);
+    for root in [&pair.alt, &pair.git] {
+        for (from, to) in [
+            ("README.md", "Readme.md"),
+            ("same.txt", "Same.txt"),
+            ("d", "D"),
+        ] {
+            std::fs::rename(root.join(from), root.join("moved")).unwrap();
+            std::fs::rename(root.join("moved"), root.join(to)).unwrap();
+        }
+    }
+    pair.both(&["switch", "other"]);
+    assert_eq!(spelled(&pair.alt), spelled(&pair.git));
+    assert_eq!(spelled(&pair.alt), ["D", "D/k", "README.md", "Same.txt"]);
+    assert_eq!(
+        std::fs::read_to_string(pair.alt.join("README.md")).unwrap(),
+        "two\n"
+    );
+    clean(&pair.alt, false);
+}

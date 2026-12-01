@@ -36,14 +36,20 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
-    /// Whether this command has been told of a directory that takes two
-    /// names for one. The checks made before anything is written ask
-    /// the directories above every path whose name is near another's:
-    /// a command told of none has no path that reaches the file of
-    /// another under another spelling.
+    /// Whether this command has reason to read how directories list
+    /// their files: it has been told of a directory that takes two
+    /// names for one, by the checks made before anything is written,
+    /// which ask the directories above every path whose name is near
+    /// another's; or the tree is reached at its root by another
+    /// spelling, as git tells that case is ignored. A file its directory
+    /// lists otherwise than the index spells it is then written again
+    /// under the spelling of the index, as by git. What the listings
+    /// say is each directory's own answer.
     pub(in crate::native) fn told_of_one(&self) -> bool {
-        let looked = self.looked.borrow();
-        looked.as_ref().is_some_and(|looked| looked.names.any_one())
+        let mut looked = self.looked.borrow_mut();
+        let known = &mut looked.get_or_insert_default().names;
+        let root = || import_config::folds_case(&self.root.join(".alt"));
+        known.any_one() || *known.root_one.get_or_insert_with(root)
     }
 
     /// Names each of `changes` that writes a file again at a path the
