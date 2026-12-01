@@ -3,6 +3,9 @@
 
 use std::path::Path;
 
+/// Whether any file system here marks its directories one by one.
+pub const MARKS: bool = cfg!(target_os = "linux");
+
 /// Whether the directory at `dir` is marked to fold case; `None` where
 /// its file system has no such mark on any directory. A directory that
 /// cannot be opened to be asked, and one whose file system answers the

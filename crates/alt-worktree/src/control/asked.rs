@@ -13,10 +13,9 @@ use std::ffi::OsString;
 use std::fs::File;
 use std::io;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
-use alt_os::sys;
+use super::note;
 
 /// What begins the name of a directory made in a tree to ask in.
 const AMONG: &str = ".alt-asked-";
@@ -24,17 +23,11 @@ const AMONG: &str = ".alt-asked-";
 /// The directory of the notes, in the one a workspace keeps its own in.
 const NOTES: &str = "names-asked.in";
 
-/// Whether `drawn` is what ends such a name: sixteen digits of base
-/// sixteen, in lower case.
-fn drawn(name: &str) -> bool {
-    name.len() == 16 && name.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-}
-
 /// Whether `name`, found in a tree, may be a name of this kind.
 pub(crate) fn named_so(name: &[u8]) -> bool {
     name.strip_prefix(AMONG.as_bytes())
         .and_then(|rest| std::str::from_utf8(rest).ok())
-        .is_some_and(drawn)
+        .is_some_and(note::drawn)
 }
 
 /// The directory the workspace whose tree is at `root` keeps what is
@@ -71,44 +64,11 @@ impl Among {
     /// [`note`](Self::note), with `made` called each time the note is
     /// made and not held yet.
     fn noted(own: &Path, within: &Path, made: &dyn Fn()) -> io::Result<Among> {
-        let mut bytes = [0u8; 8];
-        alt_os::random::fill(&mut bytes);
-        let name: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+        let name = note::draw();
         let dir = within.join(format!("{AMONG}{name}"));
-        let notes = own.join(NOTES);
-        loop {
-            match std::fs::create_dir(&notes) {
-                Err(e) if e.kind() != io::ErrorKind::AlreadyExists => return Err(e),
-                _ => {}
-            }
-            let note = notes.join(&name);
-            let mut new = File::options();
-            let held = match new.write(true).create_new(true).open(&note) {
-                Ok(held) => held,
-                // a command that cleared its own took the empty directory away
-                Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
-                Err(e) => return Err(e),
-            };
-            made();
-            while let Err(e) = sys::flock(&held, sys::LOCK_EX) {
-                if e.kind() != io::ErrorKind::Interrupted {
-                    return Err(e);
-                }
-            }
-            io::Write::write_all(&mut &held, dir.as_os_str().as_bytes())?;
-            held.sync_all()?;
-            // one that clears what is left may have taken the note for such
-            // before it was held, and the directory of the notes with it
-            match File::open(&notes).and_then(|notes| notes.sync_all()) {
-                Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
-                synced => synced?,
-            }
-            let there = note.symlink_metadata().ok().map(|m| (m.dev(), m.ino()));
-            let ours = held.metadata()?;
-            if there == Some((ours.dev(), ours.ino())) {
-                return Ok(Among { dir, note, held });
-            }
-        }
+        let content = dir.as_os_str().as_bytes();
+        let (note, held) = note::hold(&own.join(NOTES), &name, content, made)?;
+        Ok(Among { dir, note, held })
     }
 
     /// Makes the directory, where nothing is: a name that is taken is
@@ -124,17 +84,13 @@ impl Among {
 
 impl Drop for Among {
     fn drop(&mut self) {
-        // closed alone, the note would stay held by a child made just now
-        let _ = alt_os::lock::release(&self.held);
-        match std::fs::remove_dir(&self.dir) {
-            Err(e) if e.kind() != io::ErrorKind::NotFound => return,
-            _ => {}
-        }
         // the note goes once the directory has: what could not be removed
         // is left to the next command, told of by its note
-        let _ = std::fs::remove_file(&self.note);
-        // other notes may be there, of commands that ask now
-        let _ = self.note.parent().map(std::fs::remove_dir);
+        let gone = match std::fs::remove_dir(&self.dir) {
+            Err(e) => e.kind() == io::ErrorKind::NotFound,
+            Ok(()) => true,
+        };
+        note::done(&self.note, &self.held, gone);
     }
 }
 
@@ -191,7 +147,10 @@ pub(crate) fn noted(own: &Path) -> HashSet<PathBuf> {
 /// The place the note at `note` tells of: a directory whose name ends
 /// in the name of the note. `None` for any other file.
 fn place_of(note: &Path) -> Option<PathBuf> {
-    let name = note.file_name()?.to_str().filter(|name| drawn(name))?;
+    let name = note
+        .file_name()?
+        .to_str()
+        .filter(|name| note::drawn(name))?;
     let place = PathBuf::from(OsString::from_vec(std::fs::read(note).ok()?));
     let named = format!("{AMONG}{name}");
     (place.file_name()? == named.as_str()).then_some(place)
@@ -204,47 +163,18 @@ fn place_of(note: &Path) -> Option<PathBuf> {
 /// reached stays noted, and is told of once: a line with its place, the
 /// note, and how the note is done with.
 pub fn clear_left(own: &Path) -> Vec<String> {
-    let mut told = Vec::new();
-    let notes = own.join(NOTES);
-    let Ok(listing) = std::fs::read_dir(&notes) else {
-        return told;
-    };
-    for note in listing.flatten() {
-        let note = note.path();
-        let named = note.file_name().and_then(|name| name.to_str());
-        if !named.is_some_and(drawn) {
-            continue;
-        }
-        let Ok(held) = File::open(&note) else {
-            continue;
+    note::settle_left(&own.join(NOTES), true, &|note| {
+        let Some(left) = place_of(note) else {
+            return Ok(());
         };
-        // held by the command that asks for as long as it lives
-        if sys::flock(&held, sys::LOCK_EX | sys::LOCK_NB).is_err() {
-            continue;
-        }
-        let cleared = match place_of(&note) {
-            Some(left) => clear_one(&left).map_err(|e| (left, e)),
-            None => Ok(()),
-        };
-        // beside a note that was told of, so that it is told of once
-        let said = note.with_extension("told");
-        match cleared {
-            Ok(()) => {
-                let _ = std::fs::remove_file(&note);
-                let _ = std::fs::remove_file(&said);
-            }
-            Err((left, e)) if File::create_new(&said).is_ok() => told.push(format!(
+        clear_one(&left).map_err(|e| {
+            format!(
                 "warning: '{}', which a command cut short made to ask the file system in, could not be removed: {e}\nhint: it is removed by the next command that can reach it; where nothing is there any more, remove the note of it, '{}'\n",
                 left.display(),
                 note.display()
-            )),
-            Err(_) => {}
-        }
-        let _ = alt_os::lock::release(&held);
-    }
-    // a command that asks now may have put its note there
-    let _ = std::fs::remove_dir(&notes);
-    told
+            )
+        })
+    })
 }
 
 /// Removes the directory at `left`, which a command made to ask in,
@@ -307,34 +237,52 @@ mod tests {
         assert!(!tree.join(name).exists() && !own.join(NOTES).exists());
     }
 
-    #[test]
-    fn what_is_left_goes_by_its_note_and_what_cannot_go_is_told_of_and_stays_noted() {
+    /// A tree and the directory of its workspace, with the directory of
+    /// the notes there.
+    fn noted_in() -> (alt_os::temp::TempDir, PathBuf, PathBuf) {
         let dir = alt_os::temp::tempdir().unwrap();
         let (own, tree) = (dir.path().join("own"), dir.path().join("tree"));
         std::fs::create_dir_all(own.join(NOTES)).unwrap();
         std::fs::create_dir_all(&tree).unwrap();
-        let left = |drawn: &str, at: &Path| {
-            let place = at.join(format!("{AMONG}{drawn}"));
-            std::fs::write(own.join(NOTES).join(drawn), place.as_os_str().as_bytes()).unwrap();
-            place
-        };
+        (dir, own, tree)
+    }
+
+    /// Notes under `drawn` a directory left in `at`, and returns its place.
+    fn left(own: &Path, drawn: &str, at: &Path) -> PathBuf {
+        let place = at.join(format!("{AMONG}{drawn}"));
+        std::fs::write(own.join(NOTES).join(drawn), place.as_os_str().as_bytes()).unwrap();
+        place
+    }
+
+    fn kept(own: &Path) -> Vec<OsString> {
+        let mut kept: Vec<_> = notes(own)
+            .iter()
+            .map(|n| n.file_name().unwrap().to_owned())
+            .collect();
+        kept.sort();
+        kept
+    }
+
+    #[test]
+    fn what_is_left_goes_by_its_note_and_nothing_else_does() {
+        let (_dir, own, tree) = noted_in();
         // one a command made, with an empty file of its own
-        let made = left("0123456789abcdef", &tree);
+        let made = left(&own, "0123456789abcdef", &tree);
         std::fs::create_dir(&made).unwrap();
         std::fs::write(made.join("a"), "").unwrap();
         // one with what no command made, one that is gone, one beneath a file
-        let theirs = left("1123456789abcdef", &tree);
+        let theirs = left(&own, "1123456789abcdef", &tree);
         std::fs::create_dir(&theirs).unwrap();
         std::fs::write(theirs.join("mine"), "mine\n").unwrap();
-        left("2123456789abcdef", &tree);
-        left("3123456789abcdef", &made.join("a"));
+        left(&own, "2123456789abcdef", &tree);
+        left(&own, "3123456789abcdef", &made.join("a"));
         // one whose place cannot be: a name no file system takes
-        left("4123456789abcdef", &tree.join("n".repeat(300)));
-        // one whose place cannot be reached: beneath a link to itself
-        std::os::unix::fs::symlink("round", tree.join("round")).unwrap();
-        let unread = left("6123456789abcdef", &tree.join("round"));
+        left(&own, "4123456789abcdef", &tree.join("n".repeat(300)));
         // one whose name is now a link to a directory of somebody's
-        let (linked, elsewhere) = (left("8123456789abcdef", &tree), tree.join("elsewhere"));
+        let (linked, elsewhere) = (
+            left(&own, "8123456789abcdef", &tree),
+            tree.join("elsewhere"),
+        );
         std::fs::create_dir(&elsewhere).unwrap();
         std::fs::write(elsewhere.join("empty"), "").unwrap();
         std::os::unix::fs::symlink(&elsewhere, &linked).unwrap();
@@ -342,35 +290,39 @@ mod tests {
         std::fs::write(own.join(NOTES).join("7-0123"), made.as_os_str().as_bytes()).unwrap();
         let other = own.join(NOTES).join("5123456789abcdef");
         std::fs::write(other, theirs.as_os_str().as_bytes()).unwrap();
-        let told = clear_left(&own);
-        assert_eq!(told.len(), 1, "{told:?}");
-        let note = own.join(NOTES).join("6123456789abcdef");
-        let both = [unread.display().to_string(), note.display().to_string()];
-        assert!(both.iter().all(|path| told[0].contains(path)), "{told:?}");
+        assert!(clear_left(&own).is_empty());
         assert!(!made.exists());
         assert_eq!(std::fs::read(theirs.join("mine")).unwrap(), b"mine\n");
         // the link is as it was, and so is what it leads to
         assert!(
             linked.symlink_metadata().unwrap().is_symlink() && elsewhere.join("empty").exists()
         );
-        let kept = || {
-            let mut kept: Vec<_> = notes(&own)
-                .iter()
-                .map(|n| n.file_name().unwrap().to_owned())
-                .collect();
-            kept.sort();
-            kept
-        };
-        assert_eq!(
-            kept(),
-            ["6123456789abcdef", "6123456789abcdef.told", "7-0123"]
-        );
+        assert_eq!(kept(&own), ["7-0123"]);
+    }
+
+    #[test]
+    fn what_cannot_be_reached_is_told_of_once_and_stays_noted() {
+        let (_dir, own, tree) = noted_in();
+        // beneath a link to itself
+        std::os::unix::fs::symlink("round", tree.join("round")).unwrap();
+        let unread = left(&own, "6123456789abcdef", &tree.join("round"));
+        let told = clear_left(&own);
+        assert_eq!(told.len(), 1, "{told:?}");
+        let note = own.join(NOTES).join("6123456789abcdef");
+        let both = [unread.display().to_string(), note.display().to_string()];
+        assert!(both.iter().all(|path| told[0].contains(path)), "{told:?}");
+        assert_eq!(kept(&own), ["6123456789abcdef", "6123456789abcdef.told"]);
         assert_eq!(noted(&own), HashSet::from([unread]));
         // told of once, and done with once the place can be reached
         assert!(clear_left(&own).is_empty());
         std::fs::remove_file(tree.join("round")).unwrap();
         assert!(clear_left(&own).is_empty());
-        assert_eq!(kept(), ["7-0123"]);
+        assert!(!own.join(NOTES).exists());
+        // a note somebody removed, as the line told: nothing stays of it
+        std::fs::create_dir(own.join(NOTES)).unwrap();
+        std::fs::write(note.with_extension("told"), "").unwrap();
+        assert!(clear_left(&own).is_empty());
+        assert!(!own.join(NOTES).exists());
     }
 
     #[test]
