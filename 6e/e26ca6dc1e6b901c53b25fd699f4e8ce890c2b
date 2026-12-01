@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell what the service logged of the push of a long history
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/history_told.rs
