@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: let go of the locks of the object store, a marker and a task store by unlocking them
+author-type: human
+author: doracawl
+touched: crates/alt-marker/src/lib.rs
+touched: crates/alt-marker/src/tests.rs
+touched: crates/alt-odb/src/lock.rs
+touched: crates/alt-odb/src/odb/follow.rs
+touched: crates/alt-odb/src/odb/sink.rs
+touched: crates/alt-task/src/store.rs
