@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: fix
+summary: fonts by the language of the page, one width for settings pages, one spacing for states, a step before a credential is revoked, and the copy a review named
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/barred.rs
+touched: crates/alt-server/tests/it/database/browser/links.rs
+touched: crates/alt-server/tests/it/database/browser/migration.rs
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/src/browse-copy.ts
+touched: workbench/src/change-copy.ts
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/i18n.ts
+touched: workbench/src/migration-copy.ts
+touched: workbench/src/pages/commits.tsx
+touched: workbench/src/pages/file.test.tsx
+touched: workbench/src/pages/lists.tsx
+touched: workbench/src/settings-copy.ts
+touched: workbench/src/settings-sessions.tsx
+touched: workbench/src/shell-copy.ts
+touched: workbench/src/style-pages.css
+touched: workbench/src/style.css
