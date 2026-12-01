@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: note a directory before it goes by another name to its other spelling, and let go of a note's lock wherever its making ends
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/control.rs
+touched: crates/alt-worktree/src/control/asked.rs
+touched: crates/alt-worktree/src/control/marked.rs
+touched: crates/alt-worktree/src/control/note.rs
+touched: crates/alt-worktree/src/control/respelt.rs
