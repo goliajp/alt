@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: sign the readers of long pages in for an hour, so that a busy machine does not end their sessions
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/pages.rs
