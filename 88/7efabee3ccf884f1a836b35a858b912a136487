@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: wait for the daemon started in the place of one stopped while the queue that one left still takes a connection
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/queued.rs
