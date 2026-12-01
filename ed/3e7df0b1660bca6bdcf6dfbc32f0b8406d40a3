@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold the spelling of a file written again to git's, and leave that of its directory out
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_dir_spelled.rs
