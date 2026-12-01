@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: keep every line of what a merge says beside the button that opens it
+author-type: human
+author: doracawl
+touched: workbench/src/style.css
