@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: style
+summary: format the unnamed file of linux and drop a borrow the compiler takes back
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/temp/unix.rs
+touched: crates/alt-server/src/browse/history_passed.rs
+touched: crates/alt-server/src/browse/history_state_tests.rs
