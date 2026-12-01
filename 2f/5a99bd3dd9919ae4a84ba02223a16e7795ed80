@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: say what the command told and where, when no daemon was started in the place of one stopped
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started/mute.rs
