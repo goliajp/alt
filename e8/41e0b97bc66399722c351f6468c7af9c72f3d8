@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: say that an account pushes by what it was granted, not by whether the repository takes changes
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/workbench.rs
+touched: crates/alt-server-store/tests/it/database/accounts/reads_only.rs
+touched: crates/alt-server-store/tests/it/fixtures/responses.txt
+touched: crates/alt-server-store/tests/it/json.rs
+touched: workbench/src/api.ts
+touched: workbench/src/pages/file.test.tsx
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/pages/lists.tsx
+touched: workbench/src/pages/repo-frame.tsx
