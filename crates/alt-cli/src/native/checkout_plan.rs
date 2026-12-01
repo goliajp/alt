@@ -266,15 +266,6 @@ pub(super) fn left_in_place(path: &BString) -> Res<()> {
     Ok(())
 }
 
-/// Removes the directory of a submodule at `abs`, which was empty when
-/// the checkout was planned; one that holds something by now stays.
-pub(super) fn remove_left_empty(abs: &Path, path: &BString) -> Res<()> {
-    match std::fs::remove_dir(abs) {
-        Err(e) if e.kind() == std::io::ErrorKind::DirectoryNotEmpty => left_in_place(path),
-        removed => Ok(removed?),
-    }
-}
-
 pub(super) fn holds_untracked(path: &BString) -> Box<dyn std::error::Error> {
     crate::machine::Failure::refusal(
         "precondition_failed",

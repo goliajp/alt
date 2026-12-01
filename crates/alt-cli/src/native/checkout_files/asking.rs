@@ -41,9 +41,11 @@ pub(in crate::native) struct Known {
     markless: HashSet<u64>,
     /// whether the root of the tree is reached by another spelling
     pub(super) root_one: Option<bool>,
-    /// whether each directory looked at is marked otherwise than the
-    /// one above it
-    pub(super) apart: HashMap<PathBuf, bool>,
+    /// the mark of each directory asked for it
+    pub(super) marks: HashMap<PathBuf, Option<bool>>,
+    /// the directories the command left empty and in place, each by
+    /// its volume and its number there
+    pub(super) kept: HashSet<(u64, u64)>,
     /// whether the directories above the paths whose names are near
     /// another's have been asked
     pub(super) near_asked: bool,
@@ -72,6 +74,7 @@ impl Known {
             near_asked: self.near_asked,
             root_one: self.root_one,
             own: self.own,
+            kept: self.kept,
             ..Known::default()
         }
     }

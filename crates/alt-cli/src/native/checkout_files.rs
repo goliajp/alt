@@ -12,6 +12,7 @@ mod asking;
 mod clash;
 mod directories;
 mod folded;
+mod kept;
 mod kind;
 mod left_out;
 mod modes;
@@ -198,7 +199,7 @@ impl NativeRepo<'_> {
             None => {
                 self.beneath_directories(path)?;
                 match abs.symlink_metadata().is_ok_and(|m| m.is_dir()) {
-                    true => super::checkout_plan::remove_left_empty(&abs, path)?,
+                    true => self.remove_left_empty(&abs, path)?,
                     false => crate::durable::remove_file(&abs)?,
                 }
                 directories::sync_parent(&abs)?;
@@ -236,7 +237,7 @@ impl NativeRepo<'_> {
         let bytes = self.read_snapshot(&state.contents)?;
         let parent = abs.parent().ok_or("checkout path has no parent")?;
         self.make_directories_above(path)?;
-        paths::remove_empty_directories(abs)?;
+        self.remove_empty_directories(abs)?;
         if state.mode == 0o120000 {
             let temp = alt_os::temp::tempdir_in(parent)?;
             let link = temp.path().join("link");

@@ -117,13 +117,21 @@ impl Drop for Asked {
 }
 
 /// Removes what commands cut short left in the tree to ask in, by the
-/// notes in `own`, the directory of the workspace. What cannot be
-/// removed is told of and stays noted: the command goes on.
+/// notes in `own`, the directory of the workspace: what cannot be
+/// removed is told of and stays noted, and the command goes on. And
+/// gives a directory one left on its way to another spelling of its
+/// name that spelling: where it cannot be given, the command is
+/// refused, since what it would write where the directory was to be
+/// would go into another, which may take names otherwise.
 pub(in crate::native) fn clear_left(own: &Path) -> Res<()> {
-    for told in alt_worktree::control::asked::clear_left(own) {
+    use alt_worktree::control::{asked, respelt};
+    for told in asked::clear_left(own) {
         crate::diagnostics::emit(told.as_bytes())?;
     }
-    Ok(())
+    match respelt::settle_left(own).concat() {
+        left if left.is_empty() => Ok(()),
+        left => Err(said::refused(&left, 1)),
+    }
 }
 
 #[cfg(test)]

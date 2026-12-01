@@ -52,23 +52,6 @@ pub(in crate::native) fn ensure_no_control_directory(path: &[u8]) -> Res<()> {
     Ok(())
 }
 
-/// Removes `path` when it is a directory with nothing but empty directories
-/// inside; a file anywhere in it is an error.
-pub(super) fn remove_empty_directories(path: &Path) -> Res<()> {
-    if !path.symlink_metadata().is_ok_and(|m| m.is_dir()) {
-        return Ok(());
-    }
-    for entry in std::fs::read_dir(path)? {
-        let entry = entry?;
-        if !entry.file_type()?.is_dir() {
-            return Err("checkout target is occupied by a directory".into());
-        }
-        remove_empty_directories(&entry.path())?;
-    }
-    std::fs::remove_dir(path)?;
-    Ok(())
-}
-
 impl NativeRepo<'_> {
     /// Checks that `bytes` names a path inside the working tree whose
     /// parents are real directories. A parent that is a file or a symlink
@@ -184,62 +167,6 @@ impl NativeRepo<'_> {
             parent = path.parent();
         }
         Ok(())
-    }
-}
-
-impl NativeRepo<'_> {
-    /// Removes now-empty directories from `dir` up toward the root. One
-    /// that is marked to fold case otherwise than the directory it is
-    /// in stays, empty: made again it would take names as that one
-    /// does, and no longer as it was asked about before anything was
-    /// written, nor as whoever marked it would have it.
-    pub(in crate::native) fn prune_empty_dirs(&self, dir: Option<&Path>) {
-        let mut cur = dir;
-        while let Some(d) = cur {
-            if d == self.root || self.marked_apart(d) || std::fs::remove_dir(d).is_err() {
-                break; // reached the root or a directory that stays
-            }
-            cur = d.parent();
-        }
-    }
-
-    /// Has each directory above `path` that was left empty and not
-    /// taken away, being marked otherwise than the one it is in, listed
-    /// under the spelling `path` has for it: as one made anew would be.
-    pub(super) fn respell_kept(&self, path: &[u8]) -> Res<()> {
-        for at in (0..path.len()).filter(|at| path[*at] == b'/') {
-            let wanted = BString::from(path[..at].to_vec());
-            let dir = self.abs(&wanted)?;
-            let empty = std::fs::read_dir(&dir).is_ok_and(|mut held| held.next().is_none());
-            if !empty || !self.marked_apart(&dir) {
-                continue;
-            }
-            let listed = self.as_listed(&wanted, &mut spelled::Listed::default())?;
-            if listed != wanted {
-                // by way of a name of its own: a directory that folds
-                // case keeps the spelling of a name moved onto itself
-                let mut drawn = [0u8; 8];
-                alt_os::random::fill(&mut drawn);
-                let drawn: String = drawn.iter().map(|byte| format!("{byte:02x}")).collect();
-                let aside = dir.with_file_name(format!(".alt-respelt-{drawn}"));
-                std::fs::rename(self.abs(&listed)?, &aside)?;
-                std::fs::rename(&aside, &dir)?;
-            }
-        }
-        Ok(())
-    }
-
-    /// Whether the directory at `dir` is marked otherwise than the one
-    /// above it: asked once of a directory in a command.
-    pub(super) fn marked_apart(&self, dir: &Path) -> bool {
-        let mark = alt_worktree::control::marked::mark_of;
-        let asked = || match (mark(dir), dir.parent()) {
-            (Some(own), Some(above)) => mark(above) != Some(own),
-            _ => false,
-        };
-        let mut looked = self.looked.borrow_mut();
-        let known = &mut looked.get_or_insert_default().names.apart;
-        *known.entry(dir.to_owned()).or_insert_with(asked)
     }
 }
 

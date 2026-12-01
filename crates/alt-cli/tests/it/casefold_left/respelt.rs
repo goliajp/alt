@@ -13,6 +13,7 @@ use super::spelt::{Tier, each_tier, in_case, spell, tier};
 use crate::like_git::ok;
 
 mod columns;
+mod cut;
 mod emptied;
 mod stashed;
 mod store;
