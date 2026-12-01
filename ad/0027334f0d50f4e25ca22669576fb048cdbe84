@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: answer a browser request whose session holds no longer as signed out, whatever it asks for
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server-store/src/telemetry.rs
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/src/http/stores.rs
+touched: crates/alt-server/src/http/web.rs
+touched: crates/alt-server/src/http/web/admission.rs
+touched: crates/alt-server/src/http/web/execute.rs
+touched: crates/alt-server/src/http/web/portable.rs
+touched: crates/alt-server/tests/it/database/browser/barred.rs
