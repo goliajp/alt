@@ -28,19 +28,34 @@ fn unstaged(ended: std::process::Output) -> (Vec<String>, String) {
     )
 }
 
+/// The lock on the record of a tree, held until this is dropped: let
+/// go of by unlocking it. Closed alone, it would stay held for as long
+/// as a child that a test beside this one makes at that moment has it
+/// open, and the next scan would find the record locked.
+pub(crate) struct HeldLock(std::fs::File);
+
+impl Drop for HeldLock {
+    fn drop(&mut self) {
+        alt_os::sys::flock(&self.0, alt_os::sys::LOCK_UN).unwrap();
+    }
+}
+
 /// The lock on the record of the tree at `root`, held by this process
-/// as a command holds it, until the returned file is dropped.
-pub(crate) fn held_lock(root: &Path) -> std::fs::File {
+/// as a command holds it.
+pub(crate) fn held_lock(root: &Path) -> HeldLock {
     let mut lock = std::fs::OpenOptions::new();
     lock.read(true).write(true).create(true).truncate(false);
     let lock = lock.open(root.join(".alt/index.scan.lock")).unwrap();
     let named = format!("{:<15}\n", std::process::id());
     lock.write_all_at(named.as_bytes(), 0).unwrap();
     alt_os::sys::flock(&lock, alt_os::sys::LOCK_EX).unwrap();
-    lock
+    HeldLock(lock)
 }
 
-/// What `alt` with `args` printed, where it ended by itself in time.
+/// What `alt` with `args` printed once it ended by itself. That it
+/// ends while a lock is held tells that it does not wait for the lock;
+/// how long it takes is the machine's to say, and the bound here ends a
+/// run that would never end.
 pub(crate) fn ended(root: &Path, args: &[&str]) -> std::process::Output {
     let mut command = crate::alt_command();
     command
@@ -52,7 +67,7 @@ pub(crate) fn ended(root: &Path, args: &[&str]) -> std::process::Output {
     let mut child = command.spawn().unwrap();
     let began = Instant::now();
     while child.try_wait().unwrap().is_none() {
-        if began.elapsed() > Duration::from_secs(60) {
+        if began.elapsed() > Duration::from_secs(600) {
             child.kill().unwrap();
             panic!("{args:?} waits");
         }
