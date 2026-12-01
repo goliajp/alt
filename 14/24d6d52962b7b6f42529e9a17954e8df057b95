@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: say what a file's preview leaves out in words of its own, and end the short lines of people without a full stop
+author-type: human
+author: doracawl
+touched: workbench/src/browse-copy.ts
+touched: workbench/src/copy.test.ts
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/people-copy.ts
+touched: workbench/src/shell-copy.ts
