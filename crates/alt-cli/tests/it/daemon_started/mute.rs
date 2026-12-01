@@ -75,7 +75,7 @@ fn a_daemon_of_this_program_that_answers_nothing_is_stopped_by_the_command_that_
     assert!(took >= Duration::from_secs(5), "{took:?}");
     // ended by the signal, not by this test
     assert!(!ended.join().unwrap().success());
-    assert_eq!(starts(&alt_dir), 1);
+    assert_eq!(starts(&alt_dir), 1, "{told}; in {}", alt_dir.display());
     // the next finds none listening, and has nothing to wait for or
     // to say: it tries to start one, as the first did
     let (said, _) = timed();
@@ -269,6 +269,7 @@ fn a_daemon_that_was_stopped_and_not_yet_asked_about_is_not_waited_for() {
     wait_for(&alt_dir.join("daemon.meta"));
     let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
     assert_eq!(String::from_utf8_lossy(&said.stdout), head);
-    assert_eq!(starts(&alt_dir), 1);
+    let told = String::from_utf8_lossy(&said.stderr);
+    assert_eq!(starts(&alt_dir), 1, "{told}; in {}", alt_dir.display());
     assert!(!other.wait().unwrap().success());
 }
