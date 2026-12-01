@@ -28,7 +28,7 @@ pub(super) fn unknown(message: &str) -> Box<dyn std::error::Error> {
     failure.next_action = "Resume auth delegate with the same agent file, or inspect/revoke its credential ID with auth delegations / auth revoke-agent";
     failure.into()
 }
-fn lock(directory: &Path) -> Res<File> {
+fn lock(directory: &Path) -> Res<crate::locked::Lock> {
     let meta = std::fs::symlink_metadata(directory)?;
     if !meta.is_dir() || meta.mode() & 0o077 != 0 || meta.uid() != effective_uid() {
         return Err(refused(
@@ -46,9 +46,7 @@ fn lock(directory: &Path) -> Res<File> {
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (),
         Err(e) => return Err(e.into()),
     }
-    let file = private_file(&path, true)?;
-    file.lock()?;
-    Ok(file)
+    Ok(crate::locked::Lock::wait(private_file(&path, true)?)?)
 }
 fn clean(directory: &Path) -> bool {
     for name in ["request.json", "lock"] {

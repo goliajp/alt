@@ -49,6 +49,12 @@ impl Deref for Lock {
     }
 }
 
+impl std::ops::DerefMut for Lock {
+    fn deref_mut(&mut self) -> &mut File {
+        &mut self.0
+    }
+}
+
 impl Drop for Lock {
     fn drop(&mut self) {
         let _ = alt_os::lock::release(&self.0);
