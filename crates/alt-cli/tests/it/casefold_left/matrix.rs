@@ -69,7 +69,9 @@ fn kept(column: &Column, cell: &Cell, row: Row, out: &Output, brings: bool) -> S
     match code {
         Some(0) if !brings => "nothing done".to_owned(),
         // a command that says no in words of its own may say so here too
-        Some(_) if column.brings && !brings && (named || asked(column, cell, row)) => {
+        Some(_)
+            if column.brings && !brings && (named || asked(column, cell, row) && !column.stops) =>
+        {
             format!(
                 "FAIL refused for two names that are two here: {}",
                 told(out)

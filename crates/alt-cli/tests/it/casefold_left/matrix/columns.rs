@@ -43,6 +43,9 @@ pub(super) struct Column {
     /// whether it says no in its own words where the tracked path has
     /// its file
     pub(super) own_words: bool,
+    /// whether what it begins from stops over a conflict, which the
+    /// command then says no to where the two names are two
+    pub(super) stops: bool,
 }
 
 /// What comes is made in the tree as a hand makes it, where it can be.
@@ -139,6 +142,7 @@ impl Column {
             of_store: false,
             elsewhere: false,
             own_words: false,
+            stops: false,
         };
         more.split_whitespace().fold(column, Column::with)
     }
@@ -153,6 +157,7 @@ impl Column {
             ("store", _) => self.of_store = true,
             ("elsewhere", _) => self.elsewhere = true,
             ("own-words", _) => self.own_words = true,
+            ("stops", _) => self.stops = true,
             ("also", codes) => {
                 self.also = codes.split(',').map(|c| c.parse().unwrap()).collect();
             }

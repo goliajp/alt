@@ -43,7 +43,7 @@ rebase --skip, a step refused | line line | rebase --skip | after=step_refused f
 rebase --abort, a step refused | line line | rebase --abort | after=step_refused free
 rebase --quit, a step refused | line line | rebase --quit | after=step_refused free
 rebase, a step that stops | line_stopping line | rebase main | free
-rebase --continue, a step that stops refused | line_stopping line | rebase --continue | after=step_refused
+rebase --continue, a step that stops refused | line_stopping line | rebase --continue | after=step_refused stops
 rebase --skip, to a step that brings | later line | rebase --skip | after=step_refused free
 rebase --continue, to a step that brings | later line | rebase --continue | after=step_settled free
 rebase --abort, stopped | later line | rebase --abort | after=step_refused alone
