@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take away the directories made for a workspace where one of them cannot be made
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/workspace/place.rs
+touched: crates/alt-cli/tests/it/workspace_branch_guard.rs
