@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: bound what a reader of a delta keeps of the memory pushes are verified in, and give it a place where that is much
+author-type: human
+author: doracawl
+touched: crates/alt-pack-segment/src/lib.rs
+touched: crates/alt-pack-segment/src/stream.rs
+touched: crates/alt-pack-segment/tests/it/waiting/streamed.rs
+touched: crates/alt-server-store/src/packs.rs
+touched: crates/alt-server/src/browse/made.rs
+touched: crates/alt-server/src/browse/raw.rs
+touched: crates/alt-server/src/browse/raw_part_tests.rs
+touched: crates/alt-server/src/browse/reader.rs
+touched: crates/alt-server/tests/it/database/browser/raw.rs
+touched: crates/alt-server/tests/it/database/browser/raw/kept.rs
