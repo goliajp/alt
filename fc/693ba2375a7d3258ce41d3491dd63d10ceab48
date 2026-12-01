@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell a request that finds the lease of its account over to come again, where it was let in before the lease ended
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/cloud.rs
+touched: crates/alt-server/tests/it/database/cloud/unanswered/carried.rs
