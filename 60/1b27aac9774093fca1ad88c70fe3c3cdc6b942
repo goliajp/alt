@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: allow for the time of a request running out on a way no answer kept
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/history_long.rs
