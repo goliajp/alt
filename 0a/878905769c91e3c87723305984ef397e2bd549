@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read a commit's author in the column of the row, now that a narrow row names it too
+author-type: human
+author: doracawl
+touched: workbench/scripts/people-acceptance.mjs
