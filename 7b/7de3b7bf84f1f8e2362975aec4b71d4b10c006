@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: fix
+summary: answer whoever reads a repository that a commit or a path is not there, and not that it is forbidden
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/changes.rs
+touched: crates/alt-server/src/browse/listing.rs
+touched: crates/alt-server/src/browse/raw.rs
+touched: crates/alt-server/src/browse/raw_tests.rs
+touched: crates/alt-server/src/browse/reached.rs
+touched: crates/alt-server/src/browse/reader.rs
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/tests/it/database/browser/changes.rs
+touched: crates/alt-server/tests/it/database/browser/changes_pages.rs
+touched: crates/alt-server/tests/it/database/browser/entries.rs
+touched: crates/alt-server/tests/it/database/browser/history_sought.rs
+touched: crates/alt-server/tests/it/database/browser/last_changed.rs
+touched: crates/alt-server/tests/it/database/browser/led_to.rs
+touched: crates/alt-server/tests/it/database/browser/published.rs
+touched: crates/alt-server/tests/it/database/browser/raw.rs
+touched: workbench/src/data/browse.test.ts
+touched: workbench/src/data/browse.ts
