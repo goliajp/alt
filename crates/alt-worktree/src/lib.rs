@@ -6,6 +6,8 @@
 //! Domain-aware (it knows git object kinds and the index) but bound to no
 //! specific command.
 
+#[cfg(unix)]
+mod asked;
 pub mod attributes;
 mod cachetree;
 #[cfg(unix)]
@@ -33,6 +35,8 @@ mod walk;
 #[cfg(target_os = "linux")]
 mod watch;
 
+#[cfg(unix)]
+pub use asked::{Among, clear_left, own_of};
 pub use stored::unstored_blob;
 
 pub use cachetree::Staged;

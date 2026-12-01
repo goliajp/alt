@@ -190,7 +190,7 @@ impl Walk<'_> {
         let mut path = base.to_vec();
         for item in (0..names.len()).filter(|&i| !here.taken[i]) {
             let name = names.name(item);
-            if crate::control::outside(name) {
+            if crate::control::outside(name) || self.noted.has(base, name) {
                 continue;
             }
             let (is_dir, plain) = names.dir_or_plain(item);

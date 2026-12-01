@@ -158,7 +158,7 @@ impl Walk<'_> {
         let mut dirs = Vec::new();
         for item in 0..names.len() {
             let name = names.name(item);
-            if name == b".alt" {
+            if name == b".alt" || self.noted.has(path, name) {
                 continue;
             }
             path.push(b'/');

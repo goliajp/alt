@@ -3,18 +3,15 @@
 //! as in the directory asked about. It is made in the directory the
 //! workspace keeps what is its own in where that is of the same kind,
 //! and else in the directory asked about itself, under a name drawn for
-//! this one question. Nothing in a working tree is alt's by its name: a
-//! directory made there is noted first, by the place it is made at, and
-//! what a command cut short left is found by its note and by no name.
+//! this one question and noted before it is made. Nothing in a working
+//! tree is alt's by its name: a scan passes over what a note tells of,
+//! and what a command cut short left is found by its note.
 
 use std::collections::HashMap;
-use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 
 use super::*;
-
-/// What starts the name of a directory made in the tree to ask in.
-const AMONG: &str = ".alt-asked-";
 
 /// A directory to ask the file system in which names are one name.
 pub(super) struct Asked {
@@ -26,14 +23,8 @@ enum Kept {
     /// in the directory of the workspace, this command's alone while the
     /// lock is held: another that asks there waits
     Own { _held: std::fs::File },
-    /// in the tree, with the note that tells of it
-    Among(PathBuf),
-}
-
-/// Where the notes of the directories made in the tree are kept, in the
-/// directory `own` of a workspace.
-fn notes(own: &Path) -> PathBuf {
-    own.join("names-asked.in")
+    /// in the tree, with the note that tells of it; gone with it
+    Among { _noted: alt_worktree::Among },
 }
 
 impl Asked {
@@ -64,24 +55,13 @@ impl Asked {
     /// in `own` before it is made. Its name is drawn anew each time, and
     /// is no name alt keeps to itself: one that is taken is not touched.
     pub(super) fn among(own: &Path, within: &Path) -> Res<Self> {
-        let mut drawn = [0u8; 8];
-        alt_os::random::fill(&mut drawn);
-        let drawn: String = drawn.iter().map(|byte| format!("{byte:02x}")).collect();
-        let dir = within.join(format!("{AMONG}{drawn}"));
-        let notes = notes(own);
-        match std::fs::create_dir(&notes) {
-            Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => return Err(e.into()),
-            _ => {}
-        }
-        let note = notes.join(format!("{}-{drawn}", std::process::id()));
-        std::fs::write(&note, dir.as_os_str().as_bytes())?;
+        let noted = alt_worktree::Among::note(own, within)?;
         crash_point!("asked among:noted");
-        let asked = Asked {
-            dir,
-            kept: Kept::Among(note),
-        };
-        std::fs::create_dir(&asked.dir)?;
-        Ok(asked)
+        noted.make()?;
+        Ok(Asked {
+            dir: noted.dir().to_owned(),
+            kept: Kept::Among { _noted: noted },
+        })
     }
 
     /// `names` in groups of those that are one name here.
@@ -89,9 +69,25 @@ impl Asked {
         &self,
         names: impl Iterator<Item = &'n [u8]>,
     ) -> Res<Vec<Vec<&'n [u8]>>> {
+        let mut made = Vec::new();
+        let groups = self.made_of(names, &mut made);
+        crash_point!("names asked");
+        // what was made goes, also where a name could not be made
+        let removed = made.iter().try_for_each(std::fs::remove_file);
+        let groups = groups?;
+        removed?;
+        Ok(groups)
+    }
+
+    /// Makes a file for each of `names` that is no name of one made
+    /// already, each put in `made`, and groups the names by their files.
+    fn made_of<'n>(
+        &self,
+        names: impl Iterator<Item = &'n [u8]>,
+        made: &mut Vec<PathBuf>,
+    ) -> std::io::Result<Vec<Vec<&'n [u8]>>> {
         let mut groups: Vec<Vec<&[u8]>> = Vec::new();
         let mut of: HashMap<u64, usize> = HashMap::new();
-        let mut made = Vec::new();
         for name in names {
             let path = self.dir.join(std::ffi::OsStr::from_bytes(name));
             let mut new = std::fs::File::options();
@@ -103,7 +99,7 @@ impl Asked {
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
                     path.symlink_metadata()?.ino()
                 }
-                Err(e) => return Err(e.into()),
+                Err(e) => return Err(e),
             };
             let at = *of.entry(file).or_insert(groups.len());
             if at == groups.len() {
@@ -111,86 +107,47 @@ impl Asked {
             }
             groups[at].push(name);
         }
-        crash_point!("names asked");
-        for path in made {
-            std::fs::remove_file(path)?;
-        }
         Ok(groups)
     }
 }
 
 impl Drop for Asked {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir(&self.dir);
-        if let Kept::Among(note) = &self.kept {
-            let _ = std::fs::remove_file(note);
-            // other notes may be there, of commands that ask now
-            let _ = note.parent().map(std::fs::remove_dir);
+        // one in the tree goes with its note
+        if let Kept::Own { .. } = self.kept {
+            let _ = std::fs::remove_dir(&self.dir);
         }
     }
 }
 
-/// Whether no process has the id `pid`.
-fn gone(pid: u32) -> bool {
-    const ESRCH: i32 = 3;
-    let Ok(pid) = alt_os::sys::pid_t::try_from(pid) else {
-        return false;
-    };
-    pid > 0 && alt_os::sys::kill(pid, 0).is_err_and(|e| e.raw_os_error() == Some(ESRCH))
-}
-
-/// Removes the directories that commands cut short left in the tree to
-/// ask in, by the notes in `own`, the directory of the workspace: each
-/// is the directory its note names and one such a command made, with
-/// the empty files it made in it. Nothing else is removed, and nothing
-/// is looked for in the tree. A workspace no command of which was cut
-/// short has no notes, and is asked for them alone.
+/// Removes what commands cut short left in the tree to ask in, by the
+/// notes in `own`, the directory of the workspace. What cannot be
+/// removed is told of and stays noted: the command goes on.
 pub(in crate::native) fn clear_left(own: &Path) -> Res<()> {
-    let notes = notes(own);
-    let listing = match std::fs::read_dir(&notes) {
-        Ok(listing) => listing,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(e) => return Err(e.into()),
-    };
-    for note in listing {
-        let note = note?;
-        let name = note.file_name().into_encoded_bytes();
-        let Some((owner, drawn)) = std::str::from_utf8(&name)
-            .ok()
-            .and_then(|name| name.split_once('-'))
-        else {
-            continue;
-        };
-        if !owner.parse().is_ok_and(gone) {
-            continue;
-        }
-        let left = PathBuf::from(std::ffi::OsString::from_vec(std::fs::read(note.path())?));
-        let named = format!("{AMONG}{drawn}");
-        if left.file_name().is_some_and(|name| name == named.as_str()) {
-            clear_one(&left)?;
-        }
-        std::fs::remove_file(note.path())?;
+    for told in alt_worktree::clear_left(own) {
+        crate::diagnostics::emit(told.as_bytes())?;
     }
-    // a command that asks now may have put its note there
-    let _ = std::fs::remove_dir(&notes);
     Ok(())
 }
 
-/// Removes the directory at `left`, which a command made to ask in,
-/// with the empty files it made there.
-fn clear_one(left: &Path) -> Res<()> {
-    let listing = match std::fs::read_dir(left) {
-        Ok(listing) => listing,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(e) => return Err(e.into()),
-    };
-    for entry in listing {
-        let entry = entry?;
-        if entry.metadata()?.len() == 0 && entry.file_type()?.is_file() {
-            std::fs::remove_file(entry.path())?;
-        }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_that_cannot_be_made_leaves_nothing_of_the_question_in_the_tree() {
+        let dir = alt_os::temp::tempdir().unwrap();
+        let (own, tree) = (dir.path().join("own"), dir.path().join("tree"));
+        std::fs::create_dir_all(&own).unwrap();
+        std::fs::create_dir_all(&tree).unwrap();
+        let asked = Asked::among(&own, &tree).unwrap();
+        // no file system takes a name so long
+        let long = "n".repeat(300);
+        let names: [&[u8]; 3] = [b"a", b"A", long.as_bytes()];
+        assert!(asked.grouped(names.into_iter()).is_err());
+        assert!(std::fs::read_dir(&asked.dir).unwrap().next().is_none());
+        drop(asked);
+        assert!(std::fs::read_dir(&tree).unwrap().next().is_none());
+        assert!(!own.join("names-asked.in").exists());
     }
-    // it stays where anything but that is in it: that is nobody's to remove
-    let _ = std::fs::remove_dir(left);
-    Ok(())
 }

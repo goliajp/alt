@@ -184,6 +184,10 @@ fn scan_dir(
             continue; // control directories are not working-tree content
         }
         let path = entry.path();
+        #[cfg(unix)]
+        if crate::asked::is_noted(root, &path, name.as_encoded_bytes()) {
+            continue;
+        }
         let meta = std::fs::symlink_metadata(&path)?;
         let rel = path.strip_prefix(root).unwrap();
         let rel_b = rel_path(rel);

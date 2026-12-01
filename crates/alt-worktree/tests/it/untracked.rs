@@ -187,3 +187,29 @@ fn a_scan_limited_to_a_path_inside_a_repository_of_its_own_finds_the_repository(
         ["u1/a.txt", "u1/emb/"]
     );
 }
+
+/// A directory a command makes in the tree to ask the file system in is
+/// no part of the tree while its note tells of it: a scan by another
+/// process passes over it. What has such a name and no note is the
+/// tree's, and is reported.
+#[test]
+fn a_directory_noted_as_made_to_ask_in_is_passed_over_and_one_only_named_so_is_not() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = dir.path();
+    tree(root);
+    std::fs::create_dir(root.join(".alt")).unwrap();
+    let theirs = ".alt-asked-0123456789abcdef";
+    write(root, &format!("{theirs}/mine"), "mine\n");
+    let all = |root: &Path| scanned(root, Untracked::All);
+    let before = all(root);
+    assert!(before.contains(&format!("{theirs}/mine")), "{before:?}");
+    // at the root, in a tracked directory, and in one nothing tracks
+    for within in ["", "t", "u1"] {
+        let asked = alt_worktree::Among::note(&root.join(".alt"), &root.join(within)).unwrap();
+        asked.make().unwrap();
+        std::fs::write(asked.dir().join("a"), "").unwrap();
+        assert_eq!(all(root), before, "{within}");
+        std::fs::remove_file(asked.dir().join("a")).unwrap();
+    }
+    assert_eq!(all(root), before);
+}

@@ -26,6 +26,8 @@ impl NativeRepo<'_> {
     /// store, and where the store keeps what is the workspace's:
     /// refused where the tree or that cannot be made there.
     fn workspace_place(&self, name: &str, worktree: &Path) -> Res<(PathBuf, PathBuf, PathBuf)> {
+        // what a workspace cut short as it was made left where it asked
+        checkout_files::clear_left(&self.store.alt_dir)?;
         // the working tree must live outside the repository: a tree nested
         // under another workspace's would show up there as untracked files.
         std::fs::create_dir_all(worktree)?;

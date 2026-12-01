@@ -148,6 +148,8 @@ fn what_a_command_cut_short_left_in_a_tree_goes_by_its_note_and_nothing_else_doe
         assert_eq!(killed.status.code(), None, "{point}");
         assert_eq!(std::fs::read_dir(&notes).unwrap().count(), 1, "{point}");
         assert_eq!(all(&tree) != before, made, "{point}");
+        // what is left is no part of the tree to a command that only looks
+        assert_eq!(ok(alt(&tree, &["status", "--porcelain"])), "", "{point}");
         // a command that writes clears it away before it looks at the tree
         ok(alt(&tree, &["add", "-A"]));
         assert!(!notes.exists(), "{point}");
@@ -161,4 +163,65 @@ fn what_a_command_cut_short_left_in_a_tree_goes_by_its_note_and_nothing_else_doe
     ok(alt(&tree, &["merge", "two"]));
     assert_eq!(std::fs::read_to_string(tree.join("q")).unwrap(), "q\n");
     assert!(theirs.join("a").exists());
+}
+
+/// A note of a place that cannot be read stops no command: it is told
+/// of, with the place, and stays for the next one. What is in the
+/// directory of the notes under a name no command draws is left alone.
+#[test]
+#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
+fn a_note_that_cannot_be_followed_is_told_of_and_stops_no_command() {
+    let (_plain, _folding, repo, tree) = apart();
+    let notes = repo.join(".alt/workspaces/ws/names-asked.in");
+    std::fs::create_dir(&notes).unwrap();
+    // no file system takes a name so long
+    let place = tree.join("n".repeat(300));
+    let place = place.join(".alt-asked-4123456789abcdef");
+    std::fs::write(notes.join("4123456789abcdef"), place.to_str().unwrap()).unwrap();
+    std::fs::write(notes.join("7-0123"), "nobody's").unwrap();
+    std::fs::write(tree.join("new"), "new\n").unwrap();
+    for _ in 0..2 {
+        let added = alt(&tree, &["add", "-A"]);
+        let said = String::from_utf8_lossy(&added.stderr).into_owned();
+        assert_eq!(added.status.code(), Some(0), "{said}");
+        assert_eq!(said.matches("warning: ").count(), 1, "{said}");
+        assert!(said.contains(place.to_str().unwrap()), "{said}");
+        assert_eq!(std::fs::read_dir(&notes).unwrap().count(), 2);
+    }
+    assert!(ok(alt(&tree, &["status"])).contains("new file:   new"));
+}
+
+/// A workspace cut short while its tree is asked how it takes names
+/// leaves the directory it asked in where the tree was to be. Made
+/// again, the workspace has nothing in its tree but what its branch has.
+#[test]
+#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
+fn a_workspace_cut_short_as_it_is_made_leaves_nothing_in_the_tree_it_is_made_in_again() {
+    let (_plain, folding, repo, _tree) = apart();
+    let list = repo.join(".alt/points");
+    let place = |name: &str| folding.path().join(name).display().to_string();
+    for branch in ["third", "fourth"] {
+        ok(alt(&repo, &["branch", branch, "main"]));
+    }
+    let whole = ["workspace", "add", "wa", &place("a"), "third"];
+    let whole = cut(&repo, &whole, &format!("list:{}", list.display()));
+    assert_eq!(whole.status.code(), Some(0), "{whole:?}");
+    let points = std::fs::read_to_string(&list).unwrap();
+    let at = points.lines().position(|passed| passed == "names asked");
+    let at = at.unwrap_or_else(|| panic!("{points}")) + 1;
+    let again = ["workspace", "add", "wb", &place("b"), "fourth"];
+    let killed = cut(&repo, &again, &at.to_string());
+    assert_eq!(killed.status.code(), None);
+    let left = all(&folding.path().join("b"));
+    assert!(
+        left.iter().any(|(name, _)| name.starts_with(".alt-asked-")),
+        "{left:?}"
+    );
+    ok(alt(&repo, &again));
+    let tree = folding.path().join("b");
+    assert_eq!(
+        all_but(&tree, &[".alt"]),
+        [("f".to_owned(), "f\n".to_owned())]
+    );
+    assert_eq!(ok(alt(&tree, &["status", "--porcelain"])), "");
 }
