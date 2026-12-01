@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count the pictures still coming once the one that is not there is told
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-sought.mjs
