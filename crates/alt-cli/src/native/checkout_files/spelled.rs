@@ -91,22 +91,24 @@ impl NativeRepo<'_> {
         path: &[u8],
         listed: &mut Listed,
     ) -> Res<bool> {
-        if self.steps_above(path)?.is_err() {
-            return Ok(false);
-        }
         listed.composed = self.composes()?;
-        let mut at = self.root.clone();
-        for step in steps(path) {
-            let name = OsStr::from_bytes(step);
-            if at.join(name).symlink_metadata().is_err() {
+        let (mut at, mut otherwise) = (self.root.clone(), false);
+        let mut steps = steps(path).peekable();
+        while let Some(step) = steps.next() {
+            let (name, last) = (OsStr::from_bytes(step), steps.peek().is_none());
+            let found = match at.join(name).symlink_metadata() {
+                Ok(found) => found,
+                Err(e) if last || e.kind() == std::io::ErrorKind::NotFound => return Ok(otherwise),
+                Err(e) => return Err(e.into()),
+            };
+            // nothing is reached through a step that is a file or a symlink
+            if !last && !found.is_dir() {
                 return Ok(false);
             }
-            if !listed.lists(&at, name)? {
-                return Ok(true);
-            }
+            otherwise = otherwise || !listed.lists(&at, name)?;
             at.push(name);
         }
-        Ok(false)
+        Ok(otherwise)
     }
 
     /// The path `path` reaches a file by, as the directories list each
