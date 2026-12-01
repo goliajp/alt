@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: wait for the answer to a push as long as its pack takes to be verified, by what it sent
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/handle.rs
+touched: crates/alt-server/tests/it/database/browser/history_told.rs
+touched: self-hosted/README.md
