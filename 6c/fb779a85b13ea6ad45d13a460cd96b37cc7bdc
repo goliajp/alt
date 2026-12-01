@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wait for the refusal alone where a page asks for the later answer by itself, and compare where states begin
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-ended.mjs
