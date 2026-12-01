@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: refactor
+summary: keep what is asked of a tree in one module of alt-worktree, and the files this touched within their bounds
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/asked.rs
+touched: crates/alt-cli/src/native/checkout_files/kind.rs
+touched: crates/alt-cli/src/native/checkout_recovery/finish.rs
+touched: crates/alt-cli/tests/it/casefold_left/respelt.rs
+touched: crates/alt-cli/tests/it/casefold_left/respelt/store.rs
+touched: crates/alt-lfs/src/lib.rs
+touched: crates/alt-worktree/src/asked.rs
+touched: crates/alt-worktree/src/control.rs
+touched: crates/alt-worktree/src/control/asked.rs
+touched: crates/alt-worktree/src/delta.rs
+touched: crates/alt-worktree/src/lib.rs
+touched: crates/alt-worktree/src/marked.rs
+touched: crates/alt-worktree/src/scan.rs
+touched: crates/alt-worktree/src/walk.rs
+touched: crates/alt-worktree/src/watch/dirs.rs
+touched: crates/alt-worktree/src/watch/forms.rs
+touched: crates/alt-worktree/tests/it/untracked.rs
