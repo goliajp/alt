@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: make the long history beside the tour, fail a tour without it, and picture the pages as they end
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/scripts/tour-far.mjs
+touched: workbench/scripts/tour-further.mjs
+touched: workbench/scripts/tour-more.mjs
+touched: workbench/scripts/tour-sought.mjs
+touched: workbench/scripts/tour.mjs
