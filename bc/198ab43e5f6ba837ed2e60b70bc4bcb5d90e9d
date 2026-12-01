@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: make an object stored as a delta as it is read, holding its base and the delta and none of it
+author-type: human
+author: doracawl
+touched: crates/alt-pack-segment/src/set.rs
+touched: crates/alt-pack-segment/src/stream.rs
+touched: crates/alt-pack-segment/tests/it/main.rs
+touched: crates/alt-pack-segment/tests/it/streamed.rs
