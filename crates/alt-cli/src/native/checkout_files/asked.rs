@@ -22,7 +22,7 @@ pub(super) struct Asked {
 enum Kept {
     /// in the directory of the workspace, this command's alone while the
     /// lock is held: another that asks there waits
-    Own { _held: std::fs::File },
+    Own { _held: crate::locked::Lock },
     /// in the tree, with the note that tells of it; gone with it
     Among { _noted: alt_worktree::Among },
 }
@@ -33,13 +33,7 @@ impl Asked {
     pub(super) fn own(own: &Path) -> Res<Self> {
         let dir = own.join("names-asked");
         let held = std::fs::File::create(dir.with_extension("lock"))?;
-        loop {
-            match alt_os::sys::flock(&held, alt_os::sys::LOCK_EX) {
-                Ok(()) => break,
-                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-                Err(e) => return Err(e.into()),
-            }
-        }
+        let held = crate::locked::Lock::wait(held)?;
         match std::fs::create_dir(&dir) {
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
                 std::fs::remove_dir_all(&dir)?;

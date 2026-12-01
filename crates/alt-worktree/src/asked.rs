@@ -57,7 +57,7 @@ pub struct Among {
     dir: PathBuf,
     note: PathBuf,
     /// locked for as long as the question is asked
-    _held: File,
+    held: File,
 }
 
 impl Among {
@@ -96,11 +96,7 @@ impl Among {
             let there = note.symlink_metadata().ok().map(|m| (m.dev(), m.ino()));
             let ours = held.metadata()?;
             if there == Some((ours.dev(), ours.ino())) {
-                return Ok(Among {
-                    dir,
-                    note,
-                    _held: held,
-                });
+                return Ok(Among { dir, note, held });
             }
         }
     }
@@ -118,6 +114,8 @@ impl Among {
 
 impl Drop for Among {
     fn drop(&mut self) {
+        // closed alone, the note would stay held by a child made just now
+        let _ = alt_os::lock::release(&self.held);
         match std::fs::remove_dir(&self.dir) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => return,
             _ => {}
@@ -224,6 +222,7 @@ pub fn clear_left(own: &Path) -> Vec<String> {
                 left.display()
             )),
         }
+        let _ = alt_os::lock::release(&held);
     }
     // a command that asks now may have put its note there
     let _ = std::fs::remove_dir(&notes);

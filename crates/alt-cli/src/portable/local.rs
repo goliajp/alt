@@ -11,7 +11,7 @@ use std::{
 
 pub struct Journal {
     root: PathBuf,
-    _lock: File,
+    _lock: crate::locked::Lock,
 }
 fn uid() -> u32 {
     alt_os::sys::geteuid()
@@ -109,9 +109,9 @@ impl Journal {
         }
         // Never block an interactive process behind another invocation of
         // the same journal.
-        if alt_os::sys::flock(&lock, alt_os::sys::LOCK_EX | alt_os::sys::LOCK_NB).is_err() {
+        let Ok(Some(lock)) = crate::locked::Lock::try_now(lock) else {
             return Err(refused("another process is using this migration journal"));
-        }
+        };
         directory(&root.join("content"))?;
         Ok(Self { root, _lock: lock })
     }

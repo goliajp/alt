@@ -149,6 +149,8 @@ pub fn with_shared_lock<T>(
 ) -> Result<T, StoreError> {
     let lock = File::open(path)?;
     crate::held::lock_shared(&lock)?;
-    // closing the descriptor releases the lock
-    f()
+    // let go of for every copy of the opening, and not by the close alone
+    let done = f();
+    let _ = alt_os::lock::release(&lock);
+    done
 }

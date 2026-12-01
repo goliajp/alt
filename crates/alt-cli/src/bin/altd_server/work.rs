@@ -40,6 +40,7 @@ fn sweep(parent: &Path, owner: u32) -> io::Result<()> {
             && lock.try_lock().is_ok()
         {
             removed(&entry.path())?;
+            let _ = lock.unlock();
         }
     }
     Ok(())

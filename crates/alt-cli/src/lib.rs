@@ -40,6 +40,7 @@ pub mod hardening;
 pub mod held;
 pub mod index_tx;
 pub mod json;
+pub mod locked;
 mod log2;
 pub mod log_cmd;
 pub mod log_count;

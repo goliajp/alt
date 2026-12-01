@@ -21,7 +21,7 @@ pub enum Claimed {
 
 /// Held outside the daemon store mutex, including while awaiting durability.
 pub struct Claim {
-    _lock: File,
+    _lock: crate::locked::Lock,
     directory: PathBuf,
     intent: Intent,
 }
@@ -73,8 +73,7 @@ pub fn claim(
         .create(true)
         .truncate(false)
         .open(directory.join("lock"))?;
-    #[cfg(unix)]
-    alt_os::sys::flock(&lock, alt_os::sys::LOCK_EX)?;
+    let lock = crate::locked::Lock::wait(lock)?;
     let binding_digest = digest(&alt_json::to_vec(binding)?);
     let intent_path = directory.join("intent.json");
     match std::fs::read(&intent_path) {
@@ -354,7 +353,7 @@ pub fn query(
 /// Reconciliation may run while holding the store mutex, so it must never
 /// wait for another request whose executor could be waiting for that mutex.
 /// The returned guard does not change the original intent or result files.
-pub(crate) fn try_lock_existing(alt_dir: &Path, request: &str) -> Res<File> {
+pub(crate) fn try_lock_existing(alt_dir: &Path, request: &str) -> Res<crate::locked::Lock> {
     use std::os::unix::fs::OpenOptionsExt;
     let id = parse_id(request)?;
     if hex(&id) != request {
@@ -375,17 +374,10 @@ pub(crate) fn try_lock_existing(alt_dir: &Path, request: &str) -> Res<File> {
         )
         .into());
     }
-    if let Err(error) = alt_os::sys::flock(&lock, alt_os::sys::LOCK_EX | alt_os::sys::LOCK_NB) {
-        if error.kind() == std::io::ErrorKind::WouldBlock {
-            return Err(Failure::refusal(
-                "request_active",
-                "original request is still running; inspect it after it finishes",
-            )
-            .into());
-        }
-        return Err(error.into());
-    }
-    Ok(lock)
+    crate::locked::Lock::try_now(lock)?.ok_or_else(|| {
+        let why = "original request is still running; inspect it after it finishes";
+        Failure::refusal("request_active", why).into()
+    })
 }
 
 #[cfg(test)]

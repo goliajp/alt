@@ -86,7 +86,15 @@ impl std::fmt::Display for Unsaved {
 
 /// The lock on a snapshot's file, held until this is dropped.
 pub struct Locked {
-    _file: File,
+    file: File,
+}
+
+impl Drop for Locked {
+    fn drop(&mut self) {
+        // a child made at this moment has the file open too for a while:
+        // closing it would leave the lock held until the child lets go
+        let _ = alt_os::lock::release(&self.file);
+    }
 }
 
 /// The lock file of the snapshot at `path`: beside it, since a snapshot
@@ -109,7 +117,7 @@ fn holder(lock: &File) -> Option<u32> {
 /// is not waited for longer than `upto`: a process that holds it may be
 /// stopped. The lock file names the process that holds it, for one that
 /// did not get it to say.
-fn locked(path: &Path, upto: Duration) -> std::io::Result<Result<File, Unsaved>> {
+fn locked(path: &Path, upto: Duration) -> std::io::Result<Result<Locked, Unsaved>> {
     let path = lock_path(path);
     let until = Instant::now() + upto;
     loop {
@@ -119,11 +127,13 @@ fn locked(path: &Path, upto: Duration) -> std::io::Result<Result<File, Unsaved>>
             .create(true)
             .truncate(false)
             .open(&path)?;
-        match alt_os::sys::flock(&file, alt_os::sys::LOCK_EX | alt_os::sys::LOCK_NB) {
+        let locked = Locked { file };
+        let file = &locked.file;
+        match alt_os::sys::flock(file, alt_os::sys::LOCK_EX | alt_os::sys::LOCK_NB) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                 if Instant::now() >= until {
-                    return Ok(Err(Unsaved::Held(holder(&file))));
+                    return Ok(Err(Unsaved::Held(holder(file))));
                 }
                 std::thread::sleep(TRIES_EVERY);
                 continue;
@@ -135,7 +145,7 @@ fn locked(path: &Path, upto: Duration) -> std::io::Result<Result<File, Unsaved>>
         match std::fs::metadata(&path) {
             Ok(named) if (named.dev(), named.ino()) == (held.dev(), held.ino()) => {
                 file.write_all_at(format!("{:<15}\n", std::process::id()).as_bytes(), 0)?;
-                return Ok(Ok(file));
+                return Ok(Ok(locked));
             }
             Ok(_) => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
@@ -197,7 +207,7 @@ impl Snapshot {
     /// The lock on the snapshot at `path`, waited for no longer than
     /// `upto`: while it is held no other process writes a snapshot there.
     pub fn lock(path: &Path, upto: Duration) -> std::io::Result<Result<Locked, Unsaved>> {
-        Ok(locked(path, upto)?.map(|file| Locked { _file: file }))
+        locked(path, upto)
     }
 
     /// Has the file at `path`, whose lock is held, say what this says:

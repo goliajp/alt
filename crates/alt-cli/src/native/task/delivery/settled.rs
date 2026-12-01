@@ -135,7 +135,7 @@ impl NativeRepo<'_> {
         &mut self,
         store: &alt_task::Store,
         task_id: &str,
-    ) -> Res<Option<std::fs::File>> {
+    ) -> Res<Option<crate::locked::Lock>> {
         self.require_task(store, task_id, false)?;
         let integrations: Vec<_> = store
             .list::<Integration>()?
@@ -162,11 +162,11 @@ impl NativeRepo<'_> {
             .read(true)
             .write(true)
             .open(path)?;
-        if alt_os::sys::flock(&file, alt_os::sys::LOCK_EX | alt_os::sys::LOCK_NB).is_err() {
+        let Ok(Some(held)) = crate::locked::Lock::try_now(file) else {
             return Err(refused(
                 "integration request is still active; query it before abandonment",
             ));
-        }
+        };
         self.store.refresh()?;
         if self
             .integration_ref_operation_with_store(store, integration)?
@@ -176,7 +176,7 @@ impl NativeRepo<'_> {
                 "integration already applied; collect its receipt instead of abandoning it",
             ));
         }
-        Ok(Some(file))
+        Ok(Some(held))
     }
     pub(in crate::native::task) fn integration_abandoned(
         &self,

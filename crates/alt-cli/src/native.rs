@@ -269,8 +269,8 @@ impl StoreSink {
         // taken: that may wait for `odb.lock` exclusively
         let reached = self.oplog.reached()?;
         // a barrier has a file description of its own, or one could unlock
-        // another's; closing it gives the lock up, also on an error
-        let _barrier = std::fs::File::open(&self.odb_lock)?;
+        // another's; dropped, it gives the lock up, also on an error
+        let _barrier = crate::locked::Lock::of(std::fs::File::open(&self.odb_lock)?);
         alt_odb::held::lock_shared(&_barrier)?;
         self.odb.fsync()?;
         Ok(self.oplog.fsync_to(reached)?)
@@ -542,7 +542,7 @@ pub struct NativeRepo<'a> {
     /// Whole-command attribution. Receipts deduplicate execution; individual
     /// ref transactions must all run and must never share a deduplication key.
     request_id: Option<IdemKey>,
-    write_lock: Option<std::fs::File>,
+    write_lock: Option<crate::locked::Lock>,
     inverse_of: Option<String>,
     checkout_intent: Option<checkout_recovery::CheckoutIntent>,
     /// the files a checkout wrote, each with its stat right after

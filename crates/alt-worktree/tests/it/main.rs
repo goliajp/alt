@@ -5,6 +5,7 @@ mod delta;
 #[cfg(unix)]
 mod delta_options;
 mod ignore_scan;
+mod lock_window;
 mod status_interop;
 #[cfg(unix)]
 mod untracked;
