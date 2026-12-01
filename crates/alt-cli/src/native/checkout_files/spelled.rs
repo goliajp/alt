@@ -194,7 +194,14 @@ impl NativeRepo<'_> {
             }
             let listed = self.as_listed(&wanted, &mut Listed::default())?;
             if listed != wanted {
-                std::fs::rename(self.abs(&listed)?, &dir)?;
+                // by way of a name of its own: a directory that folds
+                // case keeps the spelling of a name moved onto itself
+                let mut drawn = [0u8; 8];
+                alt_os::random::fill(&mut drawn);
+                let drawn: String = drawn.iter().map(|byte| format!("{byte:02x}")).collect();
+                let aside = dir.with_file_name(format!(".alt-respelt-{drawn}"));
+                std::fs::rename(self.abs(&listed)?, &aside)?;
+                std::fs::rename(&aside, &dir)?;
             }
         }
         Ok(())

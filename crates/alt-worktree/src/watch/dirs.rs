@@ -109,6 +109,26 @@ impl Watcher {
         Ok(stack)
     }
 
+    /// Fails for a tree one of whose directories `dirs` is marked to fold
+    /// case: an event names a file as it is spelled where it lies, which
+    /// in such a directory need not be how the index has it. No directory
+    /// is asked once the file system is found to have no such mark.
+    pub(super) fn ensure_unmarked(&mut self, mut dirs: Vec<Vec<u8>>) -> io::Result<()> {
+        dirs.sort();
+        dirs.dedup();
+        for dir in &dirs {
+            if self.check.markless {
+                break;
+            }
+            match crate::control::marked::mark_of(&self.root.join(OsStr::from_bytes(dir))) {
+                Some(true) => return Err(io::ErrorKind::Unsupported.into()),
+                Some(false) => {}
+                None => self.check.markless = true,
+            }
+        }
+        Ok(())
+    }
+
     /// Puts a watch on the directory `rel`, which is at `abs`; `false` for
     /// one beneath the root that is gone by now.
     fn watch(&mut self, abs: &Path, rel: &[u8]) -> io::Result<bool> {
@@ -124,13 +144,7 @@ impl Watcher {
         }
         // an event names a file as it is spelled where it lies, which in
         // a directory that folds case need not be how the index has it
-        if !self.check.markless {
-            match crate::control::marked::mark_of(abs) {
-                Some(true) => return Err(io::ErrorKind::Unsupported.into()),
-                Some(false) => {}
-                None => self.check.markless = true,
-            }
-        }
+        self.ensure_unmarked(vec![rel.to_vec()])?;
         let was = self.dirs.insert(wd, rel.to_vec());
         if self.check.on {
             self.check.found.insert(wd);

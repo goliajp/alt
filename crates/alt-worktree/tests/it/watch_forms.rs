@@ -62,8 +62,9 @@ fn a_tree_with_a_directory_that_folds_case_for_itself_is_not_watched() {
     assert_eq!(refused.kind(), std::io::ErrorKind::Unsupported);
 }
 
-/// A directory marked to fold case once the tree is watched: the tree
-/// is watched no longer from the next scan on.
+/// A directory marked to fold case once the tree is watched, which it
+/// can be while it is empty: the tree is watched no longer once a name
+/// comes to be in it.
 #[test]
 #[cfg(target_os = "linux")]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that has each directory fold case for itself"]
@@ -91,6 +92,7 @@ fn a_directory_marked_to_fold_case_once_the_tree_is_watched_ends_the_watch() {
         .arg(&later)
         .status();
     assert!(marked.unwrap().success());
+    std::fs::write(later.join("f"), "").unwrap();
     assert_eq!(
         scan(&mut watched, &mut snapshot),
         Err(Unanswered::Unwatched)

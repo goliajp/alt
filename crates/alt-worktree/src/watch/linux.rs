@@ -80,6 +80,8 @@ struct Seen {
     made: Vec<Vec<u8>>,
     /// the directories whose ignore file something happened to
     ruled: Vec<Vec<u8>>,
+    /// the directories a name came to be in
+    filled: Vec<Vec<u8>>,
     /// which watch is on which path is no longer known
     lost: bool,
     /// the queue ran over: some events are missing
@@ -211,11 +213,14 @@ impl Watcher {
             // the watches beneath a directory that moved away still
             // report under the path it had
             seen.lost |= mask & IN_MOVED_FROM != 0;
-            // one whose attributes changed may be marked to fold case now
-            let anew = IN_CREATE | IN_MOVED_TO | IN_ATTRIB;
-            if mask & anew != 0 && !crate::control::outside(name) {
+            if mask & (IN_CREATE | IN_MOVED_TO) != 0 && !crate::control::outside(name) {
                 seen.made.push(path.clone());
             }
+        }
+        // a directory is marked to fold case while it is empty, and
+        // no event tells of that: it is looked at once a name comes
+        if mask & (IN_CREATE | IN_MOVED_TO) != 0 && seen.filled.last() != Some(dir) {
+            seen.filled.push(dir.clone());
         }
         seen.dirty.push(path);
     }
@@ -282,6 +287,7 @@ impl Watcher {
             // the watches stay; what they missed, the caller looks for
             return Ok(Changes::Unknown);
         }
+        self.ensure_unmarked(seen.filled)?;
         Ok(match unread(self.follow(seen.ruled, seen.made, tracked))? {
             true => Changes::Paths(seen.dirty),
             false => Changes::Unknown,
