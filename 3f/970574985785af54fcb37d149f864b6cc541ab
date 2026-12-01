@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: let go of the locks of a login and a logout by unlocking them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/auth.rs
+touched: crates/alt-cli/src/auth/delegate.rs
+touched: crates/alt-cli/src/locked.rs
