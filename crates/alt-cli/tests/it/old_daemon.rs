@@ -16,6 +16,9 @@ use std::time::{Duration, Instant};
 
 use super::sync_order::{lens, log_len, log_synced, objects_synced};
 
+mod served;
+pub(crate) use served::assert_served_by_this_builds_daemon;
+
 pub(crate) fn old_alt() -> PathBuf {
     let named = std::env::var_os("ALT_OLD_BIN")
         .expect("ALT_OLD_BIN names an alt built from the base branch");
@@ -106,17 +109,6 @@ fn assert_markers_at_the_ends(repo: &Path) {
     let alt_dir = repo.join(".alt");
     assert_eq!(objects_synced(&alt_dir), lens(&alt_dir));
     assert_eq!(log_synced(&alt_dir), log_len(&alt_dir));
-}
-
-pub(crate) fn assert_served_by_this_builds_daemon(repo: &Path, older: i32) {
-    assert!(gone_within(older, Duration::from_secs(5)), "it still runs");
-    let meta = meta(repo).expect("this build's daemon wrote its meta");
-    assert_eq!(Path::new(&meta[1]), new_altd().canonicalize().unwrap());
-    assert_ne!(meta[0].parse::<i32>().unwrap(), older);
-    assert!(
-        meta[4].split(' ').any(|word| word == "synced-markers"),
-        "{meta:?}"
-    );
 }
 
 #[test]
