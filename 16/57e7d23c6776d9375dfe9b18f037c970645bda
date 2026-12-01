@@ -1,0 +1,5 @@
+schema: alt-meta/1
+summary: fixup! 59e32ec6 the mark before what it holds
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/kept.rs
