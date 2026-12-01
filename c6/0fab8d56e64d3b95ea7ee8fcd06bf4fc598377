@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: let go of a reader of a large file by what it takes, take no place for a part within the beginning, and send a delta as it is made
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/raw.rs
+touched: crates/alt-server/src/browse/raw_part_tests.rs
+touched: crates/alt-server/src/browse/reader.rs
