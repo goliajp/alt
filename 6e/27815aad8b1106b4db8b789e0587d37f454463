@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: make a temporary file without a name one that never had one on linux, and fail where a name could not be removed
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/sys/linux.rs
+touched: crates/alt-os/src/temp/file.rs
+touched: crates/alt-os/src/temp/unix.rs
+touched: crates/alt-os/src/temp/windows.rs
+touched: crates/alt-os/tests/it/temp.rs
