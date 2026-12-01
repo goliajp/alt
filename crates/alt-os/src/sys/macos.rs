@@ -16,6 +16,7 @@ pub const AT_FDCWD: c_int = -2;
 pub const AT_SYMLINK_NOFOLLOW: c_int = 0x0020;
 
 pub const SIGCONT: c_int = 19;
+pub const SIGSTOP: c_int = 17;
 
 /// The `lseek` origins that find the next data and the next hole of a file.
 pub const SEEK_HOLE: c_int = 3;
@@ -43,6 +44,7 @@ pub const LOCAL_PEERPID: c_int = 2;
 /// what `proc_pidinfo` tells of a process as `struct proc_bsdinfo`
 pub const PROC_PIDTBSDINFO: c_int = 3;
 /// the state of a process that has ended and waits for its parent
+pub const SSTOP: u32 = 4;
 pub const SZOMB: u32 = 5;
 
 pub const RENAME_EXCL: c_uint = 0x0000_0004;

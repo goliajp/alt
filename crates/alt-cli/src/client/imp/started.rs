@@ -62,6 +62,18 @@ fn say(of_the_mute: &str) {
     let _ = crate::diagnostics::emit(said.as_bytes());
 }
 
+/// Says why the command is run without a daemon where the one of
+/// another build that listens, the process `named`, has not made way.
+fn say_of_another(named: u32, why: &str) {
+    let said = format!(
+        "warning: process {named}, the daemon of this repository, is another build's and {why}: \
+         the command is run without a daemon\n"
+    );
+    let _ = crate::diagnostics::emit(said.as_bytes());
+}
+
+const SUSPENDED: &str = "is stopped by a signal, to end once it is continued";
+
 /// Has the daemon that listens on `sock` stop where `daemon.meta` says
 /// it is `running` as another build's, or as this program's own that
 /// was `mute` when asked what it is: the process the meta names, where
@@ -97,6 +109,18 @@ pub(super) fn make_way(alt_dir: &Path, sock: &Path, running: &Daemon, mute: bool
             say(&format!(
                 "there is no permission to send process {named} a signal"
             ));
+            Way::Held
+        }
+        (Halted::Suspended, true) => {
+            say(&format!("process {named} {SUSPENDED}"));
+            Way::Held
+        }
+        (Halted::Suspended, false) => {
+            say_of_another(named, SUSPENDED);
+            Way::Held
+        }
+        (Halted::Stays, false) => {
+            say_of_another(named, "was sent SIGTERM and has not stopped");
             Way::Held
         }
         (_, false) => Way::Held,

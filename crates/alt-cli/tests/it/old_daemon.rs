@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use super::sync_order::{lens, log_len, log_synced, objects_synced};
 
+mod in_the_way;
 mod served;
 pub(crate) use served::assert_served_by_this_builds_daemon;
 

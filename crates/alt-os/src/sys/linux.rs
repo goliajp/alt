@@ -22,6 +22,7 @@ pub const AT_FDCWD: c_int = -100;
 pub const AT_SYMLINK_NOFOLLOW: c_int = 0x100;
 
 pub const SIGCONT: c_int = 18;
+pub const SIGSTOP: c_int = 19;
 
 /// The `lseek` origins that find the next data and the next hole of a file.
 pub const SEEK_DATA: c_int = 3;

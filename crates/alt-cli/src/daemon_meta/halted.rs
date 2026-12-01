@@ -19,6 +19,9 @@ pub enum Halted {
     Denied,
     /// the process named was sent SIGTERM and goes on
     Stays,
+    /// the process named is stopped by a signal: SIGTERM, which it was
+    /// sent, ends it once it is continued, and it was not waited for
+    Suspended,
 }
 
 /// Sends SIGTERM to the process `named` where it is the one that listens
@@ -40,6 +43,9 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
         && refused.kind() == std::io::ErrorKind::PermissionDenied
     {
         return Halted::Denied;
+    }
+    if alt_os::process::suspended(named) {
+        return Halted::Suspended;
     }
     let deadline = Instant::now() + within;
     // one that has ended is there to be sent a signal until the process
@@ -81,6 +87,9 @@ pub fn stop(alt_dir: &Path) -> Result<(), String> {
             "there is no permission to send process {named} a signal"
         )),
         Halted::Stays => Err(format!("process {named} was sent SIGTERM and goes on")),
+        Halted::Suspended => Err(format!(
+            "process {named} is stopped by a signal, and ends once it is continued"
+        )),
     }
 }
 

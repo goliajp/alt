@@ -25,6 +25,13 @@ pub fn ended(id: u32) -> bool {
     over::ended(id)
 }
 
+/// Whether the process `id` is stopped by a signal: nothing of it runs,
+/// and no signal but the one that continues it is taken, until it is
+/// continued. Nowhere so on Windows, which has no such state.
+pub fn suspended(id: u32) -> bool {
+    over::suspended(id)
+}
+
 /// Asks the process `id` to end; `false` where there is none.
 ///
 /// Linux and macOS send `SIGTERM`, which a process may take to finish
@@ -140,6 +147,12 @@ mod over {
         let state = behind.and_then(|at| stat.get(at + 2));
         matches!(state, Some(b'Z' | b'X'))
     }
+
+    pub fn suspended(id: u32) -> bool {
+        let stat = std::fs::read(format!("/proc/{id}/stat")).unwrap_or_default();
+        let behind = stat.iter().rposition(|byte| *byte == b')');
+        behind.and_then(|at| stat.get(at + 2)) == Some(&b'T')
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -150,10 +163,9 @@ mod over {
     const BSDINFO: usize = 136;
     const ESRCH: i32 = 3;
 
-    pub fn ended(id: u32) -> bool {
-        let Ok(id) = sys::c_int::try_from(id) else {
-            return true;
-        };
+    /// The state of the process `id`, or why it could not be asked.
+    fn state(id: u32) -> Result<u32, Option<i32>> {
+        let id = sys::c_int::try_from(id).map_err(|_| Some(ESRCH))?;
         let mut info = [0u32; BSDINFO / 4];
         // SAFETY: the buffer is as long as it is said to be
         let filled = unsafe {
@@ -166,9 +178,20 @@ mod over {
             )
         };
         match filled {
-            filled if filled > 0 => info[1] == sys::SZOMB,
-            _ => std::io::Error::last_os_error().raw_os_error() == Some(ESRCH),
+            filled if filled > 0 => Ok(info[1]),
+            _ => Err(std::io::Error::last_os_error().raw_os_error()),
         }
+    }
+
+    pub fn ended(id: u32) -> bool {
+        match state(id) {
+            Ok(state) => state == sys::SZOMB,
+            Err(why) => why == Some(ESRCH),
+        }
+    }
+
+    pub fn suspended(id: u32) -> bool {
+        state(id) == Ok(sys::SSTOP)
     }
 }
 
@@ -176,5 +199,9 @@ mod over {
 mod over {
     pub fn ended(id: u32) -> bool {
         !super::os::alive(id)
+    }
+
+    pub fn suspended(_: u32) -> bool {
+        false
     }
 }
