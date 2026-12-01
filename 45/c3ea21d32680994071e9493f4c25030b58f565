@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let go of the lock a test holds on the record of a tree by unlocking it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/scan_locked.rs
