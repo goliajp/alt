@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the files and the functions this work lengthened within their bounds
+author-type: human
+author: doracawl
+touched: crates/alt-input/src/reason.rs
+touched: crates/alt-pack-segment/src/stream.rs
+touched: crates/alt-pack-segment/tests/it/main.rs
+touched: crates/alt-pack-segment/tests/it/streamed.rs
+touched: crates/alt-pack-segment/tests/it/waiting.rs
+touched: crates/alt-pack-segment/tests/it/waiting/streamed.rs
+touched: crates/alt-server-store/src/cloud.rs
+touched: crates/alt-server-store/src/cloud/held.rs
+touched: crates/alt-server-store/src/workbench.rs
+touched: crates/alt-server/src/browse/history.rs
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/src/web_review.rs
+touched: crates/alt-task-service/tests/it/main.rs
