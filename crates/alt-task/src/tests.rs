@@ -1,6 +1,7 @@
 use super::*;
 use std::collections::BTreeMap;
 mod identities;
+mod lock_window;
 mod repair_source;
 
 fn manifest() -> alt_input::Manifest {

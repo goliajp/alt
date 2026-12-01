@@ -10,7 +10,15 @@ use std::{
 pub struct Store {
     directory: PathBuf,
     blobs: alt_store::BlobStore,
-    _lock: File,
+    _lock: Locked,
+}
+/// The lock file, locked: let go of by unlocking it wherever this is
+/// dropped. A close alone waits on any child made just now.
+struct Locked(File);
+impl Drop for Locked {
+    fn drop(&mut self) {
+        let _ = alt_os::lock::release(&self.0);
+    }
 }
 #[derive(alt_json::ToJson, alt_json::FromJson)]
 #[json(deny_unknown_fields)]
@@ -31,12 +39,6 @@ fn decode<T: Record>(bytes: &[u8]) -> Result<T> {
     envelope.record.validate()?;
     Ok(envelope.record)
 }
-impl Drop for Store {
-    fn drop(&mut self) {
-        // by unlocking: a close alone waits on any child made just now
-        let _ = alt_os::lock::release(&self._lock);
-    }
-}
 impl Store {
     pub fn open(directory: &Path) -> Result<Self> {
         fs::create_dir_all(directory)?;
@@ -53,6 +55,7 @@ impl Store {
                 Err(error) => return Err(error.into()),
             }
         }
+        let lock = Locked(lock);
         fs::create_dir_all(directory.join("records"))?;
         let blobs = alt_store::BlobStore::open(directory.join("blobs"))?;
         File::open(directory.join("blobs"))?.sync_all()?;
