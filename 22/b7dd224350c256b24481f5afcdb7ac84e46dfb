@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: show nothing a page read before once an answer to it refuses the reader, on every page
+author-type: human
+author: doracawl
+touched: workbench/src/App.tsx
+touched: workbench/src/pages/commit.tsx
+touched: workbench/src/pages/commits.tsx
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/pages/repo-frame.tsx
+touched: workbench/src/pages/sought.tsx
+touched: workbench/src/people.tsx
+touched: workbench/src/resource.tsx
+touched: workbench/src/shell/parts.tsx
