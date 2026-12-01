@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: give what is said above a table shown as its source the width of that source
+author-type: human
+author: doracawl
+touched: workbench/src/style-pages.css
