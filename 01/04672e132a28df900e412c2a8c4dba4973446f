@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: give the headings and tables of a document the whole width of its place
+author-type: human
+author: doracawl
+touched: workbench/src/style-pages.css
