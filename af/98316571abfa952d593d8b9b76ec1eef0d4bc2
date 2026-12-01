@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: refactor
+summary: make a reason evidence does not count by of its word alone, so that no text written elsewhere is one
+author-type: human
+author: doracawl
+touched: crates/alt-input/src/manifest.rs
+touched: crates/alt-input/src/reason.rs
+touched: crates/alt-runner/src/lib.rs
+touched: crates/alt-server-store/tests/it/json.rs
+touched: crates/alt-server/src/web_review.rs
+touched: crates/alt-task-service/src/acceptance.rs
+touched: crates/alt-task-service/tests/it/main.rs
+touched: crates/alt-task/src/validity.rs
