@@ -3,8 +3,10 @@
 
 use std::io::{Read, Write};
 use std::net::TcpStream;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::channel;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::altd_server::spawn_server_with_env;
 use crate::altd_server_untrusted::repository;
@@ -83,25 +85,38 @@ fn a_body_that_comes_slowly_and_goes_on_keeps_the_one_worker_from_nobody() {
     let head = "POST /git-upload-pack HTTP/1.1\r\nHost: h\r\nContent-Length: 4000000\r\n\r\n";
     slow.write_all(head.as_bytes()).unwrap();
     let (stop, stopped) = channel::<()>();
+    let sent = Arc::new(AtomicUsize::new(0));
+    let counted = sent.clone();
     let sender = std::thread::spawn(move || {
-        // two thousand bytes each tenth of a second: forty times what a
-        // body has to move
-        let mut sent = 0usize;
-        while stopped.try_recv().is_err() && slow.write_all(&[b'0'; 2000]).is_ok() {
-            sent += 2000;
+        // two thousand bytes each tenth of a second, where the machine
+        // lets it: forty times what a body has to move
+        while stopped.try_recv().is_err() {
+            if slow.write_all(&[b'0'; 2000]).is_err() {
+                return false;
+            }
+            counted.fetch_add(2000, Ordering::Relaxed);
             std::thread::sleep(Duration::from_millis(100));
         }
-        sent
+        true
     });
     let first = listed(&url);
+    // four windows and more go by, and the body is taken still: more of
+    // it goes out after them, however slowly this machine sends it. The
+    // bound ends a run that would never end
     std::thread::sleep(Duration::from_secs(2));
+    let (after, until) = (
+        sent.load(Ordering::Relaxed),
+        Instant::now() + Duration::from_secs(600),
+    );
+    while sent.load(Ordering::Relaxed) < after + 6000 && !sender.is_finished() {
+        assert!(Instant::now() < until, "the body goes out no more");
+        std::thread::sleep(Duration::from_millis(20));
+    }
     let later = listed(&url);
     stop.send(()).unwrap();
-    let sent = sender.join().unwrap();
+    assert!(sender.join().unwrap(), "the body was given up");
     assert!(first.is_some_and(|refs| refs.contains("refs/heads/main")));
     assert!(later.is_some_and(|refs| refs.contains("refs/heads/main")));
-    // four windows and more went by, and the body was still taken
-    assert!(sent >= 40_000, "{sent}");
 }
 
 /// bytes no compression makes fewer
