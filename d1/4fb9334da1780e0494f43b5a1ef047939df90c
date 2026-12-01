@@ -1,0 +1,5 @@
+schema: alt-meta/1
+summary: fixup! 14ca9f43 the limit of a scan is a bound only
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/scan_locked.rs
