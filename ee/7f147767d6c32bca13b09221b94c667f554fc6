@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: let go of the lock of an initialization by unlocking it
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/operator/provision.rs
