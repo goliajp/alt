@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: give up the place of a picture that has not come once, leave it to come, and call it without characters that reorder
+author-type: human
+author: doracawl
+touched: workbench/src/invisible.test.ts
+touched: workbench/src/invisible.tsx
+touched: workbench/src/picture-asked.test.ts
+touched: workbench/src/picture-asked.ts
+touched: workbench/src/picture.tsx
