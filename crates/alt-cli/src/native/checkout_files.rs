@@ -136,6 +136,8 @@ impl NativeRepo<'_> {
         let known = looked.take().map(|looked| looked.names.after_writing());
         *looked = known.map(checkout_plan::Looked::of_names);
         drop(looked);
+        // a change made for another command, or taken back, was not asked about
+        self.ask_near(all.iter().map(|c| c.path.as_slice()), std::iter::empty())?;
         let moves = self.moves_among(&all)?;
         let stays = |c: &&FileChange| !moves.contains_key(c.path.as_slice());
         let leaving = all.iter().copied().filter(removed);

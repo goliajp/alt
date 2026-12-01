@@ -34,8 +34,6 @@ struct Moving<'a> {
     from: &'a BString,
     to: &'a BString,
     force: bool,
-    /// the file system takes names that differ in case for one
-    folds: bool,
 }
 
 /// The path `from` has under its own name in the directory `dir`.
@@ -61,8 +59,7 @@ impl NativeRepo<'_> {
     pub fn mv(&mut self, sources: &[String], destination: &str, how: Mv) -> Res<Vec<Renamed>> {
         let from_root = |given: &str| self.moved_path(given);
         let destination = from_root(destination)?;
-        let folds = self.folds()?;
-        let into = self.moves_into(sources, &destination, folds)?;
+        let into = self.moves_into(sources, &destination)?;
         let index = self.index()?;
         let mut edit = TreeEdit::of(index.clone());
         // the sources as they were given, then what lies in each directory
@@ -78,7 +75,6 @@ impl NativeRepo<'_> {
                 from: &from,
                 to: &to,
                 force: how.force,
-                folds,
             };
             match self.plan_move(&index, &moving, &mut edit) {
                 Ok((files, spelling)) => {
@@ -111,9 +107,9 @@ impl NativeRepo<'_> {
     /// Whether the sources go into the directory `destination`, each
     /// under its own name. A directory named in another spelling is the
     /// one to rename, not one to move into.
-    fn moves_into(&self, sources: &[String], destination: &BString, folds: bool) -> Res<bool> {
+    fn moves_into(&self, sources: &[String], destination: &BString) -> Res<bool> {
         let itself = match sources {
-            [one] if folds => self.one_file(&self.moved_path(one)?, destination)?,
+            [one] => self.respelled_as(&self.moved_path(one)?, destination)?,
             _ => false,
         };
         let into = destination.is_empty() || (self.abs(destination)?.is_dir() && !itself);
@@ -135,13 +131,19 @@ impl NativeRepo<'_> {
         Ok(BString::from(path.ok_or_else(outside)?.into_bytes()))
     }
 
-    /// Whether two paths that are not spelled alike reach one file.
-    fn one_file(&self, a: &BString, b: &BString) -> Res<bool> {
+    /// Whether two paths that are not spelled alike reach one file as
+    /// two spellings of its name: their directories, read, list it under
+    /// one of them alone.
+    fn respelled_as(&self, a: &BString, b: &BString) -> Res<bool> {
         let reached = |path: &BString| -> Res<_> {
             let found = self.abs(path)?.symlink_metadata().ok();
             Ok(found.map(|m| (m.dev(), m.ino())))
         };
-        Ok(a != b && !b.is_empty() && reached(a)?.is_some() && reached(a)? == reached(b)?)
+        if a == b || b.is_empty() || reached(a)?.is_none() || reached(a)? != reached(b)? {
+            return Ok(false);
+        }
+        let mut listed = super::checkout_files::Listed::default();
+        Ok(self.listed_otherwise(b, &mut listed)? || self.listed_otherwise(a, &mut listed)?)
     }
 
     /// Asks the file system to show each file under its new spelling.

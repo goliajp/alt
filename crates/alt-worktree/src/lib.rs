@@ -21,6 +21,8 @@ mod glob;
 pub mod ident;
 mod ignore;
 mod kind;
+#[cfg(unix)]
+mod marked;
 mod scan;
 mod snapshot;
 mod stored;
@@ -42,6 +44,8 @@ pub use commit::{Sig, build_commit_bytes, write_commit};
 pub use delta::{CleanTracked, Delta, ScanOptions, scan};
 pub use error::WorktreeError;
 pub use kind::ChangeKind;
+#[cfg(unix)]
+pub use marked::mark_of;
 pub use snapshot::{Dir, Entry, FileStat, Replaced, Snapshot, save::Locked, save::Unsaved};
 pub use untracked::{Hidden, Untracked, composed::composed};
 #[cfg(target_os = "linux")]

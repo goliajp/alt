@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 use std::os::unix::fs::MetadataExt;
 
 use super::asking::Asking;
-use super::near::lowered_ends;
+use super::near::Nearby;
 use super::*;
 
 /// A file, to the file system.
@@ -32,28 +32,13 @@ pub(in crate::native) struct Coming<'a> {
 }
 
 impl<'a> Coming<'a> {
-    /// Whether a path that comes may be, or lie beneath or above,
+    /// Which of the paths that come may be, or lie beneath or above,
     /// another spelling of a path that leaves or stays, told from the
-    /// names alone: a name has a letter beyond the plain ones, or a
-    /// path that comes and another are the same down to some step but
-    /// for the case of their letters, and not the same.
-    fn may_respell(&self) -> bool {
-        let others = || self.leave.iter().chain(&self.held).copied();
-        let come = || self.come.iter().map(|(path, _)| *path);
-        if !come().chain(others()).all(|path| path.is_ascii()) {
-            return true;
-        }
-        let mut spelled: HashMap<u64, &[u8]> = HashMap::new();
-        for path in come() {
-            for (hash, end) in lowered_ends(path) {
-                spelled.entry(hash).or_insert(&path[..end]);
-            }
-        }
-        let other = |path: &BString| {
-            let found = |(hash, end)| spelled.get(&hash).is_some_and(|come| *come != &path[..end]);
-            lowered_ends(path).any(found)
-        };
-        others().chain(come()).any(other)
+    /// names alone.
+    fn nearby(&self) -> Nearby<'a> {
+        let others = self.leave.iter().chain(&self.held);
+        let come = self.come.iter().map(|(path, _)| path.as_slice());
+        Nearby::of(come, others.map(|path| path.as_slice()))
     }
 
     /// The checkout that turns the tree of `old` into that of `target`,
@@ -152,13 +137,12 @@ impl NativeRepo<'_> {
     /// Where a path that comes meets the file of a path that leaves under
     /// another spelling of its name: a file where it needs a directory,
     /// or a directory where it is a file. Refused where the file met is
-    /// that of a path the tree keeps. Where the root of the tree tells
-    /// case apart, nothing is looked at unless the names themselves may
-    /// be spellings of one another, and then a path is looked at only
-    /// where a directory above it takes two names for one.
+    /// that of a path the tree keeps. A path is looked at only where
+    /// its name may be a spelling of another's, and a directory above
+    /// it, asked itself, takes two names for one.
     pub(super) fn respelled_of(&self, coming: &Coming, asking: &mut Asking) -> Res<Respelled> {
-        let (mut respelled, folds) = (Respelled::new(), self.folds()?);
-        if !folds && !coming.may_respell() {
+        let (mut respelled, nearby) = (Respelled::new(), coming.nearby());
+        if !nearby.any() {
             return Ok(respelled);
         }
         let leave: HashSet<&[u8]> = coming.leave.iter().map(|p| p.as_slice()).collect();
@@ -177,7 +161,7 @@ impl NativeRepo<'_> {
         };
         for (path, submodule) in &coming.come {
             let bytes = path.as_slice();
-            if !folds && !asking.takes_above(bytes)? {
+            if !nearby.near(bytes) || !asking.takes_above(bytes)? {
                 continue;
             }
             let mut below_file = false;
@@ -249,18 +233,30 @@ mod tests {
         let none = paths(&[]);
         // what comes is spelled as what stays is, or is near none of it
         let come = paths(&["src/a.rs", "src/sub/c.rs", "new/file"]);
-        assert!(!coming(&come, &none, &held).may_respell());
+        assert!(!coming(&come, &none, &held).nearby().any());
         // a file of another case, a directory of another case, and a
         // file where a directory of another case is
         for near in ["makefile", "SRC/new.rs", "src/SUB", "Doc"] {
             let come = paths(&[near]);
-            assert!(coming(&come, &none, &held).may_respell(), "{near}");
-            assert!(coming(&come, &held, &none).may_respell(), "{near}");
+            assert!(
+                coming(&come, &none, &held).nearby().near(near.as_bytes()),
+                "{near}"
+            );
+            assert!(
+                coming(&come, &held, &none).nearby().near(near.as_bytes()),
+                "{near}"
+            );
         }
         // two that come together
-        assert!(coming(&paths(&["n/a", "N/b"]), &none, &none).may_respell());
+        let both = paths(&["n/a", "N/b", "far/c"]);
+        let nearby = coming(&both, &none, &held).nearby();
+        assert!(nearby.near(b"n/a") && nearby.near(b"N/b") && !nearby.near(b"far/c"));
         // and any letter beyond the plain ones, which the names do not tell of
-        assert!(coming(&paths(&["caf\u{e9}"]), &none, &held).may_respell());
-        assert!(coming(&paths(&["plain"]), &paths(&["\u{e9}"]), &none).may_respell());
+        assert!(coming(&paths(&["caf\u{e9}"]), &none, &held).nearby().any());
+        assert!(
+            coming(&paths(&["plain"]), &paths(&["\u{e9}"]), &none)
+                .nearby()
+                .near(b"plain")
+        );
     }
 }

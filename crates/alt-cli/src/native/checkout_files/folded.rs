@@ -9,27 +9,38 @@ use std::os::unix::fs::MetadataExt;
 use super::*;
 
 impl NativeRepo<'_> {
-    /// Whether names that differ in case are one name here: where
-    /// `core.ignoreCase` says so, and where the file system of this
-    /// working tree shows it. The configuration of an imported store was
-    /// written on the file system of the git repository, and a parallel
-    /// workspace may lie on another than the store. Asked once of a
-    /// command.
-    pub(in crate::native) fn folds(&self) -> Res<bool> {
-        if let Some(known) = self.folded.get() {
-            return Ok(*known);
-        }
-        let set = crate::git_settings::ignore_case(&self.settings()?)?;
-        let folds = set || import_config::folds_case(&self.root.join(".alt"));
-        Ok(*self.folded.get_or_init(|| folds))
+    /// Whether a directory above `path`, the root of the tree or one
+    /// beneath it, takes two names for one: each is asked itself, and
+    /// none is taken to be as the root is.
+    pub(in crate::native) fn takes_one_above(&self, path: &[u8]) -> Res<bool> {
+        asking::Asking::new(self).takes_above(path)
     }
 
-    /// Whether names that differ in case are one name in a directory
-    /// above `path`: at the root of the tree, or in a directory beneath
-    /// it that takes names otherwise than the root does. Asked of the
-    /// directories only where the root tells case apart.
-    pub(in crate::native) fn folds_above(&self, path: &[u8]) -> Res<bool> {
-        Ok(self.folds()? || asking::Asking::new(self).folds_above(path)?)
+    /// Asks the directories above each of `paths` whose name is near
+    /// another's, among them or among `others`, how they take names:
+    /// what a command that begins a checkout has asked by its checks,
+    /// for one that only finishes it.
+    pub(in crate::native) fn ask_near<'p>(
+        &self,
+        paths: impl Iterator<Item = &'p [u8]> + Clone,
+        others: impl Iterator<Item = &'p [u8]>,
+    ) -> Res<()> {
+        let nearby = near::Nearby::of(paths.clone(), others);
+        let mut asking = asking::Asking::new(self);
+        for path in paths.filter(|path| nearby.near(path)) {
+            asking.takes_above(path)?;
+        }
+        Ok(())
+    }
+
+    /// Whether this command has been told of a directory that takes two
+    /// names for one. The checks made before anything is written ask
+    /// the directories above every path whose name is near another's:
+    /// a command told of none has no path that reaches the file of
+    /// another under another spelling.
+    pub(in crate::native) fn told_of_one(&self) -> bool {
+        let looked = self.looked.borrow();
+        looked.as_ref().is_some_and(|looked| looked.names.any_one())
     }
 
     /// Names each of `changes` that writes a file again at a path the
@@ -43,9 +54,6 @@ impl NativeRepo<'_> {
         restored: &Index,
         current: &Index,
     ) -> Res<Vec<FileChange>> {
-        if !self.folds()? {
-            return Ok(changes);
-        }
         let paths = |index: &Index| -> HashSet<Vec<u8>> {
             index.entries.iter().map(|e| e.path.to_vec()).collect()
         };
@@ -90,7 +98,7 @@ impl NativeRepo<'_> {
         let near: Vec<&BString> = gone
             .filter(|other| *other != path && other.eq_ignore_ascii_case(path))
             .collect();
-        if near.is_empty() || !self.folds_above(path)? {
+        if near.is_empty() || !asking::Asking::new(self).folds_above(path)? {
             return Ok(false);
         }
         let there = self.file_there(path)?;
@@ -105,13 +113,15 @@ impl NativeRepo<'_> {
     /// Takes out of `changes` the removal of each file that one of the
     /// paths `come`, which the checkout leaves a file at, reaches by
     /// another spelling: removing it would remove the file that path has.
+    /// Where nothing else is to change at that path, the file as it is
+    /// is written there again, and so takes the spelling of the path.
     pub(in crate::native) fn keep_respelled<'p>(
         &self,
         changes: &mut Vec<FileChange>,
         come: impl Iterator<Item = &'p BString>,
     ) -> Res<()> {
         let removed = |c: &FileChange| c.after.is_none() && c.before.is_some();
-        if !changes.iter().any(removed) || !self.folds()? {
+        if !changes.iter().any(removed) || !self.told_of_one() {
             return Ok(());
         }
         let leaving: HashSet<&[u8]> = changes
@@ -119,18 +129,25 @@ impl NativeRepo<'_> {
             .filter(|c| removed(c))
             .map(|c| c.path.as_slice())
             .collect();
-        let mut reached = HashSet::new();
+        let mut reached = std::collections::HashMap::new();
         for path in come.filter(|path| !leaving.contains(path.as_slice())) {
-            reached.extend(self.file_there(path)?);
+            reached.extend(self.file_there(path)?.map(|file| (file, path)));
         }
+        let written: HashSet<Vec<u8>> = changes.iter().map(|c| c.path.clone()).collect();
         let mut kept = Vec::with_capacity(changes.len());
         for change in changes.drain(..) {
             let there = match removed(&change) {
                 true => self.file_there(&BString::from(change.path.clone()))?,
                 false => None,
             };
-            if !there.is_some_and(|file| reached.contains(&file)) {
-                kept.push(change);
+            match there.and_then(|file| reached.get(&file)) {
+                Some(path) if !written.contains(path.as_slice()) => kept.push(FileChange {
+                    path: path.to_vec(),
+                    before: change.before.clone(),
+                    after: change.before,
+                }),
+                Some(_) => {}
+                None => kept.push(change),
             }
         }
         *changes = kept;

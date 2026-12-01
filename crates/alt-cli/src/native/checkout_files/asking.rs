@@ -47,6 +47,12 @@ pub(in crate::native) struct Known {
 }
 
 impl Known {
+    /// Whether a kind of directory is known that takes two names for
+    /// one.
+    pub(in crate::native) fn any_one(&self) -> bool {
+        self.kinds.values().any(|takes| takes.any())
+    }
+
     /// What still holds of it once the command has written: how each
     /// kind of directory takes names.
     pub(in crate::native) fn after_writing(self) -> Known {

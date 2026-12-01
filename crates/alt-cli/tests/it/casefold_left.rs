@@ -15,6 +15,7 @@ mod entered;
 mod gone;
 mod indexed;
 mod matrix;
+mod respelt;
 mod served;
 mod spelt;
 mod staged;

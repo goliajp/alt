@@ -19,7 +19,7 @@ impl NativeRepo<'_> {
     /// itself, asked, takes their names for one.
     pub(in crate::native) fn ensure_tree_can_come(&self, target: &[WorkEntry]) -> Res<()> {
         self.preflight_checkout(&[], target)?;
-        if !self.folds()? && Asking::new(self).takes(b"")?.folds {
+        if Asking::new(self).takes(b"")?.folds {
             self.new_apart_fresh(&Coming::of(&[], target, &HashSet::new()), true)?;
         }
         Ok(())
@@ -33,7 +33,7 @@ impl NativeRepo<'_> {
     pub(in crate::native) fn left_out(&self, entries: &[WorkEntry]) -> Res<LeftOut> {
         let mut out: HashSet<Vec<u8>> = HashSet::new();
         let mut groups = Vec::new();
-        let folds = self.folds()?;
+        let folds = Asking::new(self).takes(b"")?.folds;
         if !self.may_meet(entries.iter().map(|e| &e.path))? {
             return Ok((out, groups));
         }

@@ -39,6 +39,7 @@ pub(super) fn unread(set: io::Result<()>) -> io::Result<bool> {
     match set {
         Ok(()) => Ok(true),
         Err(e) if e.raw_os_error() == Some(ENOSPC) => Err(e),
+        Err(e) if e.kind() == io::ErrorKind::Unsupported => Err(e),
         Err(_) => Ok(false),
     }
 }
@@ -105,6 +106,11 @@ impl Watcher {
                 true => Ok(false),
                 false => Err(e),
             };
+        }
+        // an event names a file as it is spelled where it lies, which in
+        // a directory that folds case need not be how the index has it
+        if crate::marked::mark_of(abs) == Some(true) {
+            return Err(io::ErrorKind::Unsupported.into());
         }
         let was = self.dirs.insert(wd, rel.to_vec());
         if self.check.on {

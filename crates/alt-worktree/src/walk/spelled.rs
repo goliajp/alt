@@ -11,22 +11,16 @@ use crate::fsdir::{DirFd, Kind, Listing, kind_of};
 /// A file, to the file system.
 type File = (u64, u64);
 
-/// What is found out of a listing where a name is missed in it, once
-/// for all the names missed there: whether its names are all of plain
-/// letters, and which of its entries each file is, among those with a
-/// letter beyond the plain ones and among the others.
+/// What is found out of a listing where a name is missed in it and
+/// reaches a file all the same, once for all such names there: which of
+/// its entries each file is, among those with a letter beyond the plain
+/// ones and among the others.
 #[derive(Default)]
 pub(super) struct Reached {
-    plain: Option<bool>,
     files: [Option<HashMap<File, Vec<usize>>>; 2],
 }
 
 impl Reached {
-    fn plain(&mut self, names: &Listing) -> bool {
-        let all = || (0..names.len()).all(|item| names.name(item).is_ascii());
-        *self.plain.get_or_insert_with(all)
-    }
-
     /// The entries of `names` that are `file`: of those with a letter
     /// beyond the plain ones where `wide` says so, and else of the
     /// others. Each entry of the kind is looked at once.
@@ -53,11 +47,12 @@ impl Reached {
 }
 
 impl Walk<'_> {
-    /// Where the file system takes two names for one: the name the
+    /// Where the directory takes two names for one: the name the
     /// listing has for what `name` reaches there, a directory or not as
-    /// `dir` says. The file system tells which it is, by the file the two
-    /// names reach. Where it tells case apart it is not asked of plain
-    /// names alone: such a one has one form, and is no other's.
+    /// `dir` says. The directory itself tells whether it does, by `name`
+    /// reaching a file it does not list so, and which name it is, by the
+    /// file the two reach: nothing is taken from how the root of the
+    /// tree takes names.
     pub(super) fn spelled(
         &self,
         fd: &DirFd,
@@ -66,9 +61,6 @@ impl Walk<'_> {
         dir: bool,
         reached: &mut Reached,
     ) -> io::Result<Option<usize>> {
-        if !self.ignore_case && name.is_ascii() && reached.plain(names) {
-            return Ok(None);
-        }
         let at = std::ffi::CString::new(name).map_err(io::Error::other)?;
         let Some(stat) = fd.stat(&at)? else {
             return Ok(None);
@@ -76,16 +68,11 @@ impl Walk<'_> {
         if (kind_of(stat.mode) == Kind::Dir) != dir {
             return Ok(None);
         }
-        // told apart by its case, a plain name is the other form of none
-        // but a name with a letter beyond the plain ones; a file may be
-        // that of two paths of the index at once, and so may a directory
-        let kinds: &[bool] = match self.ignore_case || !name.is_ascii() {
-            true => &[true, false],
-            false => &[true],
-        };
+        // a file may be that of two paths of the index at once, and so
+        // may a directory
         let mut first: Option<usize> = None;
-        for wide in kinds {
-            let entries = reached.entries(fd, names, *wide, (stat.dev, stat.ino))?;
+        for wide in [true, false] {
+            let entries = reached.entries(fd, names, wide, (stat.dev, stat.ino))?;
             let entries = entries.iter().copied();
             let of_kind = entries.filter(|item| (names.kind(*item) == Kind::Dir) == dir);
             first = first.into_iter().chain(of_kind).min();

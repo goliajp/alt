@@ -71,6 +71,75 @@ pub(super) fn lowered_ends(path: &[u8]) -> impl Iterator<Item = (u64, usize)> + 
     })
 }
 
+/// The directory the first name of `path` with a letter beyond the
+/// plain ones is in, by what [`lowered`] gives it; `None` for a path of
+/// plain letters alone.
+fn wide_in(path: &[u8]) -> Option<u64> {
+    let within = lowered_ends(path).map(|(hash, end)| (hash, end + 1));
+    for (hash, begin) in std::iter::once((lowered(b""), 0)).chain(within) {
+        let step = path.get(begin..)?.split(|b| *b == b'/').next()?;
+        if !step.is_ascii() {
+            return Some(hash);
+        }
+    }
+    None
+}
+
+/// Which of some paths that come may be, or lie beneath or above,
+/// another spelling of another path, told from the names alone: those
+/// that are the same as another path down to some step but for the case
+/// of their letters, and not the same; and those with a name in a
+/// directory where a path has a name with a letter beyond the plain
+/// ones, of which only the file system knows what other name it is.
+pub(super) struct Nearby<'p> {
+    /// the directories with such a name, each by what [`lowered`] gives it
+    wide: std::collections::HashSet<u64>,
+    /// each path that a path which comes is or lies beneath, by what
+    /// [`lowered`] gives it, and whether it is spelled in two ways
+    spelled: std::collections::HashMap<u64, (&'p [u8], bool)>,
+}
+
+impl<'p> Nearby<'p> {
+    pub(super) fn of(
+        come: impl Iterator<Item = &'p [u8]> + Clone,
+        others: impl Iterator<Item = &'p [u8]>,
+    ) -> Self {
+        let mut spelled: std::collections::HashMap<u64, (&[u8], bool)> = Default::default();
+        let mut wide = std::collections::HashSet::new();
+        for path in come.clone() {
+            wide.extend(wide_in(path));
+            for (hash, end) in lowered_ends(path) {
+                let known = spelled.entry(hash).or_insert((&path[..end], false));
+                known.1 |= known.0 != &path[..end];
+            }
+        }
+        for path in others {
+            wide.extend(wide_in(path));
+            for (hash, end) in lowered_ends(path) {
+                if let Some(known) = spelled.get_mut(&hash) {
+                    known.1 |= known.0 != &path[..end];
+                }
+            }
+        }
+        Nearby { wide, spelled }
+    }
+
+    /// Whether any path that comes is near another.
+    pub(super) fn any(&self) -> bool {
+        !self.wide.is_empty() || self.spelled.values().any(|(_, two)| *two)
+    }
+
+    /// Whether `path`, one of those that come, is near another.
+    pub(super) fn near(&self, path: &[u8]) -> bool {
+        let two = |(hash, _)| self.spelled.get(&hash).is_some_and(|(_, two)| *two);
+        let above = std::iter::once(lowered(b"")).chain(lowered_ends(path).map(|(hash, _)| hash));
+        lowered_ends(path).any(two)
+            || above
+                .take(steps(path).count())
+                .any(|d| self.wide.contains(&d))
+    }
+}
+
 /// The names among `names` that the file system is asked about: all of
 /// them where it `folds` case, and else those with a letter beyond the
 /// plain ones and the plain names such a one may come apart into. No
@@ -122,6 +191,32 @@ mod tests {
         assert!(alike(plain[1..].iter().copied()).is_empty());
         let wide: [&[u8]; 3] = [b"a", b"b", "\u{e9}".as_bytes()];
         assert_eq!(alike(wide.into_iter()), wide);
+    }
+
+    #[test]
+    fn a_path_is_near_another_by_its_case_or_by_a_wide_name_in_a_directory_of_its_own() {
+        let come: [&[u8]; 5] = [b"src/a.rs", b"doc/Kelvin", b"far/deep/x", b"Src/b.rs", b"k"];
+        let wide = "doc/\u{212a}elvin/more";
+        let others: [&[u8]; 3] = [wide.as_bytes(), b"far/other", "deep/\u{e9}/y".as_bytes()];
+        let nearby = super::Nearby::of(come.into_iter(), others.into_iter());
+        assert!(nearby.any());
+        // spelled in two ways down to a step
+        assert!(nearby.near(b"src/a.rs") && nearby.near(b"Src/b.rs"));
+        // in the directory of a name only the file system knows the like of
+        assert!(nearby.near(b"doc/Kelvin"));
+        // and in no such directory
+        assert!(!nearby.near(b"far/deep/x") && !nearby.near(b"k"));
+        assert_eq!(super::wide_in(b"plain/path"), None);
+        assert_eq!(
+            super::wide_in("\u{e9}".as_bytes()),
+            Some(super::lowered(b""))
+        );
+        assert_eq!(
+            super::wide_in("D/s/\u{e9}/x".as_bytes()),
+            Some(super::lowered(b"d/s"))
+        );
+        let none = super::Nearby::of([&b"a/b"[..], b"c"].into_iter(), [&b"a/c"[..]].into_iter());
+        assert!(!none.any());
     }
 
     #[test]

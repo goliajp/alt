@@ -560,7 +560,6 @@ pub struct NativeRepo<'a> {
     /// what a command that begins, goes on with or ends an operation has done
     step: std::cell::RefCell<Option<in_progress::Tracked>>,
     /// whether names that differ in case are one name in the working tree
-    folded: std::cell::OnceCell<bool>,
     /// whether the caller's override let this command past the
     /// protection of a flow branch
     passed_protection: std::cell::Cell<bool>,
@@ -595,7 +594,6 @@ impl<'a> NativeRepo<'a> {
             recovery_checked: None,
             torn: recovery::TornIndex::default(),
             step: std::cell::RefCell::default(),
-            folded: std::cell::OnceCell::new(),
             passed_protection: std::cell::Cell::new(false),
         }
     }

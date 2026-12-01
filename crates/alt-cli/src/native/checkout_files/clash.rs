@@ -136,7 +136,8 @@ impl NativeRepo<'_> {
     /// name are one to it. For a tree nothing is in yet, which is on
     /// that file system whole.
     pub(super) fn may_meet<'p>(&self, mut paths: impl Iterator<Item = &'p BString>) -> Res<bool> {
-        Ok(self.folds()? || (paths.any(|path| !path.is_ascii()) && self.forms_one()?))
+        let takes = Asking::new(self).takes(b"")?;
+        Ok(takes.folds || (takes.forms && paths.any(|path| !path.is_ascii())))
     }
 
     /// [`ensure_new_apart`](Self::ensure_new_apart) in a tree nothing is

@@ -18,16 +18,6 @@ pub(in crate::native) struct Whose {
 }
 
 impl NativeRepo<'_> {
-    /// Whether the root of the tree takes a name whose letters are put
-    /// together and the same name with them taken apart for one name:
-    /// asked once of a command, with a letter that has been of two
-    /// forms as long as there have been forms. It holds of a tree
-    /// nothing is in yet; a directory of a tree that is there is asked
-    /// itself.
-    pub(in crate::native) fn forms_one(&self) -> Res<bool> {
-        Ok(Asking::new(self).takes(b"")?.forms)
-    }
-
     /// The paths `tracked`, kept to be asked whose file a name reaches.
     /// Nothing is asked of the file system here: which of them a name
     /// is another spelling of is told by the files the two reach.
