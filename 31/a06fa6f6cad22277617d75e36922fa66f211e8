@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: keep one spelling of a moved path in a stash, bring the move back with the index, and end what is not brought back with 128
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/stash/apply.rs
+touched: crates/alt-cli/src/native/stash/save.rs
+touched: crates/alt-cli/tests/it/stash.rs
+touched: crates/alt-cli/tests/it/stash/refused.rs
