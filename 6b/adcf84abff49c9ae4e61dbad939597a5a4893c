@@ -1,0 +1,27 @@
+schema: alt-meta/1
+type: fix
+summary: ask each directory itself how it takes names wherever a path takes another spelling, and take nothing from the root of the tree
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/checkout_files.rs
+touched: crates/alt-cli/src/native/checkout_files/apart.rs
+touched: crates/alt-cli/src/native/checkout_files/asking.rs
+touched: crates/alt-cli/src/native/checkout_files/clash.rs
+touched: crates/alt-cli/src/native/checkout_files/folded.rs
+touched: crates/alt-cli/src/native/checkout_files/left_out.rs
+touched: crates/alt-cli/src/native/checkout_files/near.rs
+touched: crates/alt-cli/src/native/checkout_files/shared.rs
+touched: crates/alt-cli/src/native/checkout_files/spelled.rs
+touched: crates/alt-cli/src/native/checkout_recovery/finish.rs
+touched: crates/alt-cli/src/native/mv.rs
+touched: crates/alt-cli/src/native/mv/along.rs
+touched: crates/alt-cli/tests/it/casefold_left.rs
+touched: crates/alt-cli/tests/it/casefold_left/respelt.rs
+touched: crates/alt-worktree/src/delta.rs
+touched: crates/alt-worktree/src/lib.rs
+touched: crates/alt-worktree/src/marked.rs
+touched: crates/alt-worktree/src/walk.rs
+touched: crates/alt-worktree/src/walk/spelled.rs
+touched: crates/alt-worktree/src/watch/dirs.rs
+touched: crates/alt-worktree/tests/it/watch_forms.rs
