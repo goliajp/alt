@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: say what the pages of histories take of the temporary directory and where that is
+author-type: human
+author: doracawl
+touched: self-hosted/README.md
