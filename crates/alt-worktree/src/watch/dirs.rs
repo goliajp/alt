@@ -1,5 +1,6 @@
 //! Which directories of a watched tree take a watch.
 
+use std::collections::HashSet;
 use std::ffi::{CString, OsStr};
 use std::io;
 use std::os::fd::AsRawFd;
@@ -10,7 +11,7 @@ use std::sync::Arc;
 use alt_os::sys;
 
 use super::beneath;
-use super::os::{Check, ENOSPC, Tracked, WATCHED, Watcher, gone, join};
+use super::os::{ENOSPC, Tracked, WATCHED, Watcher, gone, join};
 use crate::delta::Seen;
 use crate::ignore::{self, IgnoreLayer, IgnoreStack};
 
@@ -29,6 +30,20 @@ fn rules(abs: &Path, rel: &[u8]) -> io::Result<Option<Arc<IgnoreLayer>>> {
         Err(e) if gone(&e) => Ok(None),
         Err(e) => Err(e),
     }
+}
+
+/// What is noted of each watch put on a directory while the watches are
+/// gone over after events were lost.
+#[derive(Default)]
+pub(super) struct Check {
+    /// the file system of the tree marks none of its directories to
+    /// fold case: found out of the first, and asked of no other
+    pub(super) markless: bool,
+    pub(super) on: bool,
+    /// the watches found in place
+    pub(super) found: HashSet<i32>,
+    /// the directories that had no watch, or another
+    pub(super) fresh: Vec<Vec<u8>>,
 }
 
 /// Whether the watches were put where `set` meant to put them: `false`
@@ -109,8 +124,12 @@ impl Watcher {
         }
         // an event names a file as it is spelled where it lies, which in
         // a directory that folds case need not be how the index has it
-        if crate::control::asked::mark_of(abs) == Some(true) {
-            return Err(io::ErrorKind::Unsupported.into());
+        if !self.check.markless {
+            match crate::control::marked::mark_of(abs) {
+                Some(true) => return Err(io::ErrorKind::Unsupported.into()),
+                Some(false) => {}
+                None => self.check.markless = true,
+            }
         }
         let was = self.dirs.insert(wd, rel.to_vec());
         if self.check.on {

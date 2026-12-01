@@ -61,3 +61,38 @@ fn a_tree_with_a_directory_that_folds_case_for_itself_is_not_watched() {
     let refused = start(root, usize::MAX, &snapshot).err().unwrap();
     assert_eq!(refused.kind(), std::io::ErrorKind::Unsupported);
 }
+
+/// A directory marked to fold case once the tree is watched: the tree
+/// is watched no longer from the next scan on.
+#[test]
+#[cfg(target_os = "linux")]
+#[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that has each directory fold case for itself"]
+fn a_directory_marked_to_fold_case_once_the_tree_is_watched_ends_the_watch() {
+    use alt_worktree::{Unanswered, Untracked};
+
+    let place = std::env::var_os("ALT_CASEFOLD_DIR").expect("ALT_CASEFOLD_DIR names a directory");
+    let above = std::path::Path::new(&place).parent().unwrap().to_owned();
+    let dir = alt_os::temp::tempdir_in(above).unwrap();
+    let root = dir.path();
+    fixture(root);
+    let mut snapshot = Snapshot::of_index(&index_of(root), b"one", ALGO, None);
+    std::fs::create_dir(root.join(".alt")).unwrap();
+    let mut watched = start(root, usize::MAX, &snapshot).unwrap();
+    let scan = |watched: &mut alt_worktree::Watched, snapshot: &mut Snapshot| {
+        let opts = crate::watch::options(Untracked::Normal, root);
+        watched.scan(root, snapshot, &opts, &[], b"").map(|_| ())
+    };
+    assert_eq!(scan(&mut watched, &mut snapshot), Ok(()));
+    let later = root.join("src/later");
+    std::fs::create_dir(&later).unwrap();
+    assert_eq!(scan(&mut watched, &mut snapshot), Ok(()));
+    let marked = std::process::Command::new("chattr")
+        .arg("+F")
+        .arg(&later)
+        .status();
+    assert!(marked.unwrap().success());
+    assert_eq!(
+        scan(&mut watched, &mut snapshot),
+        Err(Unanswered::Unwatched)
+    );
+}

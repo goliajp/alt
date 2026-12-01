@@ -165,30 +165,52 @@ fn what_a_command_cut_short_left_in_a_tree_goes_by_its_note_and_nothing_else_doe
     assert!(theirs.join("a").exists());
 }
 
-/// A note of a place that cannot be read stops no command: it is told
-/// of, with the place, and stays for the next one. What is in the
-/// directory of the notes under a name no command draws is left alone.
+/// A note of a place that cannot be reached stops no command: it is
+/// told of once, with the place, the note and what to do with it, and
+/// stays for a command that can reach the place. A note of a place that
+/// cannot be is done with, and a name that is now a link is left alone
+/// with what it leads to.
 #[test]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
-fn a_note_that_cannot_be_followed_is_told_of_and_stops_no_command() {
+fn a_note_that_cannot_be_followed_is_told_of_once_and_stops_no_command() {
     let (_plain, _folding, repo, tree) = apart();
     let notes = repo.join(".alt/workspaces/ws/names-asked.in");
     std::fs::create_dir(&notes).unwrap();
-    // no file system takes a name so long
-    let place = tree.join("n".repeat(300));
-    let place = place.join(".alt-asked-4123456789abcdef");
-    std::fs::write(notes.join("4123456789abcdef"), place.to_str().unwrap()).unwrap();
+    let note = |drawn: &str, at: &Path| {
+        let place = at.join(format!(".alt-asked-{drawn}"));
+        std::fs::write(notes.join(drawn), place.to_str().unwrap()).unwrap();
+        place
+    };
+    // beneath a link to itself, at a name no file system takes, and
+    // where a link to somebody's directory now is
+    std::os::unix::fs::symlink("round", tree.join("round")).unwrap();
+    let place = note("4123456789abcdef", &tree.join("round"));
+    note("5123456789abcdef", &tree.join("n".repeat(300)));
+    let (linked, theirs) = (note("6123456789abcdef", &tree), tree.join("theirs"));
+    std::fs::create_dir(&theirs).unwrap();
+    std::fs::write(theirs.join("empty"), "").unwrap();
+    std::os::unix::fs::symlink(&theirs, &linked).unwrap();
     std::fs::write(notes.join("7-0123"), "nobody's").unwrap();
-    std::fs::write(tree.join("new"), "new\n").unwrap();
-    for _ in 0..2 {
-        let added = alt(&tree, &["add", "-A"]);
+    for warned in [1, 0] {
+        let added = alt(&tree, &["add", "theirs"]);
         let said = String::from_utf8_lossy(&added.stderr).into_owned();
         assert_eq!(added.status.code(), Some(0), "{said}");
-        assert_eq!(said.matches("warning: ").count(), 1, "{said}");
-        assert!(said.contains(place.to_str().unwrap()), "{said}");
-        assert_eq!(std::fs::read_dir(&notes).unwrap().count(), 2);
+        assert_eq!(said.matches("warning: ").count(), warned, "{said}");
+        let kept = notes.join("4123456789abcdef");
+        let named = [place.to_str().unwrap(), kept.to_str().unwrap()];
+        assert!(
+            warned == 0 || named.iter().all(|path| said.contains(path)),
+            "{said}"
+        );
+        assert!(kept.exists() && !notes.join("5123456789abcdef").exists());
+        assert!(!notes.join("6123456789abcdef").exists() && notes.join("7-0123").exists());
     }
-    assert!(ok(alt(&tree, &["status"])).contains("new file:   new"));
+    assert!(linked.symlink_metadata().unwrap().is_symlink() && theirs.join("empty").exists());
+    assert!(ok(alt(&tree, &["status"])).contains("new file:   theirs/empty"));
+    // done with once the place can be reached
+    std::fs::remove_file(tree.join("round")).unwrap();
+    ok(alt(&tree, &["add", "theirs"]));
+    assert!(!notes.join("4123456789abcdef").exists());
 }
 
 /// A workspace cut short while its tree is asked how it takes names

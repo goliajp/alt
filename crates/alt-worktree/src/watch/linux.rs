@@ -7,7 +7,7 @@
 //! watched, which tells when it is removed or renamed, and it is looked at
 //! again when the ignore rules or the index change.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use std::fs::File;
 use std::io::{self, Read};
 use std::os::fd::FromRawFd;
@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use alt_os::sys;
 
 use super::Changes;
-use super::dirs::unread;
+use super::dirs::{Check, unread};
 use super::mounts::{self, Mounts};
 use crate::ignore::IgnoreStack;
 
@@ -69,17 +69,6 @@ pub(crate) struct Watcher {
     pub(super) check: Check,
     /// what the events read so far tell that is not acted on yet
     pending: Seen,
-}
-
-/// What is noted of each watch put on a directory while the watches are
-/// gone over after events were lost.
-#[derive(Default)]
-pub(super) struct Check {
-    pub(super) on: bool,
-    /// the watches found in place
-    pub(super) found: HashSet<i32>,
-    /// the directories that had no watch, or another
-    pub(super) fresh: Vec<Vec<u8>>,
 }
 
 /// What the events read off the queue tell.
@@ -222,7 +211,9 @@ impl Watcher {
             // the watches beneath a directory that moved away still
             // report under the path it had
             seen.lost |= mask & IN_MOVED_FROM != 0;
-            if mask & (IN_CREATE | IN_MOVED_TO) != 0 && !crate::control::outside(name) {
+            // one whose attributes changed may be marked to fold case now
+            let anew = IN_CREATE | IN_MOVED_TO | IN_ATTRIB;
+            if mask & anew != 0 && !crate::control::outside(name) {
                 seen.made.push(path.clone());
             }
         }

@@ -5,6 +5,7 @@
 use std::path::{Path, PathBuf};
 
 pub mod asked;
+pub mod marked;
 
 /// Whether `name`, found in any directory of the tree, is no part of
 /// the tree: a control directory.
