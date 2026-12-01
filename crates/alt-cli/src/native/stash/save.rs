@@ -176,15 +176,17 @@ impl NativeRepo<'_> {
         let mut lost: Vec<&BString> = in_head.into_iter().collect();
         lost.retain(|path| !work.contains_key(*path) && among.has(path));
         lost.sort();
+        let mut whose = self.whose(work.keys())?;
         for path in lost {
             let Ok(meta) = std::fs::symlink_metadata(self.abs(path)?) else {
                 continue;
             };
             // but where it is the file of a path that is staged, reached by
             // another spelling: that path has it
-            if !meta.is_dir() && self.shares(path, work.keys())?.is_none() {
+            if !meta.is_dir() && self.sharing(path, &mut whose)?.is_none() {
                 let mode = modes.of(path, alt_worktree::FileStat::of(&meta).git_mode());
                 work.insert(path.clone(), self.stored_entry(path, mode, index)?);
+                whose.keep(path);
             }
         }
         Ok(work.into_values().collect())

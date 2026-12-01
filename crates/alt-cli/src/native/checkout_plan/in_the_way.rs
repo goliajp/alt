@@ -54,7 +54,11 @@ impl NativeRepo<'_> {
     /// it, and not against another spelling a path that comes reaches the
     /// file by. The settings and the ignore files outside the working
     /// tree are read when the first file is asked of.
-    fn rule_hides<'r>(&'r self, found: &BString, rules: &mut Rules<'r>) -> Res<bool> {
+    pub(in crate::native) fn rule_hides<'r>(
+        &'r self,
+        found: &BString,
+        rules: &mut Rules<'r>,
+    ) -> Res<bool> {
         if rules.hidden.is_none() {
             let excludes = self.exclude_files(&self.settings()?)?;
             let excludes: Vec<&Path> = excludes.iter().map(PathBuf::as_path).collect();

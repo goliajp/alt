@@ -198,14 +198,7 @@ impl NativeRepo<'_> {
         self.ensure_resolved_free(&staged, changed.iter().copied(), "", 128)?;
         let in_the_way = self.in_the_way_of(changed, have, with_index)?;
         self.ensure_apart(&in_the_way, have.keys().copied())?;
-        if !in_the_way.is_empty() {
-            return Err(said::would_overwrite(
-                "The following untracked working tree files",
-                &in_the_way,
-                "merge",
-                "Please move or remove them before you merge.",
-            ));
-        }
+        self.ensure_none_in_the_way(in_the_way)?;
         self.blocked_by(changed, loose)
     }
 

@@ -101,11 +101,9 @@ fn a_new_file_of_an_entry_is_not_written_over_one_nothing_tracks() {
             let staged = index(&pair.alt);
             let applied = alt(&pair.alt, &["stash", "apply"]);
             let said = String::from_utf8_lossy(&applied.stderr).into_owned();
-            assert_eq!(applied.status.code(), Some(128), "{said}");
-            assert!(
-                said.contains("would be overwritten by merge:\n\tn\n"),
-                "{said}"
-            );
+            assert_eq!(applied.status.code(), Some(1), "{said}");
+            let told = "where ignored files are, which are not written over:\n\tn\n";
+            assert!(said.contains(told), "{said}");
             assert_eq!(index(&pair.alt), staged);
             assert_eq!(
                 std::fs::read_to_string(pair.alt.join("n")).unwrap(),

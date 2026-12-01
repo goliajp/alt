@@ -17,6 +17,13 @@ pub(in crate::native) struct Whose {
     names: Names,
 }
 
+impl Whose {
+    /// Keeps `path` too, which has come to be tracked.
+    pub(in crate::native) fn keep(&mut self, path: &BString) {
+        self.names.keep(path);
+    }
+}
+
 impl NativeRepo<'_> {
     /// The paths `tracked`, kept to be asked whose file a name reaches.
     /// Nothing is asked of the file system here: which of them a name

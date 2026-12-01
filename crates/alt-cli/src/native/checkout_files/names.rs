@@ -76,7 +76,7 @@ impl Names {
         self.paths.is_empty()
     }
 
-    fn keep(&mut self, path: &BString) {
+    pub(in crate::native) fn keep(&mut self, path: &BString) {
         let id = self.paths.len() as u32;
         self.paths.push(path.clone());
         let mut at = 0;
