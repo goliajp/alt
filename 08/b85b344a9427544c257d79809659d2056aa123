@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: send no credentials along with a request sent on to another address, by a setting of our own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/remote_url_user.rs
+touched: crates/alt-cli/tests/it/remote_url_user/redirected.rs
+touched: crates/alt-lfs/src/lib.rs
+touched: crates/alt-wire-http/src/lib.rs
