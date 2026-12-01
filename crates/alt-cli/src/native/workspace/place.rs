@@ -63,7 +63,8 @@ impl NativeRepo<'_> {
 
     /// Makes the directory of the tree of the workspace `new`, and
     /// refuses a tree `target` that cannot come there: the directories
-    /// made for it are then taken away again.
+    /// made for it are then taken away again, as they are where one of
+    /// them cannot be made.
     pub(super) fn make_tree_for(&mut self, new: Coord, target: &[WorkEntry]) -> Res<()> {
         let mut made = Vec::new();
         let mut at = Some(new.root.as_path());
@@ -71,12 +72,15 @@ impl NativeRepo<'_> {
             made.push(dir.to_owned());
             at = dir.parent();
         }
+        let mut can_come = Ok(());
         for dir in made.iter().rev() {
-            std::fs::create_dir(dir)?;
+            can_come = can_come.and_then(|()| Ok(std::fs::create_dir(dir)?));
         }
-        let (id, request) = (self.id.clone(), self.request_id);
-        let can_come =
-            NativeRepo::attach(&mut *self.store, new, id, request).ensure_tree_can_come(target);
+        if can_come.is_ok() {
+            let (id, request) = (self.id.clone(), self.request_id);
+            let tree = NativeRepo::attach(&mut *self.store, new, id, request);
+            can_come = tree.ensure_tree_can_come(target);
+        }
         if can_come.is_err() {
             for dir in &made {
                 let _ = std::fs::remove_dir(dir);
