@@ -207,7 +207,8 @@ fn a_switch_that_respells_a_directory_cut_short_ends_with_the_names_of_a_branch(
 /// A file its directory lists otherwise than the index spells it, as
 /// after a rename by hand, which a checkout writes again: it takes the
 /// spelling of the index, as by git. One the checkout leaves alone
-/// keeps the spelling it was given.
+/// keeps the spelling it was given, and so does the directory of a file
+/// that is written again: git writes it where it is.
 #[test]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
 fn a_file_written_again_takes_the_spelling_the_index_has_for_it() {
@@ -235,7 +236,10 @@ fn a_file_written_again_takes_the_spelling_the_index_has_for_it() {
     assert_eq!(spelled(&pair.alt), spelled(&pair.git));
     let listed = spelled(&pair.alt);
     let has = |name: &str| listed.iter().any(|listed| listed == name);
-    assert!(has("README.md") && has("Same.txt"), "{listed:?}");
+    assert!(
+        has("README.md") && has("Same.txt") && has("D/k"),
+        "{listed:?}"
+    );
     assert_eq!(
         std::fs::read_to_string(pair.alt.join("README.md")).unwrap(),
         "two\n"

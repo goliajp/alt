@@ -239,3 +239,45 @@ pub fn prepare_recovery(
     )?;
     Ok(config)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Initializing;
+
+    /// Takes the lock of an initialization and lets go of it, again and
+    /// again, while other threads make children. Run by the test beneath
+    /// it in a process of its own: the children would hold for a moment
+    /// whatever the tests beside it have open.
+    #[test]
+    #[ignore = "run by the test beneath it, in a process of its own"]
+    fn locks_let_go_beside_children_being_made() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        if std::env::var_os("ALT_LOCK_WINDOW").is_none() {
+            return;
+        }
+        let dir = alt_os::temp::tempdir().unwrap();
+        let done = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    while !done.load(Ordering::Relaxed) {
+                        std::process::Command::new("true").status().unwrap();
+                    }
+                });
+            }
+            let all = (0..3000).all(|_| Initializing::begin(dir.path()).is_ok());
+            done.store(true, Ordering::Relaxed);
+            assert!(all, "the lock was found held while nobody held it");
+        });
+    }
+
+    #[test]
+    fn the_lock_of_an_initialization_is_free_at_once_while_children_are_being_made() {
+        let mut alone = std::process::Command::new(std::env::current_exe().unwrap());
+        let named = "operator::provision::tests::locks_let_go_beside_children_being_made";
+        alone.args(["--ignored", "--exact", named]);
+        let out = alone.env("ALT_LOCK_WINDOW", "1").output().unwrap();
+        let said = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success() && said.contains("1 passed"), "{said}");
+    }
+}

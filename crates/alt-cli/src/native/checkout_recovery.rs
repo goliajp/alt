@@ -210,7 +210,10 @@ impl NativeRepo<'_> {
         self.step_checkout(intent);
         // a state file that holds with this checkout is there before its files
         self.apply_state(false)?;
-        self.apply_changes(intent.files.iter(), &modes)?;
+        let index = self.index()?;
+        let had: std::collections::HashSet<&[u8]> =
+            index.entries.iter().map(|e| e.path.as_slice()).collect();
+        self.apply_changes(intent.files.iter(), &modes, &|path| had.contains(path))?;
         let index = self.read_snapshot(&intent.index_after)?;
         crash_point!("checkout-index:before");
         durable_write(&self.index_path, &index)?;

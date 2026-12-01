@@ -203,6 +203,32 @@ impl NativeRepo<'_> {
         }
     }
 
+    /// Has each directory above `path` that was left empty and not
+    /// taken away, being marked otherwise than the one it is in, listed
+    /// under the spelling `path` has for it: as one made anew would be.
+    pub(super) fn respell_kept(&self, path: &[u8]) -> Res<()> {
+        for at in (0..path.len()).filter(|at| path[*at] == b'/') {
+            let wanted = BString::from(path[..at].to_vec());
+            let dir = self.abs(&wanted)?;
+            let empty = std::fs::read_dir(&dir).is_ok_and(|mut held| held.next().is_none());
+            if !empty || !self.marked_apart(&dir) {
+                continue;
+            }
+            let listed = self.as_listed(&wanted, &mut spelled::Listed::default())?;
+            if listed != wanted {
+                // by way of a name of its own: a directory that folds
+                // case keeps the spelling of a name moved onto itself
+                let mut drawn = [0u8; 8];
+                alt_os::random::fill(&mut drawn);
+                let drawn: String = drawn.iter().map(|byte| format!("{byte:02x}")).collect();
+                let aside = dir.with_file_name(format!(".alt-respelt-{drawn}"));
+                std::fs::rename(self.abs(&listed)?, &aside)?;
+                std::fs::rename(&aside, &dir)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Whether the directory at `dir` is marked otherwise than the one
     /// above it: asked once of a directory in a command.
     pub(super) fn marked_apart(&self, dir: &Path) -> bool {

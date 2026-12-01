@@ -119,6 +119,7 @@ impl NativeRepo<'_> {
         &self,
         changes: impl Iterator<Item = &'c FileChange> + Clone,
         modes: &modes::Modes,
+        had: &dyn Fn(&[u8]) -> bool,
     ) -> Res<()> {
         let removed = |c: &&FileChange| c.after.is_none();
         let apply = |change: &FileChange| -> Res<()> {
@@ -152,7 +153,7 @@ impl NativeRepo<'_> {
             .filter(removed)
             .filter(|c| !stays(c))
             .try_for_each(apply)?;
-        self.clear_respelled(rest().filter(|c| !removed(c)))?;
+        self.clear_respelled(rest().filter(|c| !removed(c)), had)?;
         rest().filter(|c| !removed(c)).try_for_each(apply)
     }
 

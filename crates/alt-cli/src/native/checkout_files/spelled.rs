@@ -144,6 +144,7 @@ impl NativeRepo<'_> {
     pub(super) fn clear_respelled<'c>(
         &self,
         written: impl Iterator<Item = &'c FileChange>,
+        had: &dyn Fn(&[u8]) -> bool,
     ) -> Res<()> {
         if !self.told_of_one() {
             return Ok(());
@@ -169,6 +170,11 @@ impl NativeRepo<'_> {
                     continue;
                 }
             }
+            // a path the index had is written again where it is, as by
+            // git: its directories keep the spelling they are listed by
+            if had(&change.path) {
+                continue;
+            }
             let mut above = abs.parent();
             while let Some(dir) = above
                 && dir.symlink_metadata().is_err()
@@ -177,32 +183,6 @@ impl NativeRepo<'_> {
             }
             self.prune_empty_dirs(above);
             self.respell_kept(&change.path)?;
-        }
-        Ok(())
-    }
-
-    /// Has each directory above `path` that was left empty and not
-    /// taken away, being marked otherwise than the one it is in, listed
-    /// under the spelling `path` has for it: as one made anew would be.
-    fn respell_kept(&self, path: &[u8]) -> Res<()> {
-        for at in (0..path.len()).filter(|at| path[*at] == b'/') {
-            let wanted = BString::from(path[..at].to_vec());
-            let dir = self.abs(&wanted)?;
-            let empty = std::fs::read_dir(&dir).is_ok_and(|mut held| held.next().is_none());
-            if !empty || !self.marked_apart(&dir) {
-                continue;
-            }
-            let listed = self.as_listed(&wanted, &mut Listed::default())?;
-            if listed != wanted {
-                // by way of a name of its own: a directory that folds
-                // case keeps the spelling of a name moved onto itself
-                let mut drawn = [0u8; 8];
-                alt_os::random::fill(&mut drawn);
-                let drawn: String = drawn.iter().map(|byte| format!("{byte:02x}")).collect();
-                let aside = dir.with_file_name(format!(".alt-respelt-{drawn}"));
-                std::fs::rename(self.abs(&listed)?, &aside)?;
-                std::fs::rename(&aside, &dir)?;
-            }
         }
         Ok(())
     }
