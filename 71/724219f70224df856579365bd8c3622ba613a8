@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: open a commit by the link of what it says
+author-type: human
+author: doracawl
+touched: workbench/scripts/people-acceptance.mjs
