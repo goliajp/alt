@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: tell which pictures were asked for before and after two gave way, and wait in the test of asking as a timer does
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-sought.mjs
+touched: workbench/src/data/costly.test.ts
+touched: workbench/src/shell-copy.ts
