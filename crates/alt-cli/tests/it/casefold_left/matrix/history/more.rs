@@ -38,14 +38,21 @@ pub(in super::super) fn remerged_stopping(h: &Hist) {
     remerged(h, true);
 }
 
-/// `old` is where `main` began; `main` went on by eight commits, the
-/// fifth of which brings what comes.
+/// `old` is where `main` began; `main` went on by eight commits. The
+/// first brings what comes, the fourth takes it away, the fifth brings
+/// it again and the last takes it away: neither end has it, nor the
+/// commit a bisection of the two tests first, and every commit it may
+/// test next has it, whichever way the first is judged.
 pub(in super::super) fn bisected(h: &Hist) {
     h.branch("old");
     h.on("main");
     for step in 1..=8 {
         match step {
-            5 => h.come("both"),
+            1 | 5 => h.come("both"),
+            4 | 8 => {
+                h.unstage_coming();
+                h.commit(&[], "without");
+            }
             _ => h.commit(&[(&format!("n{step}"), "n\n")], "a step"),
         }
     }

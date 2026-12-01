@@ -57,8 +57,8 @@ rebase --continue, a merge refused | remerged_whole joined | rebase --continue |
 pub(in super::super) const TOPICS: &str = "
 bisect start | bisected old | bisect start main main~5
 bisect good | bisected old | bisect good | after=bisecting
-bisect skip | bisected old | bisect skip | after=bisecting free
-bisect bad | bisected old | bisect bad | after=bisecting free
+bisect skip | bisected old | bisect skip | after=bisecting
+bisect bad | bisected old | bisect bad | after=bisecting
 bisect reset | bisected old | bisect reset | after=bisecting alone
 bisect run | bisected old | bisect run true | after=bisecting free
 flow init | plain main | flow init | alone

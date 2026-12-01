@@ -83,7 +83,8 @@ pub(super) fn onto_refused(cell: &Cell) -> Made {
     }
 }
 
-/// A bisection that tests a commit before the one that brings what comes.
+/// A bisection that tests a commit without what comes, between commits
+/// that bring it.
 pub(super) fn bisecting(cell: &Cell) -> Made {
     cell.does(&["bisect", "start", "main", "old"])
 }

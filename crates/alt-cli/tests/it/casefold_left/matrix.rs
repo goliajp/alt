@@ -59,14 +59,17 @@ fn asked(column: &Column, cell: &Cell, row: Row) -> bool {
 /// a column that `brings` what comes beside the tracked path or does
 /// not. Where the two names are one, and the tracked path has what its
 /// commit gave it, a column that brings is refused for the two names,
-/// and says so. Where they are two, nothing is refused for them.
+/// and says so. Where they are two, nothing is refused for them, and
+/// what comes beside a tracked path that has what its commit gave it is
+/// not refused at all.
 fn kept(column: &Column, cell: &Cell, row: Row, out: &Output, brings: bool) -> String {
     let code = out.status.code();
     let allowed = |code: i32| code == 1 || column.also.contains(&code);
     let named = names_both(cell, out);
     match code {
         Some(0) if !brings => "nothing done".to_owned(),
-        Some(_) if column.brings && !brings && named => {
+        // a command that says no in words of its own may say so here too
+        Some(_) if column.brings && !brings && (named || asked(column, cell, row)) => {
             format!(
                 "FAIL refused for two names that are two here: {}",
                 told(out)

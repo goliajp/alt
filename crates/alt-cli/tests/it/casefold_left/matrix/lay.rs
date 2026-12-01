@@ -71,11 +71,19 @@ impl Ground {
     /// and has rows of a file at the top of the tree. Where the tree
     /// lies otherwise than whole in one place, the rows are those that
     /// differ in what a name reaches there: the file, nothing, a
-    /// directory, and a directory with what nothing tracks.
+    /// directory, and a directory with what nothing tracks; and the
+    /// file with a change that is not staged, which is found again
+    /// nowhere once it is written over.
     pub(super) fn rows(self, tier: Tier) -> &'static [Row] {
-        const FEW: &[Row] = &[Row::Same, Row::Gone, Row::Hollow, Row::Untracked];
+        const FEW: &[Row] = &[
+            Row::Same,
+            Row::Edited,
+            Row::Gone,
+            Row::Hollow,
+            Row::Untracked,
+        ];
         match (self, tier) {
-            (Ground::Within, Tier::Beside) => &[Row::Same, Row::AboveGone],
+            (Ground::Within, Tier::Beside) => &[Row::Same, Row::Edited, Row::AboveGone],
             (Ground::Within, Tier::Whole) => &[Row::Same, Row::AboveGone, Row::AboveFile],
             (Ground::File, Tier::Beside) | (Ground::Within, _) => FEW,
             (Ground::File, _) => &[
