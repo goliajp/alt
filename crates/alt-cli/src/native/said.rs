@@ -97,7 +97,8 @@ pub(super) fn standing(standing: &checkout_plan::Standing, words: &switch::Words
 }
 
 /// git's refusal to write over what is not committed at `paths`, for the
-/// command it calls `verb`, with `advice` on what to do first.
+/// command it calls `verb`, with `advice` on what to do first: ended as
+/// git 2.56 ends a stash it does not bring back for that.
 pub(super) fn would_overwrite(
     what: &str,
     paths: &[BString],
@@ -105,5 +106,5 @@ pub(super) fn would_overwrite(
     advice: &str,
 ) -> Box<dyn std::error::Error> {
     let said = overwritten(what, paths, verb, advice);
-    refused(&format!("{said}Aborting\n"), 1)
+    refused(&format!("{said}Aborting\n"), 128)
 }

@@ -82,9 +82,9 @@ reset <commit> -- <path> | plain main | reset both -- @
 restore, the tracked path | plain main | restore -- @a | alone
 checkout --, the tracked path | plain main | checkout -- @a | alone
 reset --hard | plain main | reset --hard | alone
-stash pop | plain bare | stash pop | after=stashed kinds=hand
-stash apply | plain bare | stash apply | after=stashed kinds=hand
-stash pop --index | plain bare | stash pop --index | after=stashed kinds=hand
+stash pop | plain bare | stash pop | after=stashed kinds=hand also=128
+stash apply | plain bare | stash apply | after=stashed kinds=hand also=128
+stash pop --index | plain bare | stash pop --index | after=stashed kinds=hand also=128
 stash | plain main | stash | alone
 stash push -- <path> | plain main | stash push -- c | then=changed alone
 stash -u | plain main | stash -u | alone puts-away

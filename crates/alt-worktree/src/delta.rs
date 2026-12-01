@@ -38,8 +38,7 @@ pub struct ScanOptions<'a> {
     /// `core.fileMode`: whether a file can be executed is told from its
     /// stat; where not, a tracked file has the mode the index has for it
     pub file_mode: bool,
-    /// names that differ in case are one name at the root of the tree: a
-    /// scan asks each directory itself, and only a watch goes by this
+    /// names that differ in case are one at the root: only a watch goes by this
     pub ignore_case: bool,
     /// `core.precomposeUnicode`: a name listed is taken in its composed form
     pub precompose: bool,
@@ -110,8 +109,9 @@ impl FileStat {
     }
 }
 
-/// The directories a scan that looked for untracked files came by.
+/// The directories a scan for untracked files came by; read by a watch alone.
 #[derive(Default)]
+#[cfg_attr(not(target_os = "linux"), expect(dead_code))]
 pub(crate) struct Seen {
     /// those of the index that were listed, with every directory in them
     /// either among these as well or in one of the other two lists

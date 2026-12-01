@@ -162,8 +162,8 @@ fn an_apply_over_a_change_that_would_be_lost_is_refused() {
     pair.both(&["stash", "-u"]);
     pair.write("a", "mine\n");
     let (applied, git_applied) = pair.run(&["stash", "apply"]);
-    assert_eq!(applied.status.code(), Some(1));
-    assert_eq!(git_applied.status.code(), Some(1));
+    assert_eq!(applied.status.code(), Some(128));
+    assert_eq!(git_applied.status.code(), Some(of_late::status(128, 1)));
     let said = String::from_utf8(applied.stderr).unwrap();
     assert!(
         said.contains(

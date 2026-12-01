@@ -12,6 +12,12 @@ fn late() -> bool {
     git_version() >= (2, 56)
 }
 
+/// What git ends with where it ends with `by_now` since 2.56 and ended
+/// with `older` before.
+pub fn status(by_now: i32, older: i32) -> i32 {
+    if late() { by_now } else { older }
+}
+
 /// `ours` ended with `code`, as `theirs` did or, older, would by now.
 pub fn same_status(ours: &Output, theirs: &Output, code: i32, told: &str) {
     assert_eq!(ours.status.code(), Some(code), "{told}");

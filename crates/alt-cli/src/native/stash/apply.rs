@@ -160,7 +160,7 @@ impl NativeRepo<'_> {
         let merged = self.merge_trees_named(base, ours, wanted, SIDES)?;
         if merged.iter().any(|r| r.conflicted) {
             let said = "error: Conflicts in index. Try without --index.\n";
-            return Err(said::refused(said, 1));
+            return Err(said::refused(said, 128));
         }
         let entries: Vec<WorkEntry> = merged.into_iter().filter_map(|r| r.entry).collect();
         Ok(tree_edit::fresh(&entries))
@@ -194,7 +194,7 @@ impl NativeRepo<'_> {
             ));
         }
         let staged: Vec<WorkEntry> = have.values().map(|entry| (*entry).clone()).collect();
-        self.ensure_resolved_free(&staged, changed.iter().copied(), "", 1)?;
+        self.ensure_resolved_free(&staged, changed.iter().copied(), "", 128)?;
         let there = |path: &BString| -> Res<bool> {
             Ok(self
                 .abs(path)?

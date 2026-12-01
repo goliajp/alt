@@ -222,10 +222,10 @@ fn a_pick_a_rebase_a_revert_and_a_stash_meet_a_repository_as_in_git() {
         pair.write("n/f", "put away\n");
         pair.both(&["add", "nf", "n/f"]);
         pair.both(&["stash"]);
-        // git ends a stash that is stopped with 128 from 2.56 on, and
-        // with 1 before that, as alt does
+        // git ends a stash that is stopped with 128 from 2.56 on, as
+        // alt does, and with 1 before that
         let late = crate::like_git::git_version() >= (2, 56);
         let by_git = if late { 128 } else { 1 };
-        stopped_with(&pair, nested, &["stash", "pop"], (1, by_git));
+        stopped_with(&pair, nested, &["stash", "pop"], (128, by_git));
     }
 }
