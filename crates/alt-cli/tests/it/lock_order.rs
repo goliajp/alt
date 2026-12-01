@@ -24,6 +24,8 @@ use alt_refs::{RefChange, RefTarget};
 
 use super::unconfirmed::{alt, ok};
 
+mod window;
+
 const MARKER: &str = ".alt/oplog/durable";
 const LOG: &str = ".alt/oplog/log";
 

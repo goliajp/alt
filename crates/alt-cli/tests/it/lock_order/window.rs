@@ -45,7 +45,7 @@ fn locks_let_go_beside_children_being_made() {
 #[test]
 fn a_lock_let_go_is_free_at_once_while_children_are_being_made() {
     let this = std::env::current_exe().unwrap();
-    let named = "lock_window::locks_let_go_beside_children_being_made";
+    let named = "lock_order::window::locks_let_go_beside_children_being_made";
     let mut alone = Command::new(this);
     alone.args(["--ignored", "--exact", named]);
     let out = alone.env("ALT_LOCK_WINDOW", "1").output().unwrap();

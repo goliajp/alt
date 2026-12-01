@@ -93,8 +93,8 @@ fn not_made(repo: &Path, name: &str, tree: &Path, branch: &str) {
     let listed = ok(alt(repo, &["workspace", "list"]));
     assert_eq!(workspaces(&listed), ["default"], "{name}: {listed}");
     assert!(!repo.join(".alt/workspaces").join(name).exists());
-    let left: Vec<_> = std::fs::read_dir(tree).unwrap().collect();
-    assert!(left.is_empty(), "{left:?}");
+    // nothing is made where the tree was to be, nor above it
+    assert!(!tree.exists(), "{}", tree.display());
     assert_eq!(heads(repo), at);
 }
 

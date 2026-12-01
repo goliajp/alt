@@ -152,3 +152,71 @@ fn workspace_add_without_a_branch_makes_its_own() {
         "{err}"
     );
 }
+
+/// A workspace that is refused leaves nothing where its tree was to be:
+/// no directory is made there, nor any above it, before the workspace
+/// is found free to be made.
+#[test]
+fn a_workspace_that_is_refused_makes_no_directory() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = dir.path().join("repo");
+    std::fs::create_dir(&root).unwrap();
+    seed(&root);
+    ok(alt(&root, &["branch", "side"]));
+    ok(alt(&root, &["branch", "other"]));
+    let made = dir.path().join("made");
+    ok(alt(
+        &root,
+        &["workspace", "add", "side", made.to_str().unwrap(), "side"],
+    ));
+    let deep = dir.path().join("not/yet/there");
+    let theirs = dir.path().join("theirs");
+    std::fs::create_dir_all(theirs.join(".git")).unwrap();
+    for (name, tree, branch, why) in [
+        (
+            "side",
+            &deep,
+            "other",
+            "a workspace named 'side' already exists",
+        ),
+        (
+            "new",
+            &deep,
+            "side",
+            "branch 'side' is checked out in workspace 'side'",
+        ),
+        ("new", &deep, "absent", "invalid reference: absent"),
+        (
+            "new",
+            &root.join("within/it"),
+            "other",
+            "must be outside the repository",
+        ),
+        (
+            "new",
+            &theirs,
+            "other",
+            "already contains repository metadata",
+        ),
+    ] {
+        let out = alt(
+            &root,
+            &["workspace", "add", name, tree.to_str().unwrap(), branch],
+        );
+        let said = refused(out);
+        assert!(said.contains(why), "{why}: {said}");
+        assert!(
+            !dir.path().join("not").exists() && !root.join("within").exists(),
+            "{why}"
+        );
+        let left: Vec<_> = std::fs::read_dir(&theirs).unwrap().flatten().collect();
+        assert_eq!(left.len(), 1, "{why}: {left:?}");
+        assert!(!root.join(".alt/workspaces/new").exists(), "{why}");
+    }
+    // and one that is free is made, with the directories above its tree
+    ok(alt(
+        &root,
+        &["workspace", "add", "new", deep.to_str().unwrap(), "other"],
+    ));
+    assert_eq!(std::fs::read_to_string(deep.join("a.txt")).unwrap(), "a\n");
+}

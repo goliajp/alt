@@ -4,6 +4,7 @@
 use super::*;
 
 mod list;
+mod place;
 mod rules;
 
 pub(super) use rules::{check_workspace_name, one_workspace_per_branch, parse_workspace_marker};
@@ -20,36 +21,6 @@ impl NativeRepo<'_> {
     /// undoable; the index and working tree are this workspace's alone.
     pub fn create_workspace(&mut self, name: &str, worktree: &Path, branch: &str) -> Res<()> {
         self.create_workspace_with(name, worktree, branch, None)
-    }
-
-    /// Where the tree of the new workspace `name` goes, the root of the
-    /// store, and where the store keeps what is the workspace's:
-    /// refused where the tree or that cannot be made there.
-    fn workspace_place(&self, name: &str, worktree: &Path) -> Res<(PathBuf, PathBuf, PathBuf)> {
-        // what a workspace cut short as it was made left where it asked
-        checkout_files::clear_left(&self.store.alt_dir)?;
-        // the working tree must live outside the repository: a tree nested
-        // under another workspace's would show up there as untracked files.
-        std::fs::create_dir_all(worktree)?;
-        let abs = std::fs::canonicalize(worktree)?;
-        let repo_root =
-            std::fs::canonicalize(self.store.alt_dir.parent().unwrap_or(&self.store.alt_dir))?;
-        if abs.starts_with(&repo_root) {
-            let why = "workspace working tree must be outside the repository";
-            return Err(refused(why.to_owned()));
-        }
-
-        let ws_dir = self.store.alt_dir.join("workspaces").join(name);
-        if ws_dir.exists() {
-            let why =
-                "workspace registry already exists; inspect incomplete creation before retrying";
-            return Err(refused(why.to_owned()));
-        }
-        if abs.join(".alt").exists() || abs.join(".git").exists() {
-            let why = "workspace destination already contains repository metadata";
-            return Err(refused(why.to_owned()));
-        }
-        Ok((abs, repo_root, ws_dir))
     }
 
     /// [`create_workspace`](Self::create_workspace), optionally creating
@@ -118,8 +89,7 @@ impl NativeRepo<'_> {
             prefix: String::new(),
         };
         let preview = child.clone();
-        NativeRepo::attach(&mut *self.store, preview, self.id.clone(), self.request_id)
-            .ensure_tree_can_come(&target)?;
+        self.make_tree_for(preview, &target)?;
         std::fs::create_dir_all(&ws_dir)?;
         crate::durable::write(
             ws_dir.join("meta"),

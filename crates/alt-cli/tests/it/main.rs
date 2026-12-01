@@ -161,7 +161,6 @@ mod lfs;
 mod lfs_credentials;
 mod like_git;
 mod lock_order;
-mod lock_window;
 mod log_patch;
 mod log_range;
 mod log_tails;
