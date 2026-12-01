@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: ask every page beneath a repository as one who does not read it and as one signed out, and hold the list to the table of routes
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/history_state_tests.rs
+touched: crates/alt-server/src/browse/resumed_ways_tests.rs
+touched: crates/alt-server/tests/it/database/browser/barred.rs
