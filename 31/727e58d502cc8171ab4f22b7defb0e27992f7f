@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: keep the column of line numbers its width where long lines wrap
+author-type: human
+author: doracawl
+touched: workbench/src/pages/file.test.tsx
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/style-pages.css
