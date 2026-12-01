@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the arrow of a moved file beside the path it was moved from
+author-type: human
+author: doracawl
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/style-pages.css
