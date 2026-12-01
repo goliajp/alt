@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: write a file again under the spelling the index has for it where the tree is reached by another spelling, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/folded.rs
+touched: crates/alt-cli/tests/it/casefold_dir_spelled.rs
