@@ -180,7 +180,9 @@ impl NativeRepo<'_> {
             let Ok(meta) = std::fs::symlink_metadata(self.abs(path)?) else {
                 continue;
             };
-            if !meta.is_dir() {
+            // but where it is the file of a path that is staged, reached by
+            // another spelling: that path has it
+            if !meta.is_dir() && self.shares(path, work.keys())?.is_none() {
                 let mode = modes.of(path, alt_worktree::FileStat::of(&meta).git_mode());
                 work.insert(path.clone(), self.stored_entry(path, mode, index)?);
             }

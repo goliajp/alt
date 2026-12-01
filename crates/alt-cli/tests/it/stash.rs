@@ -6,6 +6,8 @@ use std::path::Path;
 use crate::like_git::{Pair, alt, alt_daemon, export, fails, files, git, heads, index, ok};
 use crate::of_late;
 
+mod refused;
+
 fn tree() -> Pair {
     let pair = Pair::new();
     for name in ["a", "b", "c"] {
@@ -152,44 +154,6 @@ fn a_pop_that_conflicts_leaves_the_conflict_and_the_entry() {
     assert_same_stack(&pair);
     let left = std::fs::read_to_string(pair.alt.join("a")).unwrap();
     assert!(left.contains("<<<<<<< Updated upstream") && left.contains(">>>>>>> Stashed changes"));
-}
-
-#[test]
-fn an_apply_over_a_change_that_would_be_lost_is_refused() {
-    let pair = tree();
-    pair.write("a", "stashed\n");
-    pair.write("u", "u\n");
-    pair.both(&["stash", "-u"]);
-    pair.write("a", "mine\n");
-    let (applied, git_applied) = pair.run(&["stash", "apply"]);
-    assert_eq!(applied.status.code(), Some(128));
-    assert_eq!(git_applied.status.code(), Some(of_late::status(128, 1)));
-    let said = String::from_utf8(applied.stderr).unwrap();
-    assert!(
-        said.contains(
-            "error: Your local changes to the following files would be overwritten by merge:\n\ta\n"
-        ),
-        "{said}"
-    );
-    assert_eq!(
-        std::fs::read_to_string(pair.alt.join("a")).unwrap(),
-        "mine\n"
-    );
-
-    // an untracked file of the entry does not go where a file is
-    pair.both(&["restore", "a"]);
-    pair.write("u", "in the way\n");
-    let (applied, git_applied) = pair.run(&["stash", "apply"]);
-    of_late::same_status(&applied, &git_applied, 128, "an untracked file in the way");
-    let said = String::from_utf8(applied.stderr).unwrap();
-    assert!(said.contains("u already exists, no checkout\n"), "{said}");
-    // as by git, the rest of the entry is applied all the same
-    assert_eq!(
-        std::fs::read_to_string(pair.alt.join("a")).unwrap(),
-        "stashed\n"
-    );
-    pair.assert_same_state();
-    assert_same_stack(&pair);
 }
 
 #[test]
