@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: write a history that is more than an account keeps in memory to a file of the process, within bounds of their own
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/followed.rs
+touched: crates/alt-server/src/browse/made.rs
+touched: crates/alt-server/src/browse/resumed.rs
+touched: crates/alt-server/src/browse/resumed_file.rs
+touched: crates/alt-server/src/browse/resumed_tests.rs
