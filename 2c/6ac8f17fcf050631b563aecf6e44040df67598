@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: hold the matrix to cells that go through where the names are two, to an edited file in every tier, and to a bisection that brings the path
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_left/matrix.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/columns/begun.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/columns/tables.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/history/more.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/lay.rs
