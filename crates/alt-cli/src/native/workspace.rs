@@ -8,6 +8,11 @@ mod rules;
 
 pub(super) use rules::{check_workspace_name, one_workspace_per_branch, parse_workspace_marker};
 
+/// A workspace that is not made, said before anything is.
+fn refused(why: String) -> Box<dyn std::error::Error> {
+    crate::machine::Failure::refusal("precondition_failed", why).into()
+}
+
 impl NativeRepo<'_> {
     /// `alt workspace add <name> <path>`: create a parallel workspace whose
     /// working tree is `worktree`, checked out on `branch`. The HEAD is a
@@ -15,6 +20,34 @@ impl NativeRepo<'_> {
     /// undoable; the index and working tree are this workspace's alone.
     pub fn create_workspace(&mut self, name: &str, worktree: &Path, branch: &str) -> Res<()> {
         self.create_workspace_with(name, worktree, branch, None)
+    }
+
+    /// Where the tree of the new workspace `name` goes, the root of the
+    /// store, and where the store keeps what is the workspace's:
+    /// refused where the tree or that cannot be made there.
+    fn workspace_place(&self, name: &str, worktree: &Path) -> Res<(PathBuf, PathBuf, PathBuf)> {
+        // the working tree must live outside the repository: a tree nested
+        // under another workspace's would show up there as untracked files.
+        std::fs::create_dir_all(worktree)?;
+        let abs = std::fs::canonicalize(worktree)?;
+        let repo_root =
+            std::fs::canonicalize(self.store.alt_dir.parent().unwrap_or(&self.store.alt_dir))?;
+        if abs.starts_with(&repo_root) {
+            let why = "workspace working tree must be outside the repository";
+            return Err(refused(why.to_owned()));
+        }
+
+        let ws_dir = self.store.alt_dir.join("workspaces").join(name);
+        if ws_dir.exists() {
+            let why =
+                "workspace registry already exists; inspect incomplete creation before retrying";
+            return Err(refused(why.to_owned()));
+        }
+        if abs.join(".alt").exists() || abs.join(".git").exists() {
+            let why = "workspace destination already contains repository metadata";
+            return Err(refused(why.to_owned()));
+        }
+        Ok((abs, repo_root, ws_dir))
     }
 
     /// [`create_workspace`](Self::create_workspace), optionally creating
@@ -30,18 +63,16 @@ impl NativeRepo<'_> {
         check_workspace_name(name)?;
         let head_ref = format!("workspaces/{name}/HEAD");
         if self.store.refs.get(&head_ref).is_some() {
-            return Err(format!("a workspace named '{name}' already exists").into());
+            return Err(refused(format!(
+                "a workspace named '{name}' already exists"
+            )));
         }
         let branch_ref = format!("refs/heads/{branch}");
         let mut changes = Vec::new();
         let commit = match new_branch_at {
             Some(at) => {
                 if self.store.refs.get(&branch_ref).is_some() {
-                    return Err(crate::machine::Failure::refusal(
-                        "precondition_failed",
-                        format!("a branch named '{branch}' already exists"),
-                    )
-                    .into());
+                    return Err(refused(format!("a branch named '{branch}' already exists")));
                 }
                 changes.push(RefChange {
                     name: branch_ref.clone(),
@@ -56,12 +87,8 @@ impl NativeRepo<'_> {
                     let said = format!("'{branch}' is already used by worktree at '{at}'");
                     return Err(settings::fatal(said));
                 }
-                self.store.refs.resolve(&branch_ref)?.ok_or_else(|| {
-                    crate::machine::Failure::refusal(
-                        "precondition_failed",
-                        format!("invalid reference: {branch}"),
-                    )
-                })?
+                let known = self.store.refs.resolve(&branch_ref)?;
+                known.ok_or_else(|| refused(format!("invalid reference: {branch}")))?
             }
         };
         changes.push(RefChange {
@@ -78,26 +105,7 @@ impl NativeRepo<'_> {
             .collect();
         one_workspace_per_branch(&self.head_ref, &refs, &changes)?;
 
-        // the working tree must live outside the repository: a tree nested
-        // under another workspace's would show up there as untracked files.
-        std::fs::create_dir_all(worktree)?;
-        let abs = std::fs::canonicalize(worktree)?;
-        let repo_root =
-            std::fs::canonicalize(self.store.alt_dir.parent().unwrap_or(&self.store.alt_dir))?;
-        if abs.starts_with(&repo_root) {
-            return Err("workspace working tree must be outside the repository".into());
-        }
-
-        let ws_dir = self.store.alt_dir.join("workspaces").join(name);
-        if ws_dir.exists() {
-            return Err(
-                "workspace registry already exists; inspect incomplete creation before retrying"
-                    .into(),
-            );
-        }
-        if abs.join(".alt").exists() || abs.join(".git").exists() {
-            return Err("workspace destination already contains repository metadata".into());
-        }
+        let (abs, repo_root, ws_dir) = self.workspace_place(name, worktree)?;
         // Check the destination before publishing either its marker or HEAD.
         let target = self.commit_entries(commit)?;
         let child = Coord {

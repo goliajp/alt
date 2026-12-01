@@ -92,9 +92,19 @@ impl NativeRepo<'_> {
         let Some((path, other, _)) = self.brought_beside(&coming)? else {
             return Ok(());
         };
+        // the two names that are one: the paths themselves, or the one
+        // and the directory of that name the other lies in
+        let steps = path.split(|b| *b == b'/').count();
+        let steps = steps.min(other.split(|b| *b == b'/').count());
+        let down = |of: &BString| {
+            let ends = of.iter().enumerate().filter(|(_, b)| **b == b'/');
+            let end = ends.map(|(at, _)| at).nth(steps - 1).unwrap_or(of.len());
+            BString::from(&of[..end])
+        };
+        let (ours, theirs) = (down(path), down(&other));
         let said = format!(
-            "error: '{path}' is not staged: '{path}' and '{other}' are one name here, where the file system takes the two spellings for one, and the index has '{other}'
-hint: stage '{other}' as it is now together with it (`alt add -A`, or both paths given to `alt add`), or take '{other}' out of the index first (`alt rm --cached`)
+            "error: '{path}' is not staged: '{ours}' and '{theirs}' are one name here, where the file system takes the two spellings for one, and the index has '{other}'
+hint: stage '{other}' as it is now together with it (`alt add -A`, or both paths given to `alt add`), or take '{other}' out of the index first (`alt rm --cached '{other}'`)
 "
         );
         Err(said::refused(&said, 1))

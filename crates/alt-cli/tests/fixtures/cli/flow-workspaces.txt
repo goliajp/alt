@@ -59,8 +59,8 @@ $ [repo] alt workspace add side <root>/repo/../side --json
 exit 0
 out| {"branch":"side","operation_ids":["<id64:32>","<id64:33>","<id64:34>"],"path":"<root>/repo/../side","request_id":"<id32:35>","schema_version":1,"workspace":"side"}
 $ [repo] alt workspace add side <root>/repo/../side --json
-exit 75
-err| {"error":{"details":{"operation_ids":[]},"kind":"result_unknown","message":"a workspace named 'side' already exists","next_action":"Query the request and its operations before attempting another write","operation_id":null,"outcome":"unknown","request_id":"<id32:36>","retryable":false},"schema_version":1}
+exit 1
+err| {"error":{"details":{"operation_ids":[]},"kind":"precondition_failed","message":"a workspace named 'side' already exists","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:36>","retryable":false},"schema_version":1}
 $ [repo] alt workspace list --json
 exit 0
 out| {"schema_version":1,"workspaces":[{"name":"default","path":"<root>/repo","current":true,"branch":"develop","head":"<id40:23>"},{"name":"side","path":"<root>/side","current":false,"branch":"side","head":"<id40:23>"}]}
