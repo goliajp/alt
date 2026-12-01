@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: set pictures of a document beside one another in any language, group the digits of line counts, fade the settings tabs at the edges, and say two notes plainly
+author-type: human
+author: doracawl
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/shell-copy.ts
+touched: workbench/src/style-pages.css
