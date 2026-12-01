@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: follow no link to what was made to ask in, be done with a note of what cannot be there, and tell once of one that cannot be reached
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/kind.rs
+touched: crates/alt-cli/tests/it/casefold_asked.rs
+touched: crates/alt-worktree/src/control.rs
+touched: crates/alt-worktree/src/control/asked.rs
+touched: crates/alt-worktree/src/control/marked.rs
+touched: crates/alt-worktree/src/watch/dirs.rs
+touched: crates/alt-worktree/src/watch/linux.rs
+touched: crates/alt-worktree/tests/it/watch_forms.rs
