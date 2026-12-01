@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: keep the answer to a push alive on its side band until the push is done, in place of more time by what it sent (not yet run on a runner)
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/git.rs
+touched: crates/alt-server/src/git_packs.rs
+touched: crates/alt-server/src/http.rs
+touched: crates/alt-server/src/http/handle.rs
+touched: crates/alt-server/src/http/kept_body.rs
+touched: crates/alt-server/src/http/response_body.rs
+touched: crates/alt-server/tests/it/database/browser/history_told.rs
+touched: crates/alt-server/tests/it/database/git.rs
+touched: crates/alt-server/tests/it/database/git/kept_alive.rs
+touched: self-hosted/README.md
