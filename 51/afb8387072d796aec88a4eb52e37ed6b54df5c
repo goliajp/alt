@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: tell in the matrix the column whose beginning stops over a conflict from one refused for its names
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_left/matrix.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/columns.rs
+touched: crates/alt-cli/tests/it/casefold_left/matrix/columns/tables.rs
