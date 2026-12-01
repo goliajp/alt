@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: make a workspace again from another workspace, where nothing else clears what the first left
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_asked.rs
