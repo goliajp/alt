@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: ask on for an answer that came further than the one before, and name a commit's author one way at every width
+author-type: human
+author: doracawl
+touched: workbench/src/api.ts
+touched: workbench/src/data/costly.test.ts
+touched: workbench/src/data/costly.ts
+touched: workbench/src/pages/commits.tsx
