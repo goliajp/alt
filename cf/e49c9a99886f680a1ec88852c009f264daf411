@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: refuse a walk at more commits waiting than it holds, and hold the tour to the widths, the room around states and the step before a credential is revoked
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/history_state_tests.rs
+touched: workbench/scripts/tour-ended.mjs
+touched: workbench/scripts/tour.mjs
