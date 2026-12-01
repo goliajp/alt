@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: refuse claims that are none at any time after their lease is over too
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/cloud/held.rs
+touched: crates/alt-server/tests/it/database/cloud/unanswered/carried.rs
