@@ -22,6 +22,34 @@ fn ensure(path: &Path, bytes: &[u8]) -> Result<()> {
     }
 }
 
+/// The lock of an initialization, let go of by unlocking it where this
+/// is dropped: closed alone, it would stay held for as long as a child
+/// another thread makes at that moment has it open.
+struct Initializing(std::fs::File);
+
+impl Initializing {
+    fn begin(directory: &std::path::Path) -> Result<Self> {
+        let lock = OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .read(true)
+            .write(true)
+            .mode(0o600)
+            .custom_flags(alt_os::sys::O_NOFOLLOW | alt_os::sys::O_CLOEXEC)
+            .open(directory.join("initialize.lock"))
+            .map_err(|_| Error::File)?;
+        lock.try_lock()
+            .map_err(|_| Error::Config("initialization already running"))?;
+        Ok(Initializing(lock))
+    }
+}
+
+impl Drop for Initializing {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
 pub fn initialize(
     spec_path: &Path,
     directory: &Path,
@@ -69,17 +97,7 @@ pub fn initialize(
             .check_restored_backup(&recovery.backup.manifest_digest)?;
         return Ok(config);
     }
-    let lock = OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .read(true)
-        .write(true)
-        .mode(0o600)
-        .custom_flags(alt_os::sys::O_NOFOLLOW | alt_os::sys::O_CLOEXEC)
-        .open(directory.join("initialize.lock"))
-        .map_err(|_| Error::File)?;
-    lock.try_lock()
-        .map_err(|_| Error::Config("initialization already running"))?;
+    let _initializing = Initializing::begin(&directory)?;
     let intent = directory.join("provision.json");
     if intent.symlink_metadata().is_err() {
         for entry in std::fs::read_dir(&directory).map_err(|_| Error::File)? {
