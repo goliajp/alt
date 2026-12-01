@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: hold the lock of a task store in a guard from the moment it is taken, and test the locks of the object store and the task store beside children being made
+author-type: human
+author: doracawl
+touched: crates/alt-odb/tests/it/lock_window.rs
+touched: crates/alt-odb/tests/it/main.rs
+touched: crates/alt-task/src/store.rs
+touched: crates/alt-task/src/tests.rs
+touched: crates/alt-task/src/tests/lock_window.rs
