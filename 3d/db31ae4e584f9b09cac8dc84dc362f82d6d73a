@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold a refused page to showing nothing of the repository
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-states.mjs
