@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: tell a repository nothing was pushed to from one that lacks its default branch, and draw a private use character as its code
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/workbench.rs
+touched: crates/alt-server-store/tests/it/database/reserved_repositories.rs
+touched: crates/alt-server-store/tests/it/json.rs
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/scripts/tour-more.mjs
+touched: workbench/src/api.ts
+touched: workbench/src/invisible.test.ts
+touched: workbench/src/pages/commit.tsx
+touched: workbench/src/pages/file.test.tsx
+touched: workbench/src/pages/lists.tsx
