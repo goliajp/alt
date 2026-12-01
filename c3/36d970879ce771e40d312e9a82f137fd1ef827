@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: look again at a watched directory whose attributes changed, and ask no directory for its mark where the file system has none
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/watch/dirs.rs
+touched: crates/alt-worktree/src/watch/linux.rs
+touched: crates/alt-worktree/tests/it/watch_forms.rs
