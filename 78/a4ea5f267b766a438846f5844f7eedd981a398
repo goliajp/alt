@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wait for more of a slow body to go out, and count no bytes sent in a time
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_slow_peers.rs
