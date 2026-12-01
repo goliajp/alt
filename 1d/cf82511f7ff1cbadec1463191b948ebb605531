@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: go through a path's history in the order of git whatever its width, and an author's through every parent
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/filtered.rs
+touched: crates/alt-server/src/browse/followed.rs
+touched: crates/alt-server/src/browse/followed_tests.rs
+touched: crates/alt-server/src/browse/followed_wide_tests.rs
+touched: crates/alt-server/src/browse/history.rs
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/history_sought.rs
+touched: crates/alt-server/tests/it/database/browser/history_wide.rs
