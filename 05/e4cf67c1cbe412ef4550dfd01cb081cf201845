@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: go two ways of one account again over a history of no path
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/resumed_tests.rs
