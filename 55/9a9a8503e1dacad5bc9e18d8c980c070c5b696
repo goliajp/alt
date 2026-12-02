@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: give the lock on a scan record up outright, which a child started meanwhile would hold on
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/scan_locked.rs
+touched: crates/alt-worktree/src/snapshot/save.rs
