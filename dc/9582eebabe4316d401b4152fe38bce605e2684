@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: run reference-transaction in the ref transaction of a command, which then runs in the process the user started
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/hooks/around.rs
+touched: crates/alt-cli/src/hooks/inline.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/transaction.rs
