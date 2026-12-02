@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: say what the first hidden character of a text comes right after, and give the size of a file once
+author-type: human
+author: doracawl
+touched: workbench/src/invisible.test.ts
+touched: workbench/src/invisible.tsx
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/pages/files.tsx
