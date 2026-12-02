@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: name the accounts in the record of operations as the list of accounts does
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/audit_entries.rs
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server-store/src/maintenance.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/audit_names.rs
+touched: crates/alt-server-store/tests/it/json.rs
+touched: workbench/src/api.ts
+touched: workbench/src/settings-admin.tsx
+touched: workbench/src/shell-copy.ts
