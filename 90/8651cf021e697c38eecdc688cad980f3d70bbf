@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: write a checkout symlink through the shared helper, which no longer syncs its directory
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/checkout_files/landing.rs
