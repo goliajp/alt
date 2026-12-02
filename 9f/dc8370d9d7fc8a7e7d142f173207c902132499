@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep what a merge says on the line of the cells beside it
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-ended.mjs
+touched: workbench/src/style.css
