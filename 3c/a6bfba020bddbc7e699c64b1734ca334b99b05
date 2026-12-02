@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: offer no download of a file the server refuses to restore for one, and say why and that a clone has it
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-deep.mjs
+touched: workbench/scripts/tour-far.mjs
+touched: workbench/scripts/tour-kept.mjs
+touched: workbench/scripts/tour.mjs
+touched: workbench/src/browse-copy.ts
+touched: workbench/src/data/browse.ts
+touched: workbench/src/diff/model.ts
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/pages/file.tsx
