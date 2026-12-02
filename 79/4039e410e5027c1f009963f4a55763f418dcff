@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say what the marks of hidden characters are above a README and a directory that have them
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-more.mjs
+touched: workbench/src/pages/files.tsx
