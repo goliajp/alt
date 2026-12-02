@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: read the parts of a history kept written out apart, and ask a long history again apart from paging it
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/history_state.rs
+touched: crates/alt-server/tests/it/database/browser/history_long.rs
