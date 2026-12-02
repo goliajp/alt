@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: break into a read with a signal until it is broken into, and put the handler back
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_slow_peers.rs
+touched: crates/alt-cli/tests/it/altd_server_slow_peers/broken_read.rs
+touched: crates/alt-cli/tests/it/prompt/shell.rs
