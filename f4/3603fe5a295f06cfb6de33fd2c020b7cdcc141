@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: keep the reflog tests as long as they were
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/branches/reflog.rs
