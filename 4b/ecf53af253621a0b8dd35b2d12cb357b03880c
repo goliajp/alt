@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: create, link and rename beneath an open directory; flush a macOS volume in one call
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/dir.rs
+touched: crates/alt-os/src/dir/made.rs
+touched: crates/alt-os/src/dir/unix.rs
+touched: crates/alt-os/src/fs.rs
+touched: crates/alt-os/src/fs/unix.rs
+touched: crates/alt-os/src/sys.rs
+touched: crates/alt-os/src/sys/linux.rs
+touched: crates/alt-os/src/sys/macos.rs
