@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: read a socket again where a signal broke into the read
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_large_turns.rs
+touched: crates/alt-cli/tests/it/altd_server_slow_peers.rs
+touched: crates/alt-cli/tests/it/altd_server_slow_readers.rs
+touched: crates/alt-cli/tests/it/altd_server_turn_kept.rs
