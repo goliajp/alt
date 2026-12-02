@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: name the sampled element and the asked ranges by what they are
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/src/picture-asked.test.ts
