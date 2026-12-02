@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read where the text of a value stands, not the box around it
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-worded.mjs
