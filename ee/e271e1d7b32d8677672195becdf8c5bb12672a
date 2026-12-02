@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: scroll a row of tabs so that its first word is whole and clear of its fade
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/src/shell/media.ts
