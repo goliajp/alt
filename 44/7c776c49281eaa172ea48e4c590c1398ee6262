@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: keep a clean merge's message as git does and compare git's commit template apart
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge/hooked.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/merge.rs
+touched: crates/alt-cli/tests/it/hooks/rebase.rs
