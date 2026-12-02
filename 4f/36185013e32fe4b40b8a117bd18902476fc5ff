@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: go back a commit of many parents to its parents waiting, so that an answer that ends after it loses none of them
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/followed.rs
+touched: crates/alt-server/src/browse/history_back.rs
+touched: crates/alt-server/src/browse/history_back_tests.rs
