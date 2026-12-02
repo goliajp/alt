@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect a configured hook's arguments after its command, as git gives them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/command.rs
