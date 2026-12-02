@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: chore
+summary: record the test dependency of alt-pack-segment in the lock file
+author-type: human
+author: doracawl
+touched: Cargo.lock
