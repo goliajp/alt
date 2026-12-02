@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: style
+summary: keep the modules of the git tests in order
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/git.rs
