@@ -32,19 +32,15 @@ const HELD_ON: &str = "import os\n\
                        \x20   os._exit(0)\n\
                        time.sleep(600)";
 
-/// A process listens and answers nothing, and what it listens with is
-/// held a moment longer by a child of its own once it has ended.
-const HELD_A_MOMENT: &str = "import os\n\
-                             if os.fork() == 0:\n    \
-                                 parent = os.getppid()\n    \
-                                 while os.getppid() == parent: time.sleep(0.005)\n    \
-                                 time.sleep(0.3)\n    \
-                                 os._exit(0)\n\
-                             time.sleep(600)";
-
-/// An `altd` that is slow to come to anything, leaves a line once it
-/// has, and cannot start.
-const SLOW: &str = "sleep 2\necho started >> \"$1/starts\"\nexit 1";
+/// An `altd` that comes to anything only once the queue of [`HELD_ON`]
+/// is gone, leaves a line then, and cannot start. It waits for that a
+/// little over a minute at most.
+const AFTER_THE_QUEUE: &str = "i=0\n\
+                               while [ ! -e \"$1/daemon.sock.let\" ] && [ $i -lt 7000 ]; do\n\
+                               \x20 sleep 0.01; i=$((i + 1))\n\
+                               done\n\
+                               echo started >> \"$1/starts\"\n\
+                               exit 1";
 
 /// The meta of a daemon of `bin` whose process is `daemon`.
 fn named(bin: &Path, daemon: u32) -> String {
@@ -56,9 +52,9 @@ fn a_queue_the_daemon_that_was_stopped_left_is_not_taken_for_another_that_answer
     let dir = alt_os::temp::tempdir().unwrap();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = programs(dir.path(), SLOW);
+    let bin = programs(dir.path(), AFTER_THE_QUEUE);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
-    let mut stuck = listening(&alt_dir.join("daemon.sock"), HELD_A_MOMENT);
+    let mut stuck = listening(&alt_dir.join("daemon.sock"), HELD_ON);
     std::fs::write(alt_dir.join("daemon.meta"), named(&bin, stuck.id())).unwrap();
     let ended = std::thread::spawn(move || stuck.wait().unwrap());
     let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
