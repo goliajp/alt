@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: take the events of a watched tree for status where core.fsmonitor is on, as git takes its monitor's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state.rs
+touched: crates/alt-cli/src/native/tree_state/served.rs
+touched: crates/alt-cli/tests/it/daemon_status.rs
