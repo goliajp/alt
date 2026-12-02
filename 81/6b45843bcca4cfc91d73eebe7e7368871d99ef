@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: offer to sign in again in the bar of a page whose session is over, in place of the account
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-ended.mjs
+touched: workbench/src/api.ts
+touched: workbench/src/resource.tsx
+touched: workbench/src/shell/Shell.tsx
