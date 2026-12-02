@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: count a relative deepen from the tips, as git upload-pack does from 2.54 on
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/shallow.rs
+touched: crates/alt-cli/src/bin/altd_server/shallow/named.rs
+touched: crates/alt-cli/tests/it/altd_server_shallow.rs
