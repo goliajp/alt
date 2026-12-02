@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: tour files that are not downloaded over a chain of deltas that writes each version anew
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-deep.mjs
+touched: workbench/scripts/tour-kept.mjs
