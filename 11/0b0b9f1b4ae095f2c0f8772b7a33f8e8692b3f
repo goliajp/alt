@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the functions a commit of many parents touched within their length
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/filtered/paged_tests.rs
+touched: crates/alt-server/src/browse/followed_led.rs
+touched: crates/alt-server/src/browse/history.rs
