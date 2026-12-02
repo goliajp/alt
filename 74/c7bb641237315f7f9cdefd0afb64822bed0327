@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: docs
+summary: list every status a command ends with besides the common ones
+author-type: human
+author: doracawl
+touched: README.md
+touched: docs/recovery.md
