@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: tell what a download is refused for apart from the other limits
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/respond.rs
