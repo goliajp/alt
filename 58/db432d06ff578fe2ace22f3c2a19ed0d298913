@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a kept history whose tables are not what was written
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/history_passed.rs
+touched: crates/alt-server/src/browse/history_state.rs
+touched: crates/alt-server/src/browse/history_state_tests.rs
+touched: crates/alt-server/src/browse/history_waiting/base.rs
+touched: crates/alt-server/src/browse/history_waiting/kept.rs
