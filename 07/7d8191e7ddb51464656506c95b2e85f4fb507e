@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let a case-folding file system take a control-directory name for the control directory, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/invalid_paths.rs
