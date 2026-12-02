@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: copy a native store for a local clone, sharing its sealed packs by hard link
+author-type: human
+author: doracawl
+touched: crates/alt-odb/src/checkpoint.rs
+touched: crates/alt-odb/src/copy.rs
+touched: crates/alt-odb/src/lib.rs
+touched: crates/alt-odb/tests/it/main.rs
+touched: crates/alt-odb/tests/it/store_copied.rs
