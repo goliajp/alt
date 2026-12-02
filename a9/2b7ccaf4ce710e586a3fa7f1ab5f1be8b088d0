@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: show no word in part at either end of the settings row in a narrow window
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/scripts/tour.mjs
+touched: workbench/src/settings.tsx
+touched: workbench/src/shell/media.ts
+touched: workbench/src/style-pages.css
