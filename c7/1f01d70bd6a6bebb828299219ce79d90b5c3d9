@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: record the accounts of the record of operations in its responses, and format its test
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/accounts/audit_names.rs
+touched: crates/alt-server-store/tests/it/fixtures/responses.txt
