@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: hold the chained services to time in a contract of their own and show what Git was told when a fetch fails
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/chained.rs
+touched: crates/alt-server/tests/it/database/browser/chained_fetched.rs
+touched: crates/alt-server/tests/it/database/browser/chained_timed.rs
+touched: crates/alt-server/tests/it/database/browser/history_told.rs
