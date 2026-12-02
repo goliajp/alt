@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare only the refusal of a missing upstream, not the hints that differ by git version
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/branches/track_setup.rs
