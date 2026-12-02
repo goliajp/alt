@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: say that a README has hidden characters only where it shows one
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-further.mjs
+touched: workbench/scripts/tour-marks.mjs
+touched: workbench/src/markdown/markdown.test.tsx
+touched: workbench/src/markdown/render.tsx
+touched: workbench/src/pages/files.tsx
