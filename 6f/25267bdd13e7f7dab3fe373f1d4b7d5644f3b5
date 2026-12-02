@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: write out again only the commits a history kept since it was last written out, and count a file a history holds with the files
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/history_passed.rs
+touched: crates/alt-server/src/browse/history_state.rs
+touched: crates/alt-server/src/browse/history_state_tests.rs
+touched: crates/alt-server/src/browse/resumed.rs
+touched: crates/alt-server/src/browse/resumed/written.rs
+touched: crates/alt-server/src/browse/resumed_file.rs
+touched: crates/alt-server/src/browse/resumed_live.rs
