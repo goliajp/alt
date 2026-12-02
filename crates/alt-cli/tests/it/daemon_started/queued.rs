@@ -6,18 +6,20 @@
 //! daemon.
 
 use super::mute::listening;
+use super::scene::Kept;
 use super::*;
 
 /// A process listens and answers nothing, and what it listens with is
-/// held on by a child of its own, which notes itself in the scene, once
-/// the process has ended: the child takes whatever connection waits by
-/// then, and once two more were taken into its queue leaves a mark that
-/// it lets go, then does: whoever finds the queue gone finds the mark.
-/// It holds on for a minute at most.
-const HELD_ON: &str = "import os\n\
+/// held on by a child of its own, which notes itself in the scene and
+/// leaves a mark once it is there, once the process has ended: the
+/// child takes whatever connection waits by then, and once two more were
+/// taken into its queue leaves a mark that it lets go, then does:
+/// whoever finds the queue gone finds the mark. It holds on for a minute
+/// at most.
+const HELD_ON: &str = "parent = os.getpid()\n\
                        if os.fork() == 0:\n\
                        \x20   note()\n\
-                       \x20   parent = os.getppid()\n\
+                       \x20   open(sys.argv[1] + '.held', 'w').close()\n\
                        \x20   while os.getppid() == parent: time.sleep(0.005)\n\
                        \x20   s.setblocking(False)\n\
                        \x20   try:\n\
@@ -44,6 +46,15 @@ const AFTER_THE_QUEUE: &str = "i=0\n\
                                echo started >> \"$1/starts\"\n\
                                exit 1";
 
+/// The process of [`HELD_ON`] at `sock`, once its child is there: a
+/// process stopped before would leave no queue, and a child that asked
+/// for its parent after it was gone would never take a connection.
+fn held_on(scene: &Scene, sock: &Path) -> Kept {
+    let stuck = listening(scene, sock, HELD_ON);
+    wait_for(&sock.with_extension("sock.held"));
+    stuck
+}
+
 /// The meta of a daemon of `bin` whose process is `daemon`.
 fn named(bin: &Path, daemon: u32) -> String {
     declared(bin).replacen(&std::process::id().to_string(), &daemon.to_string(), 1)
@@ -56,7 +67,7 @@ fn a_queue_the_daemon_that_was_stopped_left_is_not_taken_for_another_that_answer
     let alt_dir = repo(&root);
     let bin = programs(&dir, AFTER_THE_QUEUE);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
-    let mut stuck = listening(&dir, &alt_dir.join("daemon.sock"), HELD_ON);
+    let mut stuck = held_on(&dir, &alt_dir.join("daemon.sock"));
     std::fs::write(alt_dir.join("daemon.meta"), named(&bin, stuck.id())).unwrap();
     let ended = std::thread::spawn(move || stuck.wait().unwrap());
     let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
@@ -83,7 +94,7 @@ fn the_daemon_started_in_the_place_of_one_stopped_listens_once_its_queue_is_gone
     let alt_dir = repo(&root);
     let bin = real_programs(&dir);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
-    let mut stuck = listening(&dir, &alt_dir.join("daemon.sock"), HELD_ON);
+    let mut stuck = held_on(&dir, &alt_dir.join("daemon.sock"));
     std::fs::write(alt_dir.join("daemon.meta"), named(&bin, stuck.id())).unwrap();
     let stopped = stuck.id();
     let started = format!("process {stopped} was stopped and another started\n");
@@ -118,7 +129,7 @@ fn the_daemon_started_in_the_place_of_one_stopped_listens_once_its_queue_is_gone
 fn a_queue_the_daemon_that_was_stopped_left_is_not_taken_for_another_daemon_by_stop() {
     let dir = Scene::new();
     let alt_dir = dir.path();
-    let mut stuck = listening(&dir, &alt_dir.join("daemon.sock"), HELD_ON);
+    let mut stuck = held_on(&dir, &alt_dir.join("daemon.sock"));
     let meta = format!("{}\n/another/altd\n1\n1\n\n\n", stuck.id());
     std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
     let ended = std::thread::spawn(move || stuck.wait().unwrap());
