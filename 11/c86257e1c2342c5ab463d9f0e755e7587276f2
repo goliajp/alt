@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: print a literal % from alt_prompt_info plain
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/zsh/interactive.zsh
+touched: crates/alt-cli/tests/it/prompt/shell.rs
+touched: docs/shell.md
+touched: shell/zsh/functions/alt_prompt_info
+touched: shell/zsh/functions/prompt_alt
