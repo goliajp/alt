@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: hold a lock beside the daemon socket while listening, and take no place whose lock is held
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/daemon_meta/halted.rs
+touched: crates/alt-cli/src/daemon_meta/owned.rs
+touched: crates/alt-cli/tests/it/daemon_started/full.rs
