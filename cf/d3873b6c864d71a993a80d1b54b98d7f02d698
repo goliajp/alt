@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: refactor
+summary: split checks of the tour out of the long lists of its pages, which grow no longer
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/scripts/tour-ended.mjs
+touched: workbench/scripts/tour-further.mjs
+touched: workbench/scripts/tour-marks.mjs
+touched: workbench/scripts/tour-more.mjs
+touched: workbench/scripts/tour-sought.mjs
+touched: workbench/scripts/tour-states.mjs
+touched: workbench/scripts/tour.mjs
+touched: workbench/src/App.tsx
