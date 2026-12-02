@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: guess a branch for a name before --, as git checkout does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/worktree/checkout.rs
+touched: crates/alt-cli/tests/it/checkout_guess.rs
