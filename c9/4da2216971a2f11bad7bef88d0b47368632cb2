@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: take what a history is at when it is kept, and hold what is read back and how to go back within its bound
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/followed.rs
+touched: crates/alt-server/src/browse/followed_dated.rs
+touched: crates/alt-server/src/browse/followed_led.rs
+touched: crates/alt-server/src/browse/history_back_tests.rs
+touched: crates/alt-server/src/browse/history_state.rs
+touched: crates/alt-server/src/browse/history_state_tests.rs
+touched: crates/alt-server/src/browse/resumed_live.rs
+touched: crates/alt-server/src/operator/bounds/memory.rs
+touched: self-hosted/README.md
