@@ -262,7 +262,7 @@ fn the_daemon_stashes_as_the_command_itself_does() {
 #[test]
 fn a_parallel_workspace_stashes_its_own_changes_onto_the_shared_stack() {
     let pair = tree();
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(
         &pair.alt,
@@ -296,7 +296,7 @@ fn the_stack_of_a_git_repository_is_imported_from_its_log() {
         ok(git(&pair.git, &["stash", "-m", name]));
     }
     ok(git(&pair.git, &["stash", "drop", "stash@{1}"]));
-    let out = alt_os::temp::tempdir().unwrap();
+    let out = crate::scene::Scene::new();
     let imported = out.path().join("imported");
     ok(alt(&pair.git, &["import", imported.to_str().unwrap()]));
     let listed = ok(alt(&imported, &["stash", "list"]));

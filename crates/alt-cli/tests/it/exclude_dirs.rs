@@ -118,7 +118,7 @@ const COMMANDS: [(&str, &[&str]); 16] = [
 /// Runs every command with `broken` done to each tree, a function of the
 /// tree and its control directory, and returns what `alt` said to each.
 fn through(broken: impl Fn(&Path, &str)) -> Vec<(bool, Option<i32>, String)> {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let (trees, _stop) = trees(dir.path());
     let controls = [".alt/git-import", ".alt/git-import", ".git"];
     for (root, control) in trees.iter().zip(controls) {
@@ -346,7 +346,7 @@ pub(crate) fn breaks() -> [(&'static str, Break); 3] {
 fn a_directory_in_place_of_an_ignore_file_ends_what_merges_replays_and_checks_out() {
     let controls = [".alt/git-import", ".alt/git-import", ".git"];
     for (name, broken) in breaks() {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let (trees, _stop) = clean_trees(dir.path());
         let set = |on: bool| {
             for (root, control) in trees.iter().zip(controls) {

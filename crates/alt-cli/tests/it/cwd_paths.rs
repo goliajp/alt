@@ -13,7 +13,7 @@ const FILES: [&str; 4] = ["top.txt", "sub/f.txt", "sub/deep/g.txt", "other/o.txt
 /// Three trees with the same files and one commit: one for `alt` run
 /// directly, one for `alt` through its daemon, one for git.
 pub(crate) struct Trees {
-    dir: alt_os::temp::TempDir,
+    dir: crate::scene::Scene,
     _stop: Stop,
 }
 
@@ -37,7 +37,7 @@ pub(crate) fn git(at: &Path, args: &[&str]) -> Output {
 
 impl Trees {
     pub(crate) fn new() -> Trees {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let at = |tree: &str| dir.path().join(tree);
         for tree in ["direct", "served", "git"] {
             for file in FILES {

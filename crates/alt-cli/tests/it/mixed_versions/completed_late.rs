@@ -30,7 +30,7 @@ fn limited(bin: &Path, repo: &Path, args: &[&str]) -> Output {
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn a_checkout_finished_after_its_step_was_left_as_it_is_is_not_undone_by_itself() {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     marked_without_its_guard(repo);
     let said = |o: &Output| String::from_utf8_lossy(&o.stderr).into_owned();

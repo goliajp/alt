@@ -7,7 +7,7 @@
 
 use std::path::PathBuf;
 
-use alt_os::temp::TempDir;
+use crate::scene::Scene;
 
 use crate::like_git::{alt, files, git, heads, index, ok};
 
@@ -16,8 +16,8 @@ const SUBMODULE: &str = "160000,1111111111111111111111111111111111111111,sub";
 /// A git repository and the store imported from it, both on `main`,
 /// which has `f`; `with` has `n`, `d/n` and the submodule `sub` too.
 /// `topic` changes `f`, then brings the three; `main` changes `f` too.
-fn pair() -> (TempDir, PathBuf, PathBuf) {
-    let held = alt_os::temp::tempdir().unwrap();
+fn pair() -> (Scene, PathBuf, PathBuf) {
+    let held = crate::scene::Scene::new();
     let (theirs, ours) = (held.path().join("g"), held.path().join("a"));
     std::fs::create_dir(&theirs).unwrap();
     let put = |file: &str, content: &str| {

@@ -114,7 +114,7 @@ fn assert_markers_at_the_ends(repo: &Path) {
 
 #[test]
 fn an_older_daemon_is_stopped_and_this_builds_daemon_serves_instead() {
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let older = served_by_the_older_daemon(root.path());
     commit(root.path());
     assert_markers_at_the_ends(root.path());
@@ -128,7 +128,7 @@ fn an_older_daemon_is_stopped_and_this_builds_daemon_serves_instead() {
 fn a_daemon_that_does_not_declare_the_markers_is_stopped_whatever_binary_it_names() {
     use std::os::unix::fs::MetadataExt;
 
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let older = served_by_the_older_daemon(root.path());
     let altd = new_altd().canonicalize().unwrap();
     let file = std::fs::metadata(&altd).unwrap();
@@ -145,7 +145,7 @@ fn a_daemon_that_does_not_declare_the_markers_is_stopped_whatever_binary_it_name
 /// and the command runs in its own process.
 #[test]
 fn a_daemon_without_meta_is_left_alone_and_the_command_runs_itself() {
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let older = served_by_the_older_daemon(root.path());
     std::fs::remove_file(root.path().join(".alt/daemon.meta")).unwrap();
 
@@ -181,7 +181,7 @@ fn committer(repo: &Path) -> String {
 fn a_daemon_that_does_not_declare_whom_it_writes_by_is_stopped() {
     use std::os::unix::fs::MetadataExt;
 
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let older = served_by_the_older_daemon(root.path());
     let altd = new_altd().canonicalize().unwrap();
     let file = std::fs::metadata(&altd).unwrap();
@@ -213,7 +213,7 @@ fn a_daemon_that_does_not_declare_whom_it_writes_by_is_stopped() {
 /// Nobody is made up of the caller's login.
 #[test]
 fn this_builds_daemon_beside_the_older_alt_makes_no_committer_up() {
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let repo = root.path().join("repo");
     let new = Path::new(env!("CARGO_BIN_EXE_alt"));
     let mixed = beside(&root.path().join("bin"), &old_alt(), &new_altd());

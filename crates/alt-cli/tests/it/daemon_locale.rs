@@ -52,7 +52,7 @@ fn functions(mark: &str) -> Vec<u8> {
 
 #[test]
 fn a_locale_on_the_callers_path_is_found_whichever_path_the_daemon_has() {
-    let dirs = [0; 2].map(|_| alt_os::temp::tempdir().unwrap());
+    let dirs = [0; 2].map(|_| crate::scene::Scene::new());
     let (repo, locales) = (dirs[0].path(), dirs[1].path());
     let made = Command::new("localedef")
         .args(["-i", "en_US", "-f", "UTF-8"])

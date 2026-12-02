@@ -7,8 +7,8 @@ use super::{alt, git, ok};
 
 /// The alt repository at `repo` as a git repository, in a directory of
 /// its own.
-pub fn export(repo: &Path) -> alt_os::temp::TempDir {
-    let out = alt_os::temp::tempdir().unwrap();
+pub fn export(repo: &Path) -> crate::scene::Scene {
+    let out = crate::scene::Scene::new();
     let target = out.path().join("exported");
     ok(alt(repo, &["export", target.to_str().unwrap()]));
     out

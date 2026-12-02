@@ -28,7 +28,7 @@ fn commit(bin: &Path, repo: &Path, name: &str) {
 #[test]
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn what_the_override_let_through_does_not_stop_the_older_program() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let repo = tmp.path();
     let (old, new) = (old_bin(), new_bin());
     overriding(&new, repo, &["init"]);

@@ -104,7 +104,7 @@ fn the_tree_of_a_task_is_not_made_where_two_of_its_files_are_one() {
         if !in_case() {
             return;
         }
-        let made = alt_os::temp::tempdir().unwrap();
+        let made = crate::scene::Scene::new();
         let source = made.path();
         for (name, content) in [("A", "other\n"), ("a", "1\n")] {
             std::fs::write(source.join(name), content).unwrap();
@@ -132,7 +132,7 @@ fn the_tree_of_a_task_is_not_made_where_two_of_its_files_are_one() {
             let of = files.find(|entry| entry.node.content == id).unwrap();
             Ok(std::fs::read(source.join(&of.path)).unwrap())
         };
-        let held = alt_os::temp::tempdir_in(place()).unwrap();
+        let held = crate::scene::Scene::new_in(place());
         let refused = alt_runner::materialize(held.path(), &manifest, blob).unwrap_err();
         assert!(refused.to_string().contains("exist"), "{refused}");
         // one file, with what the first of the two has

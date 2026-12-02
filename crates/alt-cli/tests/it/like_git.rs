@@ -115,23 +115,23 @@ pub fn fails(o: Output, code: i32) -> String {
 
 /// A directory with a repository of each kind in it, both empty.
 pub struct Pair {
-    _dir: alt_os::temp::TempDir,
+    _dir: crate::scene::Scene,
     pub alt: PathBuf,
     pub git: PathBuf,
 }
 
 impl Pair {
     pub fn new() -> Self {
-        Self::in_directory(alt_os::temp::tempdir().unwrap())
+        Self::in_directory(crate::scene::Scene::new())
     }
 
     /// The pair in a directory made in `place`, for the file system
     /// `place` is on.
     pub fn new_in(place: &Path) -> Self {
-        Self::in_directory(alt_os::temp::tempdir_in(place).unwrap())
+        Self::in_directory(crate::scene::Scene::new_in(place))
     }
 
-    fn in_directory(dir: alt_os::temp::TempDir) -> Self {
+    fn in_directory(dir: crate::scene::Scene) -> Self {
         let (a, g) = (dir.path().join("alt"), dir.path().join("git"));
         std::fs::create_dir_all(&a).unwrap();
         std::fs::create_dir_all(&g).unwrap();

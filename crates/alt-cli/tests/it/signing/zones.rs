@@ -73,7 +73,7 @@ fn daemon_of(root: &Path) -> String {
 #[test]
 fn a_date_is_read_as_git_reads_it_in_the_zone_of_the_caller() {
     needs_the_zone_database();
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let theirs = dir.path().join("git");
     std::fs::create_dir(&theirs).unwrap();
     ok(git(&theirs, &[], &["init", "-q", "-b", "main", "."]));
@@ -109,7 +109,7 @@ fn a_date_is_read_as_git_reads_it_in_the_zone_of_the_caller() {
 
 #[test]
 fn a_date_that_is_none_is_refused_as_git_refuses_it() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let theirs = dir.path().join("git");
     std::fs::create_dir(&theirs).unwrap();
     ok(git(&theirs, &[], &["init", "-q", "-b", "main", "."]));
@@ -139,7 +139,7 @@ fn a_date_that_is_none_is_refused_as_git_refuses_it() {
 /// the author's does, whatever the author's is.
 #[test]
 fn a_committer_date_of_blanks_is_refused_as_git_refuses_it() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let theirs = dir.path().join("git");
     std::fs::create_dir(&theirs).unwrap();
     ok(git(&theirs, &[], &["init", "-q", "-b", "main", "."]));
@@ -195,7 +195,7 @@ fn git_in(root: &Path, tz: Option<&str>, args: &[&str]) -> Output {
 #[test]
 fn a_commit_made_now_is_in_the_zone_of_the_caller_as_git_writes_it() {
     needs_the_zone_database();
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let theirs = dir.path().join("git");
     std::fs::create_dir(&theirs).unwrap();
     ok(git(&theirs, &[], &["init", "-q", "-b", "main", "."]));

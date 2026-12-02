@@ -86,8 +86,8 @@ fn planted(server: &Server, git: &Path) {
 fn a_task_of_a_history_with_a_name_git_fsck_refuses_is_taken_and_received_where_it_is_held() {
     let server = Server::new();
     std::fs::create_dir_all(env!("CARGO_TARGET_TMPDIR")).unwrap();
-    let root = alt_os::temp::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
-    let scratch = alt_os::temp::tempdir_in(std::env::var_os("HOME").unwrap()).unwrap();
+    let root = crate::scene::Scene::new_in(env!("CARGO_TARGET_TMPDIR"));
+    let scratch = crate::scene::Scene::new_in(std::env::var_os("HOME").unwrap());
     let alice = root.path().join("alice");
     let aw = root.path().join("alice-work");
     // the history is made by git, to which `ALT~1` is a name like any

@@ -236,7 +236,7 @@ fn the_daemon_and_a_parallel_workspace_run_the_commands_of_a_rebase() {
     assert_eq!(json.lines().count(), 1, "{json}");
 
     let pair = old_history();
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(&pair.alt, &["switch", "main"]));
     ok(git(&pair.git, &["switch", "-q", "main"]));

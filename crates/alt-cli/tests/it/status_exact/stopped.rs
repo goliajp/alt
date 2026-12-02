@@ -10,7 +10,7 @@ use crate::scan_daemon::{Stop, daemon_pid, output, run, ticks_apart, write};
 
 /// A tree with one commit, and beside it the repository git hashes in.
 struct Stopped {
-    _dir: alt_os::temp::TempDir,
+    _dir: crate::scene::Scene,
     root: PathBuf,
     scratch: PathBuf,
     daemon: bool,
@@ -20,7 +20,7 @@ struct Stopped {
 impl Stopped {
     fn new(daemon: bool) -> Stopped {
         ticks_apart();
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let (root, scratch) = (dir.path().join("tree"), dir.path().join("scratch"));
         for made in [&root, &scratch] {
             std::fs::create_dir(made).unwrap();

@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Output;
 
-use alt_os::temp::TempDir;
+use crate::scene::Scene;
 
 use super::super::spelt::{Tier, spell, tier};
 use super::columns::Column;
@@ -17,14 +17,14 @@ use crate::like_git::{alt, ok};
 /// where the command of the column is given.
 pub(super) struct Cell<'h> {
     pub(super) hist: &'h Hist,
-    pub(super) held: TempDir,
+    pub(super) held: Scene,
     /// the tree the command is given in
     pub(super) repo: PathBuf,
     pub(super) store: PathBuf,
     /// the directory of the store the workspace keeps what is its own in
     pub(super) own: PathBuf,
     /// what holds the tree of a parallel workspace
-    pub(super) beside: Option<TempDir>,
+    pub(super) beside: Option<Scene>,
 }
 
 impl<'h> Cell<'h> {
@@ -68,7 +68,7 @@ impl<'h> Cell<'h> {
     /// where the two names are one.
     pub(super) fn work_beside(&mut self, branch: &str) -> Made {
         self.does(&["switch", "-c", "aside"])?;
-        let beside = alt_os::temp::tempdir_in(crate::casefold::place()).unwrap();
+        let beside = crate::scene::Scene::new_in(crate::casefold::place());
         let tree = beside.path().join("w");
         self.does(&["workspace", "add", "wb", tree.to_str().unwrap(), branch])?;
         self.own = self.store.join(".alt/workspaces/wb");

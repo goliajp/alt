@@ -148,7 +148,7 @@ fn the_daemon_reads_the_setting_as_it_is_now() {
 #[test]
 fn a_parallel_workspace_goes_by_the_setting_of_the_repository() {
     let pair = tree();
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(
         &pair.alt,

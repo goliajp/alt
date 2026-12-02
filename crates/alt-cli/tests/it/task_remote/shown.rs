@@ -64,7 +64,7 @@ fn listens(root: &Path) -> bool {
 /// without an account; and a repository with a file staged.
 struct Signed {
     server: Server,
-    temp: alt_os::temp::TempDir,
+    temp: crate::scene::Scene,
     own: PathBuf,
     bare: PathBuf,
     work: PathBuf,
@@ -122,7 +122,7 @@ impl Signed {
                 .add_account_email(by, "example-user", address, true)
                 .unwrap();
         }
-        let temp = alt_os::temp::tempdir().unwrap();
+        let temp = crate::scene::Scene::new();
         let key = server.receipt_key();
         let own = ("own.json", &*server.token, "alice", &*server.url);
         let bare = ("bare.json", &*server.bob, "bob", &*server.url);

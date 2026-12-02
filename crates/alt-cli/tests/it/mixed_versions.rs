@@ -106,7 +106,7 @@ pub(super) fn head_tree(bin: &Path, repo: &Path) -> String {
 #[test]
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn old_and_new_take_turns_writing() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let repo = tmp.path();
     let (old, new) = (old_bin(), new_bin());
     ok(run(&new, repo, &["init"]));
@@ -149,7 +149,7 @@ fn snapshot_version(repo: &Path) -> Option<u8> {
 #[test]
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn the_ref_snapshot_changes_hands_and_both_programs_read_the_same() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let repo = tmp.path();
     let (old, new) = (old_bin(), new_bin());
     ok(run(&new, repo, &["init"]));
@@ -187,7 +187,7 @@ fn the_ref_snapshot_changes_hands_and_both_programs_read_the_same() {
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn old_and_new_write_at_the_same_time() {
     const ROUNDS: usize = 25;
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let repo = tmp.path().join("repo");
     fs::create_dir(&repo).unwrap();
     let (old, new) = (old_bin(), new_bin());
@@ -253,7 +253,7 @@ fn what_the_old_program_left_unfinished_does_not_keep_the_new_one_out() {
     ];
     for (torn, unmarked) in cases {
         let case = format!("{torn:?}, markers removed: {unmarked}");
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let repo = tmp.path();
         let (old, new) = (old_bin(), new_bin());
         ok(run(&old, repo, &["init"]));

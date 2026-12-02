@@ -23,7 +23,7 @@ use crate::scan_daemon::Stop;
 fn a_daemon_that_does_not_say_what_the_meta_claims_is_given_no_request() {
     use std::os::unix::fs::MetadataExt;
 
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let repo = root.path();
     let older = served_by_the_older_daemon(repo);
     let _stop = Stop(older, false);
@@ -55,7 +55,7 @@ fn a_daemon_that_does_not_say_what_the_meta_claims_is_given_no_request() {
 /// runs by itself at once.
 #[test]
 fn the_older_altd_beside_this_alt_is_not_waited_for() {
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let repo = root.path().join("repo");
     let older = old_alt().with_file_name("altd");
     let mixed = beside(
@@ -91,7 +91,7 @@ fn the_older_altd_beside_this_alt_is_not_waited_for() {
 fn a_daemon_that_may_hold_a_record_hiding_a_change_is_stopped() {
     use std::os::unix::fs::MetadataExt;
 
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let repo = root.path();
     let older = served_by_the_older_daemon(repo);
     std::fs::write(repo.join("a.txt"), "changed since\n").unwrap();

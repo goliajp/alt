@@ -58,8 +58,8 @@ pub(crate) fn watching_daemon(root: &Path) -> Stop {
 }
 
 /// A repository with one commit, and its daemon started.
-pub(crate) fn served() -> (alt_os::temp::TempDir, Stop) {
-    let dir = alt_os::temp::tempdir().unwrap();
+pub(crate) fn served() -> (crate::scene::Scene, Stop) {
+    let dir = crate::scene::Scene::new();
     let root = dir.path();
     run(root, &["init"], false);
     write(root, "a.txt", "aaaa\n");

@@ -6,7 +6,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Output, Stdio};
 
-use alt_os::temp::TempDir;
+use crate::scene::Scene;
 
 use super::spelt::{alt, each, named, one_file, read, spell};
 use crate::casefold::{clean, code, folded};
@@ -17,11 +17,11 @@ use crate::like_git::{SIGNING, heads, index, ok};
 /// of blobs and index entries alone, no file of it written: it holds
 /// two names in one tree wherever it is made, also where they would be
 /// one file.
-pub(super) struct Source(TempDir);
+pub(super) struct Source(Scene);
 
 impl Source {
     pub(super) fn new() -> Self {
-        let source = Source(alt_os::temp::tempdir().unwrap());
+        let source = Source(crate::scene::Scene::new());
         source.run(&["init", "-q", "-b", "main", "."], None);
         // a name is taken as it is spelled, by git and by the store
         source.run(&["config", "core.precomposeunicode", "false"], None);
@@ -132,9 +132,9 @@ impl Source {
     }
 
     /// The store imported at `branch` in the place of now.
-    pub(super) fn imported(&self, branch: &str) -> (TempDir, PathBuf) {
+    pub(super) fn imported(&self, branch: &str) -> (Scene, PathBuf) {
         self.on(branch);
-        let held = alt_os::temp::tempdir_in(super::spelt::place()).unwrap();
+        let held = crate::scene::Scene::new_in(super::spelt::place());
         let repo = held.path().join("r");
         ok(crate::like_git::alt(
             self.0.path(),

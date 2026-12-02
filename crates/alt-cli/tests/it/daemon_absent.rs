@@ -20,7 +20,7 @@ fn repo(root: &Path) -> String {
 
 #[test]
 fn a_repository_too_deep_for_a_socket_answers_at_once() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     // no socket address has room for the path of this one's socket
     let deep = dir.path().join("d".repeat(60)).join("e".repeat(60));
     let head = repo(&deep);
@@ -36,7 +36,7 @@ fn a_repository_too_deep_for_a_socket_answers_at_once() {
 
 #[test]
 fn a_daemon_that_exits_as_it_starts_is_not_waited_for() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let root = dir.path().join("r");
     let head = repo(&root);
     // a directory where the socket goes: nothing can listen there

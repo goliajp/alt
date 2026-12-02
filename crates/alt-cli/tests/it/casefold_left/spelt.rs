@@ -52,7 +52,7 @@ pub(super) fn each_plain(body: impl Fn()) {
 fn each_of(pairs: &[(&'static str, &'static str)], body: impl Fn()) {
     let folding = crate::casefold::place();
     let made = std::env::temp_dir();
-    let probe = alt_os::temp::tempdir_in(&made).unwrap();
+    let probe = crate::scene::Scene::new_in(&made);
     std::fs::write(probe.path().join(COMPOSED), "").unwrap();
     let forms = probe.path().join(DECOMPOSED).exists();
     for names in pairs {

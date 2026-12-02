@@ -77,7 +77,7 @@ fn said_by_status(repo: &Path) -> String {
 
 #[test]
 fn a_daemon_of_another_build_that_goes_on_is_told_of() {
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let mut listens = in_the_way(root.path());
     let said = said_by_status(root.path());
     let told = format!(
@@ -90,7 +90,7 @@ fn a_daemon_of_another_build_that_goes_on_is_told_of() {
 
 #[test]
 fn a_daemon_of_another_build_that_is_stopped_by_a_signal_is_told_of() {
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let mut listens = in_the_way(root.path());
     let id = listens.0.id();
     alt_os::sys::kill(id as i32, alt_os::sys::SIGSTOP).unwrap();

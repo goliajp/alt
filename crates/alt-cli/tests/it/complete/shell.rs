@@ -13,7 +13,7 @@ fn an_interactive_zsh_completes_alt_and_redraws_its_prompt() {
     }
     let dir = repository();
     let repo = dir.path();
-    let others = alt_os::temp::tempdir().unwrap();
+    let others = crate::scene::Scene::new();
     let (slow, quick) = (others.path().join("s"), others.path().join("q"));
     for (place, branch) in [(&slow, "slow"), (&quick, "quick")] {
         std::fs::create_dir(place).unwrap();

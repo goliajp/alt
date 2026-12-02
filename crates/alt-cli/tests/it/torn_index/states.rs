@@ -12,7 +12,7 @@ use super::{INDEX, NOT_WHOLE, Run, Torn, VERIFIED, parents, served, tear, tree};
 
 #[test]
 fn what_an_add_staged_stays_staged_where_all_but_the_index_file_outlived_the_cut() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     repo(dir);
     add(dir, "b.txt");
@@ -39,7 +39,7 @@ fn what_an_add_staged_stays_staged_where_all_but_the_index_file_outlived_the_cut
 /// and, with `named`, the record that names the blob: no command takes
 /// the add for staged.
 fn blob_lost(named: bool, run: Run) {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     repo(dir);
     add(dir, "b.txt");
@@ -84,7 +84,7 @@ fn snapshots(dir: &Path) -> Vec<std::path::PathBuf> {
 
 #[test]
 fn a_torn_index_is_not_put_back_to_one_from_before_the_last_commit() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     repo(dir);
     let before = snapshots(dir);
@@ -127,7 +127,7 @@ fn a_torn_index_is_not_put_back_to_one_from_before_the_last_commit() {
 
 #[test]
 fn the_index_a_stopped_merge_left_takes_the_place_of_a_torn_one() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     repo(dir);
     ok(alt(dir, &["branch", "feat"]));
@@ -164,7 +164,7 @@ fn the_index_a_stopped_merge_left_takes_the_place_of_a_torn_one() {
 
 #[test]
 fn a_torn_index_of_one_workspace_is_restored_there_and_no_other_is_told() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = &tmp.path().join("repo");
     fs::create_dir(dir).unwrap();
     repo(dir);
@@ -194,7 +194,7 @@ fn a_torn_index_of_one_workspace_is_restored_there_and_no_other_is_told() {
 
 #[test]
 fn an_add_cut_short_whose_index_is_torn_as_well_is_abandoned_over_the_restored_index() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     super::super::abandoned_add::add_cut_short(dir, true);
     tear(&dir.join(INDEX), Torn::NoChecksum);
@@ -213,7 +213,7 @@ fn an_add_cut_short_whose_index_is_torn_as_well_is_abandoned_over_the_restored_i
 #[test]
 fn a_revert_whose_stopped_index_is_lost_goes_on_or_is_given_up_once_the_tree_is_staged_again() {
     for give_up in [true, false] {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let dir = tmp.path();
         repo(dir);
         fs::write(dir.join("a.txt"), "two\n").unwrap();

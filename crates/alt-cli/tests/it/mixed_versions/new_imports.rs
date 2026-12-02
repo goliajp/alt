@@ -67,7 +67,7 @@ fn source(dir: &Path, format: &str) -> PathBuf {
 
 fn an_older_program_works_in_a_store_imported_since(format: &str, width: usize) {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let (source, store) = (source(dir.path(), format), dir.path().join("alt"));
     let target = store.to_str().unwrap();
     ok(alt(&new, false, &source, &["import", target]));
@@ -153,7 +153,7 @@ fn an_older_program_works_in_a_sha1_store_imported_since() {
 #[test]
 fn a_variable_of_the_format_is_not_set_by_hand() {
     let new = new_bin();
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let (source, store) = (source(dir.path(), "sha256"), dir.path().join("alt"));
     ok(alt(
         &new,

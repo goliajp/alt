@@ -61,7 +61,7 @@ impl Hist {
     pub(super) fn new(lay: Lay) -> Hist {
         static AT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
         let made = || {
-            let scratch = alt_os::temp::tempdir().unwrap();
+            let scratch = crate::scene::Scene::new();
             submodule(&scratch.path().join("s"))
         };
         let hist = Hist {

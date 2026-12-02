@@ -82,7 +82,7 @@ fn the_daemon_and_a_parallel_workspace_respell_and_switch_alike() {
         clean(&pair.alt, true);
     }
     // a workspace of its own tree, on the same file system
-    let held = alt_os::temp::tempdir_in(place()).unwrap();
+    let held = crate::scene::Scene::new_in(place());
     let tree = held.path().join("tree");
     let tree_said = tree.to_str().unwrap();
     ok(alt(&pair.alt, &["branch", "third", "main"]));
@@ -176,7 +176,7 @@ fn a_switch_between_two_spellings_cut_short_is_finished_with_the_file_in_place()
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
 fn an_import_of_two_paths_that_are_one_file_says_so_and_can_be_worked_in() {
     // made where case is told apart
-    let made = alt_os::temp::tempdir().unwrap();
+    let made = crate::scene::Scene::new();
     let source = made.path();
     ok(git(source, &["init", "-q", "."]));
     for (file, content) in [("a", "1\n"), ("A", "other\n"), ("keep", "k\n")] {
@@ -184,7 +184,7 @@ fn an_import_of_two_paths_that_are_one_file_says_so_and_can_be_worked_in() {
     }
     ok(git(source, &["add", "."]));
     ok(git(source, &["commit", "-q", "-m", "both"]));
-    let held = alt_os::temp::tempdir_in(place()).unwrap();
+    let held = crate::scene::Scene::new_in(place());
     let (repo, cloned) = (held.path().join("r"), held.path().join("g"));
     let said = ok(alt(source, &["import", repo.to_str().unwrap()]));
     let warned = "warning: the following paths have collided (e.g. case-sensitive paths\n\
@@ -265,7 +265,7 @@ fn a_workspace_goes_by_the_file_system_its_own_tree_is_on() {
     plain.write("a", "1\n");
     plain.commit_all("one");
     assert!(!ok(alt(&plain.alt, &["config", "--list"])).contains("ignorecase"));
-    let held = alt_os::temp::tempdir_in(place()).unwrap();
+    let held = crate::scene::Scene::new_in(place());
     let tree = held.path().join("tree");
     ok(alt(&plain.alt, &["branch", "there", "main"]));
     let add = ["workspace", "add", "ws", tree.to_str().unwrap(), "there"];
@@ -279,7 +279,7 @@ fn a_workspace_goes_by_the_file_system_its_own_tree_is_on() {
     // the store where it is not told apart, a workspace where it is: two
     // spellings are two files there
     let folding = pair();
-    let held = alt_os::temp::tempdir().unwrap();
+    let held = crate::scene::Scene::new();
     let tree = held.path().join("tree");
     ok(alt(&folding.alt, &["branch", "there", "main"]));
     let add = ["workspace", "add", "ws", tree.to_str().unwrap(), "there"];

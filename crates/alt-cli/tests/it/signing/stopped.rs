@@ -61,7 +61,7 @@ fn subjects(root: &Path) -> Vec<String> {
 fn a_rebase_is_neither_skipped_on_nor_continued_by_nobody() {
     for daemon in [false, true] {
         for skip in [true, false] {
-            let dir = alt_os::temp::tempdir().unwrap();
+            let dir = crate::scene::Scene::new();
             let root = dir.path();
             conflicting(root, daemon);
             ok(alt(root, daemon, &[], &["switch", "topic"]));
@@ -87,7 +87,7 @@ fn a_rebase_is_neither_skipped_on_nor_continued_by_nobody() {
 #[test]
 fn a_revert_and_a_cherry_pick_are_not_continued_by_nobody() {
     for daemon in [false, true] {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let root = dir.path();
         let [base, _] = conflicting(root, daemon);
         stop(root, daemon, &["revert", &base]);
@@ -97,7 +97,7 @@ fn a_revert_and_a_cherry_pick_are_not_continued_by_nobody() {
         ok(alt(root, daemon, &LATER, &["revert", "--continue"]));
         assert_eq!(subjects(root).len(), 4, "daemon {daemon}");
 
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let root = dir.path();
         let [_, theirs] = conflicting(root, daemon);
         stop(root, daemon, &["cherry-pick", &theirs]);
@@ -112,7 +112,7 @@ fn a_revert_and_a_cherry_pick_are_not_continued_by_nobody() {
 #[test]
 fn the_note_of_a_commit_is_not_rewritten_by_nobody() {
     for daemon in [false, true] {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let root = dir.path();
         conflicting(root, daemon);
         refused_unchanged(root, daemon, &["meta", "set", "-m", "reworded"]);
@@ -130,7 +130,7 @@ fn the_note_of_a_commit_is_not_rewritten_by_nobody() {
 #[test]
 fn what_stopped_is_given_up_by_nobody() {
     for daemon in [false, true] {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let root = dir.path();
         let [base, theirs] = conflicting(root, daemon);
         let head = ok(alt(root, daemon, &[], &["rev-parse", "HEAD"]));

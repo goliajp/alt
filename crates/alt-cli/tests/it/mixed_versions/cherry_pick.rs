@@ -9,7 +9,7 @@ use super::{new_bin, ok, old_bin, run};
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn a_pick_the_older_program_commits_is_over_for_the_new_one() {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     let write = |text: &str, message: &str| {
         std::fs::write(repo.join("f.txt"), text).unwrap();

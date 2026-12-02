@@ -11,7 +11,7 @@ pub(crate) struct Server {
     pub(super) admin: Credential,
     pub(super) admin_dsn: String,
     pub(super) database: String,
-    pub(super) _root: alt_os::temp::TempDir,
+    pub(super) _root: crate::scene::Scene,
     pub(super) factory: StoreFactory,
     pub(super) options: HttpOptions,
     pub(super) browser: alt_server::WebOptions,
@@ -36,7 +36,7 @@ impl Server {
             .unwrap()
             .batch_execute(&format!("CREATE DATABASE {database}"))
             .unwrap();
-        let root = alt_os::temp::tempdir().unwrap();
+        let root = crate::scene::Scene::new();
         let spec = InstanceSpec {
             installation_id: "installation".into(),
             workspace_id: "workspace".into(),

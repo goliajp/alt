@@ -132,7 +132,7 @@ fn reads_leave(states: &[(&str, &[Step])]) {
 
 #[test]
 fn every_command_is_asked_whether_it_only_reads() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let help = ok(alt(tmp.path(), &["--help"]));
     let listed = help.split("Commands:\n").nth(1).unwrap();
     let listed = listed.split("\n\n").next().unwrap();

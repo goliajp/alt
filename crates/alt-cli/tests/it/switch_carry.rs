@@ -134,7 +134,7 @@ fn the_daemon_carries_changes_as_the_command_itself_does() {
 fn a_parallel_workspace_carries_its_own_changes() {
     let pair = branches();
     ok(alt(&pair.alt, &["branch", "third"]));
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(
         &pair.alt,

@@ -13,7 +13,7 @@ use crate::scan_daemon::{Stop, daemon_pid, watching_daemon};
 /// An alt repository and a git one with the same files, and the home of
 /// their user, unless that user has none.
 struct Pair {
-    dir: alt_os::temp::TempDir,
+    dir: crate::scene::Scene,
     home: bool,
     git_config: String,
     daemon: Option<Stop>,
@@ -25,7 +25,7 @@ fn text(bytes: &[u8]) -> String {
 
 impl Pair {
     fn new(home: bool) -> Pair {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let mut pair = Pair {
             dir,
             home,

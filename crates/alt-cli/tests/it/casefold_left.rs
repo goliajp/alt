@@ -48,7 +48,7 @@ fn a_clone_says_which_paths_met_as_an_import_does() {
     ok(git(root, &["commit", "-q", "-m", "two files"]));
     ok(git(root, &["branch", "-f", "main", "both"]));
     let url = crate::wire_test_server::spawn(root.to_owned());
-    let held = alt_os::temp::tempdir_in(place()).unwrap();
+    let held = crate::scene::Scene::new_in(place());
     let met = ["'D/y'", "'X'", "'d'", "'x'"];
     let said = ok(alt(held.path(), &["clone", &url, "a"]));
     assert_eq!(warned(&said), met);
@@ -114,10 +114,10 @@ fn a_workspace_is_not_made_of_a_tree_whose_names_meet() {
     clean(&tree, false);
     // the store where case is told apart, the tree where it is not
     ok(git(source.path(), &["switch", "-q", "main"]));
-    let plain = alt_os::temp::tempdir().unwrap();
+    let plain = crate::scene::Scene::new();
     let apart = plain.path().join("r");
     ok(alt(source.path(), &["import", apart.to_str().unwrap()]));
-    let folding = alt_os::temp::tempdir_in(place()).unwrap();
+    let folding = crate::scene::Scene::new_in(place());
     not_made(&apart, "ws", &folding.path().join("tree"), "both");
     // and the other way round, where both paths have their own names
     let tree = plain.path().join("tree");

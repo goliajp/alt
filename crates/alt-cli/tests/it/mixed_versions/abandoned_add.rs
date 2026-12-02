@@ -39,7 +39,7 @@ fn the_older_program_takes_an_abandoned_add_for_unfinished_and_damages_nothing()
     let (old, new) = (old_bin(), new_bin());
 
     // abandoned by a command that leaves the index as before the add
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let repo = tmp.path();
     crate::abandoned_add::add_cut_short(repo, false);
     let op = pending(&new, repo);
@@ -68,7 +68,7 @@ fn the_older_program_takes_an_abandoned_add_for_unfinished_and_damages_nothing()
     assert_eq!(head_tree(&new, repo).lines().count(), 8);
 
     // abandoned, and this build has changed the index since
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let repo = tmp.path();
     crate::abandoned_add::add_cut_short(repo, false);
     let op = pending(&new, repo);

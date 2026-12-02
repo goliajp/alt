@@ -199,7 +199,7 @@ fn a_branch_another_workspace_is_on_stays_under_it() {
     assert!(json.contains("\"branch\":\"main\"") && json.contains("\"result\":\"reset\""));
 
     let pair = three();
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(
         &pair.alt,

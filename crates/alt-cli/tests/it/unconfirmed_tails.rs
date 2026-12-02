@@ -248,7 +248,7 @@ fn went(dir: &Path, before: [u64; 5]) -> BTreeMap<String, u64> {
 #[test]
 fn what_the_check_says_goes_is_what_the_next_writer_says_it_cut_and_what_it_cut() {
     for (n, log) in LOGS.iter().enumerate() {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let dir = tmp.path();
         let (first, markers) = repo(dir);
         lag(dir, &markers);
@@ -290,7 +290,7 @@ fn what_the_check_says_goes_is_what_the_next_writer_says_it_cut_and_what_it_cut(
 #[test]
 fn the_same_record_before_the_boundary_is_damage_and_nothing_is_cut() {
     for (n, log) in LOGS.iter().enumerate() {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let dir = tmp.path();
         let (first, _) = repo(dir);
         // the markers record everything as synced
@@ -323,7 +323,7 @@ fn without_a_boundary_that_holds_the_same_record_is_damage_and_nothing_is_cut() 
     // not synced
     for gone in [true, false] {
         for (n, log) in LOGS.iter().enumerate() {
-            let tmp = alt_os::temp::tempdir().unwrap();
+            let tmp = crate::scene::Scene::new();
             let dir = tmp.path();
             let (first, _) = repo(dir);
             if gone {
@@ -356,7 +356,7 @@ fn without_a_boundary_that_holds_the_same_record_is_damage_and_nothing_is_cut() 
 
 #[test]
 fn a_command_the_daemon_runs_says_what_it_cut() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     let (first, markers) = repo(dir);
     lag(dir, &markers);
@@ -389,7 +389,7 @@ fn a_command_the_daemon_runs_says_what_it_cut() {
 #[test]
 fn records_and_operations_whose_content_never_arrived_fail_the_check_as_the_writer_cuts_them() {
     for lost in [Lost::Everything, Lost::Payloads, Lost::NotesCommit] {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let dir = tmp.path();
         let (first, second) = power_cut(dir, lost);
         let before = lens(dir);
@@ -443,7 +443,7 @@ fn records_and_operations_whose_content_never_arrived_fail_the_check_as_the_writ
 #[test]
 fn a_tail_in_the_object_store_alone_waits_for_a_command_that_writes_objects() {
     for torn_log in [false, true] {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let dir = tmp.path();
         ok(alt(dir, &["init"]));
         fs::write(dir.join("a.txt"), "one\n").unwrap();

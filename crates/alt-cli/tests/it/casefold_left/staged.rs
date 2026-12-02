@@ -7,7 +7,7 @@ use crate::like_git::{index, ok};
 
 /// A store whose tracked `a` is gone from the tree, and a file `A/x` in
 /// its place that nothing tracks.
-fn laid(source: &Source) -> (alt_os::temp::TempDir, std::path::PathBuf) {
+fn laid(source: &Source) -> (crate::scene::Scene, std::path::PathBuf) {
     let (held, repo) = source.imported("main");
     std::fs::remove_file(named(&repo, "a")).unwrap();
     std::fs::create_dir(named(&repo, "A")).unwrap();

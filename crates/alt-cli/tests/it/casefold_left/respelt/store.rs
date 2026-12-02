@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::process::Output;
 
-use alt_os::temp::TempDir;
+use crate::scene::Scene;
 
 use super::super::spelt::{Tier, mark, spell, tier};
 use super::super::stopped::Source;
@@ -42,8 +42,8 @@ type Seen = (Vec<String>, Files, String, String);
 /// in.
 pub(super) struct Store {
     source: Source,
-    _held: TempDir,
-    _beside: Option<TempDir>,
+    _held: Scene,
+    _beside: Option<Scene>,
     pub(super) tree: PathBuf,
     /// the directory the workspace keeps its index in
     own: PathBuf,
@@ -73,7 +73,7 @@ impl Store {
             }
             Tier::Beside => {
                 ok(alt(&store, &["switch", "-c", "aside"]));
-                let held = alt_os::temp::tempdir_in(crate::casefold::place()).unwrap();
+                let held = crate::scene::Scene::new_in(crate::casefold::place());
                 tree = held.path().join("w");
                 ok(alt(
                     &store,

@@ -12,7 +12,7 @@ use super::{INDEX, Torn, parents, tear};
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn an_older_build_goes_on_beside_what_a_stopped_merge_and_a_restored_index_leave() {
     let (old, new) = (old_bin(), new_bin());
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     repo(dir);
     ok(run(&new, dir, &["branch", "feat"]));
@@ -79,7 +79,7 @@ fn said(out: &std::process::Output) -> String {
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn the_index_a_merge_of_an_older_build_stopped_with_takes_the_place_of_a_torn_one() {
     let new = new_bin();
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     older_merge_stopped_then_cut(dir);
     // this build kept the older build's index before it changed it
@@ -102,7 +102,7 @@ fn the_index_a_merge_of_an_older_build_stopped_with_takes_the_place_of_a_torn_on
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn a_merge_whose_stopped_index_is_lost_is_not_committed_from_the_index_before_it() {
     let new = new_bin();
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     older_merge_stopped_then_cut(dir);
     // what this build kept of the older build's index went as well

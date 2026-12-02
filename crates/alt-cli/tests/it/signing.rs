@@ -183,7 +183,7 @@ fn state(root: &Path) -> Vec<String> {
 #[test]
 fn the_configuration_of_the_repository_names_both() {
     for daemon in [false, true] {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let root = dir.path();
         init(root);
         set(root, daemon, "user.name", "Repo User");
@@ -214,7 +214,7 @@ fn the_configuration_of_the_repository_names_both() {
 #[test]
 fn the_configuration_outside_the_repository_names_both() {
     for daemon in [false, true] {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let root = dir.path().join("repo");
         std::fs::create_dir(&root).unwrap();
         init(&root);
@@ -262,7 +262,7 @@ fn the_configuration_outside_the_repository_names_both() {
 #[test]
 fn a_value_with_nothing_in_it_is_passed_over() {
     for daemon in [false, true] {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let root = dir.path();
         init(root);
         set(root, daemon, "user.name", "U");
@@ -347,7 +347,7 @@ fn refused(out: Output, lacking: &str) {
 #[test]
 fn nobody_named_refuses_what_writes_somebody_and_changes_nothing() {
     for daemon in [false, true] {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let root = dir.path();
         init(root);
         diverged(root, &|env, args| drop(ok(alt(root, daemon, env, args))));
@@ -422,7 +422,7 @@ fn nobody_named_refuses_what_writes_somebody_and_changes_nothing() {
 #[test]
 fn a_changed_configuration_names_the_next_commit() {
     for daemon in [false, true] {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let root = dir.path();
         init(root);
         set(root, daemon, "user.name", "U");

@@ -36,7 +36,7 @@ fn an_account_manages_itself_on_the_settings_pages_of_a_real_browser() {
         let by = Authority::Operator;
         (server.store.add_account_email(by, "ada", address, true)).unwrap();
     }
-    let state = alt_os::temp::tempdir().unwrap();
+    let state = crate::scene::Scene::new();
     let stage = |stage: &str| {
         let result = Command::new("node")
             .arg(&script)

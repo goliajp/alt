@@ -8,7 +8,7 @@ use super::{new_bin, ok, old_bin, run};
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn the_one_file_of_an_older_import_is_the_store_s_own() {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let (source, imported) = (dir.path().join("git"), dir.path().join("alt"));
     std::fs::create_dir(&source).unwrap();
     let git = |args: &[&str]| {

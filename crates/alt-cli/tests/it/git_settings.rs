@@ -64,9 +64,9 @@ fn notes(mark: &str) -> String {
 fn the_users_and_the_systems_configuration_apply_beneath_the_repositorys() {
     for own in [None, Some("false")] {
         let (home, src, dst) = (
-            alt_os::temp::tempdir().unwrap(),
-            alt_os::temp::tempdir().unwrap(),
-            alt_os::temp::tempdir().unwrap(),
+            crate::scene::Scene::new(),
+            crate::scene::Scene::new(),
+            crate::scene::Scene::new(),
         );
         let (home, src, dst) = (home.path(), src.path(), dst.path());
         // the system says one thing, the user another, through an include
@@ -126,9 +126,9 @@ fn the_users_and_the_systems_configuration_apply_beneath_the_repositorys() {
 #[test]
 fn the_environment_can_turn_the_outer_configuration_off() {
     let (home, src, dst) = (
-        alt_os::temp::tempdir().unwrap(),
-        alt_os::temp::tempdir().unwrap(),
-        alt_os::temp::tempdir().unwrap(),
+        crate::scene::Scene::new(),
+        crate::scene::Scene::new(),
+        crate::scene::Scene::new(),
     );
     let (home, src, dst) = (home.path(), src.path(), dst.path());
     write(home, "system", "[core]\n\tautocrlf = true\n");
@@ -183,7 +183,7 @@ fn through_daemon(home: &Path, repo: &Path, args: &[&str]) -> Output {
 
 #[test]
 fn a_command_through_the_daemon_reads_the_configuration_of_its_caller() {
-    let dirs = [0; 3].map(|_| alt_os::temp::tempdir().unwrap());
+    let dirs = [0; 3].map(|_| crate::scene::Scene::new());
     let (first, second, repo) = (dirs[0].path(), dirs[1].path(), dirs[2].path());
     let driver = |pattern: &str| format!("[diff \"custom\"]\n\txfuncname = \"{pattern}\"\n");
     write(first, ".gitconfig", &driver("^(section .*)$"));
@@ -217,7 +217,7 @@ fn a_command_through_the_daemon_reads_the_configuration_of_its_caller() {
 
 #[test]
 fn the_alt_the_tests_run_does_not_read_the_configuration_of_the_machine() {
-    let dirs = [0; 2].map(|_| alt_os::temp::tempdir().unwrap());
+    let dirs = [0; 2].map(|_| crate::scene::Scene::new());
     let (home, repo) = (dirs[0].path(), dirs[1].path());
     // a machine whose user and system both name a driver for these files
     let driver = "[diff \"custom\"]\n\txfuncname = \"^ *(section two)$\"\n";
@@ -248,7 +248,7 @@ fn the_alt_the_tests_run_does_not_read_the_configuration_of_the_machine() {
 /// A git repository and its import into alt, each with `notes.x`
 /// committed and then changed, and a home directory for the two tools.
 struct Twin {
-    dirs: [alt_os::temp::TempDir; 3],
+    dirs: [crate::scene::Scene; 3],
 }
 
 /// What a variable is for one command: set to this, or not set.
@@ -261,7 +261,7 @@ impl Twin {
     /// for `notes.x`.
     fn new(in_tree: bool) -> Twin {
         let twin = Twin {
-            dirs: [0; 3].map(|_| alt_os::temp::tempdir().unwrap()),
+            dirs: [0; 3].map(|_| crate::scene::Scene::new()),
         };
         ok(twin.run("git", &["init", "-q", "-b", "main", "."], &[]));
         if in_tree {

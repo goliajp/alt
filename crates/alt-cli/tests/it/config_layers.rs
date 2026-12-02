@@ -58,7 +58,7 @@ fn source(dir: &Path) -> PathBuf {
 }
 
 fn set_here_stands_over_the_next_import(daemon: bool) {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let (source, imported) = (source(dir.path()), dir.path().join("alt"));
     let alt = |repo: &Path, args: &[&str]| alt(daemon, repo, args);
     let value = |key: &str| ok(alt(&imported, &["config", key]));
@@ -200,7 +200,7 @@ const INCLUDED: [&str; 7] = [
 
 #[test]
 fn what_the_configuration_included_is_read_from_where_it_is_now() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let source = including(dir.path());
     let imported = dir.path().join("deep/alt");
     std::fs::create_dir_all(&imported).unwrap();
@@ -243,7 +243,7 @@ fn what_the_configuration_included_is_read_from_where_it_is_now() {
 
 #[test]
 fn an_import_in_place_reads_all_the_git_repository_read() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let source = including(dir.path());
     let read: Vec<String> = INCLUDED
         .iter()

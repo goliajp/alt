@@ -123,8 +123,8 @@ fn refusal_with_deadline(work: &Path, token: &str, args: &[&str], log: &Path) ->
 fn interrupted_received_task_adoption_can_be_explicitly_reauthorized() {
     let server = Server::new();
     std::fs::create_dir_all(env!("CARGO_TARGET_TMPDIR")).unwrap();
-    let root = alt_os::temp::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
-    let scratch = alt_os::temp::tempdir_in(std::env::var_os("HOME").unwrap()).unwrap();
+    let root = crate::scene::Scene::new_in(env!("CARGO_TARGET_TMPDIR"));
+    let scratch = crate::scene::Scene::new_in(std::env::var_os("HOME").unwrap());
     let alice = root.path().join("alice");
     let bob = root.path().join("bob");
     let aw = root.path().join("alice-work");

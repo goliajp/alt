@@ -275,7 +275,7 @@ fn the_daemon_and_a_parallel_workspace_tag_a_finish_alike() {
     // a workspace finishes a release of its own; the default one is elsewhere
     let pair = flow_pair();
     ok(alt(&pair.alt, &["switch", "-c", "parked"]));
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(
         &pair.alt,

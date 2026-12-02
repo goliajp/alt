@@ -9,7 +9,7 @@ use super::{new_bin, ok, old_bin, run, same_reads};
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn the_older_program_writes_after_a_step_with_nothing_to_put_back_was_given_up() {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     // `main` changes the file `feature/side` removes: the merge stops with
     // the file as it is and the conflict in the index alone

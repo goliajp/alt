@@ -32,7 +32,7 @@ pub(super) fn crashing(repo: &Path, args: &[&str], crash: &str) -> Output {
 
 /// The points a merge that stops passes, by name.
 fn points_of_a_merge() -> Vec<String> {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     diverged(dir.path());
     let list = dir.path().join(".alt/points");
     let listed = crashing(
@@ -82,7 +82,7 @@ fn merge_killed_at(repo: &Path, name: &str) {
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn the_older_program_is_refused_while_a_step_is_open_and_works_on_once_it_is_closed() {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     diverged(repo);
     let status = || ok(run(&new, repo, &["status", "--json"]));
@@ -125,7 +125,7 @@ fn the_older_program_is_refused_while_a_step_is_open_and_works_on_once_it_is_clo
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn a_conflict_the_older_program_finished_writing_is_a_merge_to_both() {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     diverged(repo);
     let status = || ok(run(&new, repo, &["status", "--json"]));
@@ -185,7 +185,7 @@ pub(super) fn marked_without_its_guard(repo: &Path) {
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn the_older_program_writes_after_a_mark_without_its_guard_and_the_step_is_left_as_it_is() {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     marked_without_its_guard(repo);
     let status = || ok(run(&new, repo, &["status", "--json"]));
@@ -210,7 +210,7 @@ fn the_older_program_writes_after_a_mark_without_its_guard_and_the_step_is_left_
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn an_index_change_of_the_older_program_after_a_mark_is_no_reason_to_leave_the_step() {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     marked_without_its_guard(repo);
     std::fs::write(repo.join("g.txt"), "g\n").unwrap();
@@ -239,7 +239,7 @@ fn said_of_the_file(refused: &Output, side: &str) {
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn a_state_file_that_is_not_as_the_log_says_keeps_the_step_open_until_it_is_closed_by_hand() {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     marked_without_its_guard(repo);
     ok(run(&old, repo, &["branch", "kept"]));

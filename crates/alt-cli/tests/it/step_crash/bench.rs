@@ -91,12 +91,12 @@ pub(crate) struct Shape {
 }
 
 pub(crate) struct Bench {
-    dir: alt_os::temp::TempDir,
+    dir: crate::scene::Scene,
 }
 
 impl Bench {
     pub(crate) fn new() -> Self {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let git = dir.path().join("git");
         std::fs::create_dir(&git).unwrap();
         let made = alt_testutil::git_command()

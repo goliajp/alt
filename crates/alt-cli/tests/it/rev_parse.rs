@@ -203,7 +203,7 @@ fn the_place_of_the_repository_is_told() {
 fn the_upstream_of_a_branch_is_the_one_its_configuration_names() {
     // a clone has a branch that follows one of its remote
     let pair = history();
-    let out = alt_os::temp::tempdir().unwrap();
+    let out = crate::scene::Scene::new();
     let (clone, imported) = (out.path().join("clone"), out.path().join("imported"));
     let source = pair.git.to_str().unwrap();
     ok(git(
@@ -246,7 +246,7 @@ fn the_daemon_and_a_parallel_workspace_resolve_their_own_head() {
         "--abbrev-ref",
     ];
     assert_eq!(ok(alt_daemon(&pair.alt, &args)), ok(alt(&pair.alt, &args)));
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(
         &pair.alt,

@@ -170,7 +170,7 @@ impl Seen {
 /// tree here: it is the file of another, or a file where another needs
 /// a directory.
 fn meets(paths: &BTreeSet<&str>) -> Option<String> {
-    let held = alt_os::temp::tempdir_in(super::super::spelt::place_of_tracked()).unwrap();
+    let held = crate::scene::Scene::new_in(super::super::spelt::place_of_tracked());
     for path in paths {
         let at = held.path().join(path);
         let above = at.parent().unwrap();

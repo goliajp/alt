@@ -12,7 +12,7 @@ use crate::like_git::{Pair, alt, alt_daemon, files, git, heads, index, ok};
 
 /// Whether `dir` takes names that differ in case for one.
 fn folds(dir: &Path) -> bool {
-    let probe = alt_os::temp::tempdir_in(dir).unwrap();
+    let probe = crate::scene::Scene::new_in(dir);
     std::fs::write(probe.path().join("spelled"), "").unwrap();
     probe.path().join("SPELLED").exists()
 }

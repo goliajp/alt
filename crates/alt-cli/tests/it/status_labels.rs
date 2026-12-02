@@ -43,7 +43,7 @@ fn both(dir: &Path) -> (String, String) {
 
 #[test]
 fn staged_and_unstaged_paths_are_marked_as_git_marks_them() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let files = ["del", "mod", "typ", "wdel", "wmod", "wtyp"];
     let _stop = pair(dir.path(), &files);
     for tree in ["alt", "git"] {
@@ -75,7 +75,7 @@ fn staged_and_unstaged_paths_are_marked_as_git_marks_them() {
 
 #[test]
 fn conflicted_paths_are_marked_by_the_stages_they_have() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let _stop = pair(dir.path(), &["kept"]);
     let (alt, with_git) = (dir.path().join("alt"), dir.path().join("git"));
     // every set of stages a path can have, written into git's index,

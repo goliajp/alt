@@ -150,7 +150,7 @@ pub(super) const GONE: &[(&str, &[Step])] = &[
 
 /// The repository every state is made of.
 pub(super) struct Base {
-    tmp: alt_os::temp::TempDir,
+    tmp: crate::scene::Scene,
     /// how long the logs were after the first commit
     pub first: [u64; 5],
     /// the markers as they were then
@@ -188,7 +188,7 @@ impl Base {
     /// to get index runs, then two more that add records to all five
     /// logs.
     pub fn build() -> Self {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let dir = tmp.path().join("base");
         fs::create_dir(&dir).unwrap();
         ok(alt(&dir, &["init"]));

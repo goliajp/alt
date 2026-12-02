@@ -17,8 +17,8 @@ mod gone;
 mod halted;
 mod mute;
 mod queued;
-mod scene;
 
+use crate::scene;
 use scene::{Scene, sleeper};
 
 /// A directory of `scene` with this build's `alt` in it and, for its

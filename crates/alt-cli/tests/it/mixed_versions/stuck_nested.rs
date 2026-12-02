@@ -39,7 +39,7 @@ fn files(dir: &Path, root: &Path, found: &mut Vec<(String, Vec<u8>)>) {
 #[test]
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn a_switch_the_older_program_left_half_done_over_a_repository_is_given_up() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let repo = tmp.path();
     let (old, new) = (old_bin(), new_bin());
     ok(run(&old, repo, &["init"]));

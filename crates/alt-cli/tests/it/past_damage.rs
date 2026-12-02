@@ -85,7 +85,7 @@ fn reads_past(dir: &Path, args: &[&str], message: &str, passed: (&str, u64, u64)
 
 #[test]
 fn records_after_a_damaged_one_in_map_alt_are_read() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     let (_, spare, last) = repo(dir);
     // inside the record of the blob no commit names
@@ -114,7 +114,7 @@ fn records_after_a_damaged_one_in_map_alt_are_read() {
 
 #[test]
 fn records_after_a_damaged_one_in_the_pack_are_read() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     let (spare, _, last) = repo(dir);
     // an encoding no record has: the walk of the pack stops at this header
@@ -137,7 +137,7 @@ fn records_after_a_damaged_one_in_the_pack_are_read() {
 
 #[test]
 fn the_log_is_read_up_to_a_damaged_operation() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     let (_, _, last) = repo(dir);
     let log = dir.join(".alt/oplog/log");
@@ -154,7 +154,7 @@ fn the_log_is_read_up_to_a_damaged_operation() {
 
 #[test]
 fn a_command_that_writes_and_the_full_check_do_not_read_past_damage() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     repo(dir);
     let before = files(&dir.join(".alt"));
@@ -173,7 +173,7 @@ fn a_command_that_writes_and_the_full_check_do_not_read_past_damage() {
 /// leaves the snapshot of the refs too.
 #[test]
 fn reading_past_damage_leaves_what_an_open_would_bring_up_to_date() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     let (_, _, last) = repo(dir);
     fs::write(dir.join(".alt/odb.lock"), b"").unwrap();
@@ -201,7 +201,7 @@ fn reading_past_damage_leaves_what_an_open_would_bring_up_to_date() {
 
 #[test]
 fn the_daemon_does_not_start_reading_past_damage() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     repo(dir);
     let out = crate::apart_command(env!("CARGO_BIN_EXE_altd"))
@@ -216,7 +216,7 @@ fn the_daemon_does_not_start_reading_past_damage() {
 
 #[test]
 fn an_export_fails_on_a_ref_whose_object_is_not_stored_and_past_damage_leaves_the_ref_out() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = &tmp.path().join("repo");
     fs::create_dir(dir).unwrap();
     let second = super::fsck_tails::store_behind_its_log(dir);
