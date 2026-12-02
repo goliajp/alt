@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: link the programs a daemon test puts beside each other instead of copying them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/harness.rs
