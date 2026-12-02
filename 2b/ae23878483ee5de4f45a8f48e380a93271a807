@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read the rows of a review once they are drawn, and read them where the page is told of them late
+author-type: human
+author: doracawl
+touched: workbench/scripts/acceptance.mjs
