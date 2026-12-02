@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: take a flag given again, and the later of an option and its --no- form, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/src/scope.rs
+touched: crates/alt-args/tests/it/counted.rs
+touched: crates/alt-args/tests/it/fixtures/alt.txt
+touched: crates/alt-args/tests/it/given_again.rs
+touched: crates/alt-args/tests/it/main.rs
