@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let the second server's fetch deadline bound the held fetch of the turned test too
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_turned.rs
