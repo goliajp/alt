@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: read loose objects on several threads during import
+author-type: human
+author: doracawl
+touched: crates/alt-import/Cargo.toml
+touched: crates/alt-import/src/lib.rs
+touched: crates/alt-import/src/loose.rs
