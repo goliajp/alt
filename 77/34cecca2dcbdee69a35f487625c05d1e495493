@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: say what a commit records of who signed it only where it differs from what is shown
+author-type: human
+author: doracawl
+touched: workbench/src/people.tsx
