@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: take the last of --ff, --no-ff and --ff-only given to a merge, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/src/arg.rs
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/src/settings.rs
+touched: crates/alt-args/tests/it/given_again.rs
+touched: crates/alt-cli/src/sequence_args.rs
+touched: crates/alt-cli/tests/it/branches/merge_ff.rs
