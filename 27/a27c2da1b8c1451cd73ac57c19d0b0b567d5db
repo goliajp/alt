@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: show how to push a first branch to a repository that has none
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-more.mjs
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/style-pages.css
