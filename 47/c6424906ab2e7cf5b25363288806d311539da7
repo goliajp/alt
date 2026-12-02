@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: draw no rail under a narrow history when it holds nothing shown there
+author-type: human
+author: doracawl
+touched: workbench/src/style-narrow.css
