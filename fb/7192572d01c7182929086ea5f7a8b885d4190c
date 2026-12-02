@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: have the ref a plus is not for move other than forward too
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/net/push_followed.rs
