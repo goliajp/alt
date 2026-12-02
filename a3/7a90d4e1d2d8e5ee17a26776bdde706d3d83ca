@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep --no-track out of request bindings recorded before it, and record its help
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
