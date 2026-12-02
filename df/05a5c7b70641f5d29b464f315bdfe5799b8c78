@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say that an answer which came further is being worked out, apart from an instance that is busy, and tell what a refusal says to whoever needs it said elsewhere
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/src/http/respond_tests.rs
