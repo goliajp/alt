@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: hold a refusal for the visit it came in and ask anew for a page come back to
+author-type: human
+author: doracawl
+touched: workbench/src/App.tsx
+touched: workbench/src/resource.tsx
