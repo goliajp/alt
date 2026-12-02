@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: list a ninth parent beside a history rather than count it, and name several parents in the plural
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/filtered/paged_tests.rs
+touched: crates/alt-server/src/browse/history_shown.rs
+touched: workbench/src/pages/commits.tsx
