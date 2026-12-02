@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: check in the tour what notes say, where values and lines stand, and the language documents are drawn in
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-further.mjs
+touched: workbench/scripts/tour-marks.mjs
+touched: workbench/scripts/tour-parents.mjs
+touched: workbench/scripts/tour-worded.mjs
+touched: workbench/scripts/tour.mjs
