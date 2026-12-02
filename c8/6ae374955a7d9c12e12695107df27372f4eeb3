@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: ask for the history of a path by its hex name
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/history_slow.rs
