@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: keep functions of the tour and of two read tests from growing
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/buffered_read.rs
+touched: crates/alt-server-store/tests/it/database/clock.rs
+touched: workbench/scripts/tour-further.mjs
+touched: workbench/scripts/tour.mjs
