@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: wait for the lock on the record a checkout writes by trying it again, with a place a debug build can be held at each time it is found held
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state/reconverted.rs
+touched: crates/alt-cli/tests/it/written_again.rs
