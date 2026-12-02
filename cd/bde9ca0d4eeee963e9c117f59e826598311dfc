@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: say a push that leaves refs out came to part of what was asked where the server took any
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push.rs
+touched: crates/alt-cli/src/native/push/rejected.rs
+touched: crates/alt-cli/tests/it/net.rs
+touched: crates/alt-cli/tests/it/net/push_outcome.rs
