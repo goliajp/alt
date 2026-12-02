@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare reference-transaction with git's across git versions
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/transaction.rs
