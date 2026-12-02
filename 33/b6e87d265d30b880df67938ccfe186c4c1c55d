@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: feat
+summary: restore what is sent whole within what a download restores
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-pack-segment/Cargo.toml
+touched: crates/alt-pack-segment/src/lib.rs
+touched: crates/alt-pack-segment/src/send.rs
+touched: crates/alt-pack-segment/src/stream.rs
+touched: crates/alt-pack-segment/tests/it/main.rs
+touched: crates/alt-pack-segment/tests/it/unsent.rs
+touched: crates/alt-server-store/Cargo.toml
+touched: crates/alt-server-store/src/portable/objects.rs
+touched: crates/alt-server-store/src/publication/source.rs
+touched: crates/alt-server-store/src/restored.rs
+touched: crates/alt-server-store/src/store/held.rs
+touched: crates/alt-server-store/src/transport/git_content.rs
+touched: crates/alt-server/Cargo.toml
+touched: crates/alt-server/src/git_read.rs
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/chained.rs
+touched: crates/alt-testutil/Cargo.toml
+touched: crates/alt-testutil/src/chained.rs
+touched: crates/alt-testutil/src/lib.rs
