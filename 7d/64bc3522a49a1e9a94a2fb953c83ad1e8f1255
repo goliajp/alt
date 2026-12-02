@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: wait on a connection of altd-server no longer than the window left, as a socket timeout does not on macOS
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/http/kept.rs
+touched: crates/alt-cli/src/bin/altd_server/http/mod.rs
+touched: crates/alt-cli/src/bin/altd_server/http/paced.rs
+touched: crates/alt-cli/src/bin/altd_server/http/paced/tests.rs
+touched: crates/alt-os/src/socket.rs
+touched: crates/alt-os/src/sys.rs
