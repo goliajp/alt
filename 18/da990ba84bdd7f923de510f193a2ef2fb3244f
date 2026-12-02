@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: read the first part of a commit only where the answer may still read, so that its parents and its object are not read in one answer
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/history_shown.rs
