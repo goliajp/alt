@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: fix
+summary: connect to a daemon socket without waiting for room in a full queue
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/daemon_meta/halted.rs
+touched: crates/alt-cli/tests/it/complete/reading.rs
+touched: crates/alt-cli/tests/it/daemon_client.rs
+touched: crates/alt-cli/tests/it/daemon_home.rs
+touched: crates/alt-cli/tests/it/daemon_locale.rs
+touched: crates/alt-cli/tests/it/daemon_server.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/full.rs
+touched: crates/alt-cli/tests/it/git_settings.rs
+touched: crates/alt-cli/tests/it/prompt.rs
+touched: crates/alt-cli/tests/it/task_remote/shown.rs
+touched: crates/alt-cli/tests/it/unconfirmed_tails.rs
