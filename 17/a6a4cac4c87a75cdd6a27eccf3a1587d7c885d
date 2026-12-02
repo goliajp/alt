@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: say why the sender of a slow body could write no more
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_slow_peers.rs
