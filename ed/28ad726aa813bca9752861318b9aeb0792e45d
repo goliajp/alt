@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: tell a queue left by a stopped daemon on macOS by the lock, not by the process the connection names
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/halted.rs
+touched: crates/alt-cli/tests/it/daemon_started/queued.rs
+touched: crates/alt-os/src/socket.rs
