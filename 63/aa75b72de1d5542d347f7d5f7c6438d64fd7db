@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a fetch that restores too much before restoring any of it
+author-type: human
+author: doracawl
+touched: crates/alt-pack-segment/src/send.rs
+touched: crates/alt-pack-segment/tests/it/unsent.rs
+touched: crates/alt-server-store/src/restored.rs
+touched: crates/alt-server/tests/it/database/browser/chained_fetched.rs
