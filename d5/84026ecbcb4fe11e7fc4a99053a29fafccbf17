@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: let a path with a wildcard go on matching past the file it is the name of
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/pathspec/spec.rs
+touched: crates/alt-cli/tests/it/add_star.rs
