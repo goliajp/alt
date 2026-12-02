@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: take one round of expiry out of its loop
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/expiry.rs
