@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: allow for the fonts of a value and its label in where their text stands
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-worded.mjs
