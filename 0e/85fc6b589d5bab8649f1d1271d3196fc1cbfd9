@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read the name a signer is shown by, not the whole of what is said of it
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-seen.mjs
