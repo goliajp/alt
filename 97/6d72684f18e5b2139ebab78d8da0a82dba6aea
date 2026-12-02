@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: tell on the attachments of a record whether each is downloaded
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/transport.rs
+touched: crates/alt-server-store/src/transport/git_content.rs
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/records.rs
+touched: crates/alt-server/src/records/attached.rs
+touched: crates/alt-server/tests/fixtures/json/records-responses.txt
+touched: crates/alt-server/tests/it/database/browser/chained.rs
+touched: workbench/src/api.ts
