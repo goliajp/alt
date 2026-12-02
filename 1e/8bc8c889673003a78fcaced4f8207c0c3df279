@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: say what switch and checkout complete where a branch is to follow another
+author-type: human
+author: doracawl
+touched: docs/shell.md
