@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: declare the network and branch tests in modules of their own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/branches.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/net.rs
