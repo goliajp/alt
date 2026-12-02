@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: fix
+summary: list a part of the parents of a commit of many, and leave reading it to the next answer where finding its parents took the time
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/filtered.rs
+touched: crates/alt-server/src/browse/filtered/paged_tests.rs
+touched: crates/alt-server/src/browse/followed_dated.rs
+touched: crates/alt-server/src/browse/followed_led.rs
+touched: crates/alt-server/src/browse/history.rs
+touched: crates/alt-server/src/browse/history_shown.rs
+touched: crates/alt-server/src/browse/json_tests.rs
+touched: crates/alt-server/src/browse/made.rs
+touched: crates/alt-server/src/http/web/browsing.rs
+touched: crates/alt-server/src/web_route.rs
+touched: crates/alt-server/src/web_route/browse.rs
+touched: crates/alt-server/src/web_route/repository.rs
+touched: crates/alt-server/tests/fixtures/json/browse-responses.txt
+touched: crates/alt-server/tests/it/database/browser/history_slow.rs
