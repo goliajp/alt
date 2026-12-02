@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: draw text in the fonts of its own language, from the first frame of a page
+author-type: human
+author: doracawl
+touched: workbench/index.html
+touched: workbench/public/lang.js
+touched: workbench/scripts/tour-ended.mjs
+touched: workbench/scripts/tour.mjs
+touched: workbench/src/App.tsx
+touched: workbench/src/fonts.css
+touched: workbench/src/lang.test.ts
