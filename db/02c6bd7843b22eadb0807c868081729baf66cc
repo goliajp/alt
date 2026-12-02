@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: hold hunk headers to git's only where git reads patterns by alt's rules
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/funcname_drivers.rs
+touched: crates/alt-cli/tests/it/funcname_git.rs
+touched: crates/alt-cli/tests/it/funcname_long.rs
