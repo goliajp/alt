@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: end a session while its request is held and hold the answer to saying it is signed out
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/barred.rs
