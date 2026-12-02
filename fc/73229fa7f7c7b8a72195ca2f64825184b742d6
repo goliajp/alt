@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: give up on a native connection that goes silent, not on a download that takes long
+author-type: human
+author: doracawl
+touched: crates/alt-wire-http/src/native.rs
+touched: crates/alt-wire-http/tests/it/native.rs
