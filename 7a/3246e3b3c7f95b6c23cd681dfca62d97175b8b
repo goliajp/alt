@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: ask a long history again after the time the service says, and tell every page that was refused
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/history_long.rs
