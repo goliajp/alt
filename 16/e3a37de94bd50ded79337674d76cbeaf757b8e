@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: name an account a record of operations acts on whole in a wide window
+author-type: human
+author: doracawl
+touched: workbench/src/settings-admin.tsx
