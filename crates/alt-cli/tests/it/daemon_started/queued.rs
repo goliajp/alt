@@ -9,12 +9,13 @@ use super::mute::listening;
 use super::*;
 
 /// A process listens and answers nothing, and what it listens with is
-/// held on by a child of its own once it has ended: the child takes
-/// whatever connection waits by then, and lets go once two more were
-/// taken into its queue, then leaves a mark that it has. It holds on for
-/// a minute at most.
+/// held on by a child of its own, which notes itself in the scene, once
+/// the process has ended: the child takes whatever connection waits by
+/// then, and lets go once two more were taken into its queue, then
+/// leaves a mark that it has. It holds on for a minute at most.
 const HELD_ON: &str = "import os\n\
                        if os.fork() == 0:\n\
+                       \x20   note()\n\
                        \x20   parent = os.getppid()\n\
                        \x20   while os.getppid() == parent: time.sleep(0.005)\n\
                        \x20   s.setblocking(False)\n\
@@ -49,12 +50,12 @@ fn named(bin: &Path, daemon: u32) -> String {
 
 #[test]
 fn a_queue_the_daemon_that_was_stopped_left_is_not_taken_for_another_that_answers() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = Scene::new();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = programs(dir.path(), AFTER_THE_QUEUE);
+    let bin = programs(&dir, AFTER_THE_QUEUE);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
-    let mut stuck = listening(&alt_dir.join("daemon.sock"), HELD_ON);
+    let mut stuck = listening(&dir, &alt_dir.join("daemon.sock"), HELD_ON);
     std::fs::write(alt_dir.join("daemon.meta"), named(&bin, stuck.id())).unwrap();
     let ended = std::thread::spawn(move || stuck.wait().unwrap());
     let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
@@ -68,6 +69,7 @@ fn a_queue_the_daemon_that_was_stopped_left_is_not_taken_for_another_that_answer
     // the daemon started in its place was waited for, to the end it came to
     let started = std::fs::read_to_string(alt_dir.join("starts"));
     assert_eq!(started.ok().as_deref(), Some("started\n"), "{told}");
+    dir.ended();
 }
 
 /// This build's `altd`, started in the place of one that was stopped,
@@ -75,17 +77,12 @@ fn a_queue_the_daemon_that_was_stopped_left_is_not_taken_for_another_that_answer
 /// the command that started it and the next.
 #[test]
 fn the_daemon_started_in_the_place_of_one_stopped_listens_once_its_queue_is_gone() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = Scene::new();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = dir.path().join("bin");
-    std::fs::create_dir(&bin).unwrap();
-    for program in [env!("CARGO_BIN_EXE_alt"), env!("CARGO_BIN_EXE_altd")] {
-        let program = Path::new(program);
-        crate::copy_program(program, &bin.join(program.file_name().unwrap()));
-    }
+    let bin = real_programs(&dir);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
-    let mut stuck = listening(&alt_dir.join("daemon.sock"), HELD_ON);
+    let mut stuck = listening(&dir, &alt_dir.join("daemon.sock"), HELD_ON);
     std::fs::write(alt_dir.join("daemon.meta"), named(&bin, stuck.id())).unwrap();
     let stopped = stuck.id();
     let started = format!("process {stopped} was stopped and another started\n");
@@ -108,6 +105,9 @@ fn the_daemon_started_in_the_place_of_one_stopped_listens_once_its_queue_is_gone
     assert_eq!(String::from_utf8_lossy(&again.stderr), "");
     let serving = alt_cli::daemon_meta::process(&alt_dir).unwrap();
     assert_ne!(serving, stopped);
+    // it leaves once it is idle
+    dir.note(serving);
+    dir.ended();
 }
 
 /// A daemon that is stopped for the store to change under it leaves the
@@ -115,13 +115,14 @@ fn the_daemon_started_in_the_place_of_one_stopped_listens_once_its_queue_is_gone
 /// daemon that answers in its place.
 #[test]
 fn a_queue_the_daemon_that_was_stopped_left_is_not_taken_for_another_daemon_by_stop() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = Scene::new();
     let alt_dir = dir.path();
-    let mut stuck = listening(&alt_dir.join("daemon.sock"), HELD_ON);
+    let mut stuck = listening(&dir, &alt_dir.join("daemon.sock"), HELD_ON);
     let meta = format!("{}\n/another/altd\n1\n1\n\n\n", stuck.id());
     std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
     let ended = std::thread::spawn(move || stuck.wait().unwrap());
     assert_eq!(alt_cli::daemon_meta::stop(alt_dir), Ok(()));
     assert!(!ended.join().unwrap().success());
     assert!(alt_dir.join("daemon.sock.let").exists());
+    dir.ended();
 }

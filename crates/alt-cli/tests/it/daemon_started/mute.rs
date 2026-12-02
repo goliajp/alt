@@ -1,18 +1,21 @@
 //! This program's own daemon, as its meta has it, that listens and
 //! answers nothing.
 
+use super::scene::Kept;
 use super::*;
 
 /// A process that listens at `sock` and answers nothing, once it does.
-fn mute(sock: &Path) -> std::process::Child {
-    listening(sock, "time.sleep(600)")
+fn mute(scene: &Scene, sock: &Path) -> Kept {
+    listening(scene, sock, "time.sleep(600)")
 }
 
 /// A process that listens at `sock`, takes no connection and `then`
-/// goes on as that says.
-pub(super) fn listening(sock: &Path, then: &str) -> std::process::Child {
+/// goes on as that says. A process it starts notes itself in `scene`
+/// by `note()`.
+pub(super) fn listening(scene: &Scene, sock: &Path, then: &str) -> Kept {
     let listens = format!(
-        "import signal, socket, sys, time\n\
+        "import os, signal, socket, sys, time\n\
+         note = lambda: open(sys.argv[2], 'a').write('%d\\n' % os.getpid())\n\
          s = socket.socket(socket.AF_UNIX)\n\
          s.bind(sys.argv[1])\n\
          s.listen(128)\n\
@@ -22,18 +25,19 @@ pub(super) fn listening(sock: &Path, then: &str) -> std::process::Child {
     let child = std::process::Command::new("python3")
         .args(["-c", &listens])
         .arg(sock)
+        .arg(scene.notes())
         .spawn()
         .unwrap();
     wait_for(&sock.with_extension("sock.up"));
-    child
+    Kept(child)
 }
 
 /// An `altd` that cannot start, and leaves a line for each time it was
 /// started: a client starts one only where none listens in its way.
-const STARTED: &str = "echo started >> \"$1/starts\"\nexit 1";
+pub(super) const STARTED: &str = "echo started >> \"$1/starts\"\nexit 1";
 
 /// How many times the `altd` of [`STARTED`] was started.
-fn starts(alt_dir: &Path) -> usize {
+pub(super) fn starts(alt_dir: &Path) -> usize {
     let started = std::fs::read_to_string(alt_dir.join("starts"));
     started.map_or(0, |started| started.lines().count())
 }
@@ -46,12 +50,12 @@ const UNANSWERED: &str = "warning: the daemon of this repository did not say wha
 /// and says so; the next finds it gone and waits for nothing.
 #[test]
 fn a_daemon_of_this_program_that_answers_nothing_is_stopped_by_the_command_that_waited() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = Scene::new();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = programs(dir.path(), STARTED);
+    let bin = programs(&dir, STARTED);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
-    let mut stuck = mute(&alt_dir.join("daemon.sock"));
+    let mut stuck = mute(&dir, &alt_dir.join("daemon.sock"));
     let declared =
         declared(&bin).replacen(&std::process::id().to_string(), &stuck.id().to_string(), 1);
     std::fs::write(alt_dir.join("daemon.meta"), declared).unwrap();
@@ -82,22 +86,20 @@ fn a_daemon_of_this_program_that_answers_nothing_is_stopped_by_the_command_that_
     assert_eq!(String::from_utf8_lossy(&said.stdout), head);
     assert!(!String::from_utf8_lossy(&said.stderr).contains("warning: "));
     assert_eq!(starts(&alt_dir), 2);
+    dir.ended();
 }
 
 /// The meta names a process that is not the one which listens: none is
 /// stopped, and the command says why it ran without a daemon.
 #[test]
 fn a_process_that_listens_in_the_place_of_this_programs_daemon_is_left_alone() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = Scene::new();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = programs(dir.path(), "exit 1");
+    let bin = programs(&dir, "exit 1");
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
-    let mut listens = mute(&alt_dir.join("daemon.sock"));
-    let mut named = std::process::Command::new("sleep")
-        .arg("60")
-        .spawn()
-        .unwrap();
+    let mut listens = mute(&dir, &alt_dir.join("daemon.sock"));
+    let mut named = sleeper();
     let declared =
         declared(&bin).replacen(&std::process::id().to_string(), &named.id().to_string(), 1);
     std::fs::write(alt_dir.join("daemon.meta"), declared).unwrap();
@@ -111,6 +113,7 @@ fn a_process_that_listens_in_the_place_of_this_programs_daemon_is_left_alone() {
         process.kill().unwrap();
         process.wait().unwrap();
     }
+    dir.ended();
 }
 
 /// The meta of the daemon of `bin` as the process `daemon` would write it.
@@ -122,17 +125,12 @@ fn claimed_by(bin: &Path, daemon: u32) -> String {
 /// command that waited is the first it serves.
 #[test]
 fn a_daemon_is_started_in_the_place_of_one_that_answered_nothing() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = Scene::new();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = dir.path().join("bin");
-    std::fs::create_dir(&bin).unwrap();
-    for program in [env!("CARGO_BIN_EXE_alt"), env!("CARGO_BIN_EXE_altd")] {
-        let program = Path::new(program);
-        crate::copy_program(program, &bin.join(program.file_name().unwrap()));
-    }
+    let bin = real_programs(&dir);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
-    let mut stuck = mute(&alt_dir.join("daemon.sock"));
+    let mut stuck = mute(&dir, &alt_dir.join("daemon.sock"));
     std::fs::write(alt_dir.join("daemon.meta"), claimed_by(&bin, stuck.id())).unwrap();
     let started = format!(
         "{UNANSWERED}process {} was stopped and another started\n",
@@ -147,6 +145,11 @@ fn a_daemon_is_started_in_the_place_of_one_that_answered_nothing() {
     let told = String::from_utf8_lossy(&said.stderr).into_owned();
     assert!(told.contains(&started), "{told}");
     assert!(!ended.join().unwrap().success());
+    // the daemon that was started leaves once it is idle
+    if let Some(started) = alt_cli::daemon_meta::process(&alt_dir) {
+        dir.note(started);
+    }
+    dir.ended();
 }
 
 /// How many connections the process `daemon`, which listens at `sock`
@@ -173,10 +176,10 @@ fn counted(sock: &Path, daemon: u32, round: usize) -> u32 {
 /// no more connections for the daemon to take than it made to ask.
 #[test]
 fn a_daemon_that_answers_nothing_and_does_not_stop_is_left_no_queue_of_connections() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = Scene::new();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = programs(dir.path(), STARTED);
+    let bin = programs(&dir, STARTED);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
     let sock = alt_dir.join("daemon.sock");
     // told to count those that wait, it says how many and listens on
@@ -193,7 +196,7 @@ fn a_daemon_that_answers_nothing_and_does_not_stop_is_left_no_queue_of_connectio
                   \x20   except BlockingIOError:\n\
                   \x20       open(sys.argv[1] + '.counted%d' % told, 'w').write(str(waiting))\n\
                   time.sleep(600)";
-    let mut stuck = listening(&sock, counts);
+    let mut stuck = listening(&dir, &sock, counts);
     std::fs::write(alt_dir.join("daemon.meta"), claimed_by(&bin, stuck.id())).unwrap();
     let stays = format!(
         "{UNANSWERED}process {} was sent SIGTERM and has not stopped\n",
@@ -217,6 +220,7 @@ fn a_daemon_that_answers_nothing_and_does_not_stop_is_left_no_queue_of_connectio
     }
     stuck.kill().unwrap();
     stuck.wait().unwrap();
+    dir.ended();
 }
 
 /// A daemon of another build, as the meta has it, where the process
@@ -224,16 +228,13 @@ fn a_daemon_that_answers_nothing_and_does_not_stop_is_left_no_queue_of_connectio
 /// signal, and the command runs by itself.
 #[test]
 fn a_process_the_meta_of_another_build_names_is_sent_no_signal_where_it_does_not_listen() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = Scene::new();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = programs(dir.path(), "exit 1");
+    let bin = programs(&dir, "exit 1");
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
-    let mut listens = mute(&alt_dir.join("daemon.sock"));
-    let mut named = std::process::Command::new("sleep")
-        .arg("60")
-        .spawn()
-        .unwrap();
+    let mut listens = mute(&dir, &alt_dir.join("daemon.sock"));
+    let mut named = sleeper();
     let meta = format!("{}\n/another/altd\n1\n1\n\n\n", named.id());
     std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
     let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
@@ -245,6 +246,7 @@ fn a_process_the_meta_of_another_build_names_is_sent_no_signal_where_it_does_not
         process.kill().unwrap();
         process.wait().unwrap();
     }
+    dir.ended();
 }
 
 /// A daemon of another build whose own command still runs, and has not
@@ -254,22 +256,25 @@ fn a_process_the_meta_of_another_build_names_is_sent_no_signal_where_it_does_not
 /// to listen, and none started.
 #[test]
 fn a_daemon_that_was_stopped_and_not_yet_asked_about_is_not_waited_for() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = Scene::new();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = programs(dir.path(), STARTED);
+    let bin = programs(&dir, STARTED);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
     // this build's daemon, started from where it was built: not the
     // `altd` beside the `alt` of `bin`, and this test is what started it
-    let mut other = std::process::Command::new(env!("CARGO_BIN_EXE_altd"))
-        .arg(&alt_dir)
-        .env("ALT_DAEMON_IDLE_MS", "60000")
-        .spawn()
-        .unwrap();
+    let mut other = Kept(
+        std::process::Command::new(env!("CARGO_BIN_EXE_altd"))
+            .arg(&alt_dir)
+            .env("ALT_DAEMON_IDLE_MS", "60000")
+            .spawn()
+            .unwrap(),
+    );
     wait_for(&alt_dir.join("daemon.meta"));
     let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
     assert_eq!(String::from_utf8_lossy(&said.stdout), head);
     let told = String::from_utf8_lossy(&said.stderr);
     assert_eq!(starts(&alt_dir), 1, "{told}; in {}", alt_dir.display());
     assert!(!other.wait().unwrap().success());
+    dir.ended();
 }

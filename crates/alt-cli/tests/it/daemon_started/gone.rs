@@ -8,18 +8,12 @@ use super::*;
 /// time a daemon of its own has to say which it is.
 #[test]
 fn a_client_whose_daemon_gave_way_to_another_build_does_not_wait_for_it() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = Scene::new();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = programs(
-        dir.path(),
-        ": > \"$1/spawned\"\nwhile [ ! -e \"$1/listening\" ]; do sleep 0.01; done\nexit 0",
-    );
+    let bin = programs(&dir, GIVES_WAY);
     // the process the other daemon is: alive, and not this test
-    let mut other = std::process::Command::new("sleep")
-        .arg("60")
-        .spawn()
-        .unwrap();
+    let other = sleeper();
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
     let (said, asks) = std::thread::scope(|scope| {
         let asks = scope.spawn(|| {
@@ -48,12 +42,12 @@ fn a_client_whose_daemon_gave_way_to_another_build_does_not_wait_for_it() {
         std::fs::write(alt_dir.join("answered"), "").unwrap();
         (said, asks.join().unwrap())
     });
-    other.kill().unwrap();
-    other.wait().unwrap();
+    drop(other);
     assert_eq!(String::from_utf8_lossy(&said.stdout), head);
     // a client that waits for the daemon to become its own asks it what
     // it is over and over, for as long as it gives a daemon to start
     assert_eq!(asks, 1);
+    dir.ended();
 }
 
 /// Answers on `listener`, as the daemon of `bin`, each client that asks
@@ -113,17 +107,11 @@ fn gone_and_back(bin: &Path, alt_dir: &Path) -> Option<Duration> {
 /// the client no longer waits for: it does not answer the command.
 #[test]
 fn a_client_does_not_wait_for_a_daemon_that_listened_and_is_gone() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = Scene::new();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = programs(
-        dir.path(),
-        ": > \"$1/spawned\"\nwhile [ ! -e \"$1/listening\" ]; do sleep 0.01; done\nexit 0",
-    );
-    let mut left = std::process::Command::new("sleep")
-        .arg("60")
-        .spawn()
-        .unwrap();
+    let bin = programs(&dir, GIVES_WAY);
+    let left = sleeper();
     let meta = format!("{}\n/another/altd\n1\n1\n\n\n", left.id());
     std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
@@ -133,8 +121,7 @@ fn a_client_does_not_wait_for_a_daemon_that_listened_and_is_gone() {
         std::fs::write(alt_dir.join("answered"), "").unwrap();
         (said, asked.join().unwrap())
     });
-    left.kill().unwrap();
-    left.wait().unwrap();
+    drop(left);
     let back = asked.expect("the client asked no daemon what it is");
     // a client that waited on would have run the command itself as well,
     // once the time it gives a daemon was over: the two are told apart
@@ -142,4 +129,5 @@ fn a_client_does_not_wait_for_a_daemon_that_listened_and_is_gone() {
     let given = Duration::from_secs(5);
     assert!(back < given, "the other daemon listened after {back:?}");
     assert_eq!(String::from_utf8_lossy(&said.stdout), head);
+    dir.ended();
 }

@@ -16,14 +16,40 @@ mod gone;
 mod halted;
 mod mute;
 mod queued;
+mod scene;
 
-/// A directory with this build's `alt` in it and, for its `altd`, a
-/// script of `lines`, which is given the directory of the store.
-fn programs(dir: &Path, lines: &str) -> PathBuf {
-    let bin = dir.join("bin");
+use scene::{Scene, sleeper};
+
+/// A directory of `scene` with this build's `alt` in it and, for its
+/// `altd`, a script of `lines`, which is given the directory of the
+/// store. The script notes its process in the scene first.
+fn programs(scene: &Scene, lines: &str) -> PathBuf {
+    let bin = scene.path().join("bin");
     std::fs::create_dir(&bin).unwrap();
     crate::copy_program(Path::new(env!("CARGO_BIN_EXE_alt")), &bin.join("alt"));
-    crate::write_program(&bin.join("altd"), &format!("#!/bin/sh\n{lines}\n"));
+    let noted = format!("echo $$ >> '{}'", scene.notes().display());
+    crate::write_program(&bin.join("altd"), &format!("#!/bin/sh\n{noted}\n{lines}\n"));
+    bin
+}
+
+/// An `altd` that says it was started, and is gone once another daemon
+/// listens, as one is that finds a daemon there before it. It waits for
+/// that half a minute at most.
+const GIVES_WAY: &str = ": > \"$1/spawned\"\n\
+                         i=0\n\
+                         while [ ! -e \"$1/listening\" ] && [ $i -lt 3000 ]; do\n\
+                         \x20 sleep 0.01; i=$((i + 1))\n\
+                         done\n\
+                         exit 0";
+
+/// A directory with this build's `alt` and `altd` in it.
+fn real_programs(scene: &Scene) -> PathBuf {
+    let bin = scene.path().join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    for program in [env!("CARGO_BIN_EXE_alt"), env!("CARGO_BIN_EXE_altd")] {
+        let program = Path::new(program);
+        crate::copy_program(program, &bin.join(program.file_name().unwrap()));
+    }
     bin
 }
 
@@ -97,20 +123,15 @@ fn a_client_whose_daemon_gave_way_waits_for_the_one_that_listens() {
 /// same, and does not run the command itself.
 #[test]
 fn a_meta_left_by_a_daemon_that_is_gone_is_not_taken_for_that_of_the_one_that_listens() {
-    let mut other = std::process::Command::new("sleep")
-        .arg("60")
-        .spawn()
-        .unwrap();
+    let other = sleeper();
     waits_for_the_one_that_listens(Some(other.id()));
-    other.kill().unwrap();
-    other.wait().unwrap();
 }
 
 /// A client whose own daemon gives way is answered by the daemon that
 /// listens in its place and says later which it is; `left` is the live
 /// process a meta of another build names, where one is left there.
 fn waits_for_the_one_that_listens(left: Option<u32>) {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = Scene::new();
     let alt_dir = repo(&dir.path().join("r"));
     if let Some(process) = left {
         let meta = format!("{process}\n/another/altd\n1\n1\n\n\n");
@@ -118,10 +139,7 @@ fn waits_for_the_one_that_listens(left: Option<u32>) {
     }
     // this client's daemon is gone once another listens, as one is
     // that finds a daemon there before it
-    let bin = programs(
-        dir.path(),
-        ": > \"$1/spawned\"\nwhile [ ! -e \"$1/listening\" ]; do sleep 0.01; done\nexit 0",
-    );
+    let bin = programs(&dir, GIVES_WAY);
     let other = std::thread::scope(|scope| {
         let other = scope.spawn(|| {
             wait_for(&alt_dir.join("spawned"));
@@ -162,14 +180,15 @@ fn waits_for_the_one_that_listens(left: Option<u32>) {
         other.join().unwrap()
     });
     assert_eq!(other, ["rev-parse", "HEAD"]);
+    dir.ended();
 }
 
 #[test]
 fn a_daemon_that_cannot_start_is_started_once_while_a_write_waits() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = Scene::new();
     let root = dir.path().join("r");
     let alt_dir = repo(&root);
-    let bin = programs(dir.path(), "echo started >> \"$1/starts\"\nexit 1");
+    let bin = programs(&dir, "echo started >> \"$1/starts\"\nexit 1");
     std::fs::write(root.join("b"), "b\n").unwrap();
     // a daemon takes the request and is gone without an answer
     let listener = UnixListener::bind(alt_dir.join("daemon.sock")).unwrap();
@@ -206,4 +225,5 @@ fn a_daemon_that_cannot_start_is_started_once_while_a_write_waits() {
     let starts = std::fs::read_to_string(alt_dir.join("starts")).unwrap();
     assert_eq!(starts, "started\n");
     assert_eq!(ok(alt(&root, &["diff", "--cached", "--name-only"])), "");
+    dir.ended();
 }

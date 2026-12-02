@@ -14,14 +14,14 @@ use super::*;
 /// it is given here once the daemon has ended.
 #[test]
 fn the_wait_for_a_daemon_told_to_stop_ends_with_the_daemon_and_with_nothing_else() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = Scene::new();
     let sock = dir.path().join("daemon.sock");
     // told to stop, it says that it was and goes on
     let heeds_none = "signal.signal(signal.SIGTERM, lambda *told: open(sys.argv[1] + '.told', \
                       'w').close())\n\
                       open(sys.argv[1] + '.armed', 'w').close()\n\
                       while True:\n    time.sleep(600)";
-    let mut daemon = listening(&sock, heeds_none);
+    let mut daemon = listening(&dir, &sock, heeds_none);
     wait_for(&sock.with_extension("sock.armed"));
     let named = daemon.id();
     let (said, heard) = channel();
@@ -37,4 +37,5 @@ fn the_wait_for_a_daemon_told_to_stop_ends_with_the_daemon_and_with_nothing_else
     let ended = heard.recv_timeout(Duration::from_secs(60));
     assert_eq!(ended, Ok(Halted::Stopped));
     waits.join().unwrap();
+    dir.ended();
 }
