@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell a dry-run push wrote nothing by what each file holds and when it changed
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/net/push_dry_run.rs
