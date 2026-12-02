@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: put the commits waiting in order one order at a time when they are written all at once
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/history_waiting/base.rs
+touched: crates/alt-server/src/browse/history_waiting/kept.rs
