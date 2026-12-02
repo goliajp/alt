@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wake the child that holds a queue on by its parent's end, not by asking now and then
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started/queued.rs
