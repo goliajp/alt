@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: picture a document of large pictures as it is opened, and check it stays at its top
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-more.mjs
