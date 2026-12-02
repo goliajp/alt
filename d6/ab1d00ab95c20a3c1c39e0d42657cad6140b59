@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: hold the declarations for listing a directory with its attributes to the values of the headers
+author-type: human
+author: doracawl
+touched: crates/alt-os/tests/it/attrlist.rs
+touched: crates/alt-os/tests/it/main.rs
