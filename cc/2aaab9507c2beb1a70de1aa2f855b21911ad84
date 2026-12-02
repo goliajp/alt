@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: let a dry-run push write nothing here
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/native/push.rs
+touched: crates/alt-cli/tests/it/net.rs
+touched: crates/alt-cli/tests/it/push_dry_run.rs
+touched: crates/alt-cli/tests/it/push_followed.rs
