@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: set the plain values of an account on the line of their labels
+author-type: human
+author: doracawl
+touched: workbench/src/settings.tsx
