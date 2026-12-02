@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: refactor
+summary: answer what an account holds beside its repositories in a module of its own, and share the steps that persisting a temporary file and reading a push head repeat
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/temp/file.rs
+touched: crates/alt-server/src/git.rs
+touched: crates/alt-server/src/git_packs.rs
+touched: crates/alt-server/src/http/web.rs
+touched: crates/alt-server/src/http/web/execute.rs
+touched: crates/alt-server/src/http/web/held.rs
+touched: crates/alt-server/tests/it/database/git.rs
+touched: crates/alt-server/tests/it/database/git/limit_told.rs
