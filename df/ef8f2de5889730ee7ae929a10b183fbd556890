@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: keep a stopped pick's message with its conflicts as git does and tell a continued rebase step's hooks of them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/cherry_pick.rs
+touched: crates/alt-cli/src/native/cherry_pick/resume.rs
+touched: crates/alt-cli/src/native/cherry_pick/state.rs
+touched: crates/alt-cli/src/native/rebase.rs
+touched: crates/alt-cli/src/native/rebase/apply.rs
+touched: crates/alt-cli/src/native/rebase/state.rs
+touched: crates/alt-cli/tests/it/hooks/rebase.rs
+touched: crates/alt-cli/tests/it/hooks/sequencer.rs
