@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: give the hooks of a merge's concluding commit its message with the last newline
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge/hooked.rs
+touched: crates/alt-cli/tests/it/hooks/merge.rs
