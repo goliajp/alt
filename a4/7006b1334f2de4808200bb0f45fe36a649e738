@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: leave the git version and the file-system settings of a delivery to the machine in its transcript
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/task-delivery.txt
+touched: crates/alt-cli/tests/it/json_outputs/tasks.rs
