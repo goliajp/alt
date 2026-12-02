@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: look for what a history gone again to a place comes to once the page read from there ends
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/resumed_tests.rs
