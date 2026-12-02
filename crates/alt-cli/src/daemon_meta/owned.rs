@@ -106,6 +106,17 @@ pub fn listen(sock: &Path) -> Result<(UnixListener, File), String> {
 mod tests {
     use super::*;
 
+    /// A process another test forks holds what this one had open until
+    /// it runs its program: what is let go of here is gone once that has.
+    fn once<T>(mut asked: impl FnMut() -> Option<T>) -> T {
+        loop {
+            match asked() {
+                Some(said) => return said,
+                None => std::thread::sleep(std::time::Duration::from_millis(5)),
+            }
+        }
+    }
+
     /// A second daemon does not take the place of one that listens, and
     /// takes over the socket file one left behind once its lock is gone.
     #[test]
@@ -122,7 +133,7 @@ mod tests {
         // ended without taking its socket file away
         drop(first);
         assert!(sock.exists());
-        assert!(!owned(&sock));
+        once(|| (!owned(&sock)).then_some(()));
         let (_listener, _lock) = listen(&sock).unwrap();
         assert!(matches!(reach(&sock), Reached::Taken(_)));
     }
@@ -135,9 +146,14 @@ mod tests {
         let sock = dir.path().join("daemon.sock");
         let (listener, lock) = listen(&sock).unwrap();
         drop(listener);
-        assert!(matches!(reach(&sock), Reached::Full));
+        let refused = || match reach(&sock) {
+            Reached::Taken(_) => None,
+            reached => Some(reached),
+        };
+        assert!(matches!(once(refused), Reached::Full));
         drop(lock);
-        assert!(matches!(reach(&sock), Reached::Nobody));
+        once(|| (!owned(&sock)).then_some(()));
+        assert!(matches!(once(refused), Reached::Nobody));
     }
 
     /// One that asks whether the lock is held, and holds it shared while
