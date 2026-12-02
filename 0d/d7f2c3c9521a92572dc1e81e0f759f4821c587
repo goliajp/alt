@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: look at no path beneath a directory the checkout found missing
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/directories.rs
