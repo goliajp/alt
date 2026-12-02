@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: offer the files left of a large commit from its bar at every width
+author-type: human
+author: doracawl
+touched: workbench/src/diff/pane.tsx
