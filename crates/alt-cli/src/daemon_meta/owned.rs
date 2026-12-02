@@ -77,31 +77,37 @@ fn own(sock: &Path) -> io::Result<Option<File>> {
 /// The socket a daemon listens on at `sock`, with the lock that says so,
 /// to be held for as long as it listens. A stale socket file is taken
 /// over; refused, with the reason, where another process listens there
-/// or holds the lock.
+/// or holds the lock. The socket listens before it is at `sock`: it is
+/// made beside it and renamed into place, so that a client never finds
+/// it there not listening yet while the lock is held, which it would
+/// take for one that listens and takes no connection.
 pub fn listen(sock: &Path) -> Result<(UnixListener, File), String> {
     let running = "a daemon is already running for this repository";
-    let Some(lock) = own(sock).map_err(|e| e.to_string())? else {
-        return Err(format!("{running}: it holds {}", lock_of(sock).display()));
-    };
-    let listener = match UnixListener::bind(sock) {
-        Err(e) if e.kind() == io::ErrorKind::AddrInUse => {
-            // one of a build that takes no lock may listen there
-            match alt_os::socket::connect_at_once(sock) {
-                Ok(_) => return Err(running.to_owned()),
-                Err(e) if e.kind() == WouldBlock => {
-                    return Err(
-                        "a process listens for this repository and its queue is full".into(),
-                    );
-                }
-                Err(_) => {
-                    let _ = std::fs::remove_file(sock);
-                    UnixListener::bind(sock)
-                }
-            }
+    let holds = || format!("{running}: it holds {}", lock_of(sock).display());
+    // a stale socket file goes before the lock is taken: while it is
+    // held, a client takes a socket file that refuses for a full queue
+    match alt_os::socket::connect_at_once(sock) {
+        // one of a build that takes no lock may listen there
+        Ok(_) => return Err(running.to_owned()),
+        Err(e) if e.kind() == WouldBlock && !owned(sock) => {
+            return Err("a process listens for this repository and its queue is full".into());
         }
-        bound => bound,
+        Err(_) if owned(sock) => return Err(holds()),
+        Err(_) => drop(std::fs::remove_file(sock)),
+    }
+    let Some(lock) = own(sock).map_err(|e| e.to_string())? else {
+        return Err(holds());
     };
-    Ok((listener.map_err(|e| e.to_string())?, lock))
+    // no longer a name than that of the socket, which the address of a
+    // socket has room for
+    let made = sock.with_file_name(format!("sk.{}", std::process::id() % 10_000_000));
+    let _ = std::fs::remove_file(&made);
+    let listener = UnixListener::bind(&made).map_err(|e| e.to_string())?;
+    if let Err(e) = std::fs::rename(&made, sock) {
+        let _ = std::fs::remove_file(&made);
+        return Err(e.to_string());
+    }
+    Ok((listener, lock))
 }
 
 #[cfg(test)]
