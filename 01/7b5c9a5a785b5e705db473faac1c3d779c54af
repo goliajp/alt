@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: sign in before the service whose requests have a second, and tell reading a commit for a page from reading its time
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/filtered/paged_tests.rs
+touched: crates/alt-server/src/browse/history_reading.rs
+touched: crates/alt-server/tests/it/database/browser/history_slow.rs
