@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: break a long id into lines of about the same length, and keep a note from ending on a lone character
+author-type: human
+author: doracawl
+touched: workbench/src/style-narrow.css
+touched: workbench/src/style.css
