@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: find the first commit a search for last changes goes on from whatever the time, and take the first step after it the same way, so that a request asked again always comes further
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/cursor_tests.rs
+touched: crates/alt-server/src/browse/last.rs
+touched: crates/alt-server/src/browse/last_checked.rs
+touched: crates/alt-server/src/browse/last_told.rs
