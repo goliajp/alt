@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: keep what a history is at where the next answer goes on from, and not where the commits read for this one end (not yet run on a runner)
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/filtered.rs
+touched: crates/alt-server/src/browse/followed.rs
