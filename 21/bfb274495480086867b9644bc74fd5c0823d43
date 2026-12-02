@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: keep Japanese from beginning a line with a long sound mark, and break its headings between phrases
+author-type: human
+author: doracawl
+touched: workbench/src/fonts.css
