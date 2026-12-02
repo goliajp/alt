@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell the button that loads the rest of a commit is reached by what lands within it
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour.mjs
