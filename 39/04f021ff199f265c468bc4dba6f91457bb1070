@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read what a renamed branch follows through one helper
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/branches/branch_moved.rs
