@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: ask for the pictures that come near the window together in the order of the document
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-sought.mjs
+touched: workbench/src/picture.tsx
