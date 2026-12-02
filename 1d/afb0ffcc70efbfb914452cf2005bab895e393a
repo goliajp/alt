@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: begin writing held appends to the disk as they are written out
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/appending.rs
