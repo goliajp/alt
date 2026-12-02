@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: hand to the disk only the directories a checkout leaves standing, not one a symlink took the place of
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/landing.rs
+touched: crates/alt-cli/tests/it/checkout_kept.rs
