@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: write the pack that answers a fetch without waiting for the disk to sync it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/fetch.rs
+touched: crates/alt-git-pack/src/write.rs
+touched: crates/alt-git-pack/src/write/digest.rs
