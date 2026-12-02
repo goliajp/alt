@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: pass over a file the file system takes under no such name with git's error and go on, and refuse a directory it will not make before anything moves
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/checkout_files.rs
+touched: crates/alt-cli/src/native/checkout_files/asked.rs
+touched: crates/alt-cli/src/native/checkout_files/unmade.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/src/native/said.rs
+touched: crates/alt-cli/src/native/switch.rs
+touched: crates/alt-cli/src/native/switch/changes.rs
+touched: crates/alt-os/src/sys/linux.rs
+touched: crates/alt-os/src/sys/macos.rs
