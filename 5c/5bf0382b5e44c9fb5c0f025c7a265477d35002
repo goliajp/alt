@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: take what a paged list and a review showed away when a later answer refuses the reader
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-ended.mjs
+touched: workbench/src/pages/paged.tsx
+touched: workbench/src/pages/review.tsx
