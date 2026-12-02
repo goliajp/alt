@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: build the older alts the daemon tests run beside this one in the gate, each from a fixed commit, and hold the tests of a hiding snapshot to the build that believed one
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_said.rs
+touched: crates/alt-cli/tests/it/old_daemon.rs
+touched: scripts/gate-old.sh
+touched: scripts/gate.sh
