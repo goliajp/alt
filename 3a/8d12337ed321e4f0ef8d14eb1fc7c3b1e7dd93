@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: say a refused switch in the words of git, and look at each branch made for what it follows
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/branches/fetch_refspecs.rs
+touched: crates/alt-cli/tests/it/branches/remote_settings.rs
