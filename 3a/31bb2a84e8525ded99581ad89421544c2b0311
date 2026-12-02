@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: refactor
+summary: read the rare settings of an argument and the directories a scan came by in files of their own
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args/src/arg.rs
+touched: crates/alt-args/src/arg/rare.rs
+touched: crates/alt-worktree/src/delta.rs
+touched: crates/alt-worktree/src/delta/seen.rs
