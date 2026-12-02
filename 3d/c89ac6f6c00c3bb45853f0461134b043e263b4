@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: say what core.fsmonitor promises, as git does of its monitor
+author-type: human
+author: doracawl
+touched: README.md
