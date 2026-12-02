@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: take add -A from the watched tree and keep its answer across the index it writes
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/add.rs
+touched: crates/alt-cli/src/native/tree_state.rs
+touched: crates/alt-cli/src/native/tree_state/planned.rs
+touched: crates/alt-cli/src/native/tree_state/served.rs
+touched: crates/alt-cli/tests/it/daemon_status.rs
+touched: crates/alt-worktree/src/lib.rs
+touched: crates/alt-worktree/src/untracked.rs
