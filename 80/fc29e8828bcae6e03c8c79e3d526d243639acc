@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: leave out under branch_deny and branch= only the branches they name, and say who refused each ref
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/push/refused.rs
+touched: crates/alt-cli/src/native/push/rejected.rs
+touched: crates/alt-cli/tests/it/net/push_policy.rs
+touched: docs/recovery.md
