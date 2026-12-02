@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: join a line of Markdown broken between two wide characters without a space
+author-type: human
+author: doracawl
+touched: workbench/src/markdown/inline.ts
+touched: workbench/src/markdown/markdown.test.tsx
