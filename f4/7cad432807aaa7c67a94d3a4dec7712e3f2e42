@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: leave the mark that a held queue is let go before letting it go
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started/queued.rs
