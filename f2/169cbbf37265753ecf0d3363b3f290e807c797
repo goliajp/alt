@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: measure the font of a list item without its marker
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-ended.mjs
