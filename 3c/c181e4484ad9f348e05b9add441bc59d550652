@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the url rewrites, the completion tests and the checkout guess apart
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/worktree/checkout.rs
+touched: crates/alt-cli/src/complete.rs
+touched: crates/alt-cli/src/complete/tests.rs
+touched: crates/alt-repo/src/lib.rs
+touched: crates/alt-repo/src/ssh_url.rs
+touched: shell/zsh/functions/alt_prompt_info
