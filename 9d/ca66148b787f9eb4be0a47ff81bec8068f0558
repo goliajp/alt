@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect the reworded limit on changing a login name
+author-type: human
+author: doracawl
+touched: workbench/src/settings-guard.test.ts
