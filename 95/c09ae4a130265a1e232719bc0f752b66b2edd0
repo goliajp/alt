@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: what a daemon leaves when it ends by itself is its own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_leaves.rs
+touched: crates/alt-cli/tests/it/main.rs
