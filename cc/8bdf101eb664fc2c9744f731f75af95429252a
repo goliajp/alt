@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: keep alive the answers of no more pushes at once than half the workers, say on the side band what a failed push was refused for, and wait for the packets of a kept answer instead of a fixed time
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/http.rs
+touched: crates/alt-server/src/http/handle.rs
+touched: crates/alt-server/src/http/kept_body.rs
+touched: crates/alt-server/tests/it/database/git/kept_alive.rs
+touched: self-hosted/README.md
