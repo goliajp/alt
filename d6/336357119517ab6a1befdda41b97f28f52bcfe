@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: keep the link to the files of a commit on the row of its id where the page has no file rail
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-parents.mjs
+touched: workbench/scripts/tour.mjs
+touched: workbench/src/pages/commit.tsx
+touched: workbench/src/style-pages.css
