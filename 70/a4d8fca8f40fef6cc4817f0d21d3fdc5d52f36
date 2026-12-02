@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: keep what a history is at as it is between answers, so that the next goes on from a copy and builds nothing anew (not yet run on a runner)
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/filtered.rs
+touched: crates/alt-server/src/browse/followed.rs
+touched: crates/alt-server/src/browse/history_passed.rs
+touched: crates/alt-server/src/browse/history_state.rs
+touched: crates/alt-server/src/browse/resumed.rs
+touched: crates/alt-server/src/browse/resumed_live.rs
