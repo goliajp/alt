@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let the queue a stopped daemon leaves go when it has been asked, not after a time
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started/queued.rs
