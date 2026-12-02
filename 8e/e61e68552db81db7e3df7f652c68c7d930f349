@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: say why a download is refused without a gap after a bracket, balance a long id and state titles, and drop list key hints in a narrow window
+author-type: human
+author: doracawl
+touched: workbench/src/browse-copy.ts
+touched: workbench/src/settings.tsx
+touched: workbench/src/shell-copy.ts
+touched: workbench/src/style-narrow.css
+touched: workbench/src/style-pages.css
+touched: workbench/src/style.css
