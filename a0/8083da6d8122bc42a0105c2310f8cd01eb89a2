@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: land each command of a push not asked to be atomic on its own, and name the command that keeps an atomic push out
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/push.rs
+touched: crates/alt-cli/src/bin/altd_server/upload.rs
+touched: crates/alt-cli/src/receive.rs
+touched: crates/alt-cli/src/receive/sifted.rs
+touched: crates/alt-cli/src/receive/taken.rs
+touched: crates/alt-cli/tests/it/altd_server_sifted.rs
+touched: crates/alt-cli/tests/it/main.rs
