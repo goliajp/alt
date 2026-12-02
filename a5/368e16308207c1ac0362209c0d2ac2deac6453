@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: keep what only a debug build can wait for in the module that has it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/scan_cache.rs
+touched: crates/alt-cli/tests/it/scan_cache/recorded.rs
+touched: crates/alt-cli/tests/it/written_again.rs
