@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: refactor
+summary: read the objects a push is verified by as before
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/commit_rules.rs
+touched: crates/alt-server-store/src/packs.rs
+touched: crates/alt-server-store/src/packs/still_led.rs
+touched: crates/alt-server-store/src/restored.rs
+touched: crates/alt-server/src/git_read.rs
