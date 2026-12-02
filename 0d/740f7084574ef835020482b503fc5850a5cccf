@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: remove what an upload wrote when its import refuses it and no content is it
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/portable_import.rs
+touched: crates/alt-server-store/src/portable_import/registered.rs
+touched: crates/alt-server-store/tests/it/database/expiry/imports.rs
