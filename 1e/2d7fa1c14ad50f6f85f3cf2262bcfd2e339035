@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: record a push of a ref that is not there as git refuses it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/remotes-push-fetch-clone.txt
