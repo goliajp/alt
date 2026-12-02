@@ -47,6 +47,9 @@ pub const PROC_PIDTBSDINFO: c_int = 3;
 pub const SSTOP: u32 = 4;
 pub const SZOMB: u32 = 5;
 
+/// `socket` has no flag to close in `exec`: `fcntl` sets it after
+pub const SOCK_CLOEXEC: c_int = 0;
+
 pub const RENAME_EXCL: c_uint = 0x0000_0004;
 
 /// `statfs::f_flags` bit: the filesystem is stored locally.
@@ -146,6 +149,26 @@ pub struct passwd {
     pub pw_dir: *mut c_char,
     pub pw_shell: *mut c_char,
     pub pw_expire: i64,
+}
+
+/// The address of a local socket: the path, ended by a zero byte.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct sockaddr_un {
+    pub sun_len: u8,
+    pub sun_family: u8,
+    pub sun_path: [c_char; 104],
+}
+
+impl sockaddr_un {
+    /// A local address with no path in it yet.
+    pub fn local() -> Self {
+        Self {
+            sun_len: size_of::<Self>() as u8,
+            sun_family: super::AF_UNIX as u8,
+            sun_path: [0; 104],
+        }
+    }
 }
 
 unsafe extern "C" {

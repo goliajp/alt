@@ -50,6 +50,13 @@ pub const POLLIN: c_short = 0x1;
 /// `recv` leaves what it reads to be read again
 pub const MSG_PEEK: c_int = 0x2;
 
+pub const AF_UNIX: c_int = 1;
+pub const SOCK_STREAM: c_int = 1;
+pub const F_SETFD: c_int = 2;
+pub const F_GETFL: c_int = 3;
+pub const F_SETFL: c_int = 4;
+pub const FD_CLOEXEC: c_int = 1;
+
 pub const ENXIO: c_int = 6;
 pub const EINVAL: c_int = 22;
 pub const ENOTTY: c_int = 25;
@@ -207,6 +214,9 @@ unsafe extern "C" {
     pub fn setrlimit(resource: rlimit_resource_t, rlim: *const rlimit) -> c_int;
     pub fn signal(signum: c_int, handler: sighandler_t) -> sighandler_t;
     pub fn poll(fds: *mut pollfd, nfds: nfds_t, timeout: c_int) -> c_int;
+    pub fn socket(domain: c_int, kind: c_int, protocol: c_int) -> c_int;
+    pub fn connect(socket: c_int, address: *const c_void, address_len: socklen_t) -> c_int;
+    pub fn fcntl(fd: c_int, cmd: c_int, ...) -> c_int;
     pub fn recv(socket: c_int, buffer: *mut c_void, length: usize, flags: c_int) -> isize;
     pub fn setsockopt(
         socket: c_int,

@@ -46,6 +46,9 @@ pub const SO_PEERCRED: c_int = 17;
 /// the request of `ioctl` for the bytes of a socket not yet acknowledged
 pub const SIOCOUTQ: c_ulong = 0x5411;
 
+/// `socket` makes a descriptor that is closed in a program run by `exec`
+pub const SOCK_CLOEXEC: c_int = O_CLOEXEC;
+
 pub const RENAME_NOREPLACE: c_uint = 1;
 
 pub const MS_NOSUID: c_ulong = 0x02;
@@ -149,6 +152,24 @@ pub struct dirent {
     pub d_reclen: u16,
     pub d_type: u8,
     pub d_name: [c_char; 256],
+}
+
+/// The address of a local socket: the path, ended by a zero byte.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct sockaddr_un {
+    pub sun_family: u16,
+    pub sun_path: [c_char; 108],
+}
+
+impl sockaddr_un {
+    /// A local address with no path in it yet.
+    pub fn local() -> Self {
+        Self {
+            sun_family: super::AF_UNIX as u16,
+            sun_path: [0; 108],
+        }
+    }
 }
 
 #[repr(C)]
