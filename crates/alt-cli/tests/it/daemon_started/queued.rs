@@ -11,8 +11,9 @@ use super::*;
 /// A process listens and answers nothing, and what it listens with is
 /// held on by a child of its own, which notes itself in the scene, once
 /// the process has ended: the child takes whatever connection waits by
-/// then, and lets go once two more were taken into its queue, then
-/// leaves a mark that it has. It holds on for a minute at most.
+/// then, and once two more were taken into its queue leaves a mark that
+/// it lets go, then does: whoever finds the queue gone finds the mark.
+/// It holds on for a minute at most.
 const HELD_ON: &str = "import os\n\
                        if os.fork() == 0:\n\
                        \x20   note()\n\
@@ -28,8 +29,8 @@ const HELD_ON: &str = "import os\n\
                        \x20           s.accept()[0].close()\n\
                        \x20           asked += 1\n\
                        \x20       except BlockingIOError: time.sleep(0.005)\n\
-                       \x20   s.close()\n\
                        \x20   open(sys.argv[1] + '.let', 'w').close()\n\
+                       \x20   s.close()\n\
                        \x20   os._exit(0)\n\
                        time.sleep(600)";
 
