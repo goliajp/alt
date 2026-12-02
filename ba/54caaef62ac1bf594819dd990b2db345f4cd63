@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: give each pool thread its own job queue and leave efficiency cores out
+author-type: human
+author: doracawl
+touched: crates/alt-threads/src/lib.rs
+touched: crates/alt-threads/src/processors.rs
