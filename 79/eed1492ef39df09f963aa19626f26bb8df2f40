@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: draw a document, a file and a diff in the language they are written in, not that of the page
+author-type: human
+author: doracawl
+touched: workbench/src/diff/view.tsx
+touched: workbench/src/markdown/render.tsx
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/written.test.ts
+touched: workbench/src/written.ts
