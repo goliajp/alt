@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: end every process a daemon test started, and bound the wait of each script
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/gone.rs
+touched: crates/alt-cli/tests/it/daemon_started/halted.rs
+touched: crates/alt-cli/tests/it/daemon_started/mute.rs
+touched: crates/alt-cli/tests/it/daemon_started/queued.rs
+touched: crates/alt-cli/tests/it/daemon_started/scene.rs
