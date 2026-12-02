@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: record the shape of a preview with whether it was opened and its raw content given
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/fixtures/json/browse-responses.txt
