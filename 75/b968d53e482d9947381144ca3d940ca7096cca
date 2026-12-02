@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: end the work of a page of history within the time of its request as work that is done, kept and asked for again
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/filtered.rs
+touched: crates/alt-server/src/browse/followed.rs
+touched: crates/alt-server/src/browse/followed_dated.rs
+touched: crates/alt-server/src/browse/history.rs
+touched: crates/alt-server/src/browse/reader.rs
+touched: crates/alt-server/src/browse/resumed_ways_tests.rs
+touched: crates/alt-server/src/http/web.rs
+touched: crates/alt-server/src/http/web/browsing.rs
+touched: crates/alt-server/src/http/web/execute.rs
