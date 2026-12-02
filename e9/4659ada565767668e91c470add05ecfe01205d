@@ -1,0 +1,25 @@
+schema: alt-meta/1
+summary: Merge branch 'wb2-hist' into feature/workbench-ui-2
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/filtered.rs
+touched: crates/alt-server/src/browse/filtered/paged.rs
+touched: crates/alt-server/src/browse/filtered/paged_tests.rs
+touched: crates/alt-server/src/browse/followed.rs
+touched: crates/alt-server/src/browse/followed_dated.rs
+touched: crates/alt-server/src/browse/followed_led.rs
+touched: crates/alt-server/src/browse/history_back.rs
+touched: crates/alt-server/src/browse/history_back_tests.rs
+touched: crates/alt-server/src/browse/history_passed.rs
+touched: crates/alt-server/src/browse/history_state.rs
+touched: crates/alt-server/src/browse/history_state_tests.rs
+touched: crates/alt-server/src/browse/resumed.rs
+touched: crates/alt-server/src/browse/resumed/written.rs
+touched: crates/alt-server/src/browse/resumed_file.rs
+touched: crates/alt-server/src/browse/resumed_live.rs
+touched: crates/alt-server/src/browse/resumed_tests.rs
+touched: crates/alt-server/src/browse/resumed_ways_tests.rs
+touched: crates/alt-server/src/operator/bounds/memory.rs
+touched: crates/alt-server/tests/it/database/browser/history_long.rs
+touched: crates/alt-server/tests/it/database/browser/history_slow.rs
+touched: self-hosted/README.md
