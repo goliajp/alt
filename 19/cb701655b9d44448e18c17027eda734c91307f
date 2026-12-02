@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: hand a file to the disk without waiting and flush a whole file system at once
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/fs.rs
+touched: crates/alt-os/src/fs/unix.rs
+touched: crates/alt-os/src/fs/windows.rs
+touched: crates/alt-os/src/sys/linux.rs
