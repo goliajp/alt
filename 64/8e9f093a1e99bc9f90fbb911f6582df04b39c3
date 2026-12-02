@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: say from which mode to which a file changed, and download a moved file's earlier version from its earlier path
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/src/data/browse.ts
+touched: workbench/src/diff/model.ts
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/pages/commit.tsx
+touched: workbench/src/shell-copy.ts
