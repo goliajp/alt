@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: perf
+summary: take up what a history was at where the next page begins, going back what an answer read past it, and go through a commit of many parents over answers that each come further
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/filtered.rs
+touched: crates/alt-server/src/browse/followed.rs
+touched: crates/alt-server/src/browse/followed_dated.rs
+touched: crates/alt-server/src/browse/followed_led.rs
+touched: crates/alt-server/src/browse/history_back.rs
+touched: crates/alt-server/src/browse/history_back_tests.rs
+touched: crates/alt-server/src/browse/history_passed.rs
+touched: crates/alt-server/src/browse/history_state.rs
+touched: crates/alt-server/src/browse/history_state_tests.rs
+touched: crates/alt-server/src/browse/history_waiting.rs
+touched: crates/alt-server/src/browse/reader.rs
+touched: crates/alt-server/src/browse/resumed.rs
+touched: crates/alt-server/src/browse/resumed_live.rs
+touched: crates/alt-server/src/browse/resumed_tests.rs
+touched: crates/alt-server/src/browse/resumed_ways_tests.rs
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/history_slow.rs
