@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: an ignore file that only comes into the index no longer sends the watch to a whole scan
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_status.rs
+touched: crates/alt-worktree/src/watch.rs
+touched: crates/alt-worktree/src/watch/paths.rs
+touched: crates/alt-worktree/src/watch/resume.rs
+touched: crates/alt-worktree/src/watch/scans.rs
