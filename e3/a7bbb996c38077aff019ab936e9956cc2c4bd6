@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: offer a switch that makes a branch set up to follow nothing the branches of the remotes, as zsh does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/complete/switched.rs
+touched: crates/alt-cli/tests/it/complete/guessed.rs
