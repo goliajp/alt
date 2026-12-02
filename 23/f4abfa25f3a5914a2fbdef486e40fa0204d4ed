@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: bound the trees read to find what a commit changed by how many they are, so that many small ones end the walk as large ones do
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/changed.rs
+touched: crates/alt-server/src/browse/treediff.rs
+touched: crates/alt-server/src/browse/treediff_tests.rs
