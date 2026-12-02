@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: list the files of a directory in place of a tracked file when every file is asked of the watched tree
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/untracked.rs
