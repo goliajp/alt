@@ -1,0 +1,27 @@
+schema: alt-meta/1
+type: feat
+summary: switch to a branch of the one remote that has its name
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/branch_args.rs
+touched: crates/alt-cli/src/cli/worktree.rs
+touched: crates/alt-cli/src/complete.rs
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/branch.rs
+touched: crates/alt-cli/src/native/branch/guess.rs
+touched: crates/alt-cli/src/native/complete.rs
+touched: crates/alt-cli/src/native/prompt.rs
+touched: crates/alt-cli/src/native/said.rs
+touched: crates/alt-cli/src/worktree_args.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/zsh/interactive.zsh
+touched: crates/alt-cli/tests/it/complete.rs
+touched: crates/alt-cli/tests/it/complete/shell.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/prompt/remotes.rs
+touched: crates/alt-cli/tests/it/switch_guess.rs
+touched: crates/alt-repo/src/lib.rs
+touched: crates/alt-repo/src/revspec.rs
+touched: crates/alt-repo/src/tracking.rs
+touched: docs/shell.md
