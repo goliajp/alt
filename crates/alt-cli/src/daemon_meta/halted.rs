@@ -84,9 +84,16 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
 /// process `named`. It is made at once, so that a queue nobody takes
 /// connections from and that has filled up does not keep this waiting:
 /// that one is not known to be another's, and may be the named one's.
+/// On macOS the process a connection tells is the one that last took a
+/// connection from the queue, not the one that listens: a queue that
+/// is not the named one's is known there only by the lock of a daemon
+/// that holds it.
 fn queued_by(sock: &Path, named: u32) -> bool {
     match reach(sock) {
-        Reached::Taken(taken) => alt_os::socket::peer_process(&taken).ok() == Some(named),
+        Reached::Taken(taken) => {
+            let told = alt_os::socket::peer_process(&taken).ok() == Some(named);
+            told || (cfg!(target_os = "macos") && !super::owned(sock))
+        }
         Reached::Full => true,
         Reached::Nobody => false,
     }

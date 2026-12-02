@@ -11,29 +11,30 @@ use super::*;
 
 /// A process listens and answers nothing, and what it listens with is
 /// held on by a child of its own, which notes itself in the scene and
-/// leaves a mark once it is there, once the process has ended: the
-/// child takes whatever connection waits by then, and once two more were
-/// taken into its queue leaves a mark that it lets go, then does:
+/// leaves a mark once it is there, once the process has ended. The child
+/// is woken by the end of the process, not by looking for it now and
+/// then: it takes whatever connection waits by then, and once two more
+/// were taken into its queue leaves a mark that it lets go, then does:
 /// whoever finds the queue gone finds the mark. It holds on for a minute
 /// at most.
-const HELD_ON: &str = "parent = os.getpid()\n\
+const HELD_ON: &str = "gone, there = os.pipe()\n\
                        if os.fork() == 0:\n\
                        \x20   note()\n\
+                       \x20   os.close(there)\n\
                        \x20   open(sys.argv[1] + '.held', 'w').close()\n\
-                       \x20   while os.getppid() == parent: time.sleep(0.005)\n\
+                       \x20   os.read(gone, 1)\n\
                        \x20   s.setblocking(False)\n\
                        \x20   try:\n\
                        \x20       while True: s.accept()[0].close()\n\
                        \x20   except BlockingIOError: pass\n\
-                       \x20   asked, until = 0, time.time() + 60\n\
-                       \x20   while asked < 2 and time.time() < until:\n\
-                       \x20       try:\n\
-                       \x20           s.accept()[0].close()\n\
-                       \x20           asked += 1\n\
-                       \x20       except BlockingIOError: time.sleep(0.005)\n\
+                       \x20   s.settimeout(60)\n\
+                       \x20   try:\n\
+                       \x20       for asked in range(2): s.accept()[0].close()\n\
+                       \x20   except OSError: pass\n\
                        \x20   open(sys.argv[1] + '.let', 'w').close()\n\
                        \x20   s.close()\n\
                        \x20   os._exit(0)\n\
+                       os.close(gone)\n\
                        time.sleep(600)";
 
 /// An `altd` that comes to anything only once the queue of [`HELD_ON`]

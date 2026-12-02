@@ -107,7 +107,12 @@ pub fn peer_closed(socket: &impl AsRawFd) -> bool {
 }
 
 /// The process at the other end of the local socket `socket`: for a
-/// socket that connected, the one that listened there.
+/// socket that connected, the one that listened there. That is so on
+/// Linux, which tells the process that began to listen. macOS tells the
+/// process that last did anything with the other end: where processes
+/// share what listens, the one that took the connection from the queue
+/// once it has, and before that, the one that last took one from it or
+/// began to listen.
 pub fn peer_process(socket: &impl AsRawFd) -> io::Result<u32> {
     // the process, the user and the group, of which the first is asked
     let mut peer: [sys::c_int; 3] = [0; 3];
