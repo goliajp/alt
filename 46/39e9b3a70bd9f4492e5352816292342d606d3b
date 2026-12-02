@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: begin a row of tabs scrolled to the one shown at a whole tab
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/src/shell/media.ts
