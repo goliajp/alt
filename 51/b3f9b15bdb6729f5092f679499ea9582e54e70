@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: run post-checkout in a clone and in a workspace made as git's clone and worktree add do
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/hooks/later.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/src/native/remotes.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/checkout.rs
