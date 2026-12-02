@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: rename and remove in a checkout without syncing each one; the flush that ends it covers them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/moves.rs
+touched: crates/alt-cli/src/native/checkout_files/spelled.rs
