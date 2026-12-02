@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: keep the bindings of clone as they were recorded before it took local and hard-link flags, and record its help
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/tests/fixtures/args/bindings.txt
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/argument_bindings.rs
