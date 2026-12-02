@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: connect to a local socket without waiting for room in its queue
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/socket.rs
+touched: crates/alt-os/src/sys.rs
+touched: crates/alt-os/src/sys/linux.rs
+touched: crates/alt-os/src/sys/macos.rs
