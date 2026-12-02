@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: take the last of the reset modes, and of --ours and --theirs, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/branch_args.rs
+touched: crates/alt-cli/src/worktree_args.rs
+touched: crates/alt-cli/tests/it/branches/reset.rs
+touched: crates/alt-cli/tests/it/restore.rs
