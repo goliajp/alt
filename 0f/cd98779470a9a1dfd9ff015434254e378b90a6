@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: put the scenes of the json transcripts where task execution is vouched for, not in a temp directory that may be tmpfs
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/json_outputs.rs
