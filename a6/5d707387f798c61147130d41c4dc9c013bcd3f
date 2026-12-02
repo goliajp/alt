@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: stop altd-server with SIGTERM before reading its log, so the line of a request just answered is there
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server/served.rs
