@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: have the parents of a commit of many wait a part at a time as they are found, so that an answer whose time ends among them keeps how far it came
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/followed_led.rs
