@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: leave no blank line in a file bar where the last commit of the file is not found
+author-type: human
+author: doracawl
+touched: workbench/src/style-pages.css
