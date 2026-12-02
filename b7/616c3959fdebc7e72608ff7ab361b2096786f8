@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: count what a daemon leaves of its watching as its own, as its other files are
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_status.rs
+touched: crates/alt-cli/tests/it/readers.rs
+touched: crates/alt-cli/tests/it/signing.rs
