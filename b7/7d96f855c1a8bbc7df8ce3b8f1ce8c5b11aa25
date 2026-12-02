@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the branch of a remote there is not nowhere here, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/branches/remote_settings.rs
+touched: crates/alt-repo/src/tracking.rs
