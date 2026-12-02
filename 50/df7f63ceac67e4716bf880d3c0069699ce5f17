@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: read the blobs a checkout writes ahead on several threads
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files.rs
+touched: crates/alt-cli/src/native/checkout_plan.rs
+touched: crates/alt-cli/src/native/tree_state.rs
+touched: crates/alt-cli/src/native/tree_state/ahead.rs
+touched: crates/alt-cli/src/native/tree_state/target.rs
