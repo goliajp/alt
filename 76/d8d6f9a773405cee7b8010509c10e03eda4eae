@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: offer the two versions of a file too large to compare as downloads
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/src/data/browse.ts
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/pages/commit.tsx
+touched: workbench/src/shell-copy.ts
+touched: workbench/src/style-pages.css
