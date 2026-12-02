@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count a renamed path in each box it is laid out in
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
