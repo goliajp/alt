@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell the note of a document too large to format from that of its hidden characters
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-more.mjs
