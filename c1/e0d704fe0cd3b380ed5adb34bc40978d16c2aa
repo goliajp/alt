@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: take a push whose refs the server moved but could not make durable as one of unknown outcome
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/push.rs
+touched: crates/alt-cli/src/group_commit.rs
+touched: crates/alt-cli/src/native/push/refused.rs
+touched: crates/alt-cli/src/receive.rs
+touched: crates/alt-cli/src/receive/taken.rs
+touched: crates/alt-cli/tests/it/net.rs
+touched: crates/alt-cli/tests/it/net/push_atomic.rs
+touched: crates/alt-cli/tests/it/net/push_in_doubt.rs
+touched: crates/alt-cli/tests/it/net/push_outcome.rs
+touched: docs/recovery.md
