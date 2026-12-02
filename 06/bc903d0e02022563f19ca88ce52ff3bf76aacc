@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: find the arrow of a renamed file by where it stands
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
