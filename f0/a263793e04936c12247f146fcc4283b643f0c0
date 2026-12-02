@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: count what restoring delta chains takes against what a browse answer restores
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/changed.rs
+touched: crates/alt-server/src/browse/changes.rs
+touched: crates/alt-server/src/browse/filtered/paged.rs
+touched: crates/alt-server/src/browse/made.rs
+touched: crates/alt-server/src/browse/objects.rs
+touched: crates/alt-server/src/browse/reader.rs
+touched: crates/alt-server/src/browse/restored_tests.rs
