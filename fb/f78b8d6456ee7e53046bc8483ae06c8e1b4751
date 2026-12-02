@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold every character of a line of Chinese to one font, the blanks around it aside
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-ended.mjs
