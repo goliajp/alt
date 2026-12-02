@@ -91,13 +91,11 @@ fn a_body_that_comes_slowly_and_goes_on_keeps_the_one_worker_from_nobody() {
         // two thousand bytes each tenth of a second, where the machine
         // lets it: forty times what a body has to move
         while stopped.try_recv().is_err() {
-            if slow.write_all(&[b'0'; 2000]).is_err() {
-                return false;
-            }
+            slow.write_all(&[b'0'; 2000])?;
             counted.fetch_add(2000, Ordering::Relaxed);
             std::thread::sleep(Duration::from_millis(100));
         }
-        true
+        Ok::<(), std::io::Error>(())
     });
     let first = listed(&url);
     // four windows and more go by, and the body is taken still: more of
@@ -113,8 +111,10 @@ fn a_body_that_comes_slowly_and_goes_on_keeps_the_one_worker_from_nobody() {
         std::thread::sleep(Duration::from_millis(20));
     }
     let later = listed(&url);
-    stop.send(()).unwrap();
-    assert!(sender.join().unwrap(), "the body was given up");
+    // a sender that could write no more has gone with what it was told by
+    let _ = stop.send(());
+    let sending = sender.join().unwrap();
+    assert!(sending.is_ok(), "the body was given up: {sending:?}");
     assert!(first.is_some_and(|refs| refs.contains("refs/heads/main")));
     assert!(later.is_some_and(|refs| refs.contains("refs/heads/main")));
 }
