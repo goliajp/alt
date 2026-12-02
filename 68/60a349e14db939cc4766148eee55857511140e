@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: look at an argument's own group too where its --no- form takes it back
+author-type: human
+author: doracawl
+touched: crates/alt-args/tests/it/given_again.rs
