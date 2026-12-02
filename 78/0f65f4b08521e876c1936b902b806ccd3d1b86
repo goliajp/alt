@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: a directory that moves away loses the watcher nothing when none of it was watched
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/watch/dirs.rs
+touched: crates/alt-worktree/src/watch/linux.rs
