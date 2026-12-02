@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: put sign-in-again at the end of a narrow bar, and say branch, tag or commit for a ref in every language
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-ended.mjs
+touched: workbench/src/shell-copy.ts
+touched: workbench/src/style.css
