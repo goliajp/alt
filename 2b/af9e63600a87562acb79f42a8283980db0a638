@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: drop a check of the tour no picture of it reaches
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-seen.mjs
