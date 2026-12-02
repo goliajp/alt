@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: say that an answer which came further is being worked out, apart from an instance that is busy
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/respond.rs
