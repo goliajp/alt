@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wait for the clock to pass the file a test wrote before looking for its recorded stat
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/written_again.rs
