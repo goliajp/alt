@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: remember what a search for last changes was found to go on from, so that a request whose work or time ends there goes on with the rest
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/cursor_tests.rs
+touched: crates/alt-server/src/browse/last.rs
+touched: crates/alt-server/src/browse/last_checked.rs
+touched: crates/alt-server/src/browse/resumed.rs
+touched: crates/alt-server/src/http/web/browsing.rs
+touched: crates/alt-server/src/operator/bounds/memory.rs
+touched: self-hosted/README.md
