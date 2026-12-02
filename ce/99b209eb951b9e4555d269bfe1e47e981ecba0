@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: add to an option that adds up what it is given, and empty it by its --no- form, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/src/matches.rs
+touched: crates/alt-args/tests/it/given_again.rs
