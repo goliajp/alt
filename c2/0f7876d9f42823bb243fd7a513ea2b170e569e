@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: walk the refs for the bases a fetch carries only where some object is out of their reach
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/pack_view.rs
+touched: crates/alt-server-store/src/pack_view/led.rs
+touched: crates/alt-server-store/src/pack_view/locked.rs
+touched: crates/alt-server-store/src/pack_view/statements.rs
+touched: crates/alt-server/src/git_read/chosen.rs
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/chained.rs
+touched: crates/alt-server/tests/it/database/browser/chained_fetched.rs
