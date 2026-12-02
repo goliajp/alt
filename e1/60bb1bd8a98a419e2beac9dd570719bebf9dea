@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a branch.autoSetupMerge git cannot read whatever --track or --no-track says
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/branch/followed.rs
+touched: crates/alt-cli/tests/it/branches.rs
+touched: crates/alt-cli/tests/it/branches/track_setup.rs
+touched: crates/alt-cli/tests/it/branches/track_unread.rs
