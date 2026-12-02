@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: build the native agent in a module of its own, so the transport file shrinks
+author-type: human
+author: doracawl
+touched: crates/alt-wire-http/src/native.rs
+touched: crates/alt-wire-http/src/native/silent.rs
