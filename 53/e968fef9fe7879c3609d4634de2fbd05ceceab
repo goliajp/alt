@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: show how many parents a commit names, and the parents of a commit of many a part at a time
+author-type: human
+author: doracawl
+touched: workbench/src/api.ts
+touched: workbench/src/pages/commit.tsx
+touched: workbench/src/pages/commits.tsx
+touched: workbench/src/shell-copy.ts
