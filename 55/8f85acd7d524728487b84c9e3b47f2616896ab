@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: list the directories a walk comes by only where the tree is watched by directory
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/delta.rs
+touched: crates/alt-worktree/src/walk/found.rs
+touched: crates/alt-worktree/src/walk/listing.rs
