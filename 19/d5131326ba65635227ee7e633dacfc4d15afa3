@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read how many lines a file says it shows without the space after it
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-worded.mjs
