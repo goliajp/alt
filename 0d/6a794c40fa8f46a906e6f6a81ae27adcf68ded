@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: remove files of the content store that no row finds and nothing will register
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/gc.rs
+touched: crates/alt-server-store/src/gc/strays.rs
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server-store/tests/it/database/expiry.rs
+touched: crates/alt-server-store/tests/it/database/expiry/strays.rs
+touched: crates/alt-server/src/http/expiry.rs
+touched: crates/alt-server/tests/it/database/running/collected.rs
