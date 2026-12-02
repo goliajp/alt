@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: reserve no message room on password fields without a hint, and find hidden characters in names as the service writes them
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-ended.mjs
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/settings.tsx
