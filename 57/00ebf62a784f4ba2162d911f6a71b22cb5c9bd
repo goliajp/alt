@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: offer a checkout what zsh offers git checkout: revisions, remote branch names and modified files first
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/complete.rs
+touched: crates/alt-cli/src/native/complete/switched.rs
+touched: crates/alt-cli/tests/it/complete/guessed.rs
+touched: docs/shell.md
