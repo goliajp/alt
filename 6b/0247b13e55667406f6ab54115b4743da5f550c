@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: let go of abandoned commit readings when another is taken
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/history_reading.rs
