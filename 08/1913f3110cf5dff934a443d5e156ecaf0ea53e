@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: name the directory of the search by the bytes of its path
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/cursor_tests.rs
