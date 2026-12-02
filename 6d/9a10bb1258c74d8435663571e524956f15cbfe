@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep no empty room under the password fields that have no hint
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/src/settings.tsx
