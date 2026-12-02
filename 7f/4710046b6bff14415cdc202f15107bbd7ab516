@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: say what a clone of the repository gets, and word the notes of files not shown plainly
+author-type: human
+author: doracawl
+touched: workbench/src/browse-copy.ts
