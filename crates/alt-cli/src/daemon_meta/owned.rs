@@ -8,7 +8,7 @@
 
 use std::fs::File;
 use std::io;
-use std::io::ErrorKind::WouldBlock;
+use std::io::ErrorKind::{NotFound, WouldBlock};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 
@@ -46,7 +46,9 @@ pub fn reach(sock: &Path) -> Reached {
     match alt_os::socket::connect_at_once(sock) {
         Ok(taken) => Reached::Taken(taken),
         Err(full) if full.kind() == WouldBlock => Reached::Full,
-        Err(_) if owned(sock) => Reached::Full,
+        // one that holds the lock and whose socket file is gone listens
+        // there no more: it is about to end
+        Err(refused) if refused.kind() != NotFound && owned(sock) => Reached::Full,
         Err(_) => Reached::Nobody,
     }
 }
@@ -154,6 +156,18 @@ mod tests {
         drop(lock);
         once(|| (!owned(&sock)).then_some(()));
         assert!(matches!(once(refused), Reached::Nobody));
+    }
+
+    /// One that holds the lock and has taken its socket file away, as a
+    /// daemon does just before it ends, listens there no more.
+    #[test]
+    fn a_daemon_whose_socket_file_is_gone_is_nobody_that_listens() {
+        let dir = alt_os::temp::tempdir().unwrap();
+        let sock = dir.path().join("daemon.sock");
+        let (_listener, _lock) = listen(&sock).unwrap();
+        std::fs::remove_file(&sock).unwrap();
+        assert!(owned(&sock));
+        assert!(matches!(reach(&sock), Reached::Nobody));
     }
 
     /// One that asks whether the lock is held, and holds it shared while

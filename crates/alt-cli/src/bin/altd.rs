@@ -82,9 +82,7 @@ mod unix {
         alt_cli::native::owned::ensure_store_owned(&alt_dir)?;
         let sock_path = alt_dir.join("daemon.sock");
 
-        // the lock is let go of once the socket file is gone, with the
-        // end of this function
-        let (listener, _owned) = alt_cli::daemon_meta::listen(&sock_path)?;
+        let (listener, owned) = alt_cli::daemon_meta::listen(&sock_path)?;
         // tells clients which `altd` this is and what it declares: one
         // whose own `altd` is another build stops this daemon and starts
         // its own. A daemon that cannot tell does not serve: its clients
@@ -134,6 +132,9 @@ mod unix {
         // any thread still finishing its write-back ends before we tear down
         workers.finish();
         let _ = std::fs::remove_file(&sock_path);
+        // let go of as soon as the socket file is gone, not once the store
+        // is closed: a client finds no daemon there from now on
+        drop(owned);
         Ok(())
     }
 
