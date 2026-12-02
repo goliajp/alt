@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: write the primary email of an account as code, and keep an account and what it is on one line
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/src/settings-admin.tsx
+touched: workbench/src/style-pages.css
