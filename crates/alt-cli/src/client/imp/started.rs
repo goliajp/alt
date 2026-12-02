@@ -91,11 +91,10 @@ pub(super) fn make_way(alt_dir: &Path, sock: &Path, running: &Daemon, mute: bool
         _ => None,
     };
     let Some(named) = named else {
-        // one whose queue is full listens all the same
-        return match alt_os::socket::connect_at_once(sock) {
-            Ok(_) => Way::Held,
-            Err(full) if full.kind() == std::io::ErrorKind::WouldBlock => Way::Held,
-            Err(_) => Way::Clear,
+        // one that takes no connection listens all the same
+        return match daemon_meta::reach(sock) {
+            daemon_meta::Reached::Nobody => Way::Clear,
+            _ => Way::Held,
         };
     };
     let why = match daemon_meta::halt(sock, named, Duration::from_secs(2)) {

@@ -48,7 +48,7 @@ mod unix {
     use std::io;
     use std::os::fd::AsRawFd;
     use std::os::unix::net::{UnixListener, UnixStream};
-    use std::path::{Path, PathBuf};
+    use std::path::PathBuf;
     use std::sync::Arc;
 
     use alt_cli::daemon::{self, Request};
@@ -82,7 +82,9 @@ mod unix {
         alt_cli::native::owned::ensure_store_owned(&alt_dir)?;
         let sock_path = alt_dir.join("daemon.sock");
 
-        let listener = bind(&sock_path)?;
+        // the lock is let go of once the socket file is gone, with the
+        // end of this function
+        let (listener, _owned) = alt_cli::daemon_meta::listen(&sock_path)?;
         // tells clients which `altd` this is and what it declares: one
         // whose own `altd` is another build stops this daemon and starts
         // its own. A daemon that cannot tell does not serve: its clients
@@ -141,26 +143,6 @@ mod unix {
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(DEFAULT_IDLE_MS)
-    }
-
-    /// Binds the listening socket, self-healing a stale socket file and bowing
-    /// out if a live daemon already owns it, or one whose queue is full.
-    fn bind(sock_path: &Path) -> Res<UnixListener> {
-        match UnixListener::bind(sock_path) {
-            Err(e) if e.kind() == io::ErrorKind::AddrInUse => {}
-            bound => return Ok(bound?),
-        }
-        // a socket file is in the way: a live daemon, or a stale file left by a crashed one?
-        match alt_os::socket::connect_at_once(sock_path) {
-            Ok(_) => Err("a daemon is already running for this repository".into()),
-            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
-                Err("a process listens for this repository and its queue is full".into())
-            }
-            Err(_) => {
-                let _ = std::fs::remove_file(sock_path);
-                Ok(UnixListener::bind(sock_path)?)
-            }
-        }
     }
 
     /// Blocks for the next connection up to `timeout_ms`, returning `None` on

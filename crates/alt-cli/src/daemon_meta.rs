@@ -19,6 +19,10 @@ use std::path::Path;
 mod halted;
 #[cfg(unix)]
 pub use halted::{Halted, halt, stop};
+#[cfg(unix)]
+mod owned;
+#[cfg(unix)]
+pub use owned::{Reached, listen, owned, reach};
 
 /// Declared by a daemon that records in the synced markers what it syncs.
 /// One that does not leaves the markers behind what is on disk, and what
@@ -97,7 +101,7 @@ pub enum Greeted {
     /// a daemon answers there that said anything else, or hung up
     Other,
     /// one listens there that did not say what it is in the time given,
-    /// or that takes no connection, its queue being full
+    /// or that takes no connection ([`Reached::Full`])
     Mute,
     /// nothing listens there
     Silent,
@@ -125,10 +129,10 @@ impl std::io::Read for Until<'_> {
 /// does not wait for room in a queue that is full.
 #[cfg(unix)]
 pub fn greet(sock: &Path, within: std::time::Duration) -> Greeted {
-    let mut stream = match alt_os::socket::connect_at_once(sock) {
-        Ok(stream) => stream,
-        Err(full) if full.kind() == std::io::ErrorKind::WouldBlock => return Greeted::Mute,
-        Err(_) => return Greeted::Silent,
+    let mut stream = match reach(sock) {
+        Reached::Taken(stream) => stream,
+        Reached::Full => return Greeted::Mute,
+        Reached::Nobody => return Greeted::Silent,
     };
     let until = std::time::Instant::now() + within;
     let said = (|| {
@@ -277,11 +281,22 @@ mod tests {
         fn listen(socket: std::ffi::c_int, backlog: std::ffi::c_int) -> std::ffi::c_int;
     }
 
-    /// A socket at `sock` that is listened on and whose queue is full:
-    /// nothing takes a connection from it, and a connection made the usual
-    /// way waits on Linux, with no end, for room. On macOS it is refused.
-    pub(super) fn full(sock: &Path) -> (std::os::unix::net::UnixListener, Vec<UnixStream>) {
+    /// What a socket at `sock` that is listened on and whose queue is
+    /// full holds: nothing takes a connection from it, and a connection
+    /// made the usual way waits on Linux, with no end, for room. On macOS
+    /// it is refused. The lock beside it is held, as a daemon of this
+    /// build holds it while it listens.
+    pub(super) type Full = (
+        std::os::unix::net::UnixListener,
+        Vec<UnixStream>,
+        std::fs::File,
+    );
+
+    /// That socket.
+    pub(super) fn full(sock: &Path) -> Full {
         use std::os::fd::AsRawFd;
+        let lock = std::fs::File::create(sock.with_extension("sock.lock")).unwrap();
+        assert!(alt_os::lock::try_acquire(&lock, alt_os::lock::Mode::Exclusive).unwrap());
         let listener = std::os::unix::net::UnixListener::bind(sock).unwrap();
         // SAFETY: listen takes no pointers; it only shortens the queue
         assert_eq!(unsafe { listen(listener.as_raw_fd(), 1) }, 0);
@@ -290,7 +305,7 @@ mod tests {
             queued.push(connected);
             assert!(queued.len() < 64, "the queue took {}", queued.len());
         }
-        (listener, queued)
+        (listener, queued, lock)
     }
 
     /// What `asked` gives, where it gives it within ten seconds: a call
@@ -303,8 +318,7 @@ mod tests {
     }
 
     /// A daemon whose queue is full is asked nothing and not waited for:
-    /// on Linux it is one that does not say what it is; on macOS the
-    /// connection is refused, as where nothing listens.
+    /// on Linux the queue tells it, on macOS the lock it holds.
     #[test]
     fn a_daemon_whose_queue_is_full_is_not_waited_for() {
         let dir = alt_os::temp::tempdir().unwrap();
@@ -312,9 +326,6 @@ mod tests {
         let _full = full(&sock);
         let asked = sock.clone();
         let greeted = bounded(move || greet(&asked, std::time::Duration::from_secs(5)));
-        match cfg!(target_os = "linux") {
-            true => assert!(matches!(greeted, Greeted::Mute)),
-            false => assert!(matches!(greeted, Greeted::Silent)),
-        }
+        assert!(matches!(greeted, Greeted::Mute));
     }
 }

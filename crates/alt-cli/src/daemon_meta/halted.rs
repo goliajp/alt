@@ -2,9 +2,10 @@
 //! the process which listens on the socket, so that a meta left by a
 //! daemon that is gone names no process to send a signal to.
 
-use std::io::ErrorKind::WouldBlock;
 use std::path::Path;
 use std::time::{Duration, Instant};
+
+use super::{Reached, reach};
 
 /// What came of stopping the daemon that listens on a socket.
 #[derive(Debug, PartialEq, Eq)]
@@ -26,7 +27,7 @@ pub enum Halted {
     /// the process named was sent SIGTERM and has ended, and what it
     /// listened with still takes connections: another process holds it
     Lingers,
-    /// what listens takes no connection, its queue being full: which
+    /// what listens takes no connection ([`Reached::Full`]): which
     /// process it is is not known, and none was signalled
     Full,
 }
@@ -42,10 +43,10 @@ pub enum Halted {
 /// one that runs, and a command for one that answers in its place.
 /// No connection here waits for room in a queue that is full.
 pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
-    let held = match alt_os::socket::connect_at_once(sock) {
-        Ok(held) => held,
-        Err(full) if full.kind() == WouldBlock => return Halted::Full,
-        Err(_) => return Halted::Gone,
+    let held = match reach(sock) {
+        Reached::Taken(held) => held,
+        Reached::Full => return Halted::Full,
+        Reached::Nobody => return Halted::Gone,
     };
     if alt_os::socket::peer_process(&held).ok() != Some(named) {
         return Halted::Another;
@@ -84,9 +85,10 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
 /// connections from and that has filled up does not keep this waiting:
 /// that one is not known to be another's, and may be the named one's.
 fn queued_by(sock: &Path, named: u32) -> bool {
-    match alt_os::socket::connect_at_once(sock) {
-        Ok(taken) => alt_os::socket::peer_process(&taken).ok() == Some(named),
-        Err(refused) => refused.kind() == WouldBlock,
+    match reach(sock) {
+        Reached::Taken(taken) => alt_os::socket::peer_process(&taken).ok() == Some(named),
+        Reached::Full => true,
+        Reached::Nobody => false,
     }
 }
 
@@ -98,10 +100,7 @@ fn queued_by(sock: &Path, named: u32) -> bool {
 pub fn stop(alt_dir: &Path) -> Result<(), String> {
     let sock = alt_dir.join("daemon.sock");
     // one that is full is not gone: what listens is not known
-    let listens = |sock: &Path| match alt_os::socket::connect_at_once(sock) {
-        Ok(_) => true,
-        Err(refused) => refused.kind() == WouldBlock,
-    };
+    let listens = |sock: &Path| !matches!(reach(sock), Reached::Nobody);
     if !listens(&sock) {
         return Ok(());
     }
@@ -163,9 +162,8 @@ mod tests {
     }
 
     /// What listens with a queue that is full is not waited for, and no
-    /// process is sent a signal for it, nor taken for gone where that can
-    /// be told: on Linux. On macOS the connection is refused, as where
-    /// nothing listens.
+    /// process is sent a signal for it, nor taken for gone: on Linux the
+    /// queue tells it, on macOS the lock it holds.
     #[test]
     fn what_listens_with_a_full_queue_is_not_waited_for_nor_sent_a_signal() {
         use crate::daemon_meta::tests::{bounded, full};
@@ -182,11 +180,10 @@ mod tests {
         let halted = bounded(move || halt(&at, pid, Duration::from_secs(5)));
         let alt_dir = dir.path().to_owned();
         let stopped = bounded(move || stop(&alt_dir));
-        let linux = cfg!(target_os = "linux");
-        assert_eq!(halted, if linux { Halted::Full } else { Halted::Gone });
+        assert_eq!(halted, Halted::Full);
         let full = "what listens on its socket takes no connection, its queue being full, and was \
                     sent no signal";
-        assert_eq!(stopped, if linux { Err(full.to_owned()) } else { Ok(()) });
+        assert_eq!(stopped, Err(full.to_owned()));
         assert!(named.try_wait().unwrap().is_none());
         named.kill().unwrap();
         named.wait().unwrap();

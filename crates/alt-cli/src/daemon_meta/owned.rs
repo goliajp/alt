@@ -1,0 +1,158 @@
+//! Whose place the socket of a daemon is. A daemon holds a lock on the
+//! file beside its socket for as long as it listens there, and lets go
+//! of it once the socket file is gone, or with its end, however it ends.
+//! A connection that is refused tells nothing on macOS where the lock is
+//! held: a queue that is full refuses there, as a socket nobody listens
+//! on does. One that listens and holds the lock is never taken for gone,
+//! on either system: no daemon is started, and none takes the place.
+
+use std::fs::File;
+use std::io;
+use std::io::ErrorKind::WouldBlock;
+use std::os::unix::net::{UnixListener, UnixStream};
+use std::path::{Path, PathBuf};
+
+use alt_os::lock::{Mode, try_acquire};
+
+/// The file beside `sock` whose lock the daemon that listens holds.
+fn lock_of(sock: &Path) -> PathBuf {
+    sock.with_extension("sock.lock")
+}
+
+/// Whether a process holds the lock beside `sock`: one that listens
+/// there, or did and is about to end. It is asked by holding the lock
+/// shared for a moment, and that keeps no daemon out: see [`own`].
+pub fn owned(sock: &Path) -> bool {
+    match File::open(lock_of(sock)) {
+        Ok(file) => matches!(try_acquire(&file, Mode::Shared), Ok(false)),
+        Err(_) => false,
+    }
+}
+
+/// What a connection to the socket of a daemon came to. None waits for
+/// room in a queue that is full.
+pub enum Reached {
+    /// one listens there and took the connection into its queue
+    Taken(UnixStream),
+    /// one listens there and takes no connection: its queue is full, or
+    /// the connection was refused while the lock beside it is held
+    Full,
+    /// nothing listens there
+    Nobody,
+}
+
+/// Connects to the daemon on `sock`.
+pub fn reach(sock: &Path) -> Reached {
+    match alt_os::socket::connect_at_once(sock) {
+        Ok(taken) => Reached::Taken(taken),
+        Err(full) if full.kind() == WouldBlock => Reached::Full,
+        Err(_) if owned(sock) => Reached::Full,
+        Err(_) => Reached::Nobody,
+    }
+}
+
+/// The lock beside `sock`, taken for this process; `None` where another
+/// holds it. One that holds it shared only asks whether it is held, and
+/// lets go at once: it is asked again then.
+fn own(sock: &Path) -> io::Result<Option<File>> {
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(lock_of(sock))?;
+    loop {
+        if try_acquire(&file, Mode::Exclusive)? {
+            return Ok(Some(file));
+        }
+        if !try_acquire(&file, Mode::Shared)? {
+            return Ok(None);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+}
+
+/// The socket a daemon listens on at `sock`, with the lock that says so,
+/// to be held for as long as it listens. A stale socket file is taken
+/// over; refused, with the reason, where another process listens there
+/// or holds the lock.
+pub fn listen(sock: &Path) -> Result<(UnixListener, File), String> {
+    let running = "a daemon is already running for this repository";
+    let Some(lock) = own(sock).map_err(|e| e.to_string())? else {
+        return Err(format!("{running}: it holds {}", lock_of(sock).display()));
+    };
+    let listener = match UnixListener::bind(sock) {
+        Err(e) if e.kind() == io::ErrorKind::AddrInUse => {
+            // one of a build that takes no lock may listen there
+            match alt_os::socket::connect_at_once(sock) {
+                Ok(_) => return Err(running.to_owned()),
+                Err(e) if e.kind() == WouldBlock => {
+                    return Err(
+                        "a process listens for this repository and its queue is full".into(),
+                    );
+                }
+                Err(_) => {
+                    let _ = std::fs::remove_file(sock);
+                    UnixListener::bind(sock)
+                }
+            }
+        }
+        bound => bound,
+    };
+    Ok((listener.map_err(|e| e.to_string())?, lock))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A second daemon does not take the place of one that listens, and
+    /// takes over the socket file one left behind once its lock is gone.
+    #[test]
+    fn the_place_of_a_daemon_is_taken_only_once_its_lock_is_let_go_of() {
+        let dir = alt_os::temp::tempdir().unwrap();
+        let sock = dir.path().join("daemon.sock");
+        let first = listen(&sock).unwrap();
+        assert!(owned(&sock));
+        let refused = listen(&sock).unwrap_err();
+        assert!(
+            refused.starts_with("a daemon is already running"),
+            "{refused}"
+        );
+        // ended without taking its socket file away
+        drop(first);
+        assert!(sock.exists());
+        assert!(!owned(&sock));
+        let (_listener, _lock) = listen(&sock).unwrap();
+        assert!(matches!(reach(&sock), Reached::Taken(_)));
+    }
+
+    /// A socket file nobody listens on is a full queue where the lock
+    /// beside it is held, and nobody's where it is not.
+    #[test]
+    fn a_refused_connection_is_taken_for_one_that_listens_while_the_lock_is_held() {
+        let dir = alt_os::temp::tempdir().unwrap();
+        let sock = dir.path().join("daemon.sock");
+        let (listener, lock) = listen(&sock).unwrap();
+        drop(listener);
+        assert!(matches!(reach(&sock), Reached::Full));
+        drop(lock);
+        assert!(matches!(reach(&sock), Reached::Nobody));
+    }
+
+    /// One that asks whether the lock is held, and holds it shared while
+    /// it asks, keeps no daemon out: the daemon takes it once it is let go.
+    #[test]
+    fn one_that_asks_whether_the_place_is_held_keeps_no_daemon_out() {
+        let dir = alt_os::temp::tempdir().unwrap();
+        let sock = dir.path().join("daemon.sock");
+        let asking = File::create(lock_of(&sock)).unwrap();
+        assert!(try_acquire(&asking, Mode::Shared).unwrap());
+        let let_go = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            drop(asking);
+        });
+        assert!(listen(&sock).is_ok());
+        let_go.join().unwrap();
+    }
+}
