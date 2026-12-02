@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: put the prompt text in any parameter named, whatever the function calls its own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/prompt/shell.rs
+touched: docs/shell.md
+touched: shell/zsh/functions/alt_prompt_info
