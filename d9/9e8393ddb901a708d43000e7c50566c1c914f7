@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: give what each line of an address card is called the room of its longest name
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/scripts/tour.mjs
+touched: workbench/src/style-pages.css
