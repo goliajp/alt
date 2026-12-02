@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say under a repository in a narrow list that its default branch is missing or that it has no commits
+author-type: human
+author: doracawl
+touched: workbench/src/pages/lists.tsx
+touched: workbench/src/shell-copy.ts
