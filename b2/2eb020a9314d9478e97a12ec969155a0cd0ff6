@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: name the first hidden character of a text in the note above it, with its line where a text has lines
+author-type: human
+author: doracawl
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/invisible.tsx
+touched: workbench/src/pages/commit.tsx
+touched: workbench/src/pages/file.tsx
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/shell-copy.ts
