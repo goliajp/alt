@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: read a page of the commits by an author a part at a time, as many as it likely holds, and keep what the history was at where asking whose they are fails
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/filtered.rs
+touched: crates/alt-server/src/browse/filtered/paged.rs
+touched: crates/alt-server/src/browse/filtered/paged_tests.rs
+touched: crates/alt-server/src/browse/history_state_tests.rs
