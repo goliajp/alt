@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a switch to a tag or a commit as git does, and say a switch on stderr
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/worktree.rs
+touched: crates/alt-cli/src/cli/worktree/switch.rs
+touched: crates/alt-cli/src/native/switch.rs
+touched: crates/alt-cli/tests/it/branch_start.rs
+touched: crates/alt-cli/tests/it/branches/branch_moved.rs
+touched: crates/alt-cli/tests/it/branches/branch_switch.rs
+touched: crates/alt-cli/tests/it/branches/reflog.rs
+touched: crates/alt-cli/tests/it/branches/switch_carry.rs
+touched: crates/alt-cli/tests/it/branches/switch_guess.rs
+touched: crates/alt-cli/tests/it/gitlink_said.rs
+touched: crates/alt-cli/tests/it/like_git.rs
