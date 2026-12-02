@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count a label whose width cannot be read as one that does not fit
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
