@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: name only the commands that take the events where core.fsmonitor is on
+author-type: human
+author: doracawl
+touched: README.md
