@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: collect what expired portable imports leave as the server runs
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/cloud_quota.rs
+touched: crates/alt-server-store/src/gc.rs
+touched: crates/alt-server-store/src/gc/imports.rs
+touched: crates/alt-server-store/tests/it/database/expiry.rs
+touched: crates/alt-server-store/tests/it/database/expiry/imports.rs
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/http/expiry.rs
+touched: crates/alt-server/tests/it/database/running.rs
+touched: crates/alt-server/tests/it/database/running/collected.rs
+touched: self-hosted/README.md
