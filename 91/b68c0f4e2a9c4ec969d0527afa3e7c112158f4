@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: perf
+summary: keep the prompt text in a parameter instead of a command substitution
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-cli/tests/fixtures/zsh/interactive.zsh
+touched: crates/alt-cli/tests/it/prompt/shell.rs
+touched: crates/alt-cli/tests/it/shell.rs
+touched: docs/shell.md
+touched: shell/zsh/functions/alt_prompt_arrived
+touched: shell/zsh/functions/alt_prompt_info
+touched: shell/zsh/functions/alt_prompt_setup
+touched: shell/zsh/functions/alt_prompt_update
+touched: shell/zsh/functions/prompt_alt
