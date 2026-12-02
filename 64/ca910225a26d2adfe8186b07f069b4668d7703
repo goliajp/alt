@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: write a setting with no value into the file the repository reads its own settings from
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/branches/track_setup.rs
