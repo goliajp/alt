@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: chore
+summary: satisfy clippy in the checkout batch
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files.rs
+touched: crates/alt-cli/src/native/checkout_files/batch.rs
