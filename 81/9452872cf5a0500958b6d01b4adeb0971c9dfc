@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: write out held appends when a store handle is dropped
+author-type: human
+author: doracawl
+touched: crates/alt-odb/tests/it/held_appends.rs
+touched: crates/alt-store/src/durable.rs
+touched: crates/alt-store/src/reclog/sync.rs
