@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the count of parents a history preview leaves out on one line, and part the list of parents from what follows it
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-parents.mjs
+touched: workbench/src/style-pages.css
