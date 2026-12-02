@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: keep where a renamed file was and where it is on one line of a narrow head
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
+touched: workbench/scripts/tour-ended.mjs
+touched: workbench/scripts/tour.mjs
+touched: workbench/src/diff/pane.tsx
+touched: workbench/src/style-pages.css
