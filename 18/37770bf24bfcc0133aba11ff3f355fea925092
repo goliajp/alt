@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: say what the server said before a push ended in an error, and clear the rest of a line as git does on a terminal
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/diagnostics.rs
+touched: crates/alt-cli/src/native/push.rs
+touched: crates/alt-cli/src/native/push/refused.rs
