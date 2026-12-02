@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: let a refspec with + move its ref alone other than forward, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/complete.rs
+touched: crates/alt-cli/src/native/push.rs
+touched: crates/alt-cli/src/native/push/spec.rs
+touched: crates/alt-cli/src/native/push_report.rs
+touched: crates/alt-cli/tests/it/net/push_followed.rs
+touched: crates/alt-cli/tests/it/prompt/shell.rs
