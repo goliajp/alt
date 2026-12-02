@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: leave out under forbid_force only the refs a push would force, and push the rest
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push/rejected.rs
+touched: crates/alt-cli/tests/it/net/push_outcome.rs
+touched: crates/alt-cli/tests/it/net/push_policy.rs
