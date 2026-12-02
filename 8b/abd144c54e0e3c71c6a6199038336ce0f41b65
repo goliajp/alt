@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: feat
+summary: clone a repository on this machine from a path or a file:// address as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/branch_args.rs
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/clone.rs
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/src/native/remotes.rs
+touched: crates/alt-cli/src/native/source.rs
+touched: crates/alt-cli/src/native/upload.rs
+touched: crates/alt-cli/src/native/wire.rs
+touched: crates/alt-cli/tests/fixtures/cli/remotes-push-fetch-clone.txt
+touched: crates/alt-cli/tests/it/clone_local.rs
+touched: crates/alt-cli/tests/it/main.rs
