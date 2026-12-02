@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: perf
+summary: write the orders of a kept history from its records read back
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/history_state.rs
+touched: crates/alt-server/src/browse/history_state_tests.rs
+touched: crates/alt-server/src/browse/history_waiting.rs
+touched: crates/alt-server/src/browse/history_waiting/base.rs
+touched: crates/alt-server/src/browse/history_waiting/kept.rs
+touched: crates/alt-server/src/browse/history_waiting/tests.rs
+touched: crates/alt-server/src/browse/resumed/written.rs
+touched: crates/alt-server/src/browse/resumed_file.rs
+touched: crates/alt-server/src/browse/resumed_tests.rs
