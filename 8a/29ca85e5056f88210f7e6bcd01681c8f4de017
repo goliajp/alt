@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: picture the page of an ended session in each language on a session of its own
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-ended.mjs
