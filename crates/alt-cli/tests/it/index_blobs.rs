@@ -275,10 +275,14 @@ fn a_daemon_answers_no_reader_from_an_add_that_was_never_synced() {
     let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     add_never_synced(dir, || drop(ok(alt(dir, &["tag", "v1"]))));
+    // the daemon is not to leave while it is idle between the commands,
+    // however long they take: it is ended with the scene
     let served = |args: &[&str]| {
         let mut command = alt_command(dir, args);
-        command.env_remove("ALT_NO_DAEMON");
-        command.env("ALT_DAEMON_IDLE_MS", "6000").output().unwrap()
+        command
+            .env_remove("ALT_NO_DAEMON")
+            .env_remove("ALT_DAEMON_IDLE_MS");
+        command.output().unwrap()
     };
     ok(served(&["branch"]));
     let daemon = fs::read(dir.join(".alt/daemon.meta")).unwrap();

@@ -9,12 +9,16 @@ use super::super::unconfirmed::{alt, alt_command, ok, stderr};
 use super::states::{Base, Step};
 use super::{changed, tree};
 
-/// Runs a command through the daemon of the repository; one it starts
-/// goes away by itself.
+/// Runs a command through the daemon of the repository. One it starts
+/// does not leave while it is idle between the commands of a test,
+/// however long they take, so that each is served by the same daemon:
+/// it is ended with the scene the repository is in.
 fn served(dir: &Path, args: &[&str]) -> Output {
     let mut command = alt_command(dir, args);
-    command.env_remove("ALT_NO_DAEMON");
-    command.env("ALT_DAEMON_IDLE_MS", "6000").output().unwrap()
+    command
+        .env_remove("ALT_NO_DAEMON")
+        .env_remove("ALT_DAEMON_IDLE_MS");
+    command.output().unwrap()
 }
 
 #[test]
