@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: tell on the preview and the changes of a commit whether a file is downloaded
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server-store/src/restored.rs
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/browse.rs
+touched: crates/alt-server/src/browse/changes.rs
+touched: crates/alt-server/src/browse/json_tests.rs
+touched: crates/alt-server/src/browse/objects.rs
+touched: crates/alt-server/src/browse/reader.rs
+touched: crates/alt-server/src/browse/restored_tests.rs
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/tests/fixtures/json/browse-pages.txt
+touched: crates/alt-server/tests/fixtures/json/browse-responses.txt
+touched: workbench/src/api.ts
