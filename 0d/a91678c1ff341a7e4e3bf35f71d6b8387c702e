@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: look at what a switch needs in the order git does, and refuse it for what is under way in git's words
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/branch/moved.rs
+touched: crates/alt-cli/src/native/switch.rs
+touched: crates/alt-cli/src/native/switch/made.rs
+touched: crates/alt-cli/tests/it/branches.rs
+touched: crates/alt-cli/tests/it/branches/merge_criss_cross.rs
+touched: crates/alt-cli/tests/it/branches/switch_order.rs
