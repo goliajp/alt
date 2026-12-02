@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: name the parts a history kept written out is read in
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/history_state.rs
