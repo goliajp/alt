@@ -12,6 +12,7 @@ use alt_cli::daemon_meta::{CALLER_SIGNING, EXACT_STATS, HELLO, SYNCED_MARKERS};
 
 use crate::like_git::{alt, ok};
 
+mod full;
 mod gone;
 mod halted;
 mod mute;

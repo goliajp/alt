@@ -56,7 +56,7 @@ fn started(root: &Path) -> Stop {
 
 /// Whether the daemon of `root` takes a connection.
 fn listens(root: &Path) -> bool {
-    std::os::unix::net::UnixStream::connect(root.join(".alt/daemon.sock")).is_ok()
+    alt_os::socket::connect_at_once(&root.join(".alt/daemon.sock")).is_ok()
 }
 
 /// A service with the account `example-user` of the actor `alice`, which

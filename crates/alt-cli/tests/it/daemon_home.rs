@@ -55,7 +55,7 @@ fn a_file_included_from_the_home_is_the_callers_whichever_home_the_daemon_has() 
     assert!(as_is.contains("a/caf\u{e9}.txt"), "{as_is}");
 
     let socket = repo.join(".alt/daemon.sock");
-    let listens = || std::os::unix::net::UnixStream::connect(&socket).is_ok();
+    let listens = || alt_os::socket::connect_at_once(&socket).is_ok();
     // a daemon started in each of the two homes, then a caller from each
     for theirs in [plain, raw] {
         let begun = std::time::Instant::now();

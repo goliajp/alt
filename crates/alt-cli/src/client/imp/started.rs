@@ -74,6 +74,9 @@ fn say_of_another(named: u32, why: &str) {
 
 const SUSPENDED: &str = "is stopped by a signal, to end once it is continued";
 
+const FULL: &str = "what listens in its place takes no connection, its queue being full, and is \
+                    left alone";
+
 const LINGERS: &str = "was stopped, and what it listened with is still held by another process";
 
 /// Has the daemon that listens on `sock` stop where `daemon.meta` says
@@ -88,8 +91,10 @@ pub(super) fn make_way(alt_dir: &Path, sock: &Path, running: &Daemon, mute: bool
         _ => None,
     };
     let Some(named) = named else {
-        return match UnixStream::connect(sock) {
+        // one whose queue is full listens all the same
+        return match alt_os::socket::connect_at_once(sock) {
             Ok(_) => Way::Held,
+            Err(full) if full.kind() == std::io::ErrorKind::WouldBlock => Way::Held,
             Err(_) => Way::Clear,
         };
     };
@@ -97,7 +102,7 @@ pub(super) fn make_way(alt_dir: &Path, sock: &Path, running: &Daemon, mute: bool
         Halted::Stopped if mute => return Way::Cleared(named),
         // gone of itself, or stopped as another build's is, without a word
         Halted::Gone | Halted::Stopped => return Way::Clear,
-        Halted::Another | Halted::Denied if !mute => return Way::Held,
+        Halted::Another | Halted::Denied | Halted::Full if !mute => return Way::Held,
         Halted::Another => {
             say("another process listens in its place and is left alone");
             return Way::Held;
@@ -106,6 +111,10 @@ pub(super) fn make_way(alt_dir: &Path, sock: &Path, running: &Daemon, mute: bool
             say(&format!(
                 "there is no permission to send process {named} a signal"
             ));
+            return Way::Held;
+        }
+        Halted::Full => {
+            say(FULL);
             return Way::Held;
         }
         Halted::Stays => "was sent SIGTERM and has not stopped",

@@ -1,6 +1,5 @@
 //! Answering only reads, whoever answers.
 
-use std::os::unix::net::UnixStream;
 use std::path::Path;
 
 use super::{alt, answer, asked, repository};
@@ -57,7 +56,10 @@ fn the_daemon_answers_as_the_command_itself_does() {
         assert_eq!(asked(root, line, true), answer(root, line), "{line}");
     }
     let sock = root.join(".alt").join("daemon.sock");
-    assert!(UnixStream::connect(&sock).is_ok(), "no daemon came up");
+    assert!(
+        alt_os::socket::connect_at_once(&sock).is_ok(),
+        "no daemon came up"
+    );
 }
 
 #[test]

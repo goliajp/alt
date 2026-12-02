@@ -254,5 +254,5 @@ fn the_daemon_says_what_the_command_itself_says() {
     std::fs::write(repo.join("new"), "n\n").unwrap();
     assert_eq!(told(repo, &[], true), state(repo));
     let sock = repo.join(".alt").join("daemon.sock");
-    assert!(std::os::unix::net::UnixStream::connect(&sock).is_ok());
+    assert!(alt_os::socket::connect_at_once(&sock).is_ok());
 }

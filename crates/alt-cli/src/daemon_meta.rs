@@ -96,7 +96,8 @@ pub enum Greeted {
     Ours(std::os::unix::net::UnixStream),
     /// a daemon answers there that said anything else, or hung up
     Other,
-    /// one listens there that did not say what it is in the time given
+    /// one listens there that did not say what it is in the time given,
+    /// or that takes no connection, its queue being full
     Mute,
     /// nothing listens there
     Silent,
@@ -120,11 +121,14 @@ impl std::io::Read for Until<'_> {
 }
 
 /// Connects to the daemon on `sock` and asks it what it is, waiting no
-/// longer than `within`, all told, for it to have said.
+/// longer than `within`, all told, for it to have said. The connection
+/// does not wait for room in a queue that is full.
 #[cfg(unix)]
 pub fn greet(sock: &Path, within: std::time::Duration) -> Greeted {
-    let Ok(mut stream) = std::os::unix::net::UnixStream::connect(sock) else {
-        return Greeted::Silent;
+    let mut stream = match alt_os::socket::connect_at_once(sock) {
+        Ok(stream) => stream,
+        Err(full) if full.kind() == std::io::ErrorKind::WouldBlock => return Greeted::Mute,
+        Err(_) => return Greeted::Silent,
     };
     let until = std::time::Instant::now() + within;
     let said = (|| {
@@ -267,5 +271,50 @@ mod tests {
         assert!(matches!(greeted, Greeted::Mute));
         assert!(began.elapsed() < std::time::Duration::from_millis(1500));
         slow.join().unwrap();
+    }
+
+    unsafe extern "C" {
+        fn listen(socket: std::ffi::c_int, backlog: std::ffi::c_int) -> std::ffi::c_int;
+    }
+
+    /// A socket at `sock` that is listened on and whose queue is full:
+    /// nothing takes a connection from it, and a connection made the usual
+    /// way waits on Linux, with no end, for room. On macOS it is refused.
+    pub(super) fn full(sock: &Path) -> (std::os::unix::net::UnixListener, Vec<UnixStream>) {
+        use std::os::fd::AsRawFd;
+        let listener = std::os::unix::net::UnixListener::bind(sock).unwrap();
+        // SAFETY: listen takes no pointers; it only shortens the queue
+        assert_eq!(unsafe { listen(listener.as_raw_fd(), 1) }, 0);
+        let mut queued = Vec::new();
+        while let Ok(connected) = alt_os::socket::connect_at_once(sock) {
+            queued.push(connected);
+            assert!(queued.len() < 64, "the queue took {}", queued.len());
+        }
+        (listener, queued)
+    }
+
+    /// What `asked` gives, where it gives it within ten seconds: a call
+    /// that would wait without end fails the test instead.
+    pub(super) fn bounded<T: Send + 'static>(asked: impl FnOnce() -> T + Send + 'static) -> T {
+        let (said, heard) = std::sync::mpsc::channel();
+        std::thread::spawn(move || said.send(asked()));
+        let waited = heard.recv_timeout(std::time::Duration::from_secs(10));
+        waited.expect("it waited on past ten seconds")
+    }
+
+    /// A daemon whose queue is full is asked nothing and not waited for:
+    /// on Linux it is one that does not say what it is; on macOS the
+    /// connection is refused, as where nothing listens.
+    #[test]
+    fn a_daemon_whose_queue_is_full_is_not_waited_for() {
+        let dir = alt_os::temp::tempdir().unwrap();
+        let sock = dir.path().join("s");
+        let _full = full(&sock);
+        let asked = sock.clone();
+        let greeted = bounded(move || greet(&asked, std::time::Duration::from_secs(5)));
+        match cfg!(target_os = "linux") {
+            true => assert!(matches!(greeted, Greeted::Mute)),
+            false => assert!(matches!(greeted, Greeted::Silent)),
+        }
     }
 }

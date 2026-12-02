@@ -56,7 +56,7 @@ impl Daemon {
         // real failure, so a tight bound here only produces false negatives.
         let deadline = Instant::now() + Duration::from_secs(30);
         while Instant::now() < deadline {
-            if UnixStream::connect(&sock).is_ok() {
+            if alt_os::socket::connect_at_once(&sock).is_ok() {
                 return Daemon { child, sock };
             }
             std::thread::sleep(Duration::from_millis(5));
@@ -85,7 +85,7 @@ impl Daemon {
 }
 
 fn exchange(sock: &Path, req: &Request) -> Response {
-    let mut stream = UnixStream::connect(sock).unwrap();
+    let mut stream = alt_os::socket::connect_at_once(sock).unwrap();
     daemon::write_frame(&mut stream, &req.encode()).unwrap();
     let mut buf = Vec::new();
     let len = read_one_frame(&mut stream, &mut buf);
@@ -543,7 +543,7 @@ fn daemon_reads_stay_coherent_under_concurrent_external_writers() {
             let mut reads = 0u32;
             while !stop.load(std::sync::atomic::Ordering::Relaxed) {
                 // open a fresh connection per request (daemon: one cmd/conn)
-                if let Ok(mut s) = UnixStream::connect(&sock) {
+                if let Ok(mut s) = alt_os::socket::connect_at_once(&sock) {
                     let req = Request {
                         args: vec!["branch".into(), "--json".into()],
                         cwd: root.clone(),
@@ -942,7 +942,7 @@ fn lost_response_after_execution_replays_the_durable_bytes_after_restart() {
             id: Some(id),
             drawn: false,
         };
-        let mut stream = UnixStream::connect(&daemon.sock).unwrap();
+        let mut stream = alt_os::socket::connect_at_once(&daemon.sock).unwrap();
         daemon::write_frame(&mut stream, &req.encode()).unwrap();
         // Deliberately discard the response after a complete request frame.
         stream.shutdown(std::net::Shutdown::Both).unwrap();
@@ -1019,7 +1019,7 @@ fn protected_override_is_per_request_in_a_warm_daemon() {
     ok(alt(root.path(), &["flow", "init"]));
     let daemon = Daemon::start(&root.path().join(".alt"));
     let exchange = |request: &Request| {
-        let mut stream = UnixStream::connect(&daemon.sock).unwrap();
+        let mut stream = alt_os::socket::connect_at_once(&daemon.sock).unwrap();
         daemon::write_frame(&mut stream, &request.encode()).unwrap();
         Response::decode(&daemon::read_frame(&mut stream).unwrap()).unwrap()
     };

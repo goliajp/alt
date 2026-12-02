@@ -200,7 +200,7 @@ fn a_command_through_the_daemon_reads_the_configuration_of_its_caller() {
     for (home, section) in [(first, "section one"), (second, "section two")] {
         let served = ok(through_daemon(home, repo, &["diff"]));
         assert!(
-            std::os::unix::net::UnixStream::connect(&socket).is_ok(),
+            alt_os::socket::connect_at_once(&socket).is_ok(),
             "no daemon served the command"
         );
         let head = served.lines().rfind(|l| l.starts_with("@@")).unwrap();

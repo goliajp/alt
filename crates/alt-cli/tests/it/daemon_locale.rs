@@ -82,7 +82,7 @@ fn a_locale_on_the_callers_path_is_found_whichever_path_the_daemon_has() {
     assert!(!missed[1].ends_with("def first(self):"), "{missed:?}");
 
     let socket = repo.join(".alt/daemon.sock");
-    let listens = || std::os::unix::net::UnixStream::connect(&socket).is_ok();
+    let listens = || alt_os::socket::connect_at_once(&socket).is_ok();
     // a daemon with each of the two paths, then a caller with each
     for theirs in [None, Some(locales)] {
         let begun = std::time::Instant::now();

@@ -7,7 +7,7 @@
 //! at-most-once — a write whose response is lost after sending errors out
 //! rather than risking a double write.
 
-use std::os::unix::net::{UnixListener, UnixStream};
+use std::os::unix::net::UnixListener;
 use std::path::Path;
 use std::process::Output;
 use std::thread;
@@ -77,7 +77,7 @@ fn client_routes_reads_through_an_autospawned_daemon() {
 
     // routing actually went through a daemon: one is now listening on the socket
     assert!(
-        UnixStream::connect(&sock).is_ok(),
+        alt_os::socket::connect_at_once(&sock).is_ok(),
         "no daemon came up at {}",
         sock.display()
     );
@@ -94,7 +94,7 @@ fn client_reuses_a_running_daemon() {
     let first = ok(alt(root, &["status", "--json"], true));
     // wait until the daemon is up, then a second call hits the warm one
     let deadline = Instant::now() + Duration::from_secs(5);
-    while Instant::now() < deadline && UnixStream::connect(&sock).is_err() {
+    while Instant::now() < deadline && alt_os::socket::connect_at_once(&sock).is_err() {
         std::thread::sleep(Duration::from_millis(5));
     }
     let second = ok(alt(root, &["status", "--json"], true));
@@ -114,7 +114,7 @@ fn client_log_sees_external_commits_through_the_warm_daemon() {
     let before = ok(alt(root, &["log", "--json"], true));
     assert!(before.contains("\"message\":\"base\\n\""), "{before}");
     let deadline = Instant::now() + Duration::from_secs(5);
-    while Instant::now() < deadline && UnixStream::connect(&sock).is_err() {
+    while Instant::now() < deadline && alt_os::socket::connect_at_once(&sock).is_err() {
         std::thread::sleep(Duration::from_millis(5));
     }
 
@@ -140,7 +140,7 @@ fn client_falls_back_when_daemon_disabled() {
     let out = ok(alt(root, &["status", "--json"], false));
     assert!(out.contains("\"schema_version\""), "{out}");
     assert!(
-        UnixStream::connect(&sock).is_err(),
+        alt_os::socket::connect_at_once(&sock).is_err(),
         "disabled path must not spawn a daemon"
     );
 }

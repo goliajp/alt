@@ -144,20 +144,22 @@ mod unix {
     }
 
     /// Binds the listening socket, self-healing a stale socket file and bowing
-    /// out if a live daemon already owns it.
+    /// out if a live daemon already owns it, or one whose queue is full.
     fn bind(sock_path: &Path) -> Res<UnixListener> {
         match UnixListener::bind(sock_path) {
-            Ok(l) => Ok(l),
-            Err(e) if e.kind() == io::ErrorKind::AddrInUse => {
-                // a socket file is in the way: a live daemon, or a stale file
-                // left by a crashed one?
-                if UnixStream::connect(sock_path).is_ok() {
-                    return Err("a daemon is already running for this repository".into());
-                }
+            Err(e) if e.kind() == io::ErrorKind::AddrInUse => {}
+            bound => return Ok(bound?),
+        }
+        // a socket file is in the way: a live daemon, or a stale file left by a crashed one?
+        match alt_os::socket::connect_at_once(sock_path) {
+            Ok(_) => Err("a daemon is already running for this repository".into()),
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                Err("a process listens for this repository and its queue is full".into())
+            }
+            Err(_) => {
                 let _ = std::fs::remove_file(sock_path);
                 Ok(UnixListener::bind(sock_path)?)
             }
-            Err(e) => Err(e.into()),
         }
     }
 
@@ -175,18 +177,16 @@ mod unix {
                 revents: 0,
             }];
             let rc = unsafe { alt_os::sys::poll(fds.as_mut_ptr(), 1, timeout_ms) };
-            if rc < 0 {
-                let e = io::Error::last_os_error();
-                if e.kind() == io::ErrorKind::Interrupted {
-                    continue; // a signal interrupted the wait; keep waiting
-                }
+            match rc {
+                0 => return Ok(None), // timed out idle
+                1.. => return listener.accept().map(|(stream, _)| Some(stream)),
+                _ => {}
+            }
+            let e = io::Error::last_os_error();
+            // a wait a signal interrupted goes on
+            if e.kind() != io::ErrorKind::Interrupted {
                 return Err(e);
             }
-            if rc == 0 {
-                return Ok(None); // timed out idle
-            }
-            let (stream, _addr) = listener.accept()?;
-            return Ok(Some(stream));
         }
     }
 

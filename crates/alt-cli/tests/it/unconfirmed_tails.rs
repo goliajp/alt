@@ -372,7 +372,7 @@ fn a_command_the_daemon_runs_says_what_it_cut() {
     assert!(wrote.status.success(), "{}", stderr(&wrote));
     let socket = dir.join(".alt/daemon.sock");
     assert!(
-        std::os::unix::net::UnixStream::connect(socket).is_ok(),
+        alt_os::socket::connect_at_once(&socket).is_ok(),
         "the command did not go through a daemon"
     );
     assert_eq!(warned(&wrote), told, "{}", stderr(&wrote));
