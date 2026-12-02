@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: read the count of an add from its JSON and expect a quiet add
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/add_ignore.rs
+touched: crates/alt-cli/tests/it/gitlink_said.rs
+touched: crates/alt-cli/tests/it/hooks/transaction.rs
