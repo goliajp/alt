@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: pass the fetch refspecs of the remote by the reference found
+author-type: human
+author: doracawl
+touched: crates/alt-args/tests/it/given_again.rs
+touched: crates/alt-cli/src/native.rs
