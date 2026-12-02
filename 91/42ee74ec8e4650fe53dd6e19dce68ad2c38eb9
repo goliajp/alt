@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: say nothing of a variable not set, and end as git ends
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/config_cmd.rs
+touched: crates/alt-cli/src/native/said.rs
+touched: crates/alt-cli/tests/it/branches/branch_moved.rs
+touched: crates/alt-cli/tests/it/branches/remote_settings.rs
+touched: crates/alt-cli/tests/it/config.rs
