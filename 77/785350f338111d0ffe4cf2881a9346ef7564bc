@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: end a broken line of a path with its separator rather than begin the next with it
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-ended.mjs
+touched: workbench/src/shell/parts.tsx
