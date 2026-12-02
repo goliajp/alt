@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: count the answers a large commit is read in and cover path history
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/history_shown_tests.rs
+touched: crates/alt-server/src/browse/history_state_tests.rs
+touched: crates/alt-server/tests/it/database/browser/history_slow.rs
