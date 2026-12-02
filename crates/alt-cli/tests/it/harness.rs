@@ -70,9 +70,18 @@ pub fn write_program(path: &std::path::Path, text: &str) {
     assert!(writer.wait().unwrap().success(), "{}", path.display());
 }
 
-/// Copies the program at `from` to `to`, by a process of its own, for
-/// what [`write_program`] is.
+/// Puts the program at `from` at `to` too, for a test that changes
+/// neither: as a second name of the same file, so that no test writes
+/// a copy of a program of a hundred and more megabytes, where the two
+/// are on one file system. A test of the daemon does that by the dozen,
+/// and a machine whose disk is busy took seconds over a write of any
+/// process then. Where they are not, it is copied, by a process of its
+/// own, for what [`write_program`] is.
 pub fn copy_program(from: &std::path::Path, to: &std::path::Path) {
+    match std::fs::hard_link(from, to) {
+        Err(e) if e.kind() == std::io::ErrorKind::CrossesDevices => {}
+        linked => return linked.unwrap(),
+    }
     let copied = apart_command("cp").arg(from).arg(to).status();
     assert!(copied.unwrap().success(), "{}", to.display());
 }
