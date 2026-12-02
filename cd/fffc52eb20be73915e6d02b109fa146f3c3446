@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: keep the parents of a commit of many parents within a few scrolling lines, and tour merges of nine and of 2100 parents
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-far.mjs
+touched: workbench/scripts/tour-parents.mjs
+touched: workbench/scripts/tour.mjs
+touched: workbench/src/pages/commit.tsx
+touched: workbench/src/style-pages.css
