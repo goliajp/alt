@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: give the hooks of a command run outside any repository no GIT_PREFIX, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/hooks.rs
+touched: crates/alt-cli/src/hooks/around.rs
+touched: crates/alt-cli/tests/it/hooks/checkout.rs
