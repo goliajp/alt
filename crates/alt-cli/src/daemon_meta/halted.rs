@@ -11,7 +11,8 @@ use std::time::{Duration, Instant};
 pub enum Halted {
     /// nothing listened there: no process was sent a signal
     Gone,
-    /// the process named was sent SIGTERM and has ended
+    /// the process named was sent SIGTERM and has ended, and no
+    /// connection to the socket is taken into a queue of its any more
     Stopped,
     /// the process that listens is not the one named: none was signalled
     Another,
@@ -22,13 +23,20 @@ pub enum Halted {
     /// the process named is stopped by a signal: SIGTERM, which it was
     /// sent, ends it once it is continued, and it was not waited for
     Suspended,
+    /// the process named was sent SIGTERM and has ended, and what it
+    /// listened with still takes connections: another process holds it
+    Lingers,
 }
 
 /// Sends SIGTERM to the process `named` where it is the one that listens
-/// on `sock`, and waits for it to have ended, no longer than `within`.
-/// The process is asked of, not the socket: a connection made to see
-/// whether one still listens stays in its queue until it is taken, and
-/// what listens there afterwards may be a daemon another command began.
+/// on `sock`, and waits for it to have ended and for its queue to take
+/// no connection, no longer than `within` in all. The process is asked
+/// of first, not the socket: a connection made to see whether one still
+/// listens stays in its queue until it is taken, and what listens there
+/// afterwards may be a daemon another command began. Once the process
+/// has ended, what it listened with may still take a connection for a
+/// moment, and hang up on it; a daemon started then would take that for
+/// one that runs, and a command for one that answers in its place.
 pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     let Ok(held) = UnixStream::connect(sock) else {
         return Halted::Gone;
@@ -53,9 +61,26 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     while !alt_os::process::ended(named) && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(20));
     }
-    match alt_os::process::ended(named) {
-        true => Halted::Stopped,
-        false => Halted::Stays,
+    if !alt_os::process::ended(named) {
+        return Halted::Stays;
+    }
+    while queued_by(sock, named) && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    match queued_by(sock, named) {
+        true => Halted::Lingers,
+        false => Halted::Stopped,
+    }
+}
+
+/// Whether a connection to `sock` may be taken into a queue of the
+/// process `named`. It is made at once, so that a queue nobody takes
+/// connections from and that has filled up does not keep this waiting:
+/// that one is not known to be another's, and may be the named one's.
+fn queued_by(sock: &Path, named: u32) -> bool {
+    match alt_os::socket::connect_at_once(sock) {
+        Ok(taken) => alt_os::socket::peer_process(&taken).ok() == Some(named),
+        Err(refused) => refused.kind() == std::io::ErrorKind::WouldBlock,
     }
 }
 
@@ -89,6 +114,10 @@ pub fn stop(alt_dir: &Path) -> Result<(), String> {
         Halted::Stays => Err(format!("process {named} was sent SIGTERM and goes on")),
         Halted::Suspended => Err(format!(
             "process {named} is stopped by a signal, and ends once it is continued"
+        )),
+        Halted::Lingers => Err(format!(
+            "process {named} was stopped, and what it listened with is still held by another \
+             process"
         )),
     }
 }
