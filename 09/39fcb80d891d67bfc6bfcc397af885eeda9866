@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wait for the verifier of an interrupted delivery to start, or for the export to end, not for ten seconds
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_delivery.rs
