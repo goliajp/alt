@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: keep two files over the line budget from growing
+author-type: human
+author: doracawl
+touched: crates/alt-pack-segment/tests/it/main.rs
+touched: crates/alt-server-store/src/transport.rs
