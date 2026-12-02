@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wait for a socket and a lock let go of to be gone from a child another test forked
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/owned.rs
