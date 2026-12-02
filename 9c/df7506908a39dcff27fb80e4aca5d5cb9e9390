@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: keep the daemon a reader test asks through for the whole test, not for an idle window
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/index_blobs.rs
+touched: crates/alt-cli/tests/it/readers/daemon.rs
