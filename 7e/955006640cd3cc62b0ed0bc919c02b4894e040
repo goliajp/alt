@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: keep the account name whole in a narrow window by moving the main pages into its menu
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-more.mjs
+touched: workbench/src/shell/Shell.tsx
+touched: workbench/src/style-narrow.css
+touched: workbench/src/style.css
