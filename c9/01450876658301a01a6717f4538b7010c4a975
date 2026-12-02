@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: keep the bindings of requests recorded before add -v and merge --no-commit and --no-verify
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/sequence_args.rs
+touched: crates/alt-cli/src/worktree_args.rs
