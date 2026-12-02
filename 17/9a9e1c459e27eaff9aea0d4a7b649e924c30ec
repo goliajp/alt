@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: draw a merge on the ground of any commit, so only the one under the cursor stands out
+author-type: human
+author: doracawl
+touched: workbench/src/style.css
