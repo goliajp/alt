@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: keep no change in a batched file a release build never reads
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/batch.rs
