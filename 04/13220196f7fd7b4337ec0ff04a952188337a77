@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count whole scans before a direct command rewrites the index
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_status.rs
