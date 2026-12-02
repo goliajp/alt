@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: tell what a refusal is answered with from one table, which a push kept alive says on its side band too
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/src/http/respond_tests.rs
