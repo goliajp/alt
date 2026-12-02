@@ -46,7 +46,9 @@ fn started<T: Send + 'static>(
 fn told(shared: &Shared, taken: Taken, lingers: bool) {
     let refusal = Response::from_string("the server has no room for another connection\n");
     let (stream, counted) = taken.apart();
-    let mut source = paced::Source::new(stream, shared.limits, None);
+    let Ok(mut source) = paced::Source::new(stream, shared.limits, None) else {
+        return;
+    };
     source.counted = Some(Box::new(counted));
     let sent = refusal.with_status_code(503).outgoing(true, false);
     let _ = sent.send(&mut source);

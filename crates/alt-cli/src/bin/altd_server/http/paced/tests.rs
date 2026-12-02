@@ -58,7 +58,7 @@ fn a_read_a_signal_breaks_into_is_gone_on_with() {
     const SIGUSR1: i32 = if cfg!(target_os = "linux") { 10 } else { 30 };
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let mut peer = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
-    let mut source = Source::new(listener.accept().unwrap().0, LIMITS, None);
+    let mut source = Source::new(listener.accept().unwrap().0, LIMITS, None).unwrap();
     let handler = handled as extern "C" fn(i32) as usize;
     unsafe { alt_os::sys::signal(SIGUSR1, handler) };
     let reader = unsafe { pthread_self() };

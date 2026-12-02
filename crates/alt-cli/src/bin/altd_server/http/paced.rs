@@ -16,10 +16,16 @@
 //!
 //! What a slow peer keeps is its connection and the thread of it, never
 //! a worker: see [`super`] for what bounds those.
+//!
+//! The socket of a connection does not block, and each wait on it is for
+//! the time left of the window: a read or a write with a timeout of the
+//! socket waits longer than that on macOS.
 
 use std::io::{self, Read, Write};
 use std::net::TcpStream;
 use std::time::{Duration, Instant};
+
+use alt_os::socket::{Ready, ready};
 
 /// What peers are given.
 #[derive(Debug, Clone, Copy)]
@@ -79,10 +85,9 @@ impl Pace {
     }
 }
 
-/// Whether `error` is that of a read or a write that is to be made again: one
-/// that waited its time out, or one a signal broke into. A read with a time to
-/// wait is not begun again by the system after a signal, whatever was asked
-/// for when the signal's handler was set, nor after a signal nothing handles.
+/// Whether `error` is that of a wait, a read or a write that is to be made
+/// again: a wait that took its time, one a signal broke into, or a read or a
+/// write that found nothing to do after all.
 fn again(error: &io::Error) -> bool {
     matches!(
         error.kind(),
@@ -110,8 +115,14 @@ pub(crate) struct Source {
 }
 
 impl Source {
-    pub(super) fn new(stream: TcpStream, limits: Limits, from: Option<std::net::IpAddr>) -> Self {
-        Source {
+    /// Reads and writes `stream`, which is made not to block.
+    pub(super) fn new(
+        stream: TcpStream,
+        limits: Limits,
+        from: Option<std::net::IpAddr>,
+    ) -> io::Result<Self> {
+        stream.set_nonblocking(true)?;
+        Ok(Source {
             counted: None,
             stream,
             held: Vec::new(),
@@ -121,7 +132,7 @@ impl Source {
             budget: u64::MAX,
             spent: 0,
             from,
-        }
+        })
     }
 
     /// What is read from here on is the head of a request.
@@ -171,10 +182,12 @@ impl Source {
         // moved in the window is looked at, and the next begins
         loop {
             let wait = self.pace.wait(&limits)?;
-            self.stream.set_read_timeout(Some(wait))?;
-            self.held.resize(had + 16 * 1024, 0);
-            let read = self.stream.read(&mut self.held[had..]);
-            self.held.truncate(had + *read.as_ref().unwrap_or(&0));
+            let read = ready(&self.stream, Ready::Read, wait).and_then(|()| {
+                self.held.resize(had + 16 * 1024, 0);
+                let read = self.stream.read(&mut self.held[had..]);
+                self.held.truncate(had + *read.as_ref().unwrap_or(&0));
+                read
+            });
             match read {
                 Err(error) if again(&error) => {}
                 read => return read,
@@ -197,8 +210,8 @@ impl Source {
         let mut rest = bytes;
         while !rest.is_empty() {
             let wait = sent.0.wait(&self.limits)?;
-            self.stream.set_write_timeout(Some(wait))?;
-            let wrote = match self.stream.write(rest) {
+            let wrote = ready(&self.stream, Ready::Write, wait);
+            let wrote = match wrote.and_then(|()| self.stream.write(rest)) {
                 Err(error) if again(&error) => continue,
                 wrote => wrote?,
             };
@@ -221,12 +234,17 @@ impl Source {
         let until = Instant::now() + self.limits.linger;
         let mut taken = [0u8; 16 * 1024];
         while let Some(left) = until.checked_duration_since(Instant::now()) {
-            if left.is_zero() || self.stream.set_read_timeout(Some(left)).is_err() {
+            if left.is_zero() {
                 break;
             }
-            match self.stream.read(&mut taken) {
+            let read = ready(&self.stream, Ready::Read, left);
+            match read.and_then(|()| self.stream.read(&mut taken)) {
                 Ok(read) if read > 0 => {}
-                Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        io::ErrorKind::Interrupted | io::ErrorKind::WouldBlock
+                    ) => {}
                 _ => break,
             }
         }

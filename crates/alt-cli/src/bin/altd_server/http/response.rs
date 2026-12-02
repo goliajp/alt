@@ -3,7 +3,7 @@
 use std::io::{self, Cursor, Read};
 
 use super::head::Header;
-use super::kept::piece;
+use super::kept::{Kept, piece};
 use super::paced::{Sent, Source};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -136,6 +136,18 @@ impl Outgoing {
             200 => self.length - begun,
             _ => 4 + ERROR.len() as u64 + self.length.min(TOLD),
         }
+    }
+
+    /// Sends the response on `source`, the rest of it where the keepalives
+    /// of `kept` began it: whether the connection goes on.
+    pub(super) fn answered(self, source: &mut Source, kept: Option<&Kept>) -> bool {
+        let last = self.last || kept.is_some_and(|kept| kept.sent && kept.last());
+        let sent = match kept {
+            Some(kept) if kept.broken => return false,
+            Some(kept) if kept.sent => self.send_rest(source, kept.begun(), kept.chunked()),
+            _ => self.send(source),
+        };
+        sent.is_ok() && !last
     }
 
     /// Writes the response to `source`, within the time a response of

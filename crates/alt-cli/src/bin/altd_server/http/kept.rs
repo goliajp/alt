@@ -17,7 +17,7 @@
 //! have answered with another status from then on is told in the side
 //! band of errors, as `upload-pack` tells what stopped it.
 
-use std::io::Write;
+use std::io::{self, Write};
 use std::net::TcpStream;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -164,11 +164,28 @@ impl Kept {
             self.sent = true;
         }
         piece(&mut out, KEEPALIVE, self.begun.chunked);
-        let mut to = watched;
-        let wrote = watched.set_write_timeout(Some(window));
-        self.broken = wrote.and_then(|()| to.write_all(&out)).is_err();
+        self.broken = written_within(watched, &out, window).is_err();
         self.next = Instant::now() + self.begun.every;
     }
+}
+
+/// Writes all of `bytes` to `socket`, which does not block, each write
+/// within `window`.
+fn written_within(mut socket: &TcpStream, mut bytes: &[u8], window: Duration) -> io::Result<()> {
+    while !bytes.is_empty() {
+        let wrote = alt_os::socket::ready(socket, alt_os::socket::Ready::Write, window);
+        match wrote.and_then(|()| socket.write(bytes)) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(wrote) => bytes = &bytes[wrote..],
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::Interrupted | io::ErrorKind::WouldBlock
+                ) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
 }
 
 /// `bytes` as a piece of a body, a chunk where it is `chunked`. Nothing
