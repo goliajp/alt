@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: look a name a remote has up among the refs, not as any revision
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/branch/guess.rs
