@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect a path history to pass the large commit by its index
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/history_slow.rs
