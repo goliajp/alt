@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: move the font stacks and the narrow layout out of the main stylesheet
+author-type: human
+author: doracawl
+touched: workbench/src/fonts.css
+touched: workbench/src/main.tsx
+touched: workbench/src/style-narrow.css
+touched: workbench/src/style.css
