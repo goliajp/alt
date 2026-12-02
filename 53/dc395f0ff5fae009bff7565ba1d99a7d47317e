@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold the notes above a file to their endings where a large file has one note
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-also.mjs
