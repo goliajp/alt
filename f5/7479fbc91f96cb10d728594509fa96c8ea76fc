@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a name no tag may have, and a tag there is already, in git's words and with its status
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/flow/tag.rs
+touched: crates/alt-cli/src/native/ref_names.rs
+touched: crates/alt-cli/tests/it/net/push_atomic.rs
+touched: crates/alt-cli/tests/it/tag.rs
