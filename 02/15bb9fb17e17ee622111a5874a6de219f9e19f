@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the search of a narrow top bar in place when the session is over
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-ended.mjs
+touched: workbench/src/style.css
