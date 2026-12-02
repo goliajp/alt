@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: name the first bytes of a push for what they are
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/git_packs.rs
