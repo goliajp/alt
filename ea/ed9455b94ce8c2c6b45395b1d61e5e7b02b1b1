@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: run out snapshot and request lifetimes by moving the database clock
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database.rs
+touched: crates/alt-server-store/tests/it/database/buffered_read.rs
+touched: crates/alt-server-store/tests/it/database/clock.rs
+touched: crates/alt-server-store/tests/it/database/segments.rs
