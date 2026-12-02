@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: list a directory with the stat of every entry in one call on macOS, and take a tracked file's stat from it
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/sys/macos.rs
+touched: crates/alt-os/src/sys/macos/attrlist.rs
+touched: crates/alt-worktree/src/fsdir.rs
+touched: crates/alt-worktree/src/fsdir/bulk.rs
+touched: crates/alt-worktree/src/fsdir/entries.rs
+touched: crates/alt-worktree/src/walk/listing.rs
