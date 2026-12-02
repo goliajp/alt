@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: tell what a failed push of a long history was answered and what the service logged last
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/history_long.rs
+touched: crates/alt-server/tests/it/database/browser/history_told.rs
+touched: crates/alt-server/tests/it/database/git.rs
