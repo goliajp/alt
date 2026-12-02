@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: tell the chain of deltas an object of a segment is made of
+author-type: human
+author: doracawl
+touched: crates/alt-pack-segment/src/chain.rs
+touched: crates/alt-pack-segment/src/lib.rs
+touched: crates/alt-pack-segment/src/stream.rs
+touched: crates/alt-server-store/src/packs.rs
