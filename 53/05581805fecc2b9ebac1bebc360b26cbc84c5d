@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wait for the receiving socket's ack before telling what a sender holds unacknowledged
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/paced.rs
