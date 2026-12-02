@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: no command takes what a daemon leaves for a change
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_leaves.rs
