@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: say where a history is kept when the memory for histories holds what other accounts go on with
+author-type: human
+author: doracawl
+touched: self-hosted/README.md
