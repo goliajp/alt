@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: keep a name in the title of what is not there whole when the title is broken
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-states.mjs
+touched: workbench/src/pages/commits.tsx
+touched: workbench/src/pages/files.tsx
+touched: workbench/src/pages/repo-frame.tsx
+touched: workbench/src/resource.test.ts
+touched: workbench/src/resource.tsx
+touched: workbench/src/style.css
