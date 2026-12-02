@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: keep the comment of the changes route on it
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/web_route/browse.rs
