@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: make the daemon socket listen before it is in place, and clear a stale one before taking the lock
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/owned.rs
