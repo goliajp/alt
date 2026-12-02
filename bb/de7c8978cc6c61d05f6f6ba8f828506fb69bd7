@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count the lines a name in a title takes by its height
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-states.mjs
