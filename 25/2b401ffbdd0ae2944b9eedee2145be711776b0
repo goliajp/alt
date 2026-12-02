@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read the times of commits waiting in a history of no path, where the commit of many parents is one step
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/browse/resumed_ways_tests.rs
