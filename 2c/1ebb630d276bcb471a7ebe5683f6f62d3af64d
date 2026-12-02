@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: hold store appends only where the appending thread asks, and import so
+author-type: human
+author: doracawl
+touched: crates/alt-import/src/lib.rs
+touched: crates/alt-odb/src/lib.rs
+touched: crates/alt-odb/tests/it/held_appends.rs
+touched: crates/alt-store/src/appending.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-store/src/packs.rs
+touched: crates/alt-store/src/packs/active.rs
