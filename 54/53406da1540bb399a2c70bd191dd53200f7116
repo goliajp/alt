@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: hold the notes of hidden characters and of refused downloads to what they name
+author-type: human
+author: doracawl
+touched: workbench/src/copy.test.ts
+touched: workbench/src/invisible.test.ts
