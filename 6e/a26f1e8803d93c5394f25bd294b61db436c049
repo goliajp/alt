@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell how far the paging of a long history is every few hundred pages
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/history_long.rs
