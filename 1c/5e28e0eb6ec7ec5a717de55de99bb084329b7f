@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: follow clones, swapped names, attributes, times and a file written twice alike in a watched tree on macOS
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/tests/it/main.rs
+touched: crates/alt-worktree/tests/it/watch_apfs.rs
