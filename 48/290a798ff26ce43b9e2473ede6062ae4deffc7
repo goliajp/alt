@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: picture each page of the tour once, in the state its name says, and hold every picture to differ
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-ended.mjs
+touched: workbench/scripts/tour-further.mjs
+touched: workbench/scripts/tour-more.mjs
+touched: workbench/scripts/tour-states.mjs
+touched: workbench/scripts/tour.mjs
