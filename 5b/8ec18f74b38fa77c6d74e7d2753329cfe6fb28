@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: sync the note of landed checkouts in order, once, not as state kept whole
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery/landed.rs
