@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: group the chunks of older versions of large blobs by lineage, keeping the newest version's chunks single
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/blob/repack.rs
+touched: crates/alt-store/tests/it/main.rs
+touched: crates/alt-store/tests/it/repack_chunked.rs
+touched: crates/alt-store/tests/it/repack_groups.rs
