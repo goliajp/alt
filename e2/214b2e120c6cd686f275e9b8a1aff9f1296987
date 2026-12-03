@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: judge pushed notes by whose commits they are, and refuse two updates to one ref in receive
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/identity.rs
+touched: crates/alt-cli/src/native/push/rejected.rs
+touched: crates/alt-cli/src/receive.rs
+touched: crates/alt-cli/src/receive/ref_tx.rs
+touched: crates/alt-cli/src/receive/sifted.rs
+touched: crates/alt-cli/tests/it/net.rs
+touched: crates/alt-cli/tests/it/net/alt_server_push.rs
+touched: crates/alt-cli/tests/it/net/altd_server_refuses.rs
+touched: crates/alt-cli/tests/it/net/push_policy_own.rs
+touched: docs/recovery.md
