@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: take a connection hung up on before its peer could be told for one the stopped daemon's queue took
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/left.rs
