@@ -59,6 +59,9 @@ impl NativeRepo<'_> {
             true => self.tree_state_reread(untracked)?,
             false => self.tree_state(untracked)?,
         };
+        if !json {
+            say_unwatched(&self.root);
+        }
         let conflicts = state.conflicts();
         let unmerged: std::collections::BTreeSet<BString> = conflicts.keys().cloned().collect();
         let mut st = state.status();
@@ -88,6 +91,19 @@ impl NativeRepo<'_> {
         writeln!(out, "On branch {short}")?;
         let quote = settings.get_bool("core", None, "quotepath").transpose()?;
         render_status(out, prefix, quote.unwrap_or(true), &st, &conflicts)
+    }
+}
+
+/// Says why the daemon does not watch the tree at `root`, where that is
+/// for want of what the system gives: commands are as right without it,
+/// and slower.
+fn say_unwatched(root: &std::path::Path) {
+    if let Some(why) = super::tree_state::unwatched(root) {
+        let said = format!(
+            "warning: the daemon does not watch this working tree for changes, and each command \
+             looks at all of it: {why}\n"
+        );
+        let _ = crate::diagnostics::emit(said.as_bytes());
     }
 }
 

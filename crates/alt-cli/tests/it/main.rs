@@ -221,6 +221,8 @@ mod scan_daemon;
 #[cfg(target_os = "linux")]
 mod scan_daemon_inputs;
 #[cfg(target_os = "linux")]
+mod scan_daemon_instances;
+#[cfg(target_os = "linux")]
 mod scan_daemon_mounts;
 mod scan_daemon_switch;
 #[cfg(target_os = "linux")]

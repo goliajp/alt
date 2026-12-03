@@ -2,14 +2,14 @@
 //! changes, so that a scan looks only where something happened.
 
 #[cfg(not(target_os = "linux"))]
-pub(in crate::native) use unwatched::wrote_file;
-#[cfg(not(target_os = "linux"))]
 pub(super) use unwatched::{forget, index_replaced, watched_scan, watches};
+#[cfg(not(target_os = "linux"))]
+pub(in crate::native) use unwatched::{unwatched, wrote_file};
 
 #[cfg(target_os = "linux")]
-pub(in crate::native) use linux::wrote_file;
-#[cfg(target_os = "linux")]
 pub(super) use linux::{forget, index_replaced, watched_scan, watches};
+#[cfg(target_os = "linux")]
+pub(in crate::native) use linux::{unwatched, wrote_file};
 
 #[cfg(not(target_os = "linux"))]
 mod unwatched {
@@ -23,6 +23,10 @@ mod unwatched {
 
     pub(in crate::native::tree_state) fn watches(_: &Path) -> bool {
         false
+    }
+
+    pub(in crate::native) fn unwatched(_: &Path) -> Option<&'static str> {
+        None
     }
 
     pub(in crate::native::tree_state) fn forget(_: &Path) {}
@@ -56,6 +60,7 @@ mod linux {
     use alt_worktree::{Delta, ScanOptions, Snapshot, Unanswered, Watched};
 
     use super::super::Res;
+    use super::super::lack::Lack;
 
     /// What decides whether a tree can be watched, as far as it can change
     /// while the process runs.
@@ -82,6 +87,8 @@ mod linux {
         /// not watched: tried again once the tree is on another basis than
         /// it was when watching failed or ended, never when there is none
         Off(Option<Basis>),
+        /// not watched for want of what the system gives each user
+        Short(Lack),
     }
 
     type Tree = Arc<Mutex<State>>;
@@ -127,17 +134,20 @@ mod linux {
         match state {
             State::New => true,
             State::Off(Some(then)) => *then != now(),
+            State::Short(lack) => *lack == Lack::Instances,
             State::Off(None) | State::Watched(_) => false,
         }
     }
 
-    /// What a tree is after watching it failed with `error`: running out
-    /// of watches, or of the queues they are on, does not pass by itself.
+    /// What a tree is after watching it failed with `error`: one that
+    /// ran out of watches, or of the queues they are on, is short of them.
     fn off(error: &std::io::Error, basis: Basis) -> State {
         const ENOSPC: i32 = 28;
         const EMFILE: i32 = 24;
+        const ENFILE: i32 = 23;
         match error.raw_os_error() {
-            Some(ENOSPC | EMFILE) => State::Off(None),
+            Some(ENOSPC) => State::Short(Lack::Watches),
+            Some(EMFILE | ENFILE) => State::Short(Lack::Instances),
             _ => State::Off(Some(basis)),
         }
     }
@@ -206,8 +216,10 @@ mod linux {
             Ok(delta) => Some(delta),
             Err(Unanswered::ScanFailed) => None,
             Err(Unanswered::Unwatched) => {
-                let basis = (!watched.out_of_watches()).then(|| Basis::of(root));
-                *state = State::Off(basis);
+                *state = match watched.out_of_watches() {
+                    true => State::Short(Lack::Watches),
+                    false => State::Off(Some(Basis::of(root))),
+                };
                 None
             }
         }
@@ -222,6 +234,16 @@ mod linux {
     /// Whether the tree at `root` is watched.
     pub(in crate::native::tree_state) fn watches(root: &Path) -> bool {
         known(root).is_some_and(|tree| matches!(*locked(&tree), State::Watched(_)))
+    }
+
+    /// Why the tree at `root`, which this process scanned, is not watched
+    /// where that is for want of what the system gives.
+    pub(in crate::native) fn unwatched(root: &Path) -> Option<&'static str> {
+        let tree = known(root)?;
+        match &*locked(&tree) {
+            State::Short(lack) => Some(lack.said()),
+            _ => None,
+        }
     }
 
     /// For the watched tree at `root`, whose index this process replaced:
@@ -301,10 +323,14 @@ mod linux {
         }
 
         #[test]
-        fn running_out_of_watches_is_not_tried_again_and_other_failures_are() {
+        fn running_out_of_watches_is_not_tried_again_and_of_instances_and_other_failures_is() {
             let failed = |code: i32| off(&std::io::Error::from_raw_os_error(code), basis(7, ""));
-            assert!(matches!(failed(28), State::Off(None)));
-            assert!(matches!(failed(24), State::Off(None)));
+            assert!(matches!(failed(28), State::Short(Lack::Watches)));
+            assert!(matches!(failed(24), State::Short(Lack::Instances)));
+            assert!(matches!(failed(23), State::Short(Lack::Instances)));
+            // other processes give instances back, and watches stay short
+            assert!(due(&failed(24), || basis(7, "")));
+            assert!(!due(&failed(28), || basis(7, "")));
             // no such directory, not supported
             assert!(matches!(failed(2), State::Off(Some(_))));
             assert!(matches!(failed(95), State::Off(Some(_))));
