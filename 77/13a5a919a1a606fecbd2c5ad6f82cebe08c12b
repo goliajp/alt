@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: notes of a kept actor published to alt-server by the native protocol
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database.rs
+touched: crates/alt-server-store/tests/it/database/noted.rs
