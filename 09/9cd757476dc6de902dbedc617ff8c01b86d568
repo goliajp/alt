@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: judge the refs a task integration writes as its transaction judges them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/task/delivery/integrate.rs
+touched: crates/alt-cli/tests/it/task_delivery.rs
