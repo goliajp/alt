@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: read the even clone reader by its receive buffer, a third of it each quarter window, so that the room it makes is told within every window
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_slow_readers.rs
+touched: crates/alt-os/src/socket.rs
+touched: crates/alt-os/src/sys.rs
+touched: crates/alt-os/src/sys/macos.rs
+touched: crates/alt-os/tests/it/main.rs
+touched: crates/alt-os/tests/it/socket.rs
+touched: crates/alt-os/tests/it/sys.rs
