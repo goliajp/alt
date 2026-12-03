@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: feat
+summary: add a commit graph of parents, generations and changed-path filters, read in place
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: Cargo.toml
+touched: crates/alt-commit-graph/Cargo.toml
+touched: crates/alt-commit-graph/src/bloom.rs
+touched: crates/alt-commit-graph/src/changed.rs
+touched: crates/alt-commit-graph/src/collect.rs
+touched: crates/alt-commit-graph/src/commits.rs
+touched: crates/alt-commit-graph/src/error.rs
+touched: crates/alt-commit-graph/src/extend.rs
+touched: crates/alt-commit-graph/src/format.rs
+touched: crates/alt-commit-graph/src/graph.rs
+touched: crates/alt-commit-graph/src/layer.rs
+touched: crates/alt-commit-graph/src/lib.rs
+touched: crates/alt-commit-graph/src/scan.rs
+touched: crates/alt-commit-graph/src/walk.rs
+touched: crates/alt-commit-graph/src/write.rs
+touched: crates/alt-commit-graph/tests/it/damage.rs
+touched: crates/alt-commit-graph/tests/it/history.rs
+touched: crates/alt-commit-graph/tests/it/main.rs
+touched: crates/alt-commit-graph/tests/it/store.rs
