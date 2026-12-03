@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: fix
+summary: wait for a stopped daemon by the events the system gives, not by the clock
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/daemon_meta/halted.rs
+touched: crates/alt-cli/src/daemon_meta/owned.rs
+touched: crates/alt-cli/src/daemon_meta/ready.rs
+touched: crates/alt-cli/tests/it/daemon_started/halted.rs
+touched: crates/alt-cli/tests/it/daemon_started/mute.rs
+touched: crates/alt-cli/tests/it/daemon_started/queued.rs
+touched: crates/alt-os/src/process.rs
+touched: crates/alt-os/src/process/exit.rs
+touched: crates/alt-os/src/socket.rs
+touched: crates/alt-os/src/socket/held.rs
+touched: crates/alt-os/src/sys/linux.rs
+touched: crates/alt-os/src/sys/macos.rs
+touched: crates/alt-os/tests/it/exit.rs
+touched: crates/alt-os/tests/it/layout.rs
+touched: crates/alt-os/tests/it/main.rs
