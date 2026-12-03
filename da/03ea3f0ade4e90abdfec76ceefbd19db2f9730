@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: wake pool threads on demand and bound the threads of a walk
+author-type: human
+author: doracawl
+touched: crates/alt-threads/src/bound.rs
+touched: crates/alt-threads/src/lib.rs
+touched: crates/alt-threads/tests/it/main.rs
+touched: crates/alt-worktree/src/walk.rs
