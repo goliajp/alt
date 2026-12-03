@@ -226,7 +226,7 @@ mod tests {
         let sock = Arc::new(dir.path().join("daemon.sock"));
         let asking = File::create(lock_of(&sock)).unwrap();
         assert!(try_acquire(&asking, Mode::Shared).unwrap());
-        let daemons = 4;
+        let daemons = 16;
         let ready = Arc::new(Barrier::new(daemons + 1));
         let (said, heard) = mpsc::channel();
         for _ in 0..daemons {

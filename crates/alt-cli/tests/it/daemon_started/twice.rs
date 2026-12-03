@@ -43,11 +43,21 @@ fn of_two_daemons_started_at_once_one_serves_where_a_client_reaches_it() {
         "{told}"
     );
     let (_, serving) = started.pop().unwrap();
+    // the other says which it is once it listens, which it may not yet
+    let until = Instant::now() + Duration::from_secs(30);
+    while alt_cli::daemon_meta::process(&alt_dir) != Some(serving.id()) {
+        assert!(
+            Instant::now() < until,
+            "the daemon left never said which it is"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let reached = alt_cli::daemon_meta::reach(&alt_dir.join("daemon.sock"));
+    assert!(matches!(reached, alt_cli::daemon_meta::Reached::Taken(_)));
+    drop(reached);
     let answered = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
     assert_eq!(String::from_utf8_lossy(&answered.stdout), head);
     assert_eq!(String::from_utf8_lossy(&answered.stderr), "");
-    let process = alt_cli::daemon_meta::process(&alt_dir);
-    assert_eq!(process, Some(serving.id()));
     // it leaves once it is idle
     drop(serving);
     dir.ended();
