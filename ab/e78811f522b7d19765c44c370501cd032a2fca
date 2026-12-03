@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: take the message of a merge commit from -m and -F, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/sequence.rs
+touched: crates/alt-cli/src/native/merge.rs
+touched: crates/alt-cli/src/native/merge/given.rs
+touched: crates/alt-cli/src/native/merge/named.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/sequence_args.rs
+touched: crates/alt-cli/tests/it/merge_named.rs
+touched: crates/alt-cli/tests/it/merge_named/message.rs
+touched: crates/alt-cli/tests/it/merge_named/settings.rs
+touched: crates/alt-cli/tests/it/sync_order.rs
