@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: compare what is said of a temp directory macOS reaches through a link by the path it is found at
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/exclude_dirs.rs
+touched: crates/alt-cli/tests/it/fsck.rs
