@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: keep the blake3 tree rows eight lanes wide unless the implementation has sixteen, and the ragged groups four
+author-type: human
+author: doracawl
+touched: crates/alt-hash/src/blake3.rs
+touched: crates/alt-hash/src/blake3/many.rs
+touched: crates/alt-hash/src/blake3/tree.rs
+touched: crates/alt-hash/src/blake3/tree/threads.rs
