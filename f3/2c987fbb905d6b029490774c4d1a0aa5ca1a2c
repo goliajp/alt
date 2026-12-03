@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: copy gate-old.sh beside the gate.sh the gate tests run, which sources it
+author-type: human
+author: doracawl
+touched: scripts/test-gate.py
