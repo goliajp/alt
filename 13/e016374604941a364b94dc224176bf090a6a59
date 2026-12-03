@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a request key an older alt recorded effects under on a version 2 log too, where the log holds nothing of it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/execution/framed.rs
