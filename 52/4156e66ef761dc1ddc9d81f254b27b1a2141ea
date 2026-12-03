@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: sync the directories of a local request with its result, and tell of a request whose intent a power cut took
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request/query.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/request_lost.rs
