@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: keep a chunk resolved from a delta as the base of the next one in its lineage
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/delta_cache.rs
+touched: crates/alt-store/src/lib.rs
