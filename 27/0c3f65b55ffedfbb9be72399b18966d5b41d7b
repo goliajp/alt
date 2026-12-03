@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: compare apply to the index, three-way merges, rejects, limits, fixes and conversions with git's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/apply/stats.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/applying.rs
+touched: crates/alt-cli/tests/it/readers/commands.rs
