@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: run the lock test in the harness of alt-os, and keep the tests that met the .git of a working tree and the new options in step
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/src/worktree_args.rs
+touched: crates/alt-cli/tests/it/branch_moved.rs
+touched: crates/alt-cli/tests/it/config_written.rs
+touched: crates/alt-cli/tests/it/lfs.rs
+touched: crates/alt-cli/tests/it/readers/commands.rs
+touched: crates/alt-cli/tests/it/rev_parse.rs
+touched: crates/alt-cli/tests/it/status_exact/held.rs
+touched: crates/alt-os/tests/it/lock.rs
