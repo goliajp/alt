@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: tell a change made after a checkout by its change time, say each path made again, put a torn index back before finishing the one open checkout, and make two new directories the file system takes for one as one
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/batch.rs
+touched: crates/alt-cli/src/native/checkout_recovery/landed.rs
+touched: crates/alt-cli/src/native/checkout_recovery/landed/again.rs
+touched: crates/alt-cli/src/native/recovery/whole.rs
+touched: crates/alt-cli/tests/it/checkout_reboot.rs
+touched: crates/alt-cli/tests/it/checkout_reboot/after.rs
+touched: crates/alt-cli/tests/it/torn_index/states.rs
