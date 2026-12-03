@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: split the walks back that grew past fifty lines
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/handle/back.rs
+touched: crates/alt-repo/src/reflog/checkout.rs
