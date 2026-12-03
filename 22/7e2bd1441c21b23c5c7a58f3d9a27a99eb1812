@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: follow each update of a push by what the report says of it, not of its name
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push.rs
+touched: crates/alt-cli/src/native/push/rejected.rs
+touched: crates/alt-cli/tests/it/net/push_matched.rs
