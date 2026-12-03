@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: peel each tag once for the tags and the decorations a completion offers
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/complete.rs
+touched: crates/alt-cli/src/native/complete/recent.rs
