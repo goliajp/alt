@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wait until the peer acknowledged part of what was written before telling it
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/paced.rs
