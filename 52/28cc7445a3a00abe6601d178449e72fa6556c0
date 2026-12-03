@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell a tag at a stored tag object to come elsewhere to show the prompt goes by the log, and bring a deleted tag back by one undo
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/prompt/peeled.rs
