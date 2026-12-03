@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: a lost page cuts the pack where the record it lies in begins
+author-type: human
+author: doracawl
+touched: crates/alt-odb/tests/it/boot_runs.rs
+touched: crates/alt-odb/tests/it/boot_runs_stuck.rs
