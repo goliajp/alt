@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: bound what the open and the walk back read instead of asking two logs to read alike
+author-type: human
+author: doracawl
+touched: crates/alt-repo/src/reflog/checkout/tests.rs
+touched: crates/alt-repo/src/reflog/lately.rs
