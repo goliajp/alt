@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: tell the commands to run from a detached head as alt commands
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push/aimed.rs
+touched: crates/alt-cli/src/native/switch/detached.rs
+touched: crates/alt-cli/tests/it/branches/detached.rs
+touched: crates/alt-cli/tests/it/like_git.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/told.rs
