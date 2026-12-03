@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: leave the ops for every driven handle to look at again where whoever syncs what they name did not
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/tests/it/v2_driver.rs
