@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: record the help of commit-graph and of merge -m and -F, and ask commit-graph whether it only reads
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/commit_graph_cmd.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/readers/commands.rs
