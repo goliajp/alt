@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: compare conflict styles of merge, cherry-pick, revert, rebase, stash and checkout with git's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/applying_settings.rs
+touched: crates/alt-cli/tests/it/hooks/conflict_styles.rs
