@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: put the comment of made back above it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/complete/switched.rs
