@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a write that fails leaves nothing beside its place, and files are made as the process mask leaves them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/checkout_threads.rs
