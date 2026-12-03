@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: read at most ten ops for each move of HEAD asked for, and keep the ops a walk back read on the handle
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/handle.rs
+touched: crates/alt-oplog/src/handle/back.rs
+touched: crates/alt-oplog/tests/it/back.rs
+touched: crates/alt-repo/src/reflog/lately.rs
