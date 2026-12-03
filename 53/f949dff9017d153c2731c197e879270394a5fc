@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: make the power cut cases on a version 1 log whatever log alt makes by default, as they judge the cuts by its marker files
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/power_cut.rs
+touched: crates/alt-cli/tests/it/power_cut/base.rs
+touched: crates/alt-cli/tests/it/power_cut/many.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions.rs
+touched: crates/alt-cli/tests/it/power_cut/pack_head.rs
+touched: crates/alt-cli/tests/it/power_cut/refs_first.rs
