@@ -26,7 +26,8 @@ pub enum Halted {
     Stays,
     /// the process named is stopped, by a signal or by a process that
     /// traces it: SIGTERM, which it was sent, ends it once it is
-    /// continued, and it was not waited for
+    /// continued, and it was not waited for. On macOS only one that
+    /// catches or discards SIGTERM: another is ended by it while stopped
     Suspended,
     /// the process named was sent SIGTERM and has ended, and what it
     /// listened with still takes connections when there was no more
@@ -86,7 +87,7 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     {
         return Halted::Denied;
     }
-    if alt_os::process::suspended(named) {
+    if alt_os::process::suspended(named) && !ends_while_stopped(named) {
         return Halted::Suspended;
     }
     match exit {
@@ -102,6 +103,18 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
         },
     }
     left.gone(until)
+}
+
+/// Whether the process `named`, stopped, is ended by the SIGTERM it was
+/// sent all the same: macOS ends a stopped process by a signal it neither
+/// catches nor discards, Linux only once it is continued. One of macOS
+/// that blocks SIGTERM, which its kernel does not tell, stays stopped,
+/// and is waited for.
+fn ends_while_stopped(named: u32) -> bool {
+    let term = alt_os::sys::SIGTERM;
+    cfg!(target_os = "macos")
+        && !alt_os::process::catches(named, term)
+        && !alt_os::process::ignores(named, term)
 }
 
 /// Sends SIGTERM to the process `named`, watched by `exit`, unless it was

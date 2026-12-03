@@ -72,6 +72,8 @@ pub const KERN_PROC_PID: c_int = 1;
 /// process discards are, as a mask whose bit `n - 1` is the signal `n`
 pub const KINFO_PROC: usize = 648;
 pub const KINFO_PROC_SIGIGNORE: usize = 232;
+/// and the signals it catches, as the same kind of mask
+pub const KINFO_PROC_SIGCATCH: usize = 236;
 /// where in `struct kinfo_proc` the flags of the process are (an `int`),
 /// and the flag of one that has begun to end: the kernel then has it
 /// discard every signal

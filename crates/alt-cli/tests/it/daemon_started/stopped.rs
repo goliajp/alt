@@ -18,13 +18,13 @@ fn halted_within_a_minute(sock: &Path, named: u32) -> Option<Halted> {
     heard.recv_timeout(Duration::from_secs(60)).ok()
 }
 
-/// A daemon stopped by SIGSTOP is not waited for: it ends once it is
-/// continued.
-#[test]
-fn a_daemon_stopped_by_a_signal_is_not_waited_for() {
+/// What `halt` comes to for a daemon that runs `then` and is stopped by
+/// SIGSTOP once it is ready.
+fn halted_once_stopped(then: &str) -> Option<Halted> {
     let dir = Scene::new();
     let sock = dir.path().join("daemon.sock");
-    let daemon = listening(&dir, &sock, "time.sleep(600)");
+    let daemon = listening(&dir, &sock, then);
+    wait_for(&sock.with_extension("sock.armed"));
     let named = daemon.id();
     alt_os::sys::kill(named as i32, alt_os::sys::SIGSTOP).unwrap();
     let until = Instant::now() + Duration::from_secs(30);
@@ -32,12 +32,34 @@ fn a_daemon_stopped_by_a_signal_is_not_waited_for() {
         assert!(Instant::now() < until, "it was never stopped");
         std::thread::sleep(Duration::from_millis(10));
     }
-    assert_eq!(
-        halted_within_a_minute(&sock, named),
-        Some(Halted::Suspended)
-    );
+    let halted = halted_within_a_minute(&sock, named);
     drop(daemon);
     dir.ended();
+    halted
+}
+
+/// A daemon stopped by SIGSTOP that catches SIGTERM is not waited for:
+/// it takes the signal once it is continued.
+#[test]
+fn a_daemon_stopped_by_a_signal_is_not_waited_for() {
+    let catches = "signal.signal(signal.SIGTERM, lambda *told: os._exit(0))\n\
+                   open(sys.argv[1] + '.armed', 'w').close()\n\
+                   time.sleep(600)";
+    assert_eq!(halted_once_stopped(catches), Some(Halted::Suspended));
+}
+
+/// A daemon stopped by SIGSTOP that leaves SIGTERM to the system, as
+/// `altd` does, is ended by it at once on macOS, and waited for; on
+/// Linux it ends only once it is continued, and is not waited for.
+#[test]
+fn a_daemon_stopped_by_a_signal_that_ends_it_is_waited_for_where_it_ends_while_stopped() {
+    let leaves = "open(sys.argv[1] + '.armed', 'w').close()\n\
+                  time.sleep(600)";
+    let halted = halted_once_stopped(leaves);
+    match cfg!(target_os = "macos") {
+        true => assert_eq!(halted, Some(Halted::Stopped)),
+        false => assert_eq!(halted, Some(Halted::Suspended)),
+    }
 }
 
 /// A daemon stopped by a process that traces it, as a debugger stops one
