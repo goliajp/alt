@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: say which save left a snapshot's file as it was, and why
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/snapshot/journal.rs
