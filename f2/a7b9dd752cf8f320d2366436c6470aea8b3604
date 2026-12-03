@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: leave what the user changed after a reboot where an open checkout is finished, and check only notes this machine wrote
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery.rs
+touched: crates/alt-cli/src/native/checkout_recovery/finish.rs
+touched: crates/alt-cli/src/native/checkout_recovery/landed.rs
+touched: crates/alt-cli/src/native/checkout_recovery/landed/again.rs
+touched: crates/alt-cli/src/native/checkout_recovery/landed/note.rs
+touched: crates/alt-cli/src/native/in_progress/step/recover.rs
+touched: crates/alt-cli/src/native/operation.rs
+touched: crates/alt-cli/tests/it/checkout_reboot.rs
+touched: crates/alt-cli/tests/it/checkout_reboot/since.rs
+touched: crates/alt-os/src/boot.rs
