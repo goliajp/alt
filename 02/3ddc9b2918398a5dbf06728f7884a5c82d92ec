@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: give a thread of a walk 300 entries of the index
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/walk.rs
