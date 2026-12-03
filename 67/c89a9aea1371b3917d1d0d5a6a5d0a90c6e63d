@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read the configuration in a hook as alt answers git config
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/config_env.rs
