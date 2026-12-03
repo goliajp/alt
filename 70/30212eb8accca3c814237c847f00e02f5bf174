@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: sync the receipt of a request once it is appended, so the log is recorded synced past it and a damaged receipt reads as damage
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/execution/framed.rs
+touched: crates/alt-cli/src/native/requests.rs
+touched: crates/alt-refs/src/record.rs
