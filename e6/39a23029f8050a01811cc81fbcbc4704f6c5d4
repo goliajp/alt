@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: take rev-parse options in order as git does, with the paths tools ask for, and add alt version
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/hooks.rs
+touched: crates/alt-cli/src/hooks/settings.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/git_guard.rs
+touched: crates/alt-cli/src/native/merge/hooked.rs
+touched: crates/alt-cli/src/outside.rs
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/src/rev_parse/paths.rs
