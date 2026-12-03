@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: wait on macOS for a stopped daemon that SIGTERM ends all the same, and say it is stopped only where it catches or discards the signal
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/halted.rs
+touched: crates/alt-cli/tests/it/daemon_started/stopped.rs
+touched: crates/alt-os/src/process.rs
+touched: crates/alt-os/src/process/masks.rs
+touched: crates/alt-os/src/sys/macos/process.rs
