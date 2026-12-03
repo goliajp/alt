@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: send the deletion of a ref named in full that the server has not, and warn of it on the server, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/push.rs
+touched: crates/alt-cli/src/native/push.rs
+touched: crates/alt-cli/src/native/push/matched.rs
+touched: crates/alt-cli/tests/it/altd_server_sifted.rs
+touched: crates/alt-cli/tests/it/net/push_matched.rs
