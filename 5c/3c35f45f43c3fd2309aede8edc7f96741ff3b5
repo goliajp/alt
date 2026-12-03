@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: perf
+summary: give a pack table entry by BLAKE3 only to members found by content
+author-type: human
+author: doracawl
+touched: crates/alt-odb/src/lib.rs
+touched: crates/alt-odb/src/odb.rs
+touched: crates/alt-odb/src/odb/bulk.rs
+touched: crates/alt-odb/src/odb/found.rs
+touched: crates/alt-odb/tests/it/tabled.rs
+touched: crates/alt-store/src/blob/repack.rs
+touched: crates/alt-store/src/check/groups.rs
+touched: crates/alt-store/src/members.rs
+touched: crates/alt-store/src/members/frames.rs
+touched: crates/alt-store/src/reclog.rs
+touched: crates/alt-store/src/repack.rs
+touched: crates/alt-store/src/repack/place.rs
+touched: crates/alt-store/src/table.rs
+touched: crates/alt-store/src/table/tests.rs
+touched: crates/alt-store/src/table/write.rs
+touched: crates/alt-store/tests/it/repack_chunked.rs
