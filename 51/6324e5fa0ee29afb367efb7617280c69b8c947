@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: drop the idx of a repacked pack once the index runs list all of it
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/repack.rs
+touched: crates/alt-store/tests/it/repack_groups.rs
