@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: offer the options after the commit a switch goes to on no branch
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/complete.rs
+touched: crates/alt-cli/src/native/complete/switched.rs
+touched: crates/alt-cli/tests/it/complete/guessed.rs
