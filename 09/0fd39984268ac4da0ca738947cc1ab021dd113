@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let the tracer go before the traced daemon is waited for, so that a failing check fails rather than hangs
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started/stopped.rs
