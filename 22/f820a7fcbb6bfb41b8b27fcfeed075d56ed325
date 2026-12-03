@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold the switch between two forms of a name to exit 0 where git records names precomposed, as git init sets it on macOS
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_composed.rs
