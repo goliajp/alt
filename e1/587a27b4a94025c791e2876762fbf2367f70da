@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: perf
+summary: keep the index a checkout is prepared from and the one it puts in place instead of reading, serializing and hashing them again
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/checkout_recovery.rs
+touched: crates/alt-cli/src/native/checkout_recovery/finish.rs
+touched: crates/alt-cli/src/native/entries.rs
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/recovery/kept.rs
+touched: crates/alt-cli/src/native/recovery/prepared.rs
+touched: crates/alt-cli/src/native/tree_edit.rs
+touched: crates/alt-cli/src/native/tree_state/planned.rs
+touched: crates/alt-cli/tests/it/checkout_prepared.rs
+touched: crates/alt-cli/tests/it/main.rs
