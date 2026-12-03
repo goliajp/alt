@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: take a landed note that does not read as from another boot, as the check after a reboot does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery/landed.rs
