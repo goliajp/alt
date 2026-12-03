@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell refs moved in the log and not made durable as of unknown outcome
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/receive/taken.rs
