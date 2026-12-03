@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a file and a directory of one name in the index and end on a write that fails
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/apply/staged.rs
+touched: crates/alt-cli/src/apply/write.rs
