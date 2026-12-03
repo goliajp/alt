@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: bound the wait for what a stopped daemon left by its time, and end it when another daemon has taken the place
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/daemon_meta/halted.rs
+touched: crates/alt-cli/src/daemon_meta/left.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/taken_over.rs
+touched: crates/alt-os/src/socket.rs
+touched: crates/alt-os/src/socket/held.rs
+touched: crates/alt-os/src/sys/macos/process.rs
+touched: crates/alt-os/tests/it/exit.rs
