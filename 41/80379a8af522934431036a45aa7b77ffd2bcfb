@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: judge a tag or branch name by every rule of git's ref name check, and refuse a tag there is as a branch there is
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/machine.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/ref_names.rs
+touched: crates/alt-cli/tests/it/tag.rs
