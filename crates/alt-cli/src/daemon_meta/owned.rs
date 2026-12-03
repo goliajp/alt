@@ -12,7 +12,7 @@ use std::io::ErrorKind::{NotFound, WouldBlock};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 
-use alt_os::lock::{Mode, acquire, try_acquire};
+use alt_os::lock::{Mode, acquire, release, try_acquire};
 
 /// The file beside `sock` whose lock the daemon that listens holds.
 fn lock_of(sock: &Path) -> PathBuf {
@@ -80,7 +80,9 @@ pub fn reach(sock: &Path) -> Reached {
 
 /// The lock beside `sock`, taken for this process; `None` where another
 /// holds it. One that holds it shared only asks whether it is held, and
-/// lets go at once: it is asked again then.
+/// lets go at once: it is asked again then. The lock taken shared to
+/// tell the two apart is let go of before the wait, so that daemons
+/// that ask at once do not hold each other out.
 fn own(sock: &Path) -> io::Result<Option<File>> {
     let file = std::fs::OpenOptions::new()
         .create(true)
@@ -95,6 +97,7 @@ fn own(sock: &Path) -> io::Result<Option<File>> {
         if !try_acquire(&file, Mode::Shared)? {
             return Ok(None);
         }
+        release(&file)?;
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
 }
@@ -213,5 +216,36 @@ mod tests {
         });
         assert!(listen(&sock).is_ok());
         let_go.join().unwrap();
+    }
+
+    /// Daemons that ask for the place at once, while a client asks
+    /// whether it is held, each come to an answer: one takes the place,
+    /// and each other is told it is held.
+    #[test]
+    fn daemons_that_ask_for_the_place_at_once_each_come_to_an_answer() {
+        use std::sync::{Arc, Barrier, mpsc};
+        let dir = alt_os::temp::tempdir().unwrap();
+        let sock = Arc::new(dir.path().join("daemon.sock"));
+        let asking = File::create(lock_of(&sock)).unwrap();
+        assert!(try_acquire(&asking, Mode::Shared).unwrap());
+        let daemons = 4;
+        let ready = Arc::new(Barrier::new(daemons + 1));
+        let (said, heard) = mpsc::channel();
+        for _ in 0..daemons {
+            let (sock, ready, said) = (Arc::clone(&sock), Arc::clone(&ready), said.clone());
+            std::thread::spawn(move || {
+                ready.wait();
+                said.send(own(&sock).unwrap())
+            });
+        }
+        ready.wait();
+        // each finds the place held by the one that asks, and asks again
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        drop(asking);
+        let answers: Vec<Option<File>> = (0..daemons)
+            .map(|_| heard.recv_timeout(std::time::Duration::from_secs(10)))
+            .collect::<Result<_, _>>()
+            .expect("a daemon that asked for the place came to no answer");
+        assert_eq!(answers.iter().filter(|took| took.is_some()).count(), 1);
     }
 }
