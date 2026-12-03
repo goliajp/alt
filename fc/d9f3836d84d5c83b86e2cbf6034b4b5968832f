@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: style
+summary: format
+author-type: human
+author: doracawl
+touched: crates/alt-odb/tests/it/marker_unreadable.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-threads/src/bound.rs
+touched: crates/alt-threads/tests/it/main.rs
