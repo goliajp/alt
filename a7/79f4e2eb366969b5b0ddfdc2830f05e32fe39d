@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a push that gives a ref two updates as a whole, as git 2.56 does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/push.rs
+touched: crates/alt-cli/src/receive.rs
+touched: crates/alt-cli/src/receive/sifted.rs
+touched: crates/alt-cli/tests/it/net/alt_server_push.rs
+touched: crates/alt-cli/tests/it/net/altd_server_refuses.rs
+touched: crates/alt-server/src/git_packs.rs
+touched: crates/alt-server/src/git_packs/told.rs
+touched: crates/alt-server/tests/it/database/git/raw_push.rs
