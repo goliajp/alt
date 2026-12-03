@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a workspace whose tree has two paths that meet with exit 1 whether or not the store says names fold
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/apart.rs
