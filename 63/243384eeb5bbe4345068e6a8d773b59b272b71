@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: have the queue a stopped daemon left fail the start of a daemon that gives way, and continue its holder after the end of the daemon
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started/queued.rs
