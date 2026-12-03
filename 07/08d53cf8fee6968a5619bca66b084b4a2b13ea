@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: list directories on macOS when no untracked file is asked for
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/walk.rs
