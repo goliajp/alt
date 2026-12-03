@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: shorten task integrate and split the task delivery tests
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/task/delivery/integrate.rs
+touched: crates/alt-cli/tests/it/task_delivery.rs
+touched: crates/alt-cli/tests/it/task_delivery/intake.rs
+touched: crates/alt-cli/tests/it/task_delivery/reviewed.rs
