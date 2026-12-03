@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: hash nothing in fsck --connectivity-only
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/fsck/reach.rs
