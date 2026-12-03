@@ -45,13 +45,15 @@ fn main() -> std::process::ExitCode {
 
 #[cfg(unix)]
 mod unix {
+    use std::fs::File;
     use std::io;
     use std::os::fd::AsRawFd;
     use std::os::unix::net::{UnixListener, UnixStream};
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
     use std::sync::Arc;
 
     use alt_cli::daemon::{self, Request};
+    use alt_cli::daemon_meta::Ready;
     use alt_cli::execution::Execution;
     use alt_cli::group_commit::GroupCommit;
     use alt_cli::held::Held;
@@ -73,7 +75,7 @@ mod unix {
 
     pub fn run() -> Res<()> {
         // before any thread is started
-        let ready = alt_cli::daemon_meta::Ready::taken();
+        let ready = Ready::taken();
         let alt_dir = std::env::args_os()
             .nth(1)
             .map(PathBuf::from)
@@ -83,32 +85,8 @@ mod unix {
         }
         alt_cli::native::owned::ensure_store_owned(&alt_dir)?;
         let sock_path = alt_dir.join("daemon.sock");
-
-        let (listener, owned) = alt_cli::daemon_meta::listen(&sock_path)?;
-        // the client that started this daemon waits for it to listen
-        ready.say();
-        // tells clients which `altd` this is and what it declares: one
-        // whose own `altd` is another build stops this daemon and starts
-        // its own. A daemon that cannot tell does not serve: its clients
-        // would wait for it to
-        let told = alt_cli::daemon_meta::write(&alt_dir);
-        told.ok_or("altd could not write its daemon.meta")?;
-        // the held store serves native commands; the held repository serves
-        // git-layer reads (`log`) — both opened once and refreshed per request,
-        // and shared across request threads behind one Mutex
-        let repo_root = alt_dir.parent().unwrap_or(&alt_dir).to_path_buf();
-        // the working-tree snapshots stay in memory between requests
-        alt_cli::native::hold_snapshots();
-        let mut store = Store::open(alt_dir)?;
-        // in-process group commit: a write appends under the per-request lock but
-        // defers its fsync; `serve` coalesces the fsync in a separate, shorter
-        // critical section, so N concurrent commits batch onto ~1 fsync
-        store.set_defer_durability(true);
-        // the group-commit coordinator's fsync handle — its own fds, so it
-        // fsyncs without the store Mutex and appends overlap the fsync
-        let sink = Arc::new(store.sink()?);
-        let repo = Repository::discover(&repo_root)?;
-        let shared: Shared = Arc::new(Held::new((store, repo)));
+        let (listener, owned) = listening(&alt_dir, &sock_path, ready)?;
+        let (shared, sink) = held(alt_dir)?;
         let group = Arc::new(GroupCommit::new());
 
         let idle_ms = idle_ms();
@@ -140,6 +118,36 @@ mod unix {
         // is closed: a client finds no daemon there from now on
         drop(owned);
         Ok(())
+    }
+
+    /// Listens at `sock`, says so to the client that started this daemon,
+    /// and tells clients in the meta which `altd` this is: one whose own
+    /// is another build stops it. One that cannot tell does not serve.
+    fn listening(alt_dir: &Path, sock: &Path, ready: Ready) -> Res<(UnixListener, File)> {
+        let (listener, owned) = alt_cli::daemon_meta::listen(sock)?;
+        ready.say();
+        let told = alt_cli::daemon_meta::write(alt_dir);
+        told.ok_or("altd could not write its daemon.meta")?;
+        Ok((listener, owned))
+    }
+
+    /// The store of `alt_dir` (native commands) and its git-layer
+    /// repository (`log`), opened once, refreshed per request and shared
+    /// behind one lock, with the handle the group commit syncs through.
+    fn held(alt_dir: PathBuf) -> Res<(Shared, Arc<StoreSink>)> {
+        let repo_root = alt_dir.parent().unwrap_or(&alt_dir).to_path_buf();
+        // the working-tree snapshots stay in memory between requests
+        alt_cli::native::hold_snapshots();
+        let mut store = Store::open(alt_dir)?;
+        // in-process group commit: a write appends under the per-request lock but
+        // defers its fsync; `serve` coalesces the fsync in a separate, shorter
+        // critical section, so N concurrent commits batch onto ~1 fsync
+        store.set_defer_durability(true);
+        // the group-commit coordinator's fsync handle — its own fds, so it
+        // fsyncs without the store Mutex and appends overlap the fsync
+        let sink = Arc::new(store.sink()?);
+        let repo = Repository::discover(&repo_root)?;
+        Ok((Arc::new(Held::new((store, repo))), sink))
     }
 
     /// How long to wait for a request before exiting.
