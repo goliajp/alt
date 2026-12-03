@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: name the committer of the commands a crash test runs, not by the machine's git configuration
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mixed_versions/completed_late.rs
+touched: crates/alt-cli/tests/it/mixed_versions/step_mark.rs
