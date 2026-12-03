@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: sync the intent of a local request before its result, and run again a request whose torn intent has no result and no operation
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/durable.rs
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request/query.rs
+touched: crates/alt-cli/tests/it/request_lost.rs
+touched: crates/alt-cli/tests/it/staged_durability.rs
