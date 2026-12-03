@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: reset by the directories whose tree differs from the commit, reading the index once
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/entries.rs
+touched: crates/alt-cli/src/native/merge/reset.rs
+touched: crates/alt-cli/src/native/reset.rs
+touched: crates/alt-cli/src/native/reset/toward.rs
+touched: crates/alt-cli/src/native/tree_edit.rs
