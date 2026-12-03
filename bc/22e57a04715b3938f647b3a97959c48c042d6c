@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the usage errors of commit name the message by --message
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/usage-errors.txt
