@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: write a version 2 snapshot anew after a commit has folded in its own transaction
+author-type: human
+author: doracawl
+touched: crates/alt-refs/src/commit.rs
