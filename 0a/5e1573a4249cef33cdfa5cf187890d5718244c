@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: let init and commit say nothing with -q
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/branch_args.rs
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/commit_args.rs
+touched: crates/alt-cli/src/main.rs
