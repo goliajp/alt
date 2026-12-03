@@ -1,0 +1,27 @@
+schema: alt-meta/1
+type: feat
+summary: hold a push of the notes ref to alt-server to the commits of the pusher, by what it brought and whom it committed
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/net.rs
+touched: crates/alt-cli/tests/it/net/alt_server_noted.rs
+touched: crates/alt-cli/tests/it/task_remote/server.rs
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server-store/src/noted.rs
+touched: crates/alt-server-store/src/packs.rs
+touched: crates/alt-server-store/src/packs/published.rs
+touched: crates/alt-server-store/src/publication.rs
+touched: crates/alt-server-store/src/publication/rejected.rs
+touched: crates/alt-server-store/src/publication/settled.rs
+touched: crates/alt-server-store/src/schema-accounts.sql
+touched: crates/alt-server-store/src/schema-v26.sql
+touched: crates/alt-server-store/src/schema.rs
+touched: crates/alt-server-store/tests/it/database/accounts.rs
+touched: crates/alt-server-store/tests/it/database/accounts/schema_25.rs
+touched: crates/alt-server-store/tests/it/database/accounts/schema_25_isolation.rs
+touched: crates/alt-server-store/tests/it/database/accounts/schema_25_rows.rs
+touched: crates/alt-server-store/tests/it/database/accounts/schema_26.rs
+touched: crates/alt-server-store/tests/it/database/single_copy/baseline.rs
+touched: crates/alt-server/README.md
+touched: crates/alt-server/tests/it/database/operator/upgrade.rs
+touched: docs/recovery.md
