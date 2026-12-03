@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: style
+summary: take the lints of the detached head and log walk changes
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/branch.rs
+touched: crates/alt-cli/src/native/rebase.rs
+touched: crates/alt-cli/tests/it/net/push_policy_own.rs
+touched: crates/alt-oplog/src/handle/back.rs
