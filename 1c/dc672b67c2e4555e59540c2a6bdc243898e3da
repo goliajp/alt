@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: expect the scan's seen directories unread off Linux
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/delta.rs
