@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: log a workspace handed over, from whom to whom, and let undo take it back
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/op_log.rs
+touched: crates/alt-cli/src/native/recovery/undo.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/src/native/ref_checkout/gate.rs
+touched: crates/alt-cli/src/native/ref_checkout/handed.rs
+touched: crates/alt-cli/tests/it/net/policy_kept.rs
