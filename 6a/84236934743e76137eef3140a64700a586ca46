@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: let a daemon go when its repository is removed or made again, and leave the new daemon's socket alone
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/bin/altd/kept.rs
+touched: crates/alt-cli/tests/it/daemon_client.rs
