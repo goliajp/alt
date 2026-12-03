@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: sync the kept bytes of a cut stretch as the file they are, not as a file of the log
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/v2/torn.rs
