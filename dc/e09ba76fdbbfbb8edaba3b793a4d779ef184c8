@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the .git of a working tree out of the source a task run copies
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/src/native/task/run.rs
