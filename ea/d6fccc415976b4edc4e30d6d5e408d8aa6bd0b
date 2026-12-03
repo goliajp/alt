@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wait for the daemon to name itself before a command is sent to it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/step_crash/kill.rs
