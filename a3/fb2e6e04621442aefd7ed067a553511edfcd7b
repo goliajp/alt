@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: offer the tags of commits alone where a revision goes, as zsh's git completion does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/complete.rs
+touched: crates/alt-cli/src/native/complete/recent.rs
+touched: crates/alt-cli/tests/it/complete.rs
+touched: crates/alt-cli/tests/it/complete/shell.rs
