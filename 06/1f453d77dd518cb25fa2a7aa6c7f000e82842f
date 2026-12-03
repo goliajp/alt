@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: a server ref made from two sources stays as it is, and a workspace another made is tried on a branch free to take
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/net/push_matched.rs
+touched: crates/alt-cli/tests/it/net/push_policy_own.rs
