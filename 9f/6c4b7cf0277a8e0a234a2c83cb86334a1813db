@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: wait for a daemon by its number where the kernel has no descriptor of processes, and signal it by its descriptor where it has
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/halted.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/old_kernel.rs
+touched: crates/alt-os/src/process/exit.rs
+touched: crates/alt-os/src/sys/linux.rs
