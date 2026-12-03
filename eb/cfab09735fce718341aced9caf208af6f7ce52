@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: style
+summary: assign the retry state of a daemon write field by field
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client.rs
