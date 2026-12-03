@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: answer git version under the name git, make the info directory at init, and test what hook installers ask
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/src/outside.rs
+touched: crates/alt-cli/src/rev_parse/paths.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/gitdir.rs
