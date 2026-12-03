@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: read the branches checked out last from the last thousand moves of HEAD alone, from the newest operation back
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/complete/recent.rs
+touched: crates/alt-cli/tests/it/complete.rs
+touched: crates/alt-cli/tests/it/complete/lately.rs
+touched: crates/alt-repo/src/reflog.rs
+touched: crates/alt-repo/src/reflog/derived.rs
+touched: crates/alt-repo/src/reflog/lately.rs
