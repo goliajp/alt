@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: feat
+summary: store path versions as delta chains in version 3 packs
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: Cargo.toml
+touched: crates/alt-delta/Cargo.toml
+touched: crates/alt-delta/src/lib.rs
+touched: crates/alt-delta/src/tests.rs
+touched: crates/alt-store/Cargo.toml
+touched: crates/alt-store/src/bulk.rs
+touched: crates/alt-store/src/cache.rs
+touched: crates/alt-store/src/check.rs
+touched: crates/alt-store/src/fresh.rs
+touched: crates/alt-store/src/group.rs
+touched: crates/alt-store/src/group/tests.rs
+touched: crates/alt-store/src/indexing.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-store/src/pack.rs
+touched: crates/alt-store/src/records.rs
+touched: crates/alt-store/src/repack.rs
+touched: crates/alt-store/src/settle.rs
+touched: crates/alt-store/tests/it/repack_groups.rs
