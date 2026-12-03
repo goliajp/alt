@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take no index a command put back in place of a torn one for what a reboot left
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery/landed.rs
+touched: crates/alt-cli/src/native/recovery/whole.rs
