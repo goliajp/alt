@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: check the cut of a lost page record by record
+author-type: human
+author: doracawl
+touched: crates/alt-odb/tests/it/boot_runs.rs
+touched: crates/alt-odb/tests/it/boot_runs_stuck.rs
