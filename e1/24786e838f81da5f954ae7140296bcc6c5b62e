@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: feat
+summary: write the conflicts of every merge in the configured style with each side named as git names it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/apply.rs
+touched: crates/alt-cli/src/apply/run.rs
+touched: crates/alt-cli/src/apply/style.rs
+touched: crates/alt-cli/src/git_settings.rs
+touched: crates/alt-cli/src/git_settings/style.rs
+touched: crates/alt-cli/src/native/cherry_pick.rs
+touched: crates/alt-cli/src/native/merge.rs
+touched: crates/alt-cli/src/native/merge/resolve.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/native/rebase.rs
+touched: crates/alt-cli/src/native/rebase/steps.rs
+touched: crates/alt-cli/src/native/revert.rs
+touched: crates/alt-cli/src/native/stash/apply.rs
+touched: crates/alt-merge/src/conflict.rs
+touched: crates/alt-merge/src/lib.rs
