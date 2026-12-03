@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: test
+summary: make the repositories the older program shares on a version 1 log, the one it reads
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/abandoned_add.rs
+touched: crates/alt-cli/tests/it/index_link.rs
+touched: crates/alt-cli/tests/it/mixed_versions.rs
+touched: crates/alt-cli/tests/it/mixed_versions/abandoned_add.rs
+touched: crates/alt-cli/tests/it/mixed_versions/new_imports.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/cut_short.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/first_add.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/head_lost.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/held.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/synced_first.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/tree_lost.rs
+touched: crates/alt-cli/tests/it/scan_records.rs
+touched: crates/alt-cli/tests/it/torn_index/mixed_versions.rs
