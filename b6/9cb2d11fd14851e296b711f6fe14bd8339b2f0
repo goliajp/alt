@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: sync no log an fsync already covered whole
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/sink.rs
