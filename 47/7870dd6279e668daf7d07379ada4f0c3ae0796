@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: write and rename a checkout's files by several threads whatever point a run stops at, take away a file written in part, remove through opened directories, and leave permissions to the process mask
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/batch.rs
+touched: crates/alt-cli/src/native/checkout_files/batch/plan.rs
+touched: crates/alt-cli/src/native/checkout_files/batch/put.rs
+touched: crates/alt-cli/src/native/checkout_files/batch/write.rs
+touched: crates/alt-cli/src/native/checkout_files/landing.rs
+touched: crates/alt-cli/src/native/checkout_files/leaving.rs
+touched: crates/alt-cli/tests/it/checkout_threads.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-os/src/dir/made.rs
+touched: crates/alt-os/src/sys.rs
