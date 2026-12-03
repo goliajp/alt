@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: keep the daemon of the reader tests for the test and count the pieces of a slow body, not what a wall-clock span let through
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_slow_peers.rs
+touched: crates/alt-cli/tests/it/readers/daemon.rs
