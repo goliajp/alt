@@ -1,5 +1,4 @@
-//! The end of a process, waited for as the system tells of it, and
-//! whether a process discards a signal it is sent.
+//! The end of a process, waited for as the system tells of it.
 
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
@@ -90,17 +89,6 @@ impl Exit {
 
 const ESRCH: i32 = 3;
 
-/// Whether the process `id` discards the signal `signal`: sent it, it
-/// goes on as though it was not. One that catches it, or that it ends,
-/// does not; nor one that has begun to end, or has ended, whatever it
-/// did before; nor one that cannot be asked about.
-pub fn ignores(id: u32, signal: sys::c_int) -> bool {
-    let Some(bit) = u32::try_from(signal - 1).ok().filter(|bit| *bit < 32) else {
-        return false;
-    };
-    os::ignored(id).is_some_and(|mask| mask & (1 << bit) != 0)
-}
-
 #[cfg(target_os = "linux")]
 mod os {
     use super::*;
@@ -163,17 +151,6 @@ mod os {
                 failed => Err(failed),
             },
         }
-    }
-
-    /// The mask of the signals the process discards, whose bit `n - 1`
-    /// is the signal `n`.
-    pub fn ignored(id: u32) -> Option<u32> {
-        let status = std::fs::read_to_string(format!("/proc/{id}/status")).ok()?;
-        let line = status
-            .lines()
-            .find_map(|line| line.strip_prefix("SigIgn:"))?;
-        let mask = u64::from_str_radix(line.trim(), 16).ok()?;
-        Some(mask as u32)
     }
 }
 
@@ -246,36 +223,5 @@ mod os {
             0 => Ok(false),
             _ => Ok(true),
         }
-    }
-
-    pub fn ignored(id: u32) -> Option<u32> {
-        let pid = sys::c_int::try_from(id).ok()?;
-        let mut name = [sys::CTL_KERN, sys::KERN_PROC, sys::KERN_PROC_PID, pid];
-        let mut info = [0u8; sys::KINFO_PROC];
-        let mut size = sys::KINFO_PROC;
-        // SAFETY: the name is as long as it is said to be, and the buffer
-        // is as long as `size` says
-        let rc = unsafe {
-            sys::sysctl(
-                name.as_mut_ptr(),
-                name.len() as sys::c_uint,
-                (&raw mut info).cast(),
-                &mut size,
-                std::ptr::null_mut(),
-                0,
-            )
-        };
-        // none of that number leaves the buffer as it was
-        if rc != 0 || size != sys::KINFO_PROC {
-            return None;
-        }
-        let flag = sys::KINFO_PROC_FLAG;
-        let flags = i32::from_ne_bytes(info[flag..flag + 4].try_into().ok()?);
-        // the mask of one that is ending says nothing of what it did
-        if flags & sys::P_WEXIT != 0 {
-            return Some(0);
-        }
-        let at = sys::KINFO_PROC_SIGIGNORE;
-        Some(u32::from_ne_bytes(info[at..at + 4].try_into().ok()?))
     }
 }

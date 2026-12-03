@@ -10,7 +10,11 @@ use std::io;
 #[cfg(unix)]
 mod exit;
 #[cfg(unix)]
-pub use exit::{Exit, ignores};
+mod masks;
+#[cfg(unix)]
+pub use exit::Exit;
+#[cfg(unix)]
+pub use masks::{ignores, pending};
 
 /// Whether a process has the number `id`. One that has ended and that
 /// its parent has not asked about yet counts as there on Linux and macOS;
@@ -30,9 +34,10 @@ pub fn ended(id: u32) -> bool {
     over::ended(id)
 }
 
-/// Whether the process `id` is stopped by a signal: nothing of it runs,
-/// and no signal but the one that continues it is taken, until it is
-/// continued. Nowhere so on Windows, which has no such state.
+/// Whether the process `id` is stopped, by a signal or by a process that
+/// traces it: nothing of it runs, and no signal but the one that
+/// continues it is taken, until it is continued, or let go by the one
+/// that traces it. Nowhere so on Windows, which has no such state.
 pub fn suspended(id: u32) -> bool {
     over::suspended(id)
 }
@@ -180,10 +185,11 @@ mod over {
         matches!(state, Some(b'Z' | b'X'))
     }
 
+    /// `T` for one stopped by a signal, `t` for one stopped by a tracer
     pub fn suspended(id: u32) -> bool {
         let stat = std::fs::read(format!("/proc/{id}/stat")).unwrap_or_default();
         let behind = stat.iter().rposition(|byte| *byte == b')');
-        behind.and_then(|at| stat.get(at + 2)) == Some(&b'T')
+        matches!(behind.and_then(|at| stat.get(at + 2)), Some(b'T' | b't'))
     }
 
     unsafe extern "C" {

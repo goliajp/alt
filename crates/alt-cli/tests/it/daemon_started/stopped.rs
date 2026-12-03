@@ -1,0 +1,103 @@
+//! A daemon that SIGTERM ends only later, if at all: one that is stopped,
+//! and one that has not taken the SIGTERM it was sent before. Neither is
+//! waited for, whatever time there is.
+
+use std::sync::mpsc::channel;
+
+use alt_cli::daemon_meta::{Halted, halt};
+
+use super::mute::listening;
+use super::*;
+
+/// What `halt` comes to for the daemon `named` at `sock`, given an hour:
+/// none where it comes to nothing within a minute.
+fn halted_within_a_minute(sock: &Path, named: u32) -> Option<Halted> {
+    let (said, heard) = channel();
+    let at = sock.to_owned();
+    std::thread::spawn(move || said.send(halt(&at, named, Duration::from_secs(3600))));
+    heard.recv_timeout(Duration::from_secs(60)).ok()
+}
+
+/// A daemon stopped by SIGSTOP is not waited for: it ends once it is
+/// continued.
+#[test]
+fn a_daemon_stopped_by_a_signal_is_not_waited_for() {
+    let dir = Scene::new();
+    let sock = dir.path().join("daemon.sock");
+    let daemon = listening(&dir, &sock, "time.sleep(600)");
+    let named = daemon.id();
+    alt_os::sys::kill(named as i32, alt_os::sys::SIGSTOP).unwrap();
+    let until = Instant::now() + Duration::from_secs(30);
+    while !alt_os::process::suspended(named) {
+        assert!(Instant::now() < until, "it was never stopped");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(
+        halted_within_a_minute(&sock, named),
+        Some(Halted::Suspended)
+    );
+    drop(daemon);
+    dir.ended();
+}
+
+/// A daemon stopped by a process that traces it, as a debugger stops one
+/// at a breakpoint, is not waited for: it goes on once it is let go.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_daemon_stopped_by_a_process_that_traces_it_is_not_waited_for() {
+    let dir = Scene::new();
+    let sock = dir.path().join("daemon.sock");
+    // a child of its own traces it, which it lets do so
+    let traced = "import ctypes\n\
+                  libc = ctypes.CDLL(None, use_errno=True)\n\
+                  libc.prctl(0x59616d61, ctypes.c_ulong(2 ** 64 - 1), 0, 0, 0)\n\
+                  parent = os.getpid()\n\
+                  if os.fork() == 0:\n\
+                  \x20   note()\n\
+                  \x20   attached = libc.ptrace(ctypes.c_long(16), ctypes.c_long(parent), None, None)\n\
+                  \x20   open(sys.argv[1] + ('.traced' if attached == 0 else '.refused'), 'w').close()\n\
+                  \x20   time.sleep(600)\n\
+                  time.sleep(600)";
+    let daemon = listening(&dir, &sock, traced);
+    let named = daemon.id();
+    wait_for(&sock.with_extension("sock.traced"));
+    let state = || {
+        let stat = std::fs::read_to_string(format!("/proc/{named}/stat")).unwrap();
+        stat.rsplit_once(") ").unwrap().1.chars().next().unwrap()
+    };
+    let until = Instant::now() + Duration::from_secs(30);
+    while state() != 't' {
+        assert!(Instant::now() < until, "it was never stopped by its tracer");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(
+        halted_within_a_minute(&sock, named),
+        Some(Halted::Suspended)
+    );
+    // its end is told to the tracer first, which waits for nothing
+    let tracer = super::halted::noted(&dir);
+    alt_os::sys::kill(tracer as i32, alt_os::sys::SIGKILL).unwrap();
+    drop(daemon);
+    dir.ended();
+}
+
+/// A daemon that has not taken the SIGTERM a command sent it, and waited
+/// for as long as it could, is not waited for by the next command.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_daemon_that_has_not_taken_the_signal_it_was_sent_is_not_waited_for_again() {
+    let dir = Scene::new();
+    let sock = dir.path().join("daemon.sock");
+    let blocks = "signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGTERM])\n\
+                  open(sys.argv[1] + '.armed', 'w').close()\n\
+                  time.sleep(600)";
+    let daemon = listening(&dir, &sock, blocks);
+    wait_for(&sock.with_extension("sock.armed"));
+    let named = daemon.id();
+    let first = halt(&sock, named, Duration::from_secs(1));
+    assert_eq!(first, Halted::Stays);
+    assert!(alt_os::process::pending(named, alt_os::sys::SIGTERM));
+    assert_eq!(halted_within_a_minute(&sock, named), Some(Halted::Stays));
+    drop(daemon);
+    dir.ended();
+}

@@ -20,6 +20,7 @@ mod mute;
 mod old_kernel;
 mod queued;
 mod slow;
+mod stopped;
 mod twice;
 
 use crate::scene;

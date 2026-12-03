@@ -42,7 +42,7 @@ fn the_wait_for_a_daemon_told_to_stop_ends_with_the_daemon_and_with_nothing_else
 
 /// The process noted in the scene, the one test-made process that notes
 /// itself.
-fn noted(dir: &Scene) -> u32 {
+pub(super) fn noted(dir: &Scene) -> u32 {
     let notes = std::fs::read_to_string(dir.notes()).unwrap();
     notes.lines().next().unwrap().parse().unwrap()
 }

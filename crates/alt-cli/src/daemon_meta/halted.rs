@@ -22,10 +22,12 @@ pub enum Halted {
     /// the process named may not be sent a signal by this one
     Denied,
     /// the process named was sent SIGTERM and goes on: it discards the
-    /// signal, or had not ended when there was no more time
+    /// signal, or had not ended when there was no more time, or has not
+    /// taken the one it was sent before
     Stays,
-    /// the process named is stopped by a signal: SIGTERM, which it was
-    /// sent, ends it once it is continued, and it was not waited for
+    /// the process named is stopped, by a signal or by a process that
+    /// traces it: SIGTERM, which it was sent, ends it once it is
+    /// continued, and it was not waited for
     Suspended,
     /// the process named was sent SIGTERM and has ended, and what it
     /// listened with still takes connections when there was no more
@@ -58,6 +60,8 @@ pub enum Halted {
 /// `within` is only there for one that hangs. A process that discards
 /// SIGTERM is not waited for. No connection here waits for room in a
 /// queue that is full, and no more than one at a time waits in a queue.
+/// A process that was sent SIGTERM before and has not taken it is not
+/// waited for again.
 pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     let held = match reach(sock) {
         Reached::Taken(held) => held,
@@ -70,20 +74,14 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     drop(held);
     let until = Instant::now() + within;
     // watched before it is signalled, so that its end is told of however
-    // soon it comes. Where the watch is a descriptor of the process, the
-    // signal goes by it, to that process or none; by the number elsewhere,
-    // which reaches another process should this one end, be asked about
-    // by its parent and its number be given to that other in the moment
-    // since it was found to listen
+    // soon it comes
     let exit = alt_os::process::Exit::watch(named);
-    let sent = match &exit {
-        Ok(Some(exit)) => exit.signal(alt_os::sys::SIGTERM),
-        // a process that is gone by now needs no signal
-        Ok(None) => Ok(()),
-        Err(_) => alt_os::sys::kill(named as i32, alt_os::sys::SIGTERM),
-    };
+    // sent SIGTERM before, by a command that waited for it as long as it
+    // could, and taken by none of its threads since: it is not waited for
+    // again, nor sent another
+    let told = alt_os::process::pending(named, alt_os::sys::SIGTERM);
     // one of another user takes none from this one
-    if let Err(refused) = sent
+    if let Err(refused) = signalled(&exit, named, told)
         && refused.kind() == std::io::ErrorKind::PermissionDenied
     {
         return Halted::Denied;
@@ -95,7 +93,7 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     match exit {
         Err(e) => return Halted::Unwatched(alt_os::sys::error_text(&e)),
         Ok(None) => {}
-        Ok(Some(_)) if alt_os::process::ignores(named, alt_os::sys::SIGTERM) => {
+        Ok(Some(_)) if told || alt_os::process::ignores(named, alt_os::sys::SIGTERM) => {
             return Halted::Stays;
         }
         Ok(Some(exit)) => match exit.wait(left()) {
@@ -105,6 +103,25 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
         },
     }
     queue_gone(sock, named, until)
+}
+
+/// Sends SIGTERM to the process `named`, watched by `exit`, unless it was
+/// `told` already. Where the watch is a descriptor of the process, the
+/// signal goes by it, to that process or none; by the number elsewhere,
+/// which reaches another process should this one end, be asked about by
+/// its parent and its number be given to that other in the moment since
+/// it was found to listen. A process that is gone by now needs no signal.
+fn signalled(
+    exit: &std::io::Result<Option<alt_os::process::Exit>>,
+    named: u32,
+    told: bool,
+) -> std::io::Result<()> {
+    match exit {
+        _ if told => Ok(()),
+        Ok(Some(exit)) => exit.signal(alt_os::sys::SIGTERM),
+        Ok(None) => Ok(()),
+        Err(_) => alt_os::sys::kill(named as i32, alt_os::sys::SIGTERM),
+    }
 }
 
 /// Waits for what the process `named`, which has ended, listened with at
