@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: perf
+summary: decode each group of commits and trees once in fsck --connectivity-only
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/fsck/reach.rs
+touched: crates/alt-cli/tests/it/fsck_grouped.rs
+touched: crates/alt-cli/tests/it/fsck_reach.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-odb/src/check.rs
+touched: crates/alt-odb/src/odb.rs
+touched: crates/alt-odb/src/odb/linked.rs
+touched: crates/alt-store/src/members.rs
