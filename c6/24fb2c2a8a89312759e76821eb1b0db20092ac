@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: pass the points of syncing planned snapshots once each whether any are planned, so a run passes as many points again
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/prepared.rs
