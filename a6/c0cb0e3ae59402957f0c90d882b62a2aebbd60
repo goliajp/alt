@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: find the index an unsynced add left synced under either of its names before the log of a switch is durable
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/intent_synced.rs
