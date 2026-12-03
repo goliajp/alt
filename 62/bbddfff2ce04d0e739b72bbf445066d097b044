@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a principal kept to its branches in a workspace it made, in another's, rebasing, undoing and integrating
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/net/push_policy_own.rs
