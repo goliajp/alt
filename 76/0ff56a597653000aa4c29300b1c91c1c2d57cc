@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: add gc, which repacks the object store with each path's versions grouped, or without groups for an older build
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/gc.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-store/src/lib.rs
