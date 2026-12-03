@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: keep the receipts test as short as it was
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/staged_durability.rs
