@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: record the help of switch --detach and workspace own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/cli/usage-errors.txt
