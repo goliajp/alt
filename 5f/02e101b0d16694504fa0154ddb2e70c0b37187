@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: leave a principal the refs of workspaces it made and the notes of its own commits, and keep its HEAD off branches outside its rule
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/meta.rs
+touched: crates/alt-cli/src/meta/back.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/src/native/notes.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/src/native/ref_checkout/gate.rs
+touched: crates/alt-cli/src/native/workspace.rs
