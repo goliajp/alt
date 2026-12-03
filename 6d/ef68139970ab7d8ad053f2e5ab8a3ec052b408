@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give each request frame test a hold file of its own, as they run at once in one process
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/request_frames.rs
