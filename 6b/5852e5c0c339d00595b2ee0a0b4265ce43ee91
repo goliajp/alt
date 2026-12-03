@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: chore
+summary: pass the root of a new store as it is
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/init.rs
