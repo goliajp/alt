@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: find the moves of a checkout by what each path comes to hold, not by comparing every pair
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/moves.rs
