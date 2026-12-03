@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: compare trees for changed-path filters without copying entries, and read each tree once a batch
+author-type: human
+author: doracawl
+touched: crates/alt-commit-graph/src/changed.rs
+touched: crates/alt-commit-graph/src/collect.rs
