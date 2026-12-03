@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: sync in full where a file system has no ordered sync, as an fsync alone keeps no order
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/durability.rs
