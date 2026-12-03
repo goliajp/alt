@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: plan unsynced snapshots apart and take away what failed or killed commands planned
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/prepared.rs
+touched: crates/alt-cli/tests/it/intent_synced.rs
