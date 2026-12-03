@@ -20,9 +20,17 @@ mod halted;
 #[cfg(unix)]
 pub use halted::{Halted, halt, stop};
 #[cfg(unix)]
+mod greet;
+#[cfg(unix)]
+pub use greet::{Greeted, greet, greet_started};
+#[cfg(unix)]
 mod owned;
 #[cfg(unix)]
 pub use owned::{Reached, listen, owned, reach};
+#[cfg(unix)]
+mod ready;
+#[cfg(unix)]
+pub use ready::{Came, Patience, READY, Ready, awaited};
 
 /// Declared by a daemon that records in the synced markers what it syncs.
 /// One that does not leaves the markers behind what is on disk, and what
@@ -91,62 +99,6 @@ pub fn asked(stream: &mut (impl std::io::Read + std::io::Write)) -> std::io::Res
     #[cfg(debug_assertions)]
     crate::crash::noted("served");
     Ok(frame)
-}
-
-/// What came of asking the daemon on a socket what it is.
-#[cfg(unix)]
-pub enum Greeted {
-    /// a connection to a daemon that said it is [`Daemon::Ours`]
-    Ours(std::os::unix::net::UnixStream),
-    /// a daemon answers there that said anything else, or hung up
-    Other,
-    /// one listens there that did not say what it is in the time given,
-    /// or that takes no connection ([`Reached::Full`])
-    Mute,
-    /// nothing listens there
-    Silent,
-}
-
-/// A stream read until a moment: a read that would go on past it fails,
-/// however many reads came before.
-#[cfg(unix)]
-struct Until<'s>(&'s std::os::unix::net::UnixStream, std::time::Instant);
-
-#[cfg(unix)]
-impl std::io::Read for Until<'_> {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        let left = self.1.saturating_duration_since(std::time::Instant::now());
-        if left.is_zero() {
-            return Err(std::io::ErrorKind::TimedOut.into());
-        }
-        self.0.set_read_timeout(Some(left))?;
-        (&mut &*self.0).read(buf)
-    }
-}
-
-/// Connects to the daemon on `sock` and asks it what it is, waiting no
-/// longer than `within`, all told, for it to have said. The connection
-/// does not wait for room in a queue that is full.
-#[cfg(unix)]
-pub fn greet(sock: &Path, within: std::time::Duration) -> Greeted {
-    let mut stream = match reach(sock) {
-        Reached::Taken(stream) => stream,
-        Reached::Full => return Greeted::Mute,
-        Reached::Nobody => return Greeted::Silent,
-    };
-    let until = std::time::Instant::now() + within;
-    let said = (|| {
-        crate::daemon::write_frame(&mut stream, HELLO)?;
-        let said = crate::daemon::read_frame(&mut Until(&stream, until))?;
-        stream.set_read_timeout(None)?;
-        Ok::<_, std::io::Error>(String::from_utf8(said).ok())
-    })();
-    use std::io::ErrorKind::{TimedOut, WouldBlock};
-    match said.map(|said| said.map(|said| told(&said))) {
-        Ok(Some(Daemon::Ours)) => Greeted::Ours(stream),
-        Err(e) if matches!(e.kind(), TimedOut | WouldBlock) => Greeted::Mute,
-        _ => Greeted::Other,
-    }
 }
 
 /// The process `daemon.meta` under `alt_dir` names.

@@ -24,22 +24,18 @@ fn a_client_whose_daemon_gave_way_to_another_build_does_not_wait_for_it() {
             let meta = format!("{}\n/another/altd\n1\n1\n\n\n", other.id());
             std::fs::write(alt_dir.join("daemon.meta"), &meta).unwrap();
             std::fs::write(alt_dir.join("listening"), "").unwrap();
-            listener.set_nonblocking(true).unwrap();
             let mut asks = 0;
-            while !alt_dir.join("answered").exists() {
-                let Ok((mut client, _)) = listener.accept() else {
-                    std::thread::sleep(Duration::from_millis(5));
-                    continue;
-                };
-                client.set_nonblocking(false).unwrap();
-                drop(asked(&mut client, &meta));
-                asks += 1;
+            while let Some(mut client) = next(&listener, &alt_dir) {
+                if read_frame(&mut client).is_ok_and(|frame| frame == HELLO) {
+                    asks += 1;
+                    drop(write_frame(&mut client, meta.as_bytes()));
+                }
             }
             drop(listener);
             asks
         });
         let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
-        std::fs::write(alt_dir.join("answered"), "").unwrap();
+        wake(&alt_dir);
         (said, asks.join().unwrap())
     });
     drop(other);
@@ -53,13 +49,7 @@ fn a_client_whose_daemon_gave_way_to_another_build_does_not_wait_for_it() {
 /// Answers on `listener`, as the daemon of `bin`, each client that asks
 /// until the test has its answer.
 fn answers(listener: &UnixListener, bin: &Path, alt_dir: &Path) {
-    listener.set_nonblocking(true).unwrap();
-    while !alt_dir.join("answered").exists() {
-        let Ok((mut client, _)) = listener.accept() else {
-            std::thread::sleep(Duration::from_millis(5));
-            continue;
-        };
-        client.set_nonblocking(false).unwrap();
+    while let Some(mut client) = next(listener, alt_dir) {
         if asked(&mut client, &declared(bin)).is_some() {
             let answer = Response {
                 exit_code: 0,
@@ -79,15 +69,7 @@ fn gone_and_back(bin: &Path, alt_dir: &Path) -> Option<Duration> {
     wait_for(&alt_dir.join("spawned"));
     let listener = UnixListener::bind(&sock).unwrap();
     std::fs::write(alt_dir.join("listening"), "").unwrap();
-    listener.set_nonblocking(true).unwrap();
-    let mut client = loop {
-        match listener.accept() {
-            Ok((client, _)) => break client,
-            Err(_) if alt_dir.join("answered").exists() => return None,
-            Err(_) => std::thread::sleep(Duration::from_millis(5)),
-        }
-    };
-    client.set_nonblocking(false).unwrap();
+    let mut client = next(&listener, alt_dir)?;
     assert_eq!(read_frame(&mut client).unwrap(), HELLO);
     let gone = Instant::now();
     drop((client, listener));
@@ -118,7 +100,7 @@ fn a_client_does_not_wait_for_a_daemon_that_listened_and_is_gone() {
     let (said, asked) = std::thread::scope(|scope| {
         let asked = scope.spawn(|| gone_and_back(&bin, &alt_dir));
         let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
-        std::fs::write(alt_dir.join("answered"), "").unwrap();
+        wake(&alt_dir);
         (said, asked.join().unwrap())
     });
     drop(left);

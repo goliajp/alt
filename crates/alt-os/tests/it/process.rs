@@ -68,9 +68,44 @@ fn a_number_no_process_has_is_no_process() {
     }
 }
 
+/// The time a process spent counts what it ran, and not what it slept.
+fn the_time_a_process_spent_grows_with_what_it_runs() {
+    if cfg!(windows) {
+        assert_eq!(process::cpu_time(std::process::id()), None);
+        return;
+    }
+    let before = process::cpu_time(std::process::id()).expect("this process tells");
+    let began = Instant::now();
+    let mut spun = 0u64;
+    while began.elapsed() < Duration::from_millis(300) {
+        spun = std::hint::black_box(spun.wrapping_mul(31).wrapping_add(7));
+    }
+    let after = process::cpu_time(std::process::id()).unwrap();
+    // a tick of the clock it is counted in is 10 ms on Linux
+    assert!(
+        after >= before + Duration::from_millis(100),
+        "{before:?} {after:?}"
+    );
+    let child = sleeper();
+    let slept = process::cpu_time(child.id()).expect("a child tells");
+    std::thread::sleep(Duration::from_millis(300));
+    let still = process::cpu_time(child.id()).unwrap();
+    assert!(
+        still < slept + Duration::from_millis(200),
+        "{slept:?} {still:?}"
+    );
+    let mut child = child;
+    process::kill(child.id()).unwrap();
+    child.wait().unwrap();
+    for none in [u32::MAX, 0x7fff_fff0] {
+        assert_eq!(process::cpu_time(none), None, "{none}");
+    }
+}
+
 tests![
     a_process_is_there_until_it_is_ended,
     a_process_asked_to_end_ends,
     a_process_that_ended_and_was_not_asked_about_runs_no_more,
     a_number_no_process_has_is_no_process,
+    the_time_a_process_spent_grows_with_what_it_runs,
 ];

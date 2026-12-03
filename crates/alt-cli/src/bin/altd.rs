@@ -72,6 +72,8 @@ mod unix {
     const DEFAULT_IDLE_MS: i32 = 10 * 60 * 1000;
 
     pub fn run() -> Res<()> {
+        // before any thread is started
+        let ready = alt_cli::daemon_meta::Ready::taken();
         let alt_dir = std::env::args_os()
             .nth(1)
             .map(PathBuf::from)
@@ -83,6 +85,8 @@ mod unix {
         let sock_path = alt_dir.join("daemon.sock");
 
         let (listener, owned) = alt_cli::daemon_meta::listen(&sock_path)?;
+        // the client that started this daemon waits for it to listen
+        ready.say();
         // tells clients which `altd` this is and what it declares: one
         // whose own `altd` is another build stops this daemon and starts
         // its own. A daemon that cannot tell does not serve: its clients

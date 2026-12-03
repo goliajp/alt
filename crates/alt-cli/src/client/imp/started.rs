@@ -1,12 +1,14 @@
 //! The daemon this process starts, and whether it comes to answer.
 
+use std::io::PipeReader;
+use std::os::fd::AsRawFd;
 use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use crate::daemon_meta::{self, Daemon, Greeted, Halted};
+use crate::daemon_meta::{self, Came, Daemon, Greeted, Halted};
 
 /// Whether a daemon this process started was gone at once with none
 /// answering in its place.
@@ -15,29 +17,34 @@ pub(super) fn cannot_start() -> bool {
 }
 
 /// Starts the daemon of `alt_dir` and waits for it to say on `sock` that
-/// it is this program's own: no longer than a daemon is given to start.
-/// One that answers in its place and says anything else, or hangs up,
-/// is not waited for; nor is the place, once the daemon started here is
-/// gone and nothing listens.
+/// it is this program's own: for as long as it has spent less of the
+/// processor than a daemon is given to start ([`daemon_meta::Patience`]).
+/// It tells that it listens on a pipe it is handed. One that answers in
+/// its place and says anything else, or hangs up, is not waited for; nor
+/// is the place, once the daemon started here is gone and nothing
+/// listens.
 pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
-    let mut child = spawn_daemon(alt_dir)?;
-    let deadline = Instant::now() + super::STARTS_WITHIN;
-    let mut gone = false;
-    loop {
-        // looked at before the socket: with the daemon gone and nothing
-        // listening, none will
-        gone = gone || !matches!(child.try_wait(), Ok(None));
-        let left = deadline.saturating_duration_since(Instant::now());
-        match daemon_meta::greet(sock, left) {
-            Greeted::Ours(stream) => return Some(stream),
-            Greeted::Other | Greeted::Mute => return None,
-            Greeted::Silent if gone => {
+    let (mut said, child) = spawn_daemon(alt_dir)?;
+    let process = child.id();
+    let patience = daemon_meta::Patience::started(process);
+    // a daemon of a build that tells nothing on the pipe listens once it
+    // wrote its meta
+    let listens = || daemon_meta::process(alt_dir) == Some(process);
+    match daemon_meta::awaited(&mut said, &patience, listens) {
+        Came::Ready => match daemon_meta::greet_started(sock, process) {
+            Greeted::Ours(stream) => Some(stream),
+            _ => None,
+        },
+        Came::Spent => None,
+        // one that found a daemon there before it is gone at once
+        Came::Gone => match daemon_meta::greet(sock, super::STARTS_WITHIN) {
+            Greeted::Ours(stream) => Some(stream),
+            Greeted::Other | Greeted::Mute => None,
+            Greeted::Silent => {
                 CANNOT_START.store(true, Ordering::Relaxed);
-                return None;
+                None
             }
-            Greeted::Silent if left.is_zero() => return None,
-            Greeted::Silent => std::thread::sleep(Duration::from_millis(2)),
-        }
+        },
     }
 }
 
@@ -150,14 +157,20 @@ pub(super) const SOCKET_PATH_MAX: usize = if cfg!(target_os = "linux") { 108 } e
 
 /// Spawns `altd <alt-dir>` detached as a background daemon. `altd` sits next
 /// to the running `alt` binary. `None` if it can't be located or spawned.
-/// The child is kept to tell whether it still runs.
-fn spawn_daemon(alt_dir: &Path) -> Option<std::process::Child> {
+/// With it, the end of the pipe it tells on that it listens.
+fn spawn_daemon(alt_dir: &Path) -> Option<(PipeReader, std::process::Child)> {
     let altd = std::env::current_exe().ok()?.with_file_name("altd");
-    Command::new(altd)
+    let (said, tell) = std::io::pipe().ok()?;
+    let mut command = Command::new(altd);
+    command
         .arg(alt_dir)
+        .env(daemon_meta::READY, tell.as_raw_fd().to_string())
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()
+        .stderr(Stdio::null());
+    alt_os::process::hand_down(&mut command, tell.as_raw_fd());
+    let child = command.spawn().ok()?;
+    // the pipe ends once the daemon holds it no more
+    drop(tell);
+    Some((said, child))
 }

@@ -17,6 +17,7 @@ mod gone;
 mod halted;
 mod mute;
 mod queued;
+mod slow;
 
 use crate::scene;
 use scene::{Scene, sleeper};
@@ -105,6 +106,27 @@ fn repo(root: &Path) -> PathBuf {
     root.join(".alt")
 }
 
+/// Tells what waits for a connection on the socket of `alt_dir` that
+/// the test has its answer, and wakes it with a connection: it takes no
+/// other from then on.
+fn wake(alt_dir: &Path) {
+    std::fs::write(alt_dir.join("answered"), "").unwrap();
+    // one that already stopped listening refuses it
+    drop(UnixStream::connect(alt_dir.join("daemon.sock")));
+}
+
+/// The next connection on `listener`; none once the test has its
+/// answer ([`wake`]). Asked before the wait as well: a listener bound
+/// after the test woke what waited is not woken.
+fn next(listener: &UnixListener, alt_dir: &Path) -> Option<UnixStream> {
+    let answered = || alt_dir.join("answered").exists();
+    if answered() {
+        return None;
+    }
+    let (client, _) = listener.accept().unwrap();
+    (!answered()).then_some(client)
+}
+
 fn wait_for(file: &Path) {
     let until = Instant::now() + Duration::from_secs(30);
     while !file.exists() {
@@ -149,16 +171,8 @@ fn waits_for_the_one_that_listens(left: Option<u32>) {
             // the other daemon listens before it says which it is
             std::thread::sleep(Duration::from_millis(400));
             claim(&bin, &alt_dir);
-            // a client may have connected and gone before it knew; one
-            // that never asks is not waited for without end
-            listener.set_nonblocking(true).unwrap();
-            let until = Instant::now() + Duration::from_secs(20);
-            while Instant::now() < until {
-                let Ok((mut client, _)) = listener.accept() else {
-                    std::thread::sleep(Duration::from_millis(5));
-                    continue;
-                };
-                client.set_nonblocking(false).unwrap();
+            // a client may have connected and gone before it knew
+            while let Some(mut client) = next(&listener, &alt_dir) {
                 let Some(frame) = asked(&mut client, &declared(&bin)) else {
                     continue;
                 };
@@ -174,6 +188,7 @@ fn waits_for_the_one_that_listens(left: Option<u32>) {
             Vec::new()
         });
         let said = through_daemon(&bin, &dir.path().join("r"), &["rev-parse", "HEAD"]);
+        wake(&alt_dir);
         assert_eq!(
             String::from_utf8_lossy(&said.stdout),
             "answered by the daemon\n"
@@ -197,15 +212,7 @@ fn a_daemon_that_cannot_start_is_started_once_while_a_write_waits() {
     let started = Instant::now();
     let said = std::thread::scope(|scope| {
         scope.spawn(|| {
-            // a client that never asks is not waited for without end
-            listener.set_nonblocking(true).unwrap();
-            let until = Instant::now() + Duration::from_secs(20);
-            while Instant::now() < until {
-                let Ok((mut client, _)) = listener.accept() else {
-                    std::thread::sleep(Duration::from_millis(5));
-                    continue;
-                };
-                client.set_nonblocking(false).unwrap();
+            while let Some(mut client) = next(&listener, &alt_dir) {
                 // one that asked what the daemon is and went may come first
                 if asked(&mut client, &declared(&bin)).is_some() {
                     break;
@@ -214,7 +221,9 @@ fn a_daemon_that_cannot_start_is_started_once_while_a_write_waits() {
             drop(listener);
             std::fs::remove_file(alt_dir.join("daemon.sock")).unwrap();
         });
-        through_daemon(&bin, &root, &["add", "b"])
+        let said = through_daemon(&bin, &root, &["add", "b"]);
+        wake(&alt_dir);
+        said
     });
     // the write was sent, so it is neither done here nor said to be done
     assert!(!said.status.success());

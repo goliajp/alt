@@ -46,6 +46,34 @@ pub const PROC_PIDTBSDINFO: c_int = 3;
 /// the state of a process that has ended and waits for its parent
 pub const SSTOP: u32 = 4;
 pub const SZOMB: u32 = 5;
+/// the flavor of `proc_pid_rusage` that fills `struct rusage_info_v0`
+pub const RUSAGE_INFO_V0: c_int = 0;
+
+/// What `proc_pid_rusage` tells of a process; its times are in the units
+/// of the clock `mach_timebase_info` converts to nanoseconds.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct rusage_info_v0 {
+    pub ri_uuid: [u8; 16],
+    pub ri_user_time: u64,
+    pub ri_system_time: u64,
+    pub ri_pkg_idle_wkups: u64,
+    pub ri_interrupt_wkups: u64,
+    pub ri_pageins: u64,
+    pub ri_wired_size: u64,
+    pub ri_resident_size: u64,
+    pub ri_phys_footprint: u64,
+    pub ri_proc_start_abstime: u64,
+    pub ri_proc_exit_abstime: u64,
+}
+
+/// The ratio of nanoseconds to the units of the absolute clock.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct mach_timebase_info_data_t {
+    pub numer: u32,
+    pub denom: u32,
+}
 
 /// `socket` has no flag to close in `exec`: `fcntl` sets it after
 pub const SOCK_CLOEXEC: c_int = 0;
@@ -193,4 +221,6 @@ unsafe extern "C" {
         buffer: *mut core::ffi::c_void,
         size: c_int,
     ) -> c_int;
+    pub fn proc_pid_rusage(pid: c_int, flavor: c_int, buffer: *mut rusage_info_v0) -> c_int;
+    pub fn mach_timebase_info(info: *mut mach_timebase_info_data_t) -> c_int;
 }

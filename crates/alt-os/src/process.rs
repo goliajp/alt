@@ -32,6 +32,33 @@ pub fn suspended(id: u32) -> bool {
     over::suspended(id)
 }
 
+/// The processor time the process `id` has spent so far, in user and in
+/// system mode together, without that of its children; `None` where it
+/// cannot be asked about, as for one of another user on macOS, or one
+/// that is gone. One that has ended and waits for its parent still tells.
+pub fn cpu_time(id: u32) -> Option<std::time::Duration> {
+    over::cpu_time(id)
+}
+
+/// Has the program `command` runs keep `fd` open: it is closed in that
+/// program otherwise, as every descriptor of this process is that it
+/// opened. The descriptor stays closed on `exec` in this process, so
+/// that no other program started from here holds it.
+#[cfg(unix)]
+pub fn hand_down(command: &mut std::process::Command, fd: std::os::fd::RawFd) {
+    use std::os::unix::process::CommandExt;
+    let kept = move || {
+        // SAFETY: fcntl takes no pointers and may be called between
+        // fork and exec
+        match unsafe { crate::sys::fcntl(fd, crate::sys::F_SETFD, 0) } {
+            -1 => Err(io::Error::last_os_error()),
+            _ => Ok(()),
+        }
+    };
+    // SAFETY: the closure only calls fcntl, which is safe after fork
+    unsafe { command.pre_exec(kept) };
+}
+
 /// Asks the process `id` to end; `false` where there is none.
 ///
 /// Linux and macOS send `SIGTERM`, which a process may take to finish
@@ -153,6 +180,29 @@ mod over {
         let behind = stat.iter().rposition(|byte| *byte == b')');
         behind.and_then(|at| stat.get(at + 2)) == Some(&b'T')
     }
+
+    unsafe extern "C" {
+        safe fn sysconf(name: crate::sys::c_int) -> crate::sys::c_long;
+    }
+
+    /// The `sysconf` name of the ticks a second the times of a process
+    /// are counted in.
+    const SC_CLK_TCK: crate::sys::c_int = 2;
+
+    pub fn cpu_time(id: u32) -> Option<std::time::Duration> {
+        let stat = std::fs::read(format!("/proc/{id}/stat")).ok()?;
+        let behind = stat.iter().rposition(|byte| *byte == b')')?;
+        let fields = std::str::from_utf8(&stat[behind + 1..]).ok()?;
+        // the state is the third field, the user and system times the
+        // fourteenth and fifteenth
+        let mut fields = fields.split_ascii_whitespace().skip(11);
+        let user: u64 = fields.next()?.parse().ok()?;
+        let system: u64 = fields.next()?.parse().ok()?;
+        let second = u64::try_from(sysconf(SC_CLK_TCK)).ok().filter(|t| *t > 0)?;
+        let ticks = user + system;
+        let nanos = u128::from(ticks % second) * 1_000_000_000 / u128::from(second);
+        Some(std::time::Duration::new(ticks / second, nanos as u32))
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -193,6 +243,26 @@ mod over {
     pub fn suspended(id: u32) -> bool {
         state(id) == Ok(sys::SSTOP)
     }
+
+    pub fn cpu_time(id: u32) -> Option<std::time::Duration> {
+        let id = sys::c_int::try_from(id).ok()?;
+        let mut usage = sys::rusage_info_v0::default();
+        // SAFETY: the buffer is the struct of the flavor asked for
+        let rc = unsafe { sys::proc_pid_rusage(id, sys::RUSAGE_INFO_V0, &raw mut usage) };
+        if rc != 0 {
+            return None;
+        }
+        let mut base = sys::mach_timebase_info_data_t::default();
+        // SAFETY: the struct is the one the call fills
+        if unsafe { sys::mach_timebase_info(&raw mut base) } != 0 || base.denom == 0 {
+            return None;
+        }
+        let units = u128::from(usage.ri_user_time) + u128::from(usage.ri_system_time);
+        let nanos = units * u128::from(base.numer) / u128::from(base.denom);
+        Some(std::time::Duration::from_nanos(
+            u64::try_from(nanos).unwrap_or(u64::MAX),
+        ))
+    }
 }
 
 #[cfg(windows)]
@@ -203,5 +273,9 @@ mod over {
 
     pub fn suspended(_: u32) -> bool {
         false
+    }
+
+    pub fn cpu_time(_: u32) -> Option<std::time::Duration> {
+        None
     }
 }
