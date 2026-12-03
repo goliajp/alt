@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: match branch= and branch_deny= by the full ref name in a push from here, as a commit here and the server match them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push/rejected.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/src/native/task/delivery/integrate.rs
+touched: crates/alt-cli/src/policy.rs
+touched: crates/alt-cli/src/policy/glob.rs
+touched: crates/alt-cli/src/receive/ref_tx.rs
+touched: crates/alt-cli/tests/it/net.rs
+touched: crates/alt-cli/tests/it/net/push_policy.rs
+touched: crates/alt-cli/tests/it/net/push_policy_alike.rs
+touched: crates/alt-cli/tests/it/net/push_policy_refs.rs
+touched: docs/recovery.md
