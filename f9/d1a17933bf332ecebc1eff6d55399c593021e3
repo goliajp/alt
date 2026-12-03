@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: read schema 26 as the one upgrades reach
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/schema_20.rs
+touched: crates/alt-server-store/tests/it/database/schema_21.rs
+touched: crates/alt-server-store/tests/it/database/segment_sequence/schema_24.rs
+touched: crates/alt-server/tests/it/database/operator/accounts.rs
+touched: crates/alt-server/tests/it/database/operator/schema_21.rs
+touched: crates/alt-server/tests/it/database/operator/schema_21/sequenced.rs
+touched: crates/alt-server/tests/it/database/operator/upgrade.rs
