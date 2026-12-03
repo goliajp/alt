@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: take -q on checkout and switch, and hold byte names to the file system
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/branch_args.rs
+touched: crates/alt-cli/src/cli/checkout.rs
+touched: crates/alt-cli/src/cli/worktree.rs
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/worktree_args.rs
+touched: crates/alt-cli/tests/it/byte_names.rs
+touched: crates/alt-cli/tests/it/hooks/merging.rs
