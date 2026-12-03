@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: test
+summary: run the durability marker tests against both log formats
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_recorded.rs
+touched: crates/alt-cli/tests/it/damage_messages.rs
+touched: crates/alt-cli/tests/it/lock_order.rs
+touched: crates/alt-cli/tests/it/log_tails.rs
+touched: crates/alt-cli/tests/it/log_tails/first_add.rs
+touched: crates/alt-cli/tests/it/log_tails/markers.rs
+touched: crates/alt-cli/tests/it/log_tails/unstored.rs
+touched: crates/alt-cli/tests/it/log_tails/went_since.rs
+touched: crates/alt-cli/tests/it/mixed_versions.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/first_add.rs
+touched: crates/alt-cli/tests/it/staged_durability.rs
+touched: crates/alt-cli/tests/it/staged_durability/files.rs
+touched: crates/alt-cli/tests/it/sync_order.rs
