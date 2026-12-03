@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: perf
+summary: read only the end of the log for recent branches, imported or not
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/complete/recent.rs
+touched: crates/alt-oplog/src/back.rs
+touched: crates/alt-oplog/src/handle/back.rs
+touched: crates/alt-oplog/src/v2/back.rs
+touched: crates/alt-oplog/tests/it/back.rs
+touched: crates/alt-repo/src/reflog.rs
+touched: crates/alt-repo/src/reflog/lately.rs
+touched: crates/alt-repo/src/reflog/tail.rs
