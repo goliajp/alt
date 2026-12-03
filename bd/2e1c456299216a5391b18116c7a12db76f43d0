@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: take paths away through the directories left open from the one before, and directories through the one above them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/batch.rs
+touched: crates/alt-cli/src/native/checkout_files/leaving.rs
+touched: crates/alt-os/src/dir/made.rs
+touched: crates/alt-os/src/sys/linux.rs
+touched: crates/alt-os/src/sys/macos.rs
