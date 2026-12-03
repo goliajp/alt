@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wait in the tour for the head of a commit before reading its parents
+author-type: human
+author: doracawl
+touched: workbench/scripts/tour-parents.mjs
