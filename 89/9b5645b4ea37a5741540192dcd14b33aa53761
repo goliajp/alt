@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read schema 26 as the one an upgrade of an instance with accounts reaches
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/operator/accounts/upgraded.rs
