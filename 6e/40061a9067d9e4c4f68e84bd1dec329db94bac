@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: refuse each of two updates to one ref on the server, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/git_packs.rs
+touched: crates/alt-server/src/git_packs/told.rs
+touched: crates/alt-server/tests/it/database/git/raw_push.rs
