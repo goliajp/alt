@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: pin a sink of a log without a frame and damage before a cut that is told
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/tests/it/v2_anew.rs
+touched: crates/alt-oplog/tests/it/v2_cut_damage.rs
