@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: style
+summary: format the stat tests of diff-index
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/stat_index.rs
