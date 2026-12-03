@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: hold a checkout once it is prepared only in a debug build, as every other hold
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery.rs
