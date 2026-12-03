@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: read the bucket of a key from an index run instead of through its map
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/runs.rs
+touched: crates/alt-store/src/runs/search.rs
+touched: crates/alt-store/tests/it/index_lookups.rs
+touched: crates/alt-store/tests/it/main.rs
