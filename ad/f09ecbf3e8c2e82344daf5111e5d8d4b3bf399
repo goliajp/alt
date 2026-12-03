@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: keep what the kernel of macOS tells of processes in a module of its own
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/sys/macos.rs
+touched: crates/alt-os/src/sys/macos/process.rs
