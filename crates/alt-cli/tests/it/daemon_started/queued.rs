@@ -37,13 +37,13 @@ const HELD_ON: &str = "gone, there = os.pipe()\n\
                        os.close(gone)\n\
                        time.sleep(600)";
 
-/// An `altd` that comes to anything only once the queue of [`HELD_ON`]
-/// is gone, leaves a line then, and cannot start. It waits for that a
-/// little over a minute at most.
-const AFTER_THE_QUEUE: &str = "i=0\n\
-                               while [ ! -e \"$1/daemon.sock.let\" ] && [ $i -lt 7000 ]; do\n\
-                               \x20 sleep 0.01; i=$((i + 1))\n\
-                               done\n\
+/// An `altd` that gives way where something takes a connection at the
+/// socket already, as this build's does, and otherwise leaves a line and
+/// cannot start: started while the queue of [`HELD_ON`] is there, it
+/// leaves none.
+const AFTER_THE_QUEUE: &str = "if python3 -c 'import socket, sys; \
+                               socket.socket(socket.AF_UNIX).connect(sys.argv[1])' \
+                               \"$1/daemon.sock\" 2>/dev/null; then exit 0; fi\n\
                                echo started >> \"$1/starts\"\n\
                                exit 1";
 
@@ -154,8 +154,17 @@ fn a_queue_held_by_a_process_given_no_processor_for_a_while_is_waited_for() {
     let meta = format!("{}\n/another/altd\n1\n1\n\n\n", stuck.id());
     std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
     alt_os::sys::kill(holder, alt_os::sys::SIGSTOP).unwrap();
-    let ended = std::thread::spawn(move || stuck.wait().unwrap());
+    let (gone, heard) = std::sync::mpsc::channel();
+    let ended = std::thread::spawn(move || {
+        let ended = stuck.wait().unwrap();
+        gone.send(()).unwrap();
+        ended
+    });
+    // continued six seconds after the process has ended, which is after
+    // `stop` began to wait for it: later than the five seconds `stop` was
+    // once given, however busy the machine is
     let continued = std::thread::spawn(move || {
+        heard.recv().unwrap();
         std::thread::sleep(Duration::from_secs(6));
         alt_os::sys::kill(holder, alt_os::sys::SIGCONT).unwrap();
     });
