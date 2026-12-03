@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: export an object its delta does not make smaller whole
+author-type: human
+author: doracawl
+touched: crates/alt-export/src/lib.rs
+touched: crates/alt-export/tests/it/export_cycle.rs
