@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: parse the index a checkout put in place without computing its checksum again, its recovery snapshot being checked against its name
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state/planned.rs
