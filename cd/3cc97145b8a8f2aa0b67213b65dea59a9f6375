@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: add ordered, written-out and whole-file-system syncs to alt-os
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/fs.rs
+touched: crates/alt-os/src/fs/unix.rs
+touched: crates/alt-os/src/fs/windows.rs
+touched: crates/alt-os/src/sys.rs
+touched: crates/alt-os/src/sys/linux.rs
+touched: crates/alt-os/src/sys/macos.rs
