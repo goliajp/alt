@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: hold every thread of a run at its next point while one waits at the point it was asked to
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/crash.rs
+touched: crates/alt-cli/tests/it/checkout_threads.rs
