@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: find the paths two indexes differ at by walking them in order instead of keying every path in a map
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_edit.rs
+touched: crates/alt-cli/src/native/tree_edit/differing.rs
