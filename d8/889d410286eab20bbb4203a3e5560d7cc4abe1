@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare names typed by the start of each part between slashes with zsh's git completion
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/complete/shell.rs
