@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a clone keeps no pack before a fetch is cut short
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/wire_test_server/ended.rs
