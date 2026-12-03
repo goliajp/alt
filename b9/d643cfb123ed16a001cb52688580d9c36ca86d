@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: take the id of a blob a checkout writes as it is from the store, which checked it on reading
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state/target.rs
