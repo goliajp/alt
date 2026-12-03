@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: compare conflict styles, index file and directory clashes, conversion outside a repository and quiet init and commit with git's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/applying_settings.rs
