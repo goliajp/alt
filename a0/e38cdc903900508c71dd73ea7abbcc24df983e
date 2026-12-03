@@ -1,0 +1,6 @@
+schema: alt-meta/1
+summary: Revert "perf: ask the file system whether two new names are one only where they fold alike"
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/apart.rs
+touched: crates/alt-cli/src/native/checkout_files/asked.rs
