@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: check each record on the daily read as git checks each inflate
+author-type: human
+author: doracawl
+touched: crates/alt-odb/tests/it/marker_unreadable.rs
+touched: crates/alt-odb/tests/it/unverified.rs
+touched: crates/alt-store/src/blob.rs
+touched: crates/alt-store/src/delta.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-store/src/verify.rs
+touched: crates/alt-store/tests/it/blob_store.rs
+touched: crates/alt-store/tests/it/daily_read.rs
+touched: crates/alt-store/tests/it/main.rs
+touched: crates/alt-zstd/src/frame.rs
+touched: crates/alt-zstd/src/lib.rs
+touched: crates/alt-zstd/tests/it/frames.rs
