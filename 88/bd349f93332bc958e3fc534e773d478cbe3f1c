@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: take an older client's lost answer from a daemon that refused the log for a refusal
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/old_daemon/formats.rs
