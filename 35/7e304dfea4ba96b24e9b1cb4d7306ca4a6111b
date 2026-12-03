@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: offer the last commits of HEAD wherever a commit goes, and checkout -t what checkout is offered, as zsh offers them to git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/complete.rs
+touched: crates/alt-cli/src/native/complete/recent.rs
+touched: crates/alt-cli/src/native/complete/switched.rs
+touched: crates/alt-cli/tests/fixtures/zsh/alongside.zsh
+touched: crates/alt-cli/tests/fixtures/zsh/driving.zsh
+touched: crates/alt-cli/tests/fixtures/zsh/interactive.zsh
+touched: crates/alt-cli/tests/it/complete.rs
+touched: crates/alt-cli/tests/it/complete/guessed.rs
+touched: crates/alt-cli/tests/it/complete/shell.rs
