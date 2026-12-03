@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: replace a socket file left behind only once the lock of the daemon is held, by renaming over it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/owned.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/twice.rs
