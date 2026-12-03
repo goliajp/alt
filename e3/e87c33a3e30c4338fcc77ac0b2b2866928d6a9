@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: take away the paths a checkout removes with each step above them looked at once, and prune the directories they empty once
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files.rs
+touched: crates/alt-cli/src/native/checkout_files/leaving.rs
+touched: crates/alt-cli/src/native/checkout_files/moves.rs
