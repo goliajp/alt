@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: carry the caller's terminal and configuration through the daemon
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_carried.rs
+touched: crates/alt-cli/tests/it/main.rs
