@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a daemon that waits for the place holds no lock while it waits
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/owned.rs
