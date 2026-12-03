@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: give back mapped pack pages on macOS too, and bound the tree cache of one thread
+author-type: human
+author: doracawl
+touched: crates/alt-commit-graph/src/changed.rs
+touched: crates/alt-commit-graph/src/collect.rs
+touched: crates/alt-os/src/map.rs
+touched: crates/alt-os/tests/it/map.rs
+touched: crates/alt-store/src/packs.rs
