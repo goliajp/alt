@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: pick the avx-512 blake3 lanes when the cpu has avx512f and avx2, now that they hash the published vectors under an emulator
+author-type: human
+author: doracawl
+touched: crates/alt-hash/src/blake3/backend.rs
