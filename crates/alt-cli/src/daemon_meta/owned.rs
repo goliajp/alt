@@ -247,6 +247,36 @@ mod tests {
         assert_eq!(answers.iter().filter(|took| took.is_some()).count(), 1);
     }
 
+    /// A daemon that waits for the place holds no lock while it waits:
+    /// the one that asked whether the place is held takes it then, and
+    /// the daemon is told it is held. Each time, the daemon has asked a
+    /// score of times before; a lock held in its sleep is held for all
+    /// but a few microseconds of each millisecond.
+    #[test]
+    fn a_daemon_that_waits_for_the_place_holds_no_lock_while_it_waits() {
+        use std::sync::mpsc;
+        let dir = alt_os::temp::tempdir().unwrap();
+        let sock = dir.path().join("daemon.sock");
+        let trials = 20;
+        let mut taken = 0;
+        for _ in 0..trials {
+            let asking = File::create(lock_of(&sock)).unwrap();
+            assert!(try_acquire(&asking, Mode::Shared).unwrap());
+            let (said, heard) = mpsc::channel();
+            let at = sock.clone();
+            std::thread::spawn(move || said.send(own(&at).unwrap().is_some()));
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            let took = try_acquire(&asking, Mode::Exclusive).unwrap();
+            let daemon_took = heard
+                .recv_timeout(std::time::Duration::from_secs(10))
+                .expect("the daemon came to no answer");
+            assert_ne!(took, daemon_took, "both or neither took the place");
+            taken += usize::from(took);
+        }
+        // a thread put off between two calls makes a trial go the other way
+        assert!(taken * 4 >= trials * 3, "taken {taken} times of {trials}");
+    }
+
     /// Daemons started at once where a socket file was left behind: one
     /// listens there, where a client reaches it, and the other is refused.
     /// The file at the socket is there throughout, the one left behind
