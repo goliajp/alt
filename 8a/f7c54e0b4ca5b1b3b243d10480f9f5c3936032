@@ -1,0 +1,7 @@
+schema: alt-meta/1
+summary: Revert "perf: read the files a checkout replaces on several threads, before it plans and before it writes"
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_plan.rs
+touched: crates/alt-cli/src/native/checkout_recovery.rs
+touched: crates/alt-cli/src/native/checkout_recovery/contents.rs
