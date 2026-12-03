@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: run post-index-change where the index is written in a command that runs its hooks in its course
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/hooks/inline.rs
+touched: crates/alt-cli/src/hooks/later.rs
+touched: crates/alt-cli/src/native/checkout_recovery.rs
+touched: crates/alt-cli/src/native/recovery/prepared.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/order.rs
