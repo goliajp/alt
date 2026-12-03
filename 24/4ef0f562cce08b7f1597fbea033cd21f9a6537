@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: tell a worker given back by the refs answered while the large response is still kept, not by a read timeout shorter than the server may take
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_large_turns.rs
+touched: crates/alt-cli/tests/it/altd_server_large_turns/peers.rs
