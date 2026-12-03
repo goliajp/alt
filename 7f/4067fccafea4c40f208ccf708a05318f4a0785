@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: cut power on a version 2 log as well, taking where the log is synced from its frames and the boot from its tail
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/power_cut.rs
+touched: crates/alt-cli/tests/it/sync_order.rs
