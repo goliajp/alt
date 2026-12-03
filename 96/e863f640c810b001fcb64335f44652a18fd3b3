@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: list crash points one whole line at a time in the order they are passed, and leave the log of a daemon to the sink's sync before a checkout's first file
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/crash.rs
+touched: crates/alt-cli/src/native/checkout_recovery.rs
+touched: crates/alt-refs/src/record.rs
