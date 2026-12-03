@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: make again the files a reboot lost where the index file was torn as well, and leave the index to the command that puts it back
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery/landed.rs
+touched: crates/alt-cli/tests/it/checkout_reboot.rs
