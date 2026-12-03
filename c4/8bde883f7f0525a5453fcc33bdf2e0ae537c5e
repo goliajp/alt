@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: refactor
+summary: split what grew past its size: the report a push hears, a source pushed onto no named ref, and the durability wait
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/push.rs
+touched: crates/alt-cli/src/native/push.rs
+touched: crates/alt-cli/src/native/push/heard.rs
+touched: crates/alt-cli/src/native/push/matched.rs
+touched: crates/alt-cli/src/native/push/refused.rs
+touched: crates/alt-cli/src/receive.rs
+touched: crates/alt-cli/src/receive/batch.rs
+touched: crates/alt-cli/src/receive/signed.rs
+touched: crates/alt-cli/src/receive/taken.rs
+touched: crates/alt-cli/tests/it/complete/shell.rs
+touched: crates/alt-cli/tests/it/net.rs
+touched: crates/alt-cli/tests/it/net/push_policy.rs
+touched: crates/alt-cli/tests/it/net/push_policy_refs.rs
+touched: crates/alt-cli/tests/it/tag.rs
