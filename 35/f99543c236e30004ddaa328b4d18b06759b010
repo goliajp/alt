@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: list lineages in the order log walks commits
+author-type: human
+author: doracawl
+touched: crates/alt-import/src/lineage.rs
