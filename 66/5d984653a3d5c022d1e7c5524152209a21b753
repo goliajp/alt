@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a push to alt-server records the op that moves the ref following it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/net/alt_server_push.rs
