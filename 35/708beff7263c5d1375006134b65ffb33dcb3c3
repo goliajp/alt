@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: judge the notes of a push by one function every server of alt can call
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/meta/back.rs
+touched: crates/alt-cli/src/meta/pushed.rs
+touched: crates/alt-repository-service/src/lib.rs
+touched: crates/alt-repository-service/src/noted.rs
