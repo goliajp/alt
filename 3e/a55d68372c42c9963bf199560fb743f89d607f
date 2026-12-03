@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: make the cases that cut power by the marker files of the log run on a version 1 log whatever log alt makes by default
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/abandoned_add.rs
+touched: crates/alt-cli/tests/it/index_blobs.rs
+touched: crates/alt-cli/tests/it/readers/states.rs
+touched: crates/alt-cli/tests/it/sync_order.rs
+touched: crates/alt-cli/tests/it/torn_index/states.rs
+touched: crates/alt-cli/tests/it/unconfirmed.rs
+touched: crates/alt-cli/tests/it/unconfirmed_tails.rs
