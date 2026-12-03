@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: list refs, tags and recent commits in the order and with the matching zsh's git completion gives them, behind a version the completion function asks for
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/complete.rs
+touched: crates/alt-cli/src/complete/tests.rs
+touched: crates/alt-cli/src/native/complete.rs
+touched: crates/alt-cli/src/native/complete/recent.rs
+touched: crates/alt-cli/src/native/complete/switched.rs
+touched: crates/alt-cli/tests/fixtures/zsh/listed.zsh
+touched: crates/alt-cli/tests/it/complete.rs
+touched: crates/alt-cli/tests/it/complete/guessed.rs
+touched: crates/alt-cli/tests/it/complete/revisions.rs
+touched: crates/alt-cli/tests/it/complete/shell.rs
+touched: docs/shell.md
+touched: shell/zsh/_alt
