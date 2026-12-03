@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep only what the file system holds of a cut stretch of the log, a part at a time
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/v2/follow.rs
+touched: crates/alt-oplog/src/v2/torn.rs
