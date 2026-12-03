@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let go of the lock on the record at once, not when the last child spawned meanwhile execs
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/scan_locked.rs
