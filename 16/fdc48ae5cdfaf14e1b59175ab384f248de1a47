@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: walk a log of paths with the commits' numbers in bit sets and read their parents from the graph each time
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/log_range/walked.rs
