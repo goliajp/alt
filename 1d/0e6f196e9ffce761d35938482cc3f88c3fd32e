@@ -1,0 +1,7 @@
+schema: alt-meta/1
+summary: Revert "perf: sync only the store files grown past the length the last sync found"
+author-type: human
+author: doracawl
+touched: crates/alt-odb/src/odb/sink.rs
+touched: crates/alt-store/src/blob/sync.rs
+touched: crates/alt-store/src/durable.rs
