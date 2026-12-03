@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: sync the intent of a checkout a daemon runs before its first file, keep files where the boot cannot be told, and check conflicts before what a power cut left
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery.rs
+touched: crates/alt-cli/src/native/checkout_recovery/finish.rs
+touched: crates/alt-refs/src/record.rs
