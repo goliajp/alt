@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: docs
+summary: say a rule that keeps a principal to its branches lets the notes ref and the remote-tracking refs too
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/policy.rs
+touched: crates/alt-cli/src/policy/error.rs
+touched: crates/alt-cli/tests/it/capability_gate.rs
+touched: docs/recovery.md
