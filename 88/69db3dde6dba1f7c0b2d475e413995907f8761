@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: split the note and the making again out of the reboot check of checkouts
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery/landed.rs
+touched: crates/alt-cli/src/native/checkout_recovery/landed/again.rs
+touched: crates/alt-cli/src/native/checkout_recovery/landed/note.rs
