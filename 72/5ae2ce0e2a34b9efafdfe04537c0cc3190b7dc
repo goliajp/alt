@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep a snapshot planned for an intent under a name of its own until it is synced, so that one under its name always is
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/prepared.rs
+touched: crates/alt-cli/tests/it/intent_synced.rs
