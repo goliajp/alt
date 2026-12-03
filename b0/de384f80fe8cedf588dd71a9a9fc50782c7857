@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: open the request lock for reading alone, as flock takes it so
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote/adopt.rs
