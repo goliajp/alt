@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: keep the bytes of a last log record that does not read before it is cut, and say where
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/unconfirmed/discarded.rs
+touched: crates/alt-cli/tests/it/damage_messages.rs
+touched: crates/alt-oplog/src/settle.rs
+touched: crates/alt-oplog/src/tail.rs
+touched: crates/alt-oplog/src/v2.rs
+touched: crates/alt-oplog/src/v2/cut.rs
+touched: crates/alt-oplog/src/v2/follow.rs
+touched: crates/alt-oplog/src/v2/tail.rs
+touched: crates/alt-oplog/src/v2/torn.rs
