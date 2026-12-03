@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: keep altd's freed large blocks for reuse with their pages given back to the kernel
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-os/src/heap.rs
+touched: crates/alt-os/src/heap/mapped.rs
