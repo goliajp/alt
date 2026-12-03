@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: say what hdiutil printed when it fails
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/tests/it/watch_macos.rs
