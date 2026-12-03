@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: revert
+summary: leave the test database container the locale of its image
+author-type: human
+author: doracawl
+touched: scripts/with-test-postgres.sh
