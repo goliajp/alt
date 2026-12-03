@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: pass the patches to write_all by reference and count tab stops with is_multiple_of
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/apply/each.rs
+touched: crates/alt-cli/src/apply/fix.rs
