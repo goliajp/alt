@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: make the stashed change conflict and hold each command to stopping
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/conflict_styles.rs
