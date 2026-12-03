@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the argument group of verify named as before
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/verify_args.rs
