@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: pin each way diff-index tells a touched file, and drop the conflict rule the raw output already covers
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/plumbing/stat_side.rs
+touched: crates/alt-cli/tests/it/hooks/stat_index.rs
