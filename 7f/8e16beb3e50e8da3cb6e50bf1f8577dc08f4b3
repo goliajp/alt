@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: bring a name that is not ASCII where the file system is to be asked, as names that are all ASCII are told apart without asking
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_asked.rs
+touched: crates/alt-cli/tests/it/casefold_left.rs
