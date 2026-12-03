@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a ref of a server with refs taken from two sources, and say each source where both are sent
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push.rs
+touched: crates/alt-cli/src/native/push/refused.rs
+touched: crates/alt-cli/src/native/push/rejected.rs
+touched: crates/alt-cli/tests/it/net/push_matched.rs
