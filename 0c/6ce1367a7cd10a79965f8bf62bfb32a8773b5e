@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: fill the record of what each push brought from the audit record on the upgrade to schema 26
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server-store/src/schema-accounts.sql
+touched: crates/alt-server-store/src/schema-v26.sql
+touched: crates/alt-server-store/src/schema.rs
+touched: crates/alt-server-store/src/schema_v26.rs
+touched: crates/alt-server-store/tests/it/database/single_copy/baseline.rs
+touched: crates/alt-server/README.md
