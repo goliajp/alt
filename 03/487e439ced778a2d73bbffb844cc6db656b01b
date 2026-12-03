@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: look into each tree once in a log of paths, and ask the filters with keys made once
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/log_range/walked.rs
