@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: replay the pushes of a repository apart from reading them
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/schema_v26.rs
