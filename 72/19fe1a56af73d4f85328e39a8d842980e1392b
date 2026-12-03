@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: check what a refused command leaves by the ops of the log, which on a version 2 log keeps the receipt of its request
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/closed_fds.rs
+touched: crates/alt-cli/tests/it/op_log.rs
+touched: crates/alt-cli/tests/it/signing.rs
+touched: crates/alt-cli/tests/it/step_given_up.rs
+touched: crates/alt-cli/tests/it/step_left.rs
+touched: crates/alt-cli/tests/it/unconfirmed.rs
+touched: crates/alt-cli/tests/it/undo_add.rs
