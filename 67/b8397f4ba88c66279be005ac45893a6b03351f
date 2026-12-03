@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: compress one blake3 block in neon vectors, compared with the other implementations and not chosen, the general registers being faster on the cores measured
+author-type: human
+author: doracawl
+touched: crates/alt-hash/src/blake3.rs
+touched: crates/alt-hash/src/blake3/backend.rs
+touched: crates/alt-hash/src/blake3/neon.rs
+touched: crates/alt-hash/src/blake3/neon/rows.rs
