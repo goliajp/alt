@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: count a repository a push carried a commit to for its note among those holding objects no ref may reach
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/noted.rs
+touched: crates/alt-server-store/src/packs/published.rs
+touched: crates/alt-server-store/src/publication.rs
+touched: crates/alt-server-store/src/publication/rejected.rs
+touched: crates/alt-server/README.md
