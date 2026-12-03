@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: leave the records of a request whose id was drawn for one run to the kernel
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/execution.rs
+touched: crates/alt-cli/src/hardening.rs
