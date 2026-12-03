@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: a note of a commit not yet pushed to alt-server is taken with the commit carried
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/net/alt_server_noted.rs
+touched: crates/alt-cli/tests/it/task_remote/server/upgraded.rs
