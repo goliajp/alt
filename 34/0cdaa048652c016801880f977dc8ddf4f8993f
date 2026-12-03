@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: keep the bindings of fetch as recorded before it took --tags and --no-tags
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/tests/fixtures/args/bindings.txt
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/argument_bindings.rs
