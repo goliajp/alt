@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: retry a write through a new daemon as a request whose log decides, not one drawn for a single run, so a run cut short is never run twice
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/tests/it/step_crash/kill.rs
