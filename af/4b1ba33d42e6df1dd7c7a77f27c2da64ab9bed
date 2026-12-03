@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: put the description of the tag refusal test back on the test
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/tag.rs
