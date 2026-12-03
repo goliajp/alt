@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: write a version 2 snapshot anew once the log is synced past its op
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/power_cut/unread.rs
+touched: crates/alt-cli/tests/it/power_cut/unread/grown.rs
+touched: crates/alt-refs/src/anchored.rs
+touched: crates/alt-refs/src/lib.rs
