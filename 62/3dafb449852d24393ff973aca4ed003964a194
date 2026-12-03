@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: move the remote-tracking refs of what a fetch by refspecs given takes, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/fetch_refs.rs
+touched: crates/alt-cli/tests/fixtures/cli/remotes-push-fetch-clone.txt
+touched: crates/alt-cli/tests/it/net/fetch_tags.rs
+touched: crates/alt-repo/src/refspec.rs
