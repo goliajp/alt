@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: have a started daemon say on a pipe that it listens, and give it five seconds of its own processor time
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/daemon_meta/greet.rs
+touched: crates/alt-cli/src/daemon_meta/ready.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/gone.rs
+touched: crates/alt-cli/tests/it/daemon_started/slow.rs
+touched: crates/alt-os/src/process.rs
+touched: crates/alt-os/src/sys/macos.rs
+touched: crates/alt-os/tests/it/process.rs
