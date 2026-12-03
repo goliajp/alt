@@ -68,10 +68,12 @@ impl<'a> Left<'a> {
     /// Whether the connection `taken` was taken into a queue the process
     /// held. Linux tells the process that listened with it, macOS the one
     /// that last took a connection from it: there it is one that holds
-    /// what the process held.
+    /// what the process held. macOS tells none once the connection was
+    /// taken and hung up on, which is what a daemon started in the place
+    /// does not do: it waits for a request.
     fn queued(&self, taken: &UnixStream) -> bool {
         let Ok(told) = alt_os::socket::peer_process(taken) else {
-            return false;
+            return true;
         };
         told == self.named || (cfg!(target_os = "macos") && self.holders().contains(&told))
     }
