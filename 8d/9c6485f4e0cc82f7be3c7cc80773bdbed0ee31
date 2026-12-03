@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: let go of the lock taken to ask whether the place of a daemon is held before waiting to ask again
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/owned.rs
