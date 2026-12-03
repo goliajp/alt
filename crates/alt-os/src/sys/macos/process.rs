@@ -85,10 +85,12 @@ pub const PROC_PIDLISTFDS: c_int = 1;
 pub const PROX_FDTYPE_SOCKET: u32 = 2;
 /// what `proc_pidfdinfo` tells of a socket, as `struct socket_fdinfo`
 pub const PROC_PIDFDSOCKETINFO: c_int = 3;
-/// the size of `struct socket_fdinfo`, and where in it are the options
-/// of the socket (a `short`), its kind (an `int`), and for a local
-/// socket the path it was bound at, 104 bytes ending with a zero byte
+/// the size of `struct socket_fdinfo`, and where in it are the address
+/// the kernel tells for the socket (`soi_so`, 8 bytes), its options (a
+/// `short`), its kind (an `int`), and for a local socket the path it was
+/// bound at, 104 bytes ending with a zero byte
 pub const SOCKET_FDINFO: usize = 792;
+pub const SOCKET_FDINFO_SO: usize = 160;
 pub const SOCKET_FDINFO_OPTIONS: usize = 188;
 pub const SOCKET_FDINFO_KIND: usize = 256;
 pub const SOCKET_FDINFO_UN_PATH: usize = 282;

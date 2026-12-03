@@ -2,8 +2,6 @@
 //! the process which listens on the socket, so that a meta left by a
 //! daemon that is gone names no process to send a signal to.
 
-use std::os::fd::AsRawFd;
-use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -15,7 +13,8 @@ pub enum Halted {
     /// nothing listened there: no process was sent a signal
     Gone,
     /// the process named was sent SIGTERM and has ended, and no
-    /// connection to the socket is taken into a queue of its any more
+    /// connection to the socket is taken into a queue of its any more:
+    /// none listens there, or another that was started in its place
     Stopped,
     /// the process that listens is not the one named: none was signalled
     Another,
@@ -73,6 +72,7 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     }
     drop(held);
     let until = Instant::now() + within;
+    let left = super::left::Left::of(sock, named);
     // watched before it is signalled, so that its end is told of however
     // soon it comes
     let exit = alt_os::process::Exit::watch(named);
@@ -89,20 +89,19 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     if alt_os::process::suspended(named) {
         return Halted::Suspended;
     }
-    let left = || until.saturating_duration_since(Instant::now());
     match exit {
         Err(e) => return Halted::Unwatched(alt_os::sys::error_text(&e)),
         Ok(None) => {}
         Ok(Some(_)) if told || alt_os::process::ignores(named, alt_os::sys::SIGTERM) => {
             return Halted::Stays;
         }
-        Ok(Some(exit)) => match exit.wait(left()) {
+        Ok(Some(exit)) => match exit.wait(until.saturating_duration_since(Instant::now())) {
             Err(e) => return Halted::Unwatched(alt_os::sys::error_text(&e)),
             Ok(false) => return Halted::Stays,
             Ok(true) => {}
         },
     }
-    queue_gone(sock, named, until)
+    left.gone(until)
 }
 
 /// Sends SIGTERM to the process `named`, watched by `exit`, unless it was
@@ -122,74 +121,6 @@ fn signalled(
         Ok(None) => Ok(()),
         Err(_) => alt_os::sys::kill(named as i32, alt_os::sys::SIGTERM),
     }
-}
-
-/// Waits for what the process `named`, which has ended, listened with at
-/// `sock` to take no connection, no longer than `until`.
-fn queue_gone(sock: &Path, named: u32, until: Instant) -> Halted {
-    let left = || until.saturating_duration_since(Instant::now());
-    loop {
-        match reach(sock) {
-            Reached::Nobody => return Halted::Stopped,
-            Reached::Taken(taken) if !queued_by(&taken, sock, named) => return Halted::Stopped,
-            // woken when the queue is gone, or the connection was taken
-            // from it and hung up on: it is asked again then
-            Reached::Taken(taken) => {
-                if !hung_up(&taken, left()) {
-                    return Halted::Lingers(holders(sock, named));
-                }
-            }
-            // a process that holds the queue and the lock too lets go of
-            // both as it ends; with none to wait for, it is not known
-            // when the queue goes
-            Reached::Full => {
-                if !super::owned::let_go(sock, left()) {
-                    return Halted::Lingers(holders(sock, named));
-                }
-            }
-        }
-    }
-}
-
-/// Whether the connection `taken` to `sock` was taken into a queue of
-/// the process `named`, which has ended. On macOS the process a
-/// connection tells is the one that last took a connection from the
-/// queue, not the one that listens: a queue that is not the named one's
-/// is known there only by the lock of a daemon that holds it.
-fn queued_by(taken: &UnixStream, sock: &Path, named: u32) -> bool {
-    let told = alt_os::socket::peer_process(taken).ok() == Some(named);
-    told || (cfg!(target_os = "macos") && !super::owned(sock))
-}
-
-/// Waits for `taken` to be hung up on, no longer than `within`: whether
-/// it was, or the queue it waited in is gone.
-fn hung_up(taken: &UnixStream, within: Duration) -> bool {
-    let until = Instant::now() + within;
-    loop {
-        let mut fds = [alt_os::sys::pollfd {
-            fd: taken.as_raw_fd(),
-            events: alt_os::sys::POLLIN,
-            revents: 0,
-        }];
-        let left = until.saturating_duration_since(Instant::now());
-        let ms = i32::try_from(left.as_millis()).unwrap_or(i32::MAX);
-        // SAFETY: the array is as long as it is said to be
-        match unsafe { alt_os::sys::poll(fds.as_mut_ptr(), 1, ms) } {
-            0 => return false,
-            -1 if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted => {}
-            _ => return true,
-        }
-    }
-}
-
-/// The processes other than `named` that hold what listened at `sock`:
-/// it was bound there, or beside it by the name [`listen`](super::listen)
-/// gives it before it is renamed into place.
-fn holders(sock: &Path, named: u32) -> Vec<u32> {
-    let made = super::owned::made_at(sock, named);
-    let mut found = alt_os::socket::listening_at(&[sock, &made]);
-    found.retain(|holder| *holder != named);
-    found
 }
 
 /// Who holds what a daemon listened with, as [`Halted::Lingers`] has it.

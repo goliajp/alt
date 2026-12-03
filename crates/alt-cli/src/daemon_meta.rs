@@ -17,6 +17,7 @@ use std::path::Path;
 
 #[cfg(unix)]
 mod halted;
+mod left;
 #[cfg(unix)]
 pub use halted::{Halted, halt, held_by, stop};
 #[cfg(unix)]

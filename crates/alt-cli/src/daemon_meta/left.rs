@@ -1,0 +1,122 @@
+//! What a daemon that was stopped left listening. Once its process has
+//! ended, what it listened with may still take a connection for a while,
+//! and hang up on it, where another process holds it too; a daemon
+//! started then would take that for one that runs, and a command for one
+//! that answers in its place. It is told apart from what listens at the
+//! same place later by the sockets the process held while it ran.
+
+use std::os::fd::AsRawFd;
+use std::os::unix::net::UnixStream;
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use super::{Halted, Reached, reach};
+
+/// What the process `named` listened with at `sock`.
+pub(super) struct Left<'a> {
+    sock: &'a Path,
+    named: u32,
+    /// the sockets that listen that it held, as the system tells them
+    ours: Vec<u64>,
+}
+
+impl<'a> Left<'a> {
+    /// What the process `named`, which listens at `sock`, listens with:
+    /// asked for while it runs.
+    pub(super) fn of(sock: &'a Path, named: u32) -> Self {
+        let ours = alt_os::socket::listening_of(named);
+        Left { sock, named, ours }
+    }
+
+    /// Waits, once the process has ended, for what it listened with to
+    /// take no connection, no longer than `until`. Each wait is for what
+    /// the system tells of: the end of a connection taken into the queue,
+    /// and the lock beside the socket let go of.
+    pub(super) fn gone(&self, until: Instant) -> Halted {
+        let left = || until.saturating_duration_since(Instant::now());
+        loop {
+            // a queue that takes connections and hangs up on each at once
+            // is asked of no longer than the rest
+            if left().is_zero() {
+                return Halted::Lingers(self.holders());
+            }
+            match reach(self.sock) {
+                Reached::Nobody => return Halted::Stopped,
+                Reached::Taken(taken) if !self.queued(&taken) => return Halted::Stopped,
+                // woken when the queue is gone, or the connection was taken
+                // from it and hung up on: it is asked again then
+                Reached::Taken(taken) => {
+                    if !hung_up(&taken, left()) {
+                        return Halted::Lingers(self.holders());
+                    }
+                }
+                // what takes no connection there is another's that listens
+                // in its place, which the caller asks of as it would of any
+                Reached::Full if self.taken_over() => return Halted::Stopped,
+                // a process that holds the queue and the lock too lets go of
+                // both as it ends; with none to wait for, it is not known
+                // when the queue goes
+                Reached::Full => {
+                    if !super::owned::let_go(self.sock, left()) {
+                        return Halted::Lingers(self.holders());
+                    }
+                }
+            }
+        }
+    }
+
+    /// Whether the connection `taken` was taken into a queue the process
+    /// held. Linux tells the process that listened with it, macOS the one
+    /// that last took a connection from it: there it is one that holds
+    /// what the process held.
+    fn queued(&self, taken: &UnixStream) -> bool {
+        let Ok(told) = alt_os::socket::peer_process(taken) else {
+            return false;
+        };
+        told == self.named || (cfg!(target_os = "macos") && self.holders().contains(&told))
+    }
+
+    /// Whether a socket other than those the process held listens at the
+    /// socket, or beside it by the name [`listen`](super::listen) gives a
+    /// daemon's before it is renamed into place: another daemon's, which
+    /// was started in its place.
+    fn taken_over(&self) -> bool {
+        let Some(dir) = self.sock.parent() else {
+            return false;
+        };
+        alt_os::socket::listeners(dir).iter().any(|other| {
+            let made = super::owned::made_at(self.sock, other.process);
+            let there = other.path == self.sock || other.path == made;
+            there && !self.ours.contains(&other.socket)
+        })
+    }
+
+    /// The processes other than the one stopped that hold what it
+    /// listened with.
+    fn holders(&self) -> Vec<u32> {
+        let mut found = alt_os::socket::holding(&self.ours);
+        found.retain(|holder| *holder != self.named);
+        found
+    }
+}
+
+/// Waits for `taken` to be hung up on, no longer than `within`: whether
+/// it was, or the queue it waited in is gone.
+fn hung_up(taken: &UnixStream, within: Duration) -> bool {
+    let until = Instant::now() + within;
+    loop {
+        let mut fds = [alt_os::sys::pollfd {
+            fd: taken.as_raw_fd(),
+            events: alt_os::sys::POLLIN,
+            revents: 0,
+        }];
+        let left = until.saturating_duration_since(Instant::now());
+        let ms = i32::try_from(left.as_millis()).unwrap_or(i32::MAX);
+        // SAFETY: the array is as long as it is said to be
+        match unsafe { alt_os::sys::poll(fds.as_mut_ptr(), 1, ms) } {
+            0 => return false,
+            -1 if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted => {}
+            _ => return true,
+        }
+    }
+}

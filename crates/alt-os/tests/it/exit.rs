@@ -37,16 +37,26 @@ fn a_signal_a_process_discards_is_told_from_one_it_does_not() {
 }
 
 fn the_process_that_holds_a_socket_that_listens_is_found_by_where_it_was_bound() {
+    use alt_os::socket::{holding, listeners, listening_of};
     let dir = alt_os::temp::tempdir().unwrap();
     let bound = dir.path().join("first");
     let listener = UnixListener::bind(&bound).unwrap();
     let renamed = dir.path().join("second");
     std::fs::rename(&bound, &renamed).unwrap();
     let this = std::process::id();
-    assert_eq!(alt_os::socket::listening_at(&[&bound]), vec![this]);
-    assert_eq!(alt_os::socket::listening_at(&[&renamed]), Vec::<u32>::new());
-    drop(listener);
-    assert_eq!(alt_os::socket::listening_at(&[&bound]), Vec::<u32>::new());
+    let found = listeners(dir.path());
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!((found[0].process, &found[0].path), (this, &bound));
+    assert_eq!(listening_of(this), vec![found[0].socket]);
+    assert_eq!(holding(&[found[0].socket]), vec![this]);
+    // a socket bound there afterwards is another
+    let again = UnixListener::bind(&bound).unwrap();
+    let both = listeners(dir.path());
+    assert_eq!(both.len(), 2, "{both:?}");
+    assert_ne!(both[0].socket, both[1].socket);
+    drop((listener, again));
+    assert_eq!(listeners(dir.path()), Vec::new());
+    assert_eq!(holding(&[found[0].socket]), Vec::<u32>::new());
 }
 
 tests![

@@ -10,7 +10,7 @@ use std::os::unix::net::UnixStream;
 use std::path::Path;
 
 mod held;
-pub use held::listening_at;
+pub use held::{Listener, holding, listeners, listening_of};
 
 /// A connection to the local socket at `path`, made without waiting:
 /// where the queue of the one that listens there is full, it fails at
