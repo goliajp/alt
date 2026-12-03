@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: judge the ops past a cut that was begun and never made as the next writer will
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/v2.rs
+touched: crates/alt-oplog/src/v2/cut.rs
+touched: crates/alt-oplog/src/v2/kept.rs
+touched: crates/alt-oplog/src/v2/unmade.rs
+touched: crates/alt-oplog/tests/it/v2_kept_ends.rs
