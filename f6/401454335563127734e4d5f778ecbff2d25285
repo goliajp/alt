@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: have a commit over a version 2 log sync the index the adds before it wrote
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/recovery/left.rs
+touched: crates/alt-cli/tests/it/left_snapshots.rs
+touched: crates/alt-refs/src/commit.rs
+touched: crates/alt-refs/src/record.rs
+touched: crates/alt-refs/src/settle.rs
