@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: refuse two updates of an atomic push as git and say why only then
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/push.rs
+touched: crates/alt-cli/src/receive.rs
+touched: crates/alt-cli/src/receive/sifted.rs
+touched: crates/alt-cli/tests/it/net.rs
+touched: crates/alt-cli/tests/it/net/altd_server_refuses.rs
+touched: crates/alt-cli/tests/it/net/altd_server_twice.rs
+touched: crates/alt-server/src/git_packs/told.rs
+touched: crates/alt-server/tests/it/database/git/raw_push.rs
