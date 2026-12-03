@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: read the list zsh shows once it is all there, and push on a terminal with no helper asked for a password
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push/heard.rs
+touched: crates/alt-cli/tests/fixtures/zsh/listed.zsh
+touched: crates/alt-cli/tests/it/complete/lately.rs
+touched: crates/alt-cli/tests/it/complete/reading.rs
+touched: crates/alt-cli/tests/it/complete/shell.rs
+touched: crates/alt-cli/tests/it/net/push_heard.rs
