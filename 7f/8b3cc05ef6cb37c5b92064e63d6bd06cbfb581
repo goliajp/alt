@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: what the server says goes on a push whose stderr is closed, on every system
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/net/push_heard.rs
