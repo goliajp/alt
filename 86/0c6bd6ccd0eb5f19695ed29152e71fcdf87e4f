@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: feat
+summary: answer for a local write on a version 2 log by a receipt frame after its ops, keeping no file of its request
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/execution.rs
+touched: crates/alt-cli/src/execution/bind.rs
+touched: crates/alt-cli/src/execution/framed.rs
+touched: crates/alt-cli/src/native/requests.rs
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request/files.rs
+touched: crates/alt-cli/src/request/framed.rs
+touched: crates/alt-cli/src/request/query.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/request_frames.rs
+touched: crates/alt-oplog/src/handle.rs
+touched: crates/alt-oplog/src/lib.rs
+touched: crates/alt-oplog/src/v2.rs
+touched: crates/alt-oplog/src/v2/receipt.rs
+touched: crates/alt-oplog/src/v2/requests.rs
+touched: crates/alt-refs/src/record.rs
