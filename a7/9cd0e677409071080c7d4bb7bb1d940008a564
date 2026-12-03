@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: leave ops to be looked at again when what they name could not be synced
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/log_tails/went_since.rs
+touched: crates/alt-oplog/src/v2/notes.rs
+touched: crates/alt-oplog/src/v2/sync.rs
