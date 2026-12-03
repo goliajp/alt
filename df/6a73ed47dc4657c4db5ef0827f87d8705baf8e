@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: read a group member without verifying through the cache, as a delta is read
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/bulk.rs
