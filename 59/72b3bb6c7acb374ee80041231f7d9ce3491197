@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: make new directories the file system takes for one as one beneath two spellings of the directory above them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/batch/plan.rs
+touched: crates/alt-cli/tests/it/casefold_dirs.rs
