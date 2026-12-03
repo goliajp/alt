@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: share the delta bases the cache holds instead of copying them, and keep 16 MiB of them
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/lib.rs
