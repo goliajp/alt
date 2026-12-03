@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: carry with each commit a pushed note is of what the commit names that the server lacks
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push/noted.rs
+touched: docs/recovery.md
