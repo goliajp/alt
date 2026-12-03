@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: list the recorded operation ids of a request answered for in a version 2 log, as for one with request files
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request/query.rs
