@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: take the lines both sides share out of a conflict, as git's zealous merge does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/apply/limit.rs
+touched: crates/alt-cli/src/apply/target.rs
+touched: crates/alt-cli/tests/it/hooks/applying.rs
+touched: crates/alt-merge/src/lib.rs
