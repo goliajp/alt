@@ -92,15 +92,14 @@ fn a_daemon_stopped_by_a_process_that_traces_it_is_not_waited_for() {
         assert!(Instant::now() < until, "it was never stopped by its tracer");
         std::thread::sleep(Duration::from_millis(10));
     }
-    assert_eq!(
-        halted_within_a_minute(&sock, named),
-        Some(Halted::Suspended)
-    );
-    // its end is told to the tracer first, which waits for nothing
+    let halted = halted_within_a_minute(&sock, named);
+    // its end is told to the tracer first, which waits for nothing: the
+    // tracer goes before anything waits for its end, as it would not
     let tracer = super::halted::noted(&dir);
     alt_os::sys::kill(tracer as i32, alt_os::sys::SIGKILL).unwrap();
     drop(daemon);
     dir.ended();
+    assert_eq!(halted, Some(Halted::Suspended));
 }
 
 /// A daemon that has not taken the SIGTERM a command sent it, and waited
