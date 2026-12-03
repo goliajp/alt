@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: sort the upgraded accounts by the bytes of their actor ids, as a literal takes no collation
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/accounts/schema_25_rows.rs
