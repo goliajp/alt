@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: refactor
+summary: shorten the opening of the ref store and the read of a snapshot, and version the note beside the log
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/v2/noted.rs
+touched: crates/alt-oplog/src/v2/tail.rs
+touched: crates/alt-oplog/tests/it/v2_note_fields.rs
+touched: crates/alt-oplog/tests/it/v2_note_unread.rs
+touched: crates/alt-refs/src/lib.rs
+touched: crates/alt-refs/src/snapshot/read.rs
