@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold a snapshot after a commit to be anchored past the adds, and left as it is by a read
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/power_cut/unread/grown.rs
