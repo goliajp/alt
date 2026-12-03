@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: perf
+summary: store group members as delta chains with per-kind dictionaries
+author-type: human
+author: doracawl
+touched: crates/alt-delta/src/apply.rs
+touched: crates/alt-delta/src/lib.rs
+touched: crates/alt-odb/src/odb/bulk.rs
+touched: crates/alt-store/src/blob/repack.rs
+touched: crates/alt-store/src/bulk.rs
+touched: crates/alt-store/src/cache.rs
+touched: crates/alt-store/src/check.rs
+touched: crates/alt-store/src/dict.rs
+touched: crates/alt-store/src/dict/train.rs
+touched: crates/alt-store/src/group.rs
+touched: crates/alt-store/src/group/tests.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-store/src/pack.rs
+touched: crates/alt-store/src/records.rs
+touched: crates/alt-store/src/repack.rs
+touched: crates/alt-store/src/repack/output.rs
+touched: crates/alt-store/tests/it/repack_chunked.rs
+touched: crates/alt-store/tests/it/repack_groups.rs
