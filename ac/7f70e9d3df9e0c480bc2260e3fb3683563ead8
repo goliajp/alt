@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: bring the scan snapshot to the index a checkout puts in place by a record of the paths that differ, instead of writing it whole
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state/planned.rs
+touched: crates/alt-cli/tests/it/scan_cache.rs
+touched: crates/alt-cli/tests/it/scan_records.rs
