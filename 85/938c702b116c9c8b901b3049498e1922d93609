@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: look up the commands a push leaves out by name, and read the policy once for the push
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/push.rs
+touched: crates/alt-cli/src/receive/sifted.rs
+touched: crates/alt-cli/src/receive/taken.rs
+touched: crates/alt-cli/tests/it/altd_server_sifted.rs
