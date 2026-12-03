@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: run the tests of request files on a version 1 log, the one that keeps them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/machine_results.rs
+touched: crates/alt-cli/tests/it/request_lost.rs
+touched: crates/alt-cli/tests/it/staged_durability.rs
+touched: crates/alt-cli/tests/it/submission_records.rs
