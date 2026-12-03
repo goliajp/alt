@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: say what a checkout with -t and a revision are offered
+author-type: human
+author: doracawl
+touched: docs/shell.md
