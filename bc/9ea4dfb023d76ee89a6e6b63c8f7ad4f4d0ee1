@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a rebase of a branch the principal may not write before it begins
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/rebase.rs
+touched: crates/alt-cli/src/native/rebase/state.rs
