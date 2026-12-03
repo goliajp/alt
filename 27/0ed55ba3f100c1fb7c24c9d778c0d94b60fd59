@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: read a frame from before a cut only under the generation the cuts tell
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/v2/cuts.rs
+touched: crates/alt-oplog/src/v2/since.rs
+touched: crates/alt-oplog/tests/it/v2_cut_back.rs
