@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: grow a large mapped block where it lies, or move it by its pages
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/heap/mapped.rs
+touched: crates/alt-os/src/heap/mapped/grow.rs
