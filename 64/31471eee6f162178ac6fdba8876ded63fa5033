@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: perf
+summary: list the files of a checkout of many beside the log, so the log grows by what a checkout of one adds
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_plan.rs
+touched: crates/alt-cli/src/native/checkout_recovery.rs
+touched: crates/alt-cli/src/native/checkout_recovery/hollow.rs
+touched: crates/alt-cli/src/native/checkout_recovery/inverse.rs
+touched: crates/alt-cli/src/native/checkout_recovery/landed.rs
+touched: crates/alt-cli/src/native/checkout_recovery/listed.rs
+touched: crates/alt-cli/src/native/in_progress/step.rs
+touched: crates/alt-cli/src/native/in_progress/step/abandon.rs
+touched: crates/alt-cli/src/native/in_progress/step/guard.rs
+touched: crates/alt-cli/src/native/in_progress/step/left.rs
+touched: crates/alt-cli/src/native/in_progress/step/recover.rs
+touched: crates/alt-cli/src/native/in_progress/step/undo.rs
+touched: crates/alt-cli/src/native/merge/write.rs
+touched: crates/alt-cli/src/native/operation.rs
+touched: crates/alt-cli/src/native/recovery/undo.rs
+touched: crates/alt-cli/src/native/recovery/whole/left_by.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/src/native/tree_edit.rs
+touched: crates/alt-cli/tests/it/checkout_listed.rs
+touched: crates/alt-cli/tests/it/main.rs
