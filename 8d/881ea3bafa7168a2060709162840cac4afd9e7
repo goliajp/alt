@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare two conflicts three lines apart in each conflict style
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/applying_settings.rs
