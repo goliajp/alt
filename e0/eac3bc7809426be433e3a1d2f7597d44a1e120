@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let a debug build hold a request where it claimed, ran, answered and completed
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request.rs
