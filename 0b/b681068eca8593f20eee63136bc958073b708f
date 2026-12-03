@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a walk back after an append reads no more than a version 1 log reads at a time
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/tests/it/back.rs
