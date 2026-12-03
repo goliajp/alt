@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: make the casefold sources with git plumbing, and put the stores that tell case apart where the file system does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold.rs
+touched: crates/alt-cli/tests/it/casefold_apart.rs
+touched: crates/alt-cli/tests/it/casefold_dir_spelled.rs
+touched: crates/alt-cli/tests/it/casefold_dirs.rs
+touched: crates/alt-cli/tests/it/casefold_left.rs
+touched: crates/alt-cli/tests/it/casefold_meet.rs
+touched: crates/alt-cli/tests/it/casefold_wider.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: scripts/gate.sh
