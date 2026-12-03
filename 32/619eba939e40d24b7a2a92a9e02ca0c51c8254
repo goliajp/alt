@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: write a version 2 snapshot anew after a store's own synced write, not as the store opens
+author-type: human
+author: doracawl
+touched: crates/alt-refs/src/anchored.rs
+touched: crates/alt-refs/src/commit.rs
+touched: crates/alt-refs/src/lib.rs
+touched: crates/alt-refs/src/record.rs
+touched: crates/alt-refs/src/settle.rs
