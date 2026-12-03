@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: give the test database of the container no locale, as the native one has
+author-type: human
+author: doracawl
+touched: scripts/with-test-postgres.sh
