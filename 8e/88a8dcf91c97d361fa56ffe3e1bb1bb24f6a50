@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: add a linked index form that holds the paths it differs at from a named base
+author-type: human
+author: doracawl
+touched: crates/alt-git-index/src/lib.rs
+touched: crates/alt-git-index/src/linked.rs
