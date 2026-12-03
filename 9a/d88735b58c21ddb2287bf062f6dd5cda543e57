@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: keep what refs at tag objects come to in the ref transactions and the snapshot of a version 2 log
+author-type: human
+author: doracawl
+touched: crates/alt-refs/src/anchored.rs
+touched: crates/alt-refs/src/check.rs
+touched: crates/alt-refs/src/commit.rs
+touched: crates/alt-refs/src/lib.rs
+touched: crates/alt-refs/src/peeled.rs
+touched: crates/alt-refs/src/snapshot.rs
+touched: crates/alt-refs/src/snapshot/read.rs
+touched: crates/alt-refs/src/state.rs
+touched: crates/alt-refs/src/state/base.rs
+touched: crates/alt-refs/src/tx.rs
+touched: crates/alt-refs/tests/it/main.rs
+touched: crates/alt-refs/tests/it/peeled.rs
+touched: crates/alt-refs/tests/it/v2.rs
