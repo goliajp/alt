@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: revert
+summary: leave the macOS dead code of the scan's directories to the line that fixes it on develop
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/delta.rs
+touched: crates/alt-worktree/src/delta/seen.rs
