@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: leave the intent of a local write unsynced, sync its writes in order and flush the drive once before it answers
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli.rs
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/execution.rs
+touched: crates/alt-cli/src/execution/own.rs
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request/query.rs
