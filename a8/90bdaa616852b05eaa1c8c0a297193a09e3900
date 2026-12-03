@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: say why altd checks the zero old value of a deletion where git's server deletes the ref
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/push.rs
