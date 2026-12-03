@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: take the active pack as the highest numbered one when checking how far the store is synced
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/sync_order.rs
