@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a queue that hangs up before it is asked of is waited for no longer than there is time
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/left.rs
