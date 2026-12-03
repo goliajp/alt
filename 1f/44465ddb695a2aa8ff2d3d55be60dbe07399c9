@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: look for work a little before a pool thread sleeps
+author-type: human
+author: doracawl
+touched: crates/alt-threads/src/lib.rs
