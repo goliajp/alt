@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: give a walk no more threads than the cores that are not efficiency cores
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/cpu.rs
+touched: crates/alt-os/src/lib.rs
+touched: crates/alt-worktree/src/walk.rs
