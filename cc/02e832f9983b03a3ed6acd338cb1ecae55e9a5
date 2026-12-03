@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: see the lock held let go of at once while other threads spawn children
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/scan_locked.rs
