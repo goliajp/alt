@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: hold each blob a checkout plans once, moved from the read-ahead rather than copied
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery/contents.rs
+touched: crates/alt-cli/src/native/tree_state/ahead.rs
+touched: crates/alt-cli/src/native/tree_state/reconverted.rs
+touched: crates/alt-cli/src/native/tree_state/target.rs
