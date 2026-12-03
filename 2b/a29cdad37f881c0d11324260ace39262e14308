@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: have altd open its listener and its store in functions of their own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
