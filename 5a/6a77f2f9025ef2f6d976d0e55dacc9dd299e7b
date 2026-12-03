@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: take each delta base from a window of members and order chunks by place
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/blob/repack.rs
+touched: crates/alt-store/src/group.rs
+touched: crates/alt-store/src/group/tests.rs
+touched: crates/alt-store/src/records.rs
