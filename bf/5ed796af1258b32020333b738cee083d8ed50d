@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wait for the peer's close to arrive after its byte before holding the socket to know it
+author-type: human
+author: doracawl
+touched: crates/alt-os/tests/it/socket.rs
