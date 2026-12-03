@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: give an existing repository its .git guard on alt init, as git init reinitializes
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/native/git_guard.rs
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/gitdir.rs
+touched: crates/alt-cli/tests/it/hooks/reinit.rs
