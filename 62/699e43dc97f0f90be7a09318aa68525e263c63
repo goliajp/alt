@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a changed base id of a delta is a refused read
+author-type: human
+author: doracawl
+touched: crates/alt-store/tests/it/daily_read.rs
