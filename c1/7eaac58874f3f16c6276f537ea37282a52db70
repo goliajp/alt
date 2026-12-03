@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: read the stat of a directory's entries with one call on macOS
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/sys/macos.rs
+touched: crates/alt-worktree/src/fsdir.rs
+touched: crates/alt-worktree/src/fsdir/bulk.rs
+touched: crates/alt-worktree/src/walk.rs
+touched: crates/alt-worktree/src/walk/listing.rs
