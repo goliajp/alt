@@ -12,9 +12,9 @@ use crate::like_git::{Pair, alt, alt_daemon, files, git, heads, index, ok};
 
 /// Whether `dir` takes names that differ in case for one.
 fn folds(dir: &Path) -> bool {
-    let probe = crate::scene::Scene::new_in(dir);
-    std::fs::write(probe.path().join("spelled"), "").unwrap();
-    probe.path().join("SPELLED").exists()
+    let tried = crate::scene::Scene::new_in(dir);
+    std::fs::write(tried.path().join("spelled"), "").unwrap();
+    tried.path().join("SPELLED").exists()
 }
 
 pub(crate) fn place() -> PathBuf {

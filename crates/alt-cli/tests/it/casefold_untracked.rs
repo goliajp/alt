@@ -68,9 +68,9 @@ fn an_untracked_file_in_a_directory_of_another_case_stops_a_switch_to_a_file() {
 fn an_untracked_file_in_a_directory_composed_otherwise_stops_a_switch_to_a_file() {
     // one code point on the branch, a letter and a combining accent here
     let (composed, apart) = ("\u{e9}", "e\u{301}");
-    let probe = alt_os::temp::tempdir_in(place()).unwrap();
-    std::fs::write(probe.path().join(composed), "").unwrap();
-    let one = probe.path().join(apart).exists();
+    let tried = alt_os::temp::tempdir_in(place()).unwrap();
+    std::fs::write(tried.path().join(composed), "").unwrap();
+    let one = tried.path().join(apart).exists();
     assert!(one, "the file system tells the two compositions apart");
     let pair = a_file_on_a_branch("file", composed);
     let mine = format!("{apart}/y");

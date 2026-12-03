@@ -58,9 +58,9 @@ fn a_tree_that_spells_a_name_in_the_other_form_is_not_checked_out_over_the_file(
 fn places() -> Vec<PathBuf> {
     let mut places = vec![place()];
     let made = std::env::temp_dir();
-    let probe = alt_os::temp::tempdir_in(&made).unwrap();
-    std::fs::write(probe.path().join(COMPOSED), "").unwrap();
-    if probe.path().join(DECOMPOSED).exists() {
+    let tried = alt_os::temp::tempdir_in(&made).unwrap();
+    std::fs::write(tried.path().join(COMPOSED), "").unwrap();
+    if tried.path().join(DECOMPOSED).exists() {
         places.push(made);
     }
     places
