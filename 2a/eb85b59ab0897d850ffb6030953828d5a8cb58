@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: perf
+summary: give back the pages read through sealed pack maps
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/map.rs
+touched: crates/alt-os/src/win.rs
+touched: crates/alt-os/tests/it/map.rs
+touched: crates/alt-store/src/bulk.rs
+touched: crates/alt-store/src/indexing.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-store/src/record.rs
+touched: crates/alt-store/src/sealed.rs
