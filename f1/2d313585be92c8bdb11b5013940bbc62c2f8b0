@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: count a branch left for a commit off the branches among those checked out lately, as git logs it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/complete/shell.rs
+touched: crates/alt-repo/src/reflog/lately.rs
