@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: keep what each tag object comes to for the life of the process
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/complete/recent.rs
