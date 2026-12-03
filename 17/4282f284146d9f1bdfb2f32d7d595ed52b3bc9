@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: take a daemon stopped by its tracer for stopped, and do not wait again for one that has not taken the SIGTERM it was sent
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/halted.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/halted.rs
+touched: crates/alt-cli/tests/it/daemon_started/stopped.rs
+touched: crates/alt-os/src/process.rs
+touched: crates/alt-os/src/process/exit.rs
+touched: crates/alt-os/src/process/masks.rs
