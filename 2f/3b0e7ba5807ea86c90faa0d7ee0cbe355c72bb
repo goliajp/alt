@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: a step of another workspace leaves a checkout cut short to be finished after a reboot, and another machine's note is written again unchecked
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/checkout_reboot.rs
+touched: crates/alt-cli/tests/it/checkout_reboot/others.rs
