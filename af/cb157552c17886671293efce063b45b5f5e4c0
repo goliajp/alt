@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: bound how many log sequences run at once in the test process, so that they stay within the files macOS lets a process open
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/tests/it/v2_properties.rs
