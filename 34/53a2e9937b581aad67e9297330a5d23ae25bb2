@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: keep the push the server takes part of from following a ref, so only what the server took makes it partial
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/net/push_outcome.rs
+touched: crates/alt-cli/tests/it/net/push_partial.rs
