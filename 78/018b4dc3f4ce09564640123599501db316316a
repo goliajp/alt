@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: write a hooked merge's state for its hooks as git does, and make it last only where a hook stops the merge
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/flow.rs
+touched: crates/alt-cli/src/native/merge/hooked.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/native/merge/state.rs
+touched: crates/alt-cli/src/native/merge/write.rs
+touched: crates/alt-cli/src/native/path_gate.rs
