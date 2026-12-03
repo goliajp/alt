@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: name the record of what a principal pushed by a digest of its id
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/meta/pushed.rs
+touched: docs/recovery.md
