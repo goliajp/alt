@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a repository whose log is of a later format before anything is written to it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/admit.rs
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/tests/it/old_daemon.rs
+touched: crates/alt-cli/tests/it/old_daemon/formats.rs
+touched: crates/alt-oplog/src/handle.rs
+touched: crates/alt-oplog/src/handle/format.rs
+touched: crates/alt-oplog/src/lib.rs
