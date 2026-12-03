@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: refactor
+summary: group the tests of what is shown to whom, and set the caller's terminal with its environment
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/execution.rs
+touched: crates/alt-cli/src/native/identity.rs
+touched: crates/alt-cli/tests/it/daemon_carried.rs
+touched: crates/alt-cli/tests/it/diff_parts.rs
+touched: crates/alt-cli/tests/it/diff_plain.rs
+touched: crates/alt-cli/tests/it/log_patch.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/shown.rs
+touched: crates/alt-cli/tests/it/shown/carried.rs
+touched: crates/alt-cli/tests/it/shown/parts.rs
+touched: crates/alt-cli/tests/it/shown/plain.rs
+touched: crates/alt-cli/tests/it/shown/terminal.rs
+touched: crates/alt-cli/tests/it/terminal.rs
