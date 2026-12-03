@@ -33,6 +33,11 @@ impl<'a> Left<'a> {
     /// the system tells of: the end of a connection taken into the queue,
     /// and the lock beside the socket let go of.
     pub(super) fn gone(&self, until: Instant) -> Halted {
+        self.gone_by(until, reach)
+    }
+
+    /// [`gone`](Self::gone), with each connection made by `reach`.
+    fn gone_by(&self, until: Instant, reach: impl Fn(&Path) -> Reached) -> Halted {
         let left = || until.saturating_duration_since(Instant::now());
         loop {
             // a queue that takes connections and hangs up on each at once
@@ -120,5 +125,35 @@ fn hung_up(taken: &UnixStream, within: Duration) -> bool {
             -1 if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted => {}
             _ => return true,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A queue that hangs up on each connection before it is asked of is
+    /// waited for no longer than there is time: the wait never blocks
+    /// then, and only the time it has ends it.
+    #[test]
+    fn a_queue_that_hangs_up_before_it_is_asked_of_is_waited_for_no_longer_than_there_is_time() {
+        let (said, heard) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            // its own process told as the one that listened, where it can be
+            let left = Left {
+                sock: Path::new("/nowhere/daemon.sock"),
+                named: std::process::id(),
+                ours: Vec::new(),
+            };
+            let hung_up = |_: &Path| {
+                let (taken, other) = UnixStream::pair().unwrap();
+                drop(other);
+                Reached::Taken(taken)
+            };
+            let until = Instant::now() + Duration::from_millis(200);
+            said.send(left.gone_by(until, hung_up))
+        });
+        let halted = heard.recv_timeout(Duration::from_secs(10));
+        assert_eq!(halted, Ok(Halted::Lingers(Vec::new())));
     }
 }
