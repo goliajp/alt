@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give the refused three-way reject its patch as a file
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/applying.rs
