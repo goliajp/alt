@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: name the directory a case-folding test tries a file in by what it is for
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold.rs
+touched: crates/alt-cli/tests/it/casefold_composed.rs
+touched: crates/alt-cli/tests/it/casefold_left/spelt.rs
+touched: crates/alt-cli/tests/it/casefold_untracked.rs
