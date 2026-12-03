@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: let a deep read take a group member from the cache, hashed against its id
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/lib.rs
