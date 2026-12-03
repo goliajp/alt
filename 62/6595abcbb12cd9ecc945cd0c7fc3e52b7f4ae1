@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: cut the switch at its first file by the index of that point
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/checkout_reboot.rs
