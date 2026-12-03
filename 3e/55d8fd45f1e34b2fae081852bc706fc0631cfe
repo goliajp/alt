@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: take the deletion a push spec asks for out of matched
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push/matched.rs
