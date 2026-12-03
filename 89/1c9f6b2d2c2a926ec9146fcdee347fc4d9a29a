@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read the refs a push took from what it writes to stdout
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/net/push_policy_alike.rs
