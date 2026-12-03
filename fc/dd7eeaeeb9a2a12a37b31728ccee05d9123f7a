@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: test
+summary: split the daemon server, remote task and unconfirmed tail tests into modules of their own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_server.rs
+touched: crates/alt-cli/tests/it/daemon_server/concurrent.rs
+touched: crates/alt-cli/tests/it/daemon_server/keyed.rs
+touched: crates/alt-cli/tests/it/daemon_server/policy.rs
+touched: crates/alt-cli/tests/it/daemon_server/stress.rs
+touched: crates/alt-cli/tests/it/task_remote.rs
+touched: crates/alt-cli/tests/it/task_remote/delivery.rs
+touched: crates/alt-cli/tests/it/task_remote/handover.rs
+touched: crates/alt-cli/tests/it/unconfirmed_tails.rs
+touched: crates/alt-cli/tests/it/unconfirmed_tails/boundary.rs
+touched: crates/alt-cli/tests/it/unconfirmed_tails/content.rs
