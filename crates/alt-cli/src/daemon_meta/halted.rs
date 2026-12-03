@@ -69,12 +69,21 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     }
     drop(held);
     let until = Instant::now() + within;
-    // watched before it is signalled: its end is told of then however
-    // soon it comes, and the number it had is given to no other before
+    // watched before it is signalled, so that its end is told of however
+    // soon it comes. Where the watch is a descriptor of the process, the
+    // signal goes by it, to that process or none; by the number elsewhere,
+    // which reaches another process should this one end, be asked about
+    // by its parent and its number be given to that other in the moment
+    // since it was found to listen
     let exit = alt_os::process::Exit::watch(named);
-    // a process that is gone by now needs no signal; one of another
-    // user takes none from this one
-    if let Err(refused) = alt_os::sys::kill(named as i32, alt_os::sys::SIGTERM)
+    let sent = match &exit {
+        Ok(Some(exit)) => exit.signal(alt_os::sys::SIGTERM),
+        // a process that is gone by now needs no signal
+        Ok(None) => Ok(()),
+        Err(_) => alt_os::sys::kill(named as i32, alt_os::sys::SIGTERM),
+    };
+    // one of another user takes none from this one
+    if let Err(refused) = sent
         && refused.kind() == std::io::ErrorKind::PermissionDenied
     {
         return Halted::Denied;

@@ -16,6 +16,8 @@ mod full;
 mod gone;
 mod halted;
 mod mute;
+#[cfg(target_os = "linux")]
+mod old_kernel;
 mod queued;
 mod slow;
 mod twice;

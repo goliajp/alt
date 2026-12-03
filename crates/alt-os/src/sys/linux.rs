@@ -230,6 +230,19 @@ pub fn pidfd_open(pid: super::pid_t) -> c_int {
     unsafe { syscall(SYS_PIDFD_OPEN, pid, 0 as c_uint) as c_int }
 }
 
+/// the same number on every architecture
+const SYS_PIDFD_SEND_SIGNAL: c_long = 424;
+
+/// Sends `signal` to the process `pidfd` is a descriptor of, and to no
+/// other that has its number since; 0, or -1 with `errno` set. From
+/// Linux 5.1 on; asked by number as [`pidfd_open`] is.
+pub fn pidfd_send_signal(pidfd: c_int, signal: c_int) -> c_int {
+    let info: *const c_void = core::ptr::null();
+    // SAFETY: no information is passed with the signal: the pointer is
+    // null, which the call takes
+    unsafe { syscall(SYS_PIDFD_SEND_SIGNAL, pidfd, signal, info, 0 as c_uint) as c_int }
+}
+
 #[cfg(target_arch = "x86_64")]
 const SYS_GETDENTS64: c_long = 217;
 #[cfg(target_arch = "aarch64")]

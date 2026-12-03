@@ -9,8 +9,24 @@ use crate::sys;
 
 /// A watch on the end of a process, made while it runs: the system tells
 /// of the end of that process, and of no other that is given its number
-/// afterwards.
-pub struct Exit(OwnedFd);
+/// afterwards. A watch holds no number: once the process has ended and
+/// its parent has asked about it, the number is given to others as any
+/// other is.
+///
+/// Linux has a descriptor for a process from 5.3 on. On an older kernel,
+/// or where the call is refused, as a filter of system calls that knows
+/// it not refuses it in older container runtimes, the process is looked
+/// at by its number every 10 ms instead: one that ends, and
+/// whose number is given to another process between two looks, is taken
+/// to go on, and the wait for it lasts as long as it is given then.
+pub struct Exit {
+    id: u32,
+    watch: os::Watch,
+}
+
+/// How often a process watched by its number alone is looked at.
+#[cfg(target_os = "linux")]
+const LOOK_EVERY: Duration = Duration::from_millis(10);
 
 impl Exit {
     /// A watch on the end of the process `id`; `None` where it has ended
@@ -25,7 +41,7 @@ impl Exit {
         // one that ended before it was watched may not be told of again
         match super::ended(id) {
             true => Ok(None),
-            false => Ok(Some(Exit(watch))),
+            false => Ok(Some(Exit { id, watch })),
         }
     }
 
@@ -35,11 +51,40 @@ impl Exit {
         let until = Instant::now() + within;
         loop {
             let left = until.saturating_duration_since(Instant::now());
-            match os::wait(&self.0, left) {
+            match os::wait(self, left) {
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
                 told => return told,
             }
         }
+    }
+
+    /// Sends the process `signal`. On Linux with a descriptor of the
+    /// process, it reaches that process or none, whoever has its number
+    /// by then; elsewhere it goes by the number.
+    pub fn signal(&self, signal: sys::c_int) -> io::Result<()> {
+        os::signal(self, signal)
+    }
+
+    /// Waits for the process, looked at by its number, to end, no longer
+    /// than `within`.
+    #[cfg(target_os = "linux")]
+    fn looked_at(&self, within: Duration) -> bool {
+        let until = Instant::now() + within;
+        loop {
+            if super::ended(self.id) {
+                return true;
+            }
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return false;
+            }
+            std::thread::sleep(left.min(LOOK_EVERY));
+        }
+    }
+
+    /// Sends the process `signal` by its number.
+    fn by_number(&self, signal: sys::c_int) -> io::Result<()> {
+        sys::kill(self.id as sys::pid_t, signal)
     }
 }
 
@@ -60,18 +105,36 @@ pub fn ignores(id: u32, signal: sys::c_int) -> bool {
 mod os {
     use super::*;
 
-    pub fn watch(pid: sys::pid_t) -> io::Result<Option<OwnedFd>> {
+    const ENOSYS: i32 = 38;
+    const EPERM: i32 = 1;
+
+    pub enum Watch {
+        /// a descriptor of the process, which reads as ready once it has
+        /// ended
+        Told(OwnedFd),
+        /// none could be had: the process is looked at by its number
+        Looked,
+    }
+
+    pub fn watch(pid: sys::pid_t) -> io::Result<Option<Watch>> {
         match sys::pidfd_open(pid) {
             -1 => match io::Error::last_os_error() {
                 gone if gone.raw_os_error() == Some(ESRCH) => Ok(None),
+                // a kernel before 5.3, or a filter that refuses the call
+                lacking if matches!(lacking.raw_os_error(), Some(ENOSYS | EPERM)) => {
+                    Ok(Some(Watch::Looked))
+                }
                 failed => Err(failed),
             },
             // SAFETY: the descriptor was just made and nothing else owns it
-            fd => Ok(Some(unsafe { OwnedFd::from_raw_fd(fd) })),
+            fd => Ok(Some(Watch::Told(unsafe { OwnedFd::from_raw_fd(fd) }))),
         }
     }
 
-    pub fn wait(watch: &OwnedFd, within: Duration) -> io::Result<bool> {
+    pub fn wait(exit: &Exit, within: Duration) -> io::Result<bool> {
+        let Watch::Told(watch) = &exit.watch else {
+            return Ok(exit.looked_at(within));
+        };
         let mut fds = [sys::pollfd {
             fd: watch.as_raw_fd(),
             events: sys::POLLIN,
@@ -83,6 +146,22 @@ mod os {
             -1 => Err(io::Error::last_os_error()),
             0 => Ok(false),
             _ => Ok(true),
+        }
+    }
+
+    pub fn signal(exit: &Exit, signal: sys::c_int) -> io::Result<()> {
+        let Watch::Told(watch) = &exit.watch else {
+            return exit.by_number(signal);
+        };
+        match sys::pidfd_send_signal(watch.as_raw_fd(), signal) {
+            0 => Ok(()),
+            _ => match io::Error::last_os_error() {
+                // refused by a filter that lets the descriptor be had
+                lacking if matches!(lacking.raw_os_error(), Some(ENOSYS | EPERM)) => {
+                    exit.by_number(signal)
+                }
+                failed => Err(failed),
+            },
         }
     }
 
@@ -113,7 +192,10 @@ mod os {
         }
     }
 
-    pub fn watch(pid: sys::pid_t) -> io::Result<Option<OwnedFd>> {
+    /// a queue that tells of the end of the process
+    pub type Watch = OwnedFd;
+
+    pub fn watch(pid: sys::pid_t) -> io::Result<Option<Watch>> {
         // SAFETY: kqueue takes no pointers
         let kq = unsafe { sys::kqueue() };
         if kq == -1 {
@@ -136,7 +218,12 @@ mod os {
         }
     }
 
-    pub fn wait(watch: &OwnedFd, within: Duration) -> io::Result<bool> {
+    pub fn signal(exit: &Exit, signal: sys::c_int) -> io::Result<()> {
+        exit.by_number(signal)
+    }
+
+    pub fn wait(exit: &Exit, within: Duration) -> io::Result<bool> {
+        let watch = &exit.watch;
         let timeout = sys::timespec {
             tv_sec: i64::try_from(within.as_secs()).unwrap_or(i64::MAX),
             tv_nsec: sys::c_long::from(within.subsec_nanos()),
