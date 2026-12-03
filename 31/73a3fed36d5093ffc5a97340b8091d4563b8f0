@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say all of git's usage of diff-index
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/plumbing.rs
+touched: crates/alt-cli/tests/it/hooks/plumbing.rs
