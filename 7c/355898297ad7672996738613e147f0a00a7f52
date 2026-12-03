@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: record the refs a refused push names in its receipt, and what an anonymous pusher hears of a push in doubt
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/remotes-push-fetch-clone.txt
+touched: crates/alt-cli/tests/it/net/push_in_doubt.rs
