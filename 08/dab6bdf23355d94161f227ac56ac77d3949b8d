@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let the query beside a held delivery be bounded by the export held at its barrier, not by three seconds
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_delivery.rs
