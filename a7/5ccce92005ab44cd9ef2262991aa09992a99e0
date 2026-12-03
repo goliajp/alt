@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: walk the commits one side leads to and the other does not over the commit graph
+author-type: human
+author: doracawl
+touched: crates/alt-commit-graph/src/changed.rs
+touched: crates/alt-commit-graph/src/commits.rs
+touched: crates/alt-commit-graph/src/lib.rs
+touched: crates/alt-commit-graph/src/reach.rs
+touched: crates/alt-commit-graph/src/walk.rs
+touched: crates/alt-commit-graph/tests/it/history.rs
