@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: find merge bases in git's order and refuse unrelated histories
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/sequence.rs
+touched: crates/alt-cli/src/native/diff/between.rs
+touched: crates/alt-cli/src/native/merge.rs
+touched: crates/alt-cli/src/native/merge/bases.rs
+touched: crates/alt-cli/src/native/merge/hooked.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/native/rebase/merges.rs
+touched: crates/alt-cli/src/native/rebase/plan.rs
+touched: crates/alt-cli/src/native/rebase/steps.rs
+touched: crates/alt-cli/src/native/settings.rs
+touched: crates/alt-cli/src/sequence_args.rs
