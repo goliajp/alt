@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: list gc among the commands that write, and keep the help of fsck as recorded
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/verify_args.rs
+touched: crates/alt-cli/tests/it/readers.rs
+touched: crates/alt-cli/tests/it/readers/commands.rs
