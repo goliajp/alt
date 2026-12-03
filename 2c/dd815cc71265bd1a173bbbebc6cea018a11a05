@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: revert
+summary: look tracked files up by name again when no untracked file is asked for
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/walk.rs
