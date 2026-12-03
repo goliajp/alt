@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: let gc --no-groups write every group out member by member, at pack version 1
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/gc.rs
+touched: crates/alt-import/src/lib.rs
+touched: crates/alt-odb/src/lib.rs
+touched: crates/alt-odb/src/odb/bulk.rs
+touched: crates/alt-store/src/repack.rs
+touched: crates/alt-store/tests/it/repack_groups.rs
