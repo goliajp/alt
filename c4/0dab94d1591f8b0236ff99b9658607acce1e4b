@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: give diff-index's output as git writes it, and check the directories apply leaves empty go
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/plumbing.rs
+touched: crates/alt-cli/tests/it/hooks/patches.rs
