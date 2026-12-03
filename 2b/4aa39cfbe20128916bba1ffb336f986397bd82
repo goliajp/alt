@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: admit a push of the notes ref by an actor held off it until the notes it changes are judged
+author-type: human
+author: doracawl
+touched: crates/alt-repository-service/src/noted.rs
+touched: crates/alt-repository-service/src/publication.rs
+touched: crates/alt-server-store/src/noted.rs
