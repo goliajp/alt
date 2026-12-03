@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: let go of a snapshot lock explicitly when it is dropped
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/scan_locked.rs
+touched: crates/alt-worktree/src/snapshot/save.rs
