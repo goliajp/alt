@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: perf
+summary: resume decoding a group's rest frame where the last read stopped
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/cache.rs
+touched: crates/alt-store/src/group.rs
+touched: crates/alt-store/src/members/frames.rs
+touched: crates/alt-store/src/records.rs
+touched: crates/alt-zstd/src/frame.rs
+touched: crates/alt-zstd/src/frame/blocks.rs
+touched: crates/alt-zstd/src/frame/tests.rs
+touched: crates/alt-zstd/src/lib.rs
