@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: leave out of the sync of what was left the ops whose writer synced what they name
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/left.rs
