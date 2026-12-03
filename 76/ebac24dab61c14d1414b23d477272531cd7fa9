@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: walk a log of paths by the numbers the commit graph gives, and make it again from the objects where the graph is found damaged
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/log_range/walked.rs
+touched: crates/alt-cli/tests/it/commit_graph.rs
