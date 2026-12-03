@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: let no scan go by a racy stat before its record is written
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/scan_daemon/quiet.rs
+touched: crates/alt-worktree/src/clock.rs
+touched: crates/alt-worktree/src/snapshot.rs
+touched: crates/alt-worktree/src/snapshot/journal.rs
+touched: crates/alt-worktree/src/snapshot/racy.rs
