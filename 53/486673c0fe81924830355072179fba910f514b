@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: test
+summary: make the power cut cases run on either log, taking boundaries from the frames and another boot from the tail and the checkpoints
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/abandoned_add.rs
+touched: crates/alt-cli/tests/it/crash_fixture.rs
+touched: crates/alt-cli/tests/it/fsck_tails.rs
+touched: crates/alt-cli/tests/it/index_blobs.rs
+touched: crates/alt-cli/tests/it/index_blobs/crlf.rs
+touched: crates/alt-cli/tests/it/machine_results.rs
+touched: crates/alt-cli/tests/it/power_cut.rs
+touched: crates/alt-cli/tests/it/power_cut/unsynced.rs
+touched: crates/alt-cli/tests/it/readers.rs
+touched: crates/alt-cli/tests/it/readers/daemon.rs
+touched: crates/alt-cli/tests/it/readers/runs.rs
+touched: crates/alt-cli/tests/it/readers/states.rs
+touched: crates/alt-cli/tests/it/readers/states/tables.rs
+touched: crates/alt-cli/tests/it/step_crash/kill.rs
+touched: crates/alt-cli/tests/it/sync_order.rs
+touched: crates/alt-cli/tests/it/unconfirmed.rs
+touched: crates/alt-cli/tests/it/unconfirmed_tails.rs
+touched: crates/alt-cli/tests/it/unconfirmed_tails/objects.rs
+touched: crates/alt-cli/tests/it/undo_add.rs
