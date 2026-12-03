@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take a ref in doubt only from an alt server, and name the refs refused in a push of unknown outcome
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push/refused.rs
+touched: crates/alt-cli/tests/it/net/push_in_doubt.rs
