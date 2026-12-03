@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: clone every tag of the server as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/net/fetch_tags.rs
