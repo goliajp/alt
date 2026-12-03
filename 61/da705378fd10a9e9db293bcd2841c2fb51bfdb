@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: say what the server says plainly for a JSON receipt, die of a keyword color with no value and let go what cannot be written, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/diagnostics.rs
+touched: crates/alt-cli/src/git_color.rs
+touched: crates/alt-cli/src/native/push/heard.rs
+touched: crates/alt-cli/tests/it/net/push_heard.rs
