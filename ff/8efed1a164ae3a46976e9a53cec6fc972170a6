@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: have a writer that may not append read a log whose header tells of a cut as a reader does
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/v2/follow.rs
+touched: crates/alt-oplog/tests/it/v2_features.rs
