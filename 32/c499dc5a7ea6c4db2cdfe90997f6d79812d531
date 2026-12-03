@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: raise the soft limit on open files to the hard one as alt and altd start, no further than macOS lets one process go
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-os/src/boot.rs
+touched: crates/alt-os/src/lib.rs
+touched: crates/alt-os/src/open_files.rs
+touched: crates/alt-os/src/sys.rs
+touched: crates/alt-os/src/sys/macos.rs
+touched: crates/alt-os/tests/it/main.rs
+touched: crates/alt-os/tests/it/open_files.rs
