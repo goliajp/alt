@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: take what a fetch wants out of the fetch
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/fetch_refs.rs
