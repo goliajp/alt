@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read on through a signal in the slow clone readers, and let go of an even reader only where it took nothing for a window
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_slow_readers.rs
