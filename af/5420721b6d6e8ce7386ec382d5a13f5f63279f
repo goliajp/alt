@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: see what the completion function hands zsh for each line of an answer, and that it asks an older alt again
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/complete.rs
+touched: crates/alt-cli/tests/it/complete/shell.rs
+touched: crates/alt-cli/tests/it/complete/told.rs
