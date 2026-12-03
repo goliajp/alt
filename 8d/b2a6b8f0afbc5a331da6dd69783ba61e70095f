@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: keep two completion and server push tests under their length
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/complete/guessed.rs
+touched: crates/alt-cli/tests/it/net/alt_server_push.rs
