@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: chore
+summary: format the merge test and take a bucket's entries as arrays
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/merge_trees.rs
+touched: crates/alt-store/src/runs/search.rs
