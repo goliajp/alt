@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: bound what a reboot may have lost by the last operation of the log, read without decoding any intent
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery/landed.rs
+touched: crates/alt-cli/src/native/checkout_recovery/landed/note.rs
