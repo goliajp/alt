@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: mark a new workspace as having nothing open in the log, so its first command reads none of it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/index.rs
+touched: crates/alt-cli/src/native/workspace.rs
