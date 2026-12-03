@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: check the options after a switch to a commit, and the op of a push, on their own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/complete/guessed.rs
+touched: crates/alt-cli/tests/it/net/alt_server_push.rs
