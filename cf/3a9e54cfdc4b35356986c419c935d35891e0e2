@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: replay each rebase pick a tree at a time
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge/trees.rs
+touched: crates/alt-cli/src/native/rebase.rs
+touched: crates/alt-cli/src/native/rebase.rs.orig
+touched: crates/alt-cli/src/native/rebase/pick.rs
