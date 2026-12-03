@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: style
+summary: order the test modules and wrap the long lines
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/branches/detached.rs
+touched: crates/alt-cli/tests/it/net.rs
+touched: crates/alt-oplog/tests/it/back.rs
+touched: crates/alt-repo/src/reflog.rs
