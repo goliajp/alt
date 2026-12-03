@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read the tip of main through git, which may have packed it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/complete/shell.rs
