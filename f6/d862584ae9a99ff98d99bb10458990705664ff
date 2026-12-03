@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wrap the description of the completion repository
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/complete.rs
