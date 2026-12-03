@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold a refused note of alt-server to the whole of what the rule says
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/net/alt_server_noted.rs
