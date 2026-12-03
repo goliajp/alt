@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: keep the group frames a walk reads again, within Git's delta base budget
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/cache.rs
