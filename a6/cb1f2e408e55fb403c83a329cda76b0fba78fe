@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: restore a torn index on the log alt makes by default, now that the power cut is made on either log
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/torn_index/states.rs
