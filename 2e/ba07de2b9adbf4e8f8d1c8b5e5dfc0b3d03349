@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a workspace on a new branch of a name a branch has, with git's exit code
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/workspace.rs
