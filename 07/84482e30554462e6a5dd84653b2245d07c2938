@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: refuse to run again a request whose operations are in the log after a power cut took its intent
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/execution.rs
+touched: crates/alt-cli/tests/it/request_lost.rs
