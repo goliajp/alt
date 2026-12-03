@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: hold merges, drivers and stops to git's words byte for byte
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge/bases.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/conflict_styles.rs
+touched: crates/alt-cli/tests/it/hooks/merging.rs
+touched: crates/alt-cli/tests/it/of_late.rs
+touched: crates/alt-cli/tests/it/stash.rs
