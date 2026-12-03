@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect the intent of a local request to be left unsynced
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/staged_durability.rs
