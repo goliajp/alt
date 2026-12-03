@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: size the per-lane arrays of the blake3 lane loops by each implementation's lanes, not by the widest one
+author-type: human
+author: doracawl
+touched: crates/alt-hash/src/blake3/avx512.rs
+touched: crates/alt-hash/src/blake3/lanes.rs
+touched: crates/alt-hash/src/blake3/neon.rs
+touched: crates/alt-hash/src/blake3/sse41.rs
