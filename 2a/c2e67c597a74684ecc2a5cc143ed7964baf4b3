@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: check the commit graph sixteen commits at a time, so a short walk reads little of it
+author-type: human
+author: doracawl
+touched: crates/alt-commit-graph/src/format.rs
