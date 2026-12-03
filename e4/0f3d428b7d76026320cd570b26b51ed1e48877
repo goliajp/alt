@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: abbreviate ids without listing every object of a grouped store
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-odb/src/abbrev.rs
+touched: crates/alt-odb/src/odb.rs
+touched: crates/alt-odb/src/odb/open.rs
+touched: crates/alt-odb/src/odb/tabled.rs
+touched: crates/alt-odb/tests/it/abbrev.rs
+touched: crates/alt-store/src/members.rs
