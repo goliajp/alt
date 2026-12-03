@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read a ref context whose checkout lists its files, and name the new field where one is refused
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/json-read/state-recovery-RefContext.txt
