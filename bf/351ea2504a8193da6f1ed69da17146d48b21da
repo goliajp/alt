@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: run as many oplog property sequences at once as the open files of the process allow, after raising its limit as the programs do
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/tests/it/v2_properties.rs
