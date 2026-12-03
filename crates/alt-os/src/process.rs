@@ -7,6 +7,11 @@
 
 use std::io;
 
+#[cfg(unix)]
+mod exit;
+#[cfg(unix)]
+pub use exit::{Exit, ignores};
+
 /// Whether a process has the number `id`. One that has ended and that
 /// its parent has not asked about yet counts as there on Linux and macOS;
 /// on Windows a process that has ended is not there, whoever still holds

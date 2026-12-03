@@ -6,7 +6,6 @@ use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
 
 use crate::daemon_meta::{self, Came, Daemon, Greeted, Halted};
 
@@ -84,8 +83,6 @@ const SUSPENDED: &str = "is stopped by a signal, to end once it is continued";
 const FULL: &str = "what listens in its place takes no connection, its queue being full, and is \
                     left alone";
 
-const LINGERS: &str = "was stopped, and what it listened with is still held by another process";
-
 /// Has the daemon that listens on `sock` stop where `daemon.meta` says
 /// it is `running` as another build's, or as this program's own that
 /// was `mute` when asked what it is: the process the meta names, where
@@ -104,7 +101,7 @@ pub(super) fn make_way(alt_dir: &Path, sock: &Path, running: &Daemon, mute: bool
             _ => Way::Held,
         };
     };
-    let why = match daemon_meta::halt(sock, named, Duration::from_secs(2)) {
+    let why = match daemon_meta::halt(sock, named, daemon_meta::GUARD) {
         Halted::Stopped if mute => return Way::Cleared(named),
         // gone of itself, or stopped as another build's is, without a word
         Halted::Gone | Halted::Stopped => return Way::Clear,
@@ -123,13 +120,19 @@ pub(super) fn make_way(alt_dir: &Path, sock: &Path, running: &Daemon, mute: bool
             say(FULL);
             return Way::Held;
         }
-        Halted::Stays => "was sent SIGTERM and has not stopped",
-        Halted::Suspended => SUSPENDED,
-        Halted::Lingers => LINGERS,
+        Halted::Stays => "was sent SIGTERM and has not stopped".to_owned(),
+        Halted::Suspended => SUSPENDED.to_owned(),
+        Halted::Lingers(holders) => format!(
+            "was stopped, and what it listened with is still held by {}",
+            daemon_meta::held_by(&holders)
+        ),
+        Halted::Unwatched(why) => {
+            format!("was sent SIGTERM, and its end could not be waited for: {why}")
+        }
     };
     match mute {
         true => say(&format!("process {named} {why}")),
-        false => say_of_another(named, why),
+        false => say_of_another(named, &why),
     }
     Way::Held
 }

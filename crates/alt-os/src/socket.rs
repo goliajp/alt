@@ -1,6 +1,6 @@
 //! What a connected socket still holds of what was written to it, and whether
 //! its peer is still there to write; a connection that does not wait for
-//! room to be made for it.
+//! room to be made for it; which processes hold a socket that listens.
 
 use crate::sys;
 use std::io;
@@ -8,6 +8,9 @@ use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::net::UnixStream;
 use std::path::Path;
+
+mod held;
+pub use held::listening_at;
 
 /// A connection to the local socket at `path`, made without waiting:
 /// where the queue of the one that listens there is full, it fails at

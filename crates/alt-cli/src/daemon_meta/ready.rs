@@ -21,8 +21,9 @@ pub const READY: &str = "ALT_DAEMON_READY_FD";
 /// The processor time a daemon is given to start and say what it is.
 const STARTS_WITHIN: Duration = Duration::from_secs(5);
 
-/// How long a daemon is waited for at most, whatever it spent.
-const GUARD: Duration = Duration::from_secs(120);
+/// How long a daemon is waited for at most, whatever it spent: to say
+/// that it listens, and to stop ([`halt`](super::halt)).
+pub const GUARD: Duration = Duration::from_secs(120);
 
 /// How often the time a daemon spent is looked at.
 const SLICE: Duration = Duration::from_millis(100);

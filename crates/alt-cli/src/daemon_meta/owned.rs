@@ -12,7 +12,7 @@ use std::io::ErrorKind::{NotFound, WouldBlock};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 
-use alt_os::lock::{Mode, try_acquire};
+use alt_os::lock::{Mode, acquire, try_acquire};
 
 /// The file beside `sock` whose lock the daemon that listens holds.
 fn lock_of(sock: &Path) -> PathBuf {
@@ -27,6 +27,31 @@ pub fn owned(sock: &Path) -> bool {
         Ok(file) => matches!(try_acquire(&file, Mode::Shared), Ok(false)),
         Err(_) => false,
     }
+}
+
+/// Waits for the lock beside `sock` to be let go of, no longer than
+/// `within`: whether it was held and is let go of now. A lock nobody
+/// holds is not waited for. The wait blocks on the lock in a thread of
+/// its own, which is left to it where `within` runs out, and lets go at
+/// once of the lock it gets.
+pub(super) fn let_go(sock: &Path, within: std::time::Duration) -> bool {
+    let Ok(file) = File::open(lock_of(sock)) else {
+        return false;
+    };
+    if !matches!(try_acquire(&file, Mode::Shared), Ok(false)) {
+        return false;
+    }
+    let (said, heard) = std::sync::mpsc::channel();
+    std::thread::spawn(move || said.send(acquire(&file, Mode::Shared).is_ok()));
+    heard.recv_timeout(within) == Ok(true)
+}
+
+/// The name a daemon whose process is `pid` binds its socket at, beside
+/// `sock`, before it renames it to `sock`.
+pub(super) fn made_at(sock: &Path, pid: u32) -> PathBuf {
+    // no longer a name than that of the socket, which the address of a
+    // socket has room for
+    sock.with_file_name(format!("sk.{}", pid % 10_000_000))
 }
 
 /// What a connection to the socket of a daemon came to. None waits for
@@ -98,9 +123,7 @@ pub fn listen(sock: &Path) -> Result<(UnixListener, File), String> {
     let Some(lock) = own(sock).map_err(|e| e.to_string())? else {
         return Err(holds());
     };
-    // no longer a name than that of the socket, which the address of a
-    // socket has room for
-    let made = sock.with_file_name(format!("sk.{}", std::process::id() % 10_000_000));
+    let made = made_at(sock, std::process::id());
     let _ = std::fs::remove_file(&made);
     let listener = UnixListener::bind(&made).map_err(|e| e.to_string())?;
     if let Err(e) = std::fs::rename(&made, sock) {

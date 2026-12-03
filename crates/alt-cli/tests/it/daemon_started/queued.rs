@@ -139,3 +139,29 @@ fn a_queue_the_daemon_that_was_stopped_left_is_not_taken_for_another_daemon_by_s
     assert!(alt_dir.join("daemon.sock.let").exists());
     dir.ended();
 }
+
+/// The child that holds the queue is given no processor at all for
+/// longer than the clock once gave it, as under a heavy load: `stop`
+/// waits for the queue to go however long that is, and finds the daemon
+/// stopped once the child, continued, lets go.
+#[test]
+fn a_queue_held_by_a_process_given_no_processor_for_a_while_is_waited_for() {
+    let dir = Scene::new();
+    let alt_dir = dir.path();
+    let mut stuck = held_on(&dir, &alt_dir.join("daemon.sock"));
+    let notes = std::fs::read_to_string(dir.notes()).unwrap();
+    let holder: i32 = notes.lines().next().unwrap().parse().unwrap();
+    let meta = format!("{}\n/another/altd\n1\n1\n\n\n", stuck.id());
+    std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
+    alt_os::sys::kill(holder, alt_os::sys::SIGSTOP).unwrap();
+    let ended = std::thread::spawn(move || stuck.wait().unwrap());
+    let continued = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(6));
+        alt_os::sys::kill(holder, alt_os::sys::SIGCONT).unwrap();
+    });
+    assert_eq!(alt_cli::daemon_meta::stop(alt_dir), Ok(()));
+    continued.join().unwrap();
+    assert!(!ended.join().unwrap().success());
+    assert!(alt_dir.join("daemon.sock.let").exists());
+    dir.ended();
+}

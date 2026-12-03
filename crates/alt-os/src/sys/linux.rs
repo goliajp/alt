@@ -217,6 +217,19 @@ unsafe extern "C" {
     fn syscall(number: c_long, ...) -> c_long;
 }
 
+/// the same number on every architecture
+const SYS_PIDFD_OPEN: c_long = 434;
+
+/// A descriptor of the process `pid`, closed in a program run by `exec`,
+/// that reads as ready once the process has ended; -1 with `errno` set
+/// where it cannot be had, `ESRCH` where there is no such process. The
+/// kernel is asked by number: the C library has a function of this name
+/// only from glibc 2.36 on.
+pub fn pidfd_open(pid: super::pid_t) -> c_int {
+    // SAFETY: the call takes no pointers
+    unsafe { syscall(SYS_PIDFD_OPEN, pid, 0 as c_uint) as c_int }
+}
+
 #[cfg(target_arch = "x86_64")]
 const SYS_GETDENTS64: c_long = 217;
 #[cfg(target_arch = "aarch64")]

@@ -18,7 +18,7 @@ use std::path::Path;
 #[cfg(unix)]
 mod halted;
 #[cfg(unix)]
-pub use halted::{Halted, halt, stop};
+pub use halted::{Halted, halt, held_by, stop};
 #[cfg(unix)]
 mod greet;
 #[cfg(unix)]
@@ -30,7 +30,7 @@ pub use owned::{Reached, listen, owned, reach};
 #[cfg(unix)]
 mod ready;
 #[cfg(unix)]
-pub use ready::{Came, Patience, READY, Ready, awaited};
+pub use ready::{Came, GUARD, Patience, READY, Ready, awaited};
 
 /// Declared by a daemon that records in the synced markers what it syncs.
 /// One that does not leaves the markers behind what is on disk, and what

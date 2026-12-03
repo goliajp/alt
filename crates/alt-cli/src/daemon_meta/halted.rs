@@ -2,6 +2,8 @@
 //! the process which listens on the socket, so that a meta left by a
 //! daemon that is gone names no process to send a signal to.
 
+use std::os::fd::AsRawFd;
+use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -19,17 +21,23 @@ pub enum Halted {
     Another,
     /// the process named may not be sent a signal by this one
     Denied,
-    /// the process named was sent SIGTERM and goes on
+    /// the process named was sent SIGTERM and goes on: it discards the
+    /// signal, or had not ended when there was no more time
     Stays,
     /// the process named is stopped by a signal: SIGTERM, which it was
     /// sent, ends it once it is continued, and it was not waited for
     Suspended,
     /// the process named was sent SIGTERM and has ended, and what it
-    /// listened with still takes connections: another process holds it
-    Lingers,
+    /// listened with still takes connections when there was no more
+    /// time: held by these processes, which are all that were found to
+    /// hold it, and none may be
+    Lingers(Vec<u32>),
     /// what listens takes no connection ([`Reached::Full`]): which
     /// process it is is not known, and none was signalled
     Full,
+    /// the process named was sent SIGTERM, and its end could not be
+    /// waited for, for this reason
+    Unwatched(String),
 }
 
 /// Sends SIGTERM to the process `named` where it is the one that listens
@@ -39,9 +47,17 @@ pub enum Halted {
 /// listens stays in its queue until it is taken, and what listens there
 /// afterwards may be a daemon another command began. Once the process
 /// has ended, what it listened with may still take a connection for a
-/// moment, and hang up on it; a daemon started then would take that for
-/// one that runs, and a command for one that answers in its place.
-/// No connection here waits for room in a queue that is full.
+/// while, and hang up on it, where another process holds it too; a
+/// daemon started then would take that for one that runs, and a command
+/// for one that answers in its place.
+///
+/// Each wait is for what the system tells of: the end of the process,
+/// the end of a connection that was taken into the queue, and the lock
+/// beside the socket let go of. None is for a time on the clock, which a
+/// process given little of the processor may take any amount of; and
+/// `within` is only there for one that hangs. A process that discards
+/// SIGTERM is not waited for. No connection here waits for room in a
+/// queue that is full, and no more than one at a time waits in a queue.
 pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     let held = match reach(sock) {
         Reached::Taken(held) => held,
@@ -52,6 +68,10 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
         return Halted::Another;
     }
     drop(held);
+    let until = Instant::now() + within;
+    // watched before it is signalled: its end is told of then however
+    // soon it comes, and the number it had is given to no other before
+    let exit = alt_os::process::Exit::watch(named);
     // a process that is gone by now needs no signal; one of another
     // user takes none from this one
     if let Err(refused) = alt_os::sys::kill(named as i32, alt_os::sys::SIGTERM)
@@ -62,40 +82,97 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     if alt_os::process::suspended(named) {
         return Halted::Suspended;
     }
-    let deadline = Instant::now() + within;
-    // one that has ended is there to be sent a signal until the process
-    // that started it has asked about it, and that may be long
-    while !alt_os::process::ended(named) && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(20));
+    let left = || until.saturating_duration_since(Instant::now());
+    match exit {
+        Err(e) => return Halted::Unwatched(alt_os::sys::error_text(&e)),
+        Ok(None) => {}
+        Ok(Some(_)) if alt_os::process::ignores(named, alt_os::sys::SIGTERM) => {
+            return Halted::Stays;
+        }
+        Ok(Some(exit)) => match exit.wait(left()) {
+            Err(e) => return Halted::Unwatched(alt_os::sys::error_text(&e)),
+            Ok(false) => return Halted::Stays,
+            Ok(true) => {}
+        },
     }
-    if !alt_os::process::ended(named) {
-        return Halted::Stays;
-    }
-    while queued_by(sock, named) && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    match queued_by(sock, named) {
-        true => Halted::Lingers,
-        false => Halted::Stopped,
+    queue_gone(sock, named, until)
+}
+
+/// Waits for what the process `named`, which has ended, listened with at
+/// `sock` to take no connection, no longer than `until`.
+fn queue_gone(sock: &Path, named: u32, until: Instant) -> Halted {
+    let left = || until.saturating_duration_since(Instant::now());
+    loop {
+        match reach(sock) {
+            Reached::Nobody => return Halted::Stopped,
+            Reached::Taken(taken) if !queued_by(&taken, sock, named) => return Halted::Stopped,
+            // woken when the queue is gone, or the connection was taken
+            // from it and hung up on: it is asked again then
+            Reached::Taken(taken) => {
+                if !hung_up(&taken, left()) {
+                    return Halted::Lingers(holders(sock, named));
+                }
+            }
+            // a process that holds the queue and the lock too lets go of
+            // both as it ends; with none to wait for, it is not known
+            // when the queue goes
+            Reached::Full => {
+                if !super::owned::let_go(sock, left()) {
+                    return Halted::Lingers(holders(sock, named));
+                }
+            }
+        }
     }
 }
 
-/// Whether a connection to `sock` may be taken into a queue of the
-/// process `named`. It is made at once, so that a queue nobody takes
-/// connections from and that has filled up does not keep this waiting:
-/// that one is not known to be another's, and may be the named one's.
-/// On macOS the process a connection tells is the one that last took a
-/// connection from the queue, not the one that listens: a queue that
-/// is not the named one's is known there only by the lock of a daemon
-/// that holds it.
-fn queued_by(sock: &Path, named: u32) -> bool {
-    match reach(sock) {
-        Reached::Taken(taken) => {
-            let told = alt_os::socket::peer_process(&taken).ok() == Some(named);
-            told || (cfg!(target_os = "macos") && !super::owned(sock))
+/// Whether the connection `taken` to `sock` was taken into a queue of
+/// the process `named`, which has ended. On macOS the process a
+/// connection tells is the one that last took a connection from the
+/// queue, not the one that listens: a queue that is not the named one's
+/// is known there only by the lock of a daemon that holds it.
+fn queued_by(taken: &UnixStream, sock: &Path, named: u32) -> bool {
+    let told = alt_os::socket::peer_process(taken).ok() == Some(named);
+    told || (cfg!(target_os = "macos") && !super::owned(sock))
+}
+
+/// Waits for `taken` to be hung up on, no longer than `within`: whether
+/// it was, or the queue it waited in is gone.
+fn hung_up(taken: &UnixStream, within: Duration) -> bool {
+    let until = Instant::now() + within;
+    loop {
+        let mut fds = [alt_os::sys::pollfd {
+            fd: taken.as_raw_fd(),
+            events: alt_os::sys::POLLIN,
+            revents: 0,
+        }];
+        let left = until.saturating_duration_since(Instant::now());
+        let ms = i32::try_from(left.as_millis()).unwrap_or(i32::MAX);
+        // SAFETY: the array is as long as it is said to be
+        match unsafe { alt_os::sys::poll(fds.as_mut_ptr(), 1, ms) } {
+            0 => return false,
+            -1 if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted => {}
+            _ => return true,
         }
-        Reached::Full => true,
-        Reached::Nobody => false,
+    }
+}
+
+/// The processes other than `named` that hold what listened at `sock`:
+/// it was bound there, or beside it by the name [`listen`](super::listen)
+/// gives it before it is renamed into place.
+fn holders(sock: &Path, named: u32) -> Vec<u32> {
+    let made = super::owned::made_at(sock, named);
+    let mut found = alt_os::socket::listening_at(&[sock, &made]);
+    found.retain(|holder| *holder != named);
+    found
+}
+
+/// Who holds what a daemon listened with, as [`Halted::Lingers`] has it.
+pub fn held_by(holders: &[u32]) -> String {
+    let named: Vec<String> = holders.iter().map(u32::to_string).collect();
+    match named.as_slice() {
+        [] => "a process that could not be found".to_owned(),
+        [one] => format!("process {one}"),
+        many => format!("processes {}", many.join(", ")),
     }
 }
 
@@ -114,7 +191,7 @@ pub fn stop(alt_dir: &Path) -> Result<(), String> {
     let Some(named) = super::process(alt_dir) else {
         return Err("it left no meta that tells which process it is".to_owned());
     };
-    match halt(&sock, named, Duration::from_secs(5)) {
+    match halt(&sock, named, super::GUARD) {
         Halted::Gone => Ok(()),
         Halted::Stopped if listens(&sock) => Err(format!(
             "process {named} was stopped, and another daemon answers in its place"
@@ -131,15 +208,18 @@ pub fn stop(alt_dir: &Path) -> Result<(), String> {
         Halted::Suspended => Err(format!(
             "process {named} is stopped by a signal, and ends once it is continued"
         )),
-        Halted::Lingers => Err(format!(
-            "process {named} was stopped, and what it listened with is still held by another \
-             process"
+        Halted::Lingers(holders) => Err(format!(
+            "process {named} was stopped, and what it listened with is still held by {}",
+            held_by(&holders)
         )),
         Halted::Full => Err(
             "what listens on its socket takes no connection, its queue being full, and was sent \
              no signal"
                 .to_owned(),
         ),
+        Halted::Unwatched(why) => Err(format!(
+            "process {named} was sent SIGTERM, and its end could not be waited for: {why}"
+        )),
     }
 }
 

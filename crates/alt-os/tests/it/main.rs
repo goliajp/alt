@@ -15,6 +15,8 @@ macro_rules! tests {
 
 mod clock;
 mod dir;
+#[cfg(unix)]
+mod exit;
 mod fs;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod heap;
@@ -119,6 +121,8 @@ pub extern "C" fn main(
     let suites: &[Suite] = &[
         ("clock", clock::TESTS),
         ("dir", dir::TESTS),
+        #[cfg(unix)]
+        ("exit", exit::TESTS),
         ("fs", fs::TESTS),
         ("holes", holes::TESTS),
         #[cfg(unix)]
