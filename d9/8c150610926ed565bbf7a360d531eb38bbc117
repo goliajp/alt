@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: style
+summary: shorten the watching tests back under their length, and name a marker file plainly
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state/watching.rs
+touched: crates/alt-cli/tests/it/checkout_reboot.rs
