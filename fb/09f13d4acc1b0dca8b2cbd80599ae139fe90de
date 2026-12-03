@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: fix
+summary: carry the index checksum at the length of the repository's hash
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/examples/oplog_blocks.rs
+touched: crates/alt-oplog/src/v2.rs
+touched: crates/alt-oplog/src/v2/checkpoint.rs
+touched: crates/alt-oplog/src/v2/ext.rs
+touched: crates/alt-oplog/src/v2/frame.rs
+touched: crates/alt-oplog/tests/it/v2_bounds.rs
+touched: crates/alt-oplog/tests/it/v2_cut_chain.rs
+touched: crates/alt-oplog/tests/it/v2_format.rs
+touched: crates/alt-oplog/tests/it/v2_kept.rs
+touched: crates/alt-oplog/tests/it/v2_looked.rs
+touched: crates/alt-oplog/tests/it/v2_more_steps.rs
+touched: crates/alt-oplog/tests/it/v2_named.rs
+touched: crates/alt-oplog/tests/it/v2_replaced.rs
+touched: crates/alt-oplog/tests/it/v2_scan.rs
+touched: crates/alt-oplog/tests/it/v2_scenes.rs
+touched: crates/alt-oplog/tests/it/v2_synced.rs
+touched: crates/alt-oplog/tests/it/v2_tables.rs
+touched: crates/alt-oplog/tests/it/v2_untrusted.rs
