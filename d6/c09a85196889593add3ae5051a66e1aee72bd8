@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: group files of one version by directory
+author-type: human
+author: doracawl
+touched: crates/alt-import/src/lineage.rs
