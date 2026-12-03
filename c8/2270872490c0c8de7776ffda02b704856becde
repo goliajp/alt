@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give the merge that is to conflict a committer, so that it conflicts where git names nobody
+author-type: human
+author: doracawl
+touched: crates/alt-git-index/tests/it/index_interop.rs
