@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: verify each record once in fsck and add --connectivity-only
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/fsck.rs
+touched: crates/alt-cli/src/fsck/reach.rs
+touched: crates/alt-cli/tests/it/fsck_reach.rs
+touched: crates/alt-odb/src/check.rs
