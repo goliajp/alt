@@ -18,6 +18,7 @@ mod halted;
 mod mute;
 mod queued;
 mod slow;
+mod twice;
 
 use crate::scene;
 use scene::{Scene, sleeper};

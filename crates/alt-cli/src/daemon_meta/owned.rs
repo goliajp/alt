@@ -103,29 +103,27 @@ fn own(sock: &Path) -> io::Result<Option<File>> {
 }
 
 /// The socket a daemon listens on at `sock`, with the lock that says so,
-/// to be held for as long as it listens. A stale socket file is taken
-/// over; refused, with the reason, where another process listens there
-/// or holds the lock. The socket listens before it is at `sock`: it is
-/// made beside it and renamed into place, so that a client never finds
-/// it there not listening yet while the lock is held, which it would
-/// take for one that listens and takes no connection.
+/// to be held for as long as it listens; refused, with the reason, where
+/// another holds the lock or listens there. The socket listens before it
+/// is at `sock`: it is made beside it and renamed into place, so that a
+/// client never finds it there not listening yet while the lock is held,
+/// which it would take for one that listens and takes no connection. A
+/// socket file left behind is not taken away first but replaced by that
+/// rename, and only once the lock is held: one taken away before would
+/// be the socket another daemon had just put in place.
 pub fn listen(sock: &Path) -> Result<(UnixListener, File), String> {
     let running = "a daemon is already running for this repository";
-    let holds = || format!("{running}: it holds {}", lock_of(sock).display());
-    // a stale socket file goes before the lock is taken: while it is
-    // held, a client takes a socket file that refuses for a full queue
+    let Some(lock) = own(sock).map_err(|e| e.to_string())? else {
+        return Err(format!("{running}: it holds {}", lock_of(sock).display()));
+    };
+    // with the lock held, what listens there is of a build that takes none
     match alt_os::socket::connect_at_once(sock) {
-        // one of a build that takes no lock may listen there
         Ok(_) => return Err(running.to_owned()),
-        Err(e) if e.kind() == WouldBlock && !owned(sock) => {
+        Err(e) if e.kind() == WouldBlock => {
             return Err("a process listens for this repository and its queue is full".into());
         }
-        Err(_) if owned(sock) => return Err(holds()),
-        Err(_) => drop(std::fs::remove_file(sock)),
+        Err(_) => {}
     }
-    let Some(lock) = own(sock).map_err(|e| e.to_string())? else {
-        return Err(holds());
-    };
     let made = made_at(sock, std::process::id());
     let _ = std::fs::remove_file(&made);
     let listener = UnixListener::bind(&made).map_err(|e| e.to_string())?;
@@ -247,5 +245,52 @@ mod tests {
             .collect::<Result<_, _>>()
             .expect("a daemon that asked for the place came to no answer");
         assert_eq!(answers.iter().filter(|took| took.is_some()).count(), 1);
+    }
+
+    /// Daemons started at once where a socket file was left behind: one
+    /// listens there, where a client reaches it, and the other is refused.
+    /// The file at the socket is there throughout, the one left behind
+    /// until the one that listens takes its place.
+    #[test]
+    fn of_daemons_started_at_once_one_listens_where_a_client_reaches_it() {
+        use std::sync::Barrier;
+        use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+        for _ in 0..50 {
+            let dir = alt_os::temp::tempdir().unwrap();
+            let sock = dir.path().join("daemon.sock");
+            drop(UnixListener::bind(&sock).unwrap());
+            let (watching, gone) = (AtomicBool::new(true), AtomicBool::new(false));
+            let ready = Barrier::new(2);
+            let mut started: Vec<_> = std::thread::scope(|scope| {
+                scope.spawn(|| {
+                    while watching.load(Relaxed) {
+                        let there = std::fs::symlink_metadata(&sock);
+                        if there.is_err_and(|e| e.kind() == NotFound) {
+                            gone.store(true, Relaxed);
+                        }
+                    }
+                });
+                let daemons: Vec<_> = (0..2)
+                    .map(|_| {
+                        scope.spawn(|| {
+                            ready.wait();
+                            listen(&sock)
+                        })
+                    })
+                    .collect();
+                let started = daemons.into_iter().map(|d| d.join().unwrap()).collect();
+                watching.store(false, Relaxed);
+                started
+            });
+            assert!(!gone.load(Relaxed), "the socket file was gone for a while");
+            started.retain(Result::is_ok);
+            let Some(Ok((listener, _lock))) = started.pop() else {
+                panic!("no daemon listens");
+            };
+            assert!(started.is_empty(), "two daemons listen");
+            assert!(matches!(reach(&sock), Reached::Taken(_)));
+            listener.set_nonblocking(true).unwrap();
+            assert!(listener.accept().is_ok());
+        }
     }
 }
