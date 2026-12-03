@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: offer revisions in the order and forms zsh's git completion offers them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/complete.rs
+touched: crates/alt-cli/src/native/complete.rs
+touched: crates/alt-cli/src/native/complete/recent.rs
+touched: crates/alt-cli/src/native/complete/switched.rs
+touched: crates/alt-cli/tests/it/complete.rs
+touched: crates/alt-cli/tests/it/complete/guessed.rs
+touched: crates/alt-cli/tests/it/complete/revisions.rs
+touched: crates/alt-cli/tests/it/complete/shell.rs
+touched: crates/alt-repo/src/reflog.rs
+touched: docs/shell.md
+touched: shell/zsh/_alt
