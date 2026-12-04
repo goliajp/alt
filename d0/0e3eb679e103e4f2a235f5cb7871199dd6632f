@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: split office zips written with data descriptors or zlib memory level 9
+author-type: human
+author: doracawl
+touched: crates/alt-deflate/src/block.rs
+touched: crates/alt-deflate/src/encoder.rs
+touched: crates/alt-deflate/src/lib.rs
+touched: crates/alt-deflate/src/window.rs
+touched: crates/alt-deflate/tests/it/golden.rs
+touched: crates/alt-deflate/tests/it/main.rs
+touched: crates/alt-deflate/tests/it/mem_level.rs
+touched: crates/alt-prism-zip/src/lib.rs
+touched: crates/alt-prism-zip/src/member.rs
+touched: crates/alt-prism-zip/src/recipe.rs
