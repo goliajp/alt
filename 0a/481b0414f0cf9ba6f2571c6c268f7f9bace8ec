@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: stash export and import
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/stash.rs
+touched: crates/alt-cli/src/cli/stash/carry.rs
+touched: crates/alt-cli/src/cli/stash/look.rs
+touched: crates/alt-cli/src/native/stash.rs
+touched: crates/alt-cli/src/native/stash/carry.rs
+touched: crates/alt-cli/src/stash_args.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/args/usage.txt
+touched: crates/alt-cli/tests/it/stash/opts.rs
+touched: crates/alt-cli/tests/it/stash/opts/carrying.rs
+touched: crates/alt-cli/tests/it/stash/opts/optset.rs
