@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take an fsevents batch with an event whose path cannot be read as lost, so that the flags it may carry are not dropped with it
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/fsevents.rs
+touched: crates/alt-os/src/fsevents/taken.rs
