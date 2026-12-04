@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read auto in any case and negative numbers of a submodule's settings as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/submodule_core.rs
