@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a racily clean file under the daemon and an amend on a branch moved away
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/switching/shared.rs
