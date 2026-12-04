@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: record git wording for log and show outside a repository
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/outside-a-repository.txt
