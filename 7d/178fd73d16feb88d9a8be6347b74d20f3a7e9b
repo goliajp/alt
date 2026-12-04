@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: satisfy clippy in the index changes and check freshening where git and alt run
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/diff/dirt/git_index/store.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index.rs
+touched: crates/alt-git-index/src/write.rs
