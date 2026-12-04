@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: compare tables, notes, comment threads, charts, pivot tables, hidden rows and columns, and protection
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/book_names.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/object.rs
+touched: crates/alt-office-sheet/src/pivot.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_json.rs
+touched: crates/alt-office-sheet/src/sheet_objects.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/src/sheet_render.rs
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-office-sheet/tests/it/objects.rs
