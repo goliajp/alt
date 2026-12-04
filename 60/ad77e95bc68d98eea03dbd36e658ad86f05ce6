@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: let blame pass a merge's lines to its first parent where the filter says the file is untouched there, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/blame/walk.rs
