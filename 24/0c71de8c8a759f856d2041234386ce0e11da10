@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: feat
+summary: take away request receipts kept for their time and recovery snapshots nothing reads, once a write is answered
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd/serve.rs
+touched: crates/alt-cli/src/execution.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/recovery/reclaim.rs
+touched: crates/alt-cli/src/native/recovery/whole.rs
+touched: crates/alt-cli/src/native/recovery/whole/seen.rs
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request/expiry.rs
+touched: crates/alt-cli/src/request/query.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/reclaimed.rs
+touched: crates/alt-os/src/stdio.rs
