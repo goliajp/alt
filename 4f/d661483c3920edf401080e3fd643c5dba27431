@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: style
+summary: clear two clippy warnings
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge/hooked.rs
+touched: crates/alt-gpg/src/run.rs
