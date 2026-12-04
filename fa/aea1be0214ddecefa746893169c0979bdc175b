@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: let filter threads take the next run of 64 generations as they free up, so all read the same stretch of history
+author-type: human
+author: doracawl
+touched: crates/alt-commit-graph/src/collect.rs
