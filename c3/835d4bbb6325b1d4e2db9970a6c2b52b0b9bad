@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: rev-parse takes git's full option set, --parseopt and --sq-quote
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/outside.rs
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/src/rev_parse/parseopt.rs
+touched: crates/alt-cli/src/rev_parse/refs.rs
+touched: crates/alt-cli/src/rev_parse/run.rs
+touched: crates/alt-cli/src/rev_parse/run/options.rs
+touched: crates/alt-cli/src/rev_parse/shorthand.rs
+touched: crates/alt-repo/src/odb.rs
