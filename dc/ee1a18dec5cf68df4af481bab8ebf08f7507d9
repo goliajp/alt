@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: keep .xls shared formula cells that wrap round the sheet shared
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/xls/formulas.rs
+touched: crates/alt-office-sheet/src/intern.rs
