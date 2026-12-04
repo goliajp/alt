@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: convert log output into legacy charsets for --encoding, and notes one by one as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/pretty.rs
+touched: crates/alt-cli/src/pretty/each.rs
+touched: crates/alt-cli/src/pretty/encode.rs
+touched: crates/alt-cli/src/pretty/encoder.rs
+touched: crates/alt-cli/src/pretty/notes.rs
