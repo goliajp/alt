@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: feat
+summary: read-tree with git's one-way, two-way, three-way and bind merges
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/native/plumbing.rs
+touched: crates/alt-cli/src/native/plumbing/read_tree.rs
+touched: crates/alt-cli/src/native/plumbing/unpack.rs
+touched: crates/alt-cli/src/native/plumbing/unpack/checks.rs
+touched: crates/alt-cli/src/native/plumbing/unpack/rules.rs
+touched: crates/alt-cli/src/native/plumbing/unpack/walk.rs
+touched: crates/alt-cli/src/read_tree_args.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/read_tree.rs
+touched: crates/alt-cli/tests/it/read_tree/merges.rs
+touched: crates/alt-cli/tests/it/read_tree/places.rs
