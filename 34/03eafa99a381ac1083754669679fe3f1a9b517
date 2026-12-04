@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: expect git's long status where tests read alt's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/add_conflict.rs
+touched: crates/alt-cli/tests/it/scan_cache.rs
+touched: crates/alt-cli/tests/it/scan_cache/counts.rs
+touched: crates/alt-cli/tests/it/scan_daemon.rs
+touched: crates/alt-cli/tests/it/status_untracked.rs
