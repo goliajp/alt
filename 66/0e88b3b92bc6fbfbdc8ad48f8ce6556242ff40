@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: show binary files as --no-textconv asks, print notes and one-line titles as git does, and refuse names asked for twice with git's exit code
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/diff_output.rs
+touched: crates/alt-cli/src/log_format.rs
+touched: crates/alt-cli/src/native/diff/between.rs
+touched: crates/alt-cli/src/pretty/extras.rs
+touched: crates/alt-cli/src/show.rs
+touched: crates/alt-cli/tests/it/diff_between.rs
