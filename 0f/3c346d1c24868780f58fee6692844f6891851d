@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: record help and json transcripts for the new commit and cherry-pick behavior
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/cli/cherry-pick-resume.txt
+touched: crates/alt-cli/tests/fixtures/cli/merge-abort.txt
+touched: crates/alt-cli/tests/fixtures/cli/rebase.txt
+touched: crates/alt-cli/tests/fixtures/cli/revert-cherry-pick.txt
+touched: crates/alt-cli/tests/fixtures/cli/usage-errors.txt
