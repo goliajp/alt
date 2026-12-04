@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: read an option given again as given anew, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/tests/it/negation.rs
+touched: crates/alt-cli/tests/it/hooks/negations.rs
