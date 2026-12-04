@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: read an object again from where its table row lies, and abbreviate an id with one look for its neighbours
+author-type: human
+author: doracawl
+touched: crates/alt-odb/src/abbrev.rs
+touched: crates/alt-odb/src/reads.rs
+touched: crates/alt-odb/tests/it/abbrev.rs
+touched: crates/alt-odb/tests/it/tabled.rs
+touched: crates/alt-store/src/blob/read.rs
+touched: crates/alt-store/src/members.rs
+touched: crates/alt-store/src/members/place.rs
+touched: crates/alt-store/src/table.rs
