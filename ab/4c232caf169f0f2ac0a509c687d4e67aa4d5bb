@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: damage a workbook whose shared strings break midway and keep extract and sheet_diff short
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office-sheet/tests/it/review2_limits.rs
