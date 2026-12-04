@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: run no more property sequences at once than there are processors
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/tests/it/v2_properties.rs
