@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: let a switch be given again where its pair once allowed it
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/tests/it/negation.rs
+touched: crates/alt-cli/src/stash_args.rs
+touched: crates/alt-cli/src/worktree_args/status.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
