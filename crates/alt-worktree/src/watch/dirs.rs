@@ -121,7 +121,12 @@ impl Watcher {
                 break;
             }
             match crate::control::marked::mark_of(&self.root.join(OsStr::from_bytes(dir))) {
-                Some(true) => return Err(io::ErrorKind::Unsupported.into()),
+                Some(true) => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::Unsupported,
+                        "a directory of the tree is marked to fold case",
+                    ));
+                }
                 Some(false) => {}
                 None => self.check.markless = true,
             }

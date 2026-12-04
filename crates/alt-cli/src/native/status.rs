@@ -94,9 +94,9 @@ impl NativeRepo<'_> {
     }
 }
 
-/// Says why the daemon does not watch the tree at `root`, where that is
-/// for want of what the system gives: commands are as right without it,
-/// and slower.
+/// Says why the daemon does not watch the tree at `root` where it was to:
+/// for want of what the system gives, or because watching failed or
+/// ended. Commands are as right without it, and slower.
 fn say_unwatched(root: &std::path::Path) {
     if let Some(why) = super::tree_state::unwatched(root) {
         let said = format!(

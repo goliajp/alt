@@ -94,6 +94,11 @@ pub(crate) type Tracked<'a> = &'a dyn Fn(&[u8]) -> bool;
 /// What the kernel answers when the user has no watches left.
 pub(super) const ENOSPC: i32 = 28;
 
+/// A tree that events cannot tell everything about, and why.
+fn unsupported(why: &str) -> io::Error {
+    io::Error::new(io::ErrorKind::Unsupported, why)
+}
+
 fn instance() -> io::Result<File> {
     // SAFETY: no pointers are passed
     let fd = unsafe { sys::inotify_init1(sys::O_NONBLOCK | sys::O_CLOEXEC) };
@@ -159,9 +164,22 @@ impl Watcher {
         self.skipped.clear();
         self.pending = Seen::default();
         self.ident = ident(&self.root)?;
-        let told_all = !mounts::elsewhere(&self.root)? && !self.mounts.beneath(&self.root)?;
-        if !told_all || super::forms::one(&self.root)? {
-            return Err(io::ErrorKind::Unsupported.into());
+        if mounts::elsewhere(&self.root)? {
+            return Err(unsupported(
+                "the tree is on a file system that other machines write to, \
+                 whose changes no event here tells of",
+            ));
+        }
+        if self.mounts.beneath(&self.root)? {
+            return Err(unsupported(
+                "another file system is mounted beneath the tree",
+            ));
+        }
+        if super::forms::one(&self.root)? {
+            return Err(unsupported(
+                "the file system takes the two forms of a name, its letters put \
+                 together or taken apart, for one name",
+            ));
         }
         let whole = self.add_tree(Vec::new(), tracked);
         match self.dirs.is_empty() {
@@ -271,7 +289,9 @@ impl Watcher {
     pub(crate) fn changes(&mut self, tracked: Tracked) -> io::Result<Changes> {
         let replaced = ident(&self.root)? != self.ident;
         if self.mounts.changed()? && self.mounts.beneath(&self.root)? {
-            return Err(io::ErrorKind::Unsupported.into());
+            return Err(unsupported(
+                "another file system was mounted beneath the tree while it was watched",
+            ));
         }
         self.drain()?;
         let seen = std::mem::take(&mut self.pending);

@@ -36,7 +36,12 @@ pub(crate) fn one(root: &Path) -> io::Result<bool> {
     if control.is_dir() {
         return one_in(&control, &id);
     }
-    let own = crate::control::asked::own_of(root).ok_or(io::ErrorKind::Unsupported)?;
+    let own = crate::control::asked::own_of(root).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::Unsupported,
+            "the workspace names no directory of its own to ask in",
+        )
+    })?;
     let asked = crate::control::asked::Among::note(&own, root)?;
     asked.make()?;
     one_in(asked.dir(), &id)

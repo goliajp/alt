@@ -25,7 +25,7 @@ mod unwatched {
         false
     }
 
-    pub(in crate::native) fn unwatched(_: &Path) -> Option<&'static str> {
+    pub(in crate::native) fn unwatched(_: &Path) -> Option<String> {
         None
     }
 
@@ -60,7 +60,7 @@ mod linux {
     use alt_worktree::{Delta, ScanOptions, Snapshot, Unanswered, Watched};
 
     use super::super::Res;
-    use super::super::lack::Lack;
+    use super::super::lack::{self, Lack, PANICKED};
 
     /// What decides whether a tree can be watched, as far as it can change
     /// while the process runs.
@@ -84,9 +84,10 @@ mod linux {
         /// watching was not tried, or only while an ignore file could not be read
         New,
         Watched(Box<Watched>),
-        /// not watched: tried again once the tree is on another basis than
-        /// it was when watching failed or ended, never when there is none
-        Off(Option<Basis>),
+        /// not watched, and why, as `status` says it: tried again once the
+        /// tree is on another basis than it was when watching failed or
+        /// ended, never when there is none
+        Off(Option<Basis>, String),
         /// not watched for want of what the system gives each user
         Short(Lack),
     }
@@ -122,7 +123,7 @@ mod linux {
     pub(super) fn locked(tree: &Mutex<State>) -> MutexGuard<'_, State> {
         tree.lock().unwrap_or_else(|poisoned| {
             let mut state = poisoned.into_inner();
-            *state = State::Off(None);
+            *state = State::Off(None, PANICKED.to_owned());
             tree.clear_poison();
             state
         })
@@ -133,9 +134,9 @@ mod linux {
     pub(super) fn due(state: &State, now: impl FnOnce() -> Basis) -> bool {
         match state {
             State::New => true,
-            State::Off(Some(then)) => *then != now(),
+            State::Off(Some(then), _) => *then != now(),
             State::Short(lack) => *lack == Lack::Instances,
-            State::Off(None) | State::Watched(_) => false,
+            State::Off(None, _) | State::Watched(_) => false,
         }
     }
 
@@ -148,7 +149,7 @@ mod linux {
         match error.raw_os_error() {
             Some(ENOSPC) => State::Short(Lack::Watches),
             Some(EMFILE | ENFILE) => State::Short(Lack::Instances),
-            _ => State::Off(Some(basis)),
+            _ => State::Off(Some(basis), format!("watching it failed: {error}")),
         }
     }
 
@@ -218,7 +219,7 @@ mod linux {
             Err(Unanswered::Unwatched) => {
                 *state = match watched.out_of_watches() {
                     true => State::Short(Lack::Watches),
-                    false => State::Off(Some(Basis::of(root))),
+                    false => State::Off(Some(Basis::of(root)), lack::ended(watched.ended())),
                 };
                 None
             }
@@ -237,12 +238,13 @@ mod linux {
     }
 
     /// Why the tree at `root`, which this process scanned, is not watched
-    /// where that is for want of what the system gives.
-    pub(in crate::native) fn unwatched(root: &Path) -> Option<&'static str> {
+    /// where it was to be.
+    pub(in crate::native) fn unwatched(root: &Path) -> Option<String> {
         let tree = known(root)?;
         match &*locked(&tree) {
-            State::Short(lack) => Some(lack.said()),
-            _ => None,
+            State::Short(lack) => Some(lack.said().to_owned()),
+            State::Off(_, why) => Some(why.clone()),
+            State::New | State::Watched(_) => None,
         }
     }
 
@@ -307,8 +309,8 @@ mod linux {
         fn a_tree_is_tried_again_only_on_another_basis_than_it_failed_on() {
             let unreachable = || -> Basis { panic!("the basis is not looked at") };
             assert!(due(&State::New, unreachable));
-            assert!(!due(&State::Off(None), unreachable));
-            let then = || State::Off(Some(basis(7, "a on /a\n")));
+            assert!(!due(&State::Off(None, String::new()), unreachable));
+            let then = || State::Off(Some(basis(7, "a on /a\n")), String::new());
             assert!(!due(&then(), || basis(7, "a on /a\n")));
             // something was mounted or unmounted
             assert!(due(&then(), || basis(7, "")));
@@ -332,8 +334,30 @@ mod linux {
             assert!(due(&failed(24), || basis(7, "")));
             assert!(!due(&failed(28), || basis(7, "")));
             // no such directory, not supported
-            assert!(matches!(failed(2), State::Off(Some(_))));
-            assert!(matches!(failed(95), State::Off(Some(_))));
+            assert!(matches!(failed(2), State::Off(Some(_), _)));
+            assert!(matches!(failed(95), State::Off(Some(_), _)));
+        }
+
+        #[test]
+        fn a_tree_that_is_not_watched_is_said_to_be_and_why() {
+            let why = |state: &State| match state {
+                State::Off(_, why) => why.clone(),
+                _ => panic!("watched"),
+            };
+            let unsupported = std::io::Error::new(std::io::ErrorKind::Unsupported, "a mount");
+            assert_eq!(
+                why(&off(&unsupported, basis(7, ""))),
+                "watching it failed: a mount"
+            );
+            let missing = std::io::Error::from_raw_os_error(2);
+            assert!(
+                why(&off(&missing, basis(7, ""))).starts_with("watching it failed: No such file")
+            );
+            assert_eq!(lack::ended(Some("a mount")), "watching it ended: a mount");
+            assert_eq!(
+                lack::ended(None),
+                "watching it ended: its events could no longer be read"
+            );
         }
 
         /// A tree with one file, which does not hold what the snapshot
@@ -456,7 +480,7 @@ mod linux {
             });
             assert!(panicked.join().is_err());
             assert!(tree.is_poisoned());
-            assert!(matches!(*locked(&tree), State::Off(None)));
+            assert!(matches!(&*locked(&tree), State::Off(None, why) if why == PANICKED));
             // the next command finds a lock like any other, and no watching
             assert!(!tree.is_poisoned());
             assert!(!due(&locked(&tree), || basis(7, "")));

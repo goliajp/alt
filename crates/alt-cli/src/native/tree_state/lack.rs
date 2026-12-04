@@ -28,3 +28,14 @@ impl Lack {
         }
     }
 }
+
+/// Why a tree that a panic may have left half changed is not watched.
+pub(in crate::native::tree_state) const PANICKED: &str =
+    "a command that looked at it ended in a panic";
+
+/// Why a tree is not watched whose watching ended, for the reason `why`
+/// where one is known.
+pub(in crate::native::tree_state) fn ended(why: Option<&str>) -> String {
+    let why = why.unwrap_or("its events could no longer be read");
+    format!("watching it ended: {why}")
+}
