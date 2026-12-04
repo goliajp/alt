@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: feat
+summary: print show's commits as git does, in each pretty format, with the mailmap, --date, --stat, --name-only and --name-status
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/combined.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/mailmap.rs
+touched: crates/alt-cli/src/patch.rs
+touched: crates/alt-cli/src/pretty.rs
+touched: crates/alt-cli/src/pretty/date.rs
+touched: crates/alt-cli/src/pretty/ident.rs
+touched: crates/alt-cli/src/pretty/user.rs
+touched: crates/alt-cli/src/pretty/width.rs
+touched: crates/alt-cli/src/show.rs
+touched: crates/alt-cli/src/show/diff.rs
+touched: crates/alt-cli/tests/it/funcname.rs
+touched: crates/alt-cli/tests/it/log_patch.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/show.rs
+touched: crates/alt-cli/tests/it/show_format.rs
