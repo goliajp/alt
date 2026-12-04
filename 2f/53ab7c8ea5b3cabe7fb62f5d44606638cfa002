@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: read .xls tables from their feature records
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/xls_objects.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-legacy/src/xls/objects.rs
+touched: crates/alt-office-legacy/src/xls/sheet.rs
+touched: crates/alt-office-legacy/src/xls/tables.rs
