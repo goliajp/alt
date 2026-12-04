@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: read the text styles of a .ppt master from its binary records
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/master_style.rs
+touched: crates/alt-office-legacy/src/ppt/mod.rs
+touched: crates/alt-office-legacy/src/ppt/style.rs
+touched: crates/alt-office-slides/src/design_diff.rs
