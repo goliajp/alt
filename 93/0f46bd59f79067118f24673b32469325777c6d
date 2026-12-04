@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: make a store beside its place so no build finds one without the record of its declaration
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/crash.rs
+touched: crates/alt-cli/src/native/import.rs
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/tests/it/mixed_versions/cut_short.rs
+touched: crates/alt-oplog/src/handle/made.rs
+touched: crates/alt-oplog/tests/it/declared.rs
+touched: crates/alt-os/src/crash.rs
+touched: crates/alt-os/src/lib.rs
