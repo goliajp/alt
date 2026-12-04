@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: keep the directories a scan came by with the Linux watcher, the only one that reads them
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/delta.rs
+touched: crates/alt-worktree/src/watch/dirs.rs
+touched: crates/alt-worktree/src/watch/scans.rs
