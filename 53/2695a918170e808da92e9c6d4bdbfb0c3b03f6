@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: move push, fetch and clone out of the native module
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/clone.rs
+touched: crates/alt-cli/src/native/fetch.rs
+touched: crates/alt-cli/src/native/push.rs
