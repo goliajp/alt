@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: keep a log of when daemons start and end and why, in .alt/daemon.log
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/src/daemon_log.rs
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/tests/it/daemon_leaves.rs
+touched: crates/alt-cli/tests/it/scan_daemon.rs
