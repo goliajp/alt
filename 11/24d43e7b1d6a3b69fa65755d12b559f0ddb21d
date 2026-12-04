@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: sync a recovery snapshot found under its name before an intent names it, and tell one torn by a power cut as missing
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/prepared.rs
+touched: crates/alt-cli/tests/it/index_link.rs
