@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: take each cell's content id once for the column and row keys of an oversized sheet
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/grid_rows.rs
+touched: crates/alt-office-sheet/tests/it/review2_limits.rs
