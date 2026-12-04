@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: add zstd levels 20 to 22 and decoding onto the end of a buffer
+author-type: human
+author: doracawl
+touched: crates/alt-zstd/src/enc/mod.rs
+touched: crates/alt-zstd/src/enc/strong/mod.rs
+touched: crates/alt-zstd/src/enc/strong/parse.rs
+touched: crates/alt-zstd/src/frame.rs
+touched: crates/alt-zstd/src/lib.rs
+touched: crates/alt-zstd/tests/it/prefix.rs
+touched: crates/alt-zstd/tests/it/roundtrip.rs
+touched: crates/alt-zstd/tests/it/strong.rs
