@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: negations and merge messages beside git
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/arg/rare.rs
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/src/settings.rs
+touched: crates/alt-args/tests/it/negation.rs
+touched: crates/alt-cli/src/sequence_args.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/negations.rs
