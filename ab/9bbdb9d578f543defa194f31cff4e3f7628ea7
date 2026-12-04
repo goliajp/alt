@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: record the help of fsck --kept and --upgrade, and make marker steps of either log format
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/index_blobs.rs
+touched: crates/alt-cli/tests/it/log_format.rs
+touched: crates/alt-cli/tests/it/readers/runs.rs
+touched: crates/alt-cli/tests/it/readers/states.rs
+touched: crates/alt-cli/tests/it/unconfirmed.rs
+touched: crates/alt-cli/tests/it/unconfirmed_tails.rs
