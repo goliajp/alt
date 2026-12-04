@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: note the op a bound synced as the last of a stop
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/whole/stopped.rs
+touched: crates/alt-refs/src/hooks.rs
+touched: crates/alt-refs/src/lib.rs
+touched: crates/alt-refs/src/settle.rs
+touched: crates/alt-refs/tests/it/bound_head.rs
+touched: crates/alt-refs/tests/it/main.rs
