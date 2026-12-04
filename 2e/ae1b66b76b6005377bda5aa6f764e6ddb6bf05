@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: name local time as the zone database or the rule does, for %Z, and describe commits for %(describe)
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/zone.rs
+touched: crates/alt-os/src/zone/rule.rs
+touched: crates/alt-os/src/zone/tests.rs
+touched: crates/alt-os/src/zone/tzif.rs
+touched: crates/alt-pretty/src/date/strftime.rs
