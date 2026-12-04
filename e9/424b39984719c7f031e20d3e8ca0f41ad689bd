@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: show outline levels from 1 with 9 as body text in docx, doc and odt
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/para_format.rs
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-odf/src/tests/text.rs
+touched: crates/alt-office-word/src/tests/format.rs
+touched: crates/alt-office-word/src/word_props.rs
