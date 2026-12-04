@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: go back to classifying lines for each diff in blame, which runs fewer instructions than one numbering for the whole history
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/blame/unchanged.rs
+touched: crates/alt-cli/src/blame/walk.rs
+touched: crates/alt-diff/src/myers.rs
+touched: crates/alt-diff/src/myers/numbered.rs
