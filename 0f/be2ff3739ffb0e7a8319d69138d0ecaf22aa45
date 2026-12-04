@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: add -m and -F to a merge message in the order given
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-cli/src/diff_args.rs
+touched: crates/alt-cli/src/sequence_args.rs
+touched: crates/alt-cli/src/worktree_args/status.rs
+touched: crates/alt-cli/tests/it/hooks/negations.rs
