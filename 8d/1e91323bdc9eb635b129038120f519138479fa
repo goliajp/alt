@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: let log follow only the first parent of a merge with --first-parent, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/for_show.rs
+touched: crates/alt-cli/src/log_cmd/patch.rs
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/log_range/walked.rs
+touched: crates/alt-cli/src/patch.rs
+touched: crates/alt-cli/tests/it/log_first_parent.rs
+touched: crates/alt-cli/tests/it/main.rs
