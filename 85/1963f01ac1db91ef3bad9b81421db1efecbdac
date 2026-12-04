@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: fail the acknowledgement waits of the paced test after 30 seconds instead of hanging
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/paced.rs
