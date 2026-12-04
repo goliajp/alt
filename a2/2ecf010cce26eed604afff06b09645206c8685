@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold a reader of the evenly slow clone to the whole response, and tell only the gaps of its own doing
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_slow_readers.rs
