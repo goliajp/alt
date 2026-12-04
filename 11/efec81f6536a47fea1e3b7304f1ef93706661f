@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: take --abbrev and --notes without a value, and record the log and show help
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/pretty.rs
+touched: crates/alt-cli/src/pretty/config.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
