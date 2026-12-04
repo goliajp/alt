@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: set a note and push the notes by one helper in the tests of noted pushes
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/net/alt_server_noted.rs
+touched: crates/alt-cli/tests/it/net/altd_server_noted.rs
