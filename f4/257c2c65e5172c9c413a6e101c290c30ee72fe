@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: leave out of the stat a file whose changes the options set aside
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/pretty.rs
+touched: crates/alt-cli/tests/it/pretty/diff_lines.rs
+touched: crates/alt-diff/src/out/flush.rs
