@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: keep two long files within the lines they had
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/in_progress/step.rs
+touched: crates/alt-refs/src/lib.rs
