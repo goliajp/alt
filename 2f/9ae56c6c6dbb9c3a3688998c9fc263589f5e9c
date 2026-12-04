@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: pin the Linux build image and rustup by digest, record the image in the manifest, and check GCC_ versions and needed libraries
+author-type: human
+author: doracawl
+touched: docs/internal-install.md
+touched: scripts/package-internal.py
+touched: scripts/package-linux.sh
+touched: scripts/test-package-glibc.py
+touched: scripts/test-package.py
