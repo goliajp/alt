@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: stop the signals after ten seconds, so that a read or a wait that takes its whole time again ends late instead of never
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/http/kept/tests.rs
+touched: crates/alt-pg/src/stream.rs
