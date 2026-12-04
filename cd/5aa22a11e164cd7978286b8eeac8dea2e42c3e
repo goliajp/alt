@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: what a receiving repository's settings say of a push
+author-type: human
+author: doracawl
+touched: crates/alt-git-serve/src/settings.rs
