@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: tell what an unmarked ref transaction alt fsck reports means and what to do
+author-type: human
+author: doracawl
+touched: docs/recovery.md
