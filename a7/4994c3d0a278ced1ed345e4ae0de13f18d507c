@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: compare the paths of neighbouring entries only where a conflict gives a path several
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/walk.rs
