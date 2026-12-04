@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: read pack tables without the pages around each fault
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/map.rs
+touched: crates/alt-os/src/map/unix.rs
+touched: crates/alt-os/src/map/windows.rs
+touched: crates/alt-store/src/table.rs
