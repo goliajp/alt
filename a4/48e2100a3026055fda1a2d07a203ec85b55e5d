@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: hold op log data files as lock files, so a lock taken on one is released before it closes
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/lock.rs
+touched: crates/alt-oplog/src/v1.rs
+touched: crates/alt-oplog/src/v2.rs
+touched: crates/alt-oplog/src/v2/log.rs
+touched: crates/alt-os/src/lock.rs
