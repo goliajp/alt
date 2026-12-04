@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: color a combined diff as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/combined.rs
