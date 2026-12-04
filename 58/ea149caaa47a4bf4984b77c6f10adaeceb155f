@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the status arguments and the push test within their files
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/worktree_args.rs
+touched: crates/alt-cli/src/worktree_args/status.rs
+touched: crates/alt-cli/tests/it/altd_server_no_new_objects.rs
+touched: crates/alt-cli/tests/it/altd_server_no_new_objects/push_default.rs
+touched: crates/alt-cli/tests/it/altd_server_push_default.rs
+touched: crates/alt-cli/tests/it/main.rs
