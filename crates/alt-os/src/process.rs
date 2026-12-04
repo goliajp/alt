@@ -1,5 +1,5 @@
 //! Other processes of the machine, by their numbers: whether one runs or
-//! has ended, and ending it.
+//! has ended, and ending it; and starting programs, with [`Command`].
 //!
 //! A number is the one `std::process::id` and `Child::id` give. It names
 //! a process only for as long as that process is there; once it is gone
@@ -7,10 +7,15 @@
 
 use std::io;
 
+mod command;
 #[cfg(unix)]
 mod exit;
+#[cfg(all(test, unix))]
+mod inherit;
 #[cfg(unix)]
 mod masks;
+mod start;
+pub use command::{Child, Command, Stdio};
 #[cfg(unix)]
 pub use exit::Exit;
 #[cfg(unix)]
@@ -48,25 +53,6 @@ pub fn suspended(id: u32) -> bool {
 /// that is gone. One that has ended and waits for its parent still tells.
 pub fn cpu_time(id: u32) -> Option<std::time::Duration> {
     over::cpu_time(id)
-}
-
-/// Has the program `command` runs keep `fd` open: it is closed in that
-/// program otherwise, as every descriptor of this process is that it
-/// opened. The descriptor stays closed on `exec` in this process, so
-/// that no other program started from here holds it.
-#[cfg(unix)]
-pub fn hand_down(command: &mut std::process::Command, fd: std::os::fd::RawFd) {
-    use std::os::unix::process::CommandExt;
-    let kept = move || {
-        // SAFETY: fcntl takes no pointers and may be called between
-        // fork and exec
-        match unsafe { crate::sys::fcntl(fd, crate::sys::F_SETFD, 0) } {
-            -1 => Err(io::Error::last_os_error()),
-            _ => Ok(()),
-        }
-    };
-    // SAFETY: the closure only calls fcntl, which is safe after fork
-    unsafe { command.pre_exec(kept) };
 }
 
 /// Asks the process `id` to end; `false` where there is none.

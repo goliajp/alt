@@ -8,7 +8,9 @@ pub type nfds_t = c_uint;
 pub type rlimit_resource_t = c_int;
 
 mod process;
+mod spawn;
 pub use process::*;
+pub use spawn::*;
 
 pub const O_NONBLOCK: c_int = 0x4;
 pub const O_NOFOLLOW: c_int = 0x100;

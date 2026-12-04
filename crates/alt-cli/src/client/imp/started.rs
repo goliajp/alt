@@ -1,10 +1,10 @@
 //! The daemon this process starts, and whether it comes to answer.
 
+use alt_os::process::{Command, Stdio};
 use std::io::PipeReader;
 use std::os::fd::AsRawFd;
 use std::os::unix::net::UnixStream;
 use std::path::Path;
-use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::daemon_meta::{self, Came, Daemon, Greeted, Halted};
@@ -176,7 +176,7 @@ pub(super) const SOCKET_PATH_MAX: usize = if cfg!(target_os = "linux") { 108 } e
 /// Spawns `altd <alt-dir>` detached as a background daemon. `altd` sits next
 /// to the running `alt` binary. `None` if it can't be located or spawned.
 /// With it, the end of the pipe it tells on that it listens.
-fn spawn_daemon(alt_dir: &Path) -> Option<(PipeReader, std::process::Child)> {
+fn spawn_daemon(alt_dir: &Path) -> Option<(PipeReader, alt_os::process::Child)> {
     let altd = std::env::current_exe().ok()?.with_file_name("altd");
     let (said, tell) = std::io::pipe().ok()?;
     let mut command = Command::new(altd);
@@ -186,7 +186,7 @@ fn spawn_daemon(alt_dir: &Path) -> Option<(PipeReader, std::process::Child)> {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    alt_os::process::hand_down(&mut command, tell.as_raw_fd());
+    command.hand_down(tell.as_raw_fd());
     let child = command.spawn().ok()?;
     // the pipe ends once the daemon holds it no more
     drop(tell);
