@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: ask the processor count once, and keep efficiency cores out of the pool and the graph build
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-commit-graph/src/collect.rs
+touched: crates/alt-hash/Cargo.toml
+touched: crates/alt-hash/src/blake3.rs
+touched: crates/alt-os/src/cpu.rs
+touched: crates/alt-pack-segment/src/room.rs
+touched: crates/alt-threads/src/lib.rs
