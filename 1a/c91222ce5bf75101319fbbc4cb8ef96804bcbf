@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: note slide table text move in the json schema comment
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/lib.rs
