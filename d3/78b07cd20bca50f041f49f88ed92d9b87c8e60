@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: alt-sparse, git sparse-checkout patterns and wildmatch
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: Cargo.toml
+touched: crates/alt-sparse/Cargo.toml
+touched: crates/alt-sparse/src/cone.rs
+touched: crates/alt-sparse/src/input.rs
+touched: crates/alt-sparse/src/lib.rs
+touched: crates/alt-sparse/src/list.rs
+touched: crates/alt-sparse/src/mark.rs
+touched: crates/alt-sparse/src/pattern.rs
+touched: crates/alt-sparse/src/wildmatch.rs
+touched: crates/alt-sparse/tests/it/main.rs
