@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: leave out the blank lines a message starts with in the raw format, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_format.rs
