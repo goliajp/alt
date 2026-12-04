@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: have a cut take the store bounds of frames its handle has not read yet
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/v2/reread.rs
