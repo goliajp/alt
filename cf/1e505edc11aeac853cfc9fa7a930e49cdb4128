@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: drive the system zsh by its path and complete with zsh's own functions alone
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/zsh/alongside.zsh
+touched: crates/alt-cli/tests/fixtures/zsh/driving.zsh
+touched: crates/alt-cli/tests/fixtures/zsh/listed.zsh
+touched: crates/alt-cli/tests/it/shell.rs
