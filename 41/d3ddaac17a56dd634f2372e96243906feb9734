@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: feat
+summary: read tables, SmartArt, transitions and animations from .ppt
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/Cargo.toml
+touched: crates/alt-office-legacy/src/fixture/mod.rs
+touched: crates/alt-office-legacy/src/fixture/ppt.rs
+touched: crates/alt-office-legacy/src/fixture/ppt_parts.rs
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/metro.rs
+touched: crates/alt-office-legacy/src/ppt/mod.rs
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/shapes.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/text.rs
+touched: crates/alt-office-legacy/src/ppt/table.rs
+touched: crates/alt-office-legacy/src/ppt/timing.rs
+touched: crates/alt-office-legacy/src/ppt/transition.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_table.rs
+touched: crates/alt-office-legacy/src/tests/ppt_timing.rs
+touched: fuzz/Cargo.toml
+touched: fuzz/README.md
+touched: fuzz/fuzz_targets/legacy_ppt_slide.rs
