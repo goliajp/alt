@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: give .ppt placeholders that sit where their layout puts them no place of their own
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office/src/tests/review_legacy_real.rs
