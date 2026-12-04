@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: keep the apply option tests within their files
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/optmisc/apply.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/apply/listed.rs
