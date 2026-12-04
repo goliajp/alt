@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: seal a snapshot's whole part by an xxh3-128 over it and a drawn number
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/scan_version.rs
+touched: crates/alt-worktree/src/snapshot/file.rs
