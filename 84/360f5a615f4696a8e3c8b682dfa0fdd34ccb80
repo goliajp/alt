@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: check that a switch passes as many points before it writes as the one before it, and is held at the point it asks for
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/checkout_threads.rs
