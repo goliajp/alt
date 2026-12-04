@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: refuse an option given no value in the words and status of git
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/boxed.rs
+touched: crates/alt-args/src/error.rs
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/src/lib.rs
+touched: crates/alt-args/src/option.rs
+touched: crates/alt-args/tests/it/fixtures/alt.txt
+touched: crates/alt-args/tests/it/fixtures/server.txt
+touched: crates/alt-args/tests/it/reference.rs
+touched: crates/alt-args/tests/it/values.rs
+touched: crates/alt-cli/src/machine.rs
+touched: crates/alt-cli/src/machine/said.rs
