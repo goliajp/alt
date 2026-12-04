@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: skip the reference bounds of formula tokens that are never moved
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/formula_toks.rs
