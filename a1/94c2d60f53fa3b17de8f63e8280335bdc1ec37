@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: refuse word tables nested past the depth cap
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/mod.rs
