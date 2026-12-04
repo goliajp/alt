@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: skip the sequence name when reading past the rare settings
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/arg.rs
