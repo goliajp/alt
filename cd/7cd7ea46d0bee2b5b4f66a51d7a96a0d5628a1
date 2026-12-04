@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read a byte of what the sender wrote before asking what it holds unacknowledged, as the receiver may have taken none when the last write is refused
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/paced.rs
