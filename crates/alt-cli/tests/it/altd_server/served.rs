@@ -11,10 +11,8 @@ use std::time::{Duration, Instant};
 pub(crate) struct Server {
     pub(crate) child: Child,
     pub(crate) addr: String,
-    /// the lines of its stderr after the bind line, as it writes them
-    lines: Receiver<String>,
-    /// what of them was read
-    log: String,
+    /// its stderr after the bind line
+    log: Log,
     // what the server keeps while it takes a push, which a server killed
     // with a request just answered leaves behind
     _temporary: alt_os::temp::TempDir,
@@ -23,34 +21,61 @@ pub(crate) struct Server {
 /// How long a test waits for a line it wants of a server's log.
 const WITHIN: Duration = Duration::from_secs(60);
 
-impl Server {
-    /// What the server wrote to stderr since the bind line, read as it is
-    /// written until `done` holds of it: a line the server writes after an
-    /// answer is waited for, not looked for within some time. Fails, with
-    /// what was read, where the server ends or `WITHIN` passes first.
-    pub(crate) fn log_until(&mut self, done: impl Fn(&str) -> bool) -> String {
+/// What a process writes, read a line at a time as it writes it by a
+/// thread of its own, which ends where the process closes it.
+pub(crate) struct Log {
+    lines: Receiver<String>,
+    /// what of them was read
+    read: String,
+}
+
+impl Log {
+    pub(crate) fn of(mut reader: impl BufRead + Send + 'static) -> Log {
+        let (send, lines) = channel();
+        std::thread::spawn(move || {
+            let mut line = String::new();
+            while reader.read_line(&mut line).is_ok_and(|n| n > 0) {
+                if send.send(std::mem::take(&mut line)).is_err() {
+                    return;
+                }
+            }
+        });
+        Log {
+            lines,
+            read: String::new(),
+        }
+    }
+
+    /// What was written, read as it is written until `done` holds of it:
+    /// a line written late is waited for, not looked for within some time.
+    /// Fails, with what was read, where the writer ends or `WITHIN` passes
+    /// first.
+    pub(crate) fn until(&mut self, done: impl Fn(&str) -> bool) -> String {
         let deadline = Instant::now() + WITHIN;
         loop {
-            if done(&self.log) {
-                return self.log.clone();
+            if done(&self.read) {
+                return self.read.clone();
             }
             let left = deadline.saturating_duration_since(Instant::now());
             match self.lines.recv_timeout(left) {
-                Ok(line) => self.log.push_str(&line),
+                Ok(line) => self.read.push_str(&line),
                 Err(RecvTimeoutError::Timeout) => {
-                    panic!(
-                        "altd-server wrote no such line in {WITHIN:?}; it wrote: {}",
-                        self.log
-                    )
+                    panic!("no such line in {WITHIN:?}; written: {}", self.read)
                 }
                 Err(RecvTimeoutError::Disconnected) => {
-                    panic!(
-                        "altd-server ended before it wrote such a line; it wrote: {}",
-                        self.log
-                    )
+                    panic!("ended before such a line; written: {}", self.read)
                 }
             }
         }
+    }
+}
+
+impl Server {
+    /// What the server wrote to stderr since the bind line, read as it is
+    /// written until `done` holds of it ([`Log::until`]): a line the
+    /// server writes after an answer is waited for.
+    pub(crate) fn log_until(&mut self, done: impl Fn(&str) -> bool) -> String {
+        self.log.until(done)
     }
 }
 
@@ -101,21 +126,10 @@ pub(crate) fn listening(mut cmd: Command) -> Server {
             panic!("altd-server never logged its listening address, having said: {said}");
         }
     };
-    let (send, lines) = channel();
-    // the reader ends where the server does and its stderr closes
-    std::thread::spawn(move || {
-        let mut line = String::new();
-        while reader.read_line(&mut line).is_ok_and(|n| n > 0) {
-            if send.send(std::mem::take(&mut line)).is_err() {
-                return;
-            }
-        }
-    });
     Server {
         child,
         addr,
-        lines,
-        log: String::new(),
+        log: Log::of(reader),
         _temporary: temporary,
     }
 }
