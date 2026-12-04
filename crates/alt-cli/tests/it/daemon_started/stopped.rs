@@ -49,8 +49,9 @@ fn a_daemon_stopped_by_a_signal_is_not_waited_for() {
 }
 
 /// A daemon stopped by SIGSTOP that leaves SIGTERM to the system, as
-/// `altd` does, is ended by it at once on macOS, and waited for; on
-/// Linux it ends only once it is continued, and is not waited for.
+/// `altd` does: the kernel of macOS has it run and end as it is sent the
+/// signal, and its end is waited for; Linux leaves it stopped, and it is
+/// not waited for.
 #[test]
 fn a_daemon_stopped_by_a_signal_that_ends_it_is_waited_for_where_it_ends_while_stopped() {
     let leaves = "open(sys.argv[1] + '.armed', 'w').close()\n\

@@ -1,5 +1,5 @@
 //! What becomes of a signal sent to a process: whether the process
-//! discards it or catches it, and whether it waits there, taken by none of its threads.
+//! discards it, and whether it waits there, taken by none of its threads.
 
 use crate::sys;
 
@@ -9,12 +9,6 @@ use crate::sys;
 /// did before; nor one that cannot be asked about.
 pub fn ignores(id: u32, signal: sys::c_int) -> bool {
     has(os::ignored(id), signal)
-}
-
-/// Whether the process `id` catches the signal `signal`: sent it, a
-/// function of its own runs. Not where it cannot be asked about.
-pub fn catches(id: u32, signal: sys::c_int) -> bool {
-    has(os::caught(id), signal)
 }
 
 /// Whether the signal `signal`, sent to the process `id` as a whole,
@@ -46,10 +40,6 @@ mod os {
 
     pub fn ignored(id: u32) -> Option<u64> {
         mask(id, "SigIgn:")
-    }
-
-    pub fn caught(id: u32) -> Option<u64> {
-        mask(id, "SigCgt:")
     }
 
     /// the signals sent to the process as a whole, not to one thread
@@ -96,11 +86,6 @@ mod os {
             return Some(0);
         }
         Some(u64::from(int(&info, sys::KINFO_PROC_SIGIGNORE)? as u32))
-    }
-
-    pub fn caught(id: u32) -> Option<u64> {
-        let info = info(id)?;
-        Some(u64::from(int(&info, sys::KINFO_PROC_SIGCATCH)? as u32))
     }
 
     pub fn pending(_: u32) -> Option<u64> {
