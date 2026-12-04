@@ -77,4 +77,13 @@ mod tests {
         assert_eq!(left.len(), 1, "{left:?}");
         assert!(std::fs::read_dir(&own).unwrap().next().is_none());
     }
+
+    #[test]
+    #[ignore = "needs ALT_CASEFOLD_DIR: a directory on ext4 with casefold, which takes the two forms of a name for one"]
+    fn the_forms_of_a_name_are_one_name_on_a_casefold_file_system() {
+        let place = std::env::var_os("ALT_CASEFOLD_DIR").expect("ALT_CASEFOLD_DIR");
+        let dir = alt_os::temp::tempdir_in(place).unwrap();
+        std::fs::create_dir(dir.path().join(".alt")).unwrap();
+        assert!(super::one(dir.path()).unwrap());
+    }
 }
