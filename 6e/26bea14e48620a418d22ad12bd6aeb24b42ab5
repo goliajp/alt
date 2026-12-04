@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: match git where the first run on a runner showed alt apart
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/approxidate.rs
+touched: crates/alt-cli/src/approxidate/basic.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/out.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/sparsity.rs
+touched: crates/alt-cli/src/native/diff/dirt/refresh.rs
+touched: crates/alt-cli/src/native/restore.rs
+touched: crates/alt-cli/tests/it/hooks/resolve_undo.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index_sparse.rs
