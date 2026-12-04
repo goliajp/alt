@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: feat
+summary: frame workspace ops, settle every write entry and repair a kept log with fsck --kept
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/push.rs
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/fsck.rs
+touched: crates/alt-cli/src/fsck/kept.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/checkout_recovery.rs
+touched: crates/alt-cli/src/native/open_repo.rs
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/recovery/framed.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/src/native/unconfirmed.rs
+touched: crates/alt-cli/src/native/unconfirmed/kept.rs
