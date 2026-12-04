@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: end a block with each segment's first member so reading it as an anchor decodes no more
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/group/encode.rs
+touched: crates/alt-store/src/records.rs
+touched: crates/alt-zstd/src/enc/mod.rs
+touched: crates/alt-zstd/src/frame/tests.rs
+touched: crates/alt-zstd/src/lib.rs
