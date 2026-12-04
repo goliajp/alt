@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: config edits in place as git writes them, and lookups of the own account and host
+author-type: human
+author: doracawl
+touched: crates/alt-git-config/src/edit.rs
+touched: crates/alt-git-config/src/edit/lines.rs
+touched: crates/alt-git-config/src/edit/multivar.rs
+touched: crates/alt-git-config/src/lib.rs
+touched: crates/alt-os/src/sys.rs
+touched: crates/alt-os/src/sys/linux.rs
+touched: crates/alt-os/src/sys/macos.rs
+touched: crates/alt-os/src/users.rs
+touched: crates/alt-repo/src/kept_config.rs
+touched: crates/alt-repo/src/kept_config/own.rs
+touched: crates/alt-repo/src/kept_config/plain.rs
