@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: drop resolve-undo records where git drops them and keep them where git refuses
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/restore.rs
+touched: crates/alt-cli/src/native/tree_edit.rs
+touched: crates/alt-cli/tests/it/hooks/resolve_undo.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index.rs
