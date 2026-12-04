@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let a file system that folds spellings count one probe file
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/folding.rs
