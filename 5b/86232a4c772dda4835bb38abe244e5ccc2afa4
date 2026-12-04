@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: a merge that makes a commit says it cannot write a locked index, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/tests/it/hooks/index_file.rs
