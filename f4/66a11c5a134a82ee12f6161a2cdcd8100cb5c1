@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: keep the stat a submodule's file had before it was read, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/diff/dirt/inside.rs
+touched: crates/alt-cli/src/native/diff/dirt/refresh.rs
+touched: crates/alt-cli/src/native/lfs.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index_apart.rs
+touched: crates/alt-worktree/src/scan.rs
