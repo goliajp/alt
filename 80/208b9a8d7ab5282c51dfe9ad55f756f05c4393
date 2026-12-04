@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: check a broken slide past its text and utf-8-shaped gbk bytes
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/review_slides.rs
+touched: crates/alt-xml/src/text.rs
