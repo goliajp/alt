@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: bound compound file chains and harden the xml declaration skip
+author-type: human
+author: doracawl
+touched: crates/alt-cfb/src/lib.rs
+touched: crates/alt-cfb/src/tests.rs
+touched: crates/alt-cli/src/native/diff.rs
+touched: crates/alt-cli/tests/it/diff_office.rs
+touched: crates/alt-xml/src/lib.rs
+touched: crates/alt-xml/src/tests.rs
+touched: fuzz/Cargo.lock
+touched: fuzz/Cargo.toml
+touched: fuzz/README.md
+touched: fuzz/fuzz_targets/cfb_read.rs
