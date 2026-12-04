@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: read binary word documents into the merged word model
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/boxes.rs
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-legacy/src/doc/notes.rs
+touched: crates/alt-office-legacy/src/tests/xls.rs
+touched: crates/alt-office-legacy/src/xls/sheet.rs
+touched: crates/alt-office/src/legacy.rs
+touched: crates/alt-office/src/tests/review_legacy.rs
+touched: crates/alt-office/src/tests/review_legacy_real.rs
