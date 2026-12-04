@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: pin a sink on an empty log and a ref transaction unread before a told cut
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/v2/named.rs
+touched: crates/alt-oplog/src/v2/sink.rs
