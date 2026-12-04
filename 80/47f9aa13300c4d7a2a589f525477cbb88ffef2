@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: tag logs only where asked, with the line git logs
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/src/native/tag.rs
+touched: crates/alt-cli/src/ref_format.rs
+touched: crates/alt-cli/src/reflog.rs
+touched: crates/alt-cli/tests/it/hooks/tags.rs
+touched: crates/alt-repo/src/reflog.rs
+touched: crates/alt-repo/src/reflog/derived.rs
