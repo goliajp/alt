@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: keep racy records of entries added with intent to add, which are read again anyway
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/clock.rs
