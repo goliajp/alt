@@ -53,32 +53,13 @@ mod unwatched {
 #[cfg(target_os = "linux")]
 mod linux {
     use std::collections::HashMap;
-    use std::os::unix::fs::MetadataExt;
     use std::path::{Path, PathBuf};
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
     use alt_worktree::{Delta, ScanOptions, Snapshot, Unanswered, Watched};
 
     use super::super::Res;
-    use super::super::lack::{self, Lack, PANICKED};
-
-    /// What decides whether a tree can be watched, as far as it can change
-    /// while the process runs.
-    #[derive(PartialEq, Eq)]
-    pub(super) struct Basis {
-        /// the device and inode of the root
-        root: Option<(u64, u64)>,
-        /// what is mounted where
-        mounts: Vec<u8>,
-    }
-
-    impl Basis {
-        fn of(root: &Path) -> Basis {
-            let root = std::fs::metadata(root).ok().map(|m| (m.dev(), m.ino()));
-            let mounts = std::fs::read("/proc/self/mountinfo").unwrap_or_default();
-            Basis { root, mounts }
-        }
-    }
+    use super::super::lack::{self, Basis, Lack, PANICKED};
 
     pub(super) enum State {
         /// watching was not tried, or only while an ignore file could not be read
@@ -90,6 +71,8 @@ mod linux {
         Off(Option<Basis>, String),
         /// not watched for want of what the system gives each user
         Short(Lack),
+        /// not watched while the repository ignores case: tried again once not
+        CaseIgnored,
     }
 
     type Tree = Arc<Mutex<State>>;
@@ -133,7 +116,7 @@ mod linux {
     /// basis `now`.
     pub(super) fn due(state: &State, now: impl FnOnce() -> Basis) -> bool {
         match state {
-            State::New => true,
+            State::New | State::CaseIgnored => true,
             State::Off(Some(then), _) => *then != now(),
             State::Short(lack) => *lack == Lack::Instances,
             State::Off(None, _) | State::Watched(_) => false,
@@ -176,12 +159,16 @@ mod linux {
         options: &ScanOptions<'_>,
         settings: (&[&Path], &[u8]),
     ) -> Res<Option<Delta>> {
+        if !super::super::HELD.started() {
+            return Ok(None);
+        }
         // events name a file as it is spelled on disk, which need not be
         // how the index spells it where case is ignored
-        match super::super::HELD.started() && !options.ignore_case {
-            true => Ok(scan_tree(root, snapshot, options, settings)),
-            false => Ok(None),
+        if options.ignore_case {
+            *locked(&tree(root)) = State::CaseIgnored;
+            return Ok(None);
         }
+        Ok(scan_tree(root, snapshot, options, settings))
     }
 
     /// Scans the tree at `root` under its own lock, watching it from now
@@ -244,6 +231,7 @@ mod linux {
         match &*locked(&tree) {
             State::Short(lack) => Some(lack.said().to_owned()),
             State::Off(_, why) => Some(why.clone()),
+            State::CaseIgnored => Some(lack::CASE_IGNORED.to_owned()),
             State::New | State::Watched(_) => None,
         }
     }
@@ -309,6 +297,8 @@ mod linux {
         fn a_tree_is_tried_again_only_on_another_basis_than_it_failed_on() {
             let unreachable = || -> Basis { panic!("the basis is not looked at") };
             assert!(due(&State::New, unreachable));
+            // a repository that ignored case may not any more
+            assert!(due(&State::CaseIgnored, unreachable));
             assert!(!due(&State::Off(None, String::new()), unreachable));
             let then = || State::Off(Some(basis(7, "a on /a\n")), String::new());
             assert!(!due(&then(), || basis(7, "a on /a\n")));

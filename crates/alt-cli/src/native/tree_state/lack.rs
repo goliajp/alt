@@ -1,4 +1,25 @@
-//! What the system had no more of where a tree could not be watched.
+//! Why a tree is not watched, and what decides whether to try again.
+
+use std::os::unix::fs::MetadataExt;
+use std::path::Path;
+
+/// What decides whether a tree can be watched, as far as it can change
+/// while the process runs.
+#[derive(PartialEq, Eq)]
+pub(in crate::native::tree_state) struct Basis {
+    /// the device and inode of the root
+    pub(super) root: Option<(u64, u64)>,
+    /// what is mounted where
+    pub(super) mounts: Vec<u8>,
+}
+
+impl Basis {
+    pub(super) fn of(root: &Path) -> Basis {
+        let root = std::fs::metadata(root).ok().map(|m| (m.dev(), m.ino()));
+        let mounts = std::fs::read("/proc/self/mountinfo").unwrap_or_default();
+        Basis { root, mounts }
+    }
+}
 
 /// What the system had no more of for a user whose tree could not be
 /// watched.
@@ -32,6 +53,11 @@ impl Lack {
 /// Why a tree that a panic may have left half changed is not watched.
 pub(in crate::native::tree_state) const PANICKED: &str =
     "a command that looked at it ended in a panic";
+
+/// Why the tree of a repository that ignores case is not watched.
+pub(in crate::native::tree_state) const CASE_IGNORED: &str = "the repository ignores case \
+     (core.ignoreCase), and an event names a file as it is spelled on disk, \
+     which need not be how the index spells it";
 
 /// Why a tree is not watched whose watching ended, for the reason `why`
 /// where one is known.

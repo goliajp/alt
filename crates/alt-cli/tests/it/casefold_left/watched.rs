@@ -1,8 +1,9 @@
-//! A tree that names a file otherwise than its events can tell is not
-//! watched: the daemon says why on `status`, and answers by scanning, as
-//! a direct run does. These need `ALT_CASEFOLD_DIR`, a directory on an
-//! ext4 file system made with casefold, which takes the two forms of a
-//! name, its letters put together or taken apart, for one name as well.
+//! A tree whose files may be named otherwise than its events tell, a
+//! repository that ignores case among them, is not watched: the daemon
+//! says why on `status`, and answers by scanning, as a direct run does.
+//! These need `ALT_CASEFOLD_DIR`, a directory on an ext4 file system made
+//! with casefold, which takes the two forms of a name, its letters put
+//! together or taken apart, for one name as well.
 
 use std::path::Path;
 
@@ -27,7 +28,7 @@ fn served(root: &Path, files: &[&str]) -> Stop {
 /// What the daemon says, and that it scans: a change no event was
 /// taken for is in its answer as in a direct run's.
 fn scanned(root: &Path, stop: &Stop, why: &str, changed: &str) {
-    assert!(agree(root, "served").contains("nothing to commit"));
+    agree(root, "served");
     assert!(!watching(stop.0));
     unwatched_for(&told(root), why);
     write(root, changed, "changed\n");
@@ -42,13 +43,17 @@ fn scanned(root: &Path, stop: &Stop, why: &str, changed: &str) {
 
 #[test]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
-fn a_tree_where_two_forms_of_a_name_are_one_is_scanned_and_status_says_why() {
+fn a_tree_on_a_file_system_that_folds_names_is_scanned_and_status_says_why() {
     let held = crate::scene::Scene::new_in(&place());
     let root = held.path();
     let stop = served(root, &["a.txt", "d/b.txt"]);
+    // made here, the repository ignores case, as git's does
+    let why = "the repository ignores case (core.ignoreCase)";
+    scanned(root, &stop, why, "d/b.txt");
+    run(root, &["config", "core.ignoreCase", "false"], false);
     let why = "watching it failed: the file system takes the two forms of a name, \
                its letters put together or taken apart, for one name";
-    scanned(root, &stop, why, "d/b.txt");
+    scanned(root, &stop, why, "a.txt");
 }
 
 #[test]
