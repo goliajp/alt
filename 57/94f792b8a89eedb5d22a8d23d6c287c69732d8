@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: take a file added with intent to add as a rename source and as part of a submodule's index
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/diff/dirt/inside.rs
+touched: crates/alt-cli/src/native/tree_state/renamed.rs
+touched: crates/alt-cli/tests/it/hooks/intent_to_add_kept.rs
+touched: crates/alt-cli/tests/it/mixed_versions/scan_version.rs
+touched: crates/alt-cli/tests/it/scan_version.rs
