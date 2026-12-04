@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: read .ppt masters, themes and layouts from their round-trip parts
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/Cargo.toml
+touched: crates/alt-office-legacy/src/fixture/ppt.rs
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt.rs
+touched: crates/alt-office/src/tests/review_legacy.rs
