@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: compare the long form of status and what stash apply prints of it with git byte for byte
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/conflict_styles.rs
+touched: crates/alt-cli/tests/it/hooks/status_long.rs
