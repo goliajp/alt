@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: give ods sheets the grid of the program that saved them
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/ods.rs
+touched: crates/alt-office-odf/src/ods_setup.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/fixtures.rs
+touched: crates/alt-office-odf/src/tests/grid.rs
