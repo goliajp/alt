@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: end rows hidden by default at the last row of a .xls sheet
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/xls_view.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_objects.rs
+touched: crates/alt-office-sheet/tests/it/hidden.rs
