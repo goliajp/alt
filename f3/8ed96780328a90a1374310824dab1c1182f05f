@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: upgrade a repository's operation log with fsck --upgrade
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/fsck.rs
+touched: crates/alt-cli/src/fsck/upgrade.rs
+touched: crates/alt-cli/tests/it/mixed_versions.rs
+touched: crates/alt-cli/tests/it/mixed_versions/upgrade.rs
+touched: crates/alt-refs/src/lib.rs
+touched: crates/alt-refs/src/upgrade.rs
