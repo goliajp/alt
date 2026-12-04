@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: diff-tree shows commit headers with -v, --pretty, --format and --oneline
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/diff_tree.rs
+touched: crates/alt-cli/src/diff_tree/commits.rs
+touched: crates/alt-cli/src/diff_tree/opts.rs
+touched: crates/alt-cli/src/merge_diff.rs
+touched: crates/alt-cli/tests/it/combined_diff/diff_tree_options.rs
