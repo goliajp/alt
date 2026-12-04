@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: declare a store's extension before writing what only it reads
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/Cargo.toml
+touched: crates/alt-oplog/src/handle.rs
+touched: crates/alt-refs/Cargo.toml
+touched: crates/alt-refs/src/commit.rs
+touched: crates/alt-refs/src/format.rs
+touched: crates/alt-refs/src/lib.rs
+touched: crates/alt-refs/src/policy.rs
+touched: crates/alt-refs/src/reading.rs
