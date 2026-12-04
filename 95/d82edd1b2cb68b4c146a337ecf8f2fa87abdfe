@@ -1,0 +1,26 @@
+schema: alt-meta/1
+type: feat
+summary: read and write the split and sparse index of a submodule of git's as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/apply.rs
+touched: crates/alt-cli/src/native/diff/dirt.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/kept.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/store.rs
+touched: crates/alt-cli/src/native/diff/dirt/inside.rs
+touched: crates/alt-cli/src/native/diff/dirt/refresh.rs
+touched: crates/alt-cli/src/native/diff/dirt/refresh/lock.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index.rs
+touched: crates/alt-git-index/src/entry.rs
+touched: crates/alt-git-index/src/ewah.rs
+touched: crates/alt-git-index/src/lib.rs
+touched: crates/alt-git-index/src/reuc.rs
+touched: crates/alt-git-index/src/serialize.rs
+touched: crates/alt-git-index/src/sparse.rs
+touched: crates/alt-git-index/src/split.rs
+touched: crates/alt-git-index/src/write.rs
+touched: crates/alt-git-index/tests/it/formats.rs
+touched: crates/alt-git-index/tests/it/index_interop.rs
+touched: crates/alt-git-index/tests/it/main.rs
