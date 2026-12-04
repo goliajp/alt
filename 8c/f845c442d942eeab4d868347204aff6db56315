@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give the conflicting merge in the index comparison an identity, and expect the conflict exit code
+author-type: human
+author: doracawl
+touched: crates/alt-git-index/tests/it/index_interop.rs
