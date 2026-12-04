@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: version takes words after its options, and a hidden positional is shown nowhere
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/brief.rs
+touched: crates/alt-args/src/complete.rs
+touched: crates/alt-args/src/help.rs
+touched: crates/alt-args/src/usage.rs
+touched: crates/alt-args/tests/it/hidden.rs
+touched: crates/alt-cli/src/version.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/version.rs
