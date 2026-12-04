@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: resolve given -X help shows alt's help on it and stops the merge as git's does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge.rs
+touched: crates/alt-cli/src/native/merge/attempt.rs
+touched: crates/alt-cli/src/native/merge/long_opt.rs
+touched: crates/alt-cli/src/native/merge/octopus.rs
+touched: crates/alt-cli/src/native/merge/read_tree.rs
+touched: crates/alt-cli/src/native/merge/read_tree/left.rs
+touched: crates/alt-cli/src/native/merge/resolve_help.rs
+touched: crates/alt-cli/src/native/merge/simple.rs
+touched: crates/alt-cli/src/native/merge/strategies.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/merge_resolve_help.rs
