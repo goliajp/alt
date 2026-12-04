@@ -100,6 +100,18 @@ pub(super) fn emit_access_log(
     let _ = std::io::stderr().write_all(&buf);
 }
 
+/// Waits, where a test asks it to, until the file that
+/// `ALT_SERVER_TEST_LOG_AFTER` names is there: the line of the access log
+/// is then written late, to tell a reader of the log that waits for the
+/// line from one that reads what was written within some time.
+pub(super) fn held_back() {
+    if let Some(gate) = std::env::var_os("ALT_SERVER_TEST_LOG_AFTER") {
+        while !std::path::Path::new(&gate).exists() {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+}
+
 /// Helper that captures the response's status code into the LogCtx and
 /// then hands the request off to `respond`. Replaces every bare
 /// `req.respond(resp)?` site so access logs always see the real status.

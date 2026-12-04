@@ -25,6 +25,7 @@ pub(super) fn serve_one(mode: &ServeMode, req: http::Request) {
         return;
     }
     let duration_ms = start.elapsed().as_millis();
+    held_back();
     emit_access_log(&req_id, &method, &url, &log, duration_ms);
 }
 

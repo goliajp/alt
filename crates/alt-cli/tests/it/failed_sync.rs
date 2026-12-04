@@ -150,7 +150,7 @@ fn no_push_is_told_it_landed_after_the_sync_within_a_batch_failed() {
     writes_are_stopped(tmp.path(), &url);
 
     // the push that failed never came to the sync of the group
-    let log = server.drain_stderr();
+    let log = server.log_until(|log| crate::altd_server::pushed(log) == 3);
     let pushes = log
         .lines()
         .filter(|line| line.starts_with('{') && line.contains("\"path\":\"/git-receive-pack\""));

@@ -33,7 +33,7 @@ pub(crate) fn ok(o: Output) -> String {
 
 mod served;
 
-pub(crate) use served::{Server, listening, spawn_server, spawn_server_with_env};
+pub(crate) use served::{Server, listening, pushed, spawn_server, spawn_server_with_env};
 
 #[test]
 fn altd_server_info_refs_serves_what_git_ls_remote_expects() {
@@ -1047,7 +1047,7 @@ fn altd_server_rejects_signed_push_from_unknown_principal() {
     // ensure ng surface drained before the server is dropped, so the
     // assertion message can include the server-side trace if it fires
     let mut server = server;
-    let server_log = server.drain_stderr();
+    let server_log = server.log_until(|log| log.contains("\"path\":\"/git-receive-pack\""));
     assert!(
         !r.status.success(),
         "push signed by an untrusted principal must be refused: stdout={}; server_log={server_log}",
@@ -1458,7 +1458,7 @@ fn altd_server_emits_jsonl_access_log_per_request() {
         .unwrap();
     assert!(out.status.success());
 
-    let log = server.drain_stderr();
+    let log = server.log_until(|log| log.lines().any(|l| l.starts_with('{')));
     // The bind line is plain text; every JSON-line we emit starts with
     // `{` so a line scan filters access-log entries out cleanly.
     let access_lines: Vec<&str> = log
@@ -1603,14 +1603,7 @@ fn altd_server_drains_cleanly_on_sigterm() {
 
     // Drain stderr: should contain both the shutdown-signal line and
     // the post-join exit line, in that order.
-    let log = {
-        use std::io::Read;
-        let mut out = String::new();
-        if let Some(mut reader) = server.stderr.take() {
-            let _ = reader.read_to_string(&mut out);
-        }
-        out
-    };
+    let log = server.log_until(|log| log.contains("all workers stopped"));
     let sig_idx = log
         .find("shutdown signal received")
         .unwrap_or_else(|| panic!("missing shutdown-signal line:\n{log}"));
@@ -1700,11 +1693,8 @@ fn altd_server_rejects_push_exceeding_max_body_size() {
         String::from_utf8_lossy(&push.stdout)
     );
 
-    let server_log = server.drain_stderr();
-    assert!(
-        server_log.contains("\"status\":413"),
-        "access log must record the 413 row: {server_log}"
-    );
+    // the access log records the 413 row
+    server.log_until(|log| log.contains("\"status\":413"));
 }
 
 #[test]
@@ -2102,7 +2092,7 @@ fn altd_server_n_clients_m_iters_stress_harness() {
         }
     }
     let mut server = server;
-    let server_log = server.drain_stderr();
+    let server_log = server.log_until(|log| pushed(log) == N_CLIENTS * M_ITERS);
     let server_errs: Vec<&str> = server_log
         .lines()
         .filter(|l| l.contains("handler error") || l.contains("\"status\":5"))
@@ -2420,14 +2410,9 @@ fn altd_server_shutdown_deadline_force_exits_when_workers_stuck() {
     };
     assert!(exit_status.success(), "shutdown must exit code 0");
 
-    let log = {
-        use std::io::Read;
-        let mut out = String::new();
-        if let Some(mut reader) = server.stderr.take() {
-            let _ = reader.read_to_string(&mut out);
-        }
-        out
-    };
+    let log = server.log_until(|log| {
+        log.contains("graceful shutdown timed out") || log.contains("all workers stopped")
+    });
     // The watchdog line tells the operator the deadline fired. With
     // a 50 ms deadline against tiny_http's worker drain, the
     // watchdog wins on a busy test machine.
@@ -2704,7 +2689,7 @@ fn altd_server_concurrent_pushes_are_all_durable() {
 
     // Drain stderr and extract `fsync_seq` from every receive-pack
     // access-log line. Coalescing manifests as < N distinct values.
-    let log = server.drain_stderr();
+    let log = server.log_until(|log| pushed(log) == N);
     let mut seen: std::collections::BTreeSet<u64> = Default::default();
     let mut receive_lines = 0;
     for line in log.lines() {

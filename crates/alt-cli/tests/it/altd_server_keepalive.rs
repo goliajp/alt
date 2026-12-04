@@ -50,7 +50,7 @@ pub(crate) fn chunked(answer: &[u8]) -> (String, Vec<u8>) {
 /// its one fetch.
 fn logged(server: &mut crate::altd_server::Server) -> (u64, u64) {
     let fetch = |l: &str| l.contains("\"path\":\"/git-upload-pack\"");
-    let log = server.stderr_through(fetch);
+    let log = server.log_until(|log| log.lines().any(fetch));
     let line = log.lines().find(|l| fetch(l));
     let line = line.unwrap_or_else(|| panic!("no fetch in the log: {log}"));
     let field = |name: &str| {

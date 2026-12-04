@@ -180,8 +180,7 @@ fn a_repository_of_another_user_is_served_only_where_it_is_named_safe() {
     let said = String::from_utf8_lossy(&refused.stderr).into_owned();
     assert!(!said.contains(above.to_str().unwrap()), "{said}");
     let mut many = many;
-    let logged = many.drain_stderr();
-    assert!(logged.contains(dubious), "{logged}");
+    many.log_until(|log| log.contains(dubious));
     // one started on it alone does not start
     let alone = crate::apart_command(env!("CARGO_BIN_EXE_altd-server"))
         .args(["--bind", "127.0.0.1:0"])
@@ -267,11 +266,7 @@ fn a_server_of_many_serves_what_lies_right_under_its_root_and_tells_no_path() {
     }
     // a directory of the root with no repository of its own is refused
     // before any repository is looked for
-    let logged = many.drain_stderr();
-    assert!(
-        logged.contains("repo 'plain' not found under server root"),
-        "{logged}"
-    );
+    many.log_until(|log| log.contains("repo 'plain' not found under server root"));
     // a server of one repository named by a directory inside another
     // does not start on the one above it: the directory has no store of
     // its own to open
