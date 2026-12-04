@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: conclude a stopped revert with the message it kept, and go on by reference as told
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/sequence.rs
+touched: crates/alt-cli/src/native/revert/resume.rs
+touched: crates/alt-cli/src/native/revert/state.rs
+touched: crates/alt-cli/tests/it/sequence_made.rs
