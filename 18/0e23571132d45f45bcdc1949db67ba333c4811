@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: cut the power around a writer that passes another writer's unsynced ops on a version 2 log
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/power_cut.rs
+touched: crates/alt-cli/tests/it/power_cut/odb_frames.rs
+touched: crates/alt-cli/tests/it/power_cut/passed_over.rs
