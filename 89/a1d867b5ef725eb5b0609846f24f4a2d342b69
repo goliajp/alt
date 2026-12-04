@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: give a parser the help subcommand only when it has subcommands
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args/tests/it/order.rs
