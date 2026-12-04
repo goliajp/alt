@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: ask the file system about names only where two may fold into one
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/asked.rs
