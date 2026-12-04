@@ -264,7 +264,14 @@ mod tests {
             assert!(try_acquire(&asking, Mode::Shared).unwrap());
             let (said, heard) = mpsc::channel();
             let at = sock.clone();
-            std::thread::spawn(move || said.send(own(&at).unwrap().is_some()));
+            std::thread::spawn(move || {
+                // the lock it took goes before the answer: the next trial
+                // asks for it again at once
+                let took = own(&at).unwrap();
+                let answer = took.is_some();
+                drop(took);
+                said.send(answer)
+            });
             std::thread::sleep(std::time::Duration::from_millis(20));
             let took = try_acquire(&asking, Mode::Exclusive).unwrap();
             let daemon_took = heard
