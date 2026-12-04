@@ -17,6 +17,28 @@ pub fn path(alt_dir: &Path) -> PathBuf {
 /// Adds `line` to the log under `alt_dir`, with the time and this process.
 /// What cannot be written is lost: the log is where it would be told.
 pub fn say(alt_dir: &Path, line: &str) {
+    write(alt_dir, &format!("altd {}: {line}", std::process::id()));
+}
+
+/// Notes in the log under `alt_dir` that this process, a command, asked
+/// the daemon `daemon` to end.
+pub fn asked_to_end(alt_dir: &Path, daemon: u32) {
+    let me = std::process::id();
+    write(alt_dir, &format!("alt {me}: asked altd {daemon} to end"));
+}
+
+/// Whether the log under `alt_dir` tells of the end of the daemon
+/// `daemon`: why it ended, or that a command asked it to.
+pub fn ended(alt_dir: &Path, daemon: u32) -> bool {
+    let own = format!(" altd {daemon}: ended: ");
+    let asked = format!(": asked altd {daemon} to end\n");
+    ["daemon.log.old", "daemon.log"].iter().any(|name| {
+        let log = std::fs::read_to_string(alt_dir.join(name)).unwrap_or_default();
+        log.contains(&own) || log.contains(&asked)
+    })
+}
+
+fn write(alt_dir: &Path, said: &str) {
     let path = path(alt_dir);
     if std::fs::metadata(&path).is_ok_and(|m| m.len() >= MOST) {
         let _ = std::fs::rename(&path, alt_dir.join("daemon.log.old"));
@@ -30,7 +52,7 @@ pub fn say(alt_dir: &Path, line: &str) {
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| since.as_secs());
     // one write, which appends whole beside other writers
-    let said = format!("{secs} altd {}: {line}\n", std::process::id());
+    let said = format!("{secs} {said}\n");
     let _ = file.write_all(said.as_bytes());
 }
 
@@ -59,7 +81,22 @@ fn panics_into(alt_dir: PathBuf) {
 
 #[cfg(test)]
 mod tests {
-    use super::{MOST, logged, path, say};
+    use super::{MOST, asked_to_end, ended, logged, path, say};
+
+    #[test]
+    fn a_daemon_is_known_to_have_ended_by_its_own_word_or_by_a_command_that_asked_it_to() {
+        let dir = alt_os::temp::tempdir().unwrap();
+        let me = std::process::id();
+        assert!(!ended(dir.path(), me));
+        say(dir.path(), "request error: none");
+        assert!(!ended(dir.path(), me));
+        say(dir.path(), "ended: no request came in the idle time");
+        assert!(ended(dir.path(), me));
+        asked_to_end(dir.path(), 12);
+        assert!(ended(dir.path(), 12));
+        assert!(!ended(dir.path(), 1));
+        assert!(!ended(dir.path(), 112));
+    }
 
     #[test]
     fn why_the_daemon_ended_and_where_it_panicked_are_in_its_log() {

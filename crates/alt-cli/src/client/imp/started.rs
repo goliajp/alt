@@ -155,7 +155,10 @@ pub(super) fn say_cleared(stopped: u32, started: bool) {
 /// `alt_dir` ended `how`, and where it said why.
 pub(super) fn say_ended(alt_dir: &Path, how: &str) {
     static SAID: AtomicBool = AtomicBool::new(false);
-    if SAID.swap(true, Ordering::Relaxed) {
+    // one whose end its log tells of, or that a command asked to end, is
+    // not gone unawares
+    let told = daemon_meta::process(alt_dir).is_some_and(|d| crate::daemon_log::ended(alt_dir, d));
+    if told || SAID.swap(true, Ordering::Relaxed) {
         return;
     }
     let log = crate::daemon_log::path(alt_dir);

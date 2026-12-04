@@ -92,7 +92,7 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     // it a moment ago; it is sent no other
     let told = alt_os::process::pending(named, alt_os::sys::SIGTERM);
     // one of another user takes none from this one
-    if let Err(refused) = signalled(&exit, named, told)
+    if let Err(refused) = signalled(&exit, sock, named, told)
         && refused.kind() == std::io::ErrorKind::PermissionDenied
     {
         return Halted::Denied;
@@ -128,17 +128,25 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
 /// which reaches another process should this one end, be asked about by
 /// its parent and its number be given to that other in the moment since
 /// it was found to listen. A process that is gone by now needs no signal.
+/// One that is sent it is noted in the log of the daemon beside `sock`,
+/// as asked to end.
 fn signalled(
     exit: &std::io::Result<Option<alt_os::process::Exit>>,
+    sock: &Path,
     named: u32,
     told: bool,
 ) -> std::io::Result<()> {
-    match exit {
-        _ if told => Ok(()),
+    let sent = match exit {
+        _ if told => return Ok(()),
         Ok(Some(exit)) => exit.signal(alt_os::sys::SIGTERM),
-        Ok(None) => Ok(()),
+        Ok(None) => return Ok(()),
         Err(_) => alt_os::sys::kill(named as i32, alt_os::sys::SIGTERM),
+    };
+    if sent.is_ok() {
+        let alt_dir = sock.parent().expect("a socket is in a directory");
+        crate::daemon_log::asked_to_end(alt_dir, named);
     }
+    sent
 }
 
 /// Who holds what a daemon listened with, as [`Halted::Lingers`] has it.
