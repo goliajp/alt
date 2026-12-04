@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read the shared string after one with formatting runs and phonetic data
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/xls_looks.rs
