@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: make a git delta of a target from a base where one within a limit is found
+author-type: human
+author: doracawl
+touched: crates/alt-git-pack/src/delta.rs
