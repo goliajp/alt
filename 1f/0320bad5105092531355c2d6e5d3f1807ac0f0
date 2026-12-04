@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the second porcelain's branch headers before a commit and in a rebase
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/detach.rs
