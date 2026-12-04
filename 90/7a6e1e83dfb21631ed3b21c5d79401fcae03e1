@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: take frame pages in powers of two so a frame gone serves the next of about its size
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/buffer.rs
+touched: crates/alt-store/src/cache.rs
