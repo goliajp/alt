@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: pass the casefold place by value to the scene
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_left/watched.rs
