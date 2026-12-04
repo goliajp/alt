@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: keep a walk's listing lean where no stat comes with it, and leave small directories to fstatat
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/fsdir.rs
+touched: crates/alt-worktree/src/fsdir/bulk.rs
+touched: crates/alt-worktree/src/walk.rs
+touched: crates/alt-worktree/src/walk/listing.rs
