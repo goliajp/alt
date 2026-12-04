@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare every read of a log kept whole with the oplog, and read past the lines a log keeps once it lets them go
+author-type: human
+author: doracawl
+touched: crates/alt-repo/src/reflog/lately/digest/tests.rs
