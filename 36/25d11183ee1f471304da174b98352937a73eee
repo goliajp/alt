@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: read a changed-looking file whose path is longer than the system takes through directory descriptors
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/delta.rs
+touched: crates/alt-worktree/src/walk.rs
+touched: crates/alt-worktree/src/walk/kept.rs
