@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: an import in place takes git's index whole, entries added with intent to add among them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/diff.rs
+touched: crates/alt-cli/src/native/diff/dirt.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index.rs
+touched: crates/alt-cli/src/native/sequence_files.rs
