@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: never pair a text box paragraph with a body paragraph
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/stories.rs
+touched: crates/alt-office-word/src/word_story.rs
