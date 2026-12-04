@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: wait for the event, the clock or the end of the command a test is about, in place of fixed sleeps and timed asserts
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/written_again.rs
+touched: crates/alt-worktree/src/watch/counts.rs
+touched: crates/alt-worktree/src/watch/macos.rs
+touched: crates/alt-worktree/tests/it/watch_planted.rs
+touched: crates/alt-worktree/tests/it/watch_resume.rs
