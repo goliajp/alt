@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: name an included config file as the include names it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/config_cmd/read.rs
