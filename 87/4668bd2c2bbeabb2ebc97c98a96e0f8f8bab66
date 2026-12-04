@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: perf
+summary: seal a snapshot's whole part by a crc-32c and a drawn number, and look at a tracked file by its row's stat alone and its name on the stack
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mixed_versions/scan_version.rs
+touched: crates/alt-cli/tests/it/scan_version.rs
+touched: crates/alt-worktree/src/snapshot/file.rs
+touched: crates/alt-worktree/src/snapshot/rows.rs
+touched: crates/alt-worktree/src/walk.rs
+touched: crates/alt-worktree/src/walk/listing.rs
+touched: crates/alt-worktree/src/walk/name.rs
+touched: crates/alt-worktree/src/walk/reach.rs
