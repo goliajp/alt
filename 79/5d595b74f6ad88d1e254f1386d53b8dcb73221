@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: open the FSEvents frameworks when a stream is first wanted, not as every process starts
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/fsevents.rs
+touched: crates/alt-os/src/sys/macos/fsevents.rs
+touched: crates/alt-os/tests/it/fsevents.rs
