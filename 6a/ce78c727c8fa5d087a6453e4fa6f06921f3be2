@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: record a stat ahead of the clock as racy, and record a racy stat again where no later record told it
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/clock.rs
+touched: crates/alt-worktree/src/snapshot/racy.rs
+touched: crates/alt-worktree/tests/it/delta.rs
