@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold the power cut cases of a commit to the order it syncs the store, notes it, then appends its op
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/power_cut/odb_frames.rs
