@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: make backups for classic and post-quantum age keys asked for by name
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/operator.rs
+touched: crates/alt-server/tests/it/database/operator/accounts.rs
+touched: crates/alt-server/tests/it/database/operator/keys.rs
+touched: crates/alt-server/tests/it/database/operator/maintenance.rs
+touched: crates/alt-server/tests/it/database/operator/schema_21.rs
+touched: crates/alt-server/tests/it/database/operator/unread.rs
+touched: crates/alt-server/tests/it/database/operator/upgrade.rs
