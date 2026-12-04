@@ -1,0 +1,22 @@
+schema: alt-meta/1
+summary: Merge commit '992401f1d' into feature/office-legacy
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/xls_view.rs
+touched: crates/alt-office-legacy/src/xls/view.rs
+touched: crates/alt-office-sheet/src/blanks.rs
+touched: crates/alt-office-sheet/src/blocks.rs
+touched: crates/alt-office-sheet/src/blocks_keyed.rs
+touched: crates/alt-office-sheet/src/grid.rs
+touched: crates/alt-office-sheet/src/grid_rows.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/listing.rs
+touched: crates/alt-office-sheet/src/object.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_objects.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/tests/it/fixtures.rs
+touched: crates/alt-office-sheet/tests/it/hidden.rs
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-office-sheet/tests/it/review2_limits.rs
