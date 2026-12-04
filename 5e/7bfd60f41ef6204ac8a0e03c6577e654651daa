@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: check that a release build reads none of the debug test switches
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/release_switches.rs
