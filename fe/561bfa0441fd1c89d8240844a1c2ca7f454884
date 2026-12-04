@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: move the look at a directory's own files out of each_file
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/untracked.rs
