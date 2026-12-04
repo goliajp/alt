@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: pin the limits on move candidates and the fonts of conditional formats
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/blocks.rs
+touched: crates/alt-office-sheet/src/looks.rs
+touched: crates/alt-office-sheet/tests/it/moves.rs
+touched: fuzz/Cargo.lock
+touched: fuzz/Cargo.toml
+touched: fuzz/README.md
+touched: fuzz/fuzz_targets/office_sheet_parts.rs
