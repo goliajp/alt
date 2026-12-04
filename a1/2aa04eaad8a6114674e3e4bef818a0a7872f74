@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: let the whole pages of a range of a file mapping go
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/map.rs
+touched: crates/alt-os/src/map/unix.rs
+touched: crates/alt-os/src/map/windows.rs
+touched: crates/alt-os/src/win.rs
+touched: crates/alt-os/tests/it/map.rs
