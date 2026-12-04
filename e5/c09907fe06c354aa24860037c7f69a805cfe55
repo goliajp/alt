@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: take off git's boundary mark with the space it writes after it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/log_boundary.rs
+touched: crates/alt-cli/tests/it/log_select.rs
