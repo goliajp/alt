@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: a value of branch.autoSetupRebase git cannot read ends every command but config, as in git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/branch.rs
+touched: crates/alt-cli/src/native/branch/installed.rs
+touched: crates/alt-cli/src/native/settings.rs
+touched: crates/alt-cli/tests/it/switching/plumb/track.rs
