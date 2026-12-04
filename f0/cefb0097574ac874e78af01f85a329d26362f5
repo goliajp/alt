@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: name the descriptor listing in the closed descriptor tests after what it lists
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/closed_fds.rs
