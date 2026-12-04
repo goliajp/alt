@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: refuse tags, branches and remotes as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/branch.rs
+touched: crates/alt-cli/src/native/flow/tag.rs
+touched: crates/alt-cli/src/native/ref_names.rs
+touched: crates/alt-cli/src/native/remotes.rs
+touched: crates/alt-cli/tests/it/hooks/refused.rs
+touched: crates/alt-cli/tests/it/hooks/refused/names.rs
+touched: crates/alt-cli/tests/it/hooks/refused/states.rs
