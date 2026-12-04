@@ -54,10 +54,13 @@ impl Lack {
 pub(in crate::native::tree_state) const PANICKED: &str =
     "a command that looked at it ended in a panic";
 
-/// Why the tree of a repository that ignores case is not watched.
-pub(in crate::native::tree_state) const CASE_IGNORED: &str = "the repository ignores case \
-     (core.ignoreCase), and an event names a file as it is spelled on disk, \
-     which need not be how the index spells it";
+/// Why a tree is not watched where case is ignored: by the setting, or
+/// on a file system that takes names differing in case for one, which
+/// ignores it whatever the setting says.
+pub(in crate::native::tree_state) const CASE_IGNORED: &str = "case is ignored in this tree \
+     (core.ignoreCase, or a file system that takes names differing in case for one), \
+     and an event names a file as it is spelled on disk, which need not be how \
+     the index spells it";
 
 /// Why a tree is not watched whose watching ended, for the reason `why`
 /// where one is known.

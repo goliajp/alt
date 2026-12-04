@@ -71,7 +71,7 @@ mod linux {
         Off(Option<Basis>, String),
         /// not watched for want of what the system gives each user
         Short(Lack),
-        /// not watched while the repository ignores case: tried again once not
+        /// not watched while case is ignored: tried again on every command
         CaseIgnored,
     }
 

@@ -1,9 +1,8 @@
-//! A tree whose files may be named otherwise than its events tell, a
-//! repository that ignores case among them, is not watched: the daemon
-//! says why on `status`, and answers by scanning, as a direct run does.
-//! These need `ALT_CASEFOLD_DIR`, a directory on an ext4 file system made
-//! with casefold, which takes the two forms of a name, its letters put
-//! together or taken apart, for one name as well.
+//! A tree whose files may be named otherwise than its events tell, one
+//! where case is ignored among them, is not watched: the daemon says why
+//! on `status`, and answers by scanning, as a direct run does. These need
+//! `ALT_CASEFOLD_DIR`, a directory on an ext4 file system made with
+//! casefold.
 
 use std::path::Path;
 
@@ -48,11 +47,10 @@ fn a_tree_on_a_file_system_that_folds_names_is_scanned_and_status_says_why() {
     let root = held.path();
     let stop = served(root, &["a.txt", "d/b.txt"]);
     // made here, the repository ignores case, as git's does
-    let why = "the repository ignores case (core.ignoreCase)";
+    let why = "case is ignored in this tree (core.ignoreCase, or a file system";
     scanned(root, &stop, why, "d/b.txt");
+    // and the file system ignores it whatever the setting says
     run(root, &["config", "core.ignoreCase", "false"], false);
-    let why = "watching it failed: the file system takes the two forms of a name, \
-               its letters put together or taken apart, for one name";
     scanned(root, &stop, why, "a.txt");
 }
 
