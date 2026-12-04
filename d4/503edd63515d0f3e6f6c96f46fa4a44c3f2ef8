@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: record the usage of commit with its paths argument
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/usage-errors.txt
