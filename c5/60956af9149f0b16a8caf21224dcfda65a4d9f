@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: hand the workbooks a workbook diff read to the web view
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/legacy.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/books.rs
+touched: crates/alt-web/src/office/mod.rs
+touched: crates/alt-web/src/office/sheet.rs
+touched: crates/alt-web/src/office/tests.rs
