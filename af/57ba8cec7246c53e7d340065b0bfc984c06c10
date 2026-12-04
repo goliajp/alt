@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: read compound files whose last sector is cut short
+author-type: human
+author: doracawl
+touched: crates/alt-cfb/src/lib.rs
+touched: crates/alt-cfb/src/tests.rs
