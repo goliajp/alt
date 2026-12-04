@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: perf
+summary: match wildcards by stepping through the text with the set of tokens it can stand before, so no pattern takes more steps than its tokens times the text
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/pathspec.rs
+touched: crates/alt-cli/src/native/pathspec/spec.rs
+touched: crates/alt-cli/src/native/pathspec/wild.rs
+touched: crates/alt-worktree/src/attributes.rs
+touched: crates/alt-worktree/src/glob.rs
+touched: crates/alt-worktree/src/glob/tests.rs
+touched: crates/alt-worktree/src/ignore.rs
+touched: crates/alt-worktree/src/ignore/against_git.rs
+touched: crates/alt-worktree/src/ignore/rule.rs
+touched: crates/alt-worktree/src/lib.rs
