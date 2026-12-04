@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: move what a hard reset writes out of reset
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/reset.rs
