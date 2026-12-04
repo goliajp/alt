@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: test
+summary: config options beside git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/args/usage.txt
+touched: crates/alt-cli/tests/it/hooks/optmisc.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/config.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/config/display.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/config/legacy.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/config/verbs.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/config/writes.rs
