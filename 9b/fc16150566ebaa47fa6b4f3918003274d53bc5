@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: clone from a bundle file and take in --bundle-uri bundles
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/clone.rs
+touched: crates/alt-cli/src/native/clone/bundle.rs
+touched: crates/alt-cli/src/native/clone/finish.rs
+touched: crates/alt-cli/src/native/clone/settings.rs
+touched: crates/alt-cli/src/native/fetch.rs
+touched: crates/alt-cli/src/native/fetch/after.rs
+touched: crates/alt-cli/src/native/fetched.rs
+touched: crates/alt-wire-http/src/lib.rs
