@@ -1,0 +1,27 @@
+schema: alt-meta/1
+type: feat
+summary: lay out log and show commits through the pretty crate, with git's options and settings
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/hooks.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_format.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/diff.rs
+touched: crates/alt-cli/src/native/diff/dirt.rs
+touched: crates/alt-cli/src/native/diff/dirt/settings.rs
+touched: crates/alt-cli/src/pretty.rs
+touched: crates/alt-cli/src/pretty/config.rs
+touched: crates/alt-cli/src/pretty/describe.rs
+touched: crates/alt-cli/src/pretty/each.rs
+touched: crates/alt-cli/src/pretty/encode.rs
+touched: crates/alt-cli/src/pretty/notes.rs
+touched: crates/alt-cli/src/pretty/shown.rs
+touched: crates/alt-cli/src/pretty/source.rs
+touched: crates/alt-cli/src/signing.rs
+touched: crates/alt-pretty/src/lib.rs
+touched: crates/alt-pretty/src/mailmap.rs
+touched: crates/alt-pretty/src/text.rs
