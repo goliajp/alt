@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: style
+summary: format the listing sort
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/fsdir.rs
