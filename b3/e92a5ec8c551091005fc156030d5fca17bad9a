@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: ignore tab stops in paragraph properties of nested text boxes
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/fixtures.rs
+touched: crates/alt-office/src/word.rs
