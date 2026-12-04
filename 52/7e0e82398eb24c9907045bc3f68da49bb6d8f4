@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: pair unnamed renumbered shapes by text, place, then size
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shape_pair.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/unnamed.rs
+touched: crates/alt-office-slides/src/timing.rs
+touched: crates/alt-office-slides/src/transition.rs
