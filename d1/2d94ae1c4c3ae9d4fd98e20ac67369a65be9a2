@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: fsck takes the stages resolve-undo keeps as heads, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/fsck/git/heads.rs
+touched: crates/alt-cli/tests/it/hooks/plumbing/fsck.rs
