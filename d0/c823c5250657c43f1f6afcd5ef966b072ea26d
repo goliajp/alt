@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: move the ends of .doc paragraphs, fields and revisions into their own module
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/build/ends.rs
+touched: crates/alt-office-legacy/src/doc/notes.rs
+touched: crates/alt-office-legacy/src/doc/props.rs
