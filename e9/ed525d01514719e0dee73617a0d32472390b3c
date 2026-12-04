@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: add office corpus scenes for outline levels and partial cell formatting
+author-type: human
+author: doracawl
+touched: scripts/office-corpus/README.md
+touched: scripts/office-corpus/com-excel.ps1
+touched: scripts/office-corpus/com-word.ps1
