@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: describe text formatted within a cell by how each part's font differs from the cell's
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/rich_runs.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/tests/it/rich.rs
