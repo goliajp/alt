@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: show an opendocument table of contents as a toc field with its outline levels
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-odf/src/tests/text.rs
+touched: crates/alt-office/tests/it/odf.rs
