@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count the syncs of many snapshots over a reset of changed files
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/intent_synced/packed.rs
