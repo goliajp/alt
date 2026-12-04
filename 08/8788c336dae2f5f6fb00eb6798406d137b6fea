@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give each browser request a connection of its own with timeouts set once
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser.rs
