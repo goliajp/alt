@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: read and damage the logs of either format in the checks of damage and tails
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/damage_messages.rs
+touched: crates/alt-cli/tests/it/fsck_tails.rs
+touched: crates/alt-cli/tests/it/log_format.rs
+touched: crates/alt-cli/tests/it/unconfirmed_tails.rs
