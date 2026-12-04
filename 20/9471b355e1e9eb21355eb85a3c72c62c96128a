@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: merge renormalizes each version as -X renormalize and merge.renormalize ask
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/cherry_pick.rs
+touched: crates/alt-cli/src/native/convert.rs
+touched: crates/alt-cli/src/native/convert/renormal.rs
+touched: crates/alt-cli/src/native/merge.rs
+touched: crates/alt-cli/src/native/merge/content.rs
+touched: crates/alt-cli/src/native/merge/driver.rs
+touched: crates/alt-cli/src/native/merge/renormal.rs
+touched: crates/alt-cli/src/native/merge/resolve.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/native/rebase.rs
+touched: crates/alt-cli/src/native/rebase/steps.rs
+touched: crates/alt-cli/src/native/revert.rs
+touched: crates/alt-cli/src/native/stash/apply.rs
