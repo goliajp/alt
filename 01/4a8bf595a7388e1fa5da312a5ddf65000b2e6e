@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: take coarse file times for tasks, reading a racy file again once its step has passed
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_filesystems.rs
+touched: crates/alt-input/src/filesystem.rs
+touched: crates/alt-input/src/lib.rs
+touched: crates/alt-input/src/platform.rs
+touched: crates/alt-input/src/platform/capability.rs
+touched: crates/alt-input/src/platform/observe.rs
+touched: crates/alt-input/src/platform/tests.rs
+touched: crates/alt-input/src/platform/tests_times.rs
+touched: crates/alt-input/src/tests_racy.rs
+touched: crates/alt-input/src/times.rs
+touched: docs/recovery.md
