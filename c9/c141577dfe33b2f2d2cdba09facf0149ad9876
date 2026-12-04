@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: pass the object store's bounds through the ref store to its oplog
+author-type: human
+author: doracawl
+touched: crates/alt-refs/src/settle.rs
