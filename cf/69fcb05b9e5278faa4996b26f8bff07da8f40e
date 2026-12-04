@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: combined diff module, and git's diff-merges options for log and show
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/combined.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/json.rs
+touched: crates/alt-cli/src/merge_diff.rs
+touched: crates/alt-cli/src/patch.rs
+touched: crates/alt-diff/src/combined.rs
+touched: crates/alt-diff/src/combined/layout.rs
+touched: crates/alt-diff/src/lib.rs
