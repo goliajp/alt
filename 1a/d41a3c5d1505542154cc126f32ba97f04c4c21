@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: feat
+summary: follow git 2.56 where it changed behavior
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/shallow.rs
+touched: crates/alt-cli/src/bin/altd_server/shallow/history.rs
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/config_cmd.rs
+touched: crates/alt-cli/src/config_cmd/key.rs
+touched: crates/alt-cli/src/config_cmd/verb.rs
+touched: crates/alt-cli/src/native/add/embedded.rs
+touched: crates/alt-cli/src/native/add/named.rs
+touched: crates/alt-cli/src/native/add/store.rs
+touched: crates/alt-cli/src/native/pathspec/spec.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/add_modes.rs
+touched: crates/alt-cli/tests/it/add_star.rs
+touched: crates/alt-cli/tests/it/altd_server_shallow.rs
+touched: crates/alt-cli/tests/it/git_since.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/like_git.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/pathspec_git.rs
+touched: crates/alt-cli/tests/it/status_untracked.rs
