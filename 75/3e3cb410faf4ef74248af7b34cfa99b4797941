@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: test
+summary: run each older build's daemon beside this build's client and the other way round
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_said.rs
+touched: crates/alt-cli/tests/it/daemon_said/drained.rs
+touched: crates/alt-cli/tests/it/mixed_versions.rs
+touched: crates/alt-cli/tests/it/mixed_versions/daemons.rs
+touched: crates/alt-cli/tests/it/mixed_versions/daemons/inflight.rs
+touched: crates/alt-cli/tests/it/mixed_versions/declared.rs
+touched: crates/alt-cli/tests/it/old_daemon.rs
+touched: crates/alt-cli/tests/it/old_release.rs
