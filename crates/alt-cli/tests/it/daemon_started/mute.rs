@@ -84,7 +84,8 @@ fn a_daemon_of_this_program_that_answers_nothing_is_stopped_by_the_command_that_
     // to say: it tries to start one, as the first did
     let (said, _) = timed();
     assert_eq!(String::from_utf8_lossy(&said.stdout), head);
-    assert!(!String::from_utf8_lossy(&said.stderr).contains("warning: "));
+    let told = String::from_utf8_lossy(&said.stderr);
+    assert!(!told.contains("warning: "), "{told}");
     assert_eq!(starts(&alt_dir), 2);
     dir.ended();
 }

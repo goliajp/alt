@@ -40,7 +40,6 @@ pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
             Greeted::Ours(stream) => Some(stream),
             Greeted::Other | Greeted::Mute => None,
             Greeted::Silent => {
-                say_ended(alt_dir, "ended as it started");
                 CANNOT_START.store(true, Ordering::Relaxed);
                 None
             }

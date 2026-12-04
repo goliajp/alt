@@ -232,12 +232,14 @@ mod imp {
         if running == Daemon::Ours {
             match daemon_meta::greet(sock, STARTS_WITHIN) {
                 Greeted::Ours(stream) => return Some(stream),
-                // one that ends as it is asked to leaves no socket behind
-                Greeted::Silent if sock.exists() => {
-                    started::say_ended(alt_dir, "ended without being asked to");
-                }
                 greeted => mute = matches!(greeted, Greeted::Mute),
             }
+        }
+        // one that ends as it is asked to, or is stopped by a command,
+        // leaves no socket behind
+        let named = daemon_meta::process(alt_dir);
+        if sock.exists() && named.is_some_and(alt_os::process::ended) {
+            started::say_ended(alt_dir, "ended without being asked to");
         }
         let way = started::make_way(alt_dir, sock, &running, mute);
         if matches!(way, started::Way::Held) {
