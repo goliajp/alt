@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: refactor
+summary: split the untracked cache and tree edit modules under their size limit
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/diff/dirt/git_index/untracked.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/untracked/made.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/untracked/prep.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/untracked/walk.rs
+touched: crates/alt-cli/src/native/tree_edit.rs
+touched: crates/alt-cli/src/native/tree_edit/paths.rs
+touched: crates/alt-git-index/src/untracked.rs
+touched: crates/alt-git-index/src/untracked/stat.rs
