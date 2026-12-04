@@ -1,6 +1,8 @@
 //! A daemon that SIGTERM ends only later, if at all: one that is stopped,
-//! and one that has not taken the SIGTERM it was sent before. Neither is
-//! waited for, whatever time there is.
+//! and one that has not taken the SIGTERM it was sent before. One stopped
+//! by a signal, and one that cannot take the signal yet, are not waited
+//! for, whatever time there is; one stopped by a process that traces it,
+//! and one that takes the signal it was sent a moment ago, are.
 
 use std::sync::mpsc::channel;
 
@@ -64,10 +66,12 @@ fn a_daemon_stopped_by_a_signal_that_ends_it_is_waited_for_where_it_ends_while_s
 }
 
 /// A daemon stopped by a process that traces it, as a debugger stops one
-/// at a breakpoint, is not waited for: it goes on once it is let go.
+/// at a breakpoint: it is waited for, and is still so when there is no
+/// more time. The next command finds the SIGTERM it was sent waiting, and
+/// does not wait for it again: it takes none while it is stopped.
 #[cfg(target_os = "linux")]
 #[test]
-fn a_daemon_stopped_by_a_process_that_traces_it_is_not_waited_for() {
+fn a_daemon_stopped_by_a_process_that_traces_it_is_waited_for_once() {
     let dir = Scene::new();
     let sock = dir.path().join("daemon.sock");
     // a child of its own traces it, which it lets do so
@@ -84,23 +88,28 @@ fn a_daemon_stopped_by_a_process_that_traces_it_is_not_waited_for() {
     let daemon = listening(&dir, &sock, traced);
     let named = daemon.id();
     wait_for(&sock.with_extension("sock.traced"));
-    let state = || {
-        let stat = std::fs::read_to_string(format!("/proc/{named}/stat")).unwrap();
-        stat.rsplit_once(") ").unwrap().1.chars().next().unwrap()
-    };
     let until = Instant::now() + Duration::from_secs(30);
-    while state() != 't' {
+    while state(named) != 't' {
         assert!(Instant::now() < until, "it was never stopped by its tracer");
         std::thread::sleep(Duration::from_millis(10));
     }
-    let halted = halted_within_a_minute(&sock, named);
+    let first = halt(&sock, named, Duration::from_secs(1));
+    let next = halted_within_a_minute(&sock, named);
     // its end is told to the tracer first, which waits for nothing: the
     // tracer goes before anything waits for its end, as it would not
     let tracer = super::halted::noted(&dir);
     alt_os::sys::kill(tracer as i32, alt_os::sys::SIGKILL).unwrap();
     drop(daemon);
     dir.ended();
-    assert_eq!(halted, Some(Halted::Suspended));
+    assert_eq!(first, Halted::Suspended);
+    assert_eq!(next, Some(Halted::Suspended));
+}
+
+/// The state of the process `id` as `/proc` tells it.
+#[cfg(target_os = "linux")]
+pub(super) fn state(id: u32) -> char {
+    let stat = std::fs::read_to_string(format!("/proc/{id}/stat")).unwrap();
+    stat.rsplit_once(") ").unwrap().1.chars().next().unwrap()
 }
 
 /// A daemon that has not taken the SIGTERM a command sent it, and waited

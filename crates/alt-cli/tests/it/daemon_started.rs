@@ -22,6 +22,8 @@ mod queued;
 mod slow;
 mod stopped;
 mod taken_over;
+#[cfg(target_os = "linux")]
+mod traced;
 mod twice;
 
 use crate::scene;

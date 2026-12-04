@@ -21,13 +21,22 @@ pub enum Halted {
     /// the process named may not be sent a signal by this one
     Denied,
     /// the process named was sent SIGTERM and goes on: it discards the
-    /// signal, or had not ended when there was no more time, or has not
-    /// taken the one it was sent before
+    /// signal, or had not ended when there was no more time and is not
+    /// stopped, or has not taken the one it was sent before and cannot
+    /// yet: it waits in the kernel where no signal reaches it, or each of
+    /// its threads blocks the signal
     Stays,
-    /// the process named is stopped, by a signal or by a process that
-    /// traces it: SIGTERM, which it was sent, ends it once it is
-    /// continued, and it was not waited for. On macOS one that leaves
-    /// SIGTERM to the system is ended by it at once, stopped or not
+    /// the process named is stopped, and SIGTERM, which it was sent, ends
+    /// it once it is continued. One stopped by a signal is not waited
+    /// for. One stopped by a process that traces it is waited for like
+    /// any other, since `strace` stops one at each system call for a
+    /// moment and then hands it the signal, while a debugger keeps one at
+    /// a breakpoint: it is this where it is still stopped so when there
+    /// is no more time, or where it is stopped so and the SIGTERM it was
+    /// sent before still waits, a tracee taking no signal while stopped.
+    /// Only Linux tells the two stops apart: on macOS neither is waited
+    /// for, and one that leaves SIGTERM to the system is ended by it at
+    /// once, stopped or not
     Suspended,
     /// the process named was sent SIGTERM and has ended, and what it
     /// listened with still takes connections when there was no more
@@ -60,8 +69,9 @@ pub enum Halted {
 /// `within` is only there for one that hangs. A process that discards
 /// SIGTERM is not waited for. No connection here waits for room in a
 /// queue that is full, and no more than one at a time waits in a queue.
-/// A process that was sent SIGTERM before and has not taken it is not
-/// waited for again.
+/// A process that was sent SIGTERM before and has not taken it is sent no
+/// other, and is waited for unless it cannot take it yet: another command
+/// may have sent it a moment ago.
 pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     let held = match reach(sock) {
         Reached::Taken(held) => held,
@@ -77,9 +87,9 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     // watched before it is signalled, so that its end is told of however
     // soon it comes
     let exit = alt_os::process::Exit::watch(named);
-    // sent SIGTERM before, by a command that waited for it as long as it
-    // could, and taken by none of its threads since: it is not waited for
-    // again, nor sent another
+    // sent SIGTERM before and taken by none of its threads since: by a
+    // command that waited for it as long as it could, or by one that sent
+    // it a moment ago; it is sent no other
     let told = alt_os::process::pending(named, alt_os::sys::SIGTERM);
     // one of another user takes none from this one
     if let Err(refused) = signalled(&exit, named, told)
@@ -87,17 +97,24 @@ pub fn halt(sock: &Path, named: u32, within: Duration) -> Halted {
     {
         return Halted::Denied;
     }
-    if alt_os::process::suspended(named) {
+    if alt_os::process::stopped_by_signal(named) {
         return Halted::Suspended;
     }
     match exit {
         Err(e) => return Halted::Unwatched(alt_os::sys::error_text(&e)),
         Ok(None) => {}
-        Ok(Some(_)) if told || alt_os::process::ignores(named, alt_os::sys::SIGTERM) => {
+        Ok(Some(_)) if alt_os::process::ignores(named, alt_os::sys::SIGTERM) => {
+            return Halted::Stays;
+        }
+        Ok(Some(_)) if told && alt_os::process::trace_stopped(named) => {
+            return Halted::Suspended;
+        }
+        Ok(Some(_)) if told && alt_os::process::held_off(named, alt_os::sys::SIGTERM) => {
             return Halted::Stays;
         }
         Ok(Some(exit)) => match exit.wait(until.saturating_duration_since(Instant::now())) {
             Err(e) => return Halted::Unwatched(alt_os::sys::error_text(&e)),
+            Ok(false) if alt_os::process::suspended(named) => return Halted::Suspended,
             Ok(false) => return Halted::Stays,
             Ok(true) => {}
         },

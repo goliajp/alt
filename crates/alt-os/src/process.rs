@@ -14,7 +14,7 @@ mod masks;
 #[cfg(unix)]
 pub use exit::Exit;
 #[cfg(unix)]
-pub use masks::{ignores, pending};
+pub use masks::{held_off, ignores, pending, stopped_by_signal, trace_stopped};
 
 /// Whether a process has the number `id`. One that has ended and that
 /// its parent has not asked about yet counts as there on Linux and macOS;
