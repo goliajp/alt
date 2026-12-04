@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: style
+summary: format the resolve-undo and expiry changes and fold the index carry into one call
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/approxidate.rs
+touched: crates/alt-cli/src/approxidate/basic.rs
+touched: crates/alt-cli/src/approxidate/tests.rs
+touched: crates/alt-cli/src/native/add.rs
+touched: crates/alt-cli/src/native/applied.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/store.rs
+touched: crates/alt-cli/src/native/resolve_undo.rs
+touched: crates/alt-cli/src/native/tree_edit.rs
+touched: crates/alt-cli/tests/it/hooks/resolve_undo.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index_settings.rs
