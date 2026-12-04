@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: hold the switches git combines or takes the last of to what git does
+author-type: human
+author: doracawl
+touched: crates/alt-args/tests/it/overrides.rs
+touched: crates/alt-cli/tests/it/diff_between.rs
+touched: crates/alt-cli/tests/it/hooks/detach.rs
+touched: crates/alt-cli/tests/it/merge_ff.rs
+touched: crates/alt-cli/tests/it/reset.rs
+touched: scripts/test-gate.py
