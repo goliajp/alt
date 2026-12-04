@@ -39,9 +39,7 @@ impl Reflog {
         let mapped = at.at_head(given);
         if given == "HEAD" {
             if repo.resolve_ref(&mapped)?.is_none() {
-                let on = repo.branch_of(&mapped)?.unwrap_or_default();
-                let said = format!("your current branch '{on}' does not have any commits yet");
-                return Err(fatal(said));
+                return Err(crate::rev_parse::no_commits(repo, at)?);
             }
             return Ok((given.to_owned(), mapped));
         }

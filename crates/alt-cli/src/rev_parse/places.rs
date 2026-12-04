@@ -22,8 +22,15 @@ fn relative(from: &Path, to: &Path) -> PathBuf {
 }
 
 impl RevParse {
-    /// The lines about where the repository is.
-    pub(super) fn places(&self, out: &mut impl Write, repo: &Repository, at: &Place) -> Res<()> {
+    /// The line the option `id` prints about where the repository is;
+    /// nothing for an option that prints none of its own.
+    pub(super) fn place(
+        &self,
+        out: &mut impl Write,
+        repo: &Repository,
+        at: &Place,
+        id: &str,
+    ) -> Res<()> {
         let here = at.root.join(&at.prefix);
         let format = self.path_format.as_deref();
         // a directory by the rule of its option where no format is asked for
@@ -38,11 +45,6 @@ impl RevParse {
                 false => path.display().to_string(),
             }
         };
-        if self.show_toplevel {
-            // the tree from where the command runs ends in a slash, as for git
-            let slash = if format == Some("relative") { "/" } else { "" };
-            writeln!(out, "{}{slash}", dir(&at.root, false))?;
-        }
         // every workspace shares the directory of the repository and has
         // one of its own under it
         let shared = repo.git_dir();
@@ -51,22 +53,24 @@ impl RevParse {
             None => shared.to_owned(),
         };
         let in_workspace = own != shared;
-        if self.git_dir {
-            let at_root = at.prefix.is_empty() && own.parent() == Some(at.root.as_path());
-            writeln!(out, "{}", dir(&own, at_root))?;
-        }
-        if self.absolute_git_dir {
-            writeln!(out, "{}", own.display())?;
-        }
-        if self.git_common_dir {
-            writeln!(out, "{}", dir(shared, !in_workspace))?;
-        }
-        if self.show_prefix {
-            let slash = if at.prefix.is_empty() { "" } else { "/" };
-            writeln!(out, "{}{slash}", at.prefix)?;
-        }
-        if self.is_inside_work_tree {
-            writeln!(out, "true")?;
+        match id {
+            "show_toplevel" => {
+                // the tree from where the command runs ends in a slash, as for git
+                let slash = if format == Some("relative") { "/" } else { "" };
+                writeln!(out, "{}{slash}", dir(&at.root, false))?;
+            }
+            "show_git_dir" => {
+                let at_root = at.prefix.is_empty() && own.parent() == Some(at.root.as_path());
+                writeln!(out, "{}", dir(&own, at_root))?;
+            }
+            "absolute_git_dir" => writeln!(out, "{}", own.display())?,
+            "git_common_dir" => writeln!(out, "{}", dir(shared, !in_workspace))?,
+            "show_prefix" => {
+                let slash = if at.prefix.is_empty() { "" } else { "/" };
+                writeln!(out, "{}{slash}", at.prefix)?;
+            }
+            "is_inside_work_tree" => writeln!(out, "true")?,
+            _ => {}
         }
         Ok(())
     }

@@ -63,7 +63,7 @@ pub struct LogArgs {
     /// start revision, or a range: `A..B` for what leads to B and not to
     /// A, `A...B` for what leads to one of them and not to both; then
     /// paths, to show only the commits that change them
-    #[arg(id = "rev", value_name = "REV", default_value = "HEAD", hint = "rev")]
+    #[arg(id = "rev", value_name = "REV", hint = "rev")]
     words: Vec<String>,
     /// paths, where a word before them could be taken for a revision
     #[arg(last = true, hint = "path-tracked")]
@@ -84,8 +84,10 @@ impl LogArgs {
             },
             file: |word: &str| Ok(at.root.join(at.path(word)?).symlink_metadata().is_ok()),
         };
-        // `HEAD` alone is what no word at all comes to as well
-        let given = self.dashed || self.words != ["HEAD"];
+        let given = self.dashed || !self.words.is_empty();
+        if !given && repo.rev_parse(&at.at_head("HEAD"))?.is_none() {
+            return Err(crate::rev_parse::no_commits(repo, at)?);
+        }
         let words = Words {
             before: &self.words,
             dashed: self.dashed,

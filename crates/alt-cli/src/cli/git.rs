@@ -32,6 +32,31 @@ pub struct CatFileArgs {
     object: String,
 }
 
+/// `alt show`: one commit, or the file at `<rev>:<path>`.
+fn show(repo: &Repository, show: &log_cmd::Show, at: &Place, out: &mut impl Write) -> Res<()> {
+    let spec = at.at_head(show.rev.as_deref().unwrap_or("HEAD"));
+    // `<rev>:<path>` is the file at `path` as of commit `rev`
+    let named = spec.clone();
+    let directory = !show.json && crate::log_cmd::names_tree(repo, &spec);
+    let whole = !spec.contains(':') && crate::log_range::sides(&spec).is_none();
+    if whole && repo.rev_parse(&spec)?.is_none() {
+        return Err(match show.rev.as_deref() {
+            None => crate::rev_parse::no_commits(repo, at)?,
+            Some(given) => crate::rev_parse::unknown(given),
+        });
+    }
+    if let Some((rev_part, path_part)) = spec.split_once(':').filter(|_| !directory) {
+        if show.json {
+            return Err("--json is not supported with <rev>:<path>".into());
+        }
+        let blob = at.blob(repo, rev_part, path_part)?;
+        out.write_all(&blob)?;
+        return Ok(());
+    }
+    crate::log_cmd::show(out, repo, show, (spec, &named), at)?;
+    Ok(())
+}
+
 /// Runs a git-layer command against an opened repository, for the
 /// workspace and the directory of this invocation.
 pub fn run_git<W: Write>(repo: &Repository, cmd: &Command, at: &Place, out: &mut W) -> Res<()> {
@@ -49,21 +74,7 @@ pub fn run_git<W: Write>(repo: &Repository, cmd: &Command, at: &Place, out: &mut
             let named = args.named().to_owned();
             log_cmd::run(out, repo, args.map_rev(at_head), at, &named)?
         }
-        Command::Show(show) => {
-            let spec = at_head(show.rev.as_deref().unwrap_or("HEAD"));
-            // `<rev>:<path>` is the file at `path` as of commit `rev`
-            let named = spec.clone();
-            let directory = !show.json && crate::log_cmd::names_tree(repo, &spec);
-            if let Some((rev_part, path_part)) = spec.split_once(':').filter(|_| !directory) {
-                if show.json {
-                    return Err("--json is not supported with <rev>:<path>".into());
-                }
-                let blob = at.blob(repo, rev_part, path_part)?;
-                out.write_all(&blob)?;
-                return Ok(());
-            }
-            crate::log_cmd::show(out, repo, show, (spec, &named), at)?;
-        }
+        Command::Show(args) => show(repo, args, at, out)?,
         Command::Blame(args) => {
             let options = crate::blame::Options::of(&args.moves, &args.copies);
             at.blame(out, repo, &args.path, args.rev.as_deref(), options)?;

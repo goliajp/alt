@@ -61,6 +61,10 @@ pub struct RevParse {
     /// With --verify, say nothing where the revision names no object
     #[arg(short = 'q', long)]
     pub quiet: bool,
+    /// the options and revisions, in the order they were given: what
+    /// each prints comes out in that order, as for git
+    #[arg(order = true)]
+    pub order: Vec<String>,
 }
 
 fn fatal(said: String) -> Box<dyn std::error::Error> {
@@ -74,6 +78,14 @@ pub(crate) fn unknown(spec: &str) -> Box<dyn std::error::Error> {
          Use '--' to separate paths from revisions, like this:\n\
          'git <command> [<revision>...] -- [<file>...]'"
     ))
+}
+
+/// git's words for a command that stands for `HEAD` where the branch it
+/// is on has no commit yet.
+pub(crate) fn no_commits(repo: &Repository, at: &Place) -> Res<Box<dyn std::error::Error>> {
+    let on = repo.branch_of(&at.at_head("HEAD"))?.unwrap_or_default();
+    let said = format!("your current branch '{on}' does not have any commits yet");
+    Ok(fatal(said))
 }
 
 /// The index of the workspace whose HEAD is the ref `head`.
@@ -225,9 +237,12 @@ impl RevParse {
     /// Runs the command. A quiet `--verify` that finds nothing ends with
     /// status 1 and says nothing.
     pub fn run(&self, out: &mut impl Write, repo: &Repository, at: &Place) -> Res<()> {
-        self.places(out, repo, at)?;
         let single = || fatal("Needed a single revision".to_owned());
-        if self.verify {
+        // a short id is of one revision, as for --verify
+        if self.verify || self.short.is_some() {
+            for id in &self.order {
+                self.place(out, repo, at, id)?;
+            }
             let [spec] = &self.rev[..] else {
                 return Err(single());
             };
@@ -240,13 +255,15 @@ impl RevParse {
                 (_, false) => Err(single()),
             };
         }
-        if self.short.is_some() && self.rev.is_empty() {
-            return Err(single());
-        }
-        for spec in &self.rev {
+        let mut revs = self.rev.iter();
+        for id in &self.order {
+            if id != "rev" {
+                self.place(out, repo, at, id)?;
+                continue;
+            }
+            let Some(spec) = revs.next() else { continue };
             match self.print(out, repo, at, spec) {
                 Ok(true) => {}
-                _ if self.short.is_some() => return Err(single()),
                 // what names nothing is printed as it is before git
                 // gives up
                 Ok(false) => {
