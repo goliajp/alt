@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: leave the corpus's older build to ALT_OLD_BIN
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
+touched: scripts/test-gate.py
