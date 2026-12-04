@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: report ranges cut and pasted on a sheet, with the insertion reading when the file allows both
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/blanks.rs
+touched: crates/alt-office-sheet/src/blocks.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/listing.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_render.rs
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-office-sheet/tests/it/moves.rs
+touched: crates/alt-office-sheet/tests/it/review2.rs
