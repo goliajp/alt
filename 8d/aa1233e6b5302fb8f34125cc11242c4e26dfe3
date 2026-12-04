@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: take the empty-commit options of a pick or a revert as the import reads them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/sequence_files/carried/support.rs
