@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: hold the release out of a store of its own this build imported into
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mixed_versions.rs
+touched: crates/alt-cli/tests/it/mixed_versions/imported.rs
+touched: crates/alt-cli/tests/it/mixed_versions/release.rs
