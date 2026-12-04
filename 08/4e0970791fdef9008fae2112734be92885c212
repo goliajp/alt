@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: keep the other sheet's name in the shared cell comparison
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/formula_toks.rs
