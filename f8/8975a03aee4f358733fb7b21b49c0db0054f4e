@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell a command that takes a directory away and put back beside it under a free name
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery/finish/told.rs
+touched: crates/alt-cli/tests/it/checkout_reboot/since/kinds.rs
