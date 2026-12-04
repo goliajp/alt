@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: keep in each commit-graph layer where the store holds its commits, under the store's layout generation
+author-type: human
+author: doracawl
+touched: crates/alt-commit-graph/src/commits.rs
+touched: crates/alt-commit-graph/src/extend.rs
+touched: crates/alt-commit-graph/src/format.rs
+touched: crates/alt-commit-graph/src/graph.rs
+touched: crates/alt-commit-graph/src/layer.rs
+touched: crates/alt-commit-graph/src/write.rs
+touched: crates/alt-commit-graph/tests/it/locators.rs
+touched: crates/alt-commit-graph/tests/it/main.rs
