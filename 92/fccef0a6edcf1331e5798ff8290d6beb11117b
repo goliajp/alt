@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: find zip member names past a trailing data descriptor and tell a cut stream from a bad one
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/gc_decomposed.rs
+touched: crates/alt-prism-zip/src/lib.rs
+touched: crates/alt-reflate/src/codes.rs
+touched: crates/alt-reflate/src/parse.rs
