@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: read external, three-d and whole-row references and format revisions as their xml forms do
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/props.rs
+touched: crates/alt-office-legacy/src/tests/doc.rs
+touched: crates/alt-office-legacy/src/tests/xls.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-legacy/src/xls/ptg.rs
