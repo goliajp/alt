@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: keep a delta read into the caller's buffer as the base of the next one in its lineage
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/onto.rs
