@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: reset --merge and --keep, and paths left out restored, in a sparse checkout beside git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/sparse/porcelain.rs
