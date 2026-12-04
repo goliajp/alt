@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: marker lengthening travels with the other merge settings
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge/content.rs
+touched: crates/alt-cli/src/native/merge/entry.rs
