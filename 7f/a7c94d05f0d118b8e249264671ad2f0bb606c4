@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: tracking advice names the remote to pull from where the branch is pushed elsewhere, divergence advice left to status
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/status/heading.rs
+touched: crates/alt-cli/src/native/status/tracking.rs
+touched: crates/alt-cli/tests/it/switching/plumb/guess.rs
