@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold the read for the last checkout to one block however many ops precede it
+author-type: human
+author: doracawl
+touched: crates/alt-repo/src/reflog/checkout/tests.rs
