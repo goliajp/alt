@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: restore and checkout leave a path marked skip-worktree out unless asked, beside git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/switching.rs
+touched: crates/alt-cli/tests/it/switching/skip_bits.rs
