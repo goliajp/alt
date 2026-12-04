@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: log -g, stash list and forged stash chains beside git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/stash/opts.rs
+touched: crates/alt-cli/tests/it/stash/opts/carrying.rs
+touched: crates/alt-cli/tests/it/stash/opts/looking.rs
+touched: crates/alt-cli/tests/it/stash/opts/walking.rs
