@@ -1,0 +1,23 @@
+schema: alt-meta/1
+summary: Merge commit '6a2f80161' into feature/hk4-seq2
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/src/arg/rare.rs
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/src/level/withdraw.rs
+touched: crates/alt-args/tests/it/negated_kinds.rs
+touched: crates/alt-cli/src/merge_args.rs
+touched: crates/alt-cli/src/native/merge.rs
+touched: crates/alt-cli/src/native/merge/attempt.rs
+touched: crates/alt-cli/src/native/merge/long_opt.rs
+touched: crates/alt-cli/src/native/merge/octopus.rs
+touched: crates/alt-cli/src/native/merge/read_tree.rs
+touched: crates/alt-cli/src/native/merge/read_tree/left.rs
+touched: crates/alt-cli/src/native/merge/resolve_help.rs
+touched: crates/alt-cli/src/native/merge/simple.rs
+touched: crates/alt-cli/src/native/merge/strategies.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/merge_resolve_help.rs
+touched: crates/alt-cli/tests/it/hooks/negations.rs
