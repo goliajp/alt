@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: style
+summary: format alt-git-config and walk patience lines by iterator
+author-type: human
+author: doracawl
+touched: crates/alt-diff/src/patience.rs
+touched: crates/alt-git-config/src/lib.rs
