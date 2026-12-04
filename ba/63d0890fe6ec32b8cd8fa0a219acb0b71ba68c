@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: read .xls chart types and titles
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/xls_objects.rs
+touched: crates/alt-office-legacy/src/xls/charts.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-legacy/src/xls/objects.rs
