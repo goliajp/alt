@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: name planned snapshots by the space of process numbers, and take away only what this machine's own space left
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/planned.rs
