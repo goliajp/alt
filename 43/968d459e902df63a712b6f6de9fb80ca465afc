@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: have the zsh driver say there is no functions directory above the completion system and stop, in place of looping at the root
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/zsh/driving.zsh
+touched: crates/alt-cli/tests/it/shell.rs
