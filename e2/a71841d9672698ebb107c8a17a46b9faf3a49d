@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: test
+summary: every charset of log --encoding beside git, glibc's own cases on Linux
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/pretty.rs
+touched: crates/alt-cli/tests/it/pretty/charsets.rs
+touched: crates/alt-cli/tests/it/pretty/encodings.rs
+touched: crates/alt-encoding/src/cjk.rs
+touched: crates/alt-encoding/src/lib.rs
+touched: crates/alt-encoding/src/names.rs
+touched: crates/alt-encoding/src/tests.rs
+touched: crates/alt-encoding/src/utf.rs
