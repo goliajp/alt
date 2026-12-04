@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: refuse a record kept outside a repository that a later build wrote, naming what keeps it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/machine/from_error.rs
+touched: crates/alt-format/src/held.rs
+touched: crates/alt-format/src/lib.rs
+touched: crates/alt-format/src/tests.rs
