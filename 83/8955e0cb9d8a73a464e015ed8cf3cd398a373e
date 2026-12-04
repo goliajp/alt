@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: let blame split and classify each version of the file once, not once for each diff it is in
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/blame/unchanged.rs
+touched: crates/alt-cli/src/blame/walk.rs
+touched: crates/alt-diff/src/myers.rs
+touched: crates/alt-diff/src/myers/numbered.rs
