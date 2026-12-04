@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: hold the key names of an event's extended data against the sdk headers, and say what a missing compiler is needed for
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/fsevents.rs
+touched: crates/alt-os/src/sys/macos/fsevents.rs
+touched: crates/alt-os/tests/it/fsevents.rs
