@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: tell a stopped daemon apart on macOS as before, where the kernel ends one that leaves SIGTERM to it as it is sent the signal
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/halted.rs
+touched: crates/alt-cli/tests/it/daemon_started/stopped.rs
+touched: crates/alt-os/src/process.rs
+touched: crates/alt-os/src/process/masks.rs
+touched: crates/alt-os/src/sys/macos/process.rs
