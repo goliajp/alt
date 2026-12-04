@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: split the png and zip file diff out of build_file_diff
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/api.rs
