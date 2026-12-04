@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: keep the new tests and the preload library within fifty lines a function
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/checkout_landed/preload.rs
+touched: crates/alt-cli/tests/it/intent_synced.rs
+touched: crates/alt-cli/tests/it/intent_synced/planned.rs
+touched: crates/alt-cli/tests/it/mixed_versions/listed.rs
