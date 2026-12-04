@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: let one reader decode a group's rest frame further at a time
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/cache.rs
+touched: crates/alt-store/src/members/frames.rs
+touched: crates/alt-store/src/records.rs
