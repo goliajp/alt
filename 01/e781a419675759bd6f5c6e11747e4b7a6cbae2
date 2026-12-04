@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: a failing @{upstream} stops log, diff and rev-parse in git's words
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/tests/it/hooks/status_branches.rs
+touched: crates/alt-repo/src/revspec/push_target.rs
