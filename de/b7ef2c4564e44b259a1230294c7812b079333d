@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: refactor
+summary: options hidden from -h by the hide setting kept with their kind; the reference records keep the line before the usage
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args/src/arg/rare.rs
+touched: crates/alt-args/src/brief.rs
+touched: crates/alt-args/src/option.rs
+touched: crates/alt-args/tests/it/reference.rs
