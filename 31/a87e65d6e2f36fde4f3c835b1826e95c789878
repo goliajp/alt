@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: name reverted commits by reference, as git's revert --reference does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/sequence.rs
+touched: crates/alt-cli/src/native/revert.rs
+touched: crates/alt-cli/src/native/revert/message.rs
+touched: crates/alt-cli/src/native/revert/report.rs
+touched: crates/alt-cli/src/native/revert/state.rs
+touched: crates/alt-cli/src/sequence_args.rs
+touched: crates/alt-cli/src/sequence_args/how.rs
+touched: crates/alt-cli/tests/it/sequence_made.rs
