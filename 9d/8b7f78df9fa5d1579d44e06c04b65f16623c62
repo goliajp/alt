@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: deliver the format and bare settings git init writes beside the store's own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/task-delivery.txt
+touched: crates/alt-cli/tests/it/json_outputs/tasks.rs
+touched: crates/alt-delivery/src/config_tests.rs
+touched: crates/alt-delivery/src/lib.rs
