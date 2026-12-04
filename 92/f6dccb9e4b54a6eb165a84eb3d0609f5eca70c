@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: let a struct of arguments keep the order its arguments were written in
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/tests/it/appeared.rs
+touched: crates/alt-args/tests/it/main.rs
