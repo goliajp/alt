@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: put the read timeout back when shortening it after a signal fails
+author-type: human
+author: doracawl
+touched: crates/alt-pg/src/stream.rs
