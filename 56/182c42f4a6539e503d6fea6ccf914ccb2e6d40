@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: test
+summary: add the office regression corpus scripts and its corpus test
+author-type: human
+author: doracawl
+touched: crates/alt-office/tests/it/corpus.rs
+touched: crates/alt-office/tests/it/main.rs
+touched: scripts/gate.sh
+touched: scripts/office-corpus/README.md
+touched: scripts/office-corpus/com-excel.ps1
+touched: scripts/office-corpus/com-ppt.ps1
+touched: scripts/office-corpus/com-word.ps1
+touched: scripts/office-corpus/convert-libreoffice.sh
+touched: scripts/office-corpus/gen-com.ps1
+touched: scripts/office-corpus/make-images.py
+touched: scripts/test-gate.py
