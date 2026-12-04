@@ -17,6 +17,21 @@ pub(crate) struct Server {
 }
 
 impl Server {
+    /// What the server wrote to stderr since the bind line, up to and
+    /// with the first line `wanted` holds of, read as it is written; all
+    /// of it where the server ends before such a line. A line the server
+    /// writes after an answer is read whatever time it takes to come.
+    pub(crate) fn stderr_through(&mut self, wanted: impl Fn(&str) -> bool) -> String {
+        let reader = self.stderr.as_mut().expect("stderr read once");
+        let mut out = String::new();
+        loop {
+            let at = out.len();
+            if reader.read_line(&mut out).unwrap() == 0 || wanted(&out[at..]) {
+                return out;
+            }
+        }
+    }
+
     /// Kill the server, then drain everything it wrote to stderr since
     /// the bind line. Reading must happen *after* kill since the child's
     /// stderr fd stays open until the process exits, and a blocking
