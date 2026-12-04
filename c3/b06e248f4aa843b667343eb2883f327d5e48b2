@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: resolve @{push} of a branch that is not there as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/remotes-push-fetch-clone.txt
+touched: crates/alt-cli/tests/it/json_outputs/sharing.rs
+touched: crates/alt-cli/tests/it/push.rs
+touched: crates/alt-repo/src/revspec/push_target.rs
