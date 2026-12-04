@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: build the expected formula tokens in their own function
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/adjust.rs
