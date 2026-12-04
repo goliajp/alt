@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: add xxh3-128 to alt-hash, with avx-512, avx2 and neon accumulation
+author-type: human
+author: doracawl
+touched: crates/alt-hash/examples/checksum_speed.rs
+touched: crates/alt-hash/src/lib.rs
+touched: crates/alt-hash/src/xxh3.rs
+touched: crates/alt-hash/src/xxh3/neon.rs
+touched: crates/alt-hash/src/xxh3/x86.rs
