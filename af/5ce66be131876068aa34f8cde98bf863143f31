@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give the server of few files a limit from what it has open as it starts
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_many_repos/room.rs
