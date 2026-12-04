@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: compare pushes to local repositories with git's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/push.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/push_local.rs
+touched: crates/alt-cli/tests/it/push_local_server.rs
+touched: crates/alt-git-serve/src/lib.rs
