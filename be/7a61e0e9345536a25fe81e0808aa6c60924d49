@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: feat
+summary: log and show choose, order and name files as git's diff options say
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/apply.rs
+touched: crates/alt-cli/src/apply/limit.rs
+touched: crates/alt-cli/src/diff_out.rs
+touched: crates/alt-cli/src/diff_out/formats.rs
+touched: crates/alt-cli/src/diff_out/select.rs
+touched: crates/alt-cli/src/file_header.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/diff.rs
+touched: crates/alt-cli/src/native/diff.rs
+touched: crates/alt-cli/src/patch.rs
+touched: crates/alt-cli/tests/it/pretty.rs
+touched: crates/alt-cli/tests/it/pretty/describe.rs
+touched: crates/alt-cli/tests/it/pretty/diff_out.rs
+touched: crates/alt-cli/tests/it/pretty/diff_select.rs
+touched: crates/alt-cli/tests/it/pretty/encodings.rs
+touched: crates/alt-cli/tests/it/pretty/formats.rs
+touched: crates/alt-cli/tests/it/pretty/placeholders.rs
+touched: crates/alt-cli/tests/it/pretty/settings.rs
+touched: crates/alt-cli/tests/it/pretty/signatures.rs
