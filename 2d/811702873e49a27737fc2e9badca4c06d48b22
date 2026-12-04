@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: x509 signing and merged signed tags beside git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/gpg_keys.rs
+touched: crates/alt-cli/tests/it/hooks/gpg_mergetag.rs
+touched: crates/alt-cli/tests/it/hooks/gpg_sign.rs
+touched: crates/alt-cli/tests/it/hooks/gpg_x509.rs
