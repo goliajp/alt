@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: keep the long reference names of listed_refs in a reftable
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/connections/listed_refs.rs
