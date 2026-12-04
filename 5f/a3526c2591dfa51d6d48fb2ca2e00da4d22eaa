@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: say there is no repository in git's words
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/hooks/cmd.rs
+touched: crates/alt-cli/src/native/coord.rs
+touched: crates/alt-cli/tests/fixtures/cli/outside-a-repository.txt
+touched: crates/alt-cli/tests/it/hooks/optmisc.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/init.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/outside.rs
+touched: crates/alt-repo/src/error.rs
