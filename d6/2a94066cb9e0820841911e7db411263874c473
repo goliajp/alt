@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: cover the case-fold reasons for not watching and say why in the stop check
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_left.rs
+touched: crates/alt-cli/tests/it/casefold_left/watched.rs
+touched: crates/alt-cli/tests/it/daemon_stop.rs
+touched: crates/alt-cli/tests/it/scan_daemon_mounts.rs
