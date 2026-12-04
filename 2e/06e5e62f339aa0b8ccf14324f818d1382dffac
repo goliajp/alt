@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: record read-tree in the help fixture and the readers table
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/readers/commands.rs
