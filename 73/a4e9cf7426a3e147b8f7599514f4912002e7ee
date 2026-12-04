@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: keep opendocument hidden rows outside the cell budget under a budget of their own
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/ods.rs
+touched: crates/alt-office-odf/src/tests/sheet.rs
