@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: add format-patch cover letter and ignore-if-in-upstream
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/format_patch.rs
+touched: crates/alt-cli/src/format_patch/args.rs
+touched: crates/alt-cli/src/format_patch/config.rs
+touched: crates/alt-cli/src/format_patch/cover.rs
+touched: crates/alt-cli/src/format_patch/diffed.rs
+touched: crates/alt-cli/src/format_patch/mail.rs
+touched: crates/alt-cli/src/format_patch/series.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/signature.rs
+touched: crates/alt-cli/src/native/signature/own.rs
