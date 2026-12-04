@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: signing beside git with keys made for the test
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/gpg_sign.rs
