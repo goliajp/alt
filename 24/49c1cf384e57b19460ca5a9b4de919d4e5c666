@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: move master and layout comparison out of the slide diff
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
