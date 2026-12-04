@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: refactor
+summary: the settings of a subcommand and the iterators of a description in files of their own
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args-derive/src/variant.rs
+touched: crates/alt-args/src/spec.rs
+touched: crates/alt-args/src/spec/items.rs
