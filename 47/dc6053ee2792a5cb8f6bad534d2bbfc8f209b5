@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: ask whether the file system reorders marks only in the casefold tier, not in the key's unit test
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/folding.rs
+touched: crates/alt-cli/tests/it/casefold_marks.rs
