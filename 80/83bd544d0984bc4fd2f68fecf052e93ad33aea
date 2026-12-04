@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: record git wording and order-aware log bindings in fixtures
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/args/bindings.txt
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/cli/empty-repository.txt
+touched: crates/alt-cli/tests/fixtures/cli/outside-a-repository.txt
+touched: crates/alt-cli/tests/fixtures/cli/usage-errors.txt
