@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: stop the gpg-agent of every gnupg home a signing test uses
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/gpg_keys.rs
+touched: crates/alt-cli/tests/it/hooks/gpg_mergetag.rs
