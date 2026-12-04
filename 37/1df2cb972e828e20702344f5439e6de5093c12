@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: serve the whole office diff on request instead of with every file diff
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/api.rs
+touched: crates/alt-web/src/office/mod.rs
+touched: crates/alt-web/src/office/tests.rs
+touched: crates/alt-web/src/router.rs
+touched: crates/alt-web/tests/it/part_patch.rs
