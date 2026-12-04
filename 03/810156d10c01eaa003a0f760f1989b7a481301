@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: read the commits a log shows from where the commit graph says the store holds them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/log_range/walked.rs
+touched: crates/alt-cli/src/native/history.rs
+touched: crates/alt-cli/tests/it/commit_graph.rs
+touched: crates/alt-repo/src/odb.rs
