@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: expect intake to refuse coarse file times as an unmet precondition
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_filesystems.rs
+touched: crates/alt-input/src/platform/tests.rs
