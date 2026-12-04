@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: let the sequencer merge by a strategy and its options as merge does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge.rs
+touched: crates/alt-cli/src/native/merge/octopus.rs
+touched: crates/alt-cli/src/native/merge/simple.rs
+touched: crates/alt-cli/src/native/merge/strategies.rs
