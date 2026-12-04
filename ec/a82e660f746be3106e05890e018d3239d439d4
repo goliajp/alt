@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: run on Linux 3.2 and glibc 2.17: ask the kernel for renameat2 by number, read the generator's device where getrandom is missing, and rename a directory exclusively by an empty one made in its place
+author-type: human
+author: doracawl
+touched: crates/alt-delivery/src/paths.rs
+touched: crates/alt-os/src/fs/unix.rs
+touched: crates/alt-os/src/random.rs
+touched: crates/alt-os/src/sys/linux.rs
+touched: crates/alt-os/tests/it/main.rs
+touched: crates/alt-os/tests/it/old_kernel.rs
