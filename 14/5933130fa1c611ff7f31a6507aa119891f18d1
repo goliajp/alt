@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: fix
+summary: compare stats as git does and keep racy stats
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/diff/dirt/inside.rs
+touched: crates/alt-cli/src/native/diff/dirt/refresh.rs
+touched: crates/alt-cli/src/native/diff/dirt/refresh/racy.rs
+touched: crates/alt-cli/src/native/lfs.rs
+touched: crates/alt-cli/src/native/plumbing/stat_side.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/racy_stat.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_refresh.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_stat.rs
+touched: crates/alt-worktree/src/clock.rs
+touched: crates/alt-worktree/src/lib.rs
+touched: crates/alt-worktree/src/scan.rs
+touched: crates/alt-worktree/src/scan/stat.rs
+touched: crates/alt-worktree/src/snapshot.rs
+touched: crates/alt-worktree/src/snapshot/file.rs
+touched: crates/alt-worktree/src/snapshot/journal.rs
+touched: crates/alt-worktree/src/snapshot/replace.rs
+touched: crates/alt-worktree/src/snapshot/save.rs
+touched: crates/alt-worktree/tests/it/delta.rs
