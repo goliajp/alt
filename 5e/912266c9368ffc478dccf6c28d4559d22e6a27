@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: a shallow boundary read from either backend, and the ends of a shallow fetch worked out in the library
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/shallow.rs
+touched: crates/alt-cli/src/bin/altd_server/shallow/history.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/shallow_ends.rs
+touched: crates/alt-cli/src/shallow_ends/history.rs
+touched: crates/alt-repo/src/lib.rs
+touched: crates/alt-repo/src/listed.rs
+touched: crates/alt-repo/src/reach.rs
+touched: crates/alt-repo/src/revwalk.rs
+touched: crates/alt-repo/src/shallow.rs
