@@ -1,0 +1,27 @@
+schema: alt-meta/1
+type: feat
+summary: let version 2 oplog frames say how far the object store is synced
+author-type: human
+author: doracawl
+touched: crates/alt-marker/src/lib.rs
+touched: crates/alt-marker/src/tests.rs
+touched: crates/alt-oplog/src/handle.rs
+touched: crates/alt-oplog/src/handle/odb.rs
+touched: crates/alt-oplog/src/lib.rs
+touched: crates/alt-oplog/src/v2.rs
+touched: crates/alt-oplog/src/v2/append.rs
+touched: crates/alt-oplog/src/v2/block.rs
+touched: crates/alt-oplog/src/v2/checkpoint.rs
+touched: crates/alt-oplog/src/v2/cut.rs
+touched: crates/alt-oplog/src/v2/ext.rs
+touched: crates/alt-oplog/src/v2/frame.rs
+touched: crates/alt-oplog/src/v2/log.rs
+touched: crates/alt-oplog/src/v2/odb.rs
+touched: crates/alt-oplog/src/v2/reread.rs
+touched: crates/alt-oplog/src/v2/scan.rs
+touched: crates/alt-oplog/src/v2/since.rs
+touched: crates/alt-oplog/src/v2/verify.rs
+touched: crates/alt-oplog/tests/it/main.rs
+touched: crates/alt-oplog/tests/it/v2_format.rs
+touched: crates/alt-oplog/tests/it/v2_image.rs
+touched: crates/alt-oplog/tests/it/v2_odb.rs
