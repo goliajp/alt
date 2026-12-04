@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: apply writes and reads a link as a file holding its target where links are not made
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/apply.rs
+touched: crates/alt-cli/src/apply/run.rs
+touched: crates/alt-cli/src/apply/target.rs
+touched: crates/alt-cli/src/apply/write.rs
+touched: crates/alt-cli/src/native/import_config/probe.rs
+touched: crates/alt-cli/tests/it/fat_links.rs
+touched: crates/alt-cli/tests/it/fat_named.rs
+touched: crates/alt-cli/tests/it/main.rs
