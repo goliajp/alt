@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: leave out the merge bases of a symmetric range among other revisions in format-patch
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/format_patch/base.rs
+touched: crates/alt-cli/src/format_patch/series.rs
+touched: crates/alt-cli/tests/it/format_patch/versions.rs
