@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: fill in member crcs in the web test packages
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-web/Cargo.toml
+touched: crates/alt-web/src/office/tests/fixtures.rs
+touched: crates/alt-web/tests/it/part_patch.rs
