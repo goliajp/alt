@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: test
+summary: wait for the line a test wants of the server log as the server writes it, up to a bound, in place of reading what it wrote within a settle window
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/dispatch.rs
+touched: crates/alt-cli/src/bin/altd_server/log.rs
+touched: crates/alt-cli/tests/it/altd_server.rs
+touched: crates/alt-cli/tests/it/altd_server/served.rs
+touched: crates/alt-cli/tests/it/altd_server_certified.rs
+touched: crates/alt-cli/tests/it/altd_server_fetch_failed.rs
+touched: crates/alt-cli/tests/it/altd_server_fetch_time.rs
+touched: crates/alt-cli/tests/it/altd_server_keepalive.rs
+touched: crates/alt-cli/tests/it/altd_server_log_late.rs
+touched: crates/alt-cli/tests/it/altd_server_push_told.rs
+touched: crates/alt-cli/tests/it/failed_sync.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/net/altd_server_refused_objects.rs
+touched: crates/alt-cli/tests/it/safe_directory.rs
