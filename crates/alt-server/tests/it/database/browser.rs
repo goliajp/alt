@@ -5,6 +5,7 @@ mod accounts;
 use accounts::{disabled, user};
 mod changes;
 mod changes_pages;
+mod closed_idle;
 mod downloads;
 mod entries;
 mod history_sought;
