@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: split the compound file reader into sector, directory and stream modules
+author-type: human
+author: doracawl
+touched: crates/alt-cfb/src/dir.rs
+touched: crates/alt-cfb/src/lib.rs
+touched: crates/alt-cfb/src/sectors.rs
+touched: crates/alt-cfb/src/stream.rs
