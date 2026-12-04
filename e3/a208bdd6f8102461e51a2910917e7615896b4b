@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: run tasks and intake on tmpfs, ext4 and APFS, refuse coarse file times
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/task_evidence.rs
+touched: crates/alt-cli/tests/it/task_filesystems.rs
+touched: crates/alt-runner/src/tests.rs
+touched: docs/internal-install.md
+touched: docs/recovery.md
+touched: docs/task-walkthrough.md
+touched: examples/task-workflow.py
