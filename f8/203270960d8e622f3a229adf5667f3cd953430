@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: leave out of show a commit that changes none of the paths given
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/show.rs
+touched: crates/alt-cli/src/show/diff.rs
+touched: crates/alt-cli/tests/it/show_paths.rs
+touched: crates/alt-cli/tests/it/textconv.rs
