@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: chore
+summary: check the SHA-256 of the Unicode files the tables are written from, and record them in the tables
+author-type: human
+author: doracawl
+touched: crates/alt-precompose/src/ucd.rs
+touched: scripts/unicode-tables.py
