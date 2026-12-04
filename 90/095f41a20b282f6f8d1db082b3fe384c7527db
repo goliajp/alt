@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: patch id of a commit, as git computes it for format-patch and cherry
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/patch_id.rs
