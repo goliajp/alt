@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: show bisect visualize through log, kept to the bisect's paths
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/bisect/log.rs
+touched: crates/alt-cli/src/native/bisect/view.rs
+touched: crates/alt-cli/tests/it/hooks/bisect_alike.rs
+touched: crates/alt-cli/tests/it/hooks/bisect_run.rs
+touched: crates/alt-cli/tests/it/hooks/bisect_terms.rs
