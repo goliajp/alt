@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: counts that override each other keep the run given last
+author-type: human
+author: doracawl
+touched: crates/alt-args/tests/it/counted.rs
