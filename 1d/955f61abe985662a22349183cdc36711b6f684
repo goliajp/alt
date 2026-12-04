@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: name the field or variant a JSON reader refused as unknown, and let a type read past an ignorable member
+author-type: human
+author: doracawl
+touched: crates/alt-json-derive/src/attr.rs
+touched: crates/alt-json-derive/src/de.rs
+touched: crates/alt-json-derive/src/lib.rs
+touched: crates/alt-json/src/error.rs
+touched: crates/alt-json/tests/it/derive/messages.rs
