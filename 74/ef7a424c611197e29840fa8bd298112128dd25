@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: give each commit a log walk shows the side of A...B it is on
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_range.rs
