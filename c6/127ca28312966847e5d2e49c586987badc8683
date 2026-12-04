@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: keep each long message of the streamed log under what linux takes in one argument
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/log_stream.rs
