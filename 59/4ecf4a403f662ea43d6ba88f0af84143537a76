@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: take the last row hidden by a zero default height from the sheet grid
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_read.rs
