@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: the takings back by n, no and no- in the parser's own command
+author-type: human
+author: doracawl
+touched: crates/alt-args/tests/it/brief/parser.rs
+touched: crates/alt-cli/tests/it/hooks/usage/parser.rs
