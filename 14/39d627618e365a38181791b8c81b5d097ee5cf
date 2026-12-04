@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: expect no own op of a handle that syncs by itself among what a sync gives
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/tests/it/v2_cut_chain.rs
+touched: crates/alt-oplog/tests/it/v2_named.rs
+touched: crates/alt-oplog/tests/it/v2_note_other.rs
