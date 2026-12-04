@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: feat
+summary: web views for word, workbook and deck diffs
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-web/Cargo.toml
+touched: crates/alt-web/src/api.rs
+touched: crates/alt-web/src/office.rs
+touched: crates/alt-web/src/office/mod.rs
+touched: crates/alt-web/src/office/sheet.rs
+touched: crates/alt-web/src/office/sheet_head.rs
+touched: crates/alt-web/src/office/slides.rs
+touched: crates/alt-web/src/office/tests.rs
+touched: crates/alt-web/src/office/tests/fixtures.rs
+touched: crates/alt-web/src/office/tests/sheet.rs
+touched: crates/alt-web/src/office/tests/slides.rs
+touched: crates/alt-web/src/office/tests/word.rs
+touched: crates/alt-web/src/office/word.rs
+touched: crates/alt-web/src/office/word_notes.rs
