@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: say of a left empty file or directory that another process may be publishing, as git says of a left lock
+author-type: human
+author: doracawl
+touched: crates/alt-delivery/src/paths.rs
