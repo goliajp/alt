@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: perf
+summary: spin less while a pool thread waits for work, and let an add's scan drop the snapshot pages of each large directory it is done with
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/add.rs
+touched: crates/alt-threads/src/lib.rs
+touched: crates/alt-worktree/src/snapshot.rs
+touched: crates/alt-worktree/src/snapshot/layout.rs
+touched: crates/alt-worktree/src/snapshot/rows.rs
+touched: crates/alt-worktree/src/snapshot/whole.rs
+touched: crates/alt-worktree/src/walk.rs
+touched: crates/alt-worktree/src/walk/listing.rs
