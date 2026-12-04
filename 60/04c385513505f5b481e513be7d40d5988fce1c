@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: read the even readers of a clone from both servers by one paced reader, a third of the receive buffer each quarter window
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-cli/tests/it/altd_server_slow_readers.rs
+touched: crates/alt-server/Cargo.toml
+touched: crates/alt-server/tests/it/database/connections/slow_readers.rs
+touched: crates/alt-testutil/Cargo.toml
+touched: crates/alt-testutil/src/lib.rs
+touched: crates/alt-testutil/src/paced.rs
