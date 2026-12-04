@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: keep the index before a closed change as a delta from the one after it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/recovery/delta.rs
+touched: crates/alt-cli/src/native/recovery/left.rs
+touched: crates/alt-cli/src/native/recovery/packed/reclaim.rs
+touched: crates/alt-cli/src/native/recovery/prepared.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/recovery_delta.rs
