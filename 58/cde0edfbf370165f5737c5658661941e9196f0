@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: perf
+summary: write the index an add makes out to its recovery snapshot as its bytes are made, named by their hash once synced
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/durable.rs
+touched: crates/alt-cli/src/native/add/put.rs
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/recovery/sealing.rs
+touched: crates/alt-cli/tests/it/add_merged.rs
+touched: crates/alt-cli/tests/it/index_link.rs
+touched: crates/alt-git-index/src/lib.rs
+touched: crates/alt-git-index/src/serialize.rs
