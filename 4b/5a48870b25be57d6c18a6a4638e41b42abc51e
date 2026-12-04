@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: let segments read to their end go first and release pack pages as frames are decoded
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/cache.rs
+touched: crates/alt-store/src/cache/delta.rs
+touched: crates/alt-store/src/members/frames.rs
+touched: crates/alt-zstd/src/frame/blocks.rs
