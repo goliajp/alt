@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: run the alt-refs tests of the marker and the record of version 1 on such a log
+author-type: human
+author: doracawl
+touched: crates/alt-refs/tests/it/anchored.rs
+touched: crates/alt-refs/tests/it/declared.rs
+touched: crates/alt-refs/tests/it/recorded.rs
+touched: crates/alt-refs/tests/it/refs_lifecycle.rs
+touched: crates/alt-refs/tests/it/synced_note.rs
+touched: crates/alt-refs/tests/it/unconfirmed.rs
