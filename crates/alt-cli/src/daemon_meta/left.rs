@@ -32,8 +32,13 @@ impl<'a> Left<'a> {
     /// take no connection, no longer than `until`. Each wait is for what
     /// the system tells of: the end of a connection taken into the queue,
     /// and the lock beside the socket let go of.
+    /// What it left at the socket is taken away once it is gone.
     pub(super) fn gone(&self, until: Instant) -> Halted {
-        self.gone_by(until, reach)
+        let halted = self.gone_by(until, reach);
+        if halted == Halted::Stopped {
+            super::owned::clear_left(self.sock, self.named);
+        }
+        halted
     }
 
     /// [`gone`](Self::gone), with each connection made by `reach`.

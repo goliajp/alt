@@ -27,17 +27,6 @@ pub fn asked_to_end(alt_dir: &Path, daemon: u32) {
     write(alt_dir, &format!("alt {me}: asked altd {daemon} to end"));
 }
 
-/// Whether the log under `alt_dir` tells of the end of the daemon
-/// `daemon`: why it ended, or that a command asked it to.
-pub fn ended(alt_dir: &Path, daemon: u32) -> bool {
-    let own = format!(" altd {daemon}: ended: ");
-    let asked = format!(": asked altd {daemon} to end\n");
-    ["daemon.log.old", "daemon.log"].iter().any(|name| {
-        let log = std::fs::read_to_string(alt_dir.join(name)).unwrap_or_default();
-        log.contains(&own) || log.contains(&asked)
-    })
-}
-
 fn write(alt_dir: &Path, said: &str) {
     let path = path(alt_dir);
     if std::fs::metadata(&path).is_ok_and(|m| m.len() >= MOST) {
@@ -81,22 +70,7 @@ fn panics_into(alt_dir: PathBuf) {
 
 #[cfg(test)]
 mod tests {
-    use super::{MOST, asked_to_end, ended, logged, path, say};
-
-    #[test]
-    fn a_daemon_is_known_to_have_ended_by_its_own_word_or_by_a_command_that_asked_it_to() {
-        let dir = alt_os::temp::tempdir().unwrap();
-        let me = std::process::id();
-        assert!(!ended(dir.path(), me));
-        say(dir.path(), "request error: none");
-        assert!(!ended(dir.path(), me));
-        say(dir.path(), "ended: no request came in the idle time");
-        assert!(ended(dir.path(), me));
-        asked_to_end(dir.path(), 12);
-        assert!(ended(dir.path(), 12));
-        assert!(!ended(dir.path(), 1));
-        assert!(!ended(dir.path(), 112));
-    }
+    use super::{MOST, logged, path, say};
 
     #[test]
     fn why_the_daemon_ended_and_where_it_panicked_are_in_its_log() {
