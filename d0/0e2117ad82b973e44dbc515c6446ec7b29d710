@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: wait for a daemon whose SIGTERM is still pending unless it cannot take it yet, and for one stopped by a tracer
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/halted.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/stopped.rs
+touched: crates/alt-cli/tests/it/daemon_started/traced.rs
+touched: crates/alt-os/src/process.rs
+touched: crates/alt-os/src/process/masks.rs
