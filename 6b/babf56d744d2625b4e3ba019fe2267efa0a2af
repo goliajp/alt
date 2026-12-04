@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: give a daemon of another build no request and no signal, and have one leave only when asked
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/daemon_meta/asked.rs
+touched: crates/alt-cli/src/daemon_meta/drain.rs
+touched: crates/alt-cli/src/fsck/lost.rs
+touched: crates/alt-os/src/sys.rs
