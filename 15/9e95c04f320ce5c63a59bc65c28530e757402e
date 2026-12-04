@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: fuzz the xml reader and office package diff
+author-type: human
+author: doracawl
+touched: fuzz/Cargo.toml
+touched: fuzz/README.md
+touched: fuzz/fuzz_targets/office_diff.rs
+touched: fuzz/fuzz_targets/xml_parse.rs
