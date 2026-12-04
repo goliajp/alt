@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: a browser request after the server closed an idle connection is answered
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/closed_idle.rs
