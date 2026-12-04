@@ -9,7 +9,7 @@ automation remains paused. Obtain an archive and its SHA-256 from its builder.
 | Package | Task filesystem | Validation baseline |
 | --- | --- | --- |
 | `aarch64-apple-darwin` | local APFS | macOS 27.0.1, arm64 |
-| `x86_64-unknown-linux-gnu` | local ext4 | Linux x86_64 with glibc; the actual OS/libc is in `manifest.json` |
+| `x86_64-unknown-linux-gnu` | local ext4 | Linux 3.2 or newer, x86_64, with glibc 2.17 or newer; built against glibc 2.17, the build environment is in `manifest.json` |
 
 The installer needs Python 3.11 or newer. Running the binaries does not require
 Python. The packaged example also uses Python and `/bin/bash`. Independent Git
@@ -31,7 +31,18 @@ python3 scripts/package-internal.py \
 
 The output path must not exist. The command runs `cargo build --locked --release
 --package alt-cli --bins`, checks the native executable architecture and CLI
-version, then verifies that its source inputs did not change. Its JSON result
+version, then verifies that its source inputs did not change. On Linux it also
+lists the glibc symbol versions the executables need (`objdump -T`) and fails
+if any is newer than glibc 2.17. A Linux package is therefore built against
+glibc 2.17: with Docker, run
+
+```sh
+scripts/package-linux.sh /absolute/path/to/packages/alt-internal.tar.gz
+```
+
+which runs the same command in a `manylinux2014` container (glibc 2.17), with
+the Rust toolchain of the host, and keeps the toolchain, crates and build in
+`~/.cache/alt-linux-package` (`ALT_PACKAGE_CACHE`) for the next build. Its JSON result
 contains the archive SHA-256, release identity, version and target. Run builds on
 your normal build host and respect its resource/benchmark scheduling rules.
 

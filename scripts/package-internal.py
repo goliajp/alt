@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import runpy
 import shutil
 import stat
@@ -127,6 +128,31 @@ def inputs():
     return {"sha256": digest, "entries": rows}
 
 
+# the oldest C library a Linux package runs with, as for the Rust standard
+# library: glibc 2.17, on Linux 3.2 or newer
+GLIBC_FLOOR = (2, 17)
+
+
+def glibc_above(listing, floor=GLIBC_FLOOR):
+    """The symbols of an `objdump -T` listing that need a glibc newer than `floor`."""
+    newer = []
+    for line in listing.splitlines():
+        found = re.search(r"\bGLIBC_(\d+)\.(\d+)(?:\.(\d+))?\b", line)
+        if found and tuple(int(part or 0) for part in found.groups()) > floor + (0,):
+            newer.append(line.split()[-1] + " (" + found.group(0) + ")")
+    return sorted(set(newer))
+
+
+def check_glibc(path):
+    listing = command(["objdump", "-T", str(path)])
+    if "GLIBC_" not in listing:
+        raise ValueError(f"no glibc symbol versions found in {path.name}")
+    newer = glibc_above(listing)
+    if newer:
+        floor = ".".join(map(str, GLIBC_FLOOR))
+        raise ValueError(f"{path.name} needs a glibc newer than {floor}: {', '.join(newer)}")
+
+
 def check_binary(path, target):
     with path.open("rb") as binary:
         header = binary.read(20)
@@ -166,6 +192,8 @@ def build(output):
         raise ValueError("Cargo did not identify all three executables")
     for path in binaries.values():
         check_binary(path, target)
+        if target == "x86_64-unknown-linux-gnu":
+            check_glibc(path)
     if command([str(binaries["alt"]), "--version"]) != f"alt {version}":
         raise ValueError("CLI version does not match the source package version")
     if inputs() != before:
