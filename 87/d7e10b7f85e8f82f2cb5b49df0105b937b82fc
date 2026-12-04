@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: name the group of every shape a .ppt group holds
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shapes.rs
