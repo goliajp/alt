@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: abbreviation length in git stores as git finds it
+author-type: human
+author: doracawl
+touched: crates/alt-repo/src/odb.rs
