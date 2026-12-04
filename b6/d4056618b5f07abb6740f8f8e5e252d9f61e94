@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: perf
+summary: send member diffs of a document with a view on request
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/api.rs
+touched: crates/alt-web/src/lib.rs
+touched: crates/alt-web/src/office/tests.rs
+touched: crates/alt-web/src/parts.rs
+touched: crates/alt-web/src/router.rs
+touched: crates/alt-web/tests/it/endpoint_smoke.rs
+touched: crates/alt-web/tests/it/main.rs
+touched: crates/alt-web/tests/it/part_patch.rs
+touched: frontend/src/components/BinaryDiff.tsx
+touched: frontend/src/components/PartRow.tsx
+touched: frontend/src/lib/api.ts
+touched: frontend/src/lib/storage.ts
