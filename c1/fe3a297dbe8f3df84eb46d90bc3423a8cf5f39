@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare the avx-512 lanes of xxh3-128 with the portable loop where the cpu has them
+author-type: human
+author: doracawl
+touched: crates/alt-hash/src/xxh3.rs
