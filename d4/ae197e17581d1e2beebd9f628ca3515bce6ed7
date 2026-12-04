@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a push to a server it cannot reach as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push/http.rs
+touched: crates/alt-cli/tests/it/push.rs
+touched: crates/alt-cli/tests/it/push/refusals.rs
