@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: test
+summary: blame options against git, stream by stream
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/blame/args.rs
+touched: crates/alt-cli/src/blame/range.rs
+touched: crates/alt-cli/src/blame/start.rs
+touched: crates/alt-cli/src/native/pathspec.rs
+touched: crates/alt-cli/tests/fixtures/args/bindings.txt
+touched: crates/alt-cli/tests/it/argument_bindings.rs
+touched: crates/alt-cli/tests/it/blame.rs
+touched: crates/alt-cli/tests/it/blame/inputs.rs
+touched: crates/alt-cli/tests/it/blame/moved.rs
+touched: crates/alt-cli/tests/it/blame/options.rs
