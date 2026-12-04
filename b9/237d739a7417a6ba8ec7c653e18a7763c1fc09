@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: see a daemon that cannot leave not connected to, and the socket a leaving one leaves
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_said/drained.rs
