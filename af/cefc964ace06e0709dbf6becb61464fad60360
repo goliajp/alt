@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: pass a revision that names nothing on to the output of rev-parse, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/tests/it/rev_parse.rs
