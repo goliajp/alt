@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: keep how a combined diff is printed in a file of its own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/combined.rs
+touched: crates/alt-cli/src/combined/print.rs
