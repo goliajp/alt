@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: record ops with framed meta and settle a kept op in the ref store
+author-type: human
+author: doracawl
+touched: crates/alt-refs/src/commit.rs
+touched: crates/alt-refs/src/lib.rs
+touched: crates/alt-refs/src/record.rs
+touched: crates/alt-refs/src/settle.rs
+touched: crates/alt-refs/src/snapshot/read.rs
