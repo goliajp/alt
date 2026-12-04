@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: drop the second import of a store already imported in place
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/bisect_carry.rs
