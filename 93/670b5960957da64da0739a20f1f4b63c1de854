@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: report font, fill, border, alignment and protection changes per range
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/cell.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/looks.rs
+touched: crates/alt-office-sheet/src/sheet_cells.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_formats.rs
+touched: crates/alt-office-sheet/src/sheet_json.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/src/sheet_render.rs
+touched: crates/alt-office-sheet/src/styles.rs
+touched: crates/alt-office-sheet/tests/it/formats.rs
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-office-sheet/tests/it/styles.rs
