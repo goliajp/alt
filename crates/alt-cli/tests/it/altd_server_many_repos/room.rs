@@ -220,34 +220,39 @@ fn ticks(pid: u32) -> u64 {
     fields[11].parse::<u64>().unwrap() + fields[12].parse::<u64>().unwrap()
 }
 
-/// The files the server of the next test may have open: with the
-/// sixteen it keeps for itself and those it has open as it starts, room
-/// for one or two connections.
-const FEW: usize = 43;
+/// The connections the server of the next test is to have room for.
+const ROOM: usize = 2;
 
-/// A server that may have few files open is sent many more connections
-/// than that. It serves the few it has files for, has as
-/// many wait and lets go of the rest; it never has more files open than
-/// it may, and spends no time finding again and again that it cannot
-/// take one; once they are gone it answers.
+/// A server that may have few files open, those it has open as it starts,
+/// the sixteen it keeps for itself and enough for [`ROOM`] connections,
+/// is sent many more connections than that. It serves the few it has
+/// files for, has as many wait and lets go of the rest; it never has more
+/// files open than it may, and spends no time finding again and again
+/// that it cannot take one; once they are gone it answers.
 #[test]
 fn a_server_with_few_files_is_not_filled_by_connections() {
     let tmp = alt_os::temp::tempdir().unwrap();
     let origin = tmp.path().join("origin");
     repository(&origin);
-    let server = started(FEW as u32, &origin, &[]);
+    // what the server has open as it starts, under a limit near the one
+    // it is given
+    let measured = started(48, &origin, &[]);
+    let (sockets, _, rest) = measured.files();
+    drop(measured);
+    let few = sockets + rest + 4 * 4 + 5 * ROOM;
+    let server = started(few as u32, &origin, &[]);
     let (sockets, _, rest) = server.files();
-    let room = (FEW - sockets - rest - 4 * 4) / 5;
+    let room = (few - sockets - rest - 4 * 4) / 5;
     assert_eq!(server.room, room);
-    let open = format!("{sockets} sockets and {rest} other files open");
-    assert!((1..=2).contains(&room), "room {room}: {open}");
+    let open = format!("{sockets} sockets and {rest} other files open of {few}");
+    assert!((1..=ROOM).contains(&room), "room {room}: {open}");
     let held = (0..120).filter_map(|_| TcpStream::connect(&server.address).ok());
     let held: Vec<TcpStream> = held.collect();
     // as many wait as are served; none is being refused any more
     server.settles_at(1 + 2 * room + room);
     let (sockets, bodies, rest) = server.files();
     assert!(
-        sockets + bodies + rest <= FEW - 4 * 4,
+        sockets + bodies + rest <= few - 4 * 4,
         "{sockets} {bodies} {rest}"
     );
     let before = ticks(server.child.id());
