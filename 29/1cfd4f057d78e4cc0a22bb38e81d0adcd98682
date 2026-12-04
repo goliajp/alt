@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count the two icase class cases git ends among the pathspec cases
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/pathspec_git.rs
