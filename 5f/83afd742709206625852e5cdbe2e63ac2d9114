@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: tell the order of the words of a command line and its usage line
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/src/lib.rs
+touched: crates/alt-args/src/matches.rs
+touched: crates/alt-args/src/parse.rs
+touched: crates/alt-args/tests/it/main.rs
+touched: crates/alt-args/tests/it/order.rs
