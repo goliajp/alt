@@ -48,6 +48,37 @@ fn a_removed_workspace_gives_its_watches_back() {
     assert_eq!(daemon_pid(root), stop.0);
 }
 
+/// A workspace whose tree was moved, another directory put in its
+/// place: the store still names that place for the tree, and the daemon,
+/// which asks there whether the file system takes the two forms of a
+/// name for one, finds no directory of the workspace to ask in. It says
+/// so on `status`, and answers by scanning, as a direct run does.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_workspace_whose_tree_was_moved_is_scanned_and_status_says_why() {
+    let (dir, stop) = served();
+    let root = dir.path();
+    let side = alt_os::temp::tempdir().unwrap();
+    let (tree, moved) = (side.path().join("tree"), side.path().join("moved"));
+    run(root, &["branch", "feat"], false);
+    let at = tree.to_str().unwrap();
+    run(root, &["workspace", "add", "side", at, "feat"], false);
+    run(&tree, &["status"], true);
+    assert_eq!(watches(stop.0), (2, 8));
+    std::fs::rename(&tree, &moved).unwrap();
+    std::fs::create_dir(&tree).unwrap();
+    for _ in 0..2 {
+        for args in [&["status"][..], &["status", "--json"], &["diff"]] {
+            let (served, direct) = (output(&moved, args, true), output(&moved, args, false));
+            let what = |o: &std::process::Output| (o.status.code(), o.stdout.clone());
+            assert_eq!(what(&served), what(&direct), "{args:?}");
+        }
+    }
+    let why = "the workspace names no directory of its own to ask in";
+    crate::scan_daemon_mounts::unwatched_for(&crate::scan_daemon_mounts::told(&moved), why);
+    agree(root, "the main tree");
+}
+
 #[test]
 fn a_tree_is_watched_as_before_once_its_ignore_file_can_be_read_again() {
     let (dir, stop) = served();
