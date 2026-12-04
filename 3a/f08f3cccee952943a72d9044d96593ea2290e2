@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect hidden rows as the workbook view writes them
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/sheet.rs
