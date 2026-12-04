@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: rev-parse options against git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/plumbing.rs
+touched: crates/alt-cli/tests/it/hooks/plumbing/rev_parse.rs
