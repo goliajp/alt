@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: let an unpaired alignment keep a sheet compared as a whole from listing cells
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/grid.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
