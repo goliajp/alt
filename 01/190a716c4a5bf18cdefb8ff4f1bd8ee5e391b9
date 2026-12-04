@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: count the pages a read brings in toward giving back sealed-pack pages
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/sealed.rs
