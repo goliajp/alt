@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: the error kept small, no subcommand asked of a command without any, and the parser's tests on git's terms
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/error.rs
+touched: crates/alt-args/src/scope.rs
+touched: crates/alt-args/tests/it/brief/modes.rs
+touched: crates/alt-args/tests/it/brief/parser.rs
+touched: crates/alt-args/tests/it/counted.rs
+touched: crates/alt-args/tests/it/hidden.rs
+touched: crates/alt-args/tests/it/negation.rs
+touched: crates/alt-args/tests/it/optional_value.rs
+touched: crates/alt-args/tests/it/overrides.rs
+touched: crates/alt-args/tests/it/values.rs
+touched: crates/alt-cli/tests/it/hooks/usage/errors.rs
+touched: crates/alt-cli/tests/it/machine_results.rs
