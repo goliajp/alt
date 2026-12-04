@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: pair slide shapes that carry no id, name or position in order
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_diff.rs
