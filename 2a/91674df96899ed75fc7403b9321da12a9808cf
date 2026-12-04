@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: fail instead of hanging when altd accepts an idle window
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_idle.rs
