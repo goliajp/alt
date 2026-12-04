@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: accept a 258-byte match sent as length symbol 284 and write it back as sent
+author-type: human
+author: doracawl
+touched: crates/alt-reflate/src/lib.rs
+touched: crates/alt-reflate/src/parse.rs
+touched: crates/alt-reflate/src/write.rs
+touched: crates/alt-reflate/tests/it/parse.rs
