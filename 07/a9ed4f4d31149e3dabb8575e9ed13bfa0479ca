@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: read whether unsynced appends follow in a log of either format, and keep tests of older markers to version 1
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/log_tails.rs
+touched: crates/alt-cli/tests/it/log_tails/first_add.rs
