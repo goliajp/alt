@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: shared cells compare as tokens the way their shifted texts do
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/formula_toks.rs
