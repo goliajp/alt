@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: connect to altd once a millisecond while the served adds run, and stop when they end however they end
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/closed_fds_served.rs
