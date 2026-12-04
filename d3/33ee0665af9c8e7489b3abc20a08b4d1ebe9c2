@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell the two forms of a name for one on a casefold file system
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/watch/forms.rs
