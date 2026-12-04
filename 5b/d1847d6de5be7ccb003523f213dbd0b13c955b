@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: compare wps reference samples across row and column insertions
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-office-sheet/tests/it/wps_refs.rs
