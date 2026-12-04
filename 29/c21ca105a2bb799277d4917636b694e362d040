@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: name planned snapshots by machine, boot and a drawn number
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/planned.rs
+touched: crates/alt-cli/tests/it/intent_synced.rs
