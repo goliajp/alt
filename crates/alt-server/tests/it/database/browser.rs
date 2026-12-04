@@ -61,8 +61,14 @@ fn send(
     csrf: Option<&str>,
     body: Option<Value>,
 ) -> ureq::Response {
-    let mut request =
-        ureq::request(method, &format!("{}{path}", server.url)).timeout(Duration::from_secs(15));
+    // timeouts of the connection, set once: a deadline for the request has
+    // ureq set them again before each read, which macOS refuses with EINVAL
+    // once the server has reset the connection, the response there to read
+    let agent = ureq::AgentBuilder::new()
+        .timeout_read(Duration::from_secs(15))
+        .timeout_write(Duration::from_secs(15))
+        .build();
+    let mut request = agent.request(method, &format!("{}{path}", server.url));
     if let Some(cookie) = cookie {
         request = request.set("Cookie", cookie);
     }
