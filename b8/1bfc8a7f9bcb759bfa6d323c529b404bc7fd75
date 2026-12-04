@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: store no entry for the commit already on top of the stash, as git logs no such move
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/stash/save.rs
+touched: crates/alt-cli/src/native/stash/store.rs
+touched: crates/alt-cli/src/native/switch/autostash.rs
+touched: crates/alt-cli/tests/it/hooks/autostash.rs
+touched: crates/alt-cli/tests/it/hooks/stash_said.rs
