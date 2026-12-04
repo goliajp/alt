@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: perf
+summary: keep commit-graph trees, paths, parents and filters in reused flat buffers
+author-type: human
+author: doracawl
+touched: crates/alt-commit-graph/src/bloom.rs
+touched: crates/alt-commit-graph/src/changed.rs
+touched: crates/alt-commit-graph/src/changed/entry.rs
+touched: crates/alt-commit-graph/src/collect.rs
+touched: crates/alt-commit-graph/src/commits.rs
+touched: crates/alt-commit-graph/src/extend.rs
+touched: crates/alt-commit-graph/src/lib.rs
+touched: crates/alt-commit-graph/src/pending.rs
+touched: crates/alt-commit-graph/src/scan.rs
+touched: crates/alt-commit-graph/src/write.rs
