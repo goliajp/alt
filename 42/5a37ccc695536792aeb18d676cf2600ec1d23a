@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: pair slides by producer and keep placeholders within their shape
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/review_corpus.rs
+touched: crates/alt-office/src/tests/review_parts.rs
+touched: crates/alt-office/src/tests/review_slides.rs
+touched: crates/alt-xml/src/lib.rs
+touched: crates/alt-xml/src/tag.rs
