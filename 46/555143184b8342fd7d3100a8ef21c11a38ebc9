@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: reclaim expired requests from the request log
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request/expiry.rs
+touched: crates/alt-cli/src/request/logged.rs
+touched: crates/alt-cli/src/request/logged/tests.rs
