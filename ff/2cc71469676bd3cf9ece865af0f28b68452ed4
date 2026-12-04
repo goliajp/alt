@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: group names in memory by a key that folds more than any file system
+author-type: human
+author: doracawl
+touched: crates/alt-cli/Cargo.toml
+touched: crates/alt-cli/src/native/checkout_files.rs
+touched: crates/alt-cli/src/native/checkout_files/asked.rs
+touched: crates/alt-cli/src/native/checkout_files/folding.rs
