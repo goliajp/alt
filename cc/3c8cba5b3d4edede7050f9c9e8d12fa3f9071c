@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: split slide comparison into smaller functions
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/slides_diff.rs
