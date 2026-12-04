@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: read opendocument tables, pivot tables and chart types as workbook objects
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom.rs
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/ods.rs
+touched: crates/alt-office-odf/src/ods_chart.rs
+touched: crates/alt-office-odf/src/ods_objects.rs
+touched: crates/alt-office-odf/src/pkg.rs
+touched: crates/alt-office-odf/src/pkg_objects.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/fixtures.rs
+touched: crates/alt-office-odf/src/tests/objects.rs
+touched: crates/alt-office-odf/src/tests/package.rs
