@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: refactor
+summary: split worksheet reading and range list comparison into their own modules
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/adjust.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/range_list.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-office-sheet/tests/it/review2.rs
+touched: crates/alt-office-sheet/tests/it/sheet_pairs.rs
