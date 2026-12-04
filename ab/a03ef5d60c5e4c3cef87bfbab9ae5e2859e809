@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: split the answer to a request claimed before out of claim, and operation out of dispatch
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/execution.rs
+touched: crates/alt-cli/src/request.rs
