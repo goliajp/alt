@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: chore
+summary: keep the width table four ranges a line
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/column/width.rs
