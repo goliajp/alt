@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: build the Linux package against glibc 2.17 and refuse executables that need a newer one
+author-type: human
+author: doracawl
+touched: README.md
+touched: docs/internal-install.md
+touched: scripts/package-internal.py
+touched: scripts/package-linux.sh
+touched: scripts/test-package.py
