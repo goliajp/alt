@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: compare branch, tag and for-each-ref listings picked by reachability with git's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/ref_filter.rs
