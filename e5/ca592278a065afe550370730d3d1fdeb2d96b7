@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: sync the index a commit names in a log of version 2 when adds before it were left unsynced
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/left.rs
