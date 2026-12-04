@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: close a directory of the index, which the scan splits off to the pool
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state/watching/linux/tests.rs
