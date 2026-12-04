@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: read the table of a pack as fixed chunks
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/packed.rs
