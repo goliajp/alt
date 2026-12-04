@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hidden rows stay one range while a sheet hiding every row is read
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_read.rs
