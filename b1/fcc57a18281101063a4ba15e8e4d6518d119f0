@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: read-tree debug output, git's refusal order and ignored paths
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/plumbing/read_tree.rs
+touched: crates/alt-cli/src/native/plumbing/read_tree/supported.rs
+touched: crates/alt-cli/src/native/plumbing/read_tree/written.rs
+touched: crates/alt-cli/src/native/plumbing/unpack.rs
+touched: crates/alt-cli/src/native/plumbing/unpack/checks.rs
+touched: crates/alt-cli/src/native/plumbing/unpack/debug.rs
+touched: crates/alt-cli/src/native/plumbing/unpack/rules.rs
+touched: crates/alt-cli/src/native/plumbing/unpack/walk.rs
+touched: crates/alt-cli/tests/it/read_tree.rs
+touched: crates/alt-cli/tests/it/read_tree/limits.rs
