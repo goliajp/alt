@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: keep machine refusals of unmerged paths and record the new commit options as later bindings
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/native/in_progress/entry.rs
+touched: crates/alt-cli/tests/it/merge.rs
