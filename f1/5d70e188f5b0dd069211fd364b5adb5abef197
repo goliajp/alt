@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: make the tree of the watching test where its threads get in by the mode
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state/watching/linux/tests.rs
