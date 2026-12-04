@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: autostash switches compared with the switch line on stderr
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/branch/track.rs
+touched: crates/alt-cli/src/native/branch/upstream.rs
+touched: crates/alt-cli/tests/it/hooks/autostash.rs
