@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: merge --abort says nothing, as git's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/cli/prepare.rs
+touched: crates/alt-cli/src/native/merge/state.rs
+touched: crates/alt-cli/tests/it/step_changed.rs
+touched: crates/alt-cli/tests/it/step_given_up.rs
+touched: crates/alt-cli/tests/it/step_stuck.rs
