@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: cover word property caps, style chains and paragraph direction; fuzz word list and comment thread readers
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/caps.rs
+touched: fuzz/Cargo.toml
+touched: fuzz/README.md
+touched: fuzz/fuzz_targets/word_comments_ext.rs
+touched: fuzz/fuzz_targets/word_numbering.rs
