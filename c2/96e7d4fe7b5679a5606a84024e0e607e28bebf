@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: read a log written late by a process of the test's own, and take the hook that held the server's access log back out of the server
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/dispatch.rs
+touched: crates/alt-cli/src/bin/altd_server/log.rs
+touched: crates/alt-cli/tests/it/altd_server.rs
+touched: crates/alt-cli/tests/it/altd_server/served.rs
+touched: crates/alt-cli/tests/it/altd_server_log_late.rs
