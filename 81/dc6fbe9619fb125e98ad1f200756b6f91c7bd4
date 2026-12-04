@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: read .xls cell fonts, fills, borders, alignment and protection
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/xls_looks.rs
+touched: crates/alt-office-legacy/src/xls/cells.rs
+touched: crates/alt-office-legacy/src/xls/cf.rs
+touched: crates/alt-office-legacy/src/xls/looks.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
