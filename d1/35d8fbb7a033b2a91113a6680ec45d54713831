@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: style
+summary: order the test modules of alt-cli as rustfmt does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/main.rs
