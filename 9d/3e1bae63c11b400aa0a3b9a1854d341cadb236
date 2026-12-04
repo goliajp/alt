@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: let a subcommand take -h and --help as words
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/describe.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/src/option.rs
+touched: crates/alt-args/src/spec.rs
+touched: crates/alt-args/tests/it/brief.rs
+touched: crates/alt-cli/tests/it/help_texts.rs
