@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: fix
+summary: bound sheet comparison work and follow excel reference syntax
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/adjust.rs
+touched: crates/alt-office-sheet/src/formula.rs
+touched: crates/alt-office-sheet/src/ftok.rs
+touched: crates/alt-office-sheet/src/grid.rs
+touched: crates/alt-office-sheet/src/intern.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/moves.rs
+touched: crates/alt-office-sheet/src/numfmt.rs
+touched: crates/alt-office-sheet/src/pairing.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office-sheet/src/sheet_render.rs
+touched: crates/alt-office-sheet/src/sqref.rs
+touched: crates/alt-office-sheet/src/styles.rs
+touched: crates/alt-office-sheet/tests/it/fixtures.rs
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-office-sheet/tests/it/review2.rs
