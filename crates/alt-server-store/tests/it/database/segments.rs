@@ -3,6 +3,8 @@ use alt_portable::BlobSource;
 use alt_server_store::{ByteInput, DurableBytes, MaintenanceSnapshot};
 use std::{collections::BTreeMap, io::Read};
 
+mod expiry;
+
 pub(super) struct Uploaded(Vec<DurableBytes>);
 impl Uploaded {
     fn id(&self) -> &str {
@@ -508,73 +510,6 @@ fn maintenance_exports_segment_members_and_restored_locations_normalize_only_ver
     for blob in &catalog.blobs {
         snapshot.read_verified(blob).unwrap();
     }
-}
-
-#[test]
-#[ignore = "requires isolated PostgreSQL; expired writes retain registered ownership but never register or publish members"]
-fn expiry_during_segment_write_has_no_proof_and_gc_reclaims_the_owned_file() {
-    struct Slow {
-        source: Cursor<Vec<u8>>,
-        delayed: bool,
-    }
-    impl Read for Slow {
-        fn read(&mut self, b: &mut [u8]) -> std::io::Result<usize> {
-            if !self.delayed {
-                self.delayed = true;
-                std::thread::sleep(std::time::Duration::from_millis(1200));
-            }
-            self.source.read(b)
-        }
-    }
-    let mut f = Fixture::new();
-    let p = Payload::new("segment-expiry", None);
-    f.store
-        .begin(&f.credential, &p.publication, &p.manifest, 1000)
-        .unwrap();
-    let entry = &p.manifest.entries[0];
-    let mut source = Slow {
-        source: Cursor::new(p.contents[0].clone()),
-        delayed: false,
-    };
-    assert!(
-        f.store
-            .persist_contents(
-                &f.credential,
-                &p.publication.key,
-                &mut [ByteInput {
-                    digest: &entry.blake3,
-                    bytes: entry.bytes,
-                    source: &mut source
-                }]
-            )
-            .is_err()
-    );
-    assert!(source.delayed);
-    let id: String = f
-        .client()
-        .query_one("SELECT segment_id FROM alt_segments", &[])
-        .unwrap()
-        .get(0);
-    assert!(path(&f, &id).exists());
-    assert_eq!(f.counts(), (0, 0, 0));
-    assert_eq!(
-        f.client()
-            .query_one("SELECT count(*) FROM alt_blob_locations", &[])
-            .unwrap()
-            .get::<_, i64>(0),
-        0
-    );
-    f.store
-        .collect_orphans(&f.credential, "repository", 100)
-        .unwrap();
-    assert!(!path(&f, &id).exists());
-    assert_eq!(
-        f.client()
-            .query_one("SELECT count(*) FROM alt_segments", &[])
-            .unwrap()
-            .get::<_, i64>(0),
-        0
-    );
 }
 
 #[test]
