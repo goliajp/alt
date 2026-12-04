@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: a workspace added syncs as often for many files as for few, and nothing of its tree but its marker
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/checkout_landed.rs
+touched: crates/alt-cli/tests/it/checkout_landed/workspace.rs
