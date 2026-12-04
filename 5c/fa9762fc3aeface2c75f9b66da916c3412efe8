@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: drop the browser test of requests across the wait of a kept connection
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser.rs
+touched: crates/alt-server/tests/it/database/browser/closed_idle.rs
