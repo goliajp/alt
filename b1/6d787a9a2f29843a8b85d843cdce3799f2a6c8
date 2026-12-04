@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: log.diffMerges, and combined raw and name lists in log and show
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/combined.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/diff.rs
+touched: crates/alt-cli/src/merge_diff.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/diff.rs
+touched: crates/alt-cli/src/native/diff/dirt.rs
+touched: crates/alt-cli/tests/it/combined_diff/diff_tree_options.rs
+touched: crates/alt-cli/tests/it/pretty.rs
+touched: crates/alt-cli/tests/it/pretty/merges.rs
