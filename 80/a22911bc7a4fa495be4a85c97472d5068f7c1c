@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: answer a request that panics with 500 and keep the worker serving
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/api.rs
+touched: crates/alt-web/src/lib.rs
+touched: crates/alt-web/src/router.rs
+touched: crates/alt-web/src/worker.rs
