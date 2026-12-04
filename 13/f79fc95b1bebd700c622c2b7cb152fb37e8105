@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: run the textconv command of a file's diff driver and follow its binary setting in show, log -p and diff, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/funcname.rs
+touched: crates/alt-cli/src/funcname/convert.rs
+touched: crates/alt-cli/src/native/diff.rs
+touched: crates/alt-cli/src/native/diff/json.rs
+touched: crates/alt-cli/src/patch.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/textconv.rs
