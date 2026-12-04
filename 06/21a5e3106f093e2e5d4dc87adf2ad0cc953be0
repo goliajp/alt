@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: test
+summary: run the oplog tests of what only a version 1 log keeps on a version 1 log, whatever format new logs are made in
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/lib.rs
+touched: crates/alt-oplog/tests/it/left_unsynced.rs
+touched: crates/alt-oplog/tests/it/lost.rs
+touched: crates/alt-oplog/tests/it/marker.rs
+touched: crates/alt-oplog/tests/it/marker_states.rs
+touched: crates/alt-oplog/tests/it/marker_unsynced.rs
+touched: crates/alt-oplog/tests/it/note.rs
+touched: crates/alt-oplog/tests/it/oplog_lifecycle.rs
+touched: crates/alt-oplog/tests/it/panic.rs
+touched: crates/alt-oplog/tests/it/sink_generation.rs
+touched: crates/alt-oplog/tests/it/synced_marker.rs
+touched: crates/alt-oplog/tests/it/synced_writers.rs
+touched: crates/alt-oplog/tests/it/unconfirmed.rs
+touched: crates/alt-oplog/tests/it/v2_log.rs
