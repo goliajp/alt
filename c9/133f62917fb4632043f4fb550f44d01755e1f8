@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the paths an index differs at from a scan snapshot in a module of its own, and give back the lines two test files grew by
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state/planned.rs
+touched: crates/alt-cli/src/native/tree_state/planned/changes.rs
+touched: crates/alt-cli/tests/it/like_git.rs
+touched: crates/alt-cli/tests/it/scan_cache.rs
