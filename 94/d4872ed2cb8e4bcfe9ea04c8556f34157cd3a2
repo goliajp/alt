@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: write a log in blocks as it is walked and die of sigpipe when the reader leaves
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/src/streamed.rs
+touched: crates/alt-cli/tests/it/log_stream.rs
+touched: crates/alt-cli/tests/it/main.rs
