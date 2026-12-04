@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: require every office corpus pair without an expected file to be named in PENDING.tsv
+author-type: human
+author: doracawl
+touched: crates/alt-office/tests/it/corpus.rs
