@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: hint lines and mirror deletions as git gives them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push/guess.rs
+touched: crates/alt-cli/src/native/push/render.rs
+touched: crates/alt-cli/src/native/push/send.rs
+touched: crates/alt-cli/tests/it/fetch_local.rs
