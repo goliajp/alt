@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: keep 64 MiB of trees for the filter threads, shared as they are
+author-type: human
+author: doracawl
+touched: crates/alt-commit-graph/src/changed.rs
