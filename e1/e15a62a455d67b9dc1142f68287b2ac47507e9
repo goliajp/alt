@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: perf
+summary: keep .xls shared formulas shared, read once at their anchor
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/xls/cells.rs
+touched: crates/alt-office-legacy/src/xls/formulas.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-legacy/src/xls/ptg.rs
+touched: crates/alt-office-legacy/src/xls/ptg/refs.rs
+touched: crates/alt-office-legacy/src/xls/sheet.rs
+touched: crates/alt-office-sheet/src/cell.rs
+touched: crates/alt-office-sheet/src/formula.rs
