@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: match a **/ before plain tokens by its ends too, at the one place a fixed width allows or after each slash
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/glob.rs
+touched: crates/alt-worktree/src/glob/tests.rs
