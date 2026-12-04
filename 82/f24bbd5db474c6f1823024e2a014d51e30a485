@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: parse the index file as it is read, holding no more of it than a window ahead
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/recovery/as_read.rs
+touched: crates/alt-cli/src/native/recovery/whole.rs
+touched: crates/alt-cli/src/native/tree_state.rs
+touched: crates/alt-git-index/src/lib.rs
+touched: crates/alt-git-index/src/read.rs
