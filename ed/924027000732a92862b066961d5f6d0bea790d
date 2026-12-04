@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: docs
+summary: a command line not taken ends with 129
+author-type: human
+author: doracawl
+touched: README.md
+touched: docs/recovery.md
