@@ -12,7 +12,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Output;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use super::sync_order::{lens, log_len, log_synced, objects_synced};
 
@@ -63,16 +63,14 @@ pub(crate) fn meta(repo: &Path) -> Option<Vec<String>> {
     Some(text.lines().map(str::to_owned).collect())
 }
 
+/// Whether the process `pid` runs: one that has ended and waits for its
+/// parent to ask about it does not.
 pub(crate) fn alive(pid: i32) -> bool {
-    alt_os::sys::kill(pid, 0).is_ok()
+    !alt_os::process::ended(pid as u32)
 }
 
 fn gone_within(pid: i32, limit: Duration) -> bool {
-    let deadline = Instant::now() + limit;
-    while alive(pid) && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    !alive(pid)
+    crate::scene::ended_within(pid as u32, limit)
 }
 
 /// A repository this build made, with the older daemon serving it.

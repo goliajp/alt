@@ -9,13 +9,19 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 
+use alt_os::process::Exit;
+
 /// A directory for a test. The processes the test started that are not
 /// its own children note their numbers in [`Scene::notes`], and each
 /// daemon its own in the `daemon.meta` of its repository, anywhere in
 /// the directory; any of them that still runs is ended with the scene,
-/// before the directory goes. A test that does not fail already fails
-/// where, half a minute on, a process still names the directory.
+/// before the directory goes. Processes are known by those numbers
+/// alone: what one runs, or whether it names the directory, is not
+/// looked at.
 pub(crate) struct Scene(alt_os::temp::TempDir);
+
+/// How long a process asked to end is given before it is made to.
+const ASKED: Duration = Duration::from_secs(5);
 
 impl Scene {
     pub(crate) fn new() -> Self {
@@ -37,7 +43,7 @@ impl Scene {
         self.path().join("started")
     }
 
-    /// Notes the process `pid`, which names this directory as it runs.
+    /// Notes the process `pid`, to be ended with the scene.
     pub(crate) fn note(&self, pid: u32) {
         use std::io::Write;
         let notes = std::fs::OpenOptions::new()
@@ -48,41 +54,17 @@ impl Scene {
         writeln!(notes, "{pid}").unwrap();
     }
 
-    /// Whether `line`, what a process was started with, names this
-    /// directory: as it was made, or by the path it is found at.
-    fn names(&self, line: &str) -> bool {
-        let found = std::fs::canonicalize(self.path()).unwrap();
-        [self.path(), &found]
-            .iter()
-            .any(|path| line.contains(&*path.to_string_lossy()))
-    }
-
-    /// The processes that run and name this directory, as `ps` lists
-    /// them: what the test started and did not see end.
-    fn running(&self) -> Vec<String> {
-        let listed = Command::new("ps").args(["-A", "-o", "pid=,args="]).output();
-        let listed = listed.unwrap();
-        assert!(listed.status.success());
-        let listed = String::from_utf8_lossy(&listed.stdout).into_owned();
-        listed
-            .lines()
-            .filter(|line| self.names(line))
-            .map(str::to_owned)
-            .collect()
-    }
-
-    /// Waits, half a minute at most, for every process that names this
-    /// directory to have ended by itself, and fails the test where one
-    /// has not: a test leaves nothing to run on after it.
+    /// Waits, half a minute at most, for every noted process to have
+    /// ended by itself, and fails the test where one has not: a test
+    /// leaves nothing to run on after it. A daemon that notes itself
+    /// while this waits is waited for as well.
     pub(crate) fn ended(&self) {
         let until = Instant::now() + Duration::from_secs(30);
-        loop {
-            let running = self.running();
-            if running.is_empty() {
-                return;
-            }
-            assert!(Instant::now() < until, "left running: {running:?}");
-            std::thread::sleep(Duration::from_millis(50));
+        let mut seen = Vec::new();
+        while let Some(pid) = self.noted().into_iter().find(|pid| !seen.contains(pid)) {
+            seen.push(pid);
+            let left = until.saturating_duration_since(Instant::now());
+            assert!(ended_within(pid, left), "left running: {pid}");
         }
     }
 }
@@ -112,40 +94,56 @@ impl Scene {
         }
         said.lines().filter_map(|line| line.parse().ok()).collect()
     }
+}
 
-    /// Ends `pid` where it is a process that names this directory, so
-    /// that a number taken by another process since is left alone.
-    fn end(&self, pid: u32) {
-        let mut asked = Command::new("ps");
-        asked.args(["-o", "args=", "-p", &pid.to_string()]);
-        let Ok(said) = asked.output() else { return };
-        if self.names(&String::from_utf8_lossy(&said.stdout)) {
-            let _ = alt_os::sys::kill(pid as i32, alt_os::sys::SIGKILL);
+impl Drop for Scene {
+    /// Ends each noted process that still runs and waits for it to be
+    /// gone; a daemon that noted itself in the meantime is ended then.
+    fn drop(&mut self) {
+        let mut seen = Vec::new();
+        while let Some(pid) = self.noted().into_iter().find(|pid| !seen.contains(pid)) {
+            seen.push(pid);
+            // a test that failed says why it did, not this
+            assert!(
+                end(pid, ASKED) || std::thread::panicking(),
+                "left running: {pid}"
+            );
         }
     }
 }
 
-impl Drop for Scene {
-    /// Ends each noted process that still runs, and waits for every
-    /// process that names this directory to be gone: a daemon noted late,
-    /// as it comes to write its meta, is ended then.
-    fn drop(&mut self) {
-        let until = Instant::now() + Duration::from_secs(30);
-        loop {
-            for pid in self.noted() {
-                self.end(pid);
-            }
-            let running = self.running();
-            if running.is_empty() {
-                return;
-            }
-            if Instant::now() >= until {
-                // a test that failed says why it did, not this
-                assert!(std::thread::panicking(), "left running: {running:?}");
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(50));
-        }
+/// Waits for the process `pid` to end by itself, no longer than
+/// `within`: whether it has, or was gone already. One that has ended and
+/// waits for its parent to ask about it counts as ended.
+pub(crate) fn ended_within(pid: u32, within: Duration) -> bool {
+    match Exit::watch(pid).unwrap() {
+        Some(exit) => exit.wait(within).unwrap(),
+        None => true,
+    }
+}
+
+/// Asks the process `pid` to end, and makes it end where it has not
+/// within `within`: whether it has, or was gone already.
+pub(crate) fn end(pid: u32, within: Duration) -> bool {
+    let Some(exit) = Exit::watch(pid).unwrap() else {
+        return true;
+    };
+    signal(&exit, alt_os::sys::SIGTERM);
+    if exit.wait(within).unwrap() {
+        return true;
+    }
+    signal(&exit, alt_os::sys::SIGKILL);
+    exit.wait(within).unwrap()
+}
+
+/// what a signal to a process that is gone is answered with
+const ESRCH: i32 = 3;
+
+/// Sends `exit`'s process `signal`, which it may have ended before.
+fn signal(exit: &Exit, signal: alt_os::sys::c_int) {
+    match exit.signal(signal) {
+        Err(e) if e.raw_os_error() != Some(ESRCH) => panic!("{e}"),
+        _ => {}
     }
 }
 

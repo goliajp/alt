@@ -54,18 +54,11 @@ impl Drop for Stop {
             }
             _ => None,
         };
-        let _ = alt_os::sys::kill(self.0, alt_os::sys::SIGTERM);
-        let mut waits = 500;
-        while waits > 0 && alt_os::sys::kill(self.0, 0).is_ok() {
-            std::thread::sleep(std::time::Duration::from_millis(10));
-            waits -= 1;
-        }
-        if waits == 0 {
-            let _ = alt_os::sys::kill(self.0, alt_os::sys::SIGKILL);
-        }
+        let ended = crate::scene::end(self.0 as u32, std::time::Duration::from_secs(5));
         if std::thread::panicking() {
             return;
         }
+        assert!(ended, "the daemon {} did not end", self.0);
         if let Some(root) = removed {
             panic!(
                 "the tree {root:?} was removed before its daemon {} was ended",

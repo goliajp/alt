@@ -15,11 +15,8 @@ fn a_daemon_that_ended_without_being_asked_to_is_told_of_with_its_log() {
     let killed = daemon_pid(root);
     // as the system ends a process, which leaves its socket behind
     alt_os::sys::kill(killed, alt_os::sys::SIGKILL).unwrap();
-    let mut waits = 500;
-    while waits > 0 && alt_os::sys::kill(killed, 0).is_ok() {
-        std::thread::sleep(std::time::Duration::from_millis(10));
-        waits -= 1;
-    }
+    let five = std::time::Duration::from_secs(5);
+    assert!(crate::scene::ended_within(killed as u32, five));
     assert!(root.join(".alt/daemon.sock").exists());
     let said = output(root, &["status"], true);
     let _stop = Stop(daemon_pid(root), false);

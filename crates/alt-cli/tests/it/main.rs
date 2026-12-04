@@ -338,6 +338,7 @@ mod merge_said;
 mod places;
 mod rev_list;
 mod scene;
+mod scene_ends;
 mod status_porcelain;
 mod tag_git;
 mod twin;
