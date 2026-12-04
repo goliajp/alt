@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: build the binary diff json in its own function
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/api.rs
