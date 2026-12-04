@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: move the conflicted merge of the index comparison into its own function
+author-type: human
+author: doracawl
+touched: crates/alt-git-index/tests/it/index_interop.rs
