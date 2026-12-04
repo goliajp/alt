@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: give the tail note a version byte and take a note of another version for unread
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/v2/noted.rs
+touched: crates/alt-oplog/src/v2/tail.rs
+touched: crates/alt-oplog/tests/it/v2_note_fields.rs
+touched: crates/alt-oplog/tests/it/v2_note_unread.rs
