@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: compare the apply options with git's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/optmisc.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/apply.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/apply/merged.rs
