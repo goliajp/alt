@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: bound the wait for a reply in the worker test
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/worker.rs
