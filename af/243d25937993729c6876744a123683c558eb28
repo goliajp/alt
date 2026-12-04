@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: refactor
+summary: split long legacy reader functions and move list number formats into their own module
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build/ends.rs
+touched: crates/alt-office-legacy/src/doc/table.rs
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/style.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-word/src/lib.rs
+touched: crates/alt-office-word/src/word_number_format.rs
+touched: crates/alt-office-word/src/word_numbering.rs
