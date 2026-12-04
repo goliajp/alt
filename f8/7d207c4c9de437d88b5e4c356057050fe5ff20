@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: read .doc lists, paragraph format, cell merges, section header references and object classes
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/lists.rs
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-legacy/src/doc/notes.rs
+touched: crates/alt-office-legacy/src/doc/para_format.rs
+touched: crates/alt-office-legacy/src/doc/pictures.rs
+touched: crates/alt-office-legacy/src/doc/props.rs
+touched: crates/alt-office-legacy/src/doc/table.rs
+touched: crates/alt-office-word/src/word_numbering.rs
