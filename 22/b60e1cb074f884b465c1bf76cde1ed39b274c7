@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: style
+summary: format the casefold marks test
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_marks.rs
