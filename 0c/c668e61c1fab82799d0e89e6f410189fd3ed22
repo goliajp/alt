@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: stop a writer at a told cut it may not append past instead of taking the mark back
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/v2/append.rs
+touched: crates/alt-oplog/src/v2/follow.rs
+touched: crates/alt-oplog/tests/it/v2_features.rs
