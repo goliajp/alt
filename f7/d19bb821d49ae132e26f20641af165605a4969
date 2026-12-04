@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: ls-files and write-tree take the options git's take
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/native/diff/worktree.rs
+touched: crates/alt-cli/src/native/pathspec/spec.rs
+touched: crates/alt-cli/src/native/plumbing.rs
+touched: crates/alt-cli/src/native/plumbing/ls_files.rs
+touched: crates/alt-cli/src/native/plumbing/ls_files/others.rs
+touched: crates/alt-cli/src/native/plumbing/ls_files/shown.rs
+touched: crates/alt-cli/src/native/said.rs
+touched: crates/alt-cli/src/plumbing_args.rs
+touched: crates/alt-worktree/src/attributes.rs
+touched: crates/alt-worktree/src/attributes/path.rs
+touched: crates/alt-worktree/src/attributes/stats.rs
+touched: crates/alt-worktree/src/untracked.rs
