@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: return the snapshot removal without a needless return
+author-type: human
+author: doracawl
+touched: crates/alt-refs/src/upgrade.rs
