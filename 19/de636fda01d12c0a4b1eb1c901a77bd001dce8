@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: read the segment table and pick block lengths in functions of their own
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/group.rs
+touched: crates/alt-store/src/group/encode.rs
+touched: crates/alt-zstd/src/enc/mod.rs
