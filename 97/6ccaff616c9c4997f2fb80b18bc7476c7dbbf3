@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: keep as many directories of a walk open as the soft limit leaves room for, and on macOS open the rest by their path in one call
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/sys/macos.rs
+touched: crates/alt-worktree/src/fsdir.rs
+touched: crates/alt-worktree/src/walk/kept.rs
