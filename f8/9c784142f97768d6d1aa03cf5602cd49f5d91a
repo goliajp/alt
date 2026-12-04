@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: give back only the pages of each record read, through mappings that remap pages in place on macOS
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/map.rs
+touched: crates/alt-os/src/map/unix.rs
+touched: crates/alt-os/src/map/windows.rs
+touched: crates/alt-os/src/win.rs
+touched: crates/alt-os/tests/it/map.rs
+touched: crates/alt-store/src/bulk.rs
+touched: crates/alt-store/src/packs.rs
+touched: crates/alt-store/src/record.rs
+touched: crates/alt-store/src/sealed.rs
