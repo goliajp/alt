@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: stash push --keep-index, as a pre-commit check that puts the rest aside uses it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/stash.rs
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/native/stash.rs
+touched: crates/alt-cli/src/native/stash/among.rs
+touched: crates/alt-cli/src/native/stash/save.rs
+touched: crates/alt-cli/src/worktree_args.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/hooks/commit_index.rs
