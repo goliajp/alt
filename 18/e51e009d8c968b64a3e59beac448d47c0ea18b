@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: hidden options, negations kept in sequences, attached values shown in brackets
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/src/arg.rs
+touched: crates/alt-args/src/brief.rs
+touched: crates/alt-args/src/level.rs
