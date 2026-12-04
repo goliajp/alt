@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: record twice an object written after the import, which groups what it brings in
+author-type: human
+author: doracawl
+touched: crates/alt-repo/tests/it/duplicate_records.rs
