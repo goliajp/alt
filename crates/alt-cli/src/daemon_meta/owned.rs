@@ -84,6 +84,11 @@ pub fn reach(sock: &Path) -> Reached {
 /// tell the two apart is let go of before the wait, so that daemons
 /// that ask at once do not hold each other out.
 fn own(sock: &Path) -> io::Result<Option<File>> {
+    own_with(sock, || {})
+}
+
+/// [`own`], calling `waits` each time it is about to wait to ask again.
+fn own_with(sock: &Path, mut waits: impl FnMut()) -> io::Result<Option<File>> {
     let file = std::fs::OpenOptions::new()
         .create(true)
         .truncate(false)
@@ -98,6 +103,7 @@ fn own(sock: &Path) -> io::Result<Option<File>> {
             return Ok(None);
         }
         release(&file)?;
+        waits();
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
 }
@@ -249,39 +255,40 @@ mod tests {
 
     /// A daemon that waits for the place holds no lock while it waits:
     /// the one that asked whether the place is held takes it then, and
-    /// the daemon is told it is held. Each time, the daemon has asked a
-    /// score of times before; a lock held in its sleep is held for all
-    /// but a few microseconds of each millisecond.
+    /// the daemon is told it is held. The daemon is held at the point it
+    /// waits until the one that asked has tried to take the place.
     #[test]
     fn a_daemon_that_waits_for_the_place_holds_no_lock_while_it_waits() {
         use std::sync::mpsc;
         let dir = alt_os::temp::tempdir().unwrap();
         let sock = dir.path().join("daemon.sock");
-        let trials = 20;
-        let mut taken = 0;
-        for _ in 0..trials {
-            let asking = File::create(lock_of(&sock)).unwrap();
-            assert!(try_acquire(&asking, Mode::Shared).unwrap());
-            let (said, heard) = mpsc::channel();
-            let at = sock.clone();
-            std::thread::spawn(move || {
-                // the lock it took goes before the answer: the next trial
-                // asks for it again at once
-                let took = own(&at).unwrap();
-                let answer = took.is_some();
-                drop(took);
-                said.send(answer)
+        let asking = File::create(lock_of(&sock)).unwrap();
+        assert!(try_acquire(&asking, Mode::Shared).unwrap());
+        let (waits, waiting) = mpsc::channel();
+        let (go_on, gone_on) = mpsc::channel::<()>();
+        let (said, heard) = mpsc::channel();
+        std::thread::spawn(move || {
+            let mut first = Some((waits, gone_on));
+            let took = own_with(&sock, || {
+                if let Some((waits, gone_on)) = first.take() {
+                    waits.send(()).unwrap();
+                    // the sender goes once it has tried
+                    let _ = gone_on.recv();
+                }
             });
-            std::thread::sleep(std::time::Duration::from_millis(20));
-            let took = try_acquire(&asking, Mode::Exclusive).unwrap();
-            let daemon_took = heard
-                .recv_timeout(std::time::Duration::from_secs(10))
-                .expect("the daemon came to no answer");
-            assert_ne!(took, daemon_took, "both or neither took the place");
-            taken += usize::from(took);
-        }
-        // a thread put off between two calls makes a trial go the other way
-        assert!(taken * 4 >= trials * 3, "taken {taken} times of {trials}");
+            said.send(took.unwrap().is_some())
+        });
+        waiting
+            .recv_timeout(std::time::Duration::from_secs(10))
+            .expect("the daemon never came to wait");
+        let took = try_acquire(&asking, Mode::Exclusive).unwrap();
+        drop(go_on);
+        // one that holds the lock shared as it waits asks again for ever
+        assert!(took, "the daemon held a lock while it waited");
+        let daemon_took = heard
+            .recv_timeout(std::time::Duration::from_secs(10))
+            .expect("the daemon came to no answer");
+        assert!(!daemon_took, "the daemon took the place it was held out of");
     }
 
     /// Daemons started at once where a socket file was left behind: one
