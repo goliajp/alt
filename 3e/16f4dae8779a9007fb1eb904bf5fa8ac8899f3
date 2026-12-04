@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: take NFS and SMB task directories
+author-type: human
+author: doracawl
+touched: crates/alt-delivery/src/paths.rs
+touched: crates/alt-input/src/platform/capability.rs
+touched: crates/alt-input/src/platform/observe.rs
+touched: crates/alt-input/src/platform/tests.rs
+touched: crates/alt-os/src/fs.rs
+touched: crates/alt-os/src/fs/unix.rs
+touched: crates/alt-os/src/sys.rs
+touched: crates/alt-os/src/sys/linux.rs
+touched: crates/alt-os/src/sys/macos.rs
+touched: crates/alt-os/tests/it/contend.rs
+touched: crates/alt-os/tests/it/lock.rs
+touched: crates/alt-os/tests/it/main.rs
+touched: docs/recovery.md
