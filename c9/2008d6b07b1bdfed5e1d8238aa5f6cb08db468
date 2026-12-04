@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: leave the test itself running where a meta names it as a daemon
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/scene.rs
+touched: crates/alt-cli/tests/it/scene_ends.rs
