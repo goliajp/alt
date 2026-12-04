@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: keep the git of tests apart from the configuration of the machine and its user
+author-type: human
+author: doracawl
+touched: crates/alt-git-index/tests/it/index_interop.rs
+touched: crates/alt-hash/tests/it/main.rs
+touched: crates/alt-testutil/src/apart.rs
+touched: crates/alt-testutil/src/lib.rs
+touched: crates/alt-worktree/tests/it/status_interop.rs
