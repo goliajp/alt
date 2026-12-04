@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: fix
+summary: have a writer that syncs after unsynced adds give the store its bounds with the one sync of its flush
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/left_snapshots.rs
+touched: crates/alt-cli/tests/it/staged_durability.rs
+touched: crates/alt-cli/tests/it/staged_durability/commit_syncs.rs
+touched: crates/alt-odb/src/odb.rs
+touched: crates/alt-odb/src/odb/bound.rs
+touched: crates/alt-odb/src/odb/durable.rs
+touched: crates/alt-odb/src/odb/follow.rs
+touched: crates/alt-odb/src/odb/open.rs
+touched: crates/alt-odb/src/odb/sink.rs
+touched: crates/alt-odb/src/odb/sink/grown.rs
+touched: crates/alt-odb/src/synced.rs
+touched: crates/alt-odb/src/synced/change.rs
+touched: crates/alt-odb/tests/it/main.rs
+touched: crates/alt-odb/tests/it/owed_bounds.rs
+touched: crates/alt-store/src/blob/sync.rs
+touched: crates/alt-store/src/durable.rs
