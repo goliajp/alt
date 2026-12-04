@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: style
+summary: satisfy clippy in the office, xml and cfb crates
+author-type: human
+author: doracawl
+touched: crates/alt-cfb/src/lib.rs
+touched: crates/alt-cfb/src/tests.rs
+touched: crates/alt-office/src/formula.rs
+touched: crates/alt-web/src/office.rs
+touched: crates/alt-xml/src/lib.rs
+touched: crates/alt-xml/src/text.rs
