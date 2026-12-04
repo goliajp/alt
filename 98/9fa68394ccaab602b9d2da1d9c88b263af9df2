@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: let arguments that set one thing override each other
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/src/arg.rs
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/src/settings.rs
+touched: crates/alt-args/src/validate.rs
+touched: crates/alt-args/tests/it/main.rs
+touched: crates/alt-args/tests/it/overrides.rs
