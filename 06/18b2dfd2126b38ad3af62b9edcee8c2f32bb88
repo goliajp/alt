@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: greet a daemon of the last release with a frame it rejects safely
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta.rs
