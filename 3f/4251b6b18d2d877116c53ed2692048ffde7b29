@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: color a patch as git does, in a color crate shared by every diff output
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: Cargo.toml
+touched: crates/alt-color/Cargo.toml
+touched: crates/alt-color/src/diff.rs
+touched: crates/alt-color/src/lib.rs
+touched: crates/alt-diff/Cargo.toml
+touched: crates/alt-diff/src/compact.rs
+touched: crates/alt-diff/src/emit.rs
+touched: crates/alt-diff/src/lib.rs
+touched: crates/alt-diff/src/moved.rs
+touched: crates/alt-diff/src/myers.rs
+touched: crates/alt-diff/src/words.rs
+touched: crates/alt-diff/src/ws.rs
