@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell the deleted entry added with intent to add as a rename source
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/intent_to_add.rs
