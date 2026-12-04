@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: take away planned snapshots only of a process proven gone in this boot
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/planned.rs
+touched: crates/alt-cli/tests/it/intent_synced.rs
+touched: crates/alt-cli/tests/it/intent_synced/planned.rs
+touched: crates/alt-os/src/process.rs
