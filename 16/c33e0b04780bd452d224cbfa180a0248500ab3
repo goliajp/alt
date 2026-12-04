@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: cap described text runs in the opendocument fuzz targets
+author-type: human
+author: doracawl
+touched: fuzz/fuzz_targets/odf_common.rs
