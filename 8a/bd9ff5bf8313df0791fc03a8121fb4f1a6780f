@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: size the histogram work test so the quadratic walk fails it quickly
+author-type: human
+author: doracawl
+touched: crates/alt-diff/src/histogram.rs
