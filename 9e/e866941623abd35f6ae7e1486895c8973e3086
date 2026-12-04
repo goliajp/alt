@@ -1,0 +1,12 @@
+schema: alt-meta/1
+summary: merge store-density
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/map.rs
+touched: crates/alt-os/src/map/unix.rs
+touched: crates/alt-os/src/map/windows.rs
+touched: crates/alt-os/src/win.rs
+touched: crates/alt-os/tests/it/map.rs
+touched: crates/alt-store/src/group/layout.rs
+touched: crates/alt-store/src/members/frames.rs
+touched: crates/alt-store/src/packs.rs
