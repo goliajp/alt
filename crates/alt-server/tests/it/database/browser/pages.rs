@@ -51,11 +51,54 @@ pub(super) fn held_to_readers(server: &Running, path: &str, outsider: &str) {
     assert_eq!(get(server, path, outsider).0, 403, "{path}");
 }
 
-/// a file of the work tree by the bytes of its name, the directories above it made
+/// a file of the work tree by the bytes of its name, the directories above it made.
+/// A name that is not UTF-8 is one not every file system takes (APFS refuses
+/// it): its file is put in the index alone, and kept out of the work tree
 pub(super) fn write(work: &Path, name: &[u8], content: &[u8]) {
+    if std::str::from_utf8(name).is_err() {
+        return indexed(work, name, content);
+    }
     let path = work.join(std::ffi::OsStr::from_bytes(name));
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, content).unwrap();
+}
+
+/// the file `name` in the index of `work` and left out of its work tree by
+/// sparse checkout, which no checkout writes then and `add -A` takes as it is
+fn indexed(work: &Path, name: &[u8], content: &[u8]) {
+    let sparse = work.join(".git/info/sparse-checkout");
+    let mut patterns = std::fs::read(&sparse).unwrap_or_else(|_| b"/*\n".to_vec());
+    patterns.extend([b"!/", name, b"\n"].concat());
+    std::fs::write(&sparse, patterns).unwrap();
+    let oid = plumbing(work, &["hash-object", "-w", "--stdin"], content);
+    let oid = std::str::from_utf8(&oid).unwrap().trim();
+    let entry = [format!("100644 {oid}\t").as_bytes(), name, b"\0"].concat();
+    plumbing(work, &["update-index", "-z", "--index-info"], &entry);
+    let skipped = [name, b"\0"].concat();
+    plumbing(
+        work,
+        &["update-index", "-z", "--skip-worktree", "--stdin"],
+        &skipped,
+    );
+    plumbing(work, &["config", "core.sparseCheckout", "true"], b"");
+}
+
+/// what git in `work` writes, given `input`
+fn plumbing(work: &Path, args: &[&str], input: &[u8]) -> Vec<u8> {
+    use std::io::Write;
+    let mut child = alt_testutil::git_command()
+        .args(args)
+        .current_dir(work)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(input).unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success(), "git {args:?}");
+    output.stdout
 }
 
 /// a repository in `work` with `main` checked out and someone to commit as
