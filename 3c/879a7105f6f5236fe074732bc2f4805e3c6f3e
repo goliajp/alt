@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: refactor
+summary: move office markup namespaces and diff views into their own modules
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/lib.rs
+touched: crates/alt-office-core/src/markup.rs
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/view.rs
