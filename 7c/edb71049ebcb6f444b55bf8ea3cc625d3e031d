@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: fix
+summary: tell a missing option value as git does, and take the next word as the value whatever it is
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/src/arg/rare.rs
+touched: crates/alt-args/src/error.rs
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/src/option.rs
+touched: crates/alt-args/tests/it/fixtures/alt.txt
+touched: crates/alt-args/tests/it/fixtures/server.txt
+touched: crates/alt-args/tests/it/reference.rs
+touched: crates/alt-cli/src/commit_args.rs
+touched: crates/alt-cli/src/machine.rs
+touched: crates/alt-cli/src/sequence_args.rs
