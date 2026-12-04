@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: answer a row of a later release as an unsupported version, not as a bad request
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/src/http/respond_tests.rs
