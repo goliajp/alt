@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: feat
+summary: log and show limit diffs to their paths and take --line-prefix
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/diff_out.rs
+touched: crates/alt-cli/src/diff_out/lines.rs
+touched: crates/alt-cli/src/diff_tree/commits.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/diff.rs
+touched: crates/alt-cli/src/pretty.rs
+touched: crates/alt-cli/src/pretty/shown.rs
+touched: crates/alt-cli/src/show_args.rs
+touched: crates/alt-diff/src/out.rs
+touched: crates/alt-diff/src/out/diffcore.rs
+touched: crates/alt-diff/src/out/flush.rs
+touched: crates/alt-diff/src/out/lines.rs
+touched: crates/alt-diff/src/out/options.rs
+touched: crates/alt-diff/src/out/pair.rs
+touched: crates/alt-diff/src/out/patch.rs
+touched: crates/alt-diff/src/out/rename.rs
+touched: crates/alt-diff/src/out/stat.rs
+touched: crates/alt-diff/src/out/style.rs
