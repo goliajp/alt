@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: write a task's links as files where none are made and refuse publishing onto an empty file left by a stopped publication
+author-type: human
+author: doracawl
+touched: crates/alt-delivery/src/paths.rs
+touched: crates/alt-input/src/filesystem.rs
+touched: crates/alt-input/src/lib.rs
+touched: crates/alt-input/src/platform.rs
+touched: crates/alt-input/src/platform/capability.rs
+touched: crates/alt-input/src/platform/tests.rs
+touched: crates/alt-runner/src/inputs.rs
+touched: crates/alt-runner/src/inputs/links.rs
+touched: docs/recovery.md
