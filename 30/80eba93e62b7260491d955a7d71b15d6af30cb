@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: record each word of a positional in the order arguments appeared
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/tests/it/appeared.rs
