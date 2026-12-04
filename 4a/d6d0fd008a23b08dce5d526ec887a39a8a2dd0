@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: move what git does with a path through the control directory into its own function
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/invalid_paths.rs
