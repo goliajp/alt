@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: guard unreadable parts, macro modules, part names and list budgets
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/adjust.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/review_parts.rs
+touched: crates/alt-office/src/tests/review_sheet.rs
+touched: crates/alt-office/src/tests/review_text.rs
+touched: crates/alt-web/src/api.rs
+touched: crates/alt-web/src/office.rs
