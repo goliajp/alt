@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: refuse an unfinished store with 128 from init as from every other command
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/init.rs
