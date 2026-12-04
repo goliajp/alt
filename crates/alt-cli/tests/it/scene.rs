@@ -71,7 +71,8 @@ impl Scene {
 
 impl Scene {
     /// The processes noted in the scene, and the daemons whose meta is
-    /// in it.
+    /// in it; not the test itself, which some tests name in a meta to
+    /// stand in for a daemon.
     fn noted(&self) -> Vec<u32> {
         let mut said = std::fs::read_to_string(self.notes()).unwrap_or_default();
         let mut dirs = vec![self.path().to_owned()];
@@ -92,7 +93,8 @@ impl Scene {
                 }
             }
         }
-        said.lines().filter_map(|line| line.parse().ok()).collect()
+        let numbers = said.lines().filter_map(|line| line.parse().ok());
+        numbers.filter(|pid| *pid != std::process::id()).collect()
     }
 }
 

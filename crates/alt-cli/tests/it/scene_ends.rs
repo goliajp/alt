@@ -30,3 +30,13 @@ fn a_process_that_names_the_scene_and_is_not_noted_is_left_to_its_own_test() {
     drop(scene);
     assert!(other.try_wait().unwrap().is_none());
 }
+
+#[test]
+fn a_meta_that_names_the_test_itself_leaves_it_running() {
+    let scene = Scene::new();
+    let alt_dir = scene.path().join("r/.alt");
+    std::fs::create_dir_all(&alt_dir).unwrap();
+    let meta = format!("{}\n", std::process::id());
+    std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
+    drop(scene);
+}
