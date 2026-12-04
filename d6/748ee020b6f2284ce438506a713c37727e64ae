@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: split the powerpoint fixture persist directory into runs of 4095 ids
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/fixture.rs
