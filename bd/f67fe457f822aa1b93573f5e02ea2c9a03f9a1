@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: cut the last op and note another boot in a log of either format
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/crash_fixture.rs
+touched: crates/alt-cli/tests/it/index_blobs.rs
+touched: crates/alt-cli/tests/it/log_format.rs
+touched: crates/alt-cli/tests/it/power_cut.rs
