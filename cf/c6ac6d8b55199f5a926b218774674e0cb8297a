@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: index the rows of a snapshot in usize, and leave the bounds of a sealed mapping to its seal
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/snapshot/file.rs
+touched: crates/alt-worktree/src/snapshot/replace.rs
+touched: crates/alt-worktree/src/snapshot/rows.rs
