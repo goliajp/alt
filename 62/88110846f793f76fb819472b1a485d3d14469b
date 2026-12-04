@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: merges part a file from a directory and two kinds of entry as git merge-ort does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge.rs
+touched: crates/alt-cli/src/native/merge/df.rs
+touched: crates/alt-cli/src/native/merge/entry.rs
+touched: crates/alt-cli/src/native/merge/resolve.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/merge_df.rs
