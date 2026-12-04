@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: hold the FAT tests in one module
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/fat.rs
+touched: crates/alt-cli/tests/it/fat_links.rs
+touched: crates/alt-cli/tests/it/fat_named.rs
+touched: crates/alt-cli/tests/it/main.rs
