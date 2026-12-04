@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: keep a scan out of a directory by its mode alone, on every thread of a process started afresh, wherever the tree is made
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state/watching/watched/tests.rs
+touched: crates/alt-worktree/tests/it/watch_failed.rs
