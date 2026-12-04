@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: remote options under their own argument ids
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/remote_args.rs
+touched: crates/alt-git-serve/src/settings.rs
