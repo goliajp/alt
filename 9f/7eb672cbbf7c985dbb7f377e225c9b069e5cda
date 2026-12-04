@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read whether a pack holds a snapshot in a helper of its own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/intent_synced.rs
