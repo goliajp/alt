@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold an add into the store itself to what git does where case folds
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/invalid_paths.rs
