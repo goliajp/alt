@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: run the command a warning gives from a directory that is there, and say what a step left
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/checkout_reboot/since.rs
+touched: crates/alt-cli/tests/it/checkout_reboot/since/steps.rs
