@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: commit -F and --file beside git, from a file named where the command runs or standard input
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/commit_file.rs
+touched: crates/alt-cli/tests/it/hooks/commit_options_hooked.rs
