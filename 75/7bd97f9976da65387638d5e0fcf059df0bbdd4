@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: name hidden rows and columns as merged ranges without the cell text limit
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/object.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_objects.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office-sheet/tests/it/fixtures.rs
+touched: crates/alt-office-sheet/tests/it/hidden.rs
+touched: crates/alt-office-sheet/tests/it/main.rs
