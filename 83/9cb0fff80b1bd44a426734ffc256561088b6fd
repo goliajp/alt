@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the machine refusal of a commit without a message, and record the commit options in the help transcript
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
