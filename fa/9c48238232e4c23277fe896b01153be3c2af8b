@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: say why each daemon started at once was refused where none listens
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/owned.rs
