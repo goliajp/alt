@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: keep what a later alt saved beside this one in the user's files, and refuse what it must understand with 128
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/auth.rs
+touched: crates/alt-cli/src/auth/delegate.rs
+touched: crates/alt-cli/src/auth/held.rs
+touched: crates/alt-cli/src/auth/saved.rs
+touched: crates/alt-cli/src/auth/saved_tests.rs
+touched: crates/alt-cli/tests/it/auth/refused.rs
+touched: crates/alt-cli/tests/it/auth/unnoted.rs
+touched: crates/alt-remote-protocol/src/login.rs
