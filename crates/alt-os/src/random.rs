@@ -20,10 +20,24 @@ pub fn try_fill(mut buffer: &mut [u8]) -> io::Result<()> {
         match fill_some(buffer) {
             Ok(filled) => buffer = &mut buffer[filled..],
             Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            #[cfg(target_os = "linux")]
+            Err(error) if error.raw_os_error() == Some(ENOSYS) => return from_device(buffer),
             Err(error) => return Err(error),
         }
     }
     Ok(())
+}
+
+#[cfg(target_os = "linux")]
+const ENOSYS: i32 = 38;
+
+/// Fills `buffer` from the device of the generator, as a Linux before
+/// 3.17 has no `getrandom` call. `/dev/urandom` gives bytes before its
+/// pool is first seeded, which `getrandom` waits for; a system that has
+/// run its start-up scripts has seeded it.
+#[cfg(target_os = "linux")]
+fn from_device(buffer: &mut [u8]) -> io::Result<()> {
+    io::Read::read_exact(&mut std::fs::File::open("/dev/urandom")?, buffer)
 }
 
 /// One `getrandom` system call; returns how many leading bytes were filled.

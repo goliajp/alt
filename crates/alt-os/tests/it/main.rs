@@ -25,6 +25,8 @@ mod holes;
 mod layout;
 mod lock;
 mod map;
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+mod old_kernel;
 mod overflow;
 mod path;
 #[cfg(windows)]
@@ -129,6 +131,8 @@ pub extern "C" fn main(
         ("layout", layout::TESTS),
         ("lock", lock::TESTS),
         ("map", map::TESTS),
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        ("old_kernel", old_kernel::TESTS),
         ("path", path::TESTS),
         #[cfg(windows)]
         ("plain", plain::TESTS),

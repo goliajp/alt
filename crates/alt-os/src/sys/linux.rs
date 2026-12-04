@@ -196,13 +196,6 @@ unsafe extern "C" {
         value: *mut core::ffi::c_void,
         option_len: *mut super::socklen_t,
     ) -> c_int;
-    pub fn renameat2(
-        olddirfd: c_int,
-        oldpath: *const c_char,
-        newdirfd: c_int,
-        newpath: *const c_char,
-        flags: c_uint,
-    ) -> c_int;
     pub fn mount(
         src: *const c_char,
         target: *const c_char,
@@ -215,6 +208,29 @@ unsafe extern "C" {
     pub fn inotify_add_watch(fd: c_int, pathname: *const c_char, mask: u32) -> c_int;
     pub fn inotify_rm_watch(fd: c_int, wd: c_int) -> c_int;
     fn syscall(number: c_long, ...) -> c_long;
+}
+
+#[cfg(target_arch = "x86_64")]
+const SYS_RENAMEAT2: c_long = 316;
+#[cfg(target_arch = "aarch64")]
+const SYS_RENAMEAT2: c_long = 276;
+
+/// Renames `oldpath` to `newpath` as `flags` say; 0, or -1 with `errno`
+/// set, `ENOSYS` before Linux 3.15. The kernel is asked by number: the C
+/// library has a function of this name only from glibc 2.28 on.
+///
+/// # Safety
+///
+/// Both paths must be NUL-terminated strings.
+pub unsafe fn renameat2(
+    olddirfd: c_int,
+    oldpath: *const c_char,
+    newdirfd: c_int,
+    newpath: *const c_char,
+    flags: c_uint,
+) -> c_int {
+    // SAFETY: the kernel reads the two strings, which the caller vouches for
+    unsafe { syscall(SYS_RENAMEAT2, olddirfd, oldpath, newdirfd, newpath, flags) as c_int }
 }
 
 /// the same number on every architecture
