@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: feat
+summary: --orphan, -l, --[no-]overlay, --ignore-unmerged, --ignore-skip-worktree-bits and --pathspec-from-file for checkout, switch and restore
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/branch_args.rs
+touched: crates/alt-cli/src/cli/checkout.rs
+touched: crates/alt-cli/src/cli/checkout/branch.rs
+touched: crates/alt-cli/src/cli/stash.rs
+touched: crates/alt-cli/src/cli/switch.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/branch/moved.rs
+touched: crates/alt-cli/src/native/pathspec.rs
+touched: crates/alt-cli/src/native/pathspec/from_file.rs
+touched: crates/alt-cli/src/native/restore.rs
+touched: crates/alt-cli/src/native/stash/among.rs
+touched: crates/alt-cli/src/native/switch.rs
+touched: crates/alt-cli/src/native/switch/autostash.rs
+touched: crates/alt-cli/src/native/switch/detach.rs
+touched: crates/alt-cli/src/native/switch/discard.rs
+touched: crates/alt-cli/src/native/switch/made.rs
+touched: crates/alt-cli/src/worktree_args/switching.rs
