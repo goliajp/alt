@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell a flat document only by an office:document root
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/package.rs
