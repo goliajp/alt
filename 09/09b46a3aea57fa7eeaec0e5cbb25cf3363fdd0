@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: read a failed signal set call by its errno, and check that a started program blocks no signal and that the signal tests put their handlers back
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/http/kept/tests.rs
+touched: crates/alt-cli/src/bin/altd_server/http/paced/tests.rs
+touched: crates/alt-os/src/spawn/start.rs
+touched: crates/alt-os/tests/it/spawn.rs
+touched: crates/alt-pg/src/stream.rs
