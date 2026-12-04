@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: clone a file where the file system can, and hash a git object as its bytes come
+author-type: human
+author: doracawl
+touched: crates/alt-git-codec/src/lib.rs
+touched: crates/alt-git-codec/src/oid.rs
+touched: crates/alt-os/src/fs.rs
+touched: crates/alt-os/src/fs/unix.rs
+touched: crates/alt-os/src/fs/windows.rs
+touched: crates/alt-os/src/sys.rs
+touched: crates/alt-os/src/sys/linux.rs
+touched: crates/alt-os/src/sys/macos.rs
