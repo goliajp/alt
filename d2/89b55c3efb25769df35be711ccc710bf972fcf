@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: perf
+summary: let the pages of the mapped snapshot and index go once they are read through, so that an add holds less than git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/add.rs
+touched: crates/alt-cli/src/native/add/merged.rs
+touched: crates/alt-git-index/src/laid.rs
+touched: crates/alt-os/src/map.rs
+touched: crates/alt-os/src/win.rs
+touched: crates/alt-worktree/src/snapshot.rs
+touched: crates/alt-worktree/src/snapshot/load.rs
+touched: crates/alt-worktree/src/snapshot/rows.rs
