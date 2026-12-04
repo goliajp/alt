@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: print rev-parse output in the order asked and refuse head-less revisions as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/reflog.rs
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/src/rev_parse/places.rs
+touched: crates/alt-cli/tests/it/empty_history.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/rev_parse_order.rs
+touched: crates/alt-cli/tests/it/undo_add.rs
