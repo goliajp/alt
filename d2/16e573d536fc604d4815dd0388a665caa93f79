@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: keep decoded frames in pages of their own, given back to the system when they go
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/buffer.rs
+touched: crates/alt-store/src/cache.rs
+touched: crates/alt-store/src/group/layout.rs
+touched: crates/alt-store/src/group/tests.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-store/src/members/frames.rs
