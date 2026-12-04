@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare the hint of a missing upstream without the request alt names
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/branches/track_setup.rs
