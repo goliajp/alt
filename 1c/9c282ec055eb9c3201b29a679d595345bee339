@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: write version 4 compound files when version 3 cannot address them
+author-type: human
+author: doracawl
+touched: crates/alt-cfb/src/tests.rs
+touched: crates/alt-cfb/src/write.rs
