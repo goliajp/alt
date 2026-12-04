@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: end the daemon of a test before its tree is removed
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/config_paths.rs
+touched: crates/alt-cli/tests/it/cwd_paths.rs
+touched: crates/alt-cli/tests/it/daemon_stop.rs
+touched: crates/alt-cli/tests/it/scan_daemon.rs
+touched: crates/alt-cli/tests/it/status_exact/stopped.rs
