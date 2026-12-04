@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: an object field without a class takes its storage's class
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/pictures.rs
