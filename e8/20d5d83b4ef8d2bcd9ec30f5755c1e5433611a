@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: warn of a daemon that ended unasked only where its log tells of no end
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/src/daemon_log.rs
+touched: crates/alt-cli/src/daemon_meta/halted.rs
