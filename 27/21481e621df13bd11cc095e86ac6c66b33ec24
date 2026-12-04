@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: refuse a publication onto an empty file or directory a stopped one left in the same words
+author-type: human
+author: doracawl
+touched: crates/alt-delivery/src/paths.rs
