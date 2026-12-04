@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: keep the machine's git configuration out of the check-ignore comparison
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/ignore/against_git.rs
