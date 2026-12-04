@@ -31,7 +31,7 @@ impl Aside {
     /// to be found at `to` goes there by way of the name returned, and
     /// holds the note. The note is on disk before this returns.
     pub fn note(own: &Path, to: &Path) -> io::Result<Aside> {
-        let name = note::draw();
+        let name = note::draw()?;
         let aside = to.with_file_name(format!("{ASIDE}{name}"));
         let content = to.as_os_str().as_bytes();
         let (note, held) = note::hold(&own.join(NOTES), &name, content, &|| {})?;

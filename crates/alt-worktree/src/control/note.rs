@@ -13,10 +13,10 @@ use std::path::{Path, PathBuf};
 use alt_os::sys;
 
 /// A name for a note: sixteen digits of base sixteen, in lower case.
-pub(super) fn draw() -> String {
+pub(super) fn draw() -> io::Result<String> {
     let mut bytes = [0u8; 8];
-    alt_os::random::fill(&mut bytes);
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+    alt_os::random::fill(&mut bytes)?;
+    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
 /// Whether `name` is one [`draw`] gives.

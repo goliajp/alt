@@ -134,7 +134,7 @@ impl Sasl {
                     .as_deref()
                     .ok_or(Error::Authentication("password missing"))?;
                 // the server takes the user from the startup message
-                let exchange = Exchange::new("", password, scram::nonce())?;
+                let exchange = Exchange::new("", password, scram::nonce()?)?;
                 let first = exchange.client_first();
                 let at = wire::begin(out, b'p');
                 wire::cstring(out, scram::MECHANISM.as_bytes())?;

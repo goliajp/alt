@@ -13,7 +13,7 @@ fn device_consent_is_durable_owner_bound_and_independently_revocable() {
     let session = login(&mut f);
     let parent = f.store.authenticate(&session.token).unwrap();
     let device = "a".repeat(64);
-    let token = alt_browser_auth::token();
+    let token = alt_browser_auth::token().unwrap();
     let digest = alt_server_store::cloud_credential_digest(&token).unwrap();
     let peer = "127.0.0.1".parse().unwrap();
     f.store
@@ -58,7 +58,7 @@ fn device_consent_is_durable_owner_bound_and_independently_revocable() {
                 &origin(),
                 "ABCD-2345",
                 true,
-                &alt_browser_auth::token(),
+                &alt_browser_auth::token().unwrap(),
                 None
             )
             .is_err()
@@ -153,9 +153,9 @@ fn device_refusal_expiry_guess_budget_and_account_reset_fail_closed() {
     let parent = f.store.authenticate(&session.token).unwrap();
     let peer = "127.0.0.2".parse().unwrap();
     let tokens = [
-        alt_browser_auth::token(),
-        alt_browser_auth::token(),
-        alt_browser_auth::token(),
+        alt_browser_auth::token().unwrap(),
+        alt_browser_auth::token().unwrap(),
+        alt_browser_auth::token().unwrap(),
     ];
     for (index, code) in ["AAAA-2222", "BBBB-3333", "CCCC-4444"].iter().enumerate() {
         f.store
@@ -240,7 +240,7 @@ fn an_approved_device_code_is_exchanged_for_its_token_once() {
     let parent = f.store.authenticate(&session.token).unwrap();
     let peer = "127.0.0.1".parse().unwrap();
     let approved = |f: &mut Fixture, device: &str, code: &str| {
-        let token = alt_browser_auth::token();
+        let token = alt_browser_auth::token().unwrap();
         let digest = alt_server_store::cloud_credential_digest(&token).unwrap();
         f.store
             .begin_device_authorization(&origin(), device, code, &digest, peer)

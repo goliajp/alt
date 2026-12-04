@@ -189,7 +189,7 @@ fn a_terminal_is_approved_only_a_while_after_the_session_proved_to_be_its_accoun
     let own = session(&mut f, "alice");
     let peer = "127.0.0.1".parse().unwrap();
     let begun = |f: &mut Fixture, device: &str, code: &str| {
-        let token = alt_browser_auth::token();
+        let token = alt_browser_auth::token().unwrap();
         let digest = alt_server_store::cloud_credential_digest(&token).unwrap();
         let device = device.repeat(64);
         (f.store

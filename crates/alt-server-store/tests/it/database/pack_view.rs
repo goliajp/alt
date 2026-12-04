@@ -147,7 +147,7 @@ fn the_references_are_not_read_for_a_caller_who_may_not_read_the_repository() {
     });
     assert!(read >= 5, "{read} scans reported");
     // a token nobody was given, and one with no grant on the repository asked for
-    let unknown = alt_browser_auth::token();
+    let unknown = alt_browser_auth::token().unwrap();
     let refused = reference_scans(&f, |store| {
         assert_eq!(every_way(store, &unknown, "repository"), 0);
         assert_eq!(every_way(store, &f.token, "other"), 0);

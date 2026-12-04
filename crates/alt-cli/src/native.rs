@@ -964,7 +964,7 @@ impl<'a> NativeRepo<'a> {
                 format!("identity '{principal}' already exists; refuse to overwrite").into(),
             );
         }
-        let (sec, pub_) = alt_sign::SecretKey::generate();
+        let (sec, pub_) = alt_sign::SecretKey::generate()?;
         crate::durable::write(&pub_path, pub_.to_text())?;
         write_secret_file(&sec_path, sec.to_text().as_bytes())?;
         if json {

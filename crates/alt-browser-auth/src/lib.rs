@@ -13,6 +13,8 @@ pub enum Error {
     PasswordOperation,
     Request,
     Duration,
+    /// the operating system's random generator gave nothing
+    Random(std::io::ErrorKind),
 }
 
 impl std::fmt::Display for Error {
@@ -25,6 +27,7 @@ impl std::fmt::Display for Error {
             Self::PasswordOperation => f.write_str("password operation unavailable"),
             Self::Request => f.write_str("request origin or session proof is invalid"),
             Self::Duration => f.write_str("invalid session duration"),
+            Self::Random(kind) => write!(f, "operating system random generator failed: {kind}"),
         }
     }
 }
@@ -158,13 +161,13 @@ pub fn validate_token(value: &str) -> Result<()> {
     let secret = value.strip_prefix("alt1_").ok_or(Error::Credential)?;
     validate_secret(secret)
 }
-pub fn secret() -> String {
+pub fn secret() -> std::io::Result<String> {
     let mut raw = [0u8; 32];
-    alt_os::random::fill(&mut raw);
-    raw.iter().map(|b| format!("{b:02x}")).collect()
+    alt_os::random::fill(&mut raw)?;
+    Ok(raw.iter().map(|b| format!("{b:02x}")).collect())
 }
-pub fn token() -> String {
-    format!("alt1_{}", secret())
+pub fn token() -> std::io::Result<String> {
+    Ok(format!("alt1_{}", secret()?))
 }
 pub fn digest(value: &str) -> String {
     alt_hash::blake3::hash(value.as_bytes())
@@ -197,7 +200,7 @@ pub fn password_hash(password: &str) -> Result<String> {
         return Err(Error::Password);
     }
     let mut salt = [0u8; PASSWORD_SALT_LEN];
-    alt_os::random::fill(&mut salt);
+    alt_os::random::fill(&mut salt).map_err(|error| Error::Random(error.kind()))?;
     PasswordHash::new(
         password.as_bytes(),
         &salt,

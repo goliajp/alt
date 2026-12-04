@@ -106,7 +106,7 @@ impl Store {
             }
             None => None,
         };
-        let id = new_id();
+        let id = new_id()?;
         let actor = match new.principal {
             Some(_) if !doer.operator => return Err(Error::Unauthorized),
             Some(actor) => actor,

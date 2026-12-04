@@ -26,11 +26,11 @@ fn keyed(key: &[u8; 32], text: &[u8]) -> String {
 
 impl EmailKeys {
     /// the text of a key file with one new key in it, of the number `number`
-    pub fn generate(number: u32) -> String {
+    pub fn generate(number: u32) -> std::io::Result<String> {
         let mut key = [0u8; 32];
-        alt_os::random::fill(&mut key);
+        alt_os::random::fill(&mut key)?;
         let hex: String = key.iter().map(|byte| format!("{byte:02x}")).collect();
-        format!("{number} {hex}\n")
+        Ok(format!("{number} {hex}\n"))
     }
     pub fn parse(file: &[u8]) -> Result<Self> {
         let text = std::str::from_utf8(file).map_err(|_| REFUSED)?;
@@ -133,10 +133,10 @@ mod tests {
 
     #[test]
     fn a_key_file_has_a_numbered_key_a_line_and_the_newest_makes_the_digests() {
-        let made = EmailKeys::generate(1);
+        let made = EmailKeys::generate(1).unwrap();
         assert!(made.starts_with("1 ") && made.len() == 67 && made.ends_with('\n'));
-        assert_ne!(made, EmailKeys::generate(1));
-        assert!(EmailKeys::generate(12).starts_with("12 "));
+        assert_ne!(made, EmailKeys::generate(1).unwrap());
+        assert!(EmailKeys::generate(12).unwrap().starts_with("12 "));
         let one = format!("1 {}\n", "11".repeat(32));
         let two = format!("{one}2 {}\n", "22".repeat(32));
         let (first, both) = (

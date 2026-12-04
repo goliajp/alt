@@ -91,10 +91,10 @@ fn upload_authority(
     alt_repository_service::authorize_intent(&publication, &current, &auth, limits, time)?;
     Ok(request)
 }
-pub(crate) fn new_id() -> String {
+pub(crate) fn new_id() -> std::io::Result<String> {
     let mut bytes = [0; 16];
-    alt_os::random::fill(&mut bytes);
-    bytes.iter().map(|v| format!("{v:02x}")).collect()
+    alt_os::random::fill(&mut bytes)?;
+    Ok(bytes.iter().map(|v| format!("{v:02x}")).collect())
 }
 impl Store {
     pub(crate) fn selected_locations(
@@ -145,7 +145,7 @@ impl Store {
             }
         }
         let repository = &key.scope.repository_instance_id;
-        let id = new_id();
+        let id = new_id()?;
         let mut tx = self.client.transaction()?;
         let request = upload_authority(
             &mut tx,

@@ -20,6 +20,8 @@ pub enum Error {
     /// and what it failed at is told as its result; whether a part of it has
     /// an outcome that is not known.
     Partly(alt_json::Value, bool),
+    /// the operating system's random generator gave nothing
+    Random(std::io::Error),
 }
 
 impl std::fmt::Display for Error {
@@ -44,6 +46,7 @@ impl std::fmt::Display for Error {
             ),
             Self::Serve(v) => write!(f, "service stopped: {v}"),
             Self::Partly(..) => f.write_str("operator action failed for a part: see its output"),
+            Self::Random(e) => write!(f, "operating system random generator failed: {e}"),
         }
     }
 }

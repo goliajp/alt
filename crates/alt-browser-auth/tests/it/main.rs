@@ -16,7 +16,7 @@ fn public_origin_cookies_and_csrf_are_exactly_bound_without_domain_sharing() {
         assert_eq!(PublicOrigin::parse(bad), Err(Error::Origin), "{bad}");
     }
     let origin = PublicOrigin::parse("https://alt.example").unwrap();
-    let value = token();
+    let value = token().unwrap();
     assert!(
         origin
             .set_cookie(&value, 3600)
@@ -38,7 +38,7 @@ fn public_origin_cookies_and_csrf_are_exactly_bound_without_domain_sharing() {
     );
     assert!(origin.session_cookie(&["__Host-alt_session=bad"]).is_err());
     assert_eq!(origin.session_cookie(&["unrelated=ok"]).unwrap(), None);
-    let proof = secret();
+    let proof = secret().unwrap();
     assert!(
         origin
             .check_mutation(&[origin.as_str()], &[&proof], &digest(&proof))
@@ -58,7 +58,7 @@ fn public_origin_cookies_and_csrf_are_exactly_bound_without_domain_sharing() {
     }
     assert!(
         origin
-            .check_mutation(&[origin.as_str()], &[&secret()], &digest(&proof))
+            .check_mutation(&[origin.as_str()], &[&secret().unwrap()], &digest(&proof))
             .is_err()
     );
     assert!(

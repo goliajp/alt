@@ -144,7 +144,7 @@ impl ByteStore {
         }
         let mut probe = alt_os::temp::NamedTempFile::new_in(&self.root)?;
         let mut random = [0u8; 32];
-        alt_os::random::fill(&mut random);
+        alt_os::random::fill(&mut random)?;
         probe.write_all(&random)?;
         probe.as_file().sync_all()?;
         File::open(&self.root)?.sync_all()?;

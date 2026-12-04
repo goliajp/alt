@@ -81,7 +81,7 @@ impl Store {
     ) -> Result<(String, std::path::PathBuf, crate::Writing)> {
         use std::{io::Write, os::unix::fs::OpenOptionsExt};
         let mut nonce = [0u8; 16];
-        alt_os::random::fill(&mut nonce);
+        alt_os::random::fill(&mut nonce)?;
         let id: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
         let path = self.pack_path(repository, &id)?;
         let writing = crate::writing(&path);

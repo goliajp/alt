@@ -203,7 +203,7 @@ fn op_log_verify_round_trips_signing_and_detects_tampering() {
         .find('\n')
         .map(|i| pos + i)
         .unwrap_or(sigs_body.len());
-    let (rogue_sec, _) = alt_sign::SecretKey::generate();
+    let (rogue_sec, _) = alt_sign::SecretKey::generate().unwrap();
     let rogue_sig_text = rogue_sec.sign(b"a different message").to_text();
     let rogue_sig_text = rogue_sig_text.trim();
     let tampered = format!("{}{rogue_sig_text}{}", &sigs_body[..pos], &sigs_body[nl..]);

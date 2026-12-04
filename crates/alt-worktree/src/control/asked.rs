@@ -64,7 +64,7 @@ impl Among {
     /// [`note`](Self::note), with `made` called each time the note is
     /// made and not held yet.
     fn noted(own: &Path, within: &Path, made: &dyn Fn()) -> io::Result<Among> {
-        let name = note::draw();
+        let name = note::draw()?;
         let dir = within.join(format!("{AMONG}{name}"));
         let content = dir.as_os_str().as_bytes();
         let (note, held) = note::hold(&own.join(NOTES), &name, content, made)?;

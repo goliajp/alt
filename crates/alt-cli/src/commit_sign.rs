@@ -178,7 +178,7 @@ mod tests {
 
     #[test]
     fn embed_then_extract_round_trips() {
-        let (sec, pubk) = SecretKey::generate();
+        let (sec, pubk) = SecretKey::generate().unwrap();
         let sig = sec.sign(SAMPLE);
         let line = alt_sig_line("alice", &sig);
         let signed = embed_alt_sig(SAMPLE, &line).expect("embed");

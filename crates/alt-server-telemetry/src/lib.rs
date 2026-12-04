@@ -203,7 +203,7 @@ impl Metrics {
             registry.register(collector)?;
         }
         let mut boot = [0u8; 16];
-        alt_os::random::try_fill(&mut boot)
+        alt_os::random::fill(&mut boot)
             .map_err(|_| io::Error::other("trace identity unavailable"))?;
         Ok(Arc::new(Self {
             registry,

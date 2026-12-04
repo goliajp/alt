@@ -91,7 +91,7 @@ pub(crate) fn accounts(tx: &mut Transaction<'_>) -> Result<()> {
         let display_name: String = row.get(2);
         let hash: String = row.get(3);
         let state = if row.get(5) { "disabled" } else { "active" };
-        let id = new_id();
+        let id = new_id()?;
         tx.execute(
             "INSERT INTO alt_accounts(id,actor_id,kind,state,administrator,generation,created_at) VALUES($1,$2,'human',$3,$4,$5,$6)",
             &[&id, &actor, &state, &row.get::<_, bool>(4), &row.get::<_, i64>(6), &time],

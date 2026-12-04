@@ -116,7 +116,7 @@ pub fn create(
     if !unread.is_empty() && !with_unread {
         return Err(unread::not_backed_up(&unread));
     }
-    let operation = alt_browser_auth::secret();
+    let operation = alt_browser_auth::secret().map_err(Error::Random)?;
     if let Some(store) = &mut store {
         store.record_backup_event(&operation, alt_server_store::BackupEvent::Started)?;
     }

@@ -847,7 +847,7 @@ fn altd_server_alt_to_alt_clone_push_clone_round_trip() {
 /// caps the server can verify against `<principal>.pub`.
 pub(crate) fn enable_signed_push(client: &Path, server: &Path, principal: &str) {
     use alt_sign::SecretKey;
-    let (sec, pubkey) = SecretKey::generate();
+    let (sec, pubkey) = SecretKey::generate().unwrap();
 
     let client_alt = client.join(".alt");
     std::fs::create_dir_all(client_alt.join("identity")).unwrap();
@@ -1028,7 +1028,7 @@ fn altd_server_rejects_signed_push_from_unknown_principal() {
     ok(alt(cdir.path(), &["clone", &url, client.to_str().unwrap()]));
 
     use alt_sign::SecretKey;
-    let (sec, _pub) = SecretKey::generate();
+    let (sec, _pub) = SecretKey::generate().unwrap();
     let client_alt = client.join(".alt");
     std::fs::create_dir_all(client_alt.join("identity")).unwrap();
     std::fs::write(client_alt.join("identity").join("alice.sec"), sec.to_text()).unwrap();

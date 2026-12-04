@@ -91,10 +91,10 @@ fn field<'a>(part: Option<&'a str>, prefix: &str) -> Result<&'a str> {
         .ok_or(REFUSED)
 }
 
-pub(crate) fn nonce() -> String {
+pub(crate) fn nonce() -> std::io::Result<String> {
     let mut bytes = [0u8; 18];
-    alt_os::random::fill(&mut bytes);
-    STANDARD.encode(bytes)
+    alt_os::random::fill(&mut bytes)?;
+    Ok(STANDARD.encode(bytes))
 }
 
 #[cfg(test)]
@@ -150,7 +150,7 @@ mod tests {
     #[test]
     fn passwords_outside_ascii_are_refused() {
         assert!(Exchange::new("", "pässword", NONCE.into()).is_err());
-        assert_eq!(nonce().len(), 24);
-        assert_ne!(nonce(), nonce());
+        assert_eq!(nonce().unwrap().len(), 24);
+        assert_ne!(nonce().unwrap(), nonce().unwrap());
     }
 }

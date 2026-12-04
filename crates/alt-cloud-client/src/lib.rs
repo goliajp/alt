@@ -18,6 +18,8 @@ pub enum Error {
     Invalid,
     SealedGrant,
     Contract(golia_platform_contract::Error),
+    /// the operating system's random generator gave nothing
+    Random(std::io::Error),
 }
 
 impl std::fmt::Display for Error {
@@ -30,6 +32,7 @@ impl std::fmt::Display for Error {
                 f.write_str("sealed platform grant does not match its credential binding")
             }
             Self::Contract(e) => write!(f, "platform contract validation failed: {e}"),
+            Self::Random(e) => write!(f, "operating system random generator failed: {e}"),
         }
     }
 }
@@ -38,6 +41,7 @@ impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Contract(e) => Some(e),
+            Self::Random(e) => Some(e),
             _ => None,
         }
     }
@@ -233,7 +237,7 @@ impl GrantSealer {
     pub fn seal(&self, grant: &Secret, local_credential_digest: &str) -> Result<String> {
         let aad = self.aad(local_credential_digest)?;
         let mut nonce = [0; 24];
-        alt_os::random::fill(&mut nonce);
+        alt_os::random::fill(&mut nonce).map_err(Error::Random)?;
         let ciphertext =
             aead::encrypt(self.key.as_bytes(), &nonce, &aad, grant.expose().as_bytes());
         let mut sealed = vec![1];

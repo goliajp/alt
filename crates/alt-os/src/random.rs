@@ -2,26 +2,19 @@
 
 use std::io;
 
-/// Fills `buffer` with random bytes.
-///
-/// # Panics
-///
-/// Panics if the operating system refuses to provide random bytes.
-pub fn fill(buffer: &mut [u8]) {
-    if let Err(error) = try_fill(buffer) {
-        panic!("operating system random generator failed: {error}");
-    }
-}
-
-/// Fills `buffer` with random bytes, reporting a failure of the operating
-/// system's generator instead of panicking.
-pub fn try_fill(mut buffer: &mut [u8]) -> io::Result<()> {
+/// Fills `buffer` with random bytes, or fails where the operating system's
+/// generator gives none.
+pub fn fill(mut buffer: &mut [u8]) -> io::Result<()> {
     while !buffer.is_empty() {
         match fill_some(buffer) {
             Ok(filled) => buffer = &mut buffer[filled..],
             Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            // a kernel without the call, or a filter of system calls that
+            // refuses it, which answers `EPERM` by default
             #[cfg(target_os = "linux")]
-            Err(error) if error.raw_os_error() == Some(ENOSYS) => return from_device(buffer),
+            Err(error) if matches!(error.raw_os_error(), Some(ENOSYS | EPERM)) => {
+                return from_device(buffer);
+            }
             Err(error) => return Err(error),
         }
     }
@@ -30,11 +23,14 @@ pub fn try_fill(mut buffer: &mut [u8]) -> io::Result<()> {
 
 #[cfg(target_os = "linux")]
 const ENOSYS: i32 = 38;
+#[cfg(target_os = "linux")]
+const EPERM: i32 = 1;
 
 /// Fills `buffer` from the device of the generator, as a Linux before
-/// 3.17 has no `getrandom` call. `/dev/urandom` gives bytes before its
-/// pool is first seeded, which `getrandom` waits for; a system that has
-/// run its start-up scripts has seeded it.
+/// 3.17 has no `getrandom` call and a filter may refuse it.
+/// `/dev/urandom` gives bytes before its pool is first seeded, which
+/// `getrandom` waits for; a system that has run its start-up scripts has
+/// seeded it.
 #[cfg(target_os = "linux")]
 fn from_device(buffer: &mut [u8]) -> io::Result<()> {
     io::Read::read_exact(&mut std::fs::File::open("/dev/urandom")?, buffer)

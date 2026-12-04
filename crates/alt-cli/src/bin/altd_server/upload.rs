@@ -220,10 +220,10 @@ pub(super) fn handle_info_refs(
             // certificate that names it and this repository. A repository that
             // is not written to gives none: a push to it is refused before
             // its signature is looked at.
-            let nonce_cap: Option<String> = writer.map(|w| {
-                let n = w.nonces.issue();
-                format!("{}={n}", alt_wire::CAP_ALT_NONCE)
-            });
+            let nonce_cap: Option<String> = match writer {
+                Some(w) => Some(format!("{}={}", alt_wire::CAP_ALT_NONCE, w.nonces.issue()?)),
+                None => None,
+            };
             let mut caps_list: Vec<&str> = vec![
                 "report-status",
                 "delete-refs",

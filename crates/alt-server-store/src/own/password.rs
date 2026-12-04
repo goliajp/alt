@@ -5,7 +5,7 @@ use crate::account::record;
 use crate::browser::{PasswordProof, audit_details, binding};
 use crate::store::{instance, integer, now};
 use crate::{Credential, Error, Jsonb, Result, Store};
-use alt_browser_auth::{PublicOrigin, password_hash};
+use alt_browser_auth::PublicOrigin;
 
 impl Store {
     /// The password of the account of the session is `new` from now on. Whoever
@@ -33,9 +33,9 @@ impl Store {
             often(&mut tx, &id)?;
             tx.commit()?;
         }
-        let hash = password_hash(new).map_err(|_| {
-            Error::Precondition("password: 12 characters at least, and 1024 bytes at most")
-        })?;
+        let policy =
+            Error::Precondition("password: 12 characters at least, and 1024 bytes at most");
+        let hash = crate::hashed(new, policy)?;
         let mut tx = self.client.transaction()?;
         crate::account::committed(&mut tx)?;
         // Sessions end here, which revokes their credentials. The row of the

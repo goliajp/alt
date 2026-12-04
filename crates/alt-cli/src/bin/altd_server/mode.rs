@@ -78,11 +78,16 @@ impl Opened {
     }
 
     /// The nonces of the repository `name` in `dir`.
-    fn nonces(&mut self, name: &str, dir: (u64, u64)) -> Arc<NonceTable> {
+    fn nonces(&mut self, name: &str, dir: (u64, u64)) -> std::io::Result<Arc<NonceTable>> {
         let held = |table: &Arc<NonceTable>| Arc::strong_count(table) > 1 || !table.spent();
         self.nonces.retain(|_, table| held(table));
-        let table = self.nonces.entry((name.to_owned(), dir)).or_default();
-        Arc::clone(table)
+        let table = match self.nonces.entry((name.to_owned(), dir)) {
+            std::collections::hash_map::Entry::Occupied(table) => table.into_mut(),
+            std::collections::hash_map::Entry::Vacant(place) => {
+                place.insert(Arc::new(NonceTable::new()?))
+            }
+        };
+        Ok(Arc::clone(table))
     }
 
     /// The writer there is of the repository `name` in `dir`.
@@ -186,7 +191,7 @@ fn opened(
     let store = readers::there(&alt_dir)?.is_some_and(|store| store.is_dir());
     let writer = match (store, known) {
         (true, None) => {
-            let nonces = cache.take().nonces(name, dir);
+            let nonces = cache.take().nonces(name, dir)?;
             let (of, stopped) = ((name.to_owned(), dir), Arc::clone(&cache.take().stopped));
             let opened = open_write_coordinator(alt_dir, nonces, open.try_clone()?, of, stopped)?;
             Some(cache.take().written(name, dir, opened))

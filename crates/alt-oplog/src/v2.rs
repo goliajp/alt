@@ -115,7 +115,7 @@ pub fn create_with(dir: &Path, block_exp: u8) -> std::io::Result<()> {
             return Ok(());
         }
         let mut id = [0u8; 16];
-        alt_os::random::fill(&mut id);
+        alt_os::random::fill(&mut id)?;
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
         let header = block::FileHeader {
             block_exp,

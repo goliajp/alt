@@ -61,7 +61,7 @@ fn cloud_backup_restores_with_fresh_binding_and_rejects_old_credentials() {
         display_name: "Owner".into(),
         capabilities: vec![Capability::UseProduct, Capability::ManageInstance],
     };
-    let token = alt_browser_auth::token();
+    let token = alt_browser_auth::token().unwrap();
     store
         .accept_cloud_login(&token, "sealed-grant", &claims, future(), true)
         .unwrap();
@@ -112,7 +112,7 @@ fn cloud_backup_restores_with_fresh_binding_and_rejects_old_credentials() {
     );
     let mut fresh = claims;
     fresh.lease.audience = restored_config.cloud.unwrap().audience;
-    let fresh_token = alt_browser_auth::token();
+    let fresh_token = alt_browser_auth::token().unwrap();
     restored
         .accept_cloud_login(&fresh_token, "fresh-envelope", &fresh, future(), true)
         .unwrap();

@@ -47,7 +47,7 @@ pub(super) fn opened_or(
                     // under a name of its own: another request, or a command of the
                     // operator, may be writing the same segment out
                     let mut nonce = [0u8; 8];
-                    alt_os::random::fill(&mut nonce);
+                    alt_os::random::fill(&mut nonce)?;
                     let staging =
                         path.with_extension(format!("{}.restore", u64::from_le_bytes(nonce)));
                     std::fs::write(&staging, &bytes)?;

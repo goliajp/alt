@@ -147,7 +147,7 @@ fn a_served_commit_dated_after_its_child_is_not_taken_for_added() {
 fn signed_commits_are_accepted_and_an_unsigned_one_among_them_refuses_all() {
     let (origin, seed) = seeded();
     require_signed_commits(origin.path());
-    let (secret, public) = alt_sign::SecretKey::generate();
+    let (secret, public) = alt_sign::SecretKey::generate().unwrap();
     let trust = origin.path().join(".alt").join("trust");
     std::fs::create_dir_all(&trust).unwrap();
     std::fs::write(trust.join("alice.pub"), public.to_text()).unwrap();

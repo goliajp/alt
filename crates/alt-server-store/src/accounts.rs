@@ -7,7 +7,6 @@ use crate::browser::audit_details;
 use crate::database::Transaction;
 use crate::store::{instance, integer, now};
 use crate::{Credential, Error, Result, Store};
-use alt_browser_auth::password_hash;
 use alt_remote_protocol::DeploymentMode;
 
 /// `hash` is the password of `account` from now on: every session and every
@@ -130,7 +129,7 @@ impl Store {
             doer(&mut tx, &self.spec, by)?;
             tx.commit()?;
         }
-        let hash = password_hash(password).map_err(|_| Error::Precondition("password policy"))?;
+        let hash = crate::hashed(password, Error::Precondition("password policy"))?;
         let mut tx = self.client.transaction()?;
         crate::account::committed(&mut tx)?;
         tx.query_one(
@@ -168,7 +167,7 @@ impl Store {
         if reason.trim().is_empty() || reason.len() > 1024 || reason.chars().any(char::is_control) {
             return Err(Error::Precondition("recovery reason"));
         }
-        let hash = password_hash(password).map_err(|_| Error::Precondition("password policy"))?;
+        let hash = crate::hashed(password, Error::Precondition("password policy"))?;
         let mut tx = self.client.transaction()?;
         crate::account::committed(&mut tx)?;
         tx.query_one(
