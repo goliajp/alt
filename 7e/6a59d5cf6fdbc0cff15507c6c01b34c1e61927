@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: keep 32 MiB of trees for the filter threads, which holds less memory for a few more reads
+author-type: human
+author: doracawl
+touched: crates/alt-commit-graph/src/changed.rs
