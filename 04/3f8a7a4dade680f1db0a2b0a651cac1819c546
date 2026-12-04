@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: fix
+summary: read office files as wps and libreoffice save them
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/sheet_diff.rs
+touched: crates/alt-office/src/sheet_parts.rs
+touched: crates/alt-office/src/sheet_render.rs
+touched: crates/alt-office/src/slides_diff.rs
+touched: crates/alt-office/src/sqref.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/review_corpus.rs
+touched: crates/alt-office/src/tests/review_parts.rs
+touched: crates/alt-office/src/tests/review_sheet.rs
+touched: crates/alt-office/src/word_diff.rs
+touched: crates/alt-office/src/word_parts.rs
+touched: crates/alt-office/src/zip.rs
