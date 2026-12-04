@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: feat
+summary: walk for the untracked cache as git does where a listing tells no kind, past its own git directory and with what the fsmonitor vouches for
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/diff/dirt/git_index.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/untracked.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/untracked/prep.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/untracked/walk.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index_listed.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index_untracked.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index_untracked_kinds.rs
+touched: crates/alt-os/src/dir.rs
+touched: crates/alt-os/src/dir/unix.rs
+touched: crates/alt-os/tests/it/dir.rs
