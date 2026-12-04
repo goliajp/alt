@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: describe .xls conditional format styles as an .xlsx dxf
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/xls.rs
+touched: crates/alt-office-legacy/src/xls/cf.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-legacy/src/xls/sheet.rs
