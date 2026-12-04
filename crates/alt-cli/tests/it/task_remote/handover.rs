@@ -89,7 +89,7 @@ pub(super) fn start(server: &Server, clients: &Clients, root: &Scene, scratch: &
     let Clients { aw, bw, .. } = clients;
     let tools = json!([{"name":"bash","path":"/bin/bash","version_args":["--version"]}]);
     let environment = json!({"PATH":"/usr/bin:/bin"});
-    let probe = value(
+    let runner = value(
         scratch.path(),
         &server.token,
         &[
@@ -102,7 +102,7 @@ pub(super) fn start(server: &Server, clients: &Clients, root: &Scene, scratch: &
             "--json",
         ],
     );
-    let definition = json!({"purpose":"continue across two clients","authority":"owner","allowed_paths":["source.txt"],"auxiliary":[],"exclusions":[],"validation":{"commands":[["bash","gate.sh"]],"cwd":".","environment":{"values":environment,"complete":true},"tools":probe["tools"],"external":[],"validation":{"outputs":[]}}});
+    let definition = json!({"purpose":"continue across two clients","authority":"owner","allowed_paths":["source.txt"],"auxiliary":[],"exclusions":[],"validation":{"commands":[["bash","gate.sh"]],"cwd":".","environment":{"values":environment,"complete":true},"tools":runner["tools"],"external":[],"validation":{"outputs":[]}}});
     let task = value(
         aw,
         &server.token,
