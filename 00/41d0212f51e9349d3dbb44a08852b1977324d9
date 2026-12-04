@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: move the changes of the uncommitted json scene into their own function, and shorten the scene module back
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/json_outputs.rs
+touched: crates/alt-cli/tests/it/json_outputs/history.rs
