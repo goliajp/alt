@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: say what a macos watch test needs where the temporary directory is not on apfs or hdiutil cannot be run
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/tests/it/watch_apfs.rs
+touched: crates/alt-worktree/tests/it/watch_macos.rs
