@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: drop the narrowed usage no error shows any more
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/usage.rs
