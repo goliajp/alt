@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: run the zsh tests with the zsh on PATH where the system has none, and fail where there is no zsh at all
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/complete/shell.rs
+touched: crates/alt-cli/tests/it/complete/told.rs
+touched: crates/alt-cli/tests/it/net/push_heard.rs
+touched: crates/alt-cli/tests/it/prompt/shell.rs
+touched: crates/alt-cli/tests/it/shell.rs
