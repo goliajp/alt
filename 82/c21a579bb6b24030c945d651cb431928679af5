@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: open a directory whose path from the top of a scan is longer than macOS takes a piece at a time
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/walk/kept.rs
+touched: crates/alt-worktree/tests/it/deep.rs
+touched: crates/alt-worktree/tests/it/long_paths.rs
+touched: crates/alt-worktree/tests/it/main.rs
