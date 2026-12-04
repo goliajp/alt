@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: take the replay check and the listing of requests out of claim and query
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request/query.rs
