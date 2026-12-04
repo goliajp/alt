@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: take away the socket and meta a stopped daemon left instead of reading its log
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/src/daemon_log.rs
+touched: crates/alt-cli/src/daemon_meta/left.rs
+touched: crates/alt-cli/src/daemon_meta/owned.rs
