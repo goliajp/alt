@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the first twenty bytes of an index checksum of either hash in a frame
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/v2/ext.rs
+touched: crates/alt-oplog/src/v2/frame.rs
