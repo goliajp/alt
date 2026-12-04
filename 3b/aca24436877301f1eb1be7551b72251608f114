@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: test
+summary: write each script a test runs from a process of its own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/closed_fds.rs
+touched: crates/alt-cli/tests/it/complete/shell.rs
+touched: crates/alt-cli/tests/it/credential_helper.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_refresh.rs
+touched: crates/alt-cli/tests/it/push_no_new_objects.rs
+touched: crates/alt-cli/tests/it/rebase.rs
+touched: crates/alt-cli/tests/it/rebase_merges.rs
+touched: crates/alt-cli/tests/it/remote_url_user/helper.rs
+touched: crates/alt-cli/tests/it/task_delivery.rs
+touched: crates/alt-cli/tests/it/wire_test_server/ended.rs
+touched: crates/alt-cli/tests/it/wire_test_server/held.rs
+touched: crates/alt-testutil/src/lib.rs
+touched: crates/alt-testutil/src/script.rs
