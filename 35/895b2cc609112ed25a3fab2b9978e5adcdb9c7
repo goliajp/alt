@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: end and wait for test processes by their numbers
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_log.rs
+touched: crates/alt-cli/tests/it/daemon_stop.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/old_daemon.rs
+touched: crates/alt-cli/tests/it/scene.rs
+touched: crates/alt-cli/tests/it/scene_ends.rs
