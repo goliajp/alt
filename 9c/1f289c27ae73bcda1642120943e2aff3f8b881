@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: see a rewrite the stat does not show on file systems keeping coarse times
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/coarse_times.rs
+touched: crates/alt-cli/tests/it/main.rs
