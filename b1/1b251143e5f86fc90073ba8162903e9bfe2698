@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: feat
+summary: keep the object store's synced marker with a version 2 log and drop odb.durable there
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-odb/Cargo.toml
+touched: crates/alt-odb/src/head.rs
+touched: crates/alt-odb/src/lib.rs
+touched: crates/alt-odb/src/odb.rs
+touched: crates/alt-odb/src/odb/bound.rs
+touched: crates/alt-odb/src/odb/confirmed.rs
+touched: crates/alt-odb/src/odb/cut.rs
+touched: crates/alt-odb/src/odb/durable.rs
+touched: crates/alt-odb/src/odb/follow.rs
+touched: crates/alt-odb/src/odb/lost.rs
+touched: crates/alt-odb/src/odb/open.rs
+touched: crates/alt-odb/src/odb/runs.rs
+touched: crates/alt-odb/src/odb/sink.rs
+touched: crates/alt-odb/src/place.rs
+touched: crates/alt-odb/src/repair.rs
+touched: crates/alt-odb/src/synced.rs
+touched: crates/alt-odb/src/unsynced/boot_runs.rs
+touched: crates/alt-odb/tests/it/in_log.rs
+touched: crates/alt-odb/tests/it/main.rs
