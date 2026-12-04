@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: limit show and log -p to the paths given, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/combined.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/patch.rs
+touched: crates/alt-cli/src/patch.rs
+touched: crates/alt-cli/src/show.rs
+touched: crates/alt-cli/src/show/diff.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/show_paths.rs
+touched: crates/alt-cli/tests/it/textconv.rs
