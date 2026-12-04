@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: give back the pages past the new end of a large block made smaller
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/heap/mapped.rs
+touched: crates/alt-os/src/heap/mapped/grow.rs
