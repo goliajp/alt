@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: walk every log through the commit graph and hand each commit on as it is reached
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/log_range/walked.rs
+touched: crates/alt-cli/tests/it/commit_graph.rs
