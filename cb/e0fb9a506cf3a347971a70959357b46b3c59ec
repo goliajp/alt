@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: read a row element in its own function and build fixture parts in helpers
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/tests/it/fixtures.rs
