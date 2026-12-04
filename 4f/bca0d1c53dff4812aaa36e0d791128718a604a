@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: a subcommand not given or not known is told as git tells it
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/error.rs
+touched: crates/alt-args/src/lib.rs
+touched: crates/alt-args/src/parse.rs
+touched: crates/alt-args/src/said.rs
+touched: crates/alt-cli/src/machine.rs
+touched: crates/alt-cli/src/machine/parse_error.rs
+touched: crates/alt-cli/src/machine/stray.rs
