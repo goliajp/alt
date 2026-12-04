@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: write out no big snapshot that is kept already, as a small one is not
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/prepared/taken.rs
