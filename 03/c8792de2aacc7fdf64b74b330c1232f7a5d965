@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: count what a peer of altd-server acknowledged as what moved of its response, and log the peer it lets go of
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/http/mod.rs
+touched: crates/alt-cli/src/bin/altd_server/http/paced.rs
+touched: crates/alt-cli/src/bin/altd_server/http/paced/sent.rs
+touched: crates/alt-cli/src/bin/altd_server/http/request.rs
+touched: crates/alt-cli/src/bin/altd_server/http/response.rs
+touched: crates/alt-cli/tests/it/altd_server_slow_readers.rs
