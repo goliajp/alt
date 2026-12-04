@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: group the members of decomposed blobs by member path in gc
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/gc_compression.rs
+touched: crates/alt-cli/tests/it/gc_decomposed.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-odb/src/odb.rs
+touched: crates/alt-odb/src/odb/bulk.rs
+touched: crates/alt-odb/src/odb/decomposed.rs
+touched: crates/alt-prism-zip/src/lib.rs
+touched: crates/alt-prism/src/lib.rs
