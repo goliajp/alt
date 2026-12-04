@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: shrink the formula token and paragraph property readers
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/style.rs
+touched: crates/alt-office-legacy/src/xls/ptg.rs
