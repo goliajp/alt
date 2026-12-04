@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: bring both names of a pair in one tree, so that only their keys send checkout to the file system
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_marks.rs
