@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: check the offset table inside a directory and the shared index freshened on read
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/submodule_index.rs
+touched: crates/alt-git-index/src/ewah.rs
+touched: crates/alt-git-index/src/split.rs
+touched: crates/alt-git-index/tests/it/formats.rs
