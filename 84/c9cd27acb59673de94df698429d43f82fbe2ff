@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: tell a recovery snapshot found nowhere as not found, so a checkout looks for it among the blobs
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/prepared.rs
