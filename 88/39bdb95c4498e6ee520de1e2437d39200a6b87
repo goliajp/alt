@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: hash a big tracked file a block at a time where it is stored as it is
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/delta.rs
+touched: crates/alt-worktree/src/delta/compare.rs
+touched: crates/alt-worktree/src/lib.rs
+touched: crates/alt-worktree/src/watch/scans.rs
+touched: crates/alt-worktree/tests/it/delta_options.rs
+touched: crates/alt-worktree/tests/it/untracked.rs
+touched: crates/alt-worktree/tests/it/watch.rs
