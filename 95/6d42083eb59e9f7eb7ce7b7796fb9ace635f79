@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: judge a named file system by running a task and an intake there
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_filesystems.rs
