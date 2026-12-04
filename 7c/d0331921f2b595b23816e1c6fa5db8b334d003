@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: undo one step at a time, and look for the index before the last add as a delta
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/intent_synced.rs
+touched: crates/alt-cli/tests/it/left_snapshots.rs
+touched: crates/alt-cli/tests/it/recovery_delta.rs
