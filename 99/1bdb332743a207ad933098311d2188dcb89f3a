@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: diff pairs in a module of their own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/diff.rs
+touched: crates/alt-cli/src/native/diff/pairs.rs
