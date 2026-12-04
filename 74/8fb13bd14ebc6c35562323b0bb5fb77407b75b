@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: fuzz office file pairs changed from real files
+author-type: human
+author: doracawl
+touched: fuzz/Cargo.toml
+touched: fuzz/README.md
+touched: fuzz/fuzz_targets/office_pair.rs
