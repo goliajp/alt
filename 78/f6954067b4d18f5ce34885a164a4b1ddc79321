@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: check inner document caps on what is read and tidy word run and paragraph rendering
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/lists.rs
+touched: crates/alt-office-word/src/tests/stories.rs
+touched: crates/alt-office-word/src/word_format.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-office/src/embedded.rs
+touched: crates/alt-office/src/tests/review_embedded.rs
