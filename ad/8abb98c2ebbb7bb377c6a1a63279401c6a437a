@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: let gc write at the level pack.compression or core.compression asks for
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/gc.rs
+touched: crates/alt-cli/tests/it/gc_compression.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-odb/src/lib.rs
+touched: crates/alt-odb/src/odb/bulk.rs
