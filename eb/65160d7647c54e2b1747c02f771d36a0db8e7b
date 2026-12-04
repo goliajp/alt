@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: keep a count of the most arguments with none behind it among the fuzz inputs
+author-type: human
+author: doracawl
+touched: crates/alt-command-protocol/tests/it/fixtures/fuzz/count-of-a-million.hex
