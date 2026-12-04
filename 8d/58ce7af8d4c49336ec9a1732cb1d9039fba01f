@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: cover a format change inside a run, a page duration without automatic advance and repeated hidden columns
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/sheet.rs
+touched: crates/alt-office-odf/src/tests/slides.rs
+touched: crates/alt-office-odf/src/tests/text.rs
