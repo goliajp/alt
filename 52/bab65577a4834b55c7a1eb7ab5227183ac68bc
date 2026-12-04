@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: run a build that writes head_to into the context of a ref transaction beside this one
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mixed_versions/declared.rs
+touched: crates/alt-cli/tests/it/mixed_versions/left.rs
+touched: scripts/old-alt.sh
