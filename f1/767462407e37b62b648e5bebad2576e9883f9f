@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: tell a daemon of this build from the release's by a command the release does not have
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_said.rs
+touched: crates/alt-cli/tests/it/old_daemon.rs
+touched: crates/alt-cli/tests/it/old_release.rs
