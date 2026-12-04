@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: keep .xls rows hidden by default as merged ranges
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/xls_view.rs
