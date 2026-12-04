@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give altd a descriptor not marked close-on-exec and require that a program it starts on macOS does not get it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/closed_fds_served.rs
