@@ -1,0 +1,19 @@
+schema: alt-meta/1
+summary: merge store-density
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/receive.rs
+touched: crates/alt-cli/src/receive/objects.rs
+touched: crates/alt-cli/tests/it/altd_server_landing.rs
+touched: crates/alt-cli/tests/it/altd_server_refused_objects.rs
+touched: crates/alt-store/src/cache.rs
+touched: crates/alt-store/src/group.rs
+touched: crates/alt-store/src/group/encode.rs
+touched: crates/alt-store/src/group/layout.rs
+touched: crates/alt-store/src/group/tests.rs
+touched: crates/alt-store/src/members/frames.rs
+touched: crates/alt-store/src/records.rs
+touched: crates/alt-store/src/repack.rs
+touched: crates/alt-store/src/repack/output.rs
+touched: crates/alt-zstd/src/frame/blocks.rs
+touched: crates/alt-zstd/src/literals.rs
