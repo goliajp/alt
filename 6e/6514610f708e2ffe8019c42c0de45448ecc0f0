@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: feat
+summary: read .ppt slides as shapes and keep slide notes only as paragraphs
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/fixture.rs
+touched: crates/alt-office-legacy/src/fixture/mod.rs
+touched: crates/alt-office-legacy/src/fixture/ppt.rs
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/mod.rs
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/shapes.rs
+touched: crates/alt-office-legacy/src/ppt/style.rs
+touched: crates/alt-office-legacy/src/tests/limits.rs
+touched: crates/alt-office-legacy/src/tests/ppt.rs
+touched: crates/alt-office-slides/src/budget.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office/src/tests/review_legacy.rs
