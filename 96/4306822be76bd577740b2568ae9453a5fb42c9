@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: perf
+summary: copy snapshots into packs a block at a time, read one by a table, take a pack away once its snapshots are synced
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/packed.rs
+touched: crates/alt-cli/src/native/recovery/packed/reclaim.rs
+touched: crates/alt-cli/src/native/recovery/packed/tests.rs
+touched: crates/alt-cli/src/native/recovery/planned.rs
+touched: crates/alt-cli/src/native/recovery/prepared.rs
+touched: crates/alt-cli/tests/it/intent_synced.rs
+touched: crates/alt-cli/tests/it/intent_synced/packed.rs
+touched: crates/alt-cli/tests/it/intent_synced/reclaimed.rs
