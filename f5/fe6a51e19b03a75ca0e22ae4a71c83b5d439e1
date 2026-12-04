@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the git version and the release helpers under their users
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/add_modes.rs
+touched: crates/alt-cli/tests/it/add_star.rs
+touched: crates/alt-cli/tests/it/altd_server_shallow.rs
+touched: crates/alt-cli/tests/it/daemon_said.rs
+touched: crates/alt-cli/tests/it/funcname_drivers.rs
+touched: crates/alt-cli/tests/it/git_since.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/like_git.rs
+touched: crates/alt-cli/tests/it/like_git/since.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/old_daemon.rs
+touched: crates/alt-cli/tests/it/old_daemon/release.rs
+touched: crates/alt-cli/tests/it/old_release.rs
+touched: crates/alt-cli/tests/it/pathspec_git.rs
+touched: crates/alt-cli/tests/it/status_untracked.rs
