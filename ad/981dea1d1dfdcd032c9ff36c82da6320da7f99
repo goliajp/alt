@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a merge stops at the index lock another holds, as in git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/index_file.rs
