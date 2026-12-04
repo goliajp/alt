@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: fix
+summary: start programs with posix_spawn that gives them only the descriptors named, on macOS with POSIX_SPAWN_CLOEXEC_DEFAULT
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/src/exec_step.rs
+touched: crates/alt-cli/src/native/bisect.rs
+touched: crates/alt-cli/src/native/convert.rs
+touched: crates/alt-cli/src/native/convert/filter_process.rs
+touched: crates/alt-cli/src/native/http_auth.rs
+touched: crates/alt-cli/src/native/sequence_editor.rs
+touched: crates/alt-cli/src/native/task/run.rs
+touched: crates/alt-cli/src/native/task/run/transport.rs
+touched: crates/alt-cli/tests/it/closed_fds_served.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-delivery/src/git.rs
+touched: crates/alt-os/src/lib.rs
+touched: crates/alt-os/src/spawn.rs
+touched: crates/alt-os/src/spawn/ffi.rs
+touched: crates/alt-os/src/spawn/start.rs
+touched: crates/alt-os/tests/it/main.rs
+touched: crates/alt-os/tests/it/spawn.rs
+touched: crates/alt-runner/src/process.rs
+touched: crates/alt-runner/src/tools.rs
