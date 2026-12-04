@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: fix
+summary: keep contents entries in paragraph numbers, join split revisions and drop paragraphs deleted with their mark
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/caps.rs
+touched: crates/alt-office-word/src/tests/format.rs
+touched: crates/alt-office-word/src/tests/lists.rs
+touched: crates/alt-office-word/src/tests/stories.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_blocks.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_end.rs
+touched: crates/alt-office-word/src/word_parse.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-office-word/src/word_start.rs
+touched: crates/alt-office-word/src/word_story.rs
+touched: crates/alt-office/src/tests/review_embedded.rs
+touched: fuzz/Cargo.lock
