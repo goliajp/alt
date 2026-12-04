@@ -40,6 +40,7 @@ pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
             Greeted::Ours(stream) => Some(stream),
             Greeted::Other | Greeted::Mute => None,
             Greeted::Silent => {
+                say_ended(alt_dir, "ended as it started");
                 CANNOT_START.store(true, Ordering::Relaxed);
                 None
             }
@@ -148,6 +149,21 @@ pub(super) fn say_cleared(stopped: u32, started: bool) {
             "process {stopped} was stopped, and no other could be started"
         )),
     }
+}
+
+/// Says, once in this process, that the daemon of the repository under
+/// `alt_dir` ended `how`, and where it said why.
+pub(super) fn say_ended(alt_dir: &Path, how: &str) {
+    static SAID: AtomicBool = AtomicBool::new(false);
+    if SAID.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let log = crate::daemon_log::path(alt_dir);
+    let said = format!(
+        "warning: the daemon of this repository {how}; what it said of it is in {}\n",
+        log.display()
+    );
+    let _ = crate::diagnostics::emit(said.as_bytes());
 }
 
 /// A daemon this process started was gone at once and none answered

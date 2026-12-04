@@ -28,6 +28,7 @@ pub mod config_cmd;
 #[cfg(debug_assertions)]
 mod crash;
 pub mod daemon;
+pub mod daemon_log;
 pub mod daemon_meta;
 pub mod diagnostics;
 mod diffstat;

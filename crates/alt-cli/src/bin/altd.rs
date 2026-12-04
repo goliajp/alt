@@ -80,13 +80,18 @@ mod unix {
             .nth(1)
             .map(PathBuf::from)
             .ok_or("usage: altd <alt-dir>")?;
+        alt_cli::daemon_log::logged(&alt_dir.clone(), || served(alt_dir, ready))
+    }
+
+    /// Serves the repository under `alt_dir` until no request comes in time.
+    fn served(alt_dir: PathBuf, ready: Ready) -> Res<()> {
         if alt_odb::reading_past_damage() {
             return Err("altd holds its store open for writers: unset ALT_READ_PAST_DAMAGE".into());
         }
         alt_cli::native::owned::ensure_store_owned(&alt_dir)?;
         let sock_path = alt_dir.join("daemon.sock");
         let (listener, owned) = listening(&alt_dir, &sock_path, ready)?;
-        let (shared, sink) = held(alt_dir)?;
+        let (shared, sink) = held(alt_dir.clone())?;
         let group = Arc::new(GroupCommit::new());
 
         let idle_ms = idle_ms();
@@ -94,7 +99,7 @@ mod unix {
         let mut workers = Workers::new(move |stream| {
             alt_os::stack::cover_thread();
             if let Err(e) = serve(&shared, &group, &sink, stream) {
-                eprintln!("altd: request error: {e}");
+                alt_cli::daemon_log::say(&alt_dir, &format!("request error: {e}"));
             }
         });
 

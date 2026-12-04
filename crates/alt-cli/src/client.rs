@@ -205,7 +205,10 @@ mod imp {
                 Ok(resp) => Outcome::Served(resp),
                 Err(_) => Outcome::LostAfterSend,
             },
-            Err(_) => Outcome::LostAfterSend,
+            Err(_) => {
+                started::say_ended(alt_dir, "ended while it served this command");
+                Outcome::LostAfterSend
+            }
         }
     }
 
@@ -229,6 +232,10 @@ mod imp {
         if running == Daemon::Ours {
             match daemon_meta::greet(sock, STARTS_WITHIN) {
                 Greeted::Ours(stream) => return Some(stream),
+                // one that ends as it is asked to leaves no socket behind
+                Greeted::Silent if sock.exists() => {
+                    started::say_ended(alt_dir, "ended without being asked to");
+                }
                 greeted => mute = matches!(greeted, Greeted::Mute),
             }
         }

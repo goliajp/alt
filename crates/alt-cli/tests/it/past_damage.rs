@@ -212,6 +212,12 @@ fn the_daemon_does_not_start_reading_past_damage() {
         .unwrap();
     assert!(!out.status.success(), "{out:?}");
     assert!(stderr(&out).contains("ALT_READ_PAST_DAMAGE"), "{out:?}");
+    // said where it is kept, its stderr being nobody's once it is started
+    let log = fs::read_to_string(dir.join(".alt/daemon.log")).unwrap();
+    assert!(
+        log.contains("ended: altd holds its store open for writers"),
+        "{log}"
+    );
 }
 
 #[test]
