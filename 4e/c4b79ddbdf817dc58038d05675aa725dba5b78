@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: record the commits a push carries for their notes as altd-server and alt-server both do, by one function, and as a push records them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/meta/pushed.rs
+touched: crates/alt-cli/src/native/push/noted.rs
+touched: crates/alt-cli/src/receive/ref_tx.rs
+touched: crates/alt-cli/tests/it/net/alt_server_noted.rs
+touched: crates/alt-cli/tests/it/net/altd_server_noted.rs
+touched: crates/alt-repository-service/src/noted.rs
+touched: crates/alt-server-store/src/noted.rs
+touched: crates/alt-server/README.md
+touched: docs/recovery.md
