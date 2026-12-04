@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: note damage that verify finds for the next write to mend
+author-type: human
+author: doracawl
+touched: crates/alt-commit-graph/src/graph.rs
