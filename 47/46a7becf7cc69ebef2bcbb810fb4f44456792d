@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: let the threads computing filters share the trees they read
+author-type: human
+author: doracawl
+touched: crates/alt-commit-graph/src/changed.rs
+touched: crates/alt-commit-graph/src/collect.rs
