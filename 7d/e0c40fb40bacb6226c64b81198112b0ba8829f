@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: compare two series versions in format-patch and range-diff with git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/format_patch.rs
+touched: crates/alt-cli/tests/it/format_patch/versions.rs
