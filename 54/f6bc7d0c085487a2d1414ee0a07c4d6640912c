@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: git's hunk writer with every algorithm and whitespace rule
+author-type: human
+author: doracawl
+touched: crates/alt-diff/src/algorithm.rs
+touched: crates/alt-diff/src/compact.rs
+touched: crates/alt-diff/src/emit.rs
+touched: crates/alt-diff/src/histogram_git.rs
+touched: crates/alt-diff/src/lib.rs
+touched: crates/alt-diff/src/myers.rs
+touched: crates/alt-diff/src/patience.rs
+touched: crates/alt-diff/src/space.rs
+touched: crates/alt-merge/src/tuning.rs
