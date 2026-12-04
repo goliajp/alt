@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: bring in names that may be one name where a command is cut short while it asks about them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_left.rs
