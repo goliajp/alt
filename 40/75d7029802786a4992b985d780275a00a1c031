@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: add the store's format declaration, read before anything else of it
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: Cargo.toml
+touched: crates/alt-format/Cargo.toml
+touched: crates/alt-format/src/lib.rs
+touched: crates/alt-format/src/tests.rs
