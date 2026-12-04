@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: share one read budget across compound file streams and cap the directory
+author-type: human
+author: doracawl
+touched: crates/alt-cfb/src/lib.rs
+touched: crates/alt-cfb/src/tests.rs
+touched: crates/alt-cfb/src/write.rs
+touched: fuzz/fuzz_targets/cfb_read.rs
