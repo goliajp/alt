@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: refuse an unknown option of log and show as git's revision parser does
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/error.rs
+touched: crates/alt-args/src/lib.rs
+touched: crates/alt-args/src/option.rs
+touched: crates/alt-cli/src/machine.rs
+touched: crates/alt-cli/src/machine/parse_error.rs
