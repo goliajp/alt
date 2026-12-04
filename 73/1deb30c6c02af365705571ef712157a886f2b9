@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: note the path of every file a sync goes to, for tests that count the syncs of a command
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/durability.rs
+touched: crates/alt-os/src/durability/noted.rs
+touched: crates/alt-os/src/sys/macos.rs
+touched: crates/alt-os/tests/it/main.rs
+touched: crates/alt-os/tests/it/noted.rs
