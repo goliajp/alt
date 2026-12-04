@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: name in a digest of the lines of a log of HEAD the check of its last line, so a log of as many lines with others is another
+author-type: human
+author: doracawl
+touched: crates/alt-refs/src/head_log.rs
+touched: crates/alt-refs/src/head_log/digest.rs
+touched: crates/alt-refs/src/head_log/file.rs
+touched: crates/alt-refs/src/head_log/moves.rs
+touched: crates/alt-refs/src/head_log/tests/kept.rs
+touched: docs/recovery.md
