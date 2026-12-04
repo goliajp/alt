@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: read .xls notes with their authors and text
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/xls_objects.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-legacy/src/xls/objects.rs
+touched: crates/alt-office-legacy/src/xls/records.rs
+touched: crates/alt-office-legacy/src/xls/sheet.rs
