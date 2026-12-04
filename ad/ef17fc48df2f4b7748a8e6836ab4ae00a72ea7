@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: fetch --negotiate-only tells the commits the remote has, as git's negotiator finds them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/fetch.rs
+touched: crates/alt-cli/src/native/fetch/negotiate.rs
+touched: crates/alt-cli/src/native/fetch/negotiate/walk.rs
+touched: crates/alt-cli/src/native/fetch/wire.rs
