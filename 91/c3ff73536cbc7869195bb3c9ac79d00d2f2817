@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: give a merge, pick or revert up where a tree holds a name twice, as git's ort does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/cherry_pick.rs
+touched: crates/alt-cli/src/native/merge.rs
+touched: crates/alt-cli/src/native/merge/duplicates.rs
+touched: crates/alt-cli/src/native/merge/ort.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/native/merge/strategies.rs
+touched: crates/alt-cli/src/native/revert.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/merge_duplicates.rs
