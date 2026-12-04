@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: copy the name of each file a walk stats as words, with no call into the C library
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/walk/name.rs
