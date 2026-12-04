@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: fix
+summary: bound the memory binary documents take and place .doc revisions as a .docx does
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/boxes.rs
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-legacy/src/doc/pictures.rs
+touched: crates/alt-office-legacy/src/doc/text.rs
+touched: crates/alt-office-legacy/src/doc/word95.rs
+touched: crates/alt-office-legacy/src/lib.rs
+touched: crates/alt-office-legacy/src/mem.rs
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/mod.rs
+touched: crates/alt-office-legacy/src/ppt/shapes.rs
+touched: crates/alt-office-legacy/src/tests/limits.rs
+touched: crates/alt-office-legacy/src/xls/cells.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-legacy/src/xls/records.rs
+touched: crates/alt-office-legacy/src/xls/sheet.rs
+touched: crates/alt-office/src/tests/review_legacy_real.rs
