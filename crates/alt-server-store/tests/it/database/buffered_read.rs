@@ -3,6 +3,7 @@ use alt_repository_service::ObjectSource;
 use std::io::Read;
 use std::sync::{Arc, atomic::AtomicBool};
 
+mod empty_lifetime;
 mod final_authority;
 
 struct Buffered {
@@ -303,64 +304,6 @@ fn buffered_reads_drop_results_after_current_authority_changes() {
             );
             assert_eq!(f.counts(), (1, 1, 1));
         }
-    }
-}
-
-#[test]
-#[ignore = "requires isolated PostgreSQL; checks empty snapshot expiry and failures before computation"]
-fn buffered_reads_check_initial_authority_and_empty_snapshot_lifetime() {
-    for metadata in [false, true] {
-        let mut f = Fixture::new();
-        let credential = f.credential.clone();
-        let read = if metadata {
-            f.store
-                .read_metadata_snapshot(&credential, "repository", 60_000)
-        } else {
-            f.store
-                .read_snapshot(&credential, "repository", 60_000, 1000)
-        }
-        .unwrap();
-        f.store
-            .set_grants(&credential, "repository", "owner", false, false, &[])
-            .unwrap();
-        assert!(
-            f.store
-                .with_snapshot_objects(
-                    &credential,
-                    &read,
-                    |_| -> alt_server_store::Result<()> {
-                        panic!("must reject before local computation")
-                    },
-                    |_| Ok(credential.clone())
-                )
-                .is_err()
-        );
-        f.store
-            .set_grants(&credential, "repository", "owner", true, true, &grants())
-            .unwrap();
-        let read = if metadata {
-            f.store
-                .read_metadata_snapshot(&credential, "repository", 1000)
-        } else {
-            f.store.read_snapshot(&credential, "repository", 1000, 1000)
-        }
-        .unwrap();
-        assert_eq!(read.objects().count(), 0);
-        let result = f.store.with_snapshot_objects(
-            &credential,
-            &read,
-            |_| {
-                std::thread::sleep(std::time::Duration::from_millis(1100));
-                Ok(())
-            },
-            |_| Ok(credential.clone()),
-        );
-        assert!(matches!(
-            result,
-            Err(alt_server_store::Error::Precondition(
-                "read snapshot expired"
-            ))
-        ));
     }
 }
 
