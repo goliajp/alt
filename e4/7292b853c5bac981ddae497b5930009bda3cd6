@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: perf
+summary: count decoded frames by the pages they wrote, not the room they hold
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/buffer.rs
+touched: crates/alt-store/src/cache.rs
+touched: crates/alt-store/src/members/frames.rs
+touched: crates/alt-zstd/src/enc/mod.rs
+touched: crates/alt-zstd/src/enc/seq.rs
+touched: crates/alt-zstd/src/enc/strong/mod.rs
+touched: crates/alt-zstd/src/enc/strong/parse.rs
+touched: crates/alt-zstd/src/enc/strong/price.rs
+touched: crates/alt-zstd/src/enc/strong/tree.rs
+touched: crates/alt-zstd/src/frame/tests.rs
+touched: crates/alt-zstd/tests/it/main.rs
+touched: crates/alt-zstd/tests/it/strong.rs
