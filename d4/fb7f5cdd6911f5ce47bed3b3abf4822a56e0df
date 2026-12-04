@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: lay the snapshot's entries out in columns, a cache line of what a scan compares for each, ids apart
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/scan_version.rs
+touched: crates/alt-worktree/src/snapshot.rs
+touched: crates/alt-worktree/src/snapshot/file.rs
+touched: crates/alt-worktree/src/snapshot/journal.rs
+touched: crates/alt-worktree/src/snapshot/layout.rs
+touched: crates/alt-worktree/src/snapshot/load.rs
+touched: crates/alt-worktree/src/snapshot/rows.rs
