@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: attach the hfs+ image in a named directory and detach it by its device
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_filesystems.rs
