@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: @{upstream} and @{u} are read in any case, as git reads them
+author-type: human
+author: doracawl
+touched: crates/alt-repo/src/revspec.rs
