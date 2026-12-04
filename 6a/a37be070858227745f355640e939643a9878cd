@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: short usage for -h and git's answer to unknown options
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/brief.rs
+touched: crates/alt-args/src/complete.rs
+touched: crates/alt-args/src/error.rs
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/src/lib.rs
+touched: crates/alt-args/src/option.rs
+touched: crates/alt-args/src/parse.rs
+touched: crates/alt-args/src/scope.rs
+touched: crates/alt-cli/src/machine.rs
+touched: crates/alt-cli/src/machine/parse_error.rs
