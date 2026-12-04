@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: write a snapshot of a version before 4 in the rows those versions read, and expect version 4 of this build
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mixed_versions/scan_version.rs
+touched: crates/alt-cli/tests/it/scan_version.rs
