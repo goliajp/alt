@@ -23,6 +23,8 @@ pub struct Matches {
     /// `--` was written where a positional is kept for the words after
     /// it, and none followed
     pub(crate) dashes_alone: bool,
+    /// the id of each value given, in the order of the words
+    pub(crate) order: Vec<&'static str>,
 }
 
 const CHECKED: &str = "values are checked while parsing";
@@ -55,6 +57,12 @@ impl Matches {
     /// what a command line says.
     pub fn dashes_alone(&self) -> bool {
         self.dashes_alone
+    }
+
+    /// The id of each value given on the command line, one per value and
+    /// a flag's appearance, in the order of the words.
+    pub fn order(&self) -> &[&'static str] {
+        &self.order
     }
 
     pub(crate) fn entry(&self, id: &str) -> Option<&Matched> {

@@ -56,6 +56,7 @@ fn level(scope: &Scope, words: &[String], at: &mut usize) -> Result<Matches, Err
         subcommand,
         dashed,
         dashes_alone,
+        order: level.order,
     })
 }
 
@@ -79,6 +80,11 @@ fn spread(matches: &mut Matches, ids: &mut Vec<&'static str>, values: &mut Vec<M
     for value in values.iter() {
         matches.upsert(value.clone());
     }
+}
+
+/// The `Usage:` line of `command`, as its help shows it.
+pub fn usage(command: Command) -> String {
+    crate::usage::full(&Scope::root(command, command.name.to_owned()))
 }
 
 /// Parses `words`, the first of which is the program path.

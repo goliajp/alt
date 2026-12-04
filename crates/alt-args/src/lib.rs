@@ -70,7 +70,7 @@ pub use alt_args_derive::{Args, Parser, Subcommand, ValueEnum};
 pub use arg::Arg;
 pub use error::{Error, ErrorKind};
 pub use matches::{Matched, Matches};
-pub use parse::parse;
+pub use parse::{parse, usage};
 pub use settings::{Computed, Hint, Kind, Preset, Rare, Words};
 pub use spec::{Command, Commands, Item, Items, Node, Spec};
 pub use text::{joined, joined_len};

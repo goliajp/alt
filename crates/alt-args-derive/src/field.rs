@@ -10,6 +10,9 @@ pub(crate) enum Member {
     Flatten,
     /// whether `--` was written; no argument of its own
     Dashed,
+    /// the id of each value given, in the order of the words; no
+    /// argument of its own
+    Order,
     Arg(Box<ArgField>),
 }
 
@@ -123,6 +126,12 @@ impl Member {
                         return Err(Error::new(field.span, "`dashed` is for a `bool`"));
                     }
                     Ok(Member::Dashed)
+                }
+                [entry] if entry.name == "order" && entry.enabled()? => {
+                    if text(&field.ty).replace(' ', "") != "Vec<String>" {
+                        return Err(Error::new(field.span, "`order` is for a `Vec<String>`"));
+                    }
+                    Ok(Member::Order)
                 }
                 _ => Ok(Member::Arg(Box::new(ArgField::parse(field)?))),
             },

@@ -144,6 +144,7 @@ fn members(fields: &[Field], named: &mut Named) -> Result<Members, Error> {
                 format!("<{ty} as ::alt_args::Args>::from_matches(m)")
             }
             Member::Dashed => "m.dashed()".to_owned(),
+            Member::Order => "m.order().iter().map(|id| (*id).to_owned()).collect()".to_owned(),
             Member::Arg(arg) => {
                 members.items.push(arg_item(&arg, named)?);
                 arg_value(&arg)
