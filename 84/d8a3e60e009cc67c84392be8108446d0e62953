@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: an input on which every diff algorithm blames differently
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/blame/inputs.rs
