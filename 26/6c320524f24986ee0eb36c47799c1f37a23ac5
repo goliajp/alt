@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: put back the signal handlers the signal tests replace
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/http/kept/tests.rs
+touched: crates/alt-cli/src/bin/altd_server/http/paced/tests.rs
+touched: crates/alt-pg/src/stream.rs
