@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: name in the graph's reads only ancestors the history has
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/commit_graph.rs
