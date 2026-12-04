@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: refactor
+summary: split opendocument slide and sheet readers to keep functions and files within size
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_format.rs
+touched: crates/alt-office-odf/src/odp_presets.rs
+touched: crates/alt-office-odf/src/odp_timing.rs
+touched: crates/alt-office-odf/src/ods.rs
+touched: crates/alt-office-odf/src/ods_objects.rs
