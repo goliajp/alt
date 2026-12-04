@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: refuse an index edit while another holds the index lock, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery.rs
+touched: crates/alt-cli/src/native/index_file.rs
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/src/native/tree_edit.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/hooks/commit_index.rs
+touched: crates/alt-cli/tests/it/hooks/index_file.rs
