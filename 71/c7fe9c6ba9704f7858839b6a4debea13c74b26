@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: a push remote named but not set up has no refspecs, as in git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/status/v2.rs
+touched: crates/alt-repo/src/revspec/push_target.rs
