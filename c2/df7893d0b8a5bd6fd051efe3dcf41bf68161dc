@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: cherry-pick --empty with no value, and a trailer command beside a running daemon
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/commit_options.rs
+touched: crates/alt-cli/tests/it/hooks/commit_trailers.rs
