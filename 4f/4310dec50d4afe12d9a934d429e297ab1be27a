@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare textconv against git on commits of their own, as show takes no paths
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/textconv.rs
