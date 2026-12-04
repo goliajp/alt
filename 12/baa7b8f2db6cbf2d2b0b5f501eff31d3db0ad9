@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: run the ref store tests of a version 1 log on one, and hold a failed sync and a refused transaction to both formats
+author-type: human
+author: doracawl
+touched: crates/alt-refs/tests/it/anchored.rs
+touched: crates/alt-refs/tests/it/peeled.rs
+touched: crates/alt-refs/tests/it/recorded.rs
+touched: crates/alt-refs/tests/it/refs_lifecycle.rs
+touched: crates/alt-refs/tests/it/synced_note.rs
+touched: crates/alt-refs/tests/it/unconfirmed.rs
