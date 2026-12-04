@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: test
+summary: usage, -h and unknown options beside git
+author-type: human
+author: doracawl
+touched: crates/alt-args/tests/it/brief.rs
+touched: crates/alt-args/tests/it/fixtures/alt.txt
+touched: crates/alt-args/tests/it/fixtures/server.txt
+touched: crates/alt-args/tests/it/hidden.rs
+touched: crates/alt-args/tests/it/main.rs
+touched: crates/alt-args/tests/it/negation.rs
+touched: crates/alt-args/tests/it/reference.rs
+touched: crates/alt-cli/tests/fixtures/args/usage.txt
+touched: crates/alt-cli/tests/it/help_texts.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/merging.rs
+touched: crates/alt-cli/tests/it/hooks/negations.rs
+touched: crates/alt-cli/tests/it/hooks/usage.rs
+touched: crates/alt-cli/tests/it/machine_results.rs
+touched: crates/alt-cli/tests/it/past_damage.rs
