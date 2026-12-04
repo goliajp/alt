@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: chore
+summary: drop a stray build log
+author-type: human
+author: doracawl
+touched: m7-check.log
