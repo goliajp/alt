@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: keep no snapshot of what a reset writes where the index it leaves names that blob
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_edit.rs
+touched: crates/alt-cli/tests/it/intent_synced.rs
+touched: crates/alt-cli/tests/it/intent_synced/kept_once.rs
