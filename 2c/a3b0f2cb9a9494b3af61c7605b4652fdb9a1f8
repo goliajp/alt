@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: push --signed signs with alt's own signature where the server takes one
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push/http.rs
+touched: crates/alt-cli/src/native/push/reach.rs
+touched: crates/alt-cli/src/native/push/send.rs
+touched: crates/alt-cli/tests/it/push.rs
+touched: crates/alt-cli/tests/it/push/signed.rs
