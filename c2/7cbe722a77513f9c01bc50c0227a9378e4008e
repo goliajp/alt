@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: hold every block size to having done each thing over all its seed batches
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/tests/it/v2_counts.rs
+touched: crates/alt-oplog/tests/it/v2_properties.rs
