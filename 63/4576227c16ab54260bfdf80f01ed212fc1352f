@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: compare office documents embedded in word documents within a nesting budget
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office/src/embedded.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/review_embedded.rs
