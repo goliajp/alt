@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: move the write of a marker's slot out of update
+author-type: human
+author: doracawl
+touched: crates/alt-marker/src/lib.rs
