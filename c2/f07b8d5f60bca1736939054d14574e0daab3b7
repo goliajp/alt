@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: test
+summary: compare init and what it makes with git's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/src/native/init/core.rs
+touched: crates/alt-cli/src/native/init/formats.rs
+touched: crates/alt-cli/src/native/init/given.rs
+touched: crates/alt-cli/src/native/init/made.rs
+touched: crates/alt-cli/src/native/init/template.rs
+touched: crates/alt-cli/src/reflog.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/init.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/init_repos.rs
+touched: crates/alt-repo/src/lib.rs
+touched: crates/alt-repo/src/place.rs
