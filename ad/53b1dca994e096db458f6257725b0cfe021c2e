@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: feat
+summary: add range-diff and interdiff
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/apply.rs
+touched: crates/alt-cli/src/apply/names.rs
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/combined/write.rs
+touched: crates/alt-cli/src/file_header.rs
+touched: crates/alt-cli/src/interdiff.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/native/diff.rs
+touched: crates/alt-cli/src/patch.rs
+touched: crates/alt-cli/src/range_diff.rs
+touched: crates/alt-cli/src/range_diff/assign.rs
+touched: crates/alt-cli/src/range_diff/command.rs
+touched: crates/alt-cli/src/range_diff/output.rs
+touched: crates/alt-cli/src/range_diff/patches.rs
