@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: name a big file by one hash of its bytes, told against the index by the store's id
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files.rs
+touched: crates/alt-cli/src/native/checkout_recovery/contents.rs
+touched: crates/alt-cli/src/native/checkout_recovery/contents/before.rs
+touched: crates/alt-cli/src/native/checkout_recovery/contents/streamed.rs
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/recovery/prepared.rs
+touched: crates/alt-cli/src/native/recovery/prepared/taken.rs
