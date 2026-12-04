@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: judge kept ops past an unmade cut as a writer does, read before a torn cut by one generation, and settle a log that keeps an op as decided
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/handle.rs
+touched: crates/alt-oplog/src/handle/repair.rs
+touched: crates/alt-oplog/src/v2.rs
+touched: crates/alt-oplog/src/v2/cut.rs
+touched: crates/alt-oplog/src/v2/cuts.rs
+touched: crates/alt-oplog/src/v2/kept.rs
+touched: crates/alt-oplog/src/v2/repair.rs
+touched: crates/alt-oplog/src/v2/since.rs
+touched: crates/alt-oplog/tests/it/v2_kept_ends.rs
