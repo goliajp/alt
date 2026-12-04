@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: compare a snapshot's bytes but for the number drawn to seal them
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/snapshot.rs
+touched: crates/alt-worktree/src/snapshot/journal.rs
+touched: crates/alt-worktree/src/snapshot/rows.rs
