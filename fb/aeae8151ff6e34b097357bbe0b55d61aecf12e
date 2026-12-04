@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: reset -N makes its entries as add -N does, storing the empty blob, and says them added
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/add/intent.rs
+touched: crates/alt-cli/src/native/reset.rs
+touched: crates/alt-cli/src/native/tree_edit.rs
