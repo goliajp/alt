@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: verify a layer's index by id in place of the order of its commits
+author-type: human
+author: doracawl
+touched: crates/alt-commit-graph/src/graph.rs
+touched: crates/alt-commit-graph/src/layer.rs
+touched: crates/alt-commit-graph/tests/it/order.rs
