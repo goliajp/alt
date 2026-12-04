@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: stop the serving daemon explicitly and tell the wait for the place by a hook instead of by time
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/owned.rs
+touched: crates/alt-cli/tests/it/daemon_started/twice.rs
