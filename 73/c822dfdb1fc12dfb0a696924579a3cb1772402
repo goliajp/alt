@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: end the search for a tree entry at the first entry that sorts after it
+author-type: human
+author: doracawl
+touched: crates/alt-git-codec/src/tree.rs
