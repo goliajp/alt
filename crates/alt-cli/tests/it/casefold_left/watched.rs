@@ -43,7 +43,7 @@ fn scanned(root: &Path, stop: &Stop, why: &str, changed: &str) {
 #[test]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
 fn a_tree_on_a_file_system_that_folds_names_is_scanned_and_status_says_why() {
-    let held = crate::scene::Scene::new_in(&place());
+    let held = crate::scene::Scene::new_in(place());
     let root = held.path();
     let stop = served(root, &["a.txt", "d/b.txt"]);
     // made here, the repository ignores case, as git's does
@@ -57,7 +57,7 @@ fn a_tree_on_a_file_system_that_folds_names_is_scanned_and_status_says_why() {
 #[test]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
 fn a_tree_with_a_directory_marked_to_fold_case_is_scanned_and_status_says_why() {
-    let held = crate::scene::Scene::new_in(&place());
+    let held = crate::scene::Scene::new_in(place());
     // the tree takes names as bytes, but for the one directory marked
     let root = held.path().join("plain");
     std::fs::create_dir(&root).unwrap();
