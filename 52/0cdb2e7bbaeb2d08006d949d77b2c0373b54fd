@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let the gate test reuse the directories a failed release build left
+author-type: human
+author: doracawl
+touched: scripts/test-gate.py
