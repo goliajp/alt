@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: rows cut together and pasted apart are two moves
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/tests/it/review2_limits.rs
