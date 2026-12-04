@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: look up matches where the strongest level's trees passed over a position
+author-type: human
+author: doracawl
+touched: crates/alt-zstd/src/enc/strong/parse.rs
+touched: crates/alt-zstd/src/enc/strong/tree.rs
+touched: crates/alt-zstd/tests/it/strong.rs
