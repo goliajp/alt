@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: hold the clock still where git reads an unknown expiry as now
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/submodule_index.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index_listed.rs
