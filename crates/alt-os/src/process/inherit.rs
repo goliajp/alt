@@ -1,18 +1,41 @@
 //! A program started while another thread makes a socket gets none of
-//! the descriptors of this process: one closed here is closed.
+//! the descriptors of this process it was not handed: one closed here
+//! is closed once every start of a program begun before has returned.
+//! Not sooner: where a program is started by `fork`, as on Linux, its
+//! process holds a copy of every descriptor until it runs the program,
+//! and a start returns only once it does.
 
 use super::{Child, Command, Stdio};
 use crate::socket::{connect_at_once, peer_closed};
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 use std::time::{Duration, Instant};
 
-/// Starts short programs, a few at a time, until `stop` is set.
-fn start_programs(stop: &AtomicBool) {
+/// How many starts of a program were begun, and how many returned.
+#[derive(Default)]
+struct Starts {
+    begun: AtomicUsize,
+    returned: AtomicUsize,
+    stop: AtomicBool,
+}
+
+impl Starts {
+    /// Waits for every start begun so far to return.
+    fn settled(&self) {
+        let begun = self.begun.load(SeqCst);
+        while self.returned.load(SeqCst) < begun {
+            std::hint::spin_loop();
+        }
+    }
+}
+
+/// Starts short programs, a few at a time, until told to stop.
+fn start_programs(starts: &Starts) {
     let mut running: Vec<Child> = Vec::new();
-    while !stop.load(Relaxed) {
+    while !starts.stop.load(SeqCst) {
         running.retain_mut(|child| child.try_wait().unwrap().is_none());
         if running.len() < 32 {
+            starts.begun.fetch_add(1, SeqCst);
             let child = Command::new("sleep")
                 .arg("0.2")
                 .stdin(Stdio::null())
@@ -20,6 +43,7 @@ fn start_programs(stop: &AtomicBool) {
                 .stderr(Stdio::null())
                 .spawn()
                 .unwrap();
+            starts.returned.fetch_add(1, SeqCst);
             running.push(child);
         }
     }
@@ -30,18 +54,18 @@ fn start_programs(stop: &AtomicBool) {
 
 /// Runs `round` over and over for a few seconds while programs start:
 /// the first round that finds what it closed still open ends the test.
-fn while_programs_start(mut round: impl FnMut(usize) -> Result<(), String>) {
-    let stop = AtomicBool::new(false);
+fn while_programs_start(mut round: impl FnMut(usize, &Starts) -> Result<(), String>) {
+    let starts = Starts::default();
     std::thread::scope(|scope| {
-        scope.spawn(|| start_programs(&stop));
+        scope.spawn(|| start_programs(&starts));
         let until = Instant::now() + Duration::from_secs(5);
         let mut found = Ok(());
         let mut rounds = 0;
         while found.is_ok() && Instant::now() < until {
-            found = round(rounds);
+            found = round(rounds, &starts);
             rounds += 1;
         }
-        stop.store(true, Relaxed);
+        starts.stop.store(true, SeqCst);
         if let Err(found) = found {
             panic!("round {rounds}: {found}");
         }
@@ -51,10 +75,11 @@ fn while_programs_start(mut round: impl FnMut(usize) -> Result<(), String>) {
 #[test]
 fn a_socket_closed_while_programs_start_takes_no_connection() {
     let dir = crate::temp::tempdir().unwrap();
-    while_programs_start(|round| {
+    while_programs_start(|round, starts| {
         let sock = dir.path().join(format!("s{}", round % 64));
         let _ = std::fs::remove_file(&sock);
         drop(UnixListener::bind(&sock).unwrap());
+        starts.settled();
         match connect_at_once(&sock) {
             Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => Ok(()),
             reached => Err(format!("a closed socket answered: {reached:?}")),
@@ -66,9 +91,10 @@ fn a_socket_closed_while_programs_start_takes_no_connection() {
 fn a_connection_closed_while_programs_start_is_closed_for_its_peer() {
     let dir = crate::temp::tempdir().unwrap();
     let listener = UnixListener::bind(dir.path().join("s")).unwrap();
-    while_programs_start(|_| {
+    while_programs_start(|_, starts| {
         let client = UnixStream::connect(dir.path().join("s")).unwrap();
         drop(listener.accept().unwrap().0);
+        starts.settled();
         match peer_closed(&client) {
             true => Ok(()),
             false => Err("a closed connection is open for its peer".to_owned()),
