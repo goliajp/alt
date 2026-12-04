@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: style
+summary: clippy and fmt for the push block; record push help
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/push_no_new_objects.rs
+touched: crates/alt-git-serve/src/files.rs
+touched: crates/alt-git-serve/src/update.rs
