@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: move the undo tests of commits, refs, switches and reverts to a module of their own, and mark the altd-server test file as one over the size limit
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server.rs
+touched: crates/alt-cli/tests/it/undo_add.rs
+touched: crates/alt-cli/tests/it/undo_add/commits.rs
