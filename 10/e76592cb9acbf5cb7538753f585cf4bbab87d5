@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let a read of a few moves find them among the ops after the log of HEAD or in its lines
+author-type: human
+author: doracawl
+touched: crates/alt-repo/src/reflog/lately/digest/tests.rs
