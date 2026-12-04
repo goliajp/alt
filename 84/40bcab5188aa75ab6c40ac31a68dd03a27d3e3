@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: number the rare argument settings as the usage line has them
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args/src/arg/rare.rs
