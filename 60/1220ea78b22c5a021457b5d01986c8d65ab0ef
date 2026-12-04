@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: fix
+summary: shorten ids only when one is shown, and pin the layout tests that read log lines by
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/pretty/source.rs
+touched: crates/alt-cli/tests/it/fsck.rs
+touched: crates/alt-cli/tests/it/log_patch.rs
+touched: crates/alt-cli/tests/it/log_tails.rs
+touched: crates/alt-cli/tests/it/log_tails/first_add.rs
+touched: crates/alt-cli/tests/it/mixed_versions.rs
+touched: crates/alt-cli/tests/it/old_daemon.rs
+touched: crates/alt-cli/tests/it/past_damage.rs
+touched: crates/alt-cli/tests/it/power_cut.rs
+touched: crates/alt-cli/tests/it/power_cut/many.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/first_add.rs
+touched: crates/alt-cli/tests/it/power_cut/unread/grown.rs
+touched: crates/alt-cli/tests/it/pretty/settings.rs
+touched: crates/alt-cli/tests/it/show.rs
+touched: crates/alt-cli/tests/it/signing/stopped.rs
+touched: crates/alt-cli/tests/it/step_crash/bench.rs
+touched: crates/alt-cli/tests/it/step_notes.rs
+touched: crates/alt-cli/tests/it/unconfirmed.rs
