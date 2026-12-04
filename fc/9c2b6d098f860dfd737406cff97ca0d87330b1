@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: altd-server ends a refused command line with 129 and an unreadable file with 128
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server.rs
+touched: crates/alt-cli/src/bin/altd_server/check.rs
+touched: crates/alt-cli/tests/it/altd_server_users.rs
