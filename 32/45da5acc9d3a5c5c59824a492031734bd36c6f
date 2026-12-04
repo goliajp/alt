@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the cell reader and the sheet diff short
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
