@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: docs
+summary: describe the logs of each HEAD and the records of pushed commits
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: docs/recovery.md
