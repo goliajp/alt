@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: init given more words shows its synopsis alone, as git's usage(); read the flag of the integer test
+author-type: human
+author: doracawl
+touched: crates/alt-args/tests/it/integer.rs
+touched: crates/alt-cli/src/machine/misuse.rs
+touched: crates/alt-cli/tests/it/hooks/usage/errors.rs
