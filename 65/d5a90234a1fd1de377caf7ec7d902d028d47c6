@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: pick among commits as good as each other, and checkout a tag that is also a file, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/usage-errors.txt
+touched: crates/alt-cli/tests/it/checkout_guess.rs
+touched: crates/alt-cli/tests/it/hooks/bisect_pick.rs
