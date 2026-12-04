@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: decode into any buffer that reserves room, and take whole pages from the system for one
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/lib.rs
+touched: crates/alt-os/src/pages.rs
+touched: crates/alt-zstd/src/execute.rs
+touched: crates/alt-zstd/src/frame.rs
+touched: crates/alt-zstd/src/frame/blocks.rs
+touched: crates/alt-zstd/src/lib.rs
+touched: crates/alt-zstd/src/out.rs
