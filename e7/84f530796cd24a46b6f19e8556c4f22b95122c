@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: style
+summary: format the signing code
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_format.rs
+touched: crates/alt-cli/src/native/signing.rs
+touched: crates/alt-cli/src/native/tag.rs
+touched: crates/alt-cli/src/signing.rs
+touched: crates/alt-cli/src/signing/shown.rs
+touched: crates/alt-cli/src/signing/verify.rs
+touched: crates/alt-cli/tests/it/hooks/gpg_sign.rs
+touched: crates/alt-gpg/src/check.rs
+touched: crates/alt-gpg/src/gpg.rs
+touched: crates/alt-gpg/src/lib.rs
+touched: crates/alt-gpg/src/run.rs
+touched: crates/alt-gpg/src/ssh.rs
+touched: crates/alt-gpg/src/ssh_verify.rs
+touched: crates/alt-gpg/src/tests.rs
