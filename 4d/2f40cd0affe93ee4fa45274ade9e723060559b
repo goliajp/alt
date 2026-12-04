@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: write the scripts other packages run from a process of their own
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-cli/tests/it/corpus_history.rs
+touched: crates/alt-cli/tests/it/credential_helper.rs
+touched: crates/alt-delivery/Cargo.toml
+touched: crates/alt-delivery/src/tests.rs
+touched: crates/alt-server/Cargo.toml
+touched: crates/alt-server/tests/it/database/operator/maintenance.rs
