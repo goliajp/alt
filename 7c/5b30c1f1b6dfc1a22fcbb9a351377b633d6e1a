@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: feat
+summary: clone as git clone does it, with its options and its words
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/clone_args.rs
+touched: crates/alt-cli/src/hooks/around.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/clone.rs
+touched: crates/alt-cli/src/native/clone/checks.rs
+touched: crates/alt-cli/src/native/clone/finish.rs
+touched: crates/alt-cli/src/native/clone/heads.rs
+touched: crates/alt-cli/src/native/clone/place.rs
+touched: crates/alt-cli/src/native/clone/settings.rs
+touched: crates/alt-cli/src/native/fetch.rs
+touched: crates/alt-cli/src/native/fetch/wire.rs
+touched: crates/alt-cli/src/native/remotes.rs
+touched: crates/alt-cli/src/native/switch.rs
+touched: crates/alt-cli/src/native/switch/detach.rs
+touched: crates/alt-cli/tests/fixtures/cli/remotes-push-fetch-clone.txt
