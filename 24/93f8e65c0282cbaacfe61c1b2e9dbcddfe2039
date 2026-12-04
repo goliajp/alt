@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: let a value given after its negation replace the one the negation gave
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/level.rs
