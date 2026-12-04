@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: merge of several commits, resolve options and dirty files against git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/merge_octopus.rs
+touched: crates/alt-cli/tests/it/hooks/merge_pair.rs
