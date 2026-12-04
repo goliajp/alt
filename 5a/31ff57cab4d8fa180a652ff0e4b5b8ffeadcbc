@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: compare opendocument diffs in the cli with git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/diff_odf.rs
+touched: crates/alt-cli/tests/it/diff_office.rs
+touched: crates/alt-cli/tests/it/main.rs
