@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: render word, workbook and deck views in the browser
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/sheet.rs
+touched: crates/alt-web/src/office/tests/fixtures.rs
+touched: crates/alt-web/src/office/tests/sheet.rs
+touched: frontend/src/components/BinaryDiff.tsx
+touched: frontend/src/components/DocumentDiff.tsx
+touched: frontend/src/components/OfficeBits.tsx
+touched: frontend/src/components/SheetDetails.tsx
+touched: frontend/src/components/SlideDeckDiff.tsx
+touched: frontend/src/components/WordDocDiff.tsx
+touched: frontend/src/components/WordNotes.tsx
+touched: frontend/src/components/XlsxGridDiff.tsx
+touched: frontend/src/lib/api.ts
+touched: frontend/src/lib/office.ts
