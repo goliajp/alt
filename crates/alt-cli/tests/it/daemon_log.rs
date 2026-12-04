@@ -21,7 +21,9 @@ fn a_daemon_that_ended_without_being_asked_to_is_told_of_with_its_log() {
     let said = output(root, &["status"], true);
     let _stop = Stop(daemon_pid(root), false);
     assert!(said.status.success(), "{said:?}");
-    let log = root.join(".alt/daemon.log");
+    // the command finds its repository from where it runs, by the path
+    // the system gives for it, which on macOS is not the one it was made at
+    let log = root.canonicalize().unwrap().join(".alt/daemon.log");
     let told = format!(
         "warning: the daemon of this repository ended without being asked to; \
          what it said of it is in {}\n",
