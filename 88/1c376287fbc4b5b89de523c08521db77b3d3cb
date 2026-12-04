@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: test
+summary: read the object store's state from the running boot's word or the log's frames where a version 2 store keeps no marker
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_added_commits.rs
+touched: crates/alt-cli/tests/it/altd_server_unsynced_objects.rs
+touched: crates/alt-cli/tests/it/left_snapshots.rs
+touched: crates/alt-cli/tests/it/log_tails.rs
+touched: crates/alt-cli/tests/it/log_tails/markers.rs
+touched: crates/alt-cli/tests/it/readers/runs.rs
+touched: crates/alt-cli/tests/it/readers/states.rs
+touched: crates/alt-cli/tests/it/sync_order.rs
