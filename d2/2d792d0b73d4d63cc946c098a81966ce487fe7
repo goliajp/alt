@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: fix
+summary: say when office content could not be read or was compared coarsely
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/entry.rs
+touched: crates/alt-office-core/src/seq.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/review_parts.rs
+touched: crates/alt-office/src/tests/review_sheet.rs
+touched: crates/alt-office/src/tests/review_status.rs
+touched: crates/alt-web/src/office.rs
+touched: frontend/src/components/BinaryDiff.tsx
+touched: frontend/src/components/DocumentDiff.tsx
+touched: frontend/src/lib/api.ts
