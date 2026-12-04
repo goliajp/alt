@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: read opendocument notes, hidden rows and columns and protection into the workbook model
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/ods.rs
+touched: crates/alt-office-odf/src/ods_text.rs
+touched: crates/alt-office-odf/src/tests/fixtures.rs
+touched: crates/alt-office-odf/src/tests/limits.rs
+touched: crates/alt-office-odf/src/tests/looks.rs
+touched: crates/alt-office-odf/src/tests/sheet.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/sheet_objects.rs
+touched: crates/alt-office/src/odf.rs
+touched: crates/alt-office/tests/it/odf.rs
