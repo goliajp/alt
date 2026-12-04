@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: chore
+summary: drop unused alt-prism-store and thiserror workspace dependencies
+author-type: human
+author: doracawl
+touched: Cargo.toml
