@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: feat
+summary: read the last checkout of a detached HEAD from the log of its moves, and keep what a read made of the lines for the next
+author-type: human
+author: doracawl
+touched: crates/alt-refs/src/anchored.rs
+touched: crates/alt-refs/src/head_log.rs
+touched: crates/alt-refs/src/head_log/digest.rs
+touched: crates/alt-refs/src/head_log/file.rs
+touched: crates/alt-refs/src/head_log/line.rs
+touched: crates/alt-refs/src/head_log/moves.rs
+touched: crates/alt-refs/src/head_log/project.rs
+touched: crates/alt-refs/src/head_log/projection.rs
+touched: crates/alt-refs/src/head_log/tests.rs
+touched: crates/alt-refs/src/lib.rs
+touched: crates/alt-repo/src/reflog/checkout.rs
+touched: crates/alt-repo/src/reflog/checkout/tests.rs
+touched: crates/alt-repo/src/reflog/lately.rs
+touched: crates/alt-repo/src/reflog/lately/digest.rs
+touched: crates/alt-repo/src/reflog/lately/digest/tests.rs
+touched: crates/alt-repo/src/reflog/lately/moves.rs
+touched: docs/recovery.md
