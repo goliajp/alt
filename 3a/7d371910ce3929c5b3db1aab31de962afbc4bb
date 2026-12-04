@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: feat
+summary: show the previous version in format-patch and read revisions, bases and settings as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/format_patch.rs
+touched: crates/alt-cli/src/format_patch/args.rs
+touched: crates/alt-cli/src/format_patch/base.rs
+touched: crates/alt-cli/src/format_patch/cover.rs
+touched: crates/alt-cli/src/format_patch/diffdiff.rs
+touched: crates/alt-cli/src/format_patch/listed.rs
+touched: crates/alt-cli/src/format_patch/names.rs
+touched: crates/alt-cli/src/format_patch/place.rs
+touched: crates/alt-cli/src/format_patch/progress.rs
+touched: crates/alt-cli/src/format_patch/series.rs
+touched: crates/alt-cli/src/format_patch/sign.rs
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/patch_id.rs
+touched: crates/alt-cli/src/pretty/each.rs
+touched: crates/alt-pretty/src/user.rs
+touched: crates/alt-pretty/src/user/one.rs
