@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold a writer outside a repository to a refusal
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/refused/front.rs
