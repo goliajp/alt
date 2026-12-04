@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: refactor
+summary: move pieces out of the files and functions that grew
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/execution.rs
+touched: crates/alt-cli/src/execution/own.rs
+touched: crates/alt-cli/src/execution/shell.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/add.rs
+touched: crates/alt-cli/src/native/add/lost.rs
+touched: crates/alt-cli/src/native/convert.rs
+touched: crates/alt-cli/src/native/convert/command_line.rs
+touched: crates/alt-cli/src/native/secret_file.rs
+touched: crates/alt-cli/tests/it/readers.rs
+touched: crates/alt-cli/tests/it/readers/files.rs
+touched: crates/alt-cli/tests/it/signing.rs
+touched: crates/alt-cli/tests/it/signing/state.rs
+touched: crates/alt-worktree/src/delta.rs
+touched: crates/alt-worktree/src/delta/seen.rs
+touched: crates/alt-worktree/tests/it/delta.rs
+touched: crates/alt-worktree/tests/it/delta/tree.rs
