@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: read the rare settings of an argument in a module of their own
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/arg.rs
+touched: crates/alt-args/src/arg/rare.rs
