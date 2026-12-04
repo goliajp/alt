@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: leave a log of HEAD a writer or another reader kept since a reader began, in place of writing back the one it made
+author-type: human
+author: doracawl
+touched: crates/alt-refs/src/head_log.rs
+touched: crates/alt-refs/src/head_log/tests/kept.rs
+touched: docs/recovery.md
