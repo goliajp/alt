@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: merge
+summary: plumb2 at its later head, help and usage text recorded again
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/args/usage.txt
