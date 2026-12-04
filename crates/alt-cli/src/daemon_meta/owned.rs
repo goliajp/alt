@@ -378,9 +378,14 @@ mod tests {
                 started
             });
             assert!(!gone.load(Relaxed), "the socket file was gone for a while");
+            let refused: Vec<String> = started
+                .iter()
+                .filter_map(|s| s.as_ref().err())
+                .cloned()
+                .collect();
             started.retain(Result::is_ok);
             let Some(Ok((listener, _lock))) = started.pop() else {
-                panic!("no daemon listens");
+                panic!("no daemon listens: {refused:?}");
             };
             assert!(started.is_empty(), "two daemons listen");
             assert!(matches!(reach(&sock), Reached::Taken(_)));
