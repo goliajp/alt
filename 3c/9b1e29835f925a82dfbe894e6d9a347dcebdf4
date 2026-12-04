@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: hold the fsync barrier of a store sink as a lock file, and let the store lock helpers take lock files only
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/tests/it/sink_barrier.rs
+touched: crates/alt-odb/src/lock.rs
+touched: crates/alt-odb/src/odb/runs.rs
+touched: crates/alt-oplog/src/lock.rs
+touched: crates/alt-oplog/src/v1.rs
+touched: crates/alt-store/src/held.rs
