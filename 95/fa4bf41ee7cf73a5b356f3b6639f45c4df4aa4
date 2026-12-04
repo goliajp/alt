@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: log, show and diff-tree take git's algorithm, whitespace and hunk options
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/diff_out.rs
+touched: crates/alt-cli/src/diff_out/formats.rs
+touched: crates/alt-cli/src/diff_out/lines.rs
+touched: crates/alt-cli/src/funcname.rs
+touched: crates/alt-cli/src/native/diff.rs
+touched: crates/alt-diff/Cargo.toml
+touched: crates/alt-diff/src/out.rs
+touched: crates/alt-diff/src/out/options.rs
+touched: crates/alt-diff/src/out/patch.rs
+touched: crates/alt-diff/src/out/style.rs
