@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a verdict with exit 255 where the bisect terms cannot be read, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/bisect/verdict.rs
+touched: crates/alt-cli/tests/it/hooks/bisect_terms.rs
