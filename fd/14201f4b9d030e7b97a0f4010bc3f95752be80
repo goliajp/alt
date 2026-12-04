@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: pass over positions inside long matches when filling the strongest level's trees
+author-type: human
+author: doracawl
+touched: crates/alt-zstd/src/enc/strong/parse.rs
+touched: crates/alt-zstd/src/enc/strong/tree.rs
