@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: sign commits and merges as -S asks again, as before the merge of the signing line
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/cli/sequence.rs
