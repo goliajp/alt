@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: retry a request cut short at every crash point, in the same boot and after a power cut
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/request_frames.rs
+touched: crates/alt-cli/tests/it/request_frames/retry.rs
