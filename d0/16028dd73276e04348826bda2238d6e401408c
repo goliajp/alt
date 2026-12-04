@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: list a layer's commits in the order a walk goes and look them up by id through an index of their own
+author-type: human
+author: doracawl
+touched: crates/alt-commit-graph/src/format.rs
+touched: crates/alt-commit-graph/src/layer.rs
+touched: crates/alt-commit-graph/src/pending.rs
+touched: crates/alt-commit-graph/src/write.rs
+touched: crates/alt-commit-graph/tests/it/main.rs
+touched: crates/alt-commit-graph/tests/it/order.rs
