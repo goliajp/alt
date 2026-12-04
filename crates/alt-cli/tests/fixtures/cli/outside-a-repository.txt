@@ -15,7 +15,7 @@ exit 128
 err| {"error":{"details":{},"kind":"execution_error","message":"not a git repository (or any of the parent directories): .git","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:2>","retryable":false},"schema_version":1}
 $ [plain] alt show --json
 exit 128
-err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"not a git repository (or any parent): <root>/plain","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
+err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"not a git repository (or any of the parent directories): .git","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
 $ [plain] alt diff --json
 exit 128
 err| {"error":{"details":{},"kind":"execution_error","message":"not a git repository (or any of the parent directories): .git","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
@@ -36,7 +36,7 @@ exit 128
 err| {"error":{"details":{},"kind":"execution_error","message":"not a git repository (or any of the parent directories): .git","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
 $ [plain] alt log --json
 exit 128
-err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"not a git repository (or any parent): <root>/plain","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
+err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"not a git repository (or any of the parent directories): .git","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
 $ [plain] alt flow init --json
 exit 128
 err| {"error":{"details":{},"kind":"execution_error","message":"not a git repository (or any of the parent directories): .git","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:7>","retryable":false},"schema_version":1}
