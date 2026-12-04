@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: add a bounded pull xml reader that resolves namespaces
+author-type: human
+author: doracawl
+touched: crates/alt-xml/Cargo.toml
+touched: crates/alt-xml/src/lib.rs
+touched: crates/alt-xml/src/tests.rs
+touched: crates/alt-xml/src/text.rs
