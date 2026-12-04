@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: name the kept-apart paths of a switch shorter
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/switch.rs
