@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: perf
+summary: check members read by key against a crc kept in the pack table
+author-type: human
+author: doracawl
+touched: crates/alt-odb/src/odb/bulk.rs
+touched: crates/alt-odb/src/odb/tabled.rs
+touched: crates/alt-store/src/cache.rs
+touched: crates/alt-store/src/check/groups.rs
+touched: crates/alt-store/src/dict.rs
+touched: crates/alt-store/src/group.rs
+touched: crates/alt-store/src/group/layout.rs
+touched: crates/alt-store/src/group/tests.rs
+touched: crates/alt-store/src/members.rs
+touched: crates/alt-store/src/members/frames.rs
+touched: crates/alt-store/src/repack/place.rs
+touched: crates/alt-store/src/table.rs
+touched: crates/alt-store/src/table/tests.rs
+touched: crates/alt-store/src/table/write.rs
