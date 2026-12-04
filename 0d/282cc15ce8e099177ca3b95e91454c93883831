@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: let the pack pages of a frame go once it is decoded to its end
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/group/layout.rs
+touched: crates/alt-store/src/members/frames.rs
