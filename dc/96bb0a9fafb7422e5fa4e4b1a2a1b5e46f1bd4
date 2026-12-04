@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: split the .xls workbook and sheet readers back under their sizes
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/xls/cells.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-legacy/src/xls/sheet.rs
