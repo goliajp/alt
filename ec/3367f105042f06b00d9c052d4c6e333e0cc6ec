@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: feat
+summary: merge tries the strategies resolve, subtree and several -s as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/sequence.rs
+touched: crates/alt-cli/src/native/merge.rs
+touched: crates/alt-cli/src/native/merge/asked.rs
+touched: crates/alt-cli/src/native/merge/content.rs
+touched: crates/alt-cli/src/native/merge/hooked.rs
+touched: crates/alt-cli/src/native/merge/landing.rs
+touched: crates/alt-cli/src/native/merge/one_file.rs
+touched: crates/alt-cli/src/native/merge/ort.rs
+touched: crates/alt-cli/src/native/merge/renormal.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/native/merge/shift.rs
+touched: crates/alt-cli/src/native/merge/simple.rs
+touched: crates/alt-cli/src/native/merge/strategies.rs
+touched: crates/alt-cli/src/native/merge/threeway.rs
