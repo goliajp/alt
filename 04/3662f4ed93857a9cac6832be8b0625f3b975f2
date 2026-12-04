@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: perf
+summary: list the files of a checkout of many in a snapshot its record names by a change older builds refuse to apply
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery.rs
+touched: crates/alt-cli/src/native/checkout_recovery/hollow.rs
+touched: crates/alt-cli/src/native/checkout_recovery/inverse.rs
+touched: crates/alt-cli/src/native/checkout_recovery/landed.rs
+touched: crates/alt-cli/src/native/checkout_recovery/listed.rs
+touched: crates/alt-cli/src/native/in_progress/step.rs
+touched: crates/alt-cli/src/native/in_progress/step/recover.rs
+touched: crates/alt-cli/src/native/operation.rs
+touched: crates/alt-cli/src/native/recovery/whole/left_by.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/tests/it/checkout_landed.rs
+touched: crates/alt-cli/tests/it/checkout_many.rs
+touched: crates/alt-cli/tests/it/intent_synced.rs
+touched: crates/alt-cli/tests/it/intent_synced/reclaimed.rs
+touched: crates/alt-cli/tests/it/mixed_versions.rs
+touched: crates/alt-cli/tests/it/mixed_versions/listed.rs
