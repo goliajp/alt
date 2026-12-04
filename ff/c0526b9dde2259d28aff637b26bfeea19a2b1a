@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: read a cell's own formula text for that cell alone
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/formula_toks.rs
