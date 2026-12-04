@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: scan a long tree that has nothing to read apart from one whose file and link contents are read
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/tests/it/deep.rs
+touched: crates/alt-worktree/tests/it/long_paths.rs
