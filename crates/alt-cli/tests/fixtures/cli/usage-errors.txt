@@ -51,10 +51,10 @@ exit 2
 err| {"error":{"details":{},"kind":"usage","message":"error: invalid value 'nostream' for '<STREAM>'\n  [possible values: stdout, stderr, original-report]\n\nFor more information, try '--help'.\n","next_action":"Correct the arguments and submit a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
 $ [repo] alt show absent --json
 exit 128
-err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"bad revision 'absent'","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
+err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"ambiguous argument 'absent': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
 $ [repo] alt show 不存在-日本語 --json
 exit 128
-err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"bad revision '不存在-日本語'","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
+err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"ambiguous argument '不存在-日本語': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
 $ [repo] alt switch 不存在-日本語 --json
 exit 1
 err| {"error":{"details":{"operation_ids":[]},"kind":"precondition_failed","message":"invalid reference: 不存在-日本語","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:3>","retryable":false},"schema_version":1}

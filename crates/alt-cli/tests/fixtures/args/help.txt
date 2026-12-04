@@ -1398,7 +1398,7 @@ Show commit logs
 Usage: alt log [OPTIONS] [REV]... [-- <PATHS>...]
 
 Arguments:
-  [REV]...         start revision, or a range: `A..B` for what leads to B and not to A, `A...B` for what leads to one of them and not to both; then paths, to show only the commits that change them [default: HEAD]
+  [REV]...         start revision, or a range: `A..B` for what leads to B and not to A, `A...B` for what leads to one of them and not to both; then paths, to show only the commits that change them
   [-- <PATHS>...]  paths, where a word before them could be taken for a revision
 
 Options:

@@ -11,7 +11,7 @@ exit 0
 out| {"schema_version":1,"tags":[]}
 $ [repo] alt log --json
 exit 128
-err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"bad revision 'HEAD'","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
+err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"your current branch 'main' does not have any commits yet","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
 $ [repo] alt diff --json
 exit 0
 out| {"schema_version":1,"files":[]}
@@ -20,7 +20,7 @@ exit 0
 out| {"schema_version":1,"files":[]}
 $ [repo] alt show --json
 exit 128
-err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"bad revision 'HEAD'","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
+err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"your current branch 'main' does not have any commits yet","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
 $ [repo] alt op-log --json
 exit 0
 out| {"schema_version":1,"ops":[{"id":"<id64:0>","request_id":null,"timestamp_ms":<digits>,"principal":{"kind":"human","id":"json-test","session":null},"verb":"init","ref_changes":[{"name":"HEAD","old":null,"new":"@refs/heads/main"}],"workspace":{"name":"default","instance":"<id64:1>"},"inverse_of":null}]}
