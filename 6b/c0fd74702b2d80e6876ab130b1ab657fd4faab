@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: test
+summary: usage errors beside git, and the reference records as git's option parser tells them
+author-type: human
+author: doracawl
+touched: crates/alt-args/tests/it/brief.rs
+touched: crates/alt-args/tests/it/fixtures/alt.txt
+touched: crates/alt-args/tests/it/fixtures/server.txt
+touched: crates/alt-args/tests/it/last.rs
+touched: crates/alt-args/tests/it/negation.rs
+touched: crates/alt-args/tests/it/overrides.rs
+touched: crates/alt-args/tests/it/reference.rs
+touched: crates/alt-args/tests/it/sequence.rs
+touched: crates/alt-cli/tests/it/hooks/usage.rs
+touched: crates/alt-cli/tests/it/hooks/usage/errors.rs
