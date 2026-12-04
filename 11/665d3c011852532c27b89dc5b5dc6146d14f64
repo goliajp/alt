@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: read opendocument master pages as layouts with their text and background formats
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_design.rs
+touched: crates/alt-office-odf/src/odp_format.rs
+touched: crates/alt-office-odf/src/tests/slides.rs
