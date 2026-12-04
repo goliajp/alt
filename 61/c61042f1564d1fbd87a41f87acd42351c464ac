@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: take packs away with resets that change files, and make the mixed repositories first
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/intent_synced/reclaimed.rs
+touched: crates/alt-cli/tests/it/mixed_versions/listed.rs
