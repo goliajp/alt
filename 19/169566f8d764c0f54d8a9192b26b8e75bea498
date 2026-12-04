@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: take server locks and left directory claims on network shares
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/work.rs
+touched: crates/alt-delivery/src/paths.rs
+touched: crates/alt-delivery/src/tests.rs
+touched: crates/alt-os/tests/it/contend.rs
+touched: crates/alt-server/src/operator/provision.rs
+touched: crates/alt-server/src/operator/validate.rs
