@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: refactor
+summary: keep hidden rows as merged ranges and read a zero default height as the gaps
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_objects.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/tests/it/hidden.rs
