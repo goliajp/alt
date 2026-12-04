@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: test
+summary: hold the index checks to git 2.56 beside an older git and cover more boundaries
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/approxidate/tests.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/store.rs
+touched: crates/alt-cli/src/native/diff/dirt/reads.rs
+touched: crates/alt-cli/src/native/diff/dirt/refresh.rs
+touched: crates/alt-cli/src/native/diff/dirt/refresh/racy.rs
+touched: crates/alt-cli/src/native/remotes.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/resolve_undo.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index_listed.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index_monitor.rs
