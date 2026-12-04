@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: read opendocument members up to 256 mib and size the caps to them
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/pkg.rs
+touched: crates/alt-office-odf/src/tests/limits.rs
