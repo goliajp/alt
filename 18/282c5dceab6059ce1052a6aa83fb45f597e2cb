@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: patience and histogram diffs as git makes them, with -w and minimal myers
+author-type: human
+author: doracawl
+touched: crates/alt-diff/src/compact.rs
+touched: crates/alt-diff/src/histogram_git.rs
+touched: crates/alt-diff/src/lib.rs
+touched: crates/alt-diff/src/middle.rs
+touched: crates/alt-diff/src/myers.rs
+touched: crates/alt-diff/src/patience.rs
