@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: report number format changes as ranges and name inserted or removed empty rows and columns
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/blanks.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/sheet_cells.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_formats.rs
+touched: crates/alt-office-sheet/src/sheet_render.rs
+touched: crates/alt-office-sheet/tests/it/formats.rs
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-office-sheet/tests/it/review2.rs
+touched: crates/alt-office-sheet/tests/it/wps_refs.rs
+touched: crates/alt-office/src/tests/review_sheet.rs
