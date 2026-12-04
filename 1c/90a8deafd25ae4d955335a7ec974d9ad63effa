@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: match a pattern of one-byte tokens with at most one star by its two ends and what lies between
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/glob.rs
+touched: crates/alt-worktree/src/glob/class.rs
+touched: crates/alt-worktree/src/glob/tests.rs
