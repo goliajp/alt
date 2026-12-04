@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: switch, checkout and restore options beside git, help and usage records
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/args/usage.txt
+touched: crates/alt-cli/tests/it/switching.rs
+touched: crates/alt-cli/tests/it/switching/options.rs
