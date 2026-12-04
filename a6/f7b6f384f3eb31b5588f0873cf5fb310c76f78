@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold the connections a daemon is sent open until it has taken all it serves at once
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/open_files.rs
