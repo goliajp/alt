@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: tell how to upgrade an operation log of version 1 and repair one that keeps an operation
+author-type: human
+author: doracawl
+touched: docs/recovery.md
