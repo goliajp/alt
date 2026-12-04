@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: go on with what is left of a timed read or wait that a signal breaks into, not its whole time again
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/bin/altd_server/http/kept.rs
+touched: crates/alt-cli/src/bin/altd_server/http/kept/tests.rs
+touched: crates/alt-pg/src/stream.rs
