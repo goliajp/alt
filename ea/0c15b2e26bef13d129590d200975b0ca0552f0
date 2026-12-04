@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: docs
+summary: list the environment variables alt reads, and test the list against the programs
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-cli/src/bin/altd_server.rs
+touched: crates/alt-cli/tests/it/daemon_idle.rs
+touched: crates/alt-cli/tests/it/environment.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-server/README.md
+touched: docs/environment.md
