@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: a check a command runs before reading its words; tests beside git for abbreviations and subcommands
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/describe.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args/src/parse.rs
+touched: crates/alt-args/src/spec.rs
+touched: crates/alt-args/tests/it/brief.rs
+touched: crates/alt-args/tests/it/brief/parser.rs
+touched: crates/alt-cli/tests/it/hooks/usage.rs
+touched: crates/alt-cli/tests/it/hooks/usage/errors.rs
+touched: crates/alt-cli/tests/it/hooks/usage/parser.rs
