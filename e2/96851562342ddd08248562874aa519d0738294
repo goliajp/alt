@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: perf
+summary: decode records that are not group members straight into the caller's buffer
+author-type: human
+author: doracawl
+touched: crates/alt-odb/src/odb.rs
+touched: crates/alt-odb/src/odb/tabled.rs
+touched: crates/alt-odb/src/reads.rs
+touched: crates/alt-store/src/blob.rs
+touched: crates/alt-store/src/blob/read.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-store/src/members.rs
+touched: crates/alt-store/src/members/frames.rs
+touched: crates/alt-store/src/onto.rs
+touched: crates/alt-store/tests/it/main.rs
+touched: crates/alt-store/tests/it/read_into.rs
