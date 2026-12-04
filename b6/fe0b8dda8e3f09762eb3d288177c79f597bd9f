@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hide every row including the first
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/tests/it/hidden.rs
