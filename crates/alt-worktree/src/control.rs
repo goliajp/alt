@@ -31,8 +31,8 @@ const CLOCK: &str = ".clock";
 pub(crate) const FORMS: &str = ".forms\u{e4}";
 pub(crate) const FORMS_APART: &str = ".formsa\u{308}";
 
-/// Where this process puts the probe it reads the clock of `dir` from.
-pub(crate) fn clock_probe(dir: &Path) -> PathBuf {
+/// Where this process puts the mark it reads the clock of `dir` from.
+pub(crate) fn clock_mark(dir: &Path) -> PathBuf {
     dir.join(format!("{CLOCK}{}", std::process::id()))
 }
 
@@ -49,7 +49,7 @@ pub(crate) fn put(path: &Path, bytes: &[u8]) -> std::io::Result<std::fs::Metadat
     Ok(meta)
 }
 
-/// Removes the temporary files of `path` and the probes beside it
+/// Removes the temporary files of `path` and the clock marks beside it
 /// whose process is gone. One that belongs to a process of another
 /// machine sharing the directory may go too: that process then keeps no
 /// snapshot this time, which costs it a second read of the files.

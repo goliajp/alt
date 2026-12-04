@@ -186,11 +186,11 @@ needs_casefold_dir() {
 # whether the directory $1 takes names differing in case for one; 2 where
 # it cannot be written in
 folds() {
-    probe=$1/.gate-case-probe.$$
+    tried=$1/.gate-case-tried.$$
     # in a subshell: a redirection that fails ends some shells
-    ( : > "$probe" ) 2>/dev/null || return 2
-    [ -e "$1/.GATE-CASE-PROBE.$$" ] || { rm -f "$probe"; return 1; }
-    rm -f "$probe"
+    ( : > "$tried" ) 2>/dev/null || return 2
+    [ -e "$1/.GATE-CASE-TRIED.$$" ] || { rm -f "$tried"; return 1; }
+    rm -f "$tried"
 }
 
 # takes the directory ALT_CASEFOLD_DIR names for the casefold tests of the

@@ -167,7 +167,7 @@ fn interrupted_received_task_adoption_can_be_explicitly_reauthorized() {
     );
     let tools = json!([{"name":"bash","path":"/bin/bash","version_args":["--version"]}]);
     let environment = json!({"PATH":"/usr/bin:/bin"});
-    let probe = value(
+    let runner = value(
         scratch.path(),
         &server.token,
         &[
@@ -180,7 +180,7 @@ fn interrupted_received_task_adoption_can_be_explicitly_reauthorized() {
             "--json",
         ],
     );
-    let definition = json!({"purpose":"resume an interrupted explicit adoption","authority":"owner","allowed_paths":["source.txt"],"auxiliary":[],"exclusions":[],"validation":{"commands":[["bash","gate.sh"]],"cwd":".","environment":{"values":environment,"complete":true},"tools":probe["tools"],"external":[],"validation":{"outputs":[]}}});
+    let definition = json!({"purpose":"resume an interrupted explicit adoption","authority":"owner","allowed_paths":["source.txt"],"auxiliary":[],"exclusions":[],"validation":{"commands":[["bash","gate.sh"]],"cwd":".","environment":{"values":environment,"complete":true},"tools":runner["tools"],"external":[],"validation":{"outputs":[]}}});
     let task = value(
         &aw,
         &server.token,

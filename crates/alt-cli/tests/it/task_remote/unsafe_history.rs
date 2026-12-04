@@ -126,7 +126,7 @@ fn a_task_of_a_history_with_a_name_git_fsck_refuses_is_taken_and_received_where_
     );
     let tools = json!([{"name":"bash","path":"/bin/bash","version_args":["--version"]}]);
     let environment = json!({"PATH":"/usr/bin:/bin"});
-    let probe = value(
+    let runner = value(
         scratch.path(),
         &server.token,
         &[
@@ -139,7 +139,7 @@ fn a_task_of_a_history_with_a_name_git_fsck_refuses_is_taken_and_received_where_
             "--json",
         ],
     );
-    let definition = json!({"purpose":"a task over a history the server holds","authority":"owner","allowed_paths":["source.txt"],"auxiliary":[],"exclusions":[],"validation":{"commands":[["bash","gate.sh"]],"cwd":".","environment":{"values":environment,"complete":true},"tools":probe["tools"],"external":[],"validation":{"outputs":[]}}});
+    let definition = json!({"purpose":"a task over a history the server holds","authority":"owner","allowed_paths":["source.txt"],"auxiliary":[],"exclusions":[],"validation":{"commands":[["bash","gate.sh"]],"cwd":".","environment":{"values":environment,"complete":true},"tools":runner["tools"],"external":[],"validation":{"outputs":[]}}});
     let task = value(
         &aw,
         &server.token,

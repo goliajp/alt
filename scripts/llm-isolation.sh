@@ -35,7 +35,7 @@ for source_root in crates vendor fuzz; do
         exit 1
     fi
 done
-# probe: the one known HTTP edge must show up, or cargo tree itself
+# a check of the check: the one known HTTP edge must show up, or cargo tree itself
 # failed and every check below would pass vacuously
 if ! dependents ureq 1 | grep -qx alt-wire-http; then
     echo "llm isolation: cannot read the dependency graph" >&2
