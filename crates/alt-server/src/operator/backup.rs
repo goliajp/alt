@@ -33,6 +33,22 @@ const EMAIL_KEY: &str = "email.key";
 /// with such.
 type Found<'a> = (&'a str, Vec<Unread>, (alt_server_store::Read, bool));
 
+/// Whether `recipient` reads as an age recipient: a classic X25519 one
+/// (`age1…`, 62 characters) or a post-quantum hybrid one (`age1pq1…`,
+/// about two thousand, what age-keygen makes from age 1.4 on). Both are
+/// lowercase bech32; the age that encrypts says whether it can use it.
+fn age_recipient(recipient: &str) -> bool {
+    let most = match recipient.starts_with("age1pq1") {
+        true => 2048,
+        false => 128,
+    };
+    recipient.starts_with("age1")
+        && recipient.len() <= most
+        && recipient
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+}
+
 /// The directory `path` is in, where what a command writes on its way to `path`
 /// is put: on the disk `path` is on, not among the temporary files of the host,
 /// which may be small or kept in memory, and a backup is as large as the bytes
@@ -96,13 +112,10 @@ pub fn create(
     };
     // what the operator gave is looked at before the objects are read, which
     // takes long
-    if !recipient.starts_with("age1")
-        || recipient.len() > 128
-        || !recipient
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
-    {
-        return Err(Error::Config("backup requires an age X25519 recipient"));
+    if !age_recipient(recipient) {
+        return Err(Error::Config(
+            "backup requires an age recipient (X25519, or post-quantum ML-KEM-768 + X25519)",
+        ));
     }
     if output.try_exists().map_err(|_| Error::File)? {
         return Err(Error::Config("backup output must be a new directory"));
@@ -266,4 +279,30 @@ fn create_inner(
     // manifests identify an incomplete backup even if the payload exists.
     create_private(&output.join("manifest.json"), &completed)?;
     Ok(manifest)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::age_recipient;
+
+    #[test]
+    fn an_age_recipient_is_a_classic_or_a_post_quantum_one() {
+        let classic = "age1lvyvwawkr0mcnnnncaghunadrqkmuf9e6507x9y920xxpp866cnql7dp2z";
+        assert!(age_recipient(classic));
+        // as long as the recipients age-keygen makes from age 1.4 on
+        let hybrid = format!("age1pq1{}", "q".repeat(1952));
+        assert!(age_recipient(&hybrid));
+        let longer = format!("age1pq1{}", "q".repeat(2048));
+        let long_classic = format!("age1{}", "q".repeat(125));
+        for refused in [
+            "nobody",
+            "age1LVY",
+            "AGE1abc",
+            "age1 abc",
+            &longer,
+            &long_classic,
+        ] {
+            assert!(!age_recipient(refused), "{refused}");
+        }
+    }
 }

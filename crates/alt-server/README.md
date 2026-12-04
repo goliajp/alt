@@ -1175,7 +1175,8 @@ immutable browser journal and explicit file reselection after a reload.
 
 `backup` creates a **disaster recovery backup**, including the receipt signing
 key, the email key, password hashes and credential records. It is distinct from portable
-migration. `age` (X25519 recipient/identity) and PostgreSQL `pg_dump`/`pg_restore`
+migration. `age` (an X25519 recipient and identity, or a post-quantum ML-KEM-768 + X25519
+one, which age-keygen makes by default from age 1.4 and age 1.3 or later reads) and PostgreSQL `pg_dump`/`pg_restore`
 matching the database major version must be on the operator's `PATH`. Keep the
 age private identity off the server, and retain the receipt public key from
 `health` independently of the backup. The current acceptance tools are
