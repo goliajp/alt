@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: drop the directory hint no recovery reaches, and pin that a directory where a file goes is left unsaid
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery/finish/told.rs
+touched: crates/alt-cli/tests/it/checkout_reboot/since/kinds.rs
