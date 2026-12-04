@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a sheet whose position is not a substream start
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/xls.rs
+touched: crates/alt-office-legacy/src/xls/sheet.rs
+touched: fuzz/fuzz_targets/legacy_doc.rs
