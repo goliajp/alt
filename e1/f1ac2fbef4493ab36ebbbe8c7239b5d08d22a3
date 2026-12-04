@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: check that a workspace killed before it renames what it wrote is finished with nothing left beside its files
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/checkout_many.rs
