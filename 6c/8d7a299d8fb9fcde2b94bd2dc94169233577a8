@@ -1,0 +1,27 @@
+schema: alt-meta/1
+type: feat
+summary: options that do not go together, missing and extra arguments as git tells them
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/error.rs
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/src/lib.rs
+touched: crates/alt-args/src/misuse.rs
+touched: crates/alt-args/src/option.rs
+touched: crates/alt-args/src/parse.rs
+touched: crates/alt-args/src/said.rs
+touched: crates/alt-args/src/validate.rs
+touched: crates/alt-cli/src/blame.rs
+touched: crates/alt-cli/src/cli/checkout.rs
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/cli/prepare.rs
+touched: crates/alt-cli/src/cli/sequence.rs
+touched: crates/alt-cli/src/machine.rs
+touched: crates/alt-cli/src/machine/misuse.rs
+touched: crates/alt-cli/src/machine/parse_error.rs
+touched: crates/alt-cli/src/native/merge/named.rs
+touched: crates/alt-cli/src/native/switch.rs
+touched: crates/alt-cli/src/native/switch/autostash.rs
+touched: crates/alt-cli/src/native/switch/nothing.rs
+touched: crates/alt-cli/src/sequence_args.rs
