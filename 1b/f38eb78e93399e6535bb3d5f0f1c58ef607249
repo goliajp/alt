@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: have a walk over a cut's checkpoint take the store bounds it says, not the ones the frames before it said
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/v2/checkpoint.rs
+touched: crates/alt-oplog/src/v2/reread.rs
+touched: crates/alt-oplog/src/v2/state.rs
