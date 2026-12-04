@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: keep the pages of a mapping where macOS cannot map them anew, and tell the first failure in the daemon log
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd/serve.rs
+touched: crates/alt-os/src/map.rs
+touched: crates/alt-os/src/map/unix.rs
