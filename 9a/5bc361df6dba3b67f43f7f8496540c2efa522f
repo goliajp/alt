@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: make the description of runs within a cell public for every spreadsheet reader
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/rich_runs.rs
