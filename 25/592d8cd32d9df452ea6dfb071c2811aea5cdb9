@@ -1,0 +1,27 @@
+schema: alt-meta/1
+summary: merge the hide setting of feature/hk4-optblame; command modes, a subcommand only as the first word, options given again, hidden options out of help and completion
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/describe.rs
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/src/arg.rs
+touched: crates/alt-args/src/arg/rare.rs
+touched: crates/alt-args/src/brief.rs
+touched: crates/alt-args/src/complete.rs
+touched: crates/alt-args/src/help.rs
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/src/level/withdraw.rs
+touched: crates/alt-args/src/said.rs
+touched: crates/alt-args/src/spec.rs
+touched: crates/alt-args/tests/it/brief.rs
+touched: crates/alt-args/tests/it/brief/modes.rs
+touched: crates/alt-args/tests/it/cli.rs
+touched: crates/alt-args/tests/it/fixtures/alt.txt
+touched: crates/alt-args/tests/it/fixtures/server.txt
+touched: crates/alt-args/tests/it/negation.rs
+touched: crates/alt-cli/src/cli.rs
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/tests/fixtures/args/usage.txt
+touched: crates/alt-cli/tests/it/hooks/usage/parser.rs
