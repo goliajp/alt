@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: cover a quiet merge made beside a merge hook
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/quiet_all.rs
