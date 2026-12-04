@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: build the ppt fixture with the compound writer that always succeeds
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/fixture/ppt_saved.rs
