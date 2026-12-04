@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: follow the stops to standard error and record the help of the new options
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/cherry_pick.rs
+touched: crates/alt-cli/tests/it/cherry_pick_resume.rs
+touched: crates/alt-cli/tests/it/hooks/merging.rs
+touched: crates/alt-cli/tests/it/of_late.rs
+touched: crates/alt-cli/tests/it/rebase_merges.rs
