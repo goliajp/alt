@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect the refusal checkout gives two names of one tree that meet in one name
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold_marks.rs
