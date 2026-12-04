@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: keep the descriptor flag constants of spawn to macOS, where they are used
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/spawn/ffi.rs
