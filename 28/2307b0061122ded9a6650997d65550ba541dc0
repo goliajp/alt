@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: ask the daemon for a log in json where a text log runs in place
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/readers/daemon.rs
+touched: crates/alt-commit-graph/tests/it/locators.rs
