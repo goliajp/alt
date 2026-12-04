@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a binary deck shows a text box edited word by word
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/tests/legacy.rs
