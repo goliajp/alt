@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: compare od output and the system regex the same way on every platform
+author-type: human
+author: doracawl
+touched: crates/alt-regex/tests/it/macos_libc.rs
+touched: crates/alt-regex/tests/it/regcomp.rs
