@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: show an opendocument conditional style as the differential format excel writes
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/ods_dxf.rs
+touched: crates/alt-office-odf/src/ods_look_words.rs
+touched: crates/alt-office-odf/src/ods_parts.rs
+touched: crates/alt-office-odf/src/tests/sheet.rs
