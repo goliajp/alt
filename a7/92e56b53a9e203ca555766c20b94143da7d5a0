@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: look for what the user had among every snapshot the reset made
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/intent_synced/reclaimed.rs
