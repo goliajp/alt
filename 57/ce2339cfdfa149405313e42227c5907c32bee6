@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: take a row cut and edited on the way as moved, and tell each cell once
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/moved_rows.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/tests/it/moves.rs
