@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: move writing the staged pack, refs and index out of prepare_export
+author-type: human
+author: doracawl
+touched: crates/alt-delivery/src/git.rs
+touched: crates/alt-delivery/src/git/staged.rs
