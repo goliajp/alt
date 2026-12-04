@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: code deflate tokens against a zlib-style prediction from the content
+author-type: human
+author: doracawl
+touched: crates/alt-reflate/src/lib.rs
+touched: crates/alt-reflate/src/predict.rs
+touched: crates/alt-reflate/src/range.rs
+touched: crates/alt-reflate/tests/it/main.rs
+touched: crates/alt-reflate/tests/it/parse.rs
+touched: crates/alt-reflate/tests/it/predict.rs
