@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: count changed paragraphs past their limit in the word view
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/tests/word.rs
+touched: crates/alt-web/src/office/word.rs
