@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: build opendocument cells with the new look and runs fields
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods.rs
