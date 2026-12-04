@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: fetch in parallel without the lock of the view that starts them, and say ref conflicts as git does over packed refs
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/fetch/conflict.rs
+touched: crates/alt-cli/src/native/fetch/one.rs
+touched: crates/alt-cli/src/native/fetch/parallel.rs
