@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: fuzz .xls pivot cache streams alongside the workbook stream
+author-type: human
+author: doracawl
+touched: fuzz/fuzz_targets/legacy_xls.rs
