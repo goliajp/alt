@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: style
+summary: write the slash a tree's name is compared with as a byte string
+author-type: human
+author: doracawl
+touched: crates/alt-git-codec/src/tree.rs
