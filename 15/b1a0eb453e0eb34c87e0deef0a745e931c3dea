@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: read a directory's own ignore rules in two lines in listed
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/walk/listing.rs
