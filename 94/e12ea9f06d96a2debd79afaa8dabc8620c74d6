@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: three merge bases of three times merge oldest first as in git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/merging.rs
