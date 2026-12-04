@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: fuzz the binary word, excel, formula and powerpoint readers
+author-type: human
+author: doracawl
+touched: fuzz/Cargo.toml
+touched: fuzz/README.md
+touched: fuzz/fuzz_targets/legacy_doc.rs
+touched: fuzz/fuzz_targets/legacy_formula.rs
+touched: fuzz/fuzz_targets/legacy_ppt.rs
+touched: fuzz/fuzz_targets/legacy_xls.rs
