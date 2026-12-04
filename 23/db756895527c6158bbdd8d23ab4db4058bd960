@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell the two versions apart by their compressed size in the part patch test
+author-type: human
+author: doracawl
+touched: crates/alt-web/tests/it/part_patch.rs
