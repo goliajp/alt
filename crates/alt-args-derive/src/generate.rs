@@ -197,7 +197,8 @@ pub(crate) fn parser(input: &Input) -> Result<String, Error> {
     }
     let group = group(&input.name, &members, input.span)?;
     let command = command(
-        HELP_SUBCOMMAND * usize::from(help_subcommand),
+        // as in clap, `help` is a subcommand only beside others
+        HELP_SUBCOMMAND * usize::from(help_subcommand && members.subcommand.is_some()),
         members.subcommand,
         &about,
         &group,
