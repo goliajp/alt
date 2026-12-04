@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: operations under way gone on with in git after a trip through alt
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/export_under_way.rs
+touched: crates/alt-cli/tests/it/export_under_way/carried.rs
+touched: crates/alt-cli/tests/it/export_under_way/kept.rs
+touched: crates/alt-cli/tests/it/export_under_way/trip.rs
