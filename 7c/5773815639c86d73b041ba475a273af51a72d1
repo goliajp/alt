@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: build the module of what a daemon left on unix only
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta.rs
