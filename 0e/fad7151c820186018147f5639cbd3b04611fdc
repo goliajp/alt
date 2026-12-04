@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: declare the request log through the ref store so builds that read no declaration refuse the store
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/identity.rs
+touched: crates/alt-cli/src/request/logged.rs
