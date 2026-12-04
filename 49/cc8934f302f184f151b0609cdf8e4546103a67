@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: test
+summary: hold refusals and what git goes on with to git's own bytes and outcome
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/amend.rs
+touched: crates/alt-cli/tests/it/bisect.rs
+touched: crates/alt-cli/tests/it/branch_moved.rs
+touched: crates/alt-cli/tests/it/branch_start.rs
+touched: crates/alt-cli/tests/it/branch_switch.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/autostash.rs
+touched: crates/alt-cli/tests/it/hooks/refused.rs
+touched: crates/alt-cli/tests/it/hooks/refused/states.rs
+touched: crates/alt-cli/tests/it/merge.rs
+touched: crates/alt-cli/tests/it/merge_criss_cross.rs
+touched: crates/alt-cli/tests/it/operation_state.rs
+touched: crates/alt-cli/tests/it/pick_by_commit.rs
+touched: crates/alt-cli/tests/it/reflog.rs
+touched: crates/alt-cli/tests/it/switch_carry.rs
