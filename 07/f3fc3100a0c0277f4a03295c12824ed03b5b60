@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: alt going on with what git began, and what goes back byte for byte
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/export_under_way.rs
+touched: crates/alt-cli/tests/it/export_under_way/carried.rs
+touched: crates/alt-cli/tests/it/export_under_way/kept.rs
+touched: crates/alt-cli/tests/it/export_under_way/taken_up.rs
+touched: crates/alt-cli/tests/it/export_under_way/trip.rs
