@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: test
+summary: compare the add, rm and version options with git's
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/src/option.rs
+touched: crates/alt-cli/src/native/pathspec/from_file.rs
+touched: crates/alt-cli/src/worktree_args.rs
+touched: crates/alt-cli/src/worktree_args/add.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/add.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/add_edit.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/paths_from_file.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/version.rs
