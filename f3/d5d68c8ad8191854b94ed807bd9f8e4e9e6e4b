@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: merge cleans its message as --cleanup and commit.cleanup say, and keeps MERGE_MSG as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cleanup.rs
+touched: crates/alt-cli/src/cli/sequence.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/native/merge/hooked.rs
+touched: crates/alt-cli/src/native/merge/named.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/native/merge/stat.rs
+touched: crates/alt-cli/src/sequence_args.rs
