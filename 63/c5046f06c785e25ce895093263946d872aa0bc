@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: answer a retried request whose earlier run was cut short before its receipt instead of refusing it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/execution.rs
+touched: crates/alt-cli/src/execution/bind.rs
+touched: crates/alt-cli/src/execution/framed.rs
+touched: crates/alt-cli/src/native/operation.rs
+touched: crates/alt-cli/src/native/operation/unfinished.rs
+touched: crates/alt-cli/src/native/requests.rs
+touched: crates/alt-cli/src/native/unconfirmed.rs
+touched: crates/alt-cli/src/native/unconfirmed/unanswered.rs
+touched: crates/alt-cli/src/request/framed.rs
+touched: crates/alt-oplog/src/handle/settled.rs
+touched: crates/alt-oplog/src/v2/bound.rs
