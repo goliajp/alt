@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: give every run of an ods cell's text the font it shows in
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods_look.rs
+touched: crates/alt-office-odf/src/tests/looks.rs
