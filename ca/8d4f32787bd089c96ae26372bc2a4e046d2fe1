@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a todo list or a tag message the editor did not give as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/editor.rs
+touched: crates/alt-cli/src/native/sequence_editor.rs
+touched: crates/alt-cli/src/native/tag_edit.rs
+touched: crates/alt-cli/tests/it/hooks/refused/emptied.rs
+touched: crates/alt-cli/tests/it/hooks/refused/settings.rs
