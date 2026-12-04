@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: hold a refused push between its look and its write to check another process's commit stays
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/receive.rs
+touched: crates/alt-cli/src/receive/objects.rs
+touched: crates/alt-cli/tests/it/altd_server_landing.rs
+touched: crates/alt-cli/tests/it/altd_server_refused_objects.rs
