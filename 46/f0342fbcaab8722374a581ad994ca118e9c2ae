@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: chore
+summary: regenerate the list item, comment reply and smartart scenes
+author-type: human
+author: doracawl
+touched: scripts/office-corpus/README.md
+touched: scripts/office-corpus/com-ppt.ps1
+touched: scripts/office-corpus/com-word.ps1
+touched: scripts/office-corpus/convert-libreoffice.sh
+touched: scripts/office-corpus/gen-com.ps1
+touched: scripts/office-corpus/reply-libreoffice.bas
+touched: scripts/office-corpus/reply-libreoffice.sh
