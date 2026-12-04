@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a merged tag is checked in the caller, not the daemon
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/gpg_mergetag.rs
