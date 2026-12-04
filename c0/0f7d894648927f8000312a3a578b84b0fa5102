@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: test
+summary: run the mixed-version tests beside the last release
+author-type: human
+author: doracawl
+touched: .gitignore
+touched: crates/alt-cli/tests/it/daemon_said.rs
+touched: crates/alt-cli/tests/it/old_daemon.rs
+touched: crates/alt-cli/tests/it/old_release.rs
+touched: scripts/gate.sh
+touched: scripts/gate_fixture.py
+touched: scripts/llm-isolation.sh
+touched: scripts/old-alt.sh
+touched: scripts/package-internal.py
+touched: scripts/test-gate.py
+touched: scripts/test-llm-isolation.py
