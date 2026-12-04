@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: match a leading double star against a path once per boundary, not once per way of choosing boundaries
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/glob.rs
