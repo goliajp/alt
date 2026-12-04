@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: fetch remotes at once with -j, refuse conflicting refs one by one, and read the terminal width
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/fetch.rs
+touched: crates/alt-cli/src/native/fetch/after.rs
+touched: crates/alt-cli/src/native/fetch/conflict.rs
+touched: crates/alt-cli/src/native/fetch/display.rs
+touched: crates/alt-cli/src/native/fetch/one.rs
+touched: crates/alt-cli/src/native/fetch/parallel.rs
+touched: crates/alt-cli/src/native/fetch/refspec.rs
+touched: crates/alt-os/src/stdio.rs
+touched: crates/alt-wire-http/src/lib.rs
