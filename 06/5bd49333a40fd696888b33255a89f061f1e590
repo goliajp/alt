@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: let a **/ pass by its slash only for no name at all, and ask git check-ignore without -v
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/glob.rs
+touched: crates/alt-worktree/src/ignore/against_git.rs
