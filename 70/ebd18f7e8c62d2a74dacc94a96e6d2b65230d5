@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: say nothing of a daemon that hangs up on a command it hands back
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client.rs
