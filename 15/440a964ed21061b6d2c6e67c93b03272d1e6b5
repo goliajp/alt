@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: take packs away only in a sync that planned snapshots, so the points a command passes stay as before
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/prepared.rs
