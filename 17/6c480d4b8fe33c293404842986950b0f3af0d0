@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: cover time nodes that set no duration in .ppt animations
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_timing.rs
