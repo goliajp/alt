@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: a remote given by path is not looked up under remotes/
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/push/local.rs
+touched: crates/alt-cli/tests/it/push_policy.rs
+touched: crates/alt-repo/src/revspec/pushed.rs
