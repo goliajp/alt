@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: every value of an option kept in order for the command to check, those taken back as well
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/attr.rs
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/src/arg.rs
+touched: crates/alt-args/src/arg/rare.rs
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-args/src/settings.rs
+touched: crates/alt-args/tests/it/brief/modes.rs
