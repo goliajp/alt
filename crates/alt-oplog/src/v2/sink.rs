@@ -17,7 +17,7 @@ use std::path::PathBuf;
 use crate::v2::log::Log;
 use crate::v2::mark::Mark;
 use crate::v2::owed::{Holder, Owed, Shared};
-use crate::v2::tail::{Held, Noted, Place, Tail};
+use crate::v2::tail::{Held, LogFile, Noted, Place, Tail};
 use crate::v2::ticket::{Answer, Ticket};
 use crate::{Op, OpLogError, SyncNamed};
 
@@ -96,7 +96,7 @@ pub(super) fn record(
 ) -> std::io::Result<()> {
     let mut tail = noted.to_sync(reached.generation);
     if tail.synced < reached.target {
-        crate::v2::fsync(of.log)?;
+        of.log.with(crate::v2::fsync)?;
         tail.generation = tail.generation.max(reached.generation);
         tail.raise(reached.target, Some(reached.closes));
         tail.judged = tail.judged.max(reached.target);
@@ -146,7 +146,7 @@ impl Log {
 }
 
 pub(crate) struct Sink {
-    pub(super) file: File,
+    pub(crate) file: crate::lease::Lease,
     pub(super) dir: PathBuf,
     pub(super) boot: Option<[u8; 16]>,
     pub(super) id: [u8; 16],
@@ -159,7 +159,7 @@ impl Sink {
             dir: &self.dir,
             boot: self.boot,
             id: self.id,
-            log: &self.file,
+            log: LogFile::Leased(&self.file),
         }
     }
 
@@ -179,7 +179,10 @@ impl Sink {
         if reached.target != 0
             && !self.covered(&reached)
             && let Some(sync) = self.named()
-            && reached.in_place(&self.file, Mark::read_unlocked(&self.file)?)?
+            && reached.in_place(
+                &*self.file.file()?,
+                Mark::read_unlocked(&*self.file.file()?)?,
+            )?
         {
             sync(&reached.pending)?;
         }
@@ -192,7 +195,7 @@ impl Sink {
     /// left to read the log again.
     fn sync_to(&self, mut reached: Reached) -> Result<(), OpLogError> {
         if reached.target == 0 {
-            crate::v2::fsync(&self.file)?;
+            crate::v2::fsync(&*self.file.file()?)?;
             return Ok(());
         }
         let of = self.beside();
@@ -202,8 +205,8 @@ impl Sink {
             .says()
             .map_or(0, |tail| tail.synced_of(reached.generation));
         reached.synced = reached.synced.max(said);
-        let told = Mark::read(&self.file)?;
-        if !reached.in_place(&self.file, told)? {
+        let told = Mark::read(&*self.file.file()?)?;
+        if !reached.in_place(&*self.file.file()?, told)? {
             let mut account = self.account.lock().unwrap();
             if account.left.same(&reached) {
                 account.left = Reached::default();
@@ -211,13 +214,13 @@ impl Sink {
             account.stale = true;
             let synced = reached.synced.max(account.synced);
             let frame = |owed: &Owed| (owed.end, owed.closes, owed.generation);
-            account.look(|owed| placed(&self.file, told, synced, frame(owed)))?;
+            account.look(|owed| placed(&*self.file.file()?, told, synced, frame(owed)))?;
             return Ok(());
         }
         // with nobody to see to what ops name, no sync is recorded over
         // an op that names something
         if self.named().is_none() && said < reached.target && !reached.pending.is_empty() {
-            crate::v2::fsync(&self.file)?;
+            crate::v2::fsync(&*self.file.file()?)?;
             self.account.lock().unwrap().fsynced(reached.target);
             return Ok(());
         }

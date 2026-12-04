@@ -101,8 +101,12 @@ impl OpLog {
     /// record may begin at any byte, so every byte is tried: one hash of
     /// what would be the record for each byte whose length field fits.
     pub fn passed(&self) -> Result<(u64, u64, Option<u64>), OpLogError> {
-        let (holds, len) = (self.len_bytes, self.file.metadata()?.len());
-        let rest = read_at(&self.file, holds, len.saturating_sub(holds) as usize)?;
+        let (holds, len) = (self.len_bytes, self.file.file()?.metadata()?.len());
+        let rest = read_at(
+            &*self.file.file()?,
+            holds,
+            len.saturating_sub(holds) as usize,
+        )?;
         let whole = (0..rest.len()).find(|&at| {
             let Some(body_len) = rest.get(at..at + 4) else {
                 return false;
@@ -156,7 +160,7 @@ impl OpLog {
             return Ok(false);
         }
         let check = read_at(
-            &self.file,
+            &*self.file.file()?,
             self.len_bytes - CHECKSUM_LEN as u64,
             CHECKSUM_LEN,
         )?;
@@ -174,9 +178,9 @@ impl OpLog {
     /// records were cut ([`OpLogError::CutBack`]). Whoever derived state
     /// from the ops of this handle derives it again.
     pub fn reopen(&mut self) -> Result<(), OpLogError> {
-        crate::lock::lock_shared(&self.file)?;
+        crate::lock::lock_shared(&*self.file.file()?)?;
         let reopened = self.reopen_locked();
-        let _ = unlock(&self.file);
+        let _ = self.file.file().and_then(|file| unlock(&file));
         reopened
     }
 
@@ -261,7 +265,8 @@ impl OpLog {
             ops: ops[ops.len() - cut.ops..].to_vec(),
             unread: 0,
         };
-        synced::cut_records(&self.durable_path, &self.file, cut.at).map_err(OpLogError::from)?;
+        let file = self.file.file().map_err(OpLogError::from)?;
+        synced::cut_records(&self.durable_path, &file, cut.at).map_err(OpLogError::from)?;
         self.note_discarded(discarded);
         self.reopen_locked()?;
         Ok(Some(cut))
@@ -269,7 +274,7 @@ impl OpLog {
 
     /// [`Self::reopen`] for a caller that holds the log's lock.
     fn reopen_locked(&mut self) -> Result<(), OpLogError> {
-        let scan = scan(read_log(&self.file, None)?)?.unrepaired(&self.durable_path)?;
+        let scan = scan(read_log(&*self.file.file()?, None)?)?.unrepaired(&self.durable_path)?;
         self.base = None;
         self.ops = scan.ops;
         self.full = OnceLock::new();

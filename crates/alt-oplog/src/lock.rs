@@ -14,10 +14,10 @@ impl OpLog {
         impl Drop for Locked<'_> {
             fn drop(&mut self) {
                 // the lock is also dropped if the fd closes
-                let _ = unlock(&self.0.file);
+                let _ = self.0.file.file().and_then(|file| unlock(&file));
             }
         }
-        lock_exclusive(&self.file)?;
+        lock_exclusive(&*self.file.file()?)?;
         let locked = Locked(self);
         Ok(run(&mut *locked.0))
     }

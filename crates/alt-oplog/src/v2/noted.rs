@@ -59,7 +59,7 @@ impl Tail {
         // the file is looked at after the note: a writer makes the log
         // longer before it notes a place in it, and a cut notes the log
         // as it is once cut before it makes the file shorter
-        match of.log.metadata() {
+        match of.log.with(|log| log.metadata()) {
             Ok(log) if tail.synced.max(tail.judged).max(tail.ends) <= log.len() => {
                 Ok(Noted::Says(tail))
             }
@@ -74,7 +74,7 @@ impl Tail {
     /// is synced past its end is of this log, which lost what it says
     /// was synced. Any other is none a writer of this log left.
     fn past_the_end(of: &Place, tail: Tail) -> Noted {
-        match of.log.metadata() {
+        match of.log.with(|log| log.metadata()) {
             Ok(log) if tail.synced > log.len() => Noted::Says(tail),
             Ok(_) => Noted::Gone,
             Err(_) => Noted::Unread,

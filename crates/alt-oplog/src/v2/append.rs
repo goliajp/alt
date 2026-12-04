@@ -87,10 +87,10 @@ impl Log {
         struct Locked<'a>(&'a mut Log);
         impl Drop for Locked<'_> {
             fn drop(&mut self) {
-                let _ = unlock(&self.0.file);
+                let _ = self.0.file.file().and_then(|file| unlock(&file));
             }
         }
-        lock_exclusive(&self.file)?;
+        lock_exclusive(&*self.file.file()?)?;
         let locked = Locked(self);
         Ok(run(&mut *locked.0))
     }
@@ -222,7 +222,7 @@ impl Log {
 
     /// Writes `bytes` where the log ends; `state` is the log after them.
     pub(super) fn put(&mut self, bytes: &[u8], state: State) -> Result<(), OpLogError> {
-        self.file.write_all_at(bytes, self.state.end)?;
+        self.file.file()?.write_all_at(bytes, self.state.end)?;
         self.closes.copy_from_slice(&bytes[bytes.len() - 4..]);
         self.state = state;
         self.unsynced = true;
@@ -258,13 +258,13 @@ impl Log {
             // from the boundary on: an op somebody vouched for is one
             // whose content is there, not one whose content is synced
             let left = self.named_from(self.synced)?;
-            let _ = unlock(&self.file);
+            let _ = self.file.file().and_then(|file| unlock(&file));
             let synced = sync(&left);
-            lock_exclusive(&self.file)?;
+            lock_exclusive(&*self.file.file()?)?;
             synced?;
             self.catch_up()?;
         }
-        crate::v2::fsync(&self.file)?;
+        crate::v2::fsync(&*self.file.file()?)?;
         let (generation, closes) = (self.state.generation, self.closes);
         let end = self.state.end;
         Tail::update(&self.beside(), |tail| {

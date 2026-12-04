@@ -5,6 +5,7 @@ use std::fs::{File, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+use crate::lease::Lease;
 use crate::lock::{lock_shared, unlock};
 use crate::v2::block::{FILE_HEADER_LEN, FileHeader, Layout};
 use crate::v2::cuts::Cuts;
@@ -15,7 +16,7 @@ use crate::v2::state::State;
 use crate::{Anchor, Discarded, Op, OpId, OpLogError, SyncNamed};
 
 pub(crate) struct Log {
-    pub(super) file: File,
+    pub(crate) file: Lease,
     pub(super) dir: PathBuf,
     pub(super) layout: Layout,
     /// whether this build may append to the log
@@ -87,14 +88,19 @@ impl Log {
             .read(true)
             .write(true)
             .open(dir.join("log"))?;
-        Self::opened(dir, file, anchor)
+        Self::opened(dir, file, anchor, true)
     }
 
     pub fn open_read_only(dir: &Path, anchor: Option<Anchor>) -> Result<Self, OpLogError> {
-        Self::opened(dir, File::open(dir.join("log"))?, anchor)
+        Self::opened(dir, File::open(dir.join("log"))?, anchor, false)
     }
 
-    fn opened(dir: &Path, file: File, anchor: Option<Anchor>) -> Result<Self, OpLogError> {
+    fn opened(
+        dir: &Path,
+        file: File,
+        anchor: Option<Anchor>,
+        write: bool,
+    ) -> Result<Self, OpLogError> {
         // only the read needs the lock: writers append under the exclusive
         // one, so a frame cut short here is a crashed writer's. The header
         // is read under it too: a cut writes there
@@ -106,16 +112,18 @@ impl Log {
                 return Err(unread);
             }
         };
+        // a file the table cannot take is closed, and its lock with it
+        let file = Lease::admit(&dir.join("log"), write, file)?;
         let mut log = Self::unread(dir, file, &header);
         let read = log.read_in(false, Some(told));
         let read = read.and_then(|()| log.begin_after(anchor));
-        let _ = unlock(&log.file);
+        let _ = log.file.file().and_then(|file| unlock(&file));
         read.map(|()| log)
     }
 
     /// A handle on the log `file` of `dir` that has read nothing of it
     /// but its header.
-    fn unread(dir: &Path, file: File, header: &FileHeader) -> Log {
+    fn unread(dir: &Path, file: Lease, header: &FileHeader) -> Log {
         Log {
             file,
             dir: dir.to_owned(),
@@ -273,7 +281,7 @@ impl Drop for Log {
     fn drop(&mut self) {
         // best-effort durability; an explicit sync is the checked path
         if self.unsynced && !crate::relaxed_durability() {
-            let _ = crate::v2::fsync(&self.file);
+            let _ = self.file.file().and_then(|file| crate::v2::fsync(&file));
         }
     }
 }

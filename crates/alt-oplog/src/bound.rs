@@ -12,9 +12,9 @@ impl OpLog {
     /// about to note the last operation where a power cut must not take
     /// that operation.
     pub fn bound_now(&mut self) -> Result<(), OpLogError> {
-        lock_exclusive(&self.file)?;
+        lock_exclusive(&*self.file.file()?)?;
         let bounded = self.catch_up_bounded();
-        let _ = unlock(&self.file);
+        let _ = self.file.file().and_then(|file| unlock(&file));
         bounded
     }
 
@@ -55,9 +55,9 @@ impl OpLog {
             },
             None => Vec::new(),
         };
-        let _ = unlock(&self.file);
+        let _ = self.file.file().and_then(|file| unlock(&file));
         let synced = sync(&left);
-        lock_exclusive(&self.file)?;
+        lock_exclusive(&*self.file.file()?)?;
         synced?;
         self.catch_up()?;
         self.bound(&Marker::read(&self.durable_path), upto)
@@ -75,7 +75,7 @@ impl OpLog {
         if relaxed_durability() {
             self.bound_unsynced(marker, upto)?;
         } else if !marker.trusted() {
-            self.file.sync_all()?;
+            self.file.file()?.sync_all()?;
             synced::establish(&self.durable_path, upto)?;
             if let Some(note) = &self.note {
                 note.raise(upto);
@@ -100,7 +100,7 @@ impl OpLog {
             let whole = match marker.unsynced_from() {
                 Some(synced) => synced.min(upto),
                 None => {
-                    self.file.sync_all()?;
+                    self.file.file()?.sync_all()?;
                     upto
                 }
             };

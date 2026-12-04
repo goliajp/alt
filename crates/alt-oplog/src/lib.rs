@@ -16,6 +16,7 @@
 
 mod bound;
 mod handle;
+mod lease;
 mod left;
 mod lock;
 mod note;

@@ -1,7 +1,6 @@
 //! The fsync a daemon makes of the log off the write path, through a
 //! handle of its own, and how far a log handle knows its appends synced.
 
-use std::fs::File;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -62,7 +61,7 @@ impl OpLog {
 /// came from (the daemon fsyncs off the write path): after the fsync it
 /// records how far that log's deferred appends had reached before it.
 pub struct OpLogSink {
-    pub(crate) file: File,
+    pub(crate) file: crate::lease::Lease,
     pub(crate) appended: Deferred,
     pub(crate) durable_path: PathBuf,
     pub(crate) named: Option<SyncNamed>,
@@ -88,7 +87,7 @@ impl OpLogSink {
     /// The second half: fsyncs the log and records it as synced up to
     /// where `reached` says the handle's appends ended.
     pub fn fsync_to(&self, reached: Reached) -> Result<(), OpLogError> {
-        self.file.sync_all()?;
+        self.file.file()?.sync_all()?;
         if reached.target == 0 {
             return Ok(());
         }
@@ -125,8 +124,12 @@ impl OpLogSink {
         let recorded = (|| {
             let generation = Marker::read(&self.durable_path).generation();
             let target = reached.target;
-            let held = self.file.metadata()?.len() >= target
-                && read_at(&self.file, target - CHECKSUM_LEN as u64, CHECKSUM_LEN)? == reached.head;
+            let held = self.file.file()?.metadata()?.len() >= target
+                && read_at(
+                    &*self.file.file()?,
+                    target - CHECKSUM_LEN as u64,
+                    CHECKSUM_LEN,
+                )? == reached.head;
             if !held {
                 return Err(OpLogError::CutBack);
             }

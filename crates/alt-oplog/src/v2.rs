@@ -132,7 +132,7 @@ pub fn create_with(dir: &Path, block_exp: u8) -> std::io::Result<()> {
             dir,
             boot: running_boot(),
             id,
-            log: &file,
+            log: tail::LogFile::Open(&file),
         };
         tail::Tail::update(&of, |tail| {
             *tail = tail::Tail {
@@ -160,7 +160,7 @@ pub(crate) fn bounded_in(dir: &Path) -> Option<u64> {
         dir,
         boot: running_boot(),
         id: header.layout().id,
-        log: &log,
+        log: tail::LogFile::Open(&log),
     };
     tail::Tail::read(&of).map(|tail| tail.synced)
 }

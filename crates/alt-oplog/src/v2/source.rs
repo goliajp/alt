@@ -1,7 +1,7 @@
 //! The bytes of a log file as a handle reads them.
 
+use crate::lease::Lease;
 use std::cell::Cell;
-use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 
 use crate::scan::parse_body;
@@ -10,7 +10,7 @@ use crate::{Framed, Op, OpLogError};
 
 /// Bytes of the log file as an open reads them, counted.
 pub(crate) struct Source<'a> {
-    pub file: &'a File,
+    pub file: &'a Lease,
     /// how many bytes were read, and in how many reads
     pub read: &'a Cell<(u64, u64)>,
 }
@@ -23,7 +23,8 @@ impl Source<'_> {
         let (bytes, reads) = self.read.get();
         self.read.set((bytes + len as u64, reads + 1));
         let mut data = Vec::with_capacity(len);
-        let mut file = self.file;
+        let held = self.file.file()?;
+        let mut file = &*held;
         file.seek(SeekFrom::Start(at))?;
         file.take(len as u64).read_to_end(&mut data)?;
         match data.len() == len {
@@ -40,7 +41,7 @@ impl Source<'_> {
         let mut held = Vec::new();
         let mut at = from;
         while at < to
-            && let Some((start, end)) = alt_os::holes::data_from(self.file, at)?
+            && let Some((start, end)) = alt_os::holes::data_from(&*self.file.file()?, at)?
             && start < to
             && end > at
         {

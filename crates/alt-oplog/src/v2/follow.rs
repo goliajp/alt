@@ -25,9 +25,9 @@ impl Log {
     }
 
     pub fn follow(&mut self) -> Result<(), OpLogError> {
-        lock_shared(&self.file)?;
+        lock_shared(&*self.file.file()?)?;
         let read = self.read_on(false);
-        let _ = unlock(&self.file);
+        let _ = self.file.file().and_then(|file| unlock(&file));
         read
     }
 
@@ -68,9 +68,9 @@ impl Log {
     /// made, and one that is made between the two looks has taken the
     /// last frame away.
     pub(super) fn cut_from(&self) -> Result<Option<u64>, OpLogError> {
-        let told = Mark::read_unlocked(&self.file)?;
+        let told = Mark::read_unlocked(&*self.file.file()?)?;
         crate::v2::cut_asked();
-        if !self.holds_head(self.file.metadata()?.len())? {
+        if !self.holds_head(self.file.file()?.metadata()?.len())? {
             return Ok(Some(0));
         }
         let begun = told.begun_at(self.state.generation, self.synced);
@@ -173,7 +173,7 @@ impl Log {
         if !writes || cut == 0 || self.state.last != cut || on_disk {
             return Ok(());
         }
-        crate::v2::fsync(&self.file)?;
+        crate::v2::fsync(&*self.file.file()?)?;
         self.cut_on_disk = end;
         Ok(())
     }
@@ -182,7 +182,7 @@ impl Log {
     /// What follows the last of them that is no frame is cut off the file
     /// when `cut`, under the exclusive lock, and stays in it otherwise.
     fn read_on(&mut self, cut: bool) -> Result<(), OpLogError> {
-        let mut size = self.file.metadata()?.len();
+        let mut size = self.file.file()?.metadata()?.len();
         let told = self.told()?;
         let noted = self.tail();
         // a cut that was begun leaves the file as long as it was at first
@@ -227,7 +227,7 @@ impl Log {
             // does not meet this write halfway
             let _held = Held::take(&self.dir)?;
             crate::v2::cut_taken_back(&self.dir);
-            Mark::default().write(&self.file)?;
+            Mark::default().write(&*self.file.file()?)?;
         }
         Ok(())
     }
@@ -247,9 +247,9 @@ mod tests {
         let payload = |_: &[Op]| Ok::<_, OpLogError>(b"x".to_vec());
         log.append_checked("a", 1, &Meta::default(), payload)
             .unwrap();
-        let len = log.file.metadata().unwrap().len();
+        let len = log.file.file().unwrap().metadata().unwrap().len();
         assert!(log.holds_head(len).unwrap());
-        log.file.set_len(len - 1).unwrap();
+        log.file.file().unwrap().set_len(len - 1).unwrap();
         // the length is the one the file had before it was cut
         assert!(!log.holds_head(len).unwrap());
     }

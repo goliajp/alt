@@ -73,6 +73,7 @@ impl OpLog {
     /// Told to leave what is written unsynced, it promises nothing, and
     /// the ticket is owed no answer after.
     pub fn sync_for(&mut self, ticket: &Ticket) -> Result<(), OpLogError> {
+        let _busy = self.busy();
         match &mut self.0 {
             Inner::V1(log) => log.sync(),
             Inner::V2(log) => log.sync_for(ticket),
@@ -116,6 +117,7 @@ impl OpLog {
     /// `place` how far its marker says the log is synced. A version 2 log
     /// keeps that in a file of its own.
     pub fn note_synced_at(&mut self, place: NotePlace) {
+        let _busy = self.busy();
         match &mut self.0 {
             Inner::V1(log) => log.note_synced_at(place),
             Inner::V2(_) => {}
@@ -166,6 +168,7 @@ impl OpLog {
         &self,
         mut held: impl FnMut(&Op) -> Result<bool, E>,
     ) -> Result<Option<Unconfirmed>, E> {
+        let _busy = self.busy();
         match &self.0 {
             Inner::V1(log) => log.unconfirmed(held),
             Inner::V2(log) => log.unconfirmed_past(|op, _| held(op)),
@@ -194,6 +197,7 @@ impl OpLog {
         &mut self,
         mut held: impl FnMut(&Op) -> Result<bool, E>,
     ) -> Result<Option<Unconfirmed>, E> {
+        let _busy = self.busy();
         match &mut self.0 {
             Inner::V1(log) => log.settle(held),
             Inner::V2(log) => log.settle_past(|op, _| held(op)),
@@ -231,6 +235,7 @@ impl OpLog {
     /// their holder asks for tells so ([`OpLogError::CutBack`]), once,
     /// instead of recording a log without them as synced.
     pub fn reread(&mut self) -> Result<(), OpLogError> {
+        let _busy = self.busy();
         match &mut self.0 {
             Inner::V1(log) => log.reopen(),
             Inner::V2(log) => log.reread(),

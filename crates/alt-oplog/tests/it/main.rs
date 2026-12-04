@@ -1,6 +1,7 @@
 //! Single integration-test binary for alt-oplog.
 
 mod counted;
+mod descriptors;
 mod left_unsynced;
 mod lost;
 mod marker;

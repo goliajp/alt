@@ -10,7 +10,7 @@
 
 use crate::OpLogError;
 use crate::v2::log::Log;
-use crate::v2::tail::{Place, Tail};
+use crate::v2::tail::{LogFile, Place, Tail};
 
 impl Log {
     /// The log this handle is on, for whoever reads or writes the note
@@ -20,7 +20,7 @@ impl Log {
             dir: &self.dir,
             boot: self.boot,
             id: self.layout.id,
-            log: &self.file,
+            log: LogFile::Leased(&self.file),
         }
     }
 
