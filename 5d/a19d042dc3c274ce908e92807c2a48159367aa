@@ -1,0 +1,14 @@
+schema: alt-meta/1
+summary: Merge commit '7a1e4244f' into feature/office-odf
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/ods.rs
+touched: crates/alt-office-odf/src/ods_hidden.rs
+touched: crates/alt-office-odf/src/tests/sheet.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_objects.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/tests/it/hidden.rs
+touched: fuzz/fuzz_targets/odf_common.rs
