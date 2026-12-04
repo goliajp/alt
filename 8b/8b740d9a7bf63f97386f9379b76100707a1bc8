@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: read only the flags of a row to tell a conflict while walking, and give fstatat a name in a buffer not cleared first
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/snapshot/rows.rs
+touched: crates/alt-worktree/src/walk.rs
+touched: crates/alt-worktree/src/walk/name.rs
