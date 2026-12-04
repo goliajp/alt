@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a new log is of version 2
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/tests/it/v2_log.rs
