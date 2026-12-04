@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a negation with a value takes back the rest of its group
+author-type: human
+author: doracawl
+touched: crates/alt-args/tests/it/sequence.rs
