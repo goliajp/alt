@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give the opendocument fuzz targets the chart, animation and smil namespaces and a hidden row cap
+author-type: human
+author: doracawl
+touched: fuzz/fuzz_targets/odf_common.rs
