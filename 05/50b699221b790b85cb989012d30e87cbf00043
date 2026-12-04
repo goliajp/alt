@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: build the previous release for the corpus's mixed-version tests too
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
+touched: scripts/test-gate.py
