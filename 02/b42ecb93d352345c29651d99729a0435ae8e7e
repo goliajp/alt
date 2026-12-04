@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: mark the notes publication test as one that needs the isolated database
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/noted.rs
