@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: keep ORIG_HEAD, and what a quit rebase leaves, as git does through import and export
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/kept.rs
+touched: crates/alt-cli/src/cli/worktree.rs
+touched: crates/alt-cli/src/native/rebase/leave.rs
+touched: crates/alt-cli/src/native/rebase/state/carried.rs
+touched: crates/alt-cli/src/native/sequence_files.rs
+touched: crates/alt-cli/src/native/sequence_files/carried.rs
+touched: crates/alt-cli/src/native/sequence_files/carried/given_up.rs
+touched: crates/alt-cli/src/native/sequence_files/carried/kept.rs
+touched: crates/alt-cli/src/native/sequence_files/carried/leftover.rs
+touched: crates/alt-cli/src/native/sequence_files/carried/merge.rs
+touched: crates/alt-cli/src/native/sequence_files/carried/support.rs
