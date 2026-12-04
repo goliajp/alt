@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: name what the runner tells of its tools, the clock mark and the case file of the gate by what they are
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote/adopt.rs
+touched: crates/alt-cli/tests/it/task_remote/unsafe_history.rs
+touched: crates/alt-worktree/src/clock.rs
+touched: crates/alt-worktree/src/control.rs
+touched: scripts/gate.sh
+touched: scripts/llm-isolation.sh
