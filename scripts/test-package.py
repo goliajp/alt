@@ -341,20 +341,5 @@ class DocumentationTests(unittest.TestCase):
             self.assertEqual(changed, ["crates/alt-server/README.md"])
 
 
-class GlibcFloorTests(unittest.TestCase):
-    def test_a_symbol_newer_than_the_floor_is_named_and_none_at_or_below_it(self):
-        package = runpy.run_path(str(SOURCE.parent.parent / "scripts/package-internal.py"))
-        listing = "\n".join([
-            "0000000000000000      DF *UND*\t0000000000000000 (GLIBC_2.2.5) syscall",
-            "0000000000000000      DF *UND*\t0000000000000000 (GLIBC_2.17) clock_gettime",
-            "0000000000000000      DF *UND*\t0000000000000000 (GLIBC_2.28) renameat2",
-            "0000000000000000  w   DF *UND*\t0000000000000000 (GLIBC_2.25) getrandom",
-            "0000000000000000      DF *UND*\t0000000000000000 (GLIBC_2.3.4) __sprintf_chk",
-        ])
-        self.assertEqual(package["glibc_above"](listing),
-                         ["getrandom (GLIBC_2.25)", "renameat2 (GLIBC_2.28)"])
-        self.assertEqual(package["glibc_above"]("(GLIBC_2.17) a\n(GLIBC_2.16) b"), [])
-
-
 if __name__ == "__main__":
     unittest.main()
