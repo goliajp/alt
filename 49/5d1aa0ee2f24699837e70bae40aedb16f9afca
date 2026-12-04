@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: align oversized sheets by column and row keys with cut and paste found
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/xls/sheet.rs
+touched: crates/alt-office-sheet/src/blanks.rs
+touched: crates/alt-office-sheet/src/blocks.rs
+touched: crates/alt-office-sheet/src/blocks_keyed.rs
+touched: crates/alt-office-sheet/src/grid.rs
+touched: crates/alt-office-sheet/src/grid_rows.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/listing.rs
+touched: crates/alt-office-sheet/tests/it/review2_limits.rs
