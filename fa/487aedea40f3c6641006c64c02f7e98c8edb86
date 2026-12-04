@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: abbreviated long options, options hidden from -h, and --help-all, as git's option parser has them
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/describe.rs
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args/src/abbrev.rs
+touched: crates/alt-args/src/arg/rare.rs
+touched: crates/alt-args/src/brief.rs
+touched: crates/alt-args/src/error.rs
+touched: crates/alt-args/src/lib.rs
+touched: crates/alt-args/src/option.rs
+touched: crates/alt-args/src/spec.rs
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/vcs.rs
+touched: crates/alt-cli/src/machine/parse_error.rs
