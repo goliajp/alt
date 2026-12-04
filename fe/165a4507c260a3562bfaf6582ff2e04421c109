@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: pin that a reader fails on a damaged record under commits of its own boot and changes no file
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/log_tails.rs
+touched: crates/alt-cli/tests/it/log_tails/damaged.rs
