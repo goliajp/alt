@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: add a compound file binary reader and a minimal writer
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-cfb/Cargo.toml
+touched: crates/alt-cfb/src/lib.rs
+touched: crates/alt-cfb/src/tests.rs
+touched: crates/alt-cfb/src/write.rs
