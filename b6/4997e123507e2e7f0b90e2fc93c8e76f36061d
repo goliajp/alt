@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: have the started program read its own signal mask, as ps on macOS does not tell it
+author-type: human
+author: doracawl
+touched: crates/alt-os/tests/it/main.rs
+touched: crates/alt-os/tests/it/spawn.rs
