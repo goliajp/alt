@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: refactor
+summary: shorten the files and functions the round grew, moving the idle window of altd, the class matching of a pattern and the captured run of a tool out
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/bin/altd/idle.rs
+touched: crates/alt-runner/src/tools.rs
+touched: crates/alt-worktree/src/delta.rs
+touched: crates/alt-worktree/src/glob.rs
+touched: crates/alt-worktree/src/glob/class.rs
