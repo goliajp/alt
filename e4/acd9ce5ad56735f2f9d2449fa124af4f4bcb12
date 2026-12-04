@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: pass over a commit graph of another version without taking it for damaged, and write it anew
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/history.rs
+touched: crates/alt-cli/tests/it/commit_graph.rs
+touched: crates/alt-commit-graph/src/error.rs
+touched: crates/alt-commit-graph/src/extend.rs
+touched: crates/alt-commit-graph/src/format.rs
+touched: crates/alt-commit-graph/src/graph.rs
+touched: crates/alt-commit-graph/tests/it/main.rs
+touched: crates/alt-commit-graph/tests/it/versions.rs
+touched: crates/alt-repo/src/history.rs
