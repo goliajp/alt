@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: judge the three lease expiries by a held store clock instead of real seconds
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/database.rs
+touched: crates/alt-server-store/src/store.rs
+touched: crates/alt-server-store/src/store/held.rs
+touched: crates/alt-server-store/src/store/numbers.rs
+touched: crates/alt-server-store/tests/it/database/buffered_read.rs
+touched: crates/alt-server-store/tests/it/database/buffered_read/final_authority.rs
+touched: crates/alt-server-store/tests/it/database/registration.rs
+touched: crates/alt-server-store/tests/it/database/segments.rs
+touched: crates/alt-server-store/tests/it/database/segments/expiry.rs
