@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: style
+summary: format push arguments
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/push_args.rs
