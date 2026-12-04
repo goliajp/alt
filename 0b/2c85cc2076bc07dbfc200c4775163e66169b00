@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: resume histogram anchoring past the run just found
+author-type: human
+author: doracawl
+touched: crates/alt-diff/src/histogram.rs
