@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: split what a shallow fetch is told and the cut by revisions out of ends_of
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/shallow.rs
+touched: crates/alt-cli/src/bin/altd_server/shallow/named.rs
+touched: crates/alt-cli/src/bin/altd_server/shallow/told.rs
