@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: number external workbooks in one pass
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/xls/mod.rs
