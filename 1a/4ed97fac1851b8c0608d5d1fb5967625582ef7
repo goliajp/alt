@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: compare shared formula cells as the anchor's tokens moved, read once
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/adjust.rs
+touched: crates/alt-office-sheet/src/formula_toks.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/sheet_cells.rs
