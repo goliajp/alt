@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: test
+summary: requests kept in the request log, reclaimed from it, and refused by older builds
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/machine_results.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/old_daemon.rs
+touched: crates/alt-cli/tests/it/old_daemon/formats.rs
+touched: crates/alt-cli/tests/it/reclaimed.rs
+touched: crates/alt-cli/tests/it/reclaimed/logged.rs
+touched: crates/alt-cli/tests/it/request_log.rs
+touched: crates/alt-cli/tests/it/request_lost.rs
+touched: crates/alt-cli/tests/it/staged_durability/files.rs
+touched: crates/alt-cli/tests/it/store_format.rs
+touched: crates/alt-cli/tests/it/submission_records.rs
+touched: crates/alt-cli/tests/it/task_delivery.rs
+touched: crates/alt-cli/tests/it/task_evidence.rs
+touched: crates/alt-cli/tests/it/task_remote/adopt.rs
+touched: crates/alt-cli/tests/it/task_remote/changes.rs
+touched: crates/alt-cli/tests/it/task_runner.rs
