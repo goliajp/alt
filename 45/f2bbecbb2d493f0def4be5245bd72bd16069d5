@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: combined diffs, conflict stages, merge diffs and diff-tree beside git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/combined_diff.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/main.rs
