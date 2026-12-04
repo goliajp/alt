@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: hold a path pattern against a path as git does, what is written out before its first wildcard first and the rest as a pattern of its own
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/attributes.rs
+touched: crates/alt-worktree/src/glob.rs
+touched: crates/alt-worktree/src/glob/anchored.rs
+touched: crates/alt-worktree/src/glob/tests.rs
+touched: crates/alt-worktree/src/ignore/rule.rs
