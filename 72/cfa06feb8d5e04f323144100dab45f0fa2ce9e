@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: refactor
+summary: split the long .ppt reading and shape pairing functions
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/fixture/mod.rs
+touched: crates/alt-office-legacy/src/fixture/ppt.rs
+touched: crates/alt-office-legacy/src/fixture/ppt_saved.rs
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/shapes.rs
+touched: crates/alt-office-legacy/src/ppt/table.rs
+touched: crates/alt-office-legacy/src/ppt/transition.rs
+touched: crates/alt-office-slides/src/shape_pair.rs
