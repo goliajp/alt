@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare the binary a daemon names with links followed
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/old_daemon.rs
