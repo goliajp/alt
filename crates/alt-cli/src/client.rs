@@ -205,10 +205,10 @@ mod imp {
                 Ok(resp) => Outcome::Served(resp),
                 Err(_) => Outcome::LostAfterSend,
             },
-            Err(_) => {
-                started::say_ended(alt_dir, "ended while it served this command");
-                Outcome::LostAfterSend
-            }
+            // a daemon hands a command back by hanging up on it, and goes
+            // on; one that ended leaves its socket, which the next command
+            // tells of
+            Err(_) => Outcome::LostAfterSend,
         }
     }
 
