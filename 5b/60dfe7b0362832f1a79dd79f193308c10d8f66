@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: read run and paragraph formats of opendocument slides as a pptx names them
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_format.rs
+touched: crates/alt-office-odf/src/odp_shapes.rs
+touched: crates/alt-office-odf/src/odp_text.rs
+touched: crates/alt-office-odf/src/tests/slides.rs
+touched: crates/alt-office-odf/src/text.rs
