@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: style
+summary: return unit apart from the append that assembles a blob
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/blob.rs
