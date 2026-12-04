@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: hold ignore rules against git check-ignore beside the snapshot tests
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/ignore.rs
+touched: crates/alt-worktree/src/ignore/against_git.rs
+touched: crates/alt-worktree/src/lib.rs
+touched: crates/alt-worktree/tests/it/ignore_git.rs
+touched: crates/alt-worktree/tests/it/main.rs
