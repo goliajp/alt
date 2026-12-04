@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: say where alt's completion differs from zsh's own git completion
+author-type: human
+author: doracawl
+touched: docs/shell.md
