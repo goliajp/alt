@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: answer bisect's usage where its words are read
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bisect_words.rs
+touched: crates/alt-cli/src/machine.rs
