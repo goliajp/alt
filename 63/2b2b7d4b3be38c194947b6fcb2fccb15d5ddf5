@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: keep the local push and fetch tests under the push module
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/fetch_local.rs
+touched: crates/alt-cli/tests/it/hooks/push.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/push.rs
+touched: crates/alt-cli/tests/it/push/fetch_local.rs
+touched: crates/alt-cli/tests/it/push/local.rs
+touched: crates/alt-cli/tests/it/push/local_server.rs
+touched: crates/alt-cli/tests/it/push_local.rs
+touched: crates/alt-cli/tests/it/push_local_server.rs
