@@ -1,31 +1,26 @@
 //! Readers of a clone from `altd-server` that take it slowly: one that goes
 //! on is sent all of it, one that stops is let go of.
 
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::TcpStream;
 use std::time::Duration;
 
-use crate::altd_server::spawn_server_with_env;
+use crate::altd_server::{Server, spawn_server_with_env};
 use crate::altd_server_slow_peers::{listed, noise};
 use crate::altd_server_untrusted::repository;
 
-/// How much of a clone comes when, from the first of the pack on, it is read
-/// `piece` bytes at a time with `rest` between two pieces for `slowly`, and then
-/// as fast as it comes; the window a response has to move in is `window_ms`. And
-/// the bytes of the file cloned. Where `kept`, the head of the response goes out
-/// while the pack is made, keepalives behind it, and the pack in chunks behind
-/// those; where not, the head goes out with the pack.
-pub(crate) fn cloned_slowly(
-    window_ms: &str,
-    (piece, rest): (usize, Duration),
-    slowly: Duration,
-    kept: bool,
-) -> (usize, usize) {
+// far more than the sockets of the connection hold between them
+const BYTES: usize = 48 << 20;
+
+/// A clone from a server whose responses have to move in each window of
+/// `window_ms`, begun: the pack is being sent. Where `kept`, the head of
+/// the response goes out while the pack is made, keepalives behind it, and
+/// the pack in chunks behind those; where not, the head goes out with the
+/// pack. The server and its directory, the socket, and the bytes read.
+fn begun(window_ms: &str, kept: bool) -> (alt_os::temp::TempDir, Server, TcpStream, usize) {
     let tmp = alt_os::temp::tempdir().unwrap();
     let origin = tmp.path().join("origin");
     repository(&origin);
-    // far more than the sockets of the connection hold between them
-    const BYTES: usize = 48 << 20;
     std::fs::write(origin.join("noise"), noise(BYTES)).unwrap();
     let alt = crate::altd_server::alt;
     crate::altd_server::ok(alt(&origin, &["add", "."]));
@@ -68,8 +63,20 @@ pub(crate) fn cloned_slowly(
         .windows(26)
         .any(|w| w == b"Transfer-Encoding: chunked");
     assert!(begun.starts_with(b"HTTP/1.1 200") && chunked == kept);
+    (tmp, server, socket, begun.len())
+}
+
+/// How much of a clone comes when, from the first of the pack on, it is read
+/// `piece` bytes at a time with `rest` between two pieces for `slowly`, and then
+/// as fast as it comes; see [`begun`] for `window_ms`. And the bytes of the file
+/// cloned.
+fn cloned_slowly(
+    window_ms: &str,
+    (piece, rest): (usize, Duration),
+    slowly: Duration,
+) -> (usize, usize) {
+    let (_tmp, _server, mut socket, mut read) = begun(window_ms, false);
     let mut buffer = vec![0u8; piece];
-    let mut read = begun.len();
     let began = std::time::Instant::now();
     while began.elapsed() < slowly {
         match socket.read(&mut buffer) {
@@ -91,24 +98,41 @@ pub(crate) fn cloned_slowly(
 #[test]
 fn a_clone_read_slowly_and_evenly_goes_on_for_many_windows() {
     let pace = (32 << 10, Duration::from_millis(250));
-    let (read, whole) = cloned_slowly("2000", pace, Duration::from_secs(16), false);
+    let (read, whole) = cloned_slowly("2000", pace, Duration::from_secs(16));
     assert!(read > whole, "{read} bytes of more than {whole}");
 }
 
-/// A reader that takes nothing for longer than two windows is let go of: what it
-/// finds when it reads again is less than the whole.
+/// How much of a clone comes, from the first of the pack on, to a reader
+/// that takes one byte and then nothing until the server says it lets the
+/// reader go, and then all it can; see [`begun`] for `kept`. A window is
+/// three seconds. And the bytes of the file cloned.
+fn cloned_until_let_go(kept: bool) -> (usize, usize) {
+    let (_tmp, mut server, mut socket, read) = begun("3000", kept);
+    let mut one = [0u8; 1];
+    loop {
+        match socket.read(&mut one) {
+            Err(error) if error.kind() == ErrorKind::Interrupted => {}
+            count => break assert_eq!(count.unwrap(), 1),
+        }
+    }
+    server.log_until(|log| log.contains("let go of"));
+    let mut rest = Vec::new();
+    let _ = socket.read_to_end(&mut rest);
+    (read + 1 + rest.len(), BYTES)
+}
+
+/// A reader that stops taking what it is sent is let go of: what it finds
+/// when it reads again is less than the whole.
 #[test]
-fn a_clone_whose_reader_stops_for_two_windows_is_given_up() {
-    let pace = (1, Duration::from_secs(10));
-    let (read, whole) = cloned_slowly("3000", pace, Duration::from_secs(10), false);
+fn a_clone_whose_reader_stops_is_given_up() {
+    let (read, whole) = cloned_until_let_go(false);
     assert!(read < whole, "{read} bytes of {whole}");
 }
 
 /// The same reader of a clone whose head went out while its pack was made,
 /// and whose pack goes out in chunks behind the keepalives, is let go of too.
 #[test]
-fn a_clone_sent_in_chunks_whose_reader_stops_for_two_windows_is_given_up() {
-    let pace = (1, Duration::from_secs(10));
-    let (read, whole) = cloned_slowly("3000", pace, Duration::from_secs(10), true);
+fn a_clone_sent_in_chunks_whose_reader_stops_is_given_up() {
+    let (read, whole) = cloned_until_let_go(true);
     assert!(read < whole, "{read} bytes of {whole}");
 }

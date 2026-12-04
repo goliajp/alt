@@ -278,7 +278,7 @@ fn connection(open: Open, taken: counted::Taken) {
             }
         };
         source = back;
-        if !answer.answered(&mut source, kept.as_ref()) {
+        if !answer.answered(&mut source, kept.as_ref(), &watched) {
             return source.close();
         }
     }

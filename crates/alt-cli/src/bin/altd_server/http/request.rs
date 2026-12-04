@@ -17,7 +17,7 @@ use super::back::{Back, Way};
 use super::chunks::{Chunks, chunk_size, line};
 use super::counted::Made;
 use super::head::{Framing, Head, Header, Method};
-use super::paced::{Sent, Source};
+use super::paced::Source;
 use super::response::Response;
 use super::{Share, Shares};
 
@@ -148,7 +148,7 @@ impl Body {
         }
         if std::mem::take(&mut self.expects) {
             let go_on = b"HTTP/1.1 100 Continue\r\n\r\n";
-            self.source.send(&mut Sent::new(), go_on)?;
+            self.source.send(&mut self.source.sent()?, go_on)?;
         }
         let left = match self.chunks {
             Some(_) => self.chunk()?,

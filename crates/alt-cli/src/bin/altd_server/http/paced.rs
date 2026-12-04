@@ -8,11 +8,19 @@
 //!   while they move: in each [`Limits::window`] that passes, no fewer
 //!   than [`Limits::floor`] bytes. A peer on a slow line is as slow as its
 //!   line and is not let go of for it; one that stalls, or lets through a
-//!   byte now and then, is, within two windows of when it began to.
+//!   byte now and then, is, within two windows of when its side of the
+//!   connection stops taking what is sent.
 //!
 //! What moves of a body is what the body has: the lines around the chunks
 //! of one sent in chunks are not it, and a peer that sends much of those
-//! around little else has moved little.
+//! around little else has moved little. What moves of a response is what
+//! the peer took: what was written less what the socket still holds
+//! unacknowledged. The buffer of the socket takes what is written whether
+//! the peer reads or not, and grows as the connection goes; going by the
+//! writes alone, the room it found after the peer stopped would keep a
+//! peer that takes nothing for a window longer. What the peer's side takes
+//! in after the peer stopped reading, its buffer being let grow, is
+//! acknowledged and counts: nothing tells it apart from reading.
 //!
 //! What a slow peer keeps is its connection and the thread of it, never
 //! a worker: see [`super`] for what bounds those.
@@ -68,19 +76,28 @@ impl Pace {
     /// The longest the next read or write may wait: to the end of the
     /// window, where what moved in it is looked at.
     fn wait(&mut self, limits: &Limits) -> io::Result<Duration> {
+        self.wait_at(limits, Instant::now())
+    }
+
+    /// [`Pace::wait`] as at `now`.
+    fn wait_at(&mut self, limits: &Limits, now: Instant) -> io::Result<Duration> {
         let whole = if self.flat {
             limits.grace
         } else {
             limits.window
         };
-        if self.since.elapsed() >= whole {
+        if now.saturating_duration_since(self.since) >= whole {
             if self.flat || self.moved < limits.floor {
                 return Err(io::ErrorKind::TimedOut.into());
             }
-            *self = Pace::new(false);
+            *self = Pace {
+                since: now,
+                moved: 0,
+                flat: false,
+            };
         }
         Ok(whole
-            .saturating_sub(self.since.elapsed())
+            .saturating_sub(now.saturating_duration_since(self.since))
             .max(Duration::from_millis(1)))
     }
 }
@@ -209,7 +226,7 @@ impl Source {
     pub(super) fn send(&mut self, sent: &mut Sent, bytes: &[u8]) -> io::Result<()> {
         let mut rest = bytes;
         while !rest.is_empty() {
-            let wait = sent.0.wait(&self.limits)?;
+            let wait = sent.wait(&self.stream, &self.limits)?;
             let wrote = ready(&self.stream, Ready::Write, wait);
             let wrote = match wrote.and_then(|()| self.stream.write(rest)) {
                 Err(error) if again(&error) => continue,
@@ -218,7 +235,7 @@ impl Source {
             if wrote == 0 {
                 return Err(io::ErrorKind::WriteZero.into());
             }
-            sent.0.moved += wrote as u64;
+            sent.wrote(wrote);
             rest = &rest[wrote..];
         }
         Ok(())
@@ -265,14 +282,8 @@ impl Read for Source {
     }
 }
 
-/// What was sent of one response, and since when.
-pub(super) struct Sent(Pace);
-
-impl Sent {
-    pub(super) fn new() -> Self {
-        Sent(Pace::new(false))
-    }
-}
+mod sent;
+pub(super) use sent::{Sent, let_go};
 
 #[cfg(test)]
 mod tests;
