@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: have the threads of the pool try the closed directory as well
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state/watching/linux/tests.rs
