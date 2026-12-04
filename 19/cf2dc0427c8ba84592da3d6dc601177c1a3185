@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: browser requests at gaps across the wait of a kept connection are answered
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/closed_idle.rs
