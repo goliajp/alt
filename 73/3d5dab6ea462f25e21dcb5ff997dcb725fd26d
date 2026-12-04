@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: order the sync of what an add keeps after a reboot before the path is written again
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/checkout_landed.rs
+touched: crates/alt-cli/tests/it/checkout_landed/preload.rs
+touched: crates/alt-cli/tests/it/checkout_reboot.rs
