@@ -66,8 +66,8 @@ fn a_merge_an_add_brought_to_its_end_is_recorded_as_synced_and_outlives_a_power_
 
 #[cfg(target_os = "linux")]
 mod files {
+    use alt_os::process::Command;
     use std::path::Path;
-    use std::process::Command;
 
     use super::*;
     use crate::step_crash::bench::{restore, said};

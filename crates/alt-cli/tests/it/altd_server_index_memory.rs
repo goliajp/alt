@@ -2,9 +2,10 @@
 //! server: a push that finds it taken waits for it for as long as its
 //! body was given to arrive, and is then told to come again.
 
+use alt_os::process::Command;
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -148,7 +149,6 @@ impl Drop for Released {
 /// long before the push would have waited to its end.
 #[test]
 fn a_push_that_waits_for_memory_keeps_no_worker_once_its_client_is_gone() {
-    use std::os::unix::process::CommandExt;
     let tmp = alt_os::temp::tempdir().unwrap();
     let root = tmp.path().join("root");
     repository(&root.join("held"));
@@ -198,7 +198,7 @@ fn a_push_that_waits_for_memory_keeps_no_worker_once_its_client_is_gone() {
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
             .env("GIT_TERMINAL_PROMPT", "0")
             .args(["push", &url("other"), "HEAD:refs/heads/waits"])
-            .stderr(std::process::Stdio::null())
+            .stderr(alt_os::process::Stdio::null())
             .process_group(0)
             .spawn()
             .unwrap();

@@ -114,8 +114,8 @@ pub(super) fn push_of(f: &Fixture, content: &[u8]) -> Vec<u8> {
     let mut packing = alt_testutil::git_command()
         .args(["pack-objects", "--stdout", "-q", "--revs"])
         .current_dir(temp.path())
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
+        .stdout(alt_os::process::Stdio::piped())
         .spawn()
         .unwrap();
     let mut revs = packing.stdin.take().unwrap();

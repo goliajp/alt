@@ -5,8 +5,9 @@
 //! file names nothing. A key without a value, and a home directory that
 //! cannot be told, end the command as they end git.
 
+use alt_os::process::Command;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 use crate::scan_daemon::{Stop, daemon_pid, watching_daemon};
 

@@ -4,9 +4,9 @@
 //! import killed at an arbitrary point must leave an openable store and a
 //! re-run must converge to exactly the same end state.
 
+use alt_os::process::{Command, Stdio};
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use alt_git_pack::IndexedPack;

@@ -267,7 +267,7 @@ fn a_command_that_writes_holds_the_workspace_from_where_it_begins() {
         let mut begun = crate::alt_command();
         begun.current_dir(root).env("ALT_NO_DAEMON", "1");
         begun.env("ALT_HOLD_AT", format!("write-begun:{}", hold.display()));
-        begun.args(args).stdout(std::process::Stdio::piped());
+        begun.args(args).stdout(alt_os::process::Stdio::piped());
         let mut begun = begun.spawn().unwrap();
         while !hold.exists() {
             let ended = begun.try_wait().unwrap();

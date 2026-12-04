@@ -37,8 +37,8 @@ fn full(scene: &Scene, sock: &Path, locked: bool) -> Kept {
 
 /// What `command` gave, where it was done within a minute; it is ended
 /// and the test fails where it was not.
-fn bounded(command: &mut std::process::Command) -> Output {
-    use std::process::Stdio;
+fn bounded(command: &mut alt_os::process::Command) -> Output {
+    use alt_os::process::Stdio;
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut running = Kept(command.spawn().unwrap());
     let until = Instant::now() + Duration::from_secs(60);
@@ -59,7 +59,7 @@ fn bounded(command: &mut std::process::Command) -> Output {
 }
 
 /// What runs `args` in `root` by the `alt` of `bin`.
-fn command(bin: &Path, root: &Path, args: &[&str]) -> std::process::Command {
+fn command(bin: &Path, root: &Path, args: &[&str]) -> alt_os::process::Command {
     let mut alt = crate::alt_at(bin.join("alt"));
     alt.current_dir(root).env_remove("LOCPATH").args(args);
     alt
@@ -142,7 +142,7 @@ fn altd_beside_a_full_queue(locked: bool) -> String {
     let sock = alt_dir.join("daemon.sock");
     let mut held = full(&dir, &sock, locked);
     let listened = std::fs::metadata(&sock).unwrap().ino();
-    let mut altd = std::process::Command::new(env!("CARGO_BIN_EXE_altd"));
+    let mut altd = alt_os::process::Command::new(env!("CARGO_BIN_EXE_altd"));
     altd.arg(&alt_dir).env("ALT_DAEMON_IDLE_MS", "1000");
     let said = bounded(&mut altd);
     assert!(!said.status.success());

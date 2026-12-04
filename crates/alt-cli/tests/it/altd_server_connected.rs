@@ -253,7 +253,7 @@ fn git_pack(repo: &Path, revs: &str) -> (alt_os::temp::TempDir, alt_cli::receive
             "-q",
             "--delta-base-offset",
         ])
-        .stdin(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
         .stdout(File::create(&path).unwrap())
         .spawn()
         .unwrap();

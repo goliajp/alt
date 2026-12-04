@@ -227,7 +227,7 @@ fn the_place_a_command_asks_in_is_held_for_as_long_as_it_asks() {
         );
         asking
             .args(["switch", "both"])
-            .stderr(std::process::Stdio::piped());
+            .stderr(alt_os::process::Stdio::piped());
         let mut asking = asking.spawn().unwrap();
         while !waits.exists() {
             let ended = asking.try_wait().unwrap();

@@ -4,10 +4,10 @@
 //! write are refused: beside the lost records, with an operation of the
 //! workspace left open.
 
+use alt_os::process::{Command, Stdio};
 use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 use alt_os::sys::{LOCK_EX, LOCK_UN, flock};
 

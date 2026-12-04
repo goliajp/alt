@@ -2,8 +2,9 @@
 //! valid JSON (round-tripped through python's `json.load`) and carries the
 //! stable schema — staged/unstaged/untracked/unmerged plus a `clean` flag.
 
+use alt_os::process::{Command, Stdio};
 use std::path::Path;
-use std::process::{Command, Output, Stdio};
+use std::process::Output;
 
 fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()

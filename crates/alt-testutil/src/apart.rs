@@ -2,8 +2,8 @@
 //! configuration of the machine or of its user is read, so that a test
 //! does on one machine what it does on another.
 
+use alt_os::process::Command;
 use std::path::PathBuf;
-use std::process::Command;
 use std::sync::OnceLock;
 
 /// What a test's git goes by where the test says nothing else, in place

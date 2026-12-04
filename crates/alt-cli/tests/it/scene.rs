@@ -4,9 +4,9 @@
 //! the client is done, until it has been idle for a while. Each test
 //! ends with every one of them gone: the scene ends them, by number.
 
+use alt_os::process::{Child, Command};
 use std::ops::{Deref, DerefMut};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 
 use alt_os::process::Exit;

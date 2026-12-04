@@ -42,9 +42,9 @@ fn browser_request(
     }
     let mut child = command
         .arg(format!("{}{path}", server.url))
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
+        .stdout(alt_os::process::Stdio::piped())
+        .stderr(alt_os::process::Stdio::piped())
         .spawn()
         .unwrap();
     if let Some(body) = body {

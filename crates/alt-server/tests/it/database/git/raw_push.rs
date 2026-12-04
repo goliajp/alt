@@ -46,8 +46,8 @@ fn real_git_push_with_unknown_capabilities_and_unchanged_refs() {
     let mut packing = alt_testutil::git_command()
         .args(["pack-objects", "--stdout", "-q", "--revs"])
         .current_dir(&first)
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
+        .stdout(alt_os::process::Stdio::piped())
         .spawn()
         .unwrap();
     let written = (packing.stdin.take().unwrap()).write_all(format!("{two}\n^{one}\n").as_bytes());

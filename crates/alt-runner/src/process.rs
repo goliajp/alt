@@ -1,12 +1,12 @@
 use crate::{Error, Result, now_ns};
 use alt_input::Context;
+use alt_os::process::{Child, Command, Stdio};
 use alt_task::Termination;
-use std::os::unix::process::{CommandExt, ExitStatusExt};
+use std::os::unix::process::ExitStatusExt;
 use std::{
     collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
     time::{Duration, Instant},
 };
 

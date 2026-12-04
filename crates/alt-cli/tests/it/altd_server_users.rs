@@ -1,8 +1,8 @@
 //! The users file of a root of repositories: a rule in it that does not
 //! read is an error of the file, and lets nobody in.
 
+use alt_os::process::{Command, Stdio};
 use std::fs;
-use std::process::{Command, Stdio};
 
 use crate::altd_server::spawn_server_with_env;
 use crate::altd_server_untrusted::repository;

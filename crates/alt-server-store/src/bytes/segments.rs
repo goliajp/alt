@@ -559,7 +559,7 @@ mod tests {
     fn interrupted_files_remain_owned_and_fenced_cleanup_recovers_every_boundary() {
         for stage in STAGES {
             let root = alt_os::temp::tempdir().unwrap();
-            let output = std::process::Command::new(std::env::current_exe().unwrap())
+            let output = alt_os::process::Command::new(std::env::current_exe().unwrap())
                 .args([
                     "--exact",
                     "bytes::segments::tests::interrupted_segment_worker",

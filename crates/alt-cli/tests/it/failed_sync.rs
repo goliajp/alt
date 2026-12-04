@@ -4,9 +4,10 @@
 //! write is told it is durable on the strength of such a second fsync,
 //! and none is taken in behind the one that was not synced.
 
+use alt_os::process::Command;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 use crate::altd_server::{Server, alt, ok, spawn_server_with_env};
 use crate::altd_server_pack_limits::{git, push, source};

@@ -51,7 +51,7 @@ fn a_tree_with_a_directory_that_folds_case_for_itself_is_not_watched() {
     assert!(start(root, usize::MAX, &snapshot).is_ok());
     let marked = root.join("marked");
     std::fs::create_dir(&marked).unwrap();
-    let chattr = std::process::Command::new("chattr")
+    let chattr = alt_os::process::Command::new("chattr")
         .arg("+F")
         .arg(&marked)
         .status();
@@ -87,7 +87,7 @@ fn a_directory_marked_to_fold_case_once_the_tree_is_watched_ends_the_watch() {
     let later = root.join("src/later");
     std::fs::create_dir(&later).unwrap();
     assert_eq!(scan(&mut watched, &mut snapshot), Ok(()));
-    let marked = std::process::Command::new("chattr")
+    let marked = alt_os::process::Command::new("chattr")
         .arg("+F")
         .arg(&later)
         .status();

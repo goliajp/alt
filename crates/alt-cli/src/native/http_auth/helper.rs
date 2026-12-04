@@ -19,11 +19,11 @@ pub(super) fn git_credential_fill(url: &str, username: Option<&str>) -> Option<B
         return None;
     }
     let asked = fill_request(url, username)?;
-    let mut child = std::process::Command::new("git")
+    let mut child = alt_os::process::Command::new("git")
         .args(["credential", "fill"])
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
+        .stdin(alt_os::process::Stdio::piped())
+        .stdout(alt_os::process::Stdio::piped())
+        .stderr(alt_os::process::Stdio::null())
         .spawn()
         .ok()?;
 

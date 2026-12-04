@@ -2,9 +2,9 @@
 //! can hold: it is not listed as untracked and not added, by a
 //! directory given or by its own name, as with git.
 
+use alt_os::process::Command;
 use std::os::unix::net::UnixListener;
 use std::path::Path;
-use std::process::Command;
 
 use crate::like_git::{Pair, alt, git, index, ok};
 

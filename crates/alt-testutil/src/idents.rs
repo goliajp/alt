@@ -1,9 +1,9 @@
 //! Lines a commit or a tag may be signed with, well made and not, and the
 //! objects real Git is asked about them with.
 
+use alt_os::process::Stdio;
 use std::io::Write;
 use std::path::Path;
-use std::process::Stdio;
 
 /// `author` lines of every make: each name with each address, each blank
 /// before the date, each date and each zone, and some no product of them has.

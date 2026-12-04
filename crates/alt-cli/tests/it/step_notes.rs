@@ -6,8 +6,9 @@
 //! notes commit that does is by the committer of the revert: a caller
 //! nothing names takes it back as well.
 
+use alt_os::process::{Command, Stdio};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::Output;
 
 fn command(at: &Path, args: &[&str], crash: Option<&str>) -> Command {
     let mut command = crate::alt_command();

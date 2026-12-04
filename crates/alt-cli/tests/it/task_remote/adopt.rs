@@ -1,5 +1,6 @@
 use super::*;
-use std::{path::PathBuf, process::Stdio, time::Instant};
+use alt_os::process::Stdio;
+use std::{path::PathBuf, time::Instant};
 
 mod interrupted;
 mod reconciled;
@@ -7,7 +8,7 @@ mod reconciled;
 use interrupted::{Adoption, clients, created, interrupted, published};
 use reconciled::{blocked, history_kept, reauthorized, reconciliation_interrupted, refused};
 
-struct ChildGuard(std::process::Child);
+struct ChildGuard(alt_os::process::Child);
 impl Drop for ChildGuard {
     fn drop(&mut self) {
         let _ = self.0.kill();

@@ -3,6 +3,7 @@
 //! server process. No product failpoints or locally extended leases are used.
 use super::*;
 use crate::database::cloud::{lease, secret, time as now};
+use alt_os::process::{Child, Command, Stdio};
 use golia_platform_contract::{
     AccountAuthorization, AltLimits, AltServiceAuthorization, Audience, Capability, Counter,
     Product,
@@ -10,7 +11,6 @@ use golia_platform_contract::{
 use std::{
     io::{BufRead, BufReader},
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicUsize},

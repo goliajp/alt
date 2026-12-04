@@ -185,7 +185,7 @@ mod tests {
     /// A daemon that spends nothing is waited for, a slice at a time.
     #[test]
     fn a_started_daemon_that_spends_nothing_is_waited_for() {
-        let mut sleeping = std::process::Command::new("sleep")
+        let mut sleeping = alt_os::process::Command::new("sleep")
             .arg("30")
             .spawn()
             .unwrap();

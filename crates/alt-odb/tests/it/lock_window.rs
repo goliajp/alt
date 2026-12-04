@@ -50,7 +50,7 @@ fn locks_let_go_beside_children_being_made() {
         for _ in 0..4 {
             scope.spawn(|| {
                 while !done.load(Ordering::Relaxed) {
-                    std::process::Command::new("true").status().unwrap();
+                    alt_os::process::Command::new("true").status().unwrap();
                 }
             });
         }
@@ -75,7 +75,7 @@ fn locks_let_go_beside_children_being_made() {
 }
 
 fn alone(which: &str) {
-    let mut alone = std::process::Command::new(std::env::current_exe().unwrap());
+    let mut alone = alt_os::process::Command::new(std::env::current_exe().unwrap());
     let named = "lock_window::locks_let_go_beside_children_being_made";
     alone.args(["--ignored", "--exact", named]);
     let out = alone.env("ALT_LOCK_WINDOW", which).output().unwrap();

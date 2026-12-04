@@ -515,7 +515,7 @@ fn maintenance_exports_segment_members_and_restored_locations_normalize_only_ver
 #[test]
 #[ignore = "requires isolated PostgreSQL; terminates only owned child processes across segment ownership and location commits"]
 fn segment_process_interruption_preserves_owned_files_and_atomic_locations() {
-    use std::process::{Command, Stdio};
+    use alt_os::process::{Command, Stdio};
     use std::time::{Duration, Instant};
     if let Ok(phase) = std::env::var("ALT_SEGMENT_DB_PHASE") {
         segment_crash_child(&phase);
@@ -1019,7 +1019,7 @@ fn mixed_segment_upload_writes_only_new_members_and_revalidates_existing_inputs(
 fn packed_batches_and_compaction_bound_open_descriptors() {
     const CHILD: &str = "ALT_SEGMENT_DESCRIPTOR_CHILD";
     if std::env::var_os(CHILD).is_none() {
-        let output = std::process::Command::new(std::env::current_exe().unwrap())
+        let output = alt_os::process::Command::new(std::env::current_exe().unwrap())
             .args([
                 "--ignored",
                 "--exact",
@@ -1133,7 +1133,7 @@ fn packed_batches_and_compaction_bound_open_descriptors() {
 fn legacy_loose_reuse_bounds_open_descriptors() {
     const CHILD: &str = "ALT_LOOSE_DESCRIPTOR_CHILD";
     if std::env::var_os(CHILD).is_none() {
-        let output = std::process::Command::new(std::env::current_exe().unwrap())
+        let output = alt_os::process::Command::new(std::env::current_exe().unwrap())
             .args([
                 "--ignored",
                 "--exact",

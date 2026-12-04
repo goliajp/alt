@@ -1,9 +1,9 @@
 //! What a client that is not to be trusted can have `altd-server` do:
 //! requests made by hand, as no Git makes them.
 
+use alt_os::process::Command;
 use std::fs;
 use std::path::Path;
-use std::process::Command;
 
 use crate::altd_server::{alt, ok, spawn_server, spawn_server_with_env};
 

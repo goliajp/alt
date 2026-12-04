@@ -2,10 +2,10 @@
 //! where the service ended well, cut short where it failed, and the service
 //! ended where the client went away.
 
+use alt_os::process::Command;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
 use std::path::Path;
-use std::process::Command;
 use std::time::{Duration, Instant};
 
 use super::held::{git, pkt};

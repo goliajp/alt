@@ -84,7 +84,7 @@ fn fetched(work: &Path, token: &str, push: &dyn Fn(&Path)) -> String {
             let mut importing = alt_testutil::git_command()
                 .args(["fast-import", "--quiet"])
                 .current_dir(work)
-                .stdin(std::process::Stdio::piped())
+                .stdin(alt_os::process::Stdio::piped())
                 .spawn()
                 .unwrap();
             let mut stream = importing.stdin.take().unwrap();

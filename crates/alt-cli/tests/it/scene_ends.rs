@@ -1,7 +1,7 @@
 //! A scene ends the processes noted in it by their numbers, and no
 //! other: what a process runs is not looked at.
 
-use std::process::Command;
+use alt_os::process::Command;
 use std::time::Duration;
 
 use alt_os::process::Exit;

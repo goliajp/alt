@@ -22,10 +22,10 @@
 //! whole history in one process and finishes in ~30 s. The output is a
 //! standard git repo that the rest of alt's tooling can read normally.
 
+use alt_os::process::Stdio;
 use std::fs;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 
 const DEFAULT_PACKAGES: usize = 200;
 const DEFAULT_FILES_PER_PKG: usize = 250;

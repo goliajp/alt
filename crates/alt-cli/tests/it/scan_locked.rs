@@ -62,8 +62,8 @@ pub(crate) fn ended(root: &Path, args: &[&str]) -> std::process::Output {
         .current_dir(root)
         .env("ALT_NO_DAEMON", "1")
         .args(args)
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped());
+        .stdout(alt_os::process::Stdio::piped())
+        .stderr(alt_os::process::Stdio::piped());
     let mut child = command.spawn().unwrap();
     let began = Instant::now();
     while child.try_wait().unwrap().is_none() {

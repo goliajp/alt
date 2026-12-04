@@ -2,8 +2,9 @@
 //! command the repository's daemon serves: the texts are matched as the
 //! caller's C library would read them, whichever path the daemon has.
 
+use alt_os::process::Command;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 const LOCALE: &str = "xx_YY.UTF-8";
 

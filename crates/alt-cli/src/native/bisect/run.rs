@@ -14,7 +14,7 @@ impl NativeRepo<'_> {
         loop {
             let at = self.bisect_head()?;
             writeln!(out, "running {}", cmd.join(" "))?;
-            let output = std::process::Command::new("sh")
+            let output = alt_os::process::Command::new("sh")
                 .arg("-c")
                 .arg(&script)
                 .arg(&cmd[0])

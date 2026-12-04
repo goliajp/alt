@@ -16,7 +16,7 @@ fn start(
     said: &Sender<(usize, ExitStatus)>,
 ) -> u32 {
     let told = std::fs::File::create(dir.path().join(format!("told-{n}"))).unwrap();
-    let mut altd = std::process::Command::new(bin.join("altd"));
+    let mut altd = alt_os::process::Command::new(bin.join("altd"));
     altd.arg(alt_dir).env("ALT_DAEMON_IDLE_MS", "60000");
     let mut altd = altd.stderr(told).spawn().unwrap();
     dir.note(altd.id());

@@ -22,7 +22,7 @@ pub(super) fn listening(scene: &Scene, sock: &Path, then: &str) -> Kept {
          open(sys.argv[1] + '.up', 'w').close()\n\
          {then}\n"
     );
-    let child = std::process::Command::new("python3")
+    let child = alt_os::process::Command::new("python3")
         .args(["-c", &listens])
         .arg(sock)
         .arg(scene.notes())
@@ -156,7 +156,7 @@ fn a_daemon_is_started_in_the_place_of_one_that_answered_nothing() {
 /// How many connections the process `daemon`, which listens at `sock`
 /// and is told to count them for the `round`th time, found waiting.
 fn counted(sock: &Path, daemon: u32, round: usize) -> u32 {
-    let told = std::process::Command::new("kill")
+    let told = alt_os::process::Command::new("kill")
         .args(["-USR1", &daemon.to_string()])
         .status();
     assert!(told.unwrap().success());
@@ -266,7 +266,7 @@ fn a_daemon_that_was_stopped_and_not_yet_asked_about_is_not_waited_for() {
     // this build's daemon, started from where it was built: not the
     // `altd` beside the `alt` of `bin`, and this test is what started it
     let mut other = Kept(
-        std::process::Command::new(env!("CARGO_BIN_EXE_altd"))
+        alt_os::process::Command::new(env!("CARGO_BIN_EXE_altd"))
             .arg(&alt_dir)
             .env("ALT_DAEMON_IDLE_MS", "60000")
             .spawn()

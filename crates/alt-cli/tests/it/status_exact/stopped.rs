@@ -2,8 +2,8 @@
 //! with: while they are stopped and after either end, `status` says what
 //! HEAD, the index and the files hold.
 
+use alt_os::process::Command;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use super::held::check;
 use crate::scan_daemon::{Stop, daemon_pid, output, run, ticks_apart, write};

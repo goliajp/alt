@@ -2,9 +2,9 @@
 //! itself: the server that is pushed it and the client that fetches it
 //! take it, as Git does, and read what it holds.
 
+use alt_os::process::Command;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
-use std::process::Command;
 use std::sync::mpsc;
 use std::time::Duration;
 

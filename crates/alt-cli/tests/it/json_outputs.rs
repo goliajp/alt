@@ -5,8 +5,9 @@
 //! placeholders, everything else is compared byte for byte.
 //! `ALT_JSON_RECORD=1` rewrites the stored transcripts, and fails the run that did.
 
+use alt_os::process::{Command, Stdio};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::Output;
 
 mod conflicts;
 mod failures;

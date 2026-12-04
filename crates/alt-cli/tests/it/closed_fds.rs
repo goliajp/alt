@@ -2,10 +2,11 @@
 //! the repository's own files take that number: whatever the command then
 //! prints would land in the file.
 
+use alt_os::process::Command;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()

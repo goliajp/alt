@@ -298,8 +298,8 @@ impl Read for ArchiveReader {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alt_os::process::{Command, Stdio};
     use std::os::unix::fs::{PermissionsExt, symlink};
-    use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
 
     #[test]

@@ -47,9 +47,9 @@ fn git_in(dir: &Path, args: &[&str], input: &[u8]) -> Vec<u8> {
         .args(args)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
+        .stdout(alt_os::process::Stdio::piped())
+        .stderr(alt_os::process::Stdio::piped())
         .spawn()
         .unwrap();
     child.stdin.take().unwrap().write_all(input).unwrap();

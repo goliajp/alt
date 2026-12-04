@@ -13,8 +13,9 @@
 //! eyes. Plus: export refuses a non-empty target loudly (also covered in
 //! export_cycle.rs; kept here next to the other bad paths).
 
+use alt_os::process::Stdio;
 use std::path::Path;
-use std::process::{Output, Stdio};
+use std::process::Output;
 
 use alt_export::export_git;
 use alt_repo::Repository;

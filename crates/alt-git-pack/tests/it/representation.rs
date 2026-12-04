@@ -3,7 +3,8 @@ use alt_git_pack::{
     DeltaOptions, IngressLimits, NoBases, PackWriter, RepresentationLimits, ingest_pack,
     ingest_pack_with_representations,
 };
-use std::{fs::File, io::Cursor, process::Stdio};
+use alt_os::process::Stdio;
+use std::{fs::File, io::Cursor};
 
 fn limits() -> IngressLimits {
     IngressLimits {

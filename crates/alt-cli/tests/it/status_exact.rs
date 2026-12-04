@@ -7,8 +7,8 @@
 //! ticks would have no stat recorded, so that the same is tried on any
 //! file system.
 
+use alt_os::process::Command;
 use std::path::Path;
-use std::process::Command;
 
 use crate::scan_daemon::{Stop, daemon_pid, run, ticks_apart, write};
 

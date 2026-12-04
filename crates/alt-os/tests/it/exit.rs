@@ -2,9 +2,9 @@
 //! discards, and the processes that hold a socket that listens.
 
 use alt_os::process::{self, Exit};
+use alt_os::process::{Command, Stdio};
 use alt_os::sys;
 use std::os::unix::net::UnixListener;
-use std::process::{Command, Stdio};
 use std::time::Duration;
 
 fn the_end_of_a_process_is_told_of_and_nothing_before_it() {

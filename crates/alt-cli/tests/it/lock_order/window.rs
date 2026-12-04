@@ -4,7 +4,7 @@
 //! close of its file alone stays held for that long, and whoever tries
 //! it then is told that another holds it.
 
-use std::process::Command;
+use alt_os::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use alt_cli::locked::Lock;

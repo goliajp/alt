@@ -1,9 +1,10 @@
 //! A push whose pack takes long to take in hears from the server meanwhile:
 //! the head of the answer and keepalives, as `git receive-pack` sends them.
 
+use alt_os::process::Command;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::Duration;

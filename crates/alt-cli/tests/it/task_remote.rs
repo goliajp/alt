@@ -14,6 +14,7 @@ mod shown;
 mod unsafe_history;
 use alt_crypto::ed25519::SigningKey;
 use alt_json::{Value, json};
+use alt_os::process::Command;
 use alt_pg::Client;
 use alt_remote_protocol::{ActorKind, Attribution, DeploymentMode};
 use alt_repository_service::{Grant, RefSelector};
@@ -26,7 +27,7 @@ pub(crate) use server::Server;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
-    process::{Command, Output},
+    process::Output,
     sync::atomic::{AtomicUsize, Ordering},
     time::Duration,
 };

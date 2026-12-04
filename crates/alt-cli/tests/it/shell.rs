@@ -1,8 +1,8 @@
 //! `alt shell zsh` and the zsh plugin it prints. The tests that run zsh
 //! say so and pass on a machine that has none.
 
+use alt_os::process::Command;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 /// Whether there is no zsh to test with; says so when there is none.
 pub fn no_zsh(test: &str) -> bool {

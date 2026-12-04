@@ -16,9 +16,9 @@ impl OperatorDb {
     pub(in crate::database::operator) fn run_given(&self, args: &[&str], input: &str) -> Output {
         use std::io::Write;
         let mut command = self.command();
-        command.args(args).stdin(std::process::Stdio::piped());
-        command.stdout(std::process::Stdio::piped());
-        command.stderr(std::process::Stdio::piped());
+        command.args(args).stdin(alt_os::process::Stdio::piped());
+        command.stdout(alt_os::process::Stdio::piped());
+        command.stderr(alt_os::process::Stdio::piped());
         let mut child = command.spawn().unwrap();
         let mut stdin = child.stdin.take().unwrap();
         stdin.write_all(input.as_bytes()).unwrap();

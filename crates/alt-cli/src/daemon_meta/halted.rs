@@ -219,7 +219,7 @@ mod tests {
             Halted::Gone
         );
         let _listener = std::os::unix::net::UnixListener::bind(&sock).unwrap();
-        let mut other = std::process::Command::new("sleep")
+        let mut other = alt_os::process::Command::new("sleep")
             .arg("60")
             .spawn()
             .unwrap();
@@ -240,7 +240,7 @@ mod tests {
         let dir = alt_os::temp::tempdir().unwrap();
         let sock = dir.path().join("daemon.sock");
         let _full = full(&sock);
-        let mut named = std::process::Command::new("sleep")
+        let mut named = alt_os::process::Command::new("sleep")
             .arg("60")
             .spawn()
             .unwrap();

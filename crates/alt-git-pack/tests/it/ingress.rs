@@ -258,7 +258,7 @@ fn ofs_delta_depth_and_entry_offsets_are_checked() {
 
 #[test]
 fn real_git_thin_pack_resolves_only_authorized_published_bases() {
-    use std::process::Stdio;
+    use alt_os::process::Stdio;
     let dir = alt_os::temp::tempdir().unwrap();
     let git = |args: &[&str], input: Option<&[u8]>| {
         let mut child = alt_testutil::git_command()

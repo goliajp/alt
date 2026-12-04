@@ -590,11 +590,10 @@ fn independent_intake_preserves_dirty_source_and_reports_unsupported_forms() {
 
 /// Only this fixture's recorded child process group is signalled, including
 /// its Git verifier. Drop also cleans up if an assertion fails.
-struct ChildGroup(Option<std::process::Child>);
+struct ChildGroup(Option<alt_os::process::Child>);
 impl ChildGroup {
     fn spawn(root: &Path, args: &[&str]) -> Self {
-        use std::os::unix::process::CommandExt;
-        use std::process::Stdio;
+        use alt_os::process::Stdio;
         Self(Some(
             crate::alt_command()
                 .current_dir(root)

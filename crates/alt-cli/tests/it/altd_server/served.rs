@@ -2,9 +2,9 @@
 //! a directory of its own for what it keeps for a while, and killed with
 //! the test.
 
+use alt_os::process::{Child, Command, Stdio};
 use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 pub(crate) struct Server {

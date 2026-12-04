@@ -104,7 +104,7 @@ fn repositories(trees: &Trees, sub: &std::path::Path) {
         assert!(git(&made, &empty).status.success());
     }
     std::fs::remove_file(sub.join("r.txt")).unwrap();
-    let copy = std::process::Command::new("cp")
+    let copy = alt_os::process::Command::new("cp")
         .arg("-r")
         .arg(&made)
         .arg(sub.join("r.txt"))

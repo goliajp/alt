@@ -103,8 +103,8 @@ fn thin(directory: &Path, new: &str, bases: &[&str]) -> Vec<u8> {
     let mut packing = alt_testutil::git_command()
         .args(["pack-objects", "--stdout", "-q", "--thin", "--revs"])
         .current_dir(directory)
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
+        .stdout(alt_os::process::Stdio::piped())
         .spawn()
         .unwrap();
     let mut input = packing.stdin.take().unwrap();

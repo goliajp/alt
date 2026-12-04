@@ -121,7 +121,7 @@ fn run(tool: &str, repo: &Path, log: &Path, args: &[&str]) -> Output {
 /// As `run`, for a command that may never end: it is given half a
 /// minute.
 fn run_within_limit(tool: &str, repo: &Path, log: &Path, args: &[&str]) -> Output {
-    use std::process::Stdio;
+    use alt_os::process::Stdio;
     let program = match tool {
         "git" => "git".into(),
         _ => std::path::PathBuf::from(env!("CARGO_BIN_EXE_alt")),

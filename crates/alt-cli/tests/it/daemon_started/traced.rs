@@ -64,9 +64,9 @@ fn answered_before_waiting(heard: &Receiver<Halted>, thread: u32) -> Option<Halt
 /// and `sock`, once it has said it holds what it traces: it lets it go
 /// once its input ends.
 fn holding(script: &str, traced: &str, sock: &Path) -> Kept {
-    let mut command = std::process::Command::new("python3");
+    let mut command = alt_os::process::Command::new("python3");
     command.args(["-c", script, traced]).arg(sock);
-    let tracer = command.stdin(std::process::Stdio::piped()).spawn();
+    let tracer = command.stdin(alt_os::process::Stdio::piped()).spawn();
     let tracer = Kept(tracer.unwrap());
     wait_for(&sock.with_extension("sock.held"));
     tracer

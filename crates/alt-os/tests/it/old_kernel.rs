@@ -200,7 +200,7 @@ fn a_rename_refuses_a_taken_name_without_renameat2() {
 /// A process is signalled and waited for by its number, without
 /// descriptors of processes.
 fn a_process_is_waited_for_without_descriptors_of_processes() {
-    let mut child = std::process::Command::new("sleep")
+    let mut child = alt_os::process::Command::new("sleep")
         .arg("60")
         .spawn()
         .unwrap();

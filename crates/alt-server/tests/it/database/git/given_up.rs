@@ -98,7 +98,7 @@ fn a_fetch_whose_time_is_over_chooses_no_further_and_gives_its_worker_back() {
     let mut importing = alt_testutil::git_command()
         .args(["fast-import", "--quiet"])
         .current_dir(work)
-        .stdin(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
         .spawn()
         .unwrap();
     let mut stream = importing.stdin.take().unwrap();
@@ -171,7 +171,7 @@ fn the_commits_a_fetch_goes_through_are_steps_of_its_walk() {
     let mut importing = alt_testutil::git_command()
         .args(["fast-import", "--quiet"])
         .current_dir(work)
-        .stdin(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
         .spawn()
         .unwrap();
     let written = importing.stdin.take().unwrap().write_all(&stream);

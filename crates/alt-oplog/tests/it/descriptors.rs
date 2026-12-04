@@ -5,9 +5,9 @@
 //! handles have theirs closed. Each runs in a child process that lowers
 //! its own limit: lowered here, it would fail the other tests.
 
+use alt_os::process::Command;
 use std::fs::File;
 use std::path::Path;
-use std::process::Command;
 use std::sync::mpsc::channel;
 
 use alt_oplog::OpLog;

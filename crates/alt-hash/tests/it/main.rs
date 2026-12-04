@@ -5,10 +5,8 @@ mod crc32c;
 mod sha512;
 
 use alt_hash::{Sha1, Sha256, sha1, sha1_many, sha256};
-use std::{
-    io::Write,
-    process::{Command, Stdio},
-};
+use alt_os::process::{Command, Stdio};
+use std::io::Write;
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()

@@ -13,12 +13,13 @@ mod serving;
 mod unread;
 mod upgrade;
 use super::*;
+use alt_os::process::{Command, Stdio};
 use alt_server::operator::{Config, HttpBounds};
 use observed::{ObservedServer, ServerProcess};
 use std::{
     io::{BufRead, BufReader},
     path::PathBuf,
-    process::{Command, Output, Stdio},
+    process::Output,
 };
 
 struct OperatorDb {

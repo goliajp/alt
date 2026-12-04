@@ -325,9 +325,9 @@ impl Converter {
     /// stands for the quoted path, the content goes in on standard input
     /// and the result is what it prints.
     fn run(&self, command: &[u8], path: &[u8], input: &[u8]) -> Res<Vec<u8>> {
+        use alt_os::process::{Command, Stdio};
         use std::io::Read;
         use std::os::unix::ffi::OsStrExt;
-        use std::process::{Command, Stdio};
         let mut quoted = b"'".to_vec();
         for &b in path {
             match b {

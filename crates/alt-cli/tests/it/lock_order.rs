@@ -9,10 +9,10 @@
 //! locked. The marker is a named pipe until then, another one for each
 //! read, so that each read of it waits to be answered.
 
+use alt_os::process::{Command, Stdio};
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;

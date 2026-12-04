@@ -10,9 +10,9 @@
 //! `ALT_LARGE_FILES_CORPUS=<dir>` (the `scripts/build-large-corpus.sh`
 //! builder writes to the default path).
 
+use alt_os::process::Command;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::Instant;
 
 use alt_import::import_git;

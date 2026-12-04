@@ -1,7 +1,7 @@
 //! What the environment tells `altd-server`: a number that does not
 //! read as one ends the start, and is not taken for the default.
 
-use std::process::Stdio;
+use alt_os::process::Stdio;
 use std::time::{Duration, Instant};
 
 use crate::altd_server_untrusted::repository;

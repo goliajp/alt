@@ -13,7 +13,7 @@ fn pkt(line: &str) -> Vec<u8> {
 }
 
 fn curl(dir: &Path, args: &[&str]) -> String {
-    let out = std::process::Command::new("curl")
+    let out = alt_os::process::Command::new("curl")
         .current_dir(dir)
         .args(["-sS", "--max-time", "60"])
         .args(args)

@@ -4,9 +4,9 @@
 
 #![cfg(target_os = "linux")]
 
+use alt_os::process::Command;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use super::staged_durability::{add, repo};
 use super::unconfirmed::{alt_command, ok};

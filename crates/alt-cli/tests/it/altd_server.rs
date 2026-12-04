@@ -6,9 +6,10 @@
 //! info/refs entry round-trips through alt-wire's capability-advert +
 //! ls-refs encoders without a real git server in the loop.
 
+use alt_os::process::{Command, Stdio};
 use std::io::BufRead;
 use std::path::Path;
-use std::process::{Command, Output, Stdio};
+use std::process::Output;
 use std::time::{Duration, Instant};
 
 pub(crate) fn alt(repo: &Path, args: &[&str]) -> Output {
@@ -2221,7 +2222,7 @@ fn altd_server_streaming_push_keeps_rss_bounded() {
     let stop_clone = Arc::clone(&stop);
     let watcher = std::thread::spawn(move || {
         while !stop_clone.load(std::sync::atomic::Ordering::Relaxed) {
-            let out = std::process::Command::new("ps")
+            let out = alt_os::process::Command::new("ps")
                 .args(["-o", "rss=", "-p", &pid.to_string()])
                 .output();
             if let Ok(o) = out

@@ -5,8 +5,8 @@
 //! workspace writes is no record of it, and the index the command left
 //! when it was brought to its end is the one put back.
 
+use alt_os::process::Stdio;
 use std::path::Path;
-use std::process::Stdio;
 
 use alt_git_codec::ObjectId;
 use alt_oplog::OpLog;

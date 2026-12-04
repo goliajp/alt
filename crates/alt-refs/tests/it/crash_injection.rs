@@ -7,8 +7,8 @@
 //! The child is this same test binary re-invoked with `--exact` on the
 //! (ignored) helper below.
 
+use alt_os::process::{Child, Command, Stdio};
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use alt_git_codec::{HashAlgo, ObjectId, ObjectKind};

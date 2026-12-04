@@ -188,7 +188,7 @@ fn an_included_path_that_is_not_utf8_names_the_file_git_for_windows_reads() {
 
     let config = Config::load(&git_dir.join("config"), &IncludeContext::default()).unwrap();
     // the values listed are no UTF-8 either: both lists as bytes
-    let listed = Command::new("git")
+    let listed = alt_os::process::Command::new("git")
         .args(["config", "--local", "--includes", "--list", "-z"])
         .current_dir(repo)
         .output()

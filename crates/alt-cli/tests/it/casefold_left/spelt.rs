@@ -71,7 +71,7 @@ fn each_of(pairs: &[(&'static str, &'static str)], body: impl Fn()) {
 /// Sets or clears on the empty directory `dir` the mark by which a
 /// directory folds case for itself.
 pub(super) fn mark(dir: &Path, folds: bool) {
-    let mut chattr = std::process::Command::new("chattr");
+    let mut chattr = alt_os::process::Command::new("chattr");
     chattr.arg(if folds { "+F" } else { "-F" }).arg(dir);
     let out = chattr.output().expect("chattr marks a directory");
     let said = String::from_utf8_lossy(&out.stderr);

@@ -84,7 +84,7 @@ pub(crate) fn fetched(url: &str, dir: &Path, lines: &[u8]) -> (String, Vec<u8>) 
     let mut body = [pkt("command=fetch\n"), b"0001".to_vec(), lines.to_vec()].concat();
     body.extend([pkt("done\n"), b"0000".to_vec()].concat());
     fs::write(dir.join("request"), body).unwrap();
-    let out = std::process::Command::new("curl")
+    let out = alt_os::process::Command::new("curl")
         .current_dir(dir)
         .args([
             "-sS",

@@ -2,9 +2,9 @@
 //! send them: `altd-server` answers each as `git upload-pack` answers it from
 //! a mirror of the same history, where that answers.
 
+use alt_os::process::Stdio;
 use std::io::Write;
 use std::path::Path;
-use std::process::Stdio;
 
 use crate::altd_server::spawn_server_with_env;
 use crate::altd_server_shallow::{done, git, history};

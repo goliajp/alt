@@ -268,8 +268,8 @@ fn a_server_of_many_serves_what_lies_right_under_its_root_and_tells_no_path() {
     let mut cmd = crate::apart_command(env!("CARGO_BIN_EXE_altd-server"));
     cmd.args(["--bind", "127.0.0.1:0"])
         .env("ALT_SERVER_REPO", root.join("plain/deeper"))
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::piped());
+        .stdout(alt_os::process::Stdio::null())
+        .stderr(alt_os::process::Stdio::piped());
     let mut child = cmd.spawn().unwrap();
     let mut said = String::new();
     let mut stderr = std::io::BufReader::new(child.stderr.take().unwrap());

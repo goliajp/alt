@@ -2,9 +2,10 @@
 //! tracked path that stays is, reached under another spelling of its
 //! name: it is refused before it is begun, and the file is as it was.
 
+use alt_os::process::Stdio;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Output, Stdio};
+use std::process::Output;
 
 use crate::scene::Scene;
 

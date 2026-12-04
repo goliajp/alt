@@ -6,8 +6,9 @@
 //! or `switch -c`. Each command here is run by git, by `alt` and by its
 //! daemon, which answer alike.
 
+use alt_os::process::Command;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 use crate::scan_daemon::{Stop, watching_daemon, write};
 

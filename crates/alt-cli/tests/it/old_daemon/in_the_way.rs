@@ -3,9 +3,9 @@
 //! continued. The command is run without a daemon and does what it was
 //! to do, and says in a line why no daemon served it.
 
+use alt_os::process::{Child, Stdio};
 use std::os::unix::net::UnixListener;
 use std::path::Path;
-use std::process::{Child, Stdio};
 use std::time::Duration;
 
 use super::{ok, run};
@@ -50,7 +50,7 @@ fn in_the_way(repo: &Path) -> Listens {
     ok(run(new, repo, &["commit", "-m", "base"], false));
     std::fs::write(repo.join("a.txt"), "changed since\n").unwrap();
     let sock = repo.join(".alt/daemon.sock");
-    let mut alone = std::process::Command::new(std::env::current_exe().unwrap());
+    let mut alone = alt_os::process::Command::new(std::env::current_exe().unwrap());
     let named = "old_daemon::in_the_way::a_process_that_listens_and_does_not_end";
     alone.args(["--ignored", "--exact", named]);
     alone.env(LISTENS_AT, &sock).stdout(Stdio::null());

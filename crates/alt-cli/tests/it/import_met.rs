@@ -223,7 +223,7 @@ fn a_store_brought_back_as_it_once_was_takes_what_it_exported_since() {
     let (dir, _source, to) = imported();
     let kept = dir.path().join("kept");
     let copy = |from: &Path, to: &Path| {
-        let copied = std::process::Command::new("cp")
+        let copied = alt_os::process::Command::new("cp")
             .arg("-R")
             .args([from, to])
             .status();

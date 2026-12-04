@@ -1,8 +1,8 @@
 //! The age keys a backup is made for, of the kind asked for by name: what
 //! age-keygen makes when not told changed in age 1.4, from classic X25519
 //! pairs to post-quantum hybrid ones (ML-KEM-768 + X25519).
+use alt_os::process::Command;
 use std::path::Path;
-use std::process::Command;
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Kind {

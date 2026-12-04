@@ -2,9 +2,9 @@
 //! the message picked: with no newline at its end, with blank lines and
 //! space git cleans up for `-x` alone, and with bytes that are no UTF-8.
 
+use alt_os::process::Stdio;
 use std::io::Write;
 use std::path::Path;
-use std::process::Stdio;
 
 use crate::like_git::{alt, export, git, ok};
 

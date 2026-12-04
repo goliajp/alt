@@ -153,7 +153,7 @@ fn held_between(tree: &Path, at: usize, meanwhile: impl FnOnce()) -> Output {
         format!("wait:{at}:0:{}", waits.display()),
     );
     switch.args(["switch", "come"]);
-    switch.stderr(std::process::Stdio::piped());
+    switch.stderr(alt_os::process::Stdio::piped());
     let mut switch = switch.spawn().unwrap();
     while !waits.exists() {
         assert_eq!(switch.try_wait().unwrap(), None, "the switch did not wait");

@@ -136,7 +136,7 @@ mod tests {
         std::fs::write(parent.path().join("altd-server.file"), b"").unwrap();
         std::os::unix::fs::symlink(&left, parent.path().join("altd-server.link")).unwrap();
         let fifo = parent.path().join("altd-server.pipe");
-        let made = std::process::Command::new("mkfifo").arg(&fifo).status();
+        let made = alt_os::process::Command::new("mkfifo").arg(&fifo).status();
         assert!(made.unwrap().success());
         let owner = std::fs::metadata(&directory).unwrap().uid();
         let all = names(parent.path());

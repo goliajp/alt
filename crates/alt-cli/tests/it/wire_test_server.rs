@@ -16,10 +16,10 @@
 //! of one that failed, even after its whole answer, as cut short. A client
 //! that goes away has the service's output closed, and the service ends.
 
+use alt_os::process::{Command, Stdio};
 use std::io::{BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::thread;
 
 mod ended;

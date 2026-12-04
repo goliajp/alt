@@ -1,8 +1,8 @@
 //! A pack that holds an object many times over, each a delta of the one
 //! before by its id: the copies lie no deeper than the first of them.
 
+use alt_os::process::Command;
 use std::fs;
-use std::process::Command;
 
 use alt_git_codec::{HashAlgo, ObjectId, ObjectKind};
 

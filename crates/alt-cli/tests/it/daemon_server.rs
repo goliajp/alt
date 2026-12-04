@@ -4,10 +4,11 @@
 //! invocations — the daemon refreshes per request, so it never serves a stale
 //! read, and its own writes are visible to outside processes.
 
+use alt_os::process::Child;
 use std::io::Read;
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Output};
+use std::process::Output;
 use std::time::{Duration, Instant};
 
 use alt_cli::daemon::{self, Request, Response};

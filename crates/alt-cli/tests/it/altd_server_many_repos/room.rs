@@ -2,11 +2,11 @@
 //! have open, with as many as a shell gives on macOS and on Linux and as
 //! many as a service is given; what one too many is told, and when.
 
+use alt_os::process::Stdio;
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::path::Path;
-use std::process::Stdio;
 use std::time::{Duration, Instant};
 
 use super::{listed, repository};
@@ -20,7 +20,7 @@ const GRACE: Duration = Duration::from_millis(2500);
 /// A server started under a limit of open files, ended when the test
 /// lets go of it; where it listens, and the room it said it has.
 struct Started {
-    child: std::process::Child,
+    child: alt_os::process::Child,
     address: String,
     room: usize,
 }

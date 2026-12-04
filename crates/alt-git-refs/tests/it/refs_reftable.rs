@@ -2,9 +2,9 @@
 //! `git rev-parse`, including tombstones, stacked tables, compaction,
 //! and multi-block tables.
 
+use alt_os::process::Stdio;
 use std::io::Write;
 use std::path::Path;
-use std::process::Stdio;
 
 use alt_git_codec::HashAlgo;
 use alt_git_refs::{RefStore, RefTarget};

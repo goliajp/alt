@@ -1,11 +1,11 @@
 //! What HEAD, the index and the files of a tree hold, found out apart
 //! from alt's own comparison, and what `status` is to say of the three.
 
+use alt_os::process::{Command, Stdio};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
-use std::process::{Command, Stdio};
 
 use crate::scan_daemon::{output, run};
 use crate::written_unstaged::listed;

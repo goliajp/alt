@@ -13,8 +13,9 @@
 //! `ALT_MONOREPO_CORPUS=<dir>`. Skip cleanly with a helpful note if the
 //! corpus isn't built — `scripts/build-monorepo-corpus.sh` provisions it.
 
+use alt_os::process::{Command, Stdio};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::Output;
 use std::time::{Duration, Instant};
 
 use alt_cli::native::{Identity, OpenRepo};

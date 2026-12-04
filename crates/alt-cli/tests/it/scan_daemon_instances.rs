@@ -3,7 +3,7 @@
 //! `status`, answers what a direct run answers, and watches the tree
 //! once an instance is given back.
 
-use std::process::Command;
+use alt_os::process::Command;
 
 use crate::scan_daemon::{Stop, daemon_pid, run, watches, write};
 

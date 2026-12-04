@@ -2,8 +2,9 @@
 //! one identity and one date, so that the same history gives the same
 //! commit ids in both.
 
+use alt_os::process::Command;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 mod state;
 pub use state::{export, files, heads, index, index_at};

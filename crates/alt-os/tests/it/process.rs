@@ -1,5 +1,5 @@
 use alt_os::process;
-use std::process::{Child, Command, Stdio};
+use alt_os::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 /// A copy of this program that sleeps for a minute.

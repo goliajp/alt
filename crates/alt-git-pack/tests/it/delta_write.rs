@@ -1,4 +1,5 @@
-use std::{fs::File, process::Stdio};
+use alt_os::process::Stdio;
+use std::fs::File;
 
 use alt_git_codec::{HashAlgo, ObjectId, ObjectKind};
 use alt_git_pack::{DeltaOptions, EntryKind, IndexedPack, PackWriter};

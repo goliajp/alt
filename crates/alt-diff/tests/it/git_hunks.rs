@@ -1,8 +1,8 @@
 //! The Myers diff against `git diff` itself: generated file pairs must
 //! come out with the same hunks, line for line.
 
+use alt_os::process::Command;
 use std::path::Path;
-use std::process::Command;
 
 struct Rng(u64);
 

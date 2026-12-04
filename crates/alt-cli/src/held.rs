@@ -99,7 +99,7 @@ mod tests {
             let _ = next.join();
             return;
         }
-        let child = std::process::Command::new(std::env::current_exe().unwrap())
+        let child = alt_os::process::Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
                 "held::tests::a_panic_with_it_in_hand_ends_the_process",

@@ -32,7 +32,7 @@ fn pushed(f: &Fixture, server: &Running) {
     let mut updating = alt_testutil::git_command()
         .args(["update-ref", "--stdin"])
         .current_dir(work)
-        .stdin(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
         .spawn()
         .unwrap();
     let mut lines = updating.stdin.take().unwrap();

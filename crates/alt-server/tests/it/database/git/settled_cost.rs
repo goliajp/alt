@@ -1,8 +1,8 @@
 //! What the index of the moments requests ended at costs the database for each
 //! push, measured in the instructions its processes take.
 use super::*;
+use alt_os::process::Stdio;
 use std::io::Read;
-use std::process::Stdio;
 
 /// the processes of the database that serve this instance
 fn backends(f: &Fixture) -> Vec<String> {

@@ -91,8 +91,8 @@ fn plumbing(work: &Path, args: &[&str], input: &[u8]) -> Vec<u8> {
         .current_dir(work)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
+        .stdout(alt_os::process::Stdio::piped())
         .spawn()
         .unwrap();
     child.stdin.take().unwrap().write_all(input).unwrap();
@@ -112,7 +112,7 @@ pub(super) fn init(work: &Path, token: &str) {
 pub(super) fn import(work: &Path, stream: &[u8]) {
     let file = work.join(".git/import-stream");
     std::fs::write(&file, stream).unwrap();
-    let status = std::process::Command::new("git")
+    let status = alt_os::process::Command::new("git")
         .args(["fast-import", "--quiet"])
         .current_dir(work)
         .env_clear()

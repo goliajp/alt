@@ -261,7 +261,7 @@ mod tests {
             for _ in 0..4 {
                 scope.spawn(|| {
                     while !done.load(Ordering::Relaxed) {
-                        std::process::Command::new("true").status().unwrap();
+                        alt_os::process::Command::new("true").status().unwrap();
                     }
                 });
             }
@@ -273,7 +273,7 @@ mod tests {
 
     #[test]
     fn the_lock_of_an_initialization_is_free_at_once_while_children_are_being_made() {
-        let mut alone = std::process::Command::new(std::env::current_exe().unwrap());
+        let mut alone = alt_os::process::Command::new(std::env::current_exe().unwrap());
         let named = "operator::provision::tests::locks_let_go_beside_children_being_made";
         alone.args(["--ignored", "--exact", named]);
         let out = alone.env("ALT_LOCK_WINDOW", "1").output().unwrap();

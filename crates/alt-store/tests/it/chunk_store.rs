@@ -1,10 +1,10 @@
 //! Lifecycle tests: reopen visibility, crash truncation recovery, corruption
 //! detection, and pack sealing/rolling.
 
+use alt_os::process::{Command, Stdio};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use alt_store::{ChunkId, ChunkStore, Options, StoreError};

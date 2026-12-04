@@ -30,13 +30,13 @@ pub fn test_identity() -> alt_cli::native::Identity {
 /// machine the tests run on and of its user, as the git they compare it
 /// with is. A test of that configuration gives the command a home of its
 /// own.
-pub fn alt_command() -> std::process::Command {
+pub fn alt_command() -> alt_os::process::Command {
     alt_at(env!("CARGO_BIN_EXE_alt"))
 }
 
 /// A build of alt at `program`, the one under test or an older one,
 /// kept as [`alt_command`] is, with whom its commits are by.
-pub fn alt_at(program: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
+pub fn alt_at(program: impl AsRef<std::ffi::OsStr>) -> alt_os::process::Command {
     let mut alt = apart_command(program);
     alt.envs(TEST_SIGNING);
     alt
@@ -45,8 +45,8 @@ pub fn alt_at(program: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
 /// `program`, git or a build of alt, kept from the configuration of the
 /// machine and of its user and given nothing in its place: for a test
 /// that says itself what the program is to go by.
-pub fn apart_command(program: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
-    let mut command = std::process::Command::new(program);
+pub fn apart_command(program: impl AsRef<std::ffi::OsStr>) -> alt_os::process::Command {
+    let mut command = alt_os::process::Command::new(program);
     alt_testutil::apart(&mut command);
     command
 }
@@ -61,7 +61,7 @@ pub fn write_program(path: &std::path::Path, text: &str) {
     let mut writer = apart_command("sh")
         .args(["-c", "cat > \"$0\" && chmod 755 \"$0\""])
         .arg(path)
-        .stdin(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
         .spawn()
         .unwrap();
     let mut script = writer.stdin.take().unwrap();
