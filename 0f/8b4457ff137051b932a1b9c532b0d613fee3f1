@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: diff-tree, with combined and per-parent diffs of merges
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/combined.rs
+touched: crates/alt-cli/src/diff_tree.rs
+touched: crates/alt-cli/src/diff_tree_usage.txt
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/merge_diff.rs
+touched: crates/alt-cli/src/patch.rs
