@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: refactor
+summary: build the web document view from the office diff
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-web/Cargo.toml
+touched: crates/alt-web/src/api.rs
+touched: crates/alt-web/src/lib.rs
+touched: crates/alt-web/src/office.rs
+touched: crates/alt-web/src/ooxml.rs
