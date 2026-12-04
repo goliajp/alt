@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: past the description budget leave text formatting uncompared and say so instead of failing the read
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/moved_rows.rs
+touched: crates/alt-office-sheet/src/rich_runs.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_cells.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/tests/it/rich.rs
