@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: give the boundary of a log after its commits, as git's --boundary does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/for_show.rs
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/log_range/boundary.rs
+touched: crates/alt-cli/tests/it/log_boundary.rs
+touched: crates/alt-cli/tests/it/main.rs
