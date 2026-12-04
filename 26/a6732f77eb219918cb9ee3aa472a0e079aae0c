@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: fill in %d, %D, %N and %e in show formats, and read the mailmap from mailmap.blob, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/mailmap.rs
+touched: crates/alt-cli/src/pretty.rs
+touched: crates/alt-cli/src/pretty/extras.rs
+touched: crates/alt-cli/src/pretty/user.rs
+touched: crates/alt-cli/src/show.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/show_extras.rs
