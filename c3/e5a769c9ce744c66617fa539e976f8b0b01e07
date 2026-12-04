@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: test
+summary: compare log and show with git across formats, placeholders, dates, settings, charsets, describe and signatures
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/apply/run.rs
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/git_settings.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/native/applied.rs
+touched: crates/alt-cli/src/pretty/notes.rs
+touched: crates/alt-cli/src/signing.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/pretty.rs
+touched: crates/alt-cli/tests/it/pretty/describe.rs
+touched: crates/alt-cli/tests/it/pretty/encodings.rs
+touched: crates/alt-cli/tests/it/pretty/formats.rs
+touched: crates/alt-cli/tests/it/pretty/placeholders.rs
+touched: crates/alt-cli/tests/it/pretty/settings.rs
+touched: crates/alt-cli/tests/it/pretty/signatures.rs
