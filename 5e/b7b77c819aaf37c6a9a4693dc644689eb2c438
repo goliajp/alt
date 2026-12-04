@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: say what the watching test skips without capabilities, and have the pool read the closed directory for certain
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/tree_state/watching/linux/tests.rs
+touched: scripts/gate.sh
