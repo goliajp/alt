@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: note ORIG_HEAD for a merge refused once it knows what it merges, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/kept.rs
+touched: crates/alt-cli/src/native/sequence_files/carried/leftover.rs
