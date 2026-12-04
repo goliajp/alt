@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: test
+summary: hold random ignore files against git check-ignore from the integration tests, and leave out the patterns git's versions part on
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/attributes.rs
+touched: crates/alt-worktree/src/glob.rs
+touched: crates/alt-worktree/src/glob/anchored.rs
+touched: crates/alt-worktree/src/glob/tests.rs
+touched: crates/alt-worktree/src/ignore.rs
+touched: crates/alt-worktree/src/ignore/against_git.rs
+touched: crates/alt-worktree/src/ignore/rule.rs
+touched: crates/alt-worktree/src/lib.rs
+touched: crates/alt-worktree/tests/it/ignore_git.rs
+touched: crates/alt-worktree/tests/it/main.rs
