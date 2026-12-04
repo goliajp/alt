@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: start programs through alt-os, on macOS with only the descriptors handed down
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-os/src/process.rs
+touched: crates/alt-os/src/process/command.rs
+touched: crates/alt-os/src/process/inherit.rs
+touched: crates/alt-os/src/process/start.rs
+touched: crates/alt-os/src/process/start/spawn.rs
+touched: crates/alt-os/src/process/start/standard.rs
+touched: crates/alt-os/src/sys/macos.rs
+touched: crates/alt-os/src/sys/macos/spawn.rs
