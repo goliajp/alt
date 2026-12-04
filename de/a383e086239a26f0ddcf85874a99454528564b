@@ -1,0 +1,27 @@
+schema: alt-meta/1
+type: chore
+summary: merge feature/office-diff into feature/office-word
+author-type: human
+author: doracawl
+touched: crates/alt-diff/src/histogram.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/review_corpus.rs
+touched: crates/alt-office/src/tests/review_parts.rs
+touched: crates/alt-office/src/tests/review_slides.rs
+touched: crates/alt-office/tests/it/corpus.rs
+touched: crates/alt-office/tests/it/main.rs
+touched: crates/alt-xml/src/lib.rs
+touched: crates/alt-xml/src/tag.rs
+touched: crates/alt-xml/src/text.rs
+touched: scripts/gate.sh
+touched: scripts/office-corpus/README.md
+touched: scripts/office-corpus/com-excel.ps1
+touched: scripts/office-corpus/com-ppt.ps1
+touched: scripts/office-corpus/com-word.ps1
+touched: scripts/office-corpus/convert-libreoffice.sh
+touched: scripts/office-corpus/gen-com.ps1
+touched: scripts/office-corpus/make-images.py
+touched: scripts/test-gate.py
