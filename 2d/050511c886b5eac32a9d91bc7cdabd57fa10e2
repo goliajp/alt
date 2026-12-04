@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: give a file its name exclusively where no hard link is made and stop asking inode numbers to survive a rename
+author-type: human
+author: doracawl
+touched: crates/alt-input/src/platform/capability.rs
+touched: crates/alt-input/src/platform/observe.rs
+touched: crates/alt-os/src/fs.rs
+touched: crates/alt-os/src/fs/unix.rs
+touched: docs/recovery.md
