@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: walk ~N through the commit graph, reading no commit on the way
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/commit_graph.rs
+touched: crates/alt-repo/src/history.rs
+touched: crates/alt-repo/src/revspec.rs
