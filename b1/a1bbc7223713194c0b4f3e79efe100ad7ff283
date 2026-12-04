@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: let a mapping drop the pages of one range of its bytes, mapping the range anew onto itself on macOS, where madvise keeps them resident
+author-type: human
+author: doracawl
+touched: crates/alt-git-index/src/laid.rs
+touched: crates/alt-os/src/map.rs
+touched: crates/alt-os/src/map/unix.rs
+touched: crates/alt-os/src/map/windows.rs
+touched: crates/alt-os/tests/it/map.rs
+touched: crates/alt-worktree/src/snapshot/load.rs
+touched: crates/alt-worktree/src/snapshot/whole.rs
