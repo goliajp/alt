@@ -3,7 +3,8 @@
 //! in the content store; schema 19 kept the publication of a committed request in
 //! its stored result and in its outbox event as well; schema 20 checked a foreign
 //! key for every ref.
-use super::maintenance::{encryption_key, prepare, publish};
+use super::keys::encryption_key;
+use super::maintenance::{prepare, publish};
 use super::schema_21::{as_schema_20, refs_foreign_key};
 use super::*;
 

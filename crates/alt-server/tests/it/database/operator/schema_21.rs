@@ -1,7 +1,8 @@
 //! Upgrading an instance of schema 21, which did not record when a request or a
 //! credential ended; and what makes a database the schema 20 or 21 one it stands
 //! in for.
-use super::maintenance::{encryption_key, prepare, publish};
+use super::keys::encryption_key;
+use super::maintenance::{prepare, publish};
 use super::upgrade::{copies, delivered_receipt, observed};
 use super::*;
 

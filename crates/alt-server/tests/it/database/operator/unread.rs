@@ -68,7 +68,7 @@ fn an_instance_whose_segments_do_not_give_their_objects_back_is_backed_up_and_re
     std::fs::write(&files[0], &bytes).unwrap();
 
     let offsite = alt_os::temp::tempdir().unwrap();
-    let (identity, recipient) = maintenance::encryption_key(offsite.path());
+    let (identity, recipient) = keys::encryption_key(offsite.path());
     let backup = |to: &str, more: &[&str]| {
         let to = db.path(to);
         let args = ["backup", "--recipient", &recipient, "--output", &to];

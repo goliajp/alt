@@ -1,5 +1,6 @@
 mod accounts;
 mod change_links;
+mod keys;
 mod maintenance;
 mod observability;
 mod observed;

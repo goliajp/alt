@@ -1,3 +1,4 @@
+use super::keys::{Kind, encryption_key, encryption_key_of};
 use super::*;
 use std::os::unix::fs::PermissionsExt;
 
@@ -288,29 +289,6 @@ pub(super) fn segment_files(bytes: &std::path::Path) -> Vec<PathBuf> {
     }
     files
 }
-pub(super) fn encryption_key(root: &std::path::Path) -> (String, String) {
-    let path = root.join("backup.agekey");
-    let output = Command::new("age-keygen")
-        .arg("-o")
-        .arg(&path)
-        .output()
-        .expect("age-keygen required by operator acceptance");
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let output = Command::new("age-keygen")
-        .arg("-y")
-        .arg(&path)
-        .output()
-        .unwrap();
-    assert!(output.status.success());
-    (
-        path.to_str().unwrap().into(),
-        String::from_utf8(output.stdout).unwrap().trim().into(),
-    )
-}
 
 #[test]
 #[ignore = "requires isolated PostgreSQL, matching pg_dump/pg_restore and age tools; exercises encrypted real operator restoration"]
@@ -332,7 +310,7 @@ fn encrypted_backup_authenticates_every_entry_and_restores_refs_with_new_epoch()
         .unwrap()
         .to_owned();
     let offsite = alt_os::temp::tempdir().unwrap();
-    let (identity, recipient) = encryption_key(offsite.path());
+    let (identity, recipient) = encryption_key_of(offsite.path(), Kind::Hybrid);
     let backup = source.path("backup");
     let result = source.ok(&["backup", "--recipient", &recipient, "--output", &backup]);
     assert_eq!(result["backup_created"], true);
