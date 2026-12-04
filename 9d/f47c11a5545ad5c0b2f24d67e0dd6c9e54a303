@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: pair sheets by kept ids unless libreoffice saved both sides
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/tests/review_corpus.rs
