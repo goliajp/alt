@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: merge thousands of changed cells into ranges and group them in constant time
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/blocks.rs
+touched: crates/alt-office-sheet/src/sheet_formats.rs
+touched: crates/alt-office-sheet/src/sqref.rs
+touched: crates/alt-office-sheet/tests/it/formats.rs
