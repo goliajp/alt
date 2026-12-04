@@ -13,12 +13,12 @@ use alt_os::sys;
 use crate::scan_daemon::{Stop, agree, daemon_pid, output, served, watching, write};
 
 /// What `status` through the daemon says on its errors.
-fn told(root: &Path) -> String {
+pub(crate) fn told(root: &Path) -> String {
     String::from_utf8(output(root, &["status"], true).stderr).unwrap()
 }
 
 /// Holds `said` to the warning that the tree is not watched, for `why`.
-fn unwatched_for(said: &str, why: &str) {
+pub(crate) fn unwatched_for(said: &str, why: &str) {
     assert!(
         said.contains("warning: the daemon does not watch this working tree") && said.contains(why),
         "{said}"

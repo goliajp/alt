@@ -20,6 +20,8 @@ mod served;
 mod spelt;
 mod staged;
 mod stopped;
+#[cfg(target_os = "linux")]
+mod watched;
 
 /// The paths a warning of paths that collided names, sorted.
 fn warned(text: &str) -> Vec<String> {

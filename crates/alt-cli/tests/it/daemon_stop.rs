@@ -12,6 +12,15 @@ impl Drop for Stop {
         let links = |fds: std::fs::ReadDir| fds.filter_map(|fd| fd.ok()?.path().read_link().ok());
         let watch = |to: std::path::PathBuf| to.to_string_lossy().contains("inotify");
         let gave_up = fds.is_ok_and(|fds| !links(fds).any(watch));
+        // what the daemon says of it, asked before it is ended: the tree is the
+        // one whose repository directory it holds a file of
+        let said = match std::fs::read_dir(format!("/proc/{}/fd", self.0)) {
+            Ok(fds) if gave_up && self.1 => links(fds)
+                .find_map(|to| Some(to.to_str()?.split_once("/.alt/")?.0.to_owned()))
+                .map(|root| crate::scan_daemon::output(root.as_ref(), &["status"], true).stderr)
+                .map(|said| String::from_utf8_lossy(&said).into_owned()),
+            _ => None,
+        };
         let _ = alt_os::sys::kill(self.0, alt_os::sys::SIGTERM);
         let mut waits = 500;
         while waits > 0 && alt_os::sys::kill(self.0, 0).is_ok() {
@@ -23,8 +32,10 @@ impl Drop for Stop {
         }
         if gave_up && self.1 && !std::thread::panicking() {
             panic!(
-                "the daemon {} did not watch its tree when the test ended",
-                self.0
+                "the daemon {} did not watch its tree when the test ended; status said: {}",
+                self.0,
+                said.as_deref()
+                    .unwrap_or("(no repository directory found among its files)")
             );
         }
     }
