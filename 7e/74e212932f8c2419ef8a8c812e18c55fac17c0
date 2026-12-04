@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: let a log of paths set a merge beside its parents as git does when one is left out
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/log_range/limited.rs
+touched: crates/alt-cli/src/log_range/simplify.rs
+touched: crates/alt-cli/src/log_range/walked.rs
+touched: crates/alt-cli/tests/it/log_first_parent.rs
