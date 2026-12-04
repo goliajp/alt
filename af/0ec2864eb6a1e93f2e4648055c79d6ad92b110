@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect a style chain's indent in twips
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/limits.rs
