@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: show a log that keeps an op to its end to a command that only reads, with how to repair it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/unconfirmed.rs
+touched: crates/alt-cli/src/native/unconfirmed/kept.rs
+touched: crates/alt-refs/src/lib.rs
+touched: crates/alt-refs/src/reading.rs
