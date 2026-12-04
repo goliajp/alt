@@ -220,8 +220,13 @@ fn ticks(pid: u32) -> u64 {
     fields[11].parse::<u64>().unwrap() + fields[12].parse::<u64>().unwrap()
 }
 
-/// A server that may have forty-eight files open is sent many more
-/// connections than that. It serves the few it has files for, has as
+/// The files the server of the next test may have open: with the
+/// sixteen it keeps for itself and those it has open as it starts, room
+/// for one or two connections.
+const FEW: usize = 43;
+
+/// A server that may have few files open is sent many more connections
+/// than that. It serves the few it has files for, has as
 /// many wait and lets go of the rest; it never has more files open than
 /// it may, and spends no time finding again and again that it cannot
 /// take one; once they are gone it answers.
@@ -230,9 +235,9 @@ fn a_server_with_few_files_is_not_filled_by_connections() {
     let tmp = alt_os::temp::tempdir().unwrap();
     let origin = tmp.path().join("origin");
     repository(&origin);
-    let server = started(48, &origin, &[]);
+    let server = started(FEW as u32, &origin, &[]);
     let (sockets, _, rest) = server.files();
-    let room = (48 - sockets - rest - 4 * 4) / 5;
+    let room = (FEW - sockets - rest - 4 * 4) / 5;
     assert_eq!(server.room, room);
     let open = format!("{sockets} sockets and {rest} other files open");
     assert!((1..=2).contains(&room), "room {room}: {open}");
@@ -242,7 +247,7 @@ fn a_server_with_few_files_is_not_filled_by_connections() {
     server.settles_at(1 + 2 * room + room);
     let (sockets, bodies, rest) = server.files();
     assert!(
-        sockets + bodies + rest <= 48 - 4 * 4,
+        sockets + bodies + rest <= FEW - 4 * 4,
         "{sockets} {bodies} {rest}"
     );
     let before = ticks(server.child.id());
