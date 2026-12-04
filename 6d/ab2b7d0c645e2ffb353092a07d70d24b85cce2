@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: give an empty workbook the workbook view object so binary and xml workbooks compare cleanly
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet.rs
