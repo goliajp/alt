@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: diff-tree takes git's diff options
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/diff_tree.rs
+touched: crates/alt-cli/src/diff_tree/commits.rs
+touched: crates/alt-cli/src/diff_tree/flush.rs
+touched: crates/alt-cli/src/diff_tree/opts.rs
+touched: crates/alt-cli/src/diff_tree/pairing.rs
+touched: crates/alt-cli/src/diff_tree/patch.rs
+touched: crates/alt-cli/src/diff_tree/queue.rs
+touched: crates/alt-cli/tests/it/combined_diff.rs
+touched: crates/alt-cli/tests/it/combined_diff/diff_tree_options.rs
+touched: crates/alt-diff/src/rename.rs
+touched: crates/alt-diff/src/rename/spans.rs
