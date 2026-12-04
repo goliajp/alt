@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: keep the tests of what only a log of version 1 has on such a log
+author-type: human
+author: doracawl
+touched: crates/alt-refs/tests/it/main.rs
+touched: crates/alt-refs/tests/it/recorded.rs
+touched: crates/alt-refs/tests/it/synced_note.rs
+touched: crates/alt-refs/tests/it/unconfirmed.rs
