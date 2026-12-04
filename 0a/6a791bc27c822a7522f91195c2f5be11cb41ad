@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: take the client's cookie for a tree another request still holds
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/daemon_status.rs
+touched: crates/alt-cli/src/native/tree_state/watching/unwatched.rs
+touched: crates/alt-cli/src/native/tree_state/watching/watched/planted.rs
+touched: crates/alt-cli/src/native/tree_state/watching/watched/reports.rs
+touched: crates/alt-cli/tests/it/cookie_after.rs
+touched: crates/alt-worktree/src/watch/counts.rs
+touched: crates/alt-worktree/src/watch/macos.rs
