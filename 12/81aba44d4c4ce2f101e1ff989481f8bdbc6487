@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: merge carries changes it leaves alone and refuses the rest in git's words
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge/in_the_way.rs
+touched: crates/alt-cli/src/native/merge/landing.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/native/merge/squash.rs
+touched: crates/alt-cli/src/native/switch.rs
+touched: crates/alt-cli/tests/it/hooks/merge_settings.rs
