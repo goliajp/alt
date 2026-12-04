@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: style
+summary: box what a refusal says on standard output and format the tests
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/switch.rs
+touched: crates/alt-cli/src/machine.rs
+touched: crates/alt-cli/src/native/in_progress/busy.rs
+touched: crates/alt-cli/src/native/said.rs
+touched: crates/alt-cli/src/native/stash.rs
+touched: crates/alt-cli/tests/it/amend.rs
+touched: crates/alt-cli/tests/it/bisect.rs
+touched: crates/alt-cli/tests/it/hooks/refused.rs
+touched: crates/alt-cli/tests/it/merge.rs
+touched: crates/alt-cli/tests/it/reflog.rs
+touched: crates/alt-cli/tests/it/switch_carry.rs
