@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: give repositories the log format under test and read crashes and boundaries of either format
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/crash_fixture.rs
+touched: crates/alt-cli/tests/it/log_format.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/sync_order.rs
+touched: crates/alt-cli/tests/it/unconfirmed.rs
