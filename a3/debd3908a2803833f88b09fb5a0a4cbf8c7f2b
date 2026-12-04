@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: move the replay of a claimed request id out of claim
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request/replay.rs
