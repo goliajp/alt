@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: enforce xml 1.0 characters, names and normalization
+author-type: human
+author: doracawl
+touched: crates/alt-xml/src/chars.rs
+touched: crates/alt-xml/src/error.rs
+touched: crates/alt-xml/src/lib.rs
+touched: crates/alt-xml/src/scan.rs
+touched: crates/alt-xml/src/tests.rs
+touched: crates/alt-xml/src/text.rs
