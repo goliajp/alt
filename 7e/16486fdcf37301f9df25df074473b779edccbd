@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: a value given to an option that takes none is told as git's parsers tell it
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/error.rs
+touched: crates/alt-args/src/option.rs
+touched: crates/alt-args/tests/it/fixtures/alt.txt
+touched: crates/alt-args/tests/it/negation.rs
+touched: crates/alt-cli/src/machine/parse_error.rs
+touched: crates/alt-cli/tests/it/hooks/usage/errors.rs
