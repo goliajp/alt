@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a migration journal entry or a portable archive a later build wrote with 128, saying so before its signature
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-cli/src/portable/export.rs
+touched: crates/alt-cli/src/portable/import.rs
+touched: crates/alt-cli/src/portable/local.rs
+touched: crates/alt-cli/src/portable/local/reader.rs
+touched: crates/alt-portable/Cargo.toml
+touched: crates/alt-portable/src/archive.rs
+touched: crates/alt-portable/src/lib.rs
