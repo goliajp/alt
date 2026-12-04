@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: hold back what a path left after a reboot is in the way of, and say what is written
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery/finish.rs
+touched: crates/alt-cli/src/native/checkout_recovery/finish/left.rs
+touched: crates/alt-cli/src/native/checkout_recovery/finish/told.rs
+touched: crates/alt-cli/src/native/checkout_recovery/landed/again.rs
+touched: crates/alt-cli/tests/it/checkout_reboot/since.rs
+touched: crates/alt-cli/tests/it/checkout_reboot/since/kinds.rs
+touched: crates/alt-cli/tests/it/checkout_reboot/since/steps.rs
