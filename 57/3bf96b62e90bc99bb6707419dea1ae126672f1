@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: note an exclusive rename before it takes the name so that the next one clears what an interrupted one left, and take a name by a placeholder file where hard links are refused
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/fs.rs
+touched: crates/alt-os/src/fs/unix.rs
+touched: crates/alt-os/src/fs/unix/exclusive.rs
+touched: crates/alt-os/src/sys.rs
+touched: crates/alt-os/src/sys/linux.rs
+touched: crates/alt-os/src/sys/macos.rs
+touched: crates/alt-os/tests/it/main.rs
+touched: crates/alt-os/tests/it/old_kernel.rs
+touched: crates/alt-os/tests/it/old_kernel/claimed.rs
