@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: stop a version 2 log made beside its place before it is put there
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mixed_versions/cut_short.rs
+touched: crates/alt-oplog/src/handle/made.rs
+touched: crates/alt-oplog/tests/it/declared.rs
