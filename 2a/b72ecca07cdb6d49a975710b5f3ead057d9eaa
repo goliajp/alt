@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: mv keeps an entry added with intent to add as one
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/mv.rs
