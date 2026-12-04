@@ -29,6 +29,7 @@ pub const SEEK_DATA: c_int = 3;
 pub const SEEK_HOLE: c_int = 4;
 /// "operation not supported" (`EOPNOTSUPP`, which `ENOTSUP` equals here).
 pub const ENOTSUP: c_int = 95;
+pub const EOPNOTSUPP: c_int = ENOTSUP;
 
 /// The character-type category in the mask `newlocale` takes.
 pub const LC_CTYPE_MASK: c_int = 1 << 0;

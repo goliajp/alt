@@ -57,9 +57,11 @@ pub const F_GETFL: c_int = 3;
 pub const F_SETFL: c_int = 4;
 pub const FD_CLOEXEC: c_int = 1;
 
+pub const EPERM: c_int = 1;
 pub const ENXIO: c_int = 6;
 pub const EINVAL: c_int = 22;
 pub const ENOTTY: c_int = 25;
+pub const EMLINK: c_int = 31;
 
 pub const S_IFMT: mode_t = 0o17_0000;
 pub const S_IFDIR: mode_t = 0o4_0000;

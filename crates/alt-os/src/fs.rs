@@ -84,6 +84,13 @@ impl Unrestored {
 
 /// Renames `from` to `to` and fails with `AlreadyExists` if `to` exists,
 /// leaving both as they were.
+///
+/// Where the kernel or the file system has no such rename (Linux before
+/// 3.15, NFS, a FUSE file system without it, a filter of system calls
+/// that refuses it), the name is taken first, by an empty directory, a
+/// hard link or an empty file, and the rename follows. While it runs a
+/// claim, `.<name>.alt-claim`, lies beside `to`; what a rename that was
+/// interrupted left at the name is cleared by the next rename to it.
 pub fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
     os::rename_exclusive(from, to)
 }

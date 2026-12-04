@@ -26,6 +26,8 @@ pub const SEEK_HOLE: c_int = 3;
 pub const SEEK_DATA: c_int = 4;
 /// "operation not supported".
 pub const ENOTSUP: c_int = 45;
+/// "operation not supported on socket", which a file system may answer too
+pub const EOPNOTSUPP: c_int = 102;
 
 /// The character-type category in the mask `newlocale` takes.
 pub const LC_CTYPE_MASK: c_int = 1 << 1;

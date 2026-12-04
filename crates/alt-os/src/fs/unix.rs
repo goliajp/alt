@@ -8,6 +8,9 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
+#[path = "unix/exclusive.rs"]
+mod exclusive;
+
 pub fn replace(from: &Path, to: &Path) -> io::Result<()> {
     std::fs::rename(from, to)
 }
@@ -40,25 +43,12 @@ pub fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
     const ENOSYS: i32 = 38;
     #[cfg(target_os = "macos")]
     const ENOSYS: i32 = 78;
-    const EINVAL: i32 = 22;
     let error = io::Error::last_os_error();
     match error.raw_os_error() {
-        // the kernel or the filesystem has no exclusive rename: a file gets
-        // the new name by a hard link, which also refuses an existing name;
-        // a directory by an empty one made there, which refuses it too, and
-        // which a rename then replaces, as it replaces no directory that
-        // holds anything
-        Some(ENOSYS | EINVAL) if std::fs::symlink_metadata(from)?.is_dir() => {
-            std::fs::create_dir(to)?;
-            std::fs::rename(from, to).inspect_err(|_| {
-                let _ = std::fs::remove_dir(to);
-            })
-        }
-        Some(ENOSYS | EINVAL) => {
-            std::fs::hard_link(from, to)?;
-            let _ = std::fs::remove_file(from);
-            Ok(())
-        }
+        // the kernel has no exclusive rename, the file system takes no
+        // such flag, or a filter of system calls refuses it: `EPERM` is
+        // what one answers by default
+        Some(ENOSYS | sys::EINVAL | sys::EPERM) => exclusive::rename(from, to),
         _ => Err(error),
     }
 }
