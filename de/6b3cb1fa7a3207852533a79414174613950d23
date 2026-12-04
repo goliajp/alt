@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: fix
+summary: have a rolled back alt-server keep settings it may pass over, refuse a schema, a configuration or a backup of a later release, and list the rows it does not read
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-server-store/Cargo.toml
+touched: crates/alt-server-store/src/jsonb.rs
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server-store/src/schema.rs
+touched: crates/alt-server-store/src/schema_tests.rs
+touched: crates/alt-server-store/src/stored_rows.rs
+touched: crates/alt-server/Cargo.toml
+touched: crates/alt-server/src/action.rs
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/src/main.rs
+touched: crates/alt-server/src/operator.rs
+touched: crates/alt-server/src/operator/backup/verify.rs
+touched: crates/alt-server/src/operator/change_links.rs
+touched: crates/alt-server/src/operator/error.rs
+touched: crates/alt-server/src/operator/held.rs
+touched: crates/alt-server/src/operator/held_tests.rs
+touched: crates/alt-server/tests/it/database/operator.rs
+touched: crates/alt-server/tests/it/database/operator/rollback.rs
