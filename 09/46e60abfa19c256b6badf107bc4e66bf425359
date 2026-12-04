@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: feat
+summary: add content-level diff of word, excel and powerpoint documents
+author-type: human
+author: doracawl
+touched: Cargo.toml
+touched: crates/alt-office/Cargo.toml
+touched: crates/alt-office/src/entry.rs
+touched: crates/alt-office/src/formula.rs
+touched: crates/alt-office/src/grid.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/media.rs
+touched: crates/alt-office/src/opc.rs
+touched: crates/alt-office/src/seq.rs
+touched: crates/alt-office/src/sheet.rs
+touched: crates/alt-office/src/sheet_diff.rs
+touched: crates/alt-office/src/slides.rs
+touched: crates/alt-office/src/slides_diff.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/fixtures.rs
+touched: crates/alt-office/src/word.rs
+touched: crates/alt-office/src/word_diff.rs
+touched: crates/alt-office/src/zip.rs
