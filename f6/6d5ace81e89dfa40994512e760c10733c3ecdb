@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: match a letter a class names against the text in lower case only under icase, as git does, so that [A] takes nothing
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/pathspec_git.rs
+touched: crates/alt-worktree/src/glob.rs
+touched: crates/alt-worktree/src/glob/class.rs
+touched: crates/alt-worktree/src/glob/tests.rs
