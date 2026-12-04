@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: fail the gate with status 3 where a test skipped what it tests
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
