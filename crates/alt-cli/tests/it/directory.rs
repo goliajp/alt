@@ -41,3 +41,28 @@ fn a_command_runs_where_the_directories_before_it_lead() {
     // after the command it is the command's own
     fails(alt(&pair.alt, &["rev-parse", "-C", "d"]), 2);
 }
+
+#[test]
+fn a_line_that_ends_in_the_option_is_refused_with_the_usage() {
+    let pair = Pair::new();
+    let said = fails(alt(&pair.alt, &["-C"]), 129);
+    let git_said = fails(git(&pair.git, &["-C"]), 129);
+    let first = |said: &str| said.lines().next().map(str::to_owned);
+    assert_eq!(first(&said), first(&git_said));
+    assert_eq!(first(&said).unwrap(), "no directory given for '-C' option");
+    assert_eq!(said.lines().nth(1), Some("Usage: alt [OPTIONS] <COMMAND>"));
+}
+
+#[test]
+fn a_directory_in_no_repository_is_refused_in_gits_words() {
+    let pair = Pair::new();
+    let said = "fatal: not a git repository (or any of the parent directories): .git\n";
+    for args in [
+        &["-C", "/", "status"][..],
+        &["-C", "/", "log", "-1"],
+        &["-C", "/", "rev-parse", "HEAD"],
+        &["-C", "/", "rev-parse", "--show-toplevel"],
+    ] {
+        assert_eq!(pair.same_failure(args, 128), said, "{args:?}");
+    }
+}

@@ -108,7 +108,7 @@ pub fn resolve_workspace(start: &Path, workspace: Option<&str>) -> Res<(PathBuf,
         }
         dir = dir
             .parent()
-            .ok_or("not an alt repository (no .alt found)")?;
+            .ok_or(alt_repo::RepoError::NotARepository(start.to_owned()))?;
     }
 }
 

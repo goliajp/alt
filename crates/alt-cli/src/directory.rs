@@ -5,6 +5,16 @@ use std::ffi::OsString;
 use crate::daemon::Response;
 use crate::machine::Failure;
 
+/// git's words for a `-C` that ends the line, with the usage.
+fn no_directory() -> Response {
+    let usage = alt_args::usage(<crate::cli::Cli as alt_args::Parser>::command());
+    Response {
+        exit_code: 129,
+        stdout: Vec::new(),
+        stderr: format!("no directory given for '-C' option\n{usage}\n").into_bytes(),
+    }
+}
+
 /// Enters each directory a `-C` before the command names, one after the
 /// other so that a relative one is taken from the one before it, and
 /// gives the arguments without them. An empty name is no directory, as
@@ -13,7 +23,8 @@ pub fn enter(mut args: Vec<OsString>) -> Result<Vec<OsString>, Response> {
     let mut at = 1;
     while let Some(word) = args.get(at) {
         match word.to_str() {
-            Some("-C") if at + 1 < args.len() => {
+            Some("-C") if at + 1 == args.len() => return Err(no_directory()),
+            Some("-C") => {
                 let dir = args.remove(at + 1);
                 args.remove(at);
                 if dir.is_empty() {
@@ -55,7 +66,6 @@ mod tests {
             &["alt", "status"][..],
             &["alt", "log", "-C", "x"],
             &["alt", "--workspace", "-C", "status"],
-            &["alt", "-C"],
         ];
         for args in kept {
             assert_eq!(enter(words(args)).ok(), Some(words(args)));
@@ -74,6 +84,19 @@ mod tests {
             emptied.ok(),
             Some(words(&["alt", "--workspace", "w", "log"]))
         );
+    }
+
+    #[test]
+    fn a_line_that_ends_in_the_option_is_refused_as_git_refuses_it() {
+        for args in [&["alt", "-C"][..], &["alt", "-C", "", "-C"]] {
+            let refused = enter(words(args)).unwrap_err();
+            assert_eq!(refused.exit_code, 129);
+            assert!(refused.stdout.is_empty());
+            let said = String::from_utf8(refused.stderr).unwrap();
+            let mut lines = said.lines();
+            assert_eq!(lines.next(), Some("no directory given for '-C' option"));
+            assert_eq!(lines.next(), Some("Usage: alt [OPTIONS] <COMMAND>"));
+        }
     }
 
     #[test]
