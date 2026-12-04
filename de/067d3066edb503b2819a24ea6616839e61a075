@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: expose how a log removal renumbers the records that stay
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/reclog.rs
+touched: crates/alt-store/src/reclog/removal.rs
