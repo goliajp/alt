@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: hold the tests that differ on macOS to what is right there
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/task-delivery.txt
+touched: crates/alt-cli/tests/fixtures/cli/uncommitted-bytes.txt
+touched: crates/alt-cli/tests/fixtures/cli/uncommitted-changes.txt
+touched: crates/alt-cli/tests/it/funcname_drivers.rs
+touched: crates/alt-cli/tests/it/funcname_git.rs
+touched: crates/alt-cli/tests/it/funcname_long.rs
+touched: crates/alt-cli/tests/it/invalid_paths.rs
+touched: crates/alt-cli/tests/it/json_outputs/history.rs
+touched: crates/alt-cli/tests/it/json_outputs/tasks.rs
