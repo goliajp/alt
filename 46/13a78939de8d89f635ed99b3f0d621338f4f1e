@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: add alt-reflate, which parses a deflate stream and writes it back bit for bit
+author-type: human
+author: doracawl
+touched: Cargo.toml
+touched: crates/alt-reflate/Cargo.toml
+touched: crates/alt-reflate/src/bits.rs
+touched: crates/alt-reflate/src/codes.rs
+touched: crates/alt-reflate/src/lib.rs
+touched: crates/alt-reflate/src/parse.rs
+touched: crates/alt-reflate/src/write.rs
+touched: crates/alt-reflate/tests/it/main.rs
+touched: crates/alt-reflate/tests/it/parse.rs
