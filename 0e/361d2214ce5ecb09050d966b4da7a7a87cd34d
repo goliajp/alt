@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: keep a racy stat recorded and marked as git keeps a racily clean entry, and take the mark off once its record is found later than it
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/clock.rs
+touched: crates/alt-worktree/src/snapshot.rs
+touched: crates/alt-worktree/src/snapshot/file.rs
+touched: crates/alt-worktree/src/snapshot/journal.rs
+touched: crates/alt-worktree/src/snapshot/racy.rs
+touched: crates/alt-worktree/src/snapshot/replace.rs
+touched: crates/alt-worktree/src/snapshot/rows.rs
+touched: crates/alt-worktree/src/snapshot/save.rs
