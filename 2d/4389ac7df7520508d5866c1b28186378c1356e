@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: compare trees for changed-path filters depth by depth, path by path, newest first
+author-type: human
+author: doracawl
+touched: crates/alt-commit-graph/src/changed.rs
+touched: crates/alt-commit-graph/src/changed/compare.rs
+touched: crates/alt-commit-graph/src/changed/paths.rs
+touched: crates/alt-commit-graph/src/collect.rs
