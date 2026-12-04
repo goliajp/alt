@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: merge given no commit merges the upstream of the branch, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/sequence.rs
+touched: crates/alt-cli/src/merge_args.rs
+touched: crates/alt-cli/src/native/merge.rs
+touched: crates/alt-cli/src/native/merge/read_tree.rs
+touched: crates/alt-cli/src/native/merge/upstream.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/merge_upstream.rs
+touched: crates/alt-repo/src/revspec.rs
+touched: crates/alt-repo/src/revspec/merge_upstream.rs
+touched: crates/alt-repo/src/revspec/push_target.rs
