@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: alt remote lists the remotes where no subcommand is given, as git remote does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/remote_args.rs
