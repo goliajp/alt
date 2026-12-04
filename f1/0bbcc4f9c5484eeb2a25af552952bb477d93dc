@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: feat
+summary: show and log write binary patches with --binary, and read --color once for the header and the patch
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/diff_color.rs
+touched: crates/alt-cli/src/diff_color/given.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/patch.rs
+touched: crates/alt-cli/src/pretty.rs
+touched: crates/alt-cli/src/pretty/config.rs
+touched: crates/alt-cli/src/pretty/shown.rs
+touched: crates/alt-cli/src/show_args.rs
+touched: crates/alt-cli/src/signing.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/shown_binary.rs
