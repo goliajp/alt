@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: split the review 2 tests into reference rules and limits
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-office-sheet/tests/it/review2.rs
+touched: crates/alt-office-sheet/tests/it/review2_limits.rs
