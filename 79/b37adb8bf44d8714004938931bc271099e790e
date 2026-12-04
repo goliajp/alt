@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: let blame read commits from the commit graph and pass a file untouched by a commit's changed-path filter to its parent
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/blame.rs
+touched: crates/alt-cli/src/blame/options.rs
+touched: crates/alt-cli/src/blame/walk.rs
+touched: crates/alt-cli/tests/it/commit_graph.rs
