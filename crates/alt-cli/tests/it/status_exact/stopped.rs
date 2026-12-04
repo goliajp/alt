@@ -10,11 +10,12 @@ use crate::scan_daemon::{Stop, daemon_pid, output, run, ticks_apart, write};
 
 /// A tree with one commit, and beside it the repository git hashes in.
 struct Stopped {
+    // fields are dropped in order: the daemon is ended before its tree is removed
+    _stop: Option<Stop>,
     _dir: crate::scene::Scene,
     root: PathBuf,
     scratch: PathBuf,
     daemon: bool,
-    _stop: Option<Stop>,
 }
 
 impl Stopped {

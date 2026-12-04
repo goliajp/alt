@@ -33,7 +33,9 @@ pub(crate) fn agree(root: &Path, at: &str) -> String {
 
 pub(crate) fn daemon_pid(root: &Path) -> i32 {
     let meta = std::fs::read_to_string(root.join(".alt/daemon.meta")).unwrap();
-    meta.lines().next().unwrap().parse().unwrap()
+    let daemon = meta.lines().next().unwrap().parse().unwrap();
+    crate::daemon_stop::noted(daemon, root);
+    daemon
 }
 
 /// The daemon of the tree at `root`, which has just answered a `status`

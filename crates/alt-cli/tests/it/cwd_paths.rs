@@ -13,8 +13,9 @@ const FILES: [&str; 4] = ["top.txt", "sub/f.txt", "sub/deep/g.txt", "other/o.txt
 /// Three trees with the same files and one commit: one for `alt` run
 /// directly, one for `alt` through its daemon, one for git.
 pub(crate) struct Trees {
-    dir: crate::scene::Scene,
+    // fields are dropped in order: the daemon is ended before its tree is removed
     _stop: Stop,
+    dir: crate::scene::Scene,
 }
 
 fn text(bytes: &[u8]) -> String {

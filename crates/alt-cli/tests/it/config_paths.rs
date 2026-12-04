@@ -13,10 +13,11 @@ use crate::scan_daemon::{Stop, daemon_pid, watching_daemon};
 /// An alt repository and a git one with the same files, and the home of
 /// their user, unless that user has none.
 struct Pair {
+    // fields are dropped in order: the daemon is ended before its tree is removed
+    daemon: Option<Stop>,
     dir: crate::scene::Scene,
     home: bool,
     git_config: String,
-    daemon: Option<Stop>,
 }
 
 fn text(bytes: &[u8]) -> String {
