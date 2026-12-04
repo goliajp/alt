@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: match od output whatever padding the system's od gives offsets
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/textconv.rs
