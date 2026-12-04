@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: compare colored patches and word diffs with git byte for byte
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/diff_color.rs
+touched: crates/alt-cli/tests/it/diff_color_words.rs
+touched: crates/alt-cli/tests/it/main.rs
