@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: hold a debug build at a place once, however often a command comes to it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/crash.rs
+touched: crates/alt-cli/src/native/unconfirmed.rs
