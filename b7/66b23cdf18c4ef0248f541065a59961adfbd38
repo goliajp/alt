@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: chore
+summary: alt-diff reads alt-regex
+author-type: human
+author: doracawl
+touched: Cargo.lock
