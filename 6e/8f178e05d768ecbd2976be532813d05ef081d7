@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: keep only the tables in a paused frame decode, and none once it ends
+author-type: human
+author: doracawl
+touched: crates/alt-zstd/src/frame/blocks.rs
+touched: crates/alt-zstd/src/literals.rs
