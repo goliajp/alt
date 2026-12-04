@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: end the daemons of the reader tests instead of waiting for them to idle out
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/readers/daemon.rs
