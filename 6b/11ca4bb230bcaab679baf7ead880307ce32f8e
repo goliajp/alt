@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: make a submodule's index full or sparse as git's status does, with its cache tree
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/diff/dirt/git_index.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/cone.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/out.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/sparsity.rs
+touched: crates/alt-cli/src/native/diff/dirt/git_index/store.rs
+touched: crates/alt-cli/src/native/diff/dirt/refresh.rs
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index.rs
+touched: crates/alt-cli/tests/it/hooks/submodule_index_sparse.rs
+touched: crates/alt-git-index/src/cache_tree.rs
+touched: crates/alt-git-index/src/lib.rs
+touched: crates/alt-git-index/tests/it/cache_tree.rs
+touched: crates/alt-git-index/tests/it/main.rs
