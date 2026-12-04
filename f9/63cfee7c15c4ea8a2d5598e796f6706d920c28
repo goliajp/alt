@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count the store's fsync lock and the request locks among the files older programs write before they refuse a log
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/old_daemon/formats.rs
