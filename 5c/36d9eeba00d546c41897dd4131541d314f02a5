@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: merge takes --into-name, -v, --progress and counts -q as git does
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/level.rs
+touched: crates/alt-cli/src/cli/sequence.rs
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/native/merge/hooked.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/sequence_args.rs
