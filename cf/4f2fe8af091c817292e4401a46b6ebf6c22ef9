@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: survey every file system capability of a named directory
+author-type: human
+author: doracawl
+touched: crates/alt-input/src/platform/tests.rs
