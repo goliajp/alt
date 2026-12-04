@@ -234,7 +234,8 @@ fn a_server_with_few_files_is_not_filled_by_connections() {
     let (sockets, _, rest) = server.files();
     let room = (48 - sockets - rest - 4 * 4) / 5;
     assert_eq!(server.room, room);
-    assert!((1..=2).contains(&room), "{room}");
+    let open = format!("{sockets} sockets and {rest} other files open");
+    assert!((1..=2).contains(&room), "room {room}: {open}");
     let held = (0..120).filter_map(|_| TcpStream::connect(&server.address).ok());
     let held: Vec<TcpStream> = held.collect();
     // as many wait as are served; none is being refused any more
