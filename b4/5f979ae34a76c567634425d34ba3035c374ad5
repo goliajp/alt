@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: fix
+summary: let a log of HEAD go of its oldest lines by how many moves HEAD made, alike whether a writer carried it on or it was made again, and keep the last checkout among those let go
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/branches.rs
+touched: crates/alt-cli/tests/it/branches/detached_far.rs
+touched: crates/alt-refs/src/anchored.rs
+touched: crates/alt-refs/src/head_log.rs
+touched: crates/alt-refs/src/head_log/checkout.rs
+touched: crates/alt-refs/src/head_log/file.rs
+touched: crates/alt-refs/src/head_log/line.rs
+touched: crates/alt-refs/src/head_log/made.rs
+touched: crates/alt-refs/src/head_log/moves.rs
+touched: crates/alt-refs/src/head_log/project.rs
+touched: crates/alt-refs/src/head_log/tests.rs
+touched: crates/alt-refs/src/head_log/tests/kept.rs
+touched: crates/alt-refs/src/lib.rs
+touched: crates/alt-repo/src/reflog.rs
+touched: crates/alt-repo/src/reflog/checkout.rs
+touched: crates/alt-repo/src/reflog/checkout/tests.rs
+touched: crates/alt-repo/src/reflog/derived.rs
+touched: crates/alt-repo/src/reflog/lately/digest/tests.rs
+touched: crates/alt-repo/src/reflog/lately/moves.rs
+touched: docs/recovery.md
