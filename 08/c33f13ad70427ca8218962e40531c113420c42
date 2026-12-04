@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: take a machine that tells no identity for another than one that does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_recovery/landed.rs
+touched: crates/alt-cli/src/native/checkout_recovery/landed/note.rs
+touched: crates/alt-cli/tests/it/checkout_reboot/others.rs
