@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: compare macro modules by their inflated vba source
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/lib.rs
+touched: crates/alt-office-core/src/macros.rs
+touched: crates/alt-office-core/src/ovba.rs
+touched: crates/alt-office-core/src/ovba/fixture.rs
+touched: crates/alt-office-core/src/ovba/tests.rs
+touched: crates/alt-office/src/tests/review_parts.rs
+touched: fuzz/Cargo.toml
+touched: fuzz/README.md
+touched: fuzz/fuzz_targets/vba_source.rs
