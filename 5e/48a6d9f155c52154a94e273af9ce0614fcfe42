@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: switch -c and -C take the branch name, older request bindings read back into their shape
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/branch_args.rs
+touched: crates/alt-cli/src/cli/prepare.rs
+touched: crates/alt-cli/src/cli/switch.rs
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/machine/bindings/resplit.rs
