@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: leave the paths of a large directory mapped where they do not lie in its entries' order
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/snapshot/whole.rs
