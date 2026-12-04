@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: key names by unicode tables so that names a file system may take for one are always asked about
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/checkout_files/folding.rs
+touched: crates/alt-cli/tests/it/casefold_marks.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-precompose/src/lib.rs
+touched: crates/alt-precompose/src/ucd.rs
+touched: crates/alt-precompose/tests/it/main.rs
+touched: scripts/unicode-tables.py
