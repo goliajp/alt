@@ -1,0 +1,11 @@
+schema: alt-meta/1
+summary: Revert "perf: order recovery snapshots on the disk instead of flushing each"
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/durable.rs
+touched: crates/alt-cli/src/native/recovery/prepared.rs
+touched: crates/alt-os/src/fs.rs
+touched: crates/alt-os/src/fs/unix.rs
+touched: crates/alt-os/src/fs/windows.rs
+touched: crates/alt-os/src/sys/macos.rs
+touched: crates/alt-os/tests/it/fs.rs
