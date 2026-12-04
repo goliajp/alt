@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: have the writer make the log of every HEAD that has none, and bound what a read of a HEAD with no log goes over where none can be written
+author-type: human
+author: doracawl
+touched: crates/alt-refs/src/head_log.rs
+touched: crates/alt-refs/src/head_log/project.rs
+touched: crates/alt-refs/src/head_log/tests/kept.rs
+touched: crates/alt-refs/src/head_log/unkept.rs
+touched: docs/recovery.md
