@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: hold remote remove and revert skip to git's words
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/remote.rs
+touched: crates/alt-cli/tests/it/sequence_entries/refused.rs
