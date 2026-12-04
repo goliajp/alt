@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: say of a held index lock what git 2.56 says
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/index_file/lock.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/tests/it/hooks/index_file.rs
