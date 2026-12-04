@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: expect the advice git's long status prints where tests look for its sections
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/add_renormalize.rs
+touched: crates/alt-cli/tests/it/ignore_sources.rs
+touched: crates/alt-cli/tests/it/mv_rename.rs
+touched: crates/alt-cli/tests/it/scan_cache.rs
+touched: crates/alt-cli/tests/it/scan_daemon.rs
