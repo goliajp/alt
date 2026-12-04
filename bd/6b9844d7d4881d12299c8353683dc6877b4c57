@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare shared cells on one column so matching pairs are reached
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/formula_toks.rs
