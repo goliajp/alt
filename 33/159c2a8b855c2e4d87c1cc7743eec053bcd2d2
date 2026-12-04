@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: a branch switch or checkout makes or moves at a named start logs the word it was given
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/src/native/switch/made.rs
+touched: crates/alt-cli/tests/it/reflog_kept.rs
+touched: crates/alt-repo/src/reflog/derived.rs
