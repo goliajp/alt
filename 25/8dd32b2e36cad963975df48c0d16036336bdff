@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: sync an op left past a boundary that holds when the log is bounded to note its last op
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/whole/stopped.rs
+touched: crates/alt-oplog/src/bound.rs
+touched: crates/alt-oplog/src/sync.rs
+touched: crates/alt-oplog/tests/it/marker_unsynced.rs
