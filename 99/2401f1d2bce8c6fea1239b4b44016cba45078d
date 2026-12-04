@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: read rows hidden by a zero default height
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_objects.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/tests/it/fixtures.rs
+touched: crates/alt-office-sheet/tests/it/hidden.rs
