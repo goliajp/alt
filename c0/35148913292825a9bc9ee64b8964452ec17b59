@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: diff-files and ls-files --debug, an entry added with intent to add read as git reads it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/native/diff/worktree.rs
+touched: crates/alt-cli/src/native/plumbing.rs
+touched: crates/alt-cli/src/native/plumbing/files.rs
+touched: crates/alt-cli/src/plumbing_args.rs
