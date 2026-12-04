@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: reset modes, intent-to-add entries and the meter of files written beside git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/switching.rs
+touched: crates/alt-cli/tests/it/switching/options.rs
+touched: crates/alt-cli/tests/it/switching/reset_modes.rs
