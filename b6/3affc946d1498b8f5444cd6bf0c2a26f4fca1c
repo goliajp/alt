@@ -1,0 +1,27 @@
+schema: alt-meta/1
+type: refactor
+summary: move formula reference text into its own module
+author-type: human
+author: doracawl
+touched: crates/alt-cfb/src/tests.rs
+touched: crates/alt-cfb/src/write.rs
+touched: crates/alt-office-core/src/ovba/fixture.rs
+touched: crates/alt-office-core/src/ovba/tests.rs
+touched: crates/alt-office-legacy/src/fixture/mod.rs
+touched: crates/alt-office-legacy/src/fixture/ppt.rs
+touched: crates/alt-office-legacy/src/tests/doc.rs
+touched: crates/alt-office-legacy/src/tests/ppt.rs
+touched: crates/alt-office-legacy/src/tests/xls.rs
+touched: crates/alt-office-legacy/src/xls/ptg.rs
+touched: crates/alt-office-legacy/src/xls/ptg/refs.rs
+touched: crates/alt-office-word/src/tests/stories.rs
+touched: crates/alt-office/src/tests/review_legacy.rs
+touched: fuzz/fuzz_targets/cfb_read.rs
+touched: fuzz/fuzz_targets/legacy_doc.rs
+touched: fuzz/fuzz_targets/legacy_ppt.rs
+touched: fuzz/fuzz_targets/legacy_xls.rs
+touched: fuzz/fuzz_targets/merge3.rs
+touched: fuzz/fuzz_targets/odf_detect.rs
+touched: fuzz/fuzz_targets/odf_sheet.rs
+touched: fuzz/fuzz_targets/odf_slides.rs
+touched: fuzz/fuzz_targets/slides_deck.rs
