@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: cut the reset of the mixed test at its first file, however it records its intent
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mixed_versions/listed.rs
