@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: binary office files get the view of the structure they read into
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-web/Cargo.toml
+touched: crates/alt-web/src/api.rs
+touched: crates/alt-web/src/office/tests.rs
+touched: crates/alt-web/src/office/tests/legacy.rs
