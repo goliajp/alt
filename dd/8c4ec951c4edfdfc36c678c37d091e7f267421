@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: chore
+summary: merge hidden options from the blame block
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/src/arg.rs
+touched: crates/alt-args/src/brief.rs
