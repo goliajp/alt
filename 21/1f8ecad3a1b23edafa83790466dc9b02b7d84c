@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: split the chart and slide shape readers, test the master and layout cap
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/chart.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/caps.rs
