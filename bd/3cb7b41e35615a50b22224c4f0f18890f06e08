@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: test
+summary: check the daemon socket and meta older builds leave in a store they refuse
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/mixed_versions.rs
+touched: crates/alt-cli/tests/it/mixed_versions/cut_short.rs
+touched: crates/alt-cli/tests/it/mixed_versions/declared.rs
+touched: crates/alt-cli/tests/it/mixed_versions/left.rs
+touched: crates/alt-cli/tests/it/mixed_versions/release.rs
+touched: crates/alt-cli/tests/it/old_daemon.rs
+touched: crates/alt-cli/tests/it/store_format.rs
+touched: crates/alt-oplog/tests/it/declared.rs
+touched: crates/alt-os/src/crash.rs
+touched: crates/alt-refs/src/snapshot/read.rs
