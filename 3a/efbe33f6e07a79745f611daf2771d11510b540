@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: write edit = false into the options of a revert alt began
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/sequence_files.rs
