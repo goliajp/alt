@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: drop the move of a record of pushed commits no release ever wrote
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/meta/pushed.rs
+touched: docs/recovery.md
