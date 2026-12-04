@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: bisect takes the words after its commands unread, and gives git's usage
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bisect_words.rs
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/cli/vcs.rs
+touched: crates/alt-cli/src/machine.rs
+touched: crates/alt-cli/src/machine/parse_error.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/args/usage.txt
+touched: crates/alt-cli/tests/it/hooks/optmisc.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/bisect_words.rs
