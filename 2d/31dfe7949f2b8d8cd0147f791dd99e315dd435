@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: pass the point before packs are taken away once a reclaim, however many there are
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/packed/reclaim.rs
