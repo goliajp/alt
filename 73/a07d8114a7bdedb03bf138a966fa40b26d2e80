@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: refuse an unknown revision turned with ^ as git does, and name the walk callback type
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/rev_or_path.rs
+touched: crates/alt-cli/tests/it/log_boundary.rs
