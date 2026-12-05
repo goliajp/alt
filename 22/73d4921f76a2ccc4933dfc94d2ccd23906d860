@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: read and replay immutable receipts under flat request names
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request/archive.rs
