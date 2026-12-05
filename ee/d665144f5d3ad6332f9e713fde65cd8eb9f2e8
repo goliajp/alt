@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: GIT_DIFF_OPTS sets the context of a patch as git reads it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/diff_out/lines.rs
+touched: crates/alt-cli/tests/it/diff_opts_env.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-diff/src/out/options.rs
+touched: crates/alt-diff/src/out/patch.rs
+touched: crates/alt-diff/src/out/style.rs
