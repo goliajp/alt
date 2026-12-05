@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: cut a switch by a power cut between its intent and its files on both log versions
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/request_frames.rs
+touched: crates/alt-cli/tests/it/request_frames/ahead.rs
+touched: crates/alt-cli/tests/it/request_frames/retry.rs
