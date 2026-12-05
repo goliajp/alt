@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: perf
+summary: publish small command results in one durable record
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request/archive.rs
+touched: crates/alt-cli/src/request/result.rs
+touched: crates/alt-cli/tests/it/crash_fixture.rs
+touched: crates/alt-cli/tests/it/daemon_server.rs
+touched: crates/alt-cli/tests/it/machine_results.rs
+touched: crates/alt-cli/tests/it/request_operations.rs
+touched: crates/alt-cli/tests/it/store_format.rs
+touched: crates/alt-cli/tests/it/task_delivery.rs
+touched: crates/alt-cli/tests/it/task_evidence.rs
+touched: crates/alt-cli/tests/it/task_remote/adopt.rs
+touched: crates/alt-cli/tests/it/task_remote/changes.rs
+touched: crates/alt-cli/tests/it/task_runner.rs
+touched: crates/alt-format/src/lib.rs
