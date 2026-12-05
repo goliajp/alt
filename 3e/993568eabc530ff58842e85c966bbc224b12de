@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: tell reference-transaction of ORIG_HEAD, AUTO_MERGE and HEAD as git's merge does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge.rs
+touched: crates/alt-cli/src/native/merge/hooked.rs
+touched: crates/alt-cli/src/native/merge/landing.rs
+touched: crates/alt-cli/src/native/merge/octopus.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/native/merge/squash.rs
+touched: crates/alt-cli/src/native/merge/state.rs
+touched: crates/alt-cli/src/native/merge/told.rs
+touched: crates/alt-cli/tests/it/hooks/transaction_told.rs
