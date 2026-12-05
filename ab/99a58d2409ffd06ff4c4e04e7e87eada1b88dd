@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: feat
+summary: add glibc single-byte, SO/SI, prefix, TCVN and TSCII charsets
+author-type: human
+author: doracawl
+touched: crates/alt-encoding/src/charset.rs
+touched: crates/alt-encoding/src/decode.rs
+touched: crates/alt-encoding/src/lib.rs
+touched: crates/alt-encoding/src/sbcs.rs
+touched: crates/alt-encoding/src/single.rs
+touched: crates/alt-encoding/src/sosi.rs
+touched: crates/alt-encoding/src/spec.rs
+touched: crates/alt-encoding/src/tables/glibc_sbcs.rs
+touched: crates/alt-encoding/src/tables/glibc_tscii.rs
+touched: crates/alt-encoding/src/tables/mod.rs
+touched: crates/alt-encoding/src/tscii.rs
+touched: crates/alt-encoding/src/write.rs
