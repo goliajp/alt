@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a write binding that comes to mean something else is corrected by an appended row
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/argument_bindings.rs
