@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: bind --reapply-cherry-picks only where given
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/machine/bindings.rs
