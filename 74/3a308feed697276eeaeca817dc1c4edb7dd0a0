@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: refactor
+summary: citrus UCS reading and writing in a module of its own
+author-type: human
+author: doracawl
+touched: LICENSE-THIRD-PARTY.md
+touched: crates/alt-encoding/src/citrus/iconv.rs
+touched: crates/alt-encoding/src/citrus/mod.rs
+touched: crates/alt-encoding/src/citrus/ucs.rs
+touched: crates/alt-encoding/src/decode.rs
+touched: crates/alt-encoding/src/lib.rs
