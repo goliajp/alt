@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: pin the zone and mover git writes into a reflog line
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/stash/opts/walking.rs
