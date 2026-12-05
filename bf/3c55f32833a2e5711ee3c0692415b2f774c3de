@@ -1,0 +1,26 @@
+schema: alt-meta/1
+type: feat
+summary: revert or pick one commit alone beside a sequence that waits, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/commit_args.rs
+touched: crates/alt-cli/src/exec_step.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/native/cherry_pick.rs
+touched: crates/alt-cli/src/native/cherry_pick/forward.rs
+touched: crates/alt-cli/src/native/cherry_pick/resume.rs
+touched: crates/alt-cli/src/native/cherry_pick/sequence.rs
+touched: crates/alt-cli/src/native/cherry_pick/state.rs
+touched: crates/alt-cli/src/native/commit.rs
+touched: crates/alt-cli/src/native/in_progress/entry.rs
+touched: crates/alt-cli/src/native/merge/reset.rs
+touched: crates/alt-cli/src/native/revert.rs
+touched: crates/alt-cli/src/native/revert/lone.rs
+touched: crates/alt-cli/src/native/revert/resume.rs
+touched: crates/alt-cli/src/native/revert/state.rs
+touched: crates/alt-cli/src/native/sequence_files.rs
+touched: crates/alt-cli/src/native/sequence_files/import.rs
+touched: crates/alt-cli/src/native/status/heading.rs
+touched: crates/alt-cli/src/rebase_args.rs
+touched: crates/alt-cli/tests/it/sequence_options.rs
+touched: crates/alt-cli/tests/it/sequence_options/lone.rs
