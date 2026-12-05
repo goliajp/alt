@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: know the writers that owe a store its boundaries by the identity of its lock file
+author-type: human
+author: doracawl
+touched: crates/alt-odb/src/odb/bound.rs
+touched: crates/alt-odb/src/odb/owing.rs
+touched: crates/alt-odb/src/odb/sink.rs
