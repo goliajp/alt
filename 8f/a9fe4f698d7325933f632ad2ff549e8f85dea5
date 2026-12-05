@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the todo list a rebase gives the sequence editor, without the help after it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/pretty/rebased.rs
