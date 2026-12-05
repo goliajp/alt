@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: export a store that borrows: name a git store in alternates and copy what only an alt store holds
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/pipe/borrowed.rs
+touched: crates/alt-export/src/error.rs
+touched: crates/alt-export/src/lent.rs
+touched: crates/alt-export/src/lib.rs
+touched: crates/alt-odb/src/borrowed.rs
+touched: crates/alt-odb/src/borrowed/walk.rs
