@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: hooks read core.hooksPath and hook settings given with -c, as git's command scope
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/hooks.rs
+touched: crates/alt-cli/src/hooks/settings.rs
+touched: crates/alt-cli/tests/it/hooks/command.rs
+touched: crates/alt-cli/tests/it/hooks/commit.rs
