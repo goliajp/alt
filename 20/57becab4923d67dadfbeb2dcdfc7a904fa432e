@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: check what a started program holds, and closed sockets at once only on macOS
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/process/inherit.rs
