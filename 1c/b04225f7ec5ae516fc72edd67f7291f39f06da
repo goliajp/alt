@@ -1,0 +1,8 @@
+schema: alt-meta/1
+summary: Merge commit 'aa4d91d7e' into feature/hk4-charsets-iso2022
+author-type: human
+author: doracawl
+touched: LICENSE-THIRD-PARTY.md
+touched: crates/alt-encoding/src/tables/csmap.bin
+touched: crates/alt-encoding/src/tables/csmap.rs
+touched: crates/alt-encoding/tables/gen-citrus.py
