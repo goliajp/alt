@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: the bindings of writes recorded before stay as they were; a test holds them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/commit_args.rs
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/tests/fixtures/args/bindings-writes.txt
+touched: crates/alt-cli/tests/fixtures/args/bindings.txt
+touched: crates/alt-cli/tests/it/argument_bindings.rs
