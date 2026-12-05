@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: share what init copies and makes as git does, and leave renames to what made the file
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/init/made.rs
+touched: crates/alt-cli/src/native/init/template.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/shared.rs
+touched: crates/alt-os/src/fs.rs
