@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: fsck object checks, meters and extra arguments beside git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/plumbing.rs
+touched: crates/alt-cli/tests/it/hooks/plumbing/fsck.rs
+touched: crates/alt-cli/tests/it/hooks/plumbing/fsck_objects.rs
+touched: crates/alt-cli/tests/it/hooks/plumbing/options.rs
