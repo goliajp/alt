@@ -1,0 +1,26 @@
+schema: alt-meta/1
+type: refactor
+summary: read each object once in fsck's check as git's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/fsck.rs
+touched: crates/alt-cli/src/fsck/gather.rs
+touched: crates/alt-cli/src/fsck/git.rs
+touched: crates/alt-cli/src/fsck/git/heads.rs
+touched: crates/alt-cli/src/fsck/git/links.rs
+touched: crates/alt-cli/src/fsck/git/objects.rs
+touched: crates/alt-cli/src/fsck/reach.rs
+touched: crates/alt-cli/src/fsck/stats.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/native/unconfirmed.rs
+touched: crates/alt-cli/src/native/unconfirmed/committed_lost.rs
+touched: crates/alt-cli/src/native/unconfirmed/lost.rs
+touched: crates/alt-cli/src/object_names.rs
+touched: crates/alt-cli/tests/it/hooks/plumbing.rs
+touched: crates/alt-cli/tests/it/hooks/plumbing/fsck_objects.rs
+touched: crates/alt-cli/tests/it/hooks/plumbing/fsck_reads.rs
+touched: crates/alt-git-fsck/src/check.rs
+touched: crates/alt-git-fsck/src/check/blob.rs
+touched: crates/alt-git-fsck/src/check/found.rs
+touched: crates/alt-git-fsck/src/check/tree.rs
+touched: crates/alt-repo/src/reflog.rs
