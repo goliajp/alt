@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold the older build refused once the first add of this build wrote the declaration record
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/first_add.rs
