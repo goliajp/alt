@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give the receiver of the acknowledgement test a receive buffer of a set size, which the system does not grow
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/paced.rs
