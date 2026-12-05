@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: show takes several objects as git does: commits, tags, trees and blobs in turn
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/listed.rs
+touched: crates/alt-cli/src/log_cmd/show.rs
+touched: crates/alt-cli/src/pretty.rs
+touched: crates/alt-cli/src/pretty/objects.rs
+touched: crates/alt-cli/src/show_args.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/show_objects.rs
+touched: crates/alt-pretty/src/builtin.rs
