@@ -1,0 +1,18 @@
+schema: alt-meta/1
+summary: Merge branch 'feature/hk4-enc8' into feature/hk4-charsets-iso2022
+author-type: human
+author: doracawl
+touched: LICENSE-THIRD-PARTY.md
+touched: crates/alt-encoding/src/charset.rs
+touched: crates/alt-encoding/src/citrus/iconv.rs
+touched: crates/alt-encoding/src/citrus/map.rs
+touched: crates/alt-encoding/src/citrus/mod.rs
+touched: crates/alt-encoding/src/citrus/none.rs
+touched: crates/alt-encoding/src/decode.rs
+touched: crates/alt-encoding/src/do_conv.rs
+touched: crates/alt-encoding/src/lib.rs
+touched: crates/alt-encoding/src/mac.rs
+touched: crates/alt-encoding/src/mac_conv.rs
+touched: crates/alt-encoding/src/mac_jp.rs
+touched: crates/alt-encoding/src/tests_iconv.rs
+touched: crates/alt-encoding/src/tests_mac.rs
