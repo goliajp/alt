@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: feat
+summary: keep the rest of a todo line as it was written
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge/stopped.rs
+touched: crates/alt-cli/src/native/rebase.rs
+touched: crates/alt-cli/src/native/rebase/apply.rs
+touched: crates/alt-cli/src/native/rebase/autosquash.rs
+touched: crates/alt-cli/src/native/rebase/edited.rs
+touched: crates/alt-cli/src/native/rebase/lines.rs
+touched: crates/alt-cli/src/native/rebase/merge_step.rs
+touched: crates/alt-cli/src/native/rebase/merges.rs
+touched: crates/alt-cli/src/native/rebase/plan.rs
+touched: crates/alt-cli/src/native/rebase/record.rs
+touched: crates/alt-cli/src/native/rebase/run.rs
+touched: crates/alt-cli/src/native/rebase/state.rs
+touched: crates/alt-cli/src/native/rebase/steps.rs
+touched: crates/alt-cli/src/native/rebase/update_refs.rs
+touched: crates/alt-cli/src/native/sequence_editor.rs
+touched: crates/alt-cli/src/native/sequence_editor/action.rs
+touched: crates/alt-cli/src/native/sequence_editor/todo.rs
+touched: crates/alt-cli/tests/it/sequence_options/todo.rs
