@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: feat
+summary: macOS charset tables and conversion rules in alt-encoding
+author-type: human
+author: doracawl
+touched: crates/alt-encoding/src/charset.rs
+touched: crates/alt-encoding/src/decode.rs
+touched: crates/alt-encoding/src/lib.rs
+touched: crates/alt-encoding/src/mac.rs
+touched: crates/alt-encoding/src/mac_conv.rs
+touched: crates/alt-encoding/src/mac_jp.rs
+touched: crates/alt-encoding/src/mac_wide.rs
+touched: crates/alt-encoding/src/names.rs
+touched: crates/alt-encoding/src/names_glibc.rs
+touched: crates/alt-encoding/src/names_mac.rs
+touched: crates/alt-encoding/src/spec.rs
+touched: crates/alt-encoding/src/tables/mac.rs
+touched: crates/alt-encoding/src/tables/mod.rs
+touched: crates/alt-encoding/src/write.rs
+touched: crates/alt-encoding/tables/gen-mac.py
+touched: crates/alt-encoding/tables/gen-names.py
