@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: shallow history in merge bases, ahead and behind, log ranges and fsck, and refs that already reach a shallow remote's boundary
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/fetch/shallow.rs
