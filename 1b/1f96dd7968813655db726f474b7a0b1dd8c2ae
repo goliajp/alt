@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: style
+summary: cargo fmt
+author-type: human
+author: doracawl
+touched: crates/alt-git-config/src/lib.rs
+touched: crates/alt-os/src/zone/rule.rs
+touched: crates/alt-pretty/src/mailmap.rs
