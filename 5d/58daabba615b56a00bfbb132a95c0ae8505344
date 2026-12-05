@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: preserve the original binding on explicit request replay
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/execution.rs
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request/archive.rs
+touched: crates/alt-cli/src/request_binding.rs
+touched: crates/alt-cli/tests/it/submission_records.rs
