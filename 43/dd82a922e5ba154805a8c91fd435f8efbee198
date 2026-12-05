@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a switch to the branch HEAD is on with --merge says it on standard error
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/switching/again.rs
