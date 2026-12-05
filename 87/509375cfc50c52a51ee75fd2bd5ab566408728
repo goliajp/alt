@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: compare worksheet picture anchors, dimensions and rotation
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/markup.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/object.rs
+touched: crates/alt-office-sheet/src/picture_anchor.rs
+touched: crates/alt-office-sheet/src/sheet_images.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: frontend/src/components/PictureGeometry.tsx
+touched: frontend/src/components/SheetDetails.tsx
