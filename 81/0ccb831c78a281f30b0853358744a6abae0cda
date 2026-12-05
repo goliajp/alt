@@ -1,0 +1,26 @@
+schema: alt-meta/1
+type: feat
+summary: the logs of refs a fetch, remote add and remote set-head write read as git's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/diff/dirt.rs
+touched: crates/alt-cli/src/native/fetch.rs
+touched: crates/alt-cli/src/native/fetch/after.rs
+touched: crates/alt-cli/src/native/fetch/asked.rs
+touched: crates/alt-cli/src/native/fetch/conflict.rs
+touched: crates/alt-cli/src/native/fetch/logged.rs
+touched: crates/alt-cli/src/native/fetch/named.rs
+touched: crates/alt-cli/src/native/fetch/negotiate.rs
+touched: crates/alt-cli/src/native/fetch/negotiate/walk.rs
+touched: crates/alt-cli/src/native/fetch/one.rs
+touched: crates/alt-cli/src/native/fetch/update.rs
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/src/native/op_log.rs
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/src/native/remote/add.rs
+touched: crates/alt-cli/src/native/remote/heads.rs
+touched: crates/alt-cli/src/native/remote/pruned.rs
+touched: crates/alt-repo/src/reflog.rs
+touched: crates/alt-repo/src/reflog/derived.rs
