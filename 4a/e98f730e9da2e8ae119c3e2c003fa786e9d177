@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: highlight changed formula tokens and concurrent format edits
+author-type: human
+author: doracawl
+touched: frontend/src/components/XlsxGridDiff.tsx
+touched: frontend/src/components/formulaEdits.ts
