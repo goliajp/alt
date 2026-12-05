@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: look for a declaration record already in the log under its lock before appending one, so that concurrent first writes declare a store once
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mixed_versions/daemons/after.rs
+touched: crates/alt-refs/src/format.rs
+touched: crates/alt-refs/src/settle.rs
