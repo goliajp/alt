@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: stash push -p refused fatal as a feature not made yet; usage and conflict tests as git exits and lays out -h
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/stash.rs
+touched: crates/alt-cli/tests/it/flow_tags.rs
+touched: crates/alt-cli/tests/it/stash/opts/optset.rs
+touched: crates/alt-cli/tests/it/stash_paths.rs
