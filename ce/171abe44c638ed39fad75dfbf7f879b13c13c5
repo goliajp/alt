@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: log and show walk several revisions and take pathspecs as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/diff.rs
+touched: crates/alt-cli/src/log_cmd/show.rs
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/log_range/bases.rs
+touched: crates/alt-cli/src/log_range/paths.rs
+touched: crates/alt-cli/src/rev_or_path.rs
+touched: crates/alt-cli/src/show_args.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/log_revisions.rs
+touched: crates/alt-cli/tests/it/main.rs
