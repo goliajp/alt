@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: compare embedded raster images on demand with alpha-aware differences
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/api.rs
+touched: crates/alt-web/src/parts.rs
+touched: crates/alt-web/src/router.rs
+touched: frontend/src/components/BinaryDiff.tsx
+touched: frontend/src/components/ImageDiffView.tsx
+touched: frontend/src/components/OfficeBits.tsx
+touched: frontend/src/components/officeMedia.ts
