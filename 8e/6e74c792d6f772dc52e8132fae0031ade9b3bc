@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let a power cut just after a step record discard that record as well
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/step_crash/bench.rs
