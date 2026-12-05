@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: declare the store to hold entries added with intent to add before the first is written
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/apply/repo.rs
+touched: crates/alt-cli/src/apply/staged.rs
+touched: crates/alt-cli/src/native/applied.rs
+touched: crates/alt-cli/src/native/sequence_files.rs
+touched: crates/alt-cli/src/native/sequence_files/index.rs
+touched: crates/alt-cli/src/native/tree_edit.rs
+touched: crates/alt-format/src/lib.rs
