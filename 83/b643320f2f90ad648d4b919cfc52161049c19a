@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: review chart series fills and outlines
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing.rs
+touched: crates/alt-office-core/src/lib.rs
+touched: crates/alt-office-sheet/src/pivot.rs
+touched: crates/alt-office-sheet/tests/it/objects.rs
+touched: crates/alt-office-slides/src/text.rs
+touched: frontend/src/components/SheetDetails.tsx
