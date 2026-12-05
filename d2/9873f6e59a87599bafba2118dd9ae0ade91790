@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: clone and push options beside git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/clone/place.rs
+touched: crates/alt-cli/tests/it/clone.rs
+touched: crates/alt-cli/tests/it/clone/against_git.rs
+touched: crates/alt-cli/tests/it/push.rs
+touched: crates/alt-cli/tests/it/push/transport_options.rs
