@@ -1,0 +1,21 @@
+schema: alt-meta/1
+summary: merge feature/hk4-charsets-cjk into feature/hk4-enc8
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: LICENSE-THIRD-PARTY.md
+touched: crates/alt-encoding/Cargo.toml
+touched: crates/alt-encoding/src/citrus/euc.rs
+touched: crates/alt-encoding/src/citrus/euctw.rs
+touched: crates/alt-encoding/src/citrus/gbk2k.rs
+touched: crates/alt-encoding/src/citrus/johab.rs
+touched: crates/alt-encoding/src/citrus/map.rs
+touched: crates/alt-encoding/src/citrus/mod.rs
+touched: crates/alt-encoding/src/citrus/mskanji.rs
+touched: crates/alt-encoding/src/citrus/packed.rs
+touched: crates/alt-encoding/src/citrus/template.rs
+touched: crates/alt-encoding/src/tables/csmap.bin
+touched: crates/alt-encoding/src/tables/csmap.rs
+touched: crates/alt-encoding/src/tables/esdb.rs
+touched: crates/alt-encoding/tables/citrus_pack.py
+touched: crates/alt-encoding/tables/gen-citrus.py
