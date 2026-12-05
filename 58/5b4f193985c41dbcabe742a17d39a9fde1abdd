@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: check sync counts for both receipt layouts
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/crash_fixture.rs
+touched: crates/alt-cli/tests/it/staged_durability.rs
