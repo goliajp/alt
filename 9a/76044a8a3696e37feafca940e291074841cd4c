@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: show --reverse turns the commits of a walk oldest first
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd/listed.rs
+touched: crates/alt-cli/src/log_cmd/show.rs
+touched: crates/alt-cli/src/show_args.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/log_revisions.rs
