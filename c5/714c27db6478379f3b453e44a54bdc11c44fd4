@@ -1,0 +1,8 @@
+schema: alt-meta/1
+summary: merge feature/hk4-charsets-cjk into feature/hk4-enc8
+author-type: human
+author: doracawl
+touched: LICENSE-THIRD-PARTY.md
+touched: crates/alt-encoding/src/tables/csmap.bin
+touched: crates/alt-encoding/src/tables/csmap.rs
+touched: crates/alt-encoding/tables/gen-citrus.py
