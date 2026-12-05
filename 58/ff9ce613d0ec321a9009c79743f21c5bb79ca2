@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: transliteration, skipping and UTF forms as glibc iconv writes them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/pretty.rs
+touched: crates/alt-cli/tests/it/pretty/iconv_flags.rs
+touched: crates/alt-encoding/src/cjk.rs
+touched: crates/alt-encoding/src/iso2022.rs
+touched: crates/alt-encoding/src/lib.rs
+touched: crates/alt-encoding/src/stream.rs
+touched: crates/alt-encoding/src/tests.rs
+touched: crates/alt-encoding/src/tests_iconv.rs
+touched: crates/alt-encoding/src/utf.rs
+touched: crates/alt-encoding/src/write.rs
