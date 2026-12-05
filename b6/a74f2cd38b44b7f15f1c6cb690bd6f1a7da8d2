@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: citrus encoding modules, mappers and esdb tables in alt-encoding
+author-type: human
+author: doracawl
+touched: LICENSE-THIRD-PARTY.md
+touched: crates/alt-encoding/src/citrus/m646.rs
+touched: crates/alt-encoding/src/citrus/map.rs
+touched: crates/alt-encoding/src/citrus/mod.rs
+touched: crates/alt-encoding/src/citrus/none.rs
+touched: crates/alt-encoding/src/lib.rs
+touched: crates/alt-encoding/src/tables/csmap.rs
+touched: crates/alt-encoding/src/tables/esdb.rs
+touched: crates/alt-encoding/src/tables/mod.rs
+touched: crates/alt-encoding/tables/gen-citrus.py
