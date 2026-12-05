@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: a form feed or a vertical tab is not white space, as git's isspace counts it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/commit_args.rs
+touched: crates/alt-cli/tests/it/pretty/formats.rs
+touched: crates/alt-pretty/src/builtin.rs
+touched: crates/alt-pretty/src/commit.rs
+touched: crates/alt-pretty/src/ident.rs
+touched: crates/alt-pretty/src/lib.rs
+touched: crates/alt-pretty/src/mail.rs
+touched: crates/alt-pretty/src/mailmap.rs
+touched: crates/alt-pretty/src/text.rs
+touched: crates/alt-pretty/src/trailers.rs
