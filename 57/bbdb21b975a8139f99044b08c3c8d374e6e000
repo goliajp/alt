@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: show worksheet picture crop bounds in review
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/picture_anchor.rs
+touched: frontend/src/components/PictureGeometry.tsx
