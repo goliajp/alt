@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: take ops a power cut discards in the crash bench by condition, measured against the run
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/crash.rs
+touched: crates/alt-cli/src/native/unconfirmed/unanswered.rs
+touched: crates/alt-cli/tests/it/step_crash.rs
+touched: crates/alt-cli/tests/it/step_crash/bench.rs
+touched: crates/alt-cli/tests/it/step_crash/discard.rs
+touched: crates/alt-cli/tests/it/step_crash/kill.rs
