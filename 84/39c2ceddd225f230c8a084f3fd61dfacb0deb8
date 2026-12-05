@@ -1,0 +1,26 @@
+schema: alt-meta/1
+type: feat
+summary: take bundle lists in as git does, from --bundle-uri, fetch.bundleURI and the other end's advertisement
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/upload.rs
+touched: crates/alt-cli/src/bundle_uris.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/native/clone.rs
+touched: crates/alt-cli/src/native/clone/bundle.rs
+touched: crates/alt-cli/src/native/clone/bundle/advertised.rs
+touched: crates/alt-cli/src/native/clone/bundle/gitmap.rs
+touched: crates/alt-cli/src/native/clone/bundle/list.rs
+touched: crates/alt-cli/src/native/clone/bundle/token.rs
+touched: crates/alt-cli/src/native/clone/bundle/uri.rs
+touched: crates/alt-cli/src/native/fetch.rs
+touched: crates/alt-cli/src/native/fetch/piped.rs
+touched: crates/alt-cli/src/native/fetch/wire.rs
+touched: crates/alt-cli/src/native/serve/upload.rs
+touched: crates/alt-cli/tests/it/altd_server.rs
+touched: crates/alt-cli/tests/it/altd_server/bundle_uri.rs
+touched: crates/alt-cli/tests/it/clone.rs
+touched: crates/alt-cli/tests/it/clone/against_git.rs
+touched: crates/alt-cli/tests/it/clone/bundle_list.rs
+touched: crates/alt-wire/src/bundle_uri.rs
+touched: crates/alt-wire/src/lib.rs
