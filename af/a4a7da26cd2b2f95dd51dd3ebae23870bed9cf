@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare files a resolve conflict leaves without the names unpack-file makes up
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/merge_trees.rs
