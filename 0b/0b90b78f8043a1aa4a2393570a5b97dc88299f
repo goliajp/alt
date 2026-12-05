@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: fail on a note that does not open for any reason but that it is not there
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/log_format.rs
+touched: crates/alt-cli/tests/it/power_cut.rs
