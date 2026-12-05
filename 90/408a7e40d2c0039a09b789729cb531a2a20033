@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: help and usage fixtures regenerated for the remote, clone and fetch declarations
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/args/usage.txt
