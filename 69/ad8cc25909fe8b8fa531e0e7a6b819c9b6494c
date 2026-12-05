@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: merge by a strategy that never fast-forwards keeps HEAD a parent and ignores --ff-only, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge/asked.rs
+touched: crates/alt-cli/src/native/merge/run.rs
