@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: borrow package names and index mixed-case aliases
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/zip.rs
