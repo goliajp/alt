@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: pass the favored side to merge_edits in the slide tests
+author-type: human
+author: doracawl
+touched: crates/alt-merge/src/lib.rs
