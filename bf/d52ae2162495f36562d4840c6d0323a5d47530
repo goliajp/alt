@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: push from a shallow repository sends its boundary, and a repository here takes it as receive-pack does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge.rs
+touched: crates/alt-cli/src/native/push/http.rs
+touched: crates/alt-cli/src/native/push/local.rs
+touched: crates/alt-cli/src/native/push/reach.rs
+touched: crates/alt-cli/tests/it/push.rs
+touched: crates/alt-cli/tests/it/push/shallow.rs
+touched: crates/alt-git-serve/src/lib.rs
+touched: crates/alt-git-serve/src/objects.rs
+touched: crates/alt-git-serve/src/receive.rs
+touched: crates/alt-git-serve/src/settings.rs
+touched: crates/alt-git-serve/src/shallow.rs
