@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: fix
+summary: read and write an imported store's configuration as its export
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/config_cmd/location.rs
+touched: crates/alt-cli/src/config_cmd/read.rs
+touched: crates/alt-cli/src/config_cmd/write.rs
+touched: crates/alt-cli/src/git_settings/applying.rs
+touched: crates/alt-cli/src/hooks.rs
+touched: crates/alt-cli/tests/it/config_layers.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/config.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/config/layered.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/config/worktree.rs
+touched: crates/alt-git-config/src/include.rs
+touched: crates/alt-git-config/src/lib.rs
+touched: crates/alt-repo/src/alt_backend.rs
+touched: crates/alt-repo/src/kept_config.rs
+touched: crates/alt-repo/src/kept_config/compose.rs
+touched: crates/alt-repo/src/kept_config/copy.rs
+touched: crates/alt-repo/src/kept_config/plain.rs
+touched: crates/alt-repo/src/kept_config/read.rs
+touched: crates/alt-repo/src/kept_config/worktree.rs
+touched: crates/alt-repo/src/kept_config/write.rs
