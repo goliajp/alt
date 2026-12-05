@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: split an archive of stored members, declining only one whose members all stay compressed
+author-type: human
+author: doracawl
+touched: crates/alt-import/src/deltas.rs
+touched: crates/alt-prism-zip/src/lib.rs
