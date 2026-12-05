@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: commit takes -q given again as git does, once repeated options are counted
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/sequence_options/replayed.rs
