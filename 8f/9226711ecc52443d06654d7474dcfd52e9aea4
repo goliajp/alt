@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: list the Unicode mapping files the charset tables are made from
+author-type: human
+author: doracawl
+touched: LICENSE-THIRD-PARTY.md
