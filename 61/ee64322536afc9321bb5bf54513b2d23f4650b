@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold the lock of the request that is still running as a lock file, given up at once when dropped
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote/adopt.rs
