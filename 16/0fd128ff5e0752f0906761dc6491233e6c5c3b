@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: a commit in UTF-8 reads bytes that are not UTF-8 as Latin-1 and warns, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/latin1.rs
+touched: crates/alt-cli/src/native/settings.rs
+touched: crates/alt-cli/tests/it/pretty/rebased.rs
