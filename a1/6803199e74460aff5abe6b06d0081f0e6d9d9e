@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: a reader does not tell of a ref move its writer has not synced
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/step_crash.rs
+touched: crates/alt-cli/tests/it/step_crash/readers.rs
