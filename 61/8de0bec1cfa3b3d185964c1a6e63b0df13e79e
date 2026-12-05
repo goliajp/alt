@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: show linear gradient orientation in paint reviews
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing.rs
+touched: crates/alt-office-slides/src/tests/shapes.rs
+touched: frontend/src/components/drawingPaint.tsx
