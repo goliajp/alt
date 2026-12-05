@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: end the daemon an older build left and take away its files before the next build refuses the cut store
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mixed_versions/cut_short.rs
