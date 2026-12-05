@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: a dissociate cut short by a power cut borrows still or holds all
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/pipe/borrowed.rs
+touched: crates/alt-cli/tests/it/pipe/borrowed/cut.rs
