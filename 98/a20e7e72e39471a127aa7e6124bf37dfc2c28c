@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: feat
+summary: macOS writers keep to the set of the character before
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/pretty.rs
+touched: crates/alt-cli/tests/it/pretty/charset_sets.rs
+touched: crates/alt-cli/tests/it/pretty/charsets.rs
+touched: crates/alt-cli/tests/it/pretty/encodings.rs
+touched: crates/alt-cli/tests/it/pretty/notes_shown.rs
+touched: crates/alt-encoding/src/lib.rs
+touched: crates/alt-encoding/src/mac.rs
+touched: crates/alt-encoding/src/mac_conv.rs
+touched: crates/alt-encoding/src/mac_jp.rs
+touched: crates/alt-encoding/src/mac_write.rs
+touched: crates/alt-encoding/src/spec.rs
+touched: crates/alt-encoding/src/tables/mac_stay.rs
+touched: crates/alt-encoding/src/tables/mod.rs
+touched: crates/alt-encoding/src/tests.rs
+touched: crates/alt-encoding/src/tests_iconv.rs
+touched: crates/alt-encoding/src/tests_mac.rs
+touched: crates/alt-encoding/tables/gen-mac.py
