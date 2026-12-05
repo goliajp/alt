@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: clone --sparse sets a cone of the files at the top before the checkout, as git's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/clone.rs
+touched: crates/alt-cli/src/native/clone/settings.rs
+touched: crates/alt-cli/tests/it/sparse.rs
+touched: crates/alt-cli/tests/it/sparse/clone.rs
