@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: the help, usage and argument binding records rewritten for the commands as they are; the duplicate tree commits made with the test identity
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/args/bindings.txt
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/args/usage.txt
+touched: crates/alt-cli/tests/it/hooks/merge_duplicates.rs
