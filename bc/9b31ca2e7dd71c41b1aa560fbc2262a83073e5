@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: fix
+summary: let objects be synced beneath a writer that owes the store its boundaries, and have a drop leave alone what another handle synced
+author-type: human
+author: doracawl
+touched: crates/alt-odb/src/map.rs
+touched: crates/alt-odb/src/odb.rs
+touched: crates/alt-odb/src/odb/bound.rs
+touched: crates/alt-odb/src/odb/durable.rs
+touched: crates/alt-odb/src/odb/follow.rs
+touched: crates/alt-odb/src/odb/open.rs
+touched: crates/alt-odb/src/odb/owing.rs
+touched: crates/alt-odb/src/odb/sink.rs
+touched: crates/alt-odb/src/odb/sink/grown.rs
+touched: crates/alt-odb/src/tier1.rs
+touched: crates/alt-odb/tests/it/owed_bounds.rs
+touched: crates/alt-store/src/blob/sync.rs
+touched: crates/alt-store/src/blobmap.rs
+touched: crates/alt-store/src/durable.rs
+touched: crates/alt-store/src/reclog/sync.rs
