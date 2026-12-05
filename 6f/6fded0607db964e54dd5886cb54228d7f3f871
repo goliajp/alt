@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: single-byte and SO/SI writers derive from their read tables, with exceptions
+author-type: human
+author: doracawl
+touched: crates/alt-encoding/src/prefix.rs
+touched: crates/alt-encoding/src/sbcs.rs
+touched: crates/alt-encoding/src/sosi.rs
