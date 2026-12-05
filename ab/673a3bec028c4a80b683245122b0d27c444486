@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: reconstruct Office ZIP members from shared content
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-prism-zip/Cargo.toml
+touched: crates/alt-prism-zip/src/decompose.rs
+touched: crates/alt-prism-zip/src/lib.rs
+touched: crates/alt-prism-zip/src/recipe.rs
+touched: crates/alt-reflate/src/parse.rs
+touched: crates/alt-reflate/src/predict.rs
+touched: crates/alt-reflate/src/record.rs
+touched: crates/alt-reflate/tests/it/record.rs
