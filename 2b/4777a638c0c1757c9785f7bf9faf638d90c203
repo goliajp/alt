@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: visualize mirrored pictures in worksheet reviews
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/picture_anchor.rs
+touched: frontend/src/components/PictureGeometry.tsx
