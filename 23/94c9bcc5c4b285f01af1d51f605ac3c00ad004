@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: export the older builds to a corpus run filtered to the power cut mixed-version tests
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
