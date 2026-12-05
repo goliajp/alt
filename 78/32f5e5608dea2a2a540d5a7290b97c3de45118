@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a member taken back leaves a mark where it was taken, as in 1d174e296 of feature/hk4-optblame
+author-type: human
+author: doracawl
+touched: crates/alt-args/tests/it/sequence.rs
