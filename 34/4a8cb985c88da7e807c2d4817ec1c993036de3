@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: keep diff_tree, diff_out and log diff within their line budgets
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/diff_out.rs
+touched: crates/alt-cli/src/diff_out/lines.rs
+touched: crates/alt-cli/src/diff_tree.rs
+touched: crates/alt-cli/src/log_cmd/diff.rs
