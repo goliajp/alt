@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: review explicit foreground fill opacity in binary presentations
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: frontend/src/components/drawingPaint.tsx
