@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read a missing optional field as none and name the missing field a type needs
+author-type: human
+author: doracawl
+touched: crates/alt-json/tests/it/derive/messages.rs
