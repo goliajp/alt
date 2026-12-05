@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: merges, commit hooks and the editor's status as git has them where the blocks merged here met
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/hooks/commit/hooked.rs
+touched: crates/alt-cli/src/native/bisect/log.rs
+touched: crates/alt-cli/src/native/merge/hooked.rs
+touched: crates/alt-cli/src/native/merge/state.rs
+touched: crates/alt-cli/src/native/status.rs
+touched: crates/alt-cli/src/native/status/long.rs
+touched: crates/alt-cli/tests/it/conflict_untracked.rs
+touched: crates/alt-cli/tests/it/hooks/commit_negations.rs
+touched: crates/alt-cli/tests/it/hooks/commit_options_hooked.rs
+touched: crates/alt-cli/tests/it/sync_order.rs
