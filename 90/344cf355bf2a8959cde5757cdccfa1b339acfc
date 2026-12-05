@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: keep syncing state directories up to .alt, and make the control directory of an import durable
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/durable.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/import_config.rs
+touched: crates/alt-cli/tests/it/synced_parents.rs
