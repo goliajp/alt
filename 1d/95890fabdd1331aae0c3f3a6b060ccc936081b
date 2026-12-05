@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: show number format changes alongside cell edits
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_formats.rs
+touched: crates/alt-office-sheet/src/sheet_json.rs
+touched: crates/alt-office-sheet/tests/it/formats.rs
+touched: frontend/src/components/XlsxGridDiff.tsx
