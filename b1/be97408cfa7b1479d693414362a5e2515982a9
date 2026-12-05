@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: rebase takes a branch, --onto and --keep-base and reads its upstream as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/rebase.rs
+touched: crates/alt-cli/src/native/rebase/ahead.rs
+touched: crates/alt-cli/src/native/rebase/given.rs
+touched: crates/alt-cli/src/native/rebase/plan.rs
+touched: crates/alt-cli/src/native/rebase/record.rs
+touched: crates/alt-cli/src/rebase_args.rs
+touched: crates/alt-cli/tests/it/hooks/rebase.rs
+touched: crates/alt-cli/tests/it/sequence_options.rs
+touched: crates/alt-cli/tests/it/sequence_options/given.rs
+touched: crates/alt-repo/src/reflog/said.rs
