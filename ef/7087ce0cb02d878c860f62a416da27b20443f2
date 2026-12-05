@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect an untrusted marker to stay so until the first writer flushes
+author-type: human
+author: doracawl
+touched: crates/alt-odb/tests/it/marker_states.rs
