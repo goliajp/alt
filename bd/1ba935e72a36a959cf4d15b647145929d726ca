@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: feat
+summary: rebase update-ref steps, --update-refs and autosquash fixes
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/commit_args.rs
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/native/rebase.rs
+touched: crates/alt-cli/src/native/rebase/apply.rs
+touched: crates/alt-cli/src/native/rebase/autosquash.rs
+touched: crates/alt-cli/src/native/rebase/edited.rs
+touched: crates/alt-cli/src/native/rebase/plan.rs
+touched: crates/alt-cli/src/native/rebase/state.rs
+touched: crates/alt-cli/src/native/rebase/steps.rs
+touched: crates/alt-cli/src/native/rebase/stops.rs
+touched: crates/alt-cli/src/native/rebase/update_refs.rs
+touched: crates/alt-cli/src/native/sequence_editor/todo.rs
+touched: crates/alt-cli/tests/it/sequence_options.rs
+touched: crates/alt-cli/tests/it/sequence_options/todo.rs
+touched: crates/alt-repo/src/reflog/said.rs
