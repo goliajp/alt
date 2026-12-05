@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: refactor
+summary: check the store in one pass over the objects
+author-type: human
+author: doracawl
+touched: crates/alt-odb/src/check.rs
+touched: crates/alt-odb/src/checking.rs
+touched: crates/alt-odb/src/lib.rs
+touched: crates/alt-odb/src/odb.rs
+touched: crates/alt-odb/src/odb/bulk.rs
+touched: crates/alt-odb/src/odb/fetch.rs
+touched: crates/alt-odb/src/reads.rs
+touched: crates/alt-store/src/blob.rs
+touched: crates/alt-store/src/bulk.rs
+touched: crates/alt-store/src/check.rs
+touched: crates/alt-store/src/checking.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-store/src/record.rs
+touched: crates/alt-store/src/tally.rs
