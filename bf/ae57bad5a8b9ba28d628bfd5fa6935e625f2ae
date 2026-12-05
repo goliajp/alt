@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: ci
+summary: build workspace docs with warnings denied in the lint gate
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
