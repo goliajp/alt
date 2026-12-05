@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: citrus mapper tables whose sources allow them
+author-type: human
+author: doracawl
+touched: LICENSE-THIRD-PARTY.md
+touched: crates/alt-encoding/src/tables/csmap.bin
+touched: crates/alt-encoding/src/tables/csmap.rs
+touched: crates/alt-encoding/tables/gen-citrus.py
