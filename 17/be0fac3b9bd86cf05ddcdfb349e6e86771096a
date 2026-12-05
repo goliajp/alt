@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: coalesce underfilled receipt packs across collections
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request/archive.rs
+touched: crates/alt-cli/src/request/archive/coalesce.rs
