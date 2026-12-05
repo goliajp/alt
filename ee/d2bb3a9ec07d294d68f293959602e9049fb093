@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: add.ignoreErrors and add.ignore-errors by the order the configuration is read
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/git_settings.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/add.rs
