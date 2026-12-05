@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: prepare the older builds in each class of a gate run from what the caller named
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
