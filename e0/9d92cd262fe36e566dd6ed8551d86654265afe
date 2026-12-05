@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: keep alt-refs from declaring under ALT_NO_DECLARE
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/crash.rs
+touched: crates/alt-cli/src/native/reading.rs
+touched: crates/alt-os/src/crash.rs
+touched: crates/alt-refs/src/commit.rs
