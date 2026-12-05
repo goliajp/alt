@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: tell reference-transaction what git's reset tells it, for a reset and merge --abort
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge/reset.rs
+touched: crates/alt-cli/src/native/merge/state.rs
+touched: crates/alt-cli/src/native/ref_checkout/told.rs
+touched: crates/alt-cli/src/native/reset.rs
+touched: crates/alt-cli/tests/it/hooks/transaction_told.rs
