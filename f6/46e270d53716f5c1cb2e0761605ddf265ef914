@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: list HEAD of a git repository and follow symbolic refs in rev-parse names
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/tests/it/pipe/client.rs
+touched: crates/alt-cli/tests/it/pipe/received.rs
+touched: crates/alt-repo/src/listed.rs
