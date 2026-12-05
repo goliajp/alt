@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: stash names of no entry and of commits made as one beside git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/stash/opts/bringing.rs
