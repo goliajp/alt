@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: share the durable intent and short result allocation
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request/archive.rs
+touched: crates/alt-cli/src/request/result.rs
+touched: crates/alt-cli/tests/it/daemon_server.rs
+touched: crates/alt-cli/tests/it/request_operations.rs
+touched: crates/alt-cli/tests/it/store_format.rs
+touched: crates/alt-format/src/lib.rs
