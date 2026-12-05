@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: leave hz at rest after escapes alone and mark partly read characters
+author-type: human
+author: doracawl
+touched: crates/alt-encoding/src/citrus/hz.rs
+touched: crates/alt-encoding/src/citrus/iso2022.rs
