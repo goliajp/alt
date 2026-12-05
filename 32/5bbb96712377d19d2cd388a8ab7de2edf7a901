@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let a rebase that is quit tell reference-transaction nothing, as git's does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/transaction_told.rs
