@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: compare identity refusals with git after a refused pick
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/signing.rs
+touched: crates/alt-cli/tests/it/signing/unknown.rs
