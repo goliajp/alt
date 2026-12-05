@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: stdenc writes a wide character and tells a state at rest
+author-type: human
+author: doracawl
+touched: LICENSE-THIRD-PARTY.md
+touched: crates/alt-encoding/src/citrus/map.rs
+touched: crates/alt-encoding/src/citrus/mod.rs
+touched: crates/alt-encoding/src/citrus/none.rs
