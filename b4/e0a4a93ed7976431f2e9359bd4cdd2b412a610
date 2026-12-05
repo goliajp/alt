@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: --abbrev is a diff option and log takes --reverse
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/diff_out.rs
+touched: crates/alt-cli/src/diff_out/formats.rs
+touched: crates/alt-cli/src/diff_tree.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/show.rs
+touched: crates/alt-cli/src/log_cmd/tree_args.rs
+touched: crates/alt-cli/src/pretty.rs
+touched: crates/alt-cli/src/pretty/config.rs
+touched: crates/alt-cli/src/pretty/shown.rs
+touched: crates/alt-cli/tests/it/diff_ids.rs
+touched: crates/alt-cli/tests/it/log_order.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-diff/src/out/options.rs
