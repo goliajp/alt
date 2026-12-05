@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: overlay slide shape movement and size changes in review
+author-type: human
+author: doracawl
+touched: frontend/src/components/SlideDeckDiff.tsx
+touched: frontend/src/components/SlideGeometry.tsx
