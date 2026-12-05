@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: take the log format from what the repository declares, and the boundary of a log of version 2 from its handle
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/log_format.rs
+touched: crates/alt-cli/tests/it/sync_order.rs
