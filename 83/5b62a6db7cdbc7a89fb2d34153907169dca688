@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: push shows the progress of the pack it writes as git's pack-objects does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/fetch/wire.rs
+touched: crates/alt-cli/src/native/push/http.rs
+touched: crates/alt-cli/src/native/push/options.rs
+touched: crates/alt-cli/src/native/serve.rs
+touched: crates/alt-cli/src/native/serve/counted.rs
+touched: crates/alt-cli/src/native/serve/upload.rs
