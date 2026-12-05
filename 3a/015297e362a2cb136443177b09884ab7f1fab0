@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: feat
+summary: upload-pack tells its progress on band 2 as pack-objects counts it, and fetch and clone show it and their own as git's fetch-pack does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/clone/finish.rs
+touched: crates/alt-cli/src/native/fetch/asked.rs
+touched: crates/alt-cli/src/native/fetch/shallow.rs
+touched: crates/alt-cli/src/native/fetch/wire.rs
+touched: crates/alt-cli/src/native/fetched.rs
+touched: crates/alt-cli/src/native/fetched/plain.rs
+touched: crates/alt-cli/src/native/fetched/shown.rs
+touched: crates/alt-cli/src/native/push/http.rs
+touched: crates/alt-cli/src/native/serve.rs
+touched: crates/alt-cli/src/native/serve/counted.rs
+touched: crates/alt-cli/src/native/serve/upload.rs
+touched: crates/alt-wire/src/plain.rs
