@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: review picture opacity and embedded SVG changes
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/tests/shapes.rs
