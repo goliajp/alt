@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: hide commit's --allow-empty, --allow-empty-message and --told-date, and take cherry-pick's and revert's -r as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/commit_args.rs
+touched: crates/alt-cli/src/sequence_args.rs
+touched: crates/alt-cli/src/sequence_args/read.rs
