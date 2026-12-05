@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: say git's words where a revision names an object the store does not have
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_range.rs
+touched: crates/alt-cli/src/native/diff/between.rs
+touched: crates/alt-cli/src/native/status.rs
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/tests/it/pipe.rs
+touched: crates/alt-cli/tests/it/pipe/borrowed.rs
