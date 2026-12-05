@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: rebase --quit leaves HEAD on no branch at what it made, beside git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/sequence_entries.rs
+touched: crates/alt-cli/tests/it/sequence_entries/quit.rs
