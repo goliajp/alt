@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: preview explicit slide paint on a transparency grid
+author-type: human
+author: doracawl
+touched: frontend/src/components/OfficeBits.tsx
+touched: frontend/src/components/SlideDeckDiff.tsx
