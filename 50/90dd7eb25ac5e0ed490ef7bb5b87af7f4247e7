@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: sync submission directories once per receipt batch
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/durable.rs
+touched: crates/alt-cli/src/request/archive.rs
