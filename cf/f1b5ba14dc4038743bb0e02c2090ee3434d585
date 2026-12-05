@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give the closure of the tag test no value
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/optmisc/reflog/native.rs
