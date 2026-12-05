@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: merge signs off and keeps its message as bytes, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cleanup.rs
+touched: crates/alt-cli/src/native/merge/hooked.rs
+touched: crates/alt-cli/src/native/merge/landing.rs
+touched: crates/alt-cli/src/native/merge/signoff.rs
+touched: crates/alt-cli/src/native/merge/state.rs
+touched: crates/alt-cli/tests/it/pretty/ident_bytes.rs
