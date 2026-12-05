@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: retry an undo cut short before its receipt, rebuild a ref snapshot a power cut takes, and tell discarded unsynced ops before a state file
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/power_cut/unread/grown.rs
+touched: crates/alt-cli/tests/it/request_frames/retry.rs
+touched: crates/alt-cli/tests/it/step_crash/bench.rs
