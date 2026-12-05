@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: style
+summary: format the diff engine and its tests
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/funcname.rs
+touched: crates/alt-cli/tests/it/pretty/diff_lines.rs
+touched: crates/alt-diff/src/emit.rs
+touched: crates/alt-diff/src/histogram_git.rs
+touched: crates/alt-diff/src/myers.rs
+touched: crates/alt-diff/src/out/style.rs
+touched: crates/alt-diff/src/patience.rs
+touched: crates/alt-diff/src/space.rs
