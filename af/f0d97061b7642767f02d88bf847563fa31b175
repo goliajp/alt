@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: fsck reads each object once, for its links and its checks alike
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/fsck.rs
+touched: crates/alt-cli/src/fsck/git.rs
+touched: crates/alt-cli/src/fsck/git/heads.rs
+touched: crates/alt-cli/src/fsck/git/links.rs
+touched: crates/alt-cli/src/fsck/git/objects.rs
+touched: crates/alt-git-fsck/src/check.rs
