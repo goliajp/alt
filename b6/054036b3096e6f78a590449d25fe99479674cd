@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: refactor
+summary: make the GB 18030 cells from ICU's table of the 2005 edition
+author-type: human
+author: doracawl
+touched: LICENSE-THIRD-PARTY.md
+touched: crates/alt-encoding/src/tables/big5.rs
+touched: crates/alt-encoding/src/tables/compose.rs
+touched: crates/alt-encoding/src/tables/extra.rs
+touched: crates/alt-encoding/src/tables/gb18030.rs
+touched: crates/alt-encoding/src/tables/gbk.rs
+touched: crates/alt-encoding/src/tables/jis.rs
+touched: crates/alt-encoding/src/tables/ksc.rs
+touched: crates/alt-encoding/src/tables/single.rs
+touched: crates/alt-encoding/tables/fetch.sh
+touched: crates/alt-encoding/tables/gen.py
+touched: crates/alt-encoding/tables/model.py
