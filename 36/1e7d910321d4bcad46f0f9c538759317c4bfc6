@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: compare WPS binary documents with OpenDocument versions
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/legacy.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/tests/it/corpus.rs
+touched: crates/alt-office/tests/it/odf.rs
