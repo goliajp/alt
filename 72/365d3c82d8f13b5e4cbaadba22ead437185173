@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: sync what a command left unsynced once at its end
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/left_snapshots.rs
+touched: crates/alt-oplog/src/v2/log.rs
+touched: crates/alt-oplog/src/v2/owed.rs
+touched: crates/alt-oplog/src/v2/sink.rs
