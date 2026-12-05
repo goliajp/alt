@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a walk of the log of a branch tells the name it was made from, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/stash/opts/walking.rs
