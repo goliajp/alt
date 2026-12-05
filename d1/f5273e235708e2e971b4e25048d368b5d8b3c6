@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a reflog line names who moved the ref and in which zone
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/optmisc/reflog/native.rs
