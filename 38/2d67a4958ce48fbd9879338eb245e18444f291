@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: coalesce recovery snapshots across collections
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/metadata_pack.rs
+touched: crates/alt-cli/src/metadata_pack/groups.rs
+touched: crates/alt-cli/src/native/recovery/archive.rs
+touched: crates/alt-cli/src/request/archive.rs
+touched: crates/alt-cli/src/request/archive/coalesce.rs
