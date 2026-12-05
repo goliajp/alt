@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: a daemon that only reads lets go of what the store borrows before each request
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/pipe/borrowed.rs
+touched: crates/alt-cli/tests/it/pipe/borrowed/copied.rs
+touched: crates/alt-odb/src/odb/follow.rs
