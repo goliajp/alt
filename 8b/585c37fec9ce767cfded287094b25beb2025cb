@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: read the name a detached checkout was asked for in a ref context record
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/tests/fixtures/json-read/state-recovery-RefContext.txt
