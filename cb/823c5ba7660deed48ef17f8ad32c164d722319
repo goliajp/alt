@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: write a merge's ORIG_HEAD only once reference-transaction lets it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/kept.rs
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/src/native/merge/told.rs
+touched: crates/alt-cli/tests/it/hooks/transaction_told.rs
