@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: fetch at once, refs in the way, compact width, negotiate-only and reflogs beside git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/fetch.rs
+touched: crates/alt-cli/tests/it/fetch/against_git.rs
+touched: crates/alt-cli/tests/it/fetch/at_once.rs
