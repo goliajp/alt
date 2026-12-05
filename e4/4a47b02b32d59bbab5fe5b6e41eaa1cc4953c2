@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: validate group records without allocating decoder tables
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/group.rs
+touched: crates/alt-store/src/group/cfb.rs
+touched: crates/alt-store/src/group/tests.rs
+touched: crates/alt-store/src/pack.rs
