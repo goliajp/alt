@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell reference-transaction of a stash with untracked files as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/transaction_told/gone.rs
