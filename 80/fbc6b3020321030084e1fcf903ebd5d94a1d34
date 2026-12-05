@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: store glibc read tables and grids as zstd frames
+author-type: human
+author: doracawl
+touched: crates/alt-encoding/src/prefix.rs
+touched: crates/alt-encoding/src/sbcs.rs
+touched: crates/alt-encoding/src/sosi.rs
+touched: crates/alt-encoding/src/tables/glibc_sbcs.bin
+touched: crates/alt-encoding/src/tables/glibc_sbcs.rs
