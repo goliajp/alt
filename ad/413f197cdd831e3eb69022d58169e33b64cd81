@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: compare image sources at worksheet picture anchors
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/object.rs
+touched: crates/alt-office-sheet/src/picture_anchor.rs
+touched: crates/alt-office-sheet/src/sheet_images.rs
+touched: frontend/src/components/OfficeBits.tsx
+touched: frontend/src/components/SheetDetails.tsx
