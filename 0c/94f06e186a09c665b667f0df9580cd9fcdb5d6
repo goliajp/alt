@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: reuse parsed layouts and reconstructed member buffers
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/group.rs
+touched: crates/alt-store/src/members/frames.rs
