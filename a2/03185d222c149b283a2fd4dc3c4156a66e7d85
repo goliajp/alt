@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: wait for the requests an older build is in the middle of before declaring a store, and move aside an older daemon that leaves when its socket is off its path
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/daemon_meta/aside.rs
+touched: crates/alt-cli/src/native/reading.rs
+touched: crates/alt-cli/src/native/reading/declaring.rs
+touched: crates/alt-cli/tests/it/mixed_versions/daemons.rs
+touched: crates/alt-cli/tests/it/mixed_versions/daemons/after.rs
+touched: crates/alt-cli/tests/it/mixed_versions/daemons/inflight.rs
+touched: crates/alt-cli/tests/it/mixed_versions/left.rs
