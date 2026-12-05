@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: feat
+summary: charset names, //TRANSLIT, //IGNORE and UTF-7 as glibc iconv takes them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/pretty/encode.rs
+touched: crates/alt-encoding/src/charset.rs
+touched: crates/alt-encoding/src/cjk.rs
+touched: crates/alt-encoding/src/cjk_read.rs
+touched: crates/alt-encoding/src/decode.rs
+touched: crates/alt-encoding/src/iso2022.rs
+touched: crates/alt-encoding/src/lib.rs
+touched: crates/alt-encoding/src/names.rs
+touched: crates/alt-encoding/src/single.rs
+touched: crates/alt-encoding/src/spec.rs
+touched: crates/alt-encoding/src/stream.rs
+touched: crates/alt-encoding/src/tables/mod.rs
+touched: crates/alt-encoding/src/tables/translit.rs
+touched: crates/alt-encoding/src/tests.rs
+touched: crates/alt-encoding/src/translit.rs
+touched: crates/alt-encoding/src/utf.rs
+touched: crates/alt-encoding/src/utf7.rs
+touched: crates/alt-encoding/src/write.rs
+touched: crates/alt-encoding/tables/gen-translit.py
+touched: crates/alt-encoding/tables/translit-dump.c
