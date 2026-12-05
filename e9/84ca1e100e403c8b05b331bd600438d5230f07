@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: docs
+summary: carry the citrus license in the ported none and mapper_646 files
+author-type: human
+author: doracawl
+touched: crates/alt-encoding/src/citrus/m646.rs
+touched: crates/alt-encoding/src/citrus/none.rs
