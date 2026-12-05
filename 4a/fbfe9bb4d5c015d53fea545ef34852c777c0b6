@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: style
+summary: format the config options
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/config_cmd/color.rs
+touched: crates/alt-cli/src/config_cmd/edit.rs
+touched: crates/alt-cli/src/config_cmd/get.rs
+touched: crates/alt-cli/src/config_cmd/legacy.rs
+touched: crates/alt-cli/src/config_cmd/location.rs
+touched: crates/alt-cli/src/config_cmd/read.rs
+touched: crates/alt-cli/src/config_cmd/shown.rs
+touched: crates/alt-cli/src/config_cmd/typed.rs
+touched: crates/alt-cli/src/config_cmd/urlmatch.rs
+touched: crates/alt-cli/src/config_cmd/verbs.rs
+touched: crates/alt-cli/src/config_cmd/write.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/config.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/config/display.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/config/legacy.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/config/verbs.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/config/writes.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/status_paths.rs
+touched: crates/alt-os/src/users.rs
