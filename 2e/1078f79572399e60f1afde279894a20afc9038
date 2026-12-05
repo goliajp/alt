@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: refactor
+summary: let an op build under the log lock skip the append
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/handle.rs
+touched: crates/alt-oplog/src/lib.rs
+touched: crates/alt-oplog/src/op.rs
+touched: crates/alt-oplog/src/v1.rs
+touched: crates/alt-oplog/src/v2/append.rs
+touched: crates/alt-refs/src/format.rs
+touched: crates/alt-refs/src/settle.rs
