@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a revert alt began says --no-edit as git's did
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/export_under_way/taken_up.rs
