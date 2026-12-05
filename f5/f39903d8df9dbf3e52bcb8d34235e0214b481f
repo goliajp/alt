@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: fix broken intra-doc links in alt-wire-http
+author-type: human
+author: doracawl
+touched: crates/alt-wire-http/src/lib.rs
