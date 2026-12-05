@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: fsck reads each object a store borrows and tells damage as git's fsck does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/fsck.rs
+touched: crates/alt-cli/tests/it/pipe/borrowed.rs
+touched: crates/alt-odb/src/borrowed.rs
+touched: crates/alt-odb/src/borrowed/listed.rs
