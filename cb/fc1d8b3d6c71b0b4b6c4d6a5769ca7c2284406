@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: log and show take git's notes display options and --[no-]encode-email-headers
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/diff_tree/commits.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/diff.rs
+touched: crates/alt-cli/src/pretty.rs
+touched: crates/alt-cli/src/pretty/config.rs
+touched: crates/alt-cli/src/pretty/each.rs
+touched: crates/alt-cli/src/pretty/notes.rs
+touched: crates/alt-cli/src/pretty/notes_refs.rs
+touched: crates/alt-cli/src/pretty/shown.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/pretty.rs
+touched: crates/alt-cli/tests/it/pretty/mail_headers.rs
+touched: crates/alt-cli/tests/it/pretty/notes_shown.rs
