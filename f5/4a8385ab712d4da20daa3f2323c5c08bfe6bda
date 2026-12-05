@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: feat
+summary: borrow objects from other stores in clone --shared, --reference and --dissociate
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/diagnostics.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/clone.rs
+touched: crates/alt-cli/src/native/clone/borrowed.rs
+touched: crates/alt-cli/src/native/clone/bundle.rs
+touched: crates/alt-cli/src/native/clone/checks.rs
+touched: crates/alt-cli/src/native/fetch/wire.rs
+touched: crates/alt-format/src/lib.rs
+touched: crates/alt-odb/Cargo.toml
+touched: crates/alt-odb/src/borrowed.rs
+touched: crates/alt-odb/src/error.rs
+touched: crates/alt-odb/src/lib.rs
+touched: crates/alt-odb/src/map/prefix.rs
+touched: crates/alt-odb/src/rewound.rs
