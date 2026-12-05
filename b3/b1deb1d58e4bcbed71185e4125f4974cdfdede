@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: review shape paint, gradient stops and preset geometry
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/tests/shapes.rs
+touched: crates/alt-office-slides/src/text.rs
