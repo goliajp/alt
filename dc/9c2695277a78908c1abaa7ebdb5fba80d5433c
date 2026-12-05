@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: record no submission for a write refused before its store is declared
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/execution.rs
+touched: crates/alt-cli/src/main.rs
