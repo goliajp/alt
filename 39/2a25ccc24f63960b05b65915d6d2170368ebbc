@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: the terminal width is read as git's term_columns reads it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/pretty/shown.rs
+touched: crates/alt-cli/tests/it/diff_engine.rs
+touched: crates/alt-cli/tests/it/log_tree_opts.rs
+touched: crates/alt-os/src/stdio.rs
