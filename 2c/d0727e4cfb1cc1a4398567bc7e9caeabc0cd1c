@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a squash run that is not UTF-8 reads back from the rebase state as it was
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/rebase/squash.rs
