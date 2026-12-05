@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: answer a retry of a request an older build recorded under the identity binding it had before the author came from the configuration
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/execution.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/native/identity.rs
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request_binding.rs
+touched: crates/alt-cli/tests/it/mixed_versions.rs
+touched: crates/alt-cli/tests/it/mixed_versions/retried.rs
