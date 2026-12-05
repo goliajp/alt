@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: every two diff algorithms agree and part where git's do
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/pretty.rs
+touched: crates/alt-cli/tests/it/pretty/diff_pairs.rs
