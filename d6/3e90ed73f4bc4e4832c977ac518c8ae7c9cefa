@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: sync the object store ahead of a request's receipt and write the ref snapshot anew after the deferred sync
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/execution.rs
+touched: crates/alt-cli/src/execution/framed.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/src/native/unconfirmed.rs
+touched: crates/alt-oplog/src/handle/settled.rs
+touched: crates/alt-oplog/src/v2/log.rs
+touched: crates/alt-oplog/src/v2/notes.rs
+touched: crates/alt-refs/src/anchored.rs
+touched: crates/alt-refs/src/settle.rs
