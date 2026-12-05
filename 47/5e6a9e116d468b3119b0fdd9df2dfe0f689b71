@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: reuse the archive directory when selecting a document reader
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/pkg.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/odf.rs
+touched: crates/alt-office/src/tests.rs
