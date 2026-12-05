@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: import a git repository that borrows by copying what it borrows
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/pipe/borrowed.rs
+touched: crates/alt-export/src/lent.rs
+touched: crates/alt-import/src/lib.rs
+touched: crates/alt-import/src/source.rs
+touched: crates/alt-odb/src/borrowed.rs
+touched: crates/alt-odb/src/borrowed/reach.rs
