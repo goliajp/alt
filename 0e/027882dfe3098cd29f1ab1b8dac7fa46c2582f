@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: the declaration of entries added with intent to add, and every older build refusing a store that holds one
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks.rs
+touched: crates/alt-cli/tests/it/hooks/intent_to_add_format.rs
+touched: crates/alt-cli/tests/it/mixed_versions.rs
+touched: crates/alt-cli/tests/it/mixed_versions/intent_to_add.rs
