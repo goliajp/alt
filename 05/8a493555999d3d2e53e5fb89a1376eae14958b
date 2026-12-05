@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: fix
+summary: have a store's drop leave alone what a sink made from it already synced
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/staged_durability/commit_syncs.rs
+touched: crates/alt-odb/src/map.rs
+touched: crates/alt-odb/src/odb/sink.rs
+touched: crates/alt-odb/src/tier1.rs
+touched: crates/alt-odb/tests/it/owed_bounds.rs
+touched: crates/alt-store/src/blob/sync.rs
+touched: crates/alt-store/src/blobmap.rs
+touched: crates/alt-store/src/durable.rs
+touched: crates/alt-store/src/indexing.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-store/src/reach.rs
+touched: crates/alt-store/src/reclog.rs
+touched: crates/alt-store/src/reclog/sync.rs
+touched: crates/alt-store/src/rewind.rs
