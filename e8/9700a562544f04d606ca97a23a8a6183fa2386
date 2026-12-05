@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: full single-byte, SO/SI shifting and mark-prefix charset readers and writers
+author-type: human
+author: doracawl
+touched: crates/alt-encoding/src/charset.rs
+touched: crates/alt-encoding/src/decode.rs
+touched: crates/alt-encoding/src/lib.rs
+touched: crates/alt-encoding/src/mac_wide.rs
+touched: crates/alt-encoding/src/prefix.rs
+touched: crates/alt-encoding/src/sbcs.rs
+touched: crates/alt-encoding/src/single.rs
+touched: crates/alt-encoding/src/sosi.rs
+touched: crates/alt-encoding/src/utf.rs
+touched: crates/alt-encoding/src/write.rs
