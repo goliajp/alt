@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: show sheet and workbook object changes in the grid review
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-web/src/office/sheet.rs
+touched: crates/alt-web/src/office/sheet_head.rs
+touched: frontend/src/components/DocumentDiff.tsx
+touched: frontend/src/components/SheetDetails.tsx
+touched: frontend/src/components/XlsxGridDiff.tsx
+touched: frontend/src/lib/office.ts
