@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: the macOS names of the ISO-2022, HZ, ZW, UES and UTF-8-MAC charsets go to citrus
+author-type: human
+author: doracawl
+touched: crates/alt-encoding/src/names_mac.rs
+touched: crates/alt-encoding/tables/gen-names.py
