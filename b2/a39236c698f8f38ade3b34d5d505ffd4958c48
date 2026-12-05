@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: write each metadata pack from one buffer
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/metadata_pack.rs
