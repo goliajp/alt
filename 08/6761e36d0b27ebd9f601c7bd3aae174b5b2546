@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: stash show reads the diff settings and git's diff options
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/stash/opts/looking.rs
