@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: keep the ops of an unanswered request up to its last intent of a change outside the log
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/unconfirmed/unanswered.rs
