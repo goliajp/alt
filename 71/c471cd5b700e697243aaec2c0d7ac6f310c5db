@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: feat
+summary: citrus ISO2022, HZ, ZW, UES and UTF8MAC write wide characters and tell rest
+author-type: human
+author: doracawl
+touched: LICENSE-THIRD-PARTY.md
+touched: crates/alt-encoding/src/citrus/hz.rs
+touched: crates/alt-encoding/src/citrus/hz_write.rs
+touched: crates/alt-encoding/src/citrus/iso2022.rs
+touched: crates/alt-encoding/src/citrus/iso2022_var.rs
+touched: crates/alt-encoding/src/citrus/mod.rs
+touched: crates/alt-encoding/src/citrus/ues.rs
+touched: crates/alt-encoding/src/citrus/utf8mac.rs
+touched: crates/alt-encoding/src/citrus/utf8mac_uni.rs
+touched: crates/alt-encoding/src/citrus/zw.rs
+touched: crates/alt-encoding/src/tables/esdb.rs
+touched: crates/alt-encoding/tables/gen-citrus.py
