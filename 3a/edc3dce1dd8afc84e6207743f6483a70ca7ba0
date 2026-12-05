@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: fix
+summary: log resets, branch resets and checkouts of HEAD as git logs them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/checkout/branch.rs
+touched: crates/alt-cli/src/cli/switch.rs
+touched: crates/alt-cli/src/daemon.rs
+touched: crates/alt-cli/src/git_settings.rs
+touched: crates/alt-cli/src/native/branch/created.rs
+touched: crates/alt-cli/src/native/head.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/src/native/reset.rs
+touched: crates/alt-cli/src/native/reset/moved.rs
+touched: crates/alt-cli/src/native/switch.rs
+touched: crates/alt-cli/src/native/switch/discard.rs
+touched: crates/alt-cli/src/native/switch/here.rs
+touched: crates/alt-cli/tests/it/switching.rs
+touched: crates/alt-cli/tests/it/switching/again.rs
+touched: crates/alt-cli/tests/it/switching/plumb/said.rs
+touched: crates/alt-cli/tests/it/switching/reset_modes.rs
+touched: crates/alt-cli/tests/it/switching/shared.rs
+touched: crates/alt-repo/src/reflog/derived.rs
+touched: crates/alt-repo/src/reflog/derived/head.rs
