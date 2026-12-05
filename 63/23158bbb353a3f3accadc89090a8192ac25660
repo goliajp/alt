@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: hold that a login beside a later alt is done into its own file and leaves the later one's record and credential as they were
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/auth/saved.rs
+touched: crates/alt-cli/src/auth/saved_tests.rs
+touched: crates/alt-cli/tests/it/auth/refused.rs
+touched: crates/alt-cli/tests/it/auth/unnoted.rs
