@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: let the crash bench take a discard only of ops nobody was answered for
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/unconfirmed/unanswered.rs
+touched: crates/alt-cli/tests/it/step_crash/bench.rs
+touched: crates/alt-cli/tests/it/step_crash/discard.rs
