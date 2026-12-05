@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: refactor
+summary: generate the C locale's transliterations from standards and public data
+author-type: human
+author: doracawl
+touched: LICENSE-THIRD-PARTY.md
+touched: crates/alt-encoding/src/lib.rs
+touched: crates/alt-encoding/src/tables/mod.rs
+touched: crates/alt-encoding/src/tables/translit.rs
+touched: crates/alt-encoding/src/tables/translit_c.rs
+touched: crates/alt-encoding/src/tests_glibc.rs
+touched: crates/alt-encoding/src/translit.rs
+touched: crates/alt-encoding/tables/fetch.sh
+touched: crates/alt-encoding/tables/gen-translit-c.py
+touched: crates/alt-encoding/tables/translit_c.py
+touched: crates/alt-encoding/tables/translit_c_rules.py
+touched: crates/alt-encoding/tables/translit_standards.py
