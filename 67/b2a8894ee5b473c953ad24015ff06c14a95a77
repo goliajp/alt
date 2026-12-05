@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: compare embedded binary Office documents by content
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/embedded.rs
+touched: crates/alt-office/src/legacy.rs
+touched: crates/alt-office/src/tests/review_embedded.rs
