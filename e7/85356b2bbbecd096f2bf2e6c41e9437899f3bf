@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: verify the pinned snapshot is synced before replacement
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/index_link.rs
