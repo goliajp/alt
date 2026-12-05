@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: style
+summary: format shallow changes
+author-type: human
+author: doracawl
+touched: crates/alt-delivery/src/git.rs
+touched: crates/alt-delivery/src/lib.rs
+touched: crates/alt-delivery/src/shallow_tests.rs
+touched: crates/alt-git-config/src/lib.rs
+touched: crates/alt-repo/src/revwalk.rs
