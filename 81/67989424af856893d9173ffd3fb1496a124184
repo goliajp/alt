@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: feat
+summary: windows code page, GBK, BIG5 and GB 18030 tables probed from glibc
+author-type: human
+author: doracawl
+touched: LICENSE-THIRD-PARTY.md
+touched: crates/alt-encoding/src/cjk.rs
+touched: crates/alt-encoding/src/tables/big5.rs
+touched: crates/alt-encoding/src/tables/compose.rs
+touched: crates/alt-encoding/src/tables/cp125x.rs
+touched: crates/alt-encoding/src/tables/extra.rs
+touched: crates/alt-encoding/src/tables/gb18030.rs
+touched: crates/alt-encoding/src/tables/gbk.rs
+touched: crates/alt-encoding/src/tables/mod.rs
+touched: crates/alt-encoding/src/tables/single.rs
+touched: crates/alt-encoding/tables/check.py
+touched: crates/alt-encoding/tables/fetch.sh
+touched: crates/alt-encoding/tables/gen.py
+touched: crates/alt-encoding/tables/model.py
