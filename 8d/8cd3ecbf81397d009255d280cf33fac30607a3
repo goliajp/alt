@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: test
+summary: name the release build ALT_OLD_RELEASE_BIN and retire the old name
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mixed_versions/cut_short.rs
+touched: crates/alt-cli/tests/it/mixed_versions/declared.rs
+touched: crates/alt-cli/tests/it/mixed_versions/imported.rs
+touched: crates/alt-cli/tests/it/mixed_versions/later.rs
+touched: crates/alt-cli/tests/it/mixed_versions/release.rs
+touched: crates/alt-cli/tests/it/mixed_versions/retried.rs
+touched: crates/alt-cli/tests/it/old_daemon.rs
+touched: crates/alt-cli/tests/it/old_release.rs
+touched: scripts/gate.sh
+touched: scripts/gate_fixture.py
+touched: scripts/old-alt.sh
+touched: scripts/package-internal.py
+touched: scripts/retired-names.sh
+touched: scripts/test-gate.py
