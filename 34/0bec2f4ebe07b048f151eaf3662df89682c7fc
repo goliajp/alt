@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: status takes paths and tells only what they name
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/status.rs
+touched: crates/alt-cli/src/native/status/asked.rs
+touched: crates/alt-cli/src/native/status/limited.rs
+touched: crates/alt-cli/src/worktree_args/status.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/args/usage.txt
+touched: crates/alt-cli/tests/it/hooks/optmisc.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/status_paths.rs
