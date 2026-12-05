@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: show SVG group transforms, opacity and gradient stops
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/shapes.rs
+touched: crates/alt-office-slides/src/vector.rs
+touched: frontend/src/components/SlideDeckDiff.tsx
