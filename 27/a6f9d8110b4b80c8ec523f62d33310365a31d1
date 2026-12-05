@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: reconstruct deflate streams from content and writer choices
+author-type: human
+author: doracawl
+touched: crates/alt-reflate/src/lib.rs
+touched: crates/alt-reflate/src/record.rs
+touched: crates/alt-reflate/tests/it/main.rs
+touched: crates/alt-reflate/tests/it/record.rs
