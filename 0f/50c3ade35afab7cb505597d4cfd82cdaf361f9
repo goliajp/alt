@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: review chart references and order per series
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/pivot.rs
+touched: crates/alt-office-sheet/tests/it/objects.rs
