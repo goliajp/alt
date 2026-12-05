@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: hook run and list outside every repository, with the hooks the configuration names
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/hooks.rs
+touched: crates/alt-cli/src/hooks/cmd.rs
+touched: crates/alt-cli/src/hooks/outside.rs
+touched: crates/alt-cli/tests/it/hooks/optmisc/outside.rs
