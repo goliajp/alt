@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: feat
+summary: log and show take -r, -t, --root and --no-commit-id
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/diff_tree.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/diff.rs
+touched: crates/alt-cli/src/log_cmd/show.rs
+touched: crates/alt-cli/src/log_cmd/tree_args.rs
+touched: crates/alt-cli/src/show_args.rs
+touched: crates/alt-cli/tests/it/log_merges.rs
+touched: crates/alt-cli/tests/it/log_tree_opts.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-diff/src/out/dirstat.rs
+touched: crates/alt-diff/src/out/flush.rs
