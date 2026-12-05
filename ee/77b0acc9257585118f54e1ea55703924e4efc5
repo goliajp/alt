@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: wip
+summary: unborn HEAD in ls-refs, a progress meter as git's, a pipe to a program on this machine, plain objects between two alts (not finished: pipe unused, server side not written)
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/fetch/wire.rs
+touched: crates/alt-cli/src/native/pipe.rs
+touched: crates/alt-cli/src/progress.rs
+touched: crates/alt-os/src/stdio.rs
+touched: crates/alt-wire/src/lib.rs
+touched: crates/alt-wire/src/ls_refs.rs
+touched: crates/alt-wire/src/ls_refs/listing.rs
+touched: crates/alt-wire/src/ls_refs/served.rs
+touched: crates/alt-wire/src/plain.rs
