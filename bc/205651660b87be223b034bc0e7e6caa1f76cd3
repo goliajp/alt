@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: cherry-pick and revert with -n, -e, --ff, strategies, -X, -r, -S and pull.twohead beside git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/gpg_sign.rs
+touched: crates/alt-cli/tests/it/sequence_options.rs
+touched: crates/alt-cli/tests/it/sequence_options/replayed.rs
