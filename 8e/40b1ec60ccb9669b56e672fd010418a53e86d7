@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: refresh existing snapshots during object repacks
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/gc.rs
+touched: crates/alt-refs/src/anchored.rs
+touched: crates/alt-refs/tests/it/cache_failure.rs
