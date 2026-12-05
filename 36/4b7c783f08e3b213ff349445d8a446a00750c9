@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: --jobs of fetch and clone is read as git reads an integer option
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/clone_args.rs
+touched: crates/alt-cli/src/fetch_args.rs
+touched: crates/alt-cli/src/native/clone/checks.rs
+touched: crates/alt-cli/src/native/fetch/asked.rs
+touched: crates/alt-cli/tests/it/clone/against_git.rs
+touched: crates/alt-cli/tests/it/fetch/against_git.rs
