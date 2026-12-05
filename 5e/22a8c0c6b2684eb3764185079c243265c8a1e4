@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare the lock refusal without the path of the lock
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/cache_tree_commit.rs
