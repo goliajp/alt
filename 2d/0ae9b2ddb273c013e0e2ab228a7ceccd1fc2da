@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: keep imports to version 1 packs so an older build opens an imported store
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/import_config.rs
+touched: crates/alt-cli/tests/it/sync_order.rs
+touched: crates/alt-import/src/lib.rs
+touched: crates/alt-import/src/report.rs
+touched: crates/alt-import/tests/it/corpus_bench.rs
+touched: crates/alt-import/tests/it/corpus_import.rs
+touched: crates/alt-import/tests/it/import_flow.rs
+touched: crates/alt-import/tests/it/large_files_bench.rs
+touched: crates/alt-odb/src/odb/bulk.rs
+touched: crates/alt-repo/tests/it/duplicate_records.rs
