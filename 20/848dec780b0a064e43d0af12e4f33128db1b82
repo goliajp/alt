@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a directory mv passes over as a whole under -k where a move beneath it is left out
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/sparse/paths.rs
