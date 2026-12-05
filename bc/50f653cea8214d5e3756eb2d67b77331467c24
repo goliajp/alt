@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: have the receipt of a retry that finishes its earlier run answer for every op of the request
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/execution.rs
