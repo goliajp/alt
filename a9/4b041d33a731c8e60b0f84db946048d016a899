@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: altd-server tells of an unborn HEAD as lsrefs.unborn says
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server.rs
+touched: crates/alt-cli/src/bin/altd_server/ls_refs.rs
+touched: crates/alt-cli/src/bin/altd_server/upload.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/lsrefs.rs
+touched: crates/alt-cli/src/native/serve/upload.rs
+touched: crates/alt-cli/tests/it/altd_server.rs
+touched: crates/alt-cli/tests/it/altd_server/unborn.rs
+touched: crates/alt-wire/src/caps.rs
