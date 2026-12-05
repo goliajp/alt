@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: log reads the diff settings and ends commits with NUL under -z
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/diff_out.rs
+touched: crates/alt-cli/src/diff_out/config.rs
+touched: crates/alt-cli/src/diff_out/formats.rs
+touched: crates/alt-cli/src/diff_tree.rs
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/log_cmd/diff.rs
+touched: crates/alt-cli/src/merge_diff.rs
+touched: crates/alt-cli/src/pretty/each.rs
+touched: crates/alt-cli/src/pretty/shown.rs
+touched: crates/alt-cli/tests/it/diff_engine.rs
+touched: crates/alt-cli/tests/it/log_merges.rs
+touched: crates/alt-cli/tests/it/main.rs
