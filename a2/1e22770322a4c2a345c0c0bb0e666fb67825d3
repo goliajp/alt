@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: chore
+summary: run every test binary of a class past a failing one
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
