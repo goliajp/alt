@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: require that the program the descriptor check looks at was started by the altd the test gave the descriptor to
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/closed_fds_served.rs
