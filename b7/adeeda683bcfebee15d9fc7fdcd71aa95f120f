@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: fsck reads each object it reads once
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/plumbing/fsck_objects.rs
