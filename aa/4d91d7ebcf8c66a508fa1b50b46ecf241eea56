@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the generated mapper list as rustfmt leaves it
+author-type: human
+author: doracawl
+touched: crates/alt-encoding/src/tables/csmap.rs
+touched: crates/alt-encoding/tables/gen-citrus.py
