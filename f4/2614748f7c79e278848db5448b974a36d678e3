@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: fsck checks the special files trees name in git's order
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/hooks/plumbing/fsck_objects.rs
