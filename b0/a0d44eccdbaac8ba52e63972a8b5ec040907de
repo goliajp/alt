@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: give a corpus run of the power cut mixed-version tests the older builds
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
