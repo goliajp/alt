@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: persist workspace identity once before publishing the store
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/import.rs
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/src/native/recovery.rs
