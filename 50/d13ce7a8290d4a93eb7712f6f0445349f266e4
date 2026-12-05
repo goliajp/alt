@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: citrus ISO2022, HZ, ZW, UES and UTF8MAC encoding modules
+author-type: human
+author: doracawl
+touched: crates/alt-encoding/src/citrus/hz.rs
+touched: crates/alt-encoding/src/citrus/iso2022.rs
+touched: crates/alt-encoding/src/citrus/iso2022_read.rs
+touched: crates/alt-encoding/src/citrus/mod.rs
+touched: crates/alt-encoding/src/citrus/prop.rs
+touched: crates/alt-encoding/src/citrus/ues.rs
+touched: crates/alt-encoding/src/citrus/utf8mac.rs
+touched: crates/alt-encoding/src/citrus/zw.rs
+touched: crates/alt-encoding/src/tables/mod.rs
+touched: crates/alt-encoding/src/tables/utf8mac.rs
+touched: crates/alt-encoding/tables/gen-utf8mac.py
