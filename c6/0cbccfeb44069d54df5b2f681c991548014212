@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: citrus mapper choice and do_conv in alt-encoding
+author-type: human
+author: doracawl
+touched: LICENSE-THIRD-PARTY.md
+touched: crates/alt-encoding/src/do_conv.rs
+touched: crates/alt-encoding/src/lib.rs
+touched: crates/alt-encoding/src/mac.rs
+touched: crates/alt-encoding/src/mac_conv.rs
+touched: crates/alt-encoding/src/mac_jp.rs
+touched: crates/alt-encoding/src/tests_iconv.rs
+touched: crates/alt-encoding/src/tests_mac.rs
