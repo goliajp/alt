@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: retire interrupted receipt exchanges in durable batches
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request/archive/flat.rs
+touched: crates/alt-cli/tests/it/submission_records.rs
