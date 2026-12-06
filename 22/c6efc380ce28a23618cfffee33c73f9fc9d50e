@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: reuse unchanged trees in file history path lookup
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/api.rs
