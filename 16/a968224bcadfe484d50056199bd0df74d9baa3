@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: borrow the archive envelope when decoding recipes
+author-type: human
+author: doracawl
+touched: crates/alt-prism-zip/src/lib.rs
+touched: crates/alt-prism-zip/src/recipe.rs
