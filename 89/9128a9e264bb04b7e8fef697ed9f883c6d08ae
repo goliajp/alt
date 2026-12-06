@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: sample the filesystem clock without writing file data
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/clock.rs
