@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: reuse Huffman length counts when assigning zlib codes
+author-type: human
+author: doracawl
+touched: crates/alt-deflate/src/tables.rs
+touched: crates/alt-deflate/src/trees.rs
