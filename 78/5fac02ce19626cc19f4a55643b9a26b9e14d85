@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: compact scan journals during garbage collection
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/gc.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/recovery/index.rs
+touched: crates/alt-cli/src/native/recovery/index/checked.rs
+touched: crates/alt-worktree/src/snapshot.rs
+touched: crates/alt-worktree/src/snapshot/compact.rs
