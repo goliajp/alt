@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: revert
+summary: retain the previous encoder after Office read measurements
+author-type: human
+author: doracawl
+touched: crates/alt-deflate/src/tables.rs
+touched: crates/alt-deflate/src/trees.rs
