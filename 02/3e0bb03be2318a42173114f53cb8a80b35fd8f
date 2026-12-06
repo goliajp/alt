@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: batch durable publication of split request receipts
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request/archive.rs
+touched: crates/alt-cli/src/request/archive/flat.rs
+touched: crates/alt-cli/src/request/result.rs
+touched: crates/alt-cli/tests/it/store_format.rs
+touched: crates/alt-format/src/lib.rs
+touched: docs/recovery.md
