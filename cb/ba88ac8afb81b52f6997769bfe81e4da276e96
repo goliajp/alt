@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: retain byte-identical grouped packs during repack
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/idx.rs
+touched: crates/alt-store/src/repack.rs
+touched: crates/alt-store/src/repack/output.rs
+touched: crates/alt-store/tests/it/repack_groups.rs
