@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: store short names in scoped transactions
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/store_format.rs
+touched: crates/alt-format/src/lib.rs
+touched: crates/alt-refs/src/commit.rs
+touched: crates/alt-refs/src/tx.rs
