@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: reuse slide relationships and design property paths
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/slides.rs
