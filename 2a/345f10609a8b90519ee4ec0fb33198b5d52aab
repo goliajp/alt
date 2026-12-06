@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: distinguish elapsed durations from clock times in reviews
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/numfmt.rs
