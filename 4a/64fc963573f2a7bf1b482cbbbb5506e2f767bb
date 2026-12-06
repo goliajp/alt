@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: resolve workbook palette entries in cell gradient stops
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/looks.rs
+touched: crates/alt-office-sheet/src/styles.rs
+touched: frontend/src/components/SheetDetails.tsx
+touched: frontend/src/components/drawingPaint.tsx
