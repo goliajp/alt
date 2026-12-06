@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: retain system color roles alongside recorded RGB
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing.rs
+touched: frontend/src/components/drawingPaint.tsx
