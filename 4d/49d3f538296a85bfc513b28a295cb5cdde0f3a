@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: resolve numbered slide pictures from binary decks
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/pictures.rs
+touched: crates/alt-office-legacy/src/lib.rs
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/mod.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-web/src/parts.rs
+touched: frontend/src/components/SlideDeckDiff.tsx
