@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: preserve sheet spans when expanding shared formulas
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/formula.rs
+touched: crates/alt-office-sheet/src/ftok.rs
