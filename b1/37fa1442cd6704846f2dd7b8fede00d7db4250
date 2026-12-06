@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: serialize history entries into the response buffer
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/api.rs
