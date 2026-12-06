@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: review inline and anchored picture dimensions at a common scale
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing.rs
+touched: crates/alt-office-sheet/src/picture_anchor.rs
+touched: crates/alt-office-word/src/tests/stories.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_embed.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-office-word/src/word_story.rs
+touched: crates/alt-web/src/office/word.rs
+touched: frontend/src/components/WordDocDiff.tsx
+touched: frontend/src/lib/office.ts
