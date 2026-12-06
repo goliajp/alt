@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: retain currency symbols in locale-tagged cell formats
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/numfmt.rs
