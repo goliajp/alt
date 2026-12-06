@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: apply number format scaling commas to reviewed amounts
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/numfmt.rs
