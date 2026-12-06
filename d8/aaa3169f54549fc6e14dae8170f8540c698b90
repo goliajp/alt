@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: match distinct conditional rules across range edits
+author-type: human
+author: doracawl
+touched: frontend/src/components/conditionalPairs.ts
