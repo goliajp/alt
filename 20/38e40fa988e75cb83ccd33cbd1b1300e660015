@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: group note bodies and fanout trees across hash buckets
+author-type: human
+author: doracawl
+touched: crates/alt-import/src/lineage.rs
