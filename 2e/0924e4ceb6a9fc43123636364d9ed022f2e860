@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: reuse commits resolved while parsing revision arguments
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd.rs
+touched: crates/alt-cli/src/native/diff/between.rs
+touched: crates/alt-cli/src/rev_or_path.rs
