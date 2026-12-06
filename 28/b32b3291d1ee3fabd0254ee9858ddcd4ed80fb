@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: show disjoint conditional format coverage changes
+author-type: human
+author: doracawl
+touched: frontend/src/components/SheetDetails.tsx
+touched: frontend/src/components/sheetRange.ts
