@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: preview explicit presentation design colors
+author-type: human
+author: doracawl
+touched: frontend/src/components/SlideDeckDiff.tsx
+touched: frontend/src/components/drawingPaint.tsx
