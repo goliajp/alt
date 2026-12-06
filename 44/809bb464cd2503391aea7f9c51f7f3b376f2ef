@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: reuse matching blobs across file history entries
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/api.rs
