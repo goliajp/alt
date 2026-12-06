@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: keep paired threshold labels beside their swatches
+author-type: human
+author: doracawl
+touched: frontend/src/components/SheetDetails.tsx
