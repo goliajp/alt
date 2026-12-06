@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: review conditional formula precedence and stop behavior
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/tests/review_sheet.rs
+touched: frontend/src/components/SheetDetails.tsx
+touched: frontend/src/components/conditionalPairs.ts
