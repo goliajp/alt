@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: compare embedded pictures and anchors in binary spreadsheets
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/lib.rs
+touched: crates/alt-office-legacy/src/ppt/mod.rs
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-legacy/src/xls/pictures.rs
+touched: crates/alt-office-legacy/src/xls/sheet.rs
+touched: crates/alt-office-sheet/src/object.rs
+touched: frontend/src/components/SheetDetails.tsx
+touched: frontend/src/components/XlsxGridDiff.tsx
