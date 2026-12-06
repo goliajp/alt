@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: retain sparse chart points by occupied index
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/chart.rs
+touched: crates/alt-office-slides/src/chart_diff.rs
+touched: crates/alt-office-slides/src/tests/charts.rs
