@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: preserve exact decimal opacity differences
+author-type: human
+author: doracawl
+touched: frontend/src/components/drawingPaint.tsx
