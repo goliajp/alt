@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: identify reordered picture opacity factors
+author-type: human
+author: doracawl
+touched: frontend/src/components/drawingPaint.tsx
