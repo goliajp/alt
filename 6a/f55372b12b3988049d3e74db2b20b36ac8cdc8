@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: return reconstructed blobs without copying their contents
+author-type: human
+author: doracawl
+touched: crates/alt-odb/src/odb.rs
+touched: crates/alt-odb/src/odb/bulk.rs
