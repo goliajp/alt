@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: defer object abbreviation lookup until requested
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/rev_parse.rs
