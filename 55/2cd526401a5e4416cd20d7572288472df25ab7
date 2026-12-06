@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: preserve binary slide crop precision
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
