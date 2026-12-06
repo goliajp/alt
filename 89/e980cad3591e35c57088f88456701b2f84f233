@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: show formulas from inserted and removed spreadsheet rows
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/sheet.rs
+touched: crates/alt-web/src/office/sheet_head.rs
+touched: crates/alt-web/src/office/tests/sheet.rs
+touched: frontend/src/components/SheetDetails.tsx
+touched: frontend/src/lib/office.ts
