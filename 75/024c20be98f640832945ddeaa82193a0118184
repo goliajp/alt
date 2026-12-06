@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: distinguish opacity gains and losses in raster diffs
+author-type: human
+author: doracawl
+touched: frontend/src/components/ImageDiffView.tsx
