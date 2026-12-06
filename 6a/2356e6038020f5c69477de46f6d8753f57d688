@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: review DrawingML HSL and linear RGB channels
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing.rs
+touched: frontend/src/components/drawingPaint.tsx
