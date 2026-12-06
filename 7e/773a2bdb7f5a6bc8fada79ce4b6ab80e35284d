@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: release scan holder storage before unlocking
+author-type: human
+author: doracawl
+touched: crates/alt-worktree/src/snapshot/save.rs
