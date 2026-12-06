@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: batch durable receipt exchange for explicit requests
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request/archive.rs
+touched: crates/alt-cli/src/request/archive/flat.rs
+touched: crates/alt-cli/tests/it/submission_records.rs
