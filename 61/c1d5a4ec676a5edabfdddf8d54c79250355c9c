@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: align image revisions and preserve transparent edits
+author-type: human
+author: doracawl
+touched: frontend/src/components/ImageDiffView.tsx
