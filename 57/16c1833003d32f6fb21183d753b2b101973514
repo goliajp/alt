@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: highlight source area gained and lost to picture crops
+author-type: human
+author: doracawl
+touched: frontend/src/components/OrientationGlyph.tsx
+touched: frontend/src/components/PictureGeometry.tsx
+touched: frontend/src/components/SlideDeckDiff.tsx
