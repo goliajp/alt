@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: retain published objects when loose mappings await removal
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/fsck.rs
+touched: crates/alt-cli/tests/it/fsck.rs
+touched: crates/alt-odb/src/odb/confirmed.rs
+touched: crates/alt-odb/tests/it/tabled.rs
