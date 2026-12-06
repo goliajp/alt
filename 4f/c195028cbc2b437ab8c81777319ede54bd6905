@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: retain picture-only paragraphs in secondary stories
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/stories.rs
+touched: crates/alt-office-word/src/word_sections.rs
