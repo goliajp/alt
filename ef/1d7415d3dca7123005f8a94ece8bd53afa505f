@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: compact paragraph pictures and align by drawing ID
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/stories.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_embed.rs
+touched: crates/alt-office-word/src/word_end.rs
+touched: crates/alt-office-word/src/word_story.rs
