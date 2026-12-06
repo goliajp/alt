@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: retain subpixel slide geometry changes
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/tests/shapes.rs
