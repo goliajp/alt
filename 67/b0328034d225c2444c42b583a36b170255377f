@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: shade only retained source pixels in crop previews
+author-type: human
+author: doracawl
+touched: frontend/src/components/PictureGeometry.tsx
