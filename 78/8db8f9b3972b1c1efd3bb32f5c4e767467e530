@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: show padded identifiers and optional decimal places in reviews
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/numfmt.rs
