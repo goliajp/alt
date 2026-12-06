@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: compare what-if table inputs and orientation
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_objects.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-web/src/office/tests/sheet.rs
