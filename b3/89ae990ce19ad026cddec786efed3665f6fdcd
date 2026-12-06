@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: restore an interrupted pack header before append
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/packs.rs
+touched: crates/alt-store/tests/it/tail_basis.rs
