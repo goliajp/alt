@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: compress request receipts in bounded shared frames
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/metadata_pack.rs
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/src/request/archive.rs
+touched: crates/alt-cli/src/request/archive/coalesce.rs
+touched: crates/alt-cli/src/request/archive/flat.rs
+touched: crates/alt-cli/tests/it/store_format.rs
+touched: crates/alt-format/src/lib.rs
