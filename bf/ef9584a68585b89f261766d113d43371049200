@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: bound optimal parse storage to the pricing window
+author-type: human
+author: doracawl
+touched: crates/alt-zstd/src/enc/strong/parse.rs
