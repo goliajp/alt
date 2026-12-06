@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: show output ranges on inserted and removed row formulas
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/sheet.rs
+touched: crates/alt-web/src/office/sheet_head.rs
+touched: frontend/src/components/SheetDetails.tsx
+touched: frontend/src/lib/office.ts
