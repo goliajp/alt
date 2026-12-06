@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: reuse nonadjacent compressed members during reconstruction
+author-type: human
+author: doracawl
+touched: crates/alt-prism-zip/src/lib.rs
