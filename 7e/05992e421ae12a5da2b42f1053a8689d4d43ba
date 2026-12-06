@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: encode index completion identifiers as bytes
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/recovery/completion.rs
+touched: crates/alt-cli/src/native/recovery/index.rs
+touched: crates/alt-cli/src/native/requests.rs
+touched: crates/alt-cli/tests/it/store_format.rs
+touched: crates/alt-format/src/lib.rs
+touched: docs/recovery.md
