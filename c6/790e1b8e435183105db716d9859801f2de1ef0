@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: review SVG dash offset and inline style changes
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/vector.rs
