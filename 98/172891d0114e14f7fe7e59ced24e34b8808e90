@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: paginate inline file history reviews
+author-type: human
+author: doracawl
+touched: frontend/src/pages/FileHistory.tsx
