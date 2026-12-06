@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: review spreadsheet color scales and data bars
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/conditional_paint.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/looks.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: frontend/src/components/SheetDetails.tsx
