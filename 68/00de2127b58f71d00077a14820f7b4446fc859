@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: transfer verified decomposed blob buffers to callers
+author-type: human
+author: doracawl
+touched: crates/alt-odb/src/odb.rs
+touched: crates/alt-odb/src/reads.rs
