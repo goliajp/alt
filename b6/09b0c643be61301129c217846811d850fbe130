@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: review picture wrapping and highlight contour edits
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/lib.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_embed.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-office-word/src/word_story.rs
+touched: crates/alt-office-word/src/word_wrap.rs
+touched: crates/alt-web/src/office/word.rs
+touched: frontend/src/components/WordDocDiff.tsx
+touched: frontend/src/components/WordWrapPreview.tsx
+touched: frontend/src/lib/office.ts
