@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: borrow part names while matching office archives
+author-type: human
+author: doracawl
+touched: crates/alt-diff/src/part_aware.rs
