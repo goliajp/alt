@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: size short-stream buffers to the available input
+author-type: human
+author: doracawl
+touched: crates/alt-deflate/src/block.rs
+touched: crates/alt-deflate/src/encoder.rs
+touched: crates/alt-deflate/src/window.rs
