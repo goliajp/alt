@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: expose spreadsheet changes concealed by number formatting
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_render.rs
+touched: crates/alt-office-sheet/tests/it/formats.rs
+touched: crates/alt-web/src/office/sheet.rs
+touched: crates/alt-web/src/office/tests/sheet.rs
+touched: frontend/src/components/XlsxGridDiff.tsx
+touched: frontend/src/lib/office.ts
