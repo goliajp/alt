@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: review binary spreadsheet color scales and middle stops
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/xls/cf_paint.rs
+touched: crates/alt-office-legacy/src/xls/data_bar.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-legacy/src/xls/sheet.rs
+touched: frontend/src/components/SheetDetails.tsx
