@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: fetch file history diffs by commit range
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/api.rs
+touched: crates/alt-web/src/router.rs
+touched: crates/alt-web/tests/it/endpoint_smoke.rs
+touched: frontend/src/lib/api.ts
+touched: frontend/src/lib/hooks.ts
+touched: frontend/src/pages/FileHistory.tsx
