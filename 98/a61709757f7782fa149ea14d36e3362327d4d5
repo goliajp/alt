@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: show slide orientations in native transform order
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/tests/ppt.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-web/src/office/slides.rs
+touched: frontend/src/components/PictureGeometry.tsx
+touched: frontend/src/components/SlideDeckDiff.tsx
+touched: frontend/src/lib/office.ts
