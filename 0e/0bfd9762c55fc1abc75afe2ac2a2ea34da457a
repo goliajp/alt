@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: account for directory blocks before archiving recovery snapshots
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/archive.rs
+touched: crates/alt-cli/tests/it/request_operations.rs
