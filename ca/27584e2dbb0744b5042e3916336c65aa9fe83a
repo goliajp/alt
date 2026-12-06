@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: explain effective picture orientation in Word
+author-type: human
+author: doracawl
+touched: frontend/src/components/PictureGeometry.tsx
+touched: frontend/src/components/SlideDeckDiff.tsx
+touched: frontend/src/components/orientationEffect.ts
