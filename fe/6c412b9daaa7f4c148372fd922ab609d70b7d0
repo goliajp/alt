@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: describe chunk reuse against the same parent paths
+author-type: human
+author: doracawl
+touched: frontend/src/components/CommitFootprint.tsx
