@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: show changed cell style properties and ranges in sheet review
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_formats.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-web/src/office/sheet_head.rs
+touched: frontend/src/components/SheetDetails.tsx
+touched: frontend/src/lib/office.ts
