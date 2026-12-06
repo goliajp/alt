@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: review Word outline widths and dash patterns
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-word/src/tests/stories.rs
+touched: crates/alt-office-word/src/word_shape.rs
+touched: frontend/src/components/WordDocDiff.tsx
