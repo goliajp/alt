@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: keep Huffman priorities in heap slots
+author-type: human
+author: doracawl
+touched: crates/alt-deflate/src/trees.rs
