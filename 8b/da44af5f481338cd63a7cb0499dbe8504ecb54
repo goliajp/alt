@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: group similar-sized receipts within bounded archive frames
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/metadata_pack.rs
