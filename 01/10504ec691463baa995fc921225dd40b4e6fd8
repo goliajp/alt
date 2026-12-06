@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: locate changed pixels and report raster size changes
+author-type: human
+author: doracawl
+touched: frontend/src/components/ImageDiffView.tsx
