@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: compare indexed chart caches before limiting changes
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/chart.rs
+touched: crates/alt-office-slides/src/chart_diff.rs
+touched: crates/alt-office-slides/src/tests/charts.rs
