@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: compare and preview precise slide picture crops
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/tests/shapes.rs
+touched: frontend/src/components/PictureGeometry.tsx
+touched: frontend/src/components/SlideDeckDiff.tsx
