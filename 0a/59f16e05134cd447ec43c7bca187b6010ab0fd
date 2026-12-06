@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: borrow prism records and load each distinct part once
+author-type: human
+author: doracawl
+touched: crates/alt-odb/src/odb.rs
+touched: crates/alt-odb/src/odb/decomposed.rs
+touched: crates/alt-odb/src/odb/found.rs
+touched: crates/alt-odb/src/odb/settle.rs
+touched: crates/alt-odb/src/storage_view.rs
+touched: crates/alt-odb/src/tier1.rs
