@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: align renamed layout shapes by stable drawing ID
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-odf/src/odp_design.rs
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/tests/design.rs
+touched: frontend/src/components/SlideDeckDiff.tsx
