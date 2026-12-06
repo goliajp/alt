@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: skip record rewrites and sync for suffix-only removals
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/reclog/removal.rs
+touched: crates/alt-store/src/reclog/tests.rs
