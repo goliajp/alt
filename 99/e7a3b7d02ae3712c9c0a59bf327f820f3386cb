@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: omit absent fields from new operation records
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
