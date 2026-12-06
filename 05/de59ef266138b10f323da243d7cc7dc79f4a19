@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: handle partial log headers when checking unfinished records
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/reclog/boot.rs
+touched: crates/alt-store/src/reclog/tests.rs
+touched: crates/alt-store/src/settle.rs
