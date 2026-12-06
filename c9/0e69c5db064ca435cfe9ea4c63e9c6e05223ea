@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: review spreadsheet icon sets and their thresholds
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/conditional_paint.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: frontend/src/components/IconRule.tsx
+touched: frontend/src/components/SheetDetails.tsx
