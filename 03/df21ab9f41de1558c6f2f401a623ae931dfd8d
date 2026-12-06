@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: review gradient paths and relative fill rectangles
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing.rs
+touched: frontend/src/components/drawingPaint.tsx
