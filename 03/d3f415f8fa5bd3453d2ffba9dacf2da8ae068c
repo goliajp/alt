@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: open numbered Word binary pictures from a commit
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-legacy/src/doc/pictures.rs
+touched: crates/alt-office-legacy/src/lib.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-web/src/parts.rs
+touched: frontend/src/components/BinaryDiff.tsx
+touched: frontend/src/components/OfficeBits.tsx
+touched: frontend/src/components/WordDocDiff.tsx
+touched: frontend/src/pages/Commit.tsx
+touched: frontend/src/pages/FileHistory.tsx
