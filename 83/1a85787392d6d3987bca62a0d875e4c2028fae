@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: reuse identical stylesheets across workbook revisions
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/tests/books.rs
