@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: reuse synced files of matching grouped packs
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/repack/output.rs
