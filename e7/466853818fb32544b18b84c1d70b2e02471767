@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: release the object writer before metadata compaction
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/gc.rs
