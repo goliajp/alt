@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: classify pack records in one integrity-check pass
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/check.rs
+touched: crates/alt-store/src/check/groups.rs
