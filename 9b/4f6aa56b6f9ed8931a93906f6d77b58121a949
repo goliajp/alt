@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: pair isolated conditional paint changes by range
+author-type: human
+author: doracawl
+touched: frontend/src/components/SheetDetails.tsx
