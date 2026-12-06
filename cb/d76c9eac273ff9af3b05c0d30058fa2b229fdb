@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: describe slide movement and combined picture opacity
+author-type: human
+author: doracawl
+touched: frontend/src/components/SlideGeometry.tsx
+touched: frontend/src/components/drawingPaint.tsx
