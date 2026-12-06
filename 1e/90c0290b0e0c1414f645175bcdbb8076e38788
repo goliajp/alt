@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: pair unambiguous conditional edits across a worksheet
+author-type: human
+author: doracawl
+touched: frontend/src/components/SheetDetails.tsx
+touched: frontend/src/components/conditionalPairs.ts
