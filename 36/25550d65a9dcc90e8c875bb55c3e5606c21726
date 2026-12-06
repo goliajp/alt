@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: reuse the deflate match table across archive members
+author-type: human
+author: doracawl
+touched: crates/alt-deflate/src/encoder.rs
+touched: crates/alt-deflate/src/lib.rs
+touched: crates/alt-deflate/src/window.rs
+touched: crates/alt-deflate/tests/it/mem_level.rs
+touched: crates/alt-prism-zip/src/lib.rs
+touched: crates/alt-prism-zip/src/member.rs
