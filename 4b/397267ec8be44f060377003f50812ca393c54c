@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: resolve indexed foreground colors in spreadsheet fills
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/looks.rs
+touched: frontend/src/components/SheetDetails.tsx
+touched: frontend/src/components/drawingPaint.tsx
