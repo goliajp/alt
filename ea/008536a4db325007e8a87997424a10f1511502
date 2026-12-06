@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: query native object headers for cat-file type and size
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-repo/src/lib.rs
