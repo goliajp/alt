@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: review Calc icon thresholds and value visibility
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods_parts.rs
