@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: skip unchanged subtrees when deriving touched paths
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/notes.rs
+touched: crates/alt-cli/src/tree_changes.rs
