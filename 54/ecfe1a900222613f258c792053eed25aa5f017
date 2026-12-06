@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: verify immutable receipts when reconciling archived requests
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/task/transfer/changes/repair.rs
+touched: crates/alt-cli/src/native/task/transfer/received.rs
+touched: crates/alt-cli/src/request.rs
