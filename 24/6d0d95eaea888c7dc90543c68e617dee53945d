@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: show Word shape paths and control point edits
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/lib.rs
+touched: crates/alt-office-word/src/tests/stories.rs
+touched: crates/alt-office-word/src/word_geometry.rs
+touched: crates/alt-office-word/src/word_shape.rs
+touched: frontend/src/components/WordDocDiff.tsx
+touched: frontend/src/components/drawingPaint.tsx
+touched: frontend/src/components/geometryPreview.tsx
