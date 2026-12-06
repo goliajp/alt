@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: distinguish inline page and column breaks in Word reviews
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/seq.rs
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-word/src/tests/format.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-office-word/src/word_start.rs
+touched: frontend/src/components/OfficeBits.tsx
+touched: frontend/src/components/WordDocDiff.tsx
