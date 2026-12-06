@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: evaluate amount thresholds before formatting cell values
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/numfmt.rs
