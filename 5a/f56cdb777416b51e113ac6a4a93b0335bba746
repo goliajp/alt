@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: show workbook palette changes in cell fonts and text runs
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/looks.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/src/styles.rs
+touched: crates/alt-web/src/office/sheet.rs
+touched: frontend/src/components/XlsxGridDiff.tsx
+touched: frontend/src/lib/office.ts
