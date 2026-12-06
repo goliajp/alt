@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: distinguish opacity products from rendered colors
+author-type: human
+author: doracawl
+touched: frontend/src/components/drawingPaint.tsx
