@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: share durable submission markers within receipt batches
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request/archive.rs
+touched: crates/alt-cli/tests/it/submission_records.rs
