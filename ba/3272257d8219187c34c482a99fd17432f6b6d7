@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: append compatible deflate streams directly to archive output
+author-type: human
+author: doracawl
+touched: crates/alt-deflate/src/lib.rs
+touched: crates/alt-prism-zip/src/lib.rs
