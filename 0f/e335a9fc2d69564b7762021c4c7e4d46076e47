@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: resolve linked data bars across disjoint cell ranges
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/xls/data_bar.rs
+touched: crates/alt-office-legacy/src/xls/sheet.rs
