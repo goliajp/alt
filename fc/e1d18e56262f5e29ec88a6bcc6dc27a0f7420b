@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: bound sparse worksheet grid rendering by visible region
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_cells.rs
+touched: crates/alt-web/src/office/sheet.rs
+touched: frontend/src/components/XlsxGridDiff.tsx
+touched: frontend/src/components/sheetPages.ts
