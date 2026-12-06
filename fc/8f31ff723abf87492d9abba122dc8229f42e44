@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: account for keyed pack members in repository views
+author-type: human
+author: doracawl
+touched: crates/alt-odb/src/odb/tabled.rs
+touched: crates/alt-odb/src/storage_view.rs
+touched: crates/alt-odb/tests/it/tabled.rs
+touched: crates/alt-store/src/records.rs
+touched: crates/alt-web/src/api.rs
+touched: frontend/src/components/StorageFootprint.tsx
+touched: frontend/src/components/StoragePanel.tsx
+touched: frontend/src/lib/storage.ts
