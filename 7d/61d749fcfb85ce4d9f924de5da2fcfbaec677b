@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: compare numeric conditional format ranges and exclusions
+author-type: human
+author: doracawl
+touched: frontend/src/components/SheetDetails.tsx
+touched: frontend/src/components/thresholdChange.ts
