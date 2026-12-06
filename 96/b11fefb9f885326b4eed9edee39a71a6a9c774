@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: share small XML prefixes across packed parts
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/dict.rs
+touched: crates/alt-store/src/dict/train.rs
+touched: crates/alt-store/src/repack.rs
+touched: crates/alt-store/tests/it/repack_groups.rs
