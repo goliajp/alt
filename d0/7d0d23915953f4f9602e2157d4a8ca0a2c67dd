@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: draw crop comparisons at a shared scale
+author-type: human
+author: doracawl
+touched: frontend/src/components/PictureGeometry.tsx
+touched: frontend/src/components/SlideDeckDiff.tsx
