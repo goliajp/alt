@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: preview elliptical arcs and describe parameter changes
+author-type: human
+author: doracawl
+touched: frontend/src/components/drawingArc.ts
+touched: frontend/src/components/geometryPreview.tsx
