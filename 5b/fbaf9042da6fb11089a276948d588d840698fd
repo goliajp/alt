@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: compare media paths with one shared lookup table
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/media.rs
