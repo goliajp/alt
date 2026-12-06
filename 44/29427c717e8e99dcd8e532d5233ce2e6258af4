@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: shift whole row and column references in shared formulas
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/formula.rs
+touched: crates/alt-office-sheet/src/formula_toks.rs
+touched: crates/alt-office-sheet/src/ftok.rs
