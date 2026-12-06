@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: identify Word picture frame dimensions in reviews
+author-type: human
+author: doracawl
+touched: frontend/src/components/PictureGeometry.tsx
+touched: frontend/src/components/WordDocDiff.tsx
