@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: show how spreadsheet charts plot empty and hidden cells
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/pivot.rs
+touched: frontend/src/components/SheetDetails.tsx
