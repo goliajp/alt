@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: compare spreadsheet dates in their respective workbook systems
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/listing.rs
+touched: crates/alt-office-sheet/src/moved_rows.rs
+touched: crates/alt-office-sheet/src/sheet_cells.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_render.rs
+touched: crates/alt-office-sheet/tests/it/formats.rs
