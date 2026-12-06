@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: review OfficeArt fill background and outline opacity
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: frontend/src/components/drawingPaint.tsx
