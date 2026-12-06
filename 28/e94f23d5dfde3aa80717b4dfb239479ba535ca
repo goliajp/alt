@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: expose legacy data bar colors and stored evaluation flags
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/xls/data_bar.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-legacy/src/xls/sheet.rs
