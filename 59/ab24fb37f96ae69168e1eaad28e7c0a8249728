@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: share main-part relationships across story readers
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_comments.rs
+touched: crates/alt-office-word/src/word_numbering.rs
+touched: crates/alt-office-word/src/word_parse.rs
+touched: crates/alt-office-word/src/word_sections.rs
