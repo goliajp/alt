@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: show exact picture resize and movement distances
+author-type: human
+author: doracawl
+touched: frontend/src/components/PictureGeometry.tsx
