@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: highlight complete structured formula selectors
+author-type: human
+author: doracawl
+touched: frontend/src/components/formulaEdits.ts
