@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: reconstruct canonical empty index snapshots
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/recovery/prepared.rs
+touched: crates/alt-cli/tests/it/index_link.rs
+touched: crates/alt-cli/tests/it/store_format.rs
+touched: crates/alt-format/src/lib.rs
+touched: crates/alt-refs/src/format.rs
+touched: docs/recovery.md
