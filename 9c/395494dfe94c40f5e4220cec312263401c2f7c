@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: review frozen and split worksheet panes
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/xls/sheet.rs
+touched: crates/alt-office-legacy/src/xls/view.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/sheet_panes.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: frontend/src/components/FrozenAxis.tsx
+touched: frontend/src/components/SheetDetails.tsx
