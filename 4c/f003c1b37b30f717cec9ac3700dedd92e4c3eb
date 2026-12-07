@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: show cells gained or lost by a formula range edit
+author-type: human
+author: doracawl
+touched: frontend/src/components/XlsxGridDiff.tsx
+touched: frontend/src/components/formulaEdits.ts
