@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: show outline headings at both ends of paragraph moves
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/stories.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_blocks.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_parts.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-office-word/src/word_story.rs
+touched: crates/alt-web/src/office/word.rs
+touched: frontend/src/components/WordDocDiff.tsx
+touched: frontend/src/lib/office.ts
