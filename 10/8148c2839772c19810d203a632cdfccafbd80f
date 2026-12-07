@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: perf
+summary: allocate the blob map header on the first manifest
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/fsck_tails.rs
+touched: crates/alt-cli/tests/it/log_tails/unstored.rs
+touched: crates/alt-odb/tests/it/marker.rs
+touched: crates/alt-odb/tests/it/marker_states.rs
+touched: crates/alt-odb/tests/it/synced_marker.rs
+touched: crates/alt-odb/tests/it/synced_writers.rs
+touched: crates/alt-store/src/blobmap.rs
+touched: crates/alt-store/src/reclog.rs
+touched: crates/alt-store/src/reclog/sync.rs
+touched: crates/alt-store/src/reclog/tail.rs
+touched: crates/alt-store/tests/it/blob_store.rs
