@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: show layered text marks and script positions in Word samples
+author-type: human
+author: doracawl
+touched: frontend/src/components/WordDocDiff.tsx
+touched: frontend/src/components/WordRunSample.tsx
