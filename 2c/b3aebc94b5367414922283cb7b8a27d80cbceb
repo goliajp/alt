@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: match rekeyed pictures by distinct image content
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_pair.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
