@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: show Word theme lightness changes in percentages
+author-type: human
+author: doracawl
+touched: frontend/src/components/WordRunSample.tsx
