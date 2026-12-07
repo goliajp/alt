@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: avoid redundant frame encoding and body copies
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/scan.rs
+touched: crates/alt-oplog/src/v1.rs
+touched: crates/alt-oplog/src/v2/compose.rs
+touched: crates/alt-oplog/src/v2/frame.rs
