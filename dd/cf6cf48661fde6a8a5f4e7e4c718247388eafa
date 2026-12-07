@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: preview Word character formatting on the changed text
+author-type: human
+author: doracawl
+touched: frontend/src/components/WordDocDiff.tsx
+touched: frontend/src/components/WordRunSample.tsx
