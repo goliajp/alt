@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: identify relocations by unique unchanged paragraph text
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/stories.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-office-word/src/word_story.rs
+touched: crates/alt-web/src/office/word.rs
+touched: frontend/src/components/WordDocDiff.tsx
+touched: frontend/src/lib/office.ts
