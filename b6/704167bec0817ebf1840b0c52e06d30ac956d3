@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: reuse verified ZIP member bodies across stored revisions
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/diff.rs
+touched: crates/alt-cli/src/native/diff/summary.rs
+touched: crates/alt-cli/src/native/diff/worktree.rs
+touched: crates/alt-odb/src/odb.rs
+touched: crates/alt-odb/src/odb/paired_zip.rs
+touched: crates/alt-odb/src/reads.rs
+touched: crates/alt-prism-zip/src/recipe.rs
