@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: identify picture placements in text reviews
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/render.rs
+touched: crates/alt-office-slides/src/tests/shapes.rs
