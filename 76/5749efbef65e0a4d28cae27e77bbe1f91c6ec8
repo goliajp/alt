@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: resolve Word accent colors from the document palette
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/lib.rs
+touched: crates/alt-office-word/src/tests/format.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_blocks.rs
+touched: crates/alt-office-word/src/word_format.rs
+touched: crates/alt-office-word/src/word_parse.rs
+touched: crates/alt-office-word/src/word_theme.rs
+touched: frontend/src/components/WordRunSample.tsx
