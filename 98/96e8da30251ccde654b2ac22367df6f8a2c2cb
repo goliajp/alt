@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: avoid allocating a list for every shape key
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_pair.rs
