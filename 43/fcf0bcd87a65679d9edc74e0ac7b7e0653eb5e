@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: reveal image edits below the difference threshold
+author-type: human
+author: doracawl
+touched: frontend/src/components/ImageDiffView.tsx
