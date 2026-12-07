@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: reuse identical presentation masters across binary revisions
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/lib.rs
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt.rs
+touched: crates/alt-office/src/legacy.rs
