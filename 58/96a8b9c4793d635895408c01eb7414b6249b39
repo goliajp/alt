@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: toggle image backdrop without rescanning source pixels
+author-type: human
+author: doracawl
+touched: frontend/src/components/ImageDiffView.tsx
