@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: skip duplicate lookup for singleton attribute lists
+author-type: human
+author: doracawl
+touched: crates/alt-xml/src/tag.rs
