@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: review missing and empty spreadsheet formula results
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/cell.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_cells.rs
+touched: crates/alt-office-sheet/src/sheet_json.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/src/sheet_render.rs
+touched: crates/alt-office-sheet/tests/it/formats.rs
+touched: crates/alt-web/src/office/sheet.rs
+touched: frontend/src/components/XlsxGridDiff.tsx
+touched: frontend/src/lib/office.ts
