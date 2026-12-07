@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: pair background replacements across member renames
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_images.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: frontend/src/components/SheetDetails.tsx
