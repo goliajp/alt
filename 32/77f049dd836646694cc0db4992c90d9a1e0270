@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: trace both sides of a surviving Word paragraph
+author-type: human
+author: doracawl
+touched: frontend/src/components/WordDocDiff.tsx
