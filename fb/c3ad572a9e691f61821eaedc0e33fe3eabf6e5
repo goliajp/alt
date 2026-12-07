@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: show a sheet image replacement once on its picture
+author-type: human
+author: doracawl
+touched: frontend/src/components/XlsxGridDiff.tsx
