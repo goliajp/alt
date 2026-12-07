@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: align paired stacking ranks without hashing unique tokens
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_pair.rs
