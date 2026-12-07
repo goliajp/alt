@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: compare replacement pictures across renamed media parts
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/tests/shapes.rs
+touched: frontend/src/components/SlideDeckDiff.tsx
