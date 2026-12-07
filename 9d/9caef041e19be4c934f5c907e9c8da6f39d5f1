@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: distinguish matching Office content from opaque files
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/mod.rs
+touched: crates/alt-web/src/office/tests.rs
+touched: crates/alt-web/src/office/tests/sheet.rs
+touched: frontend/src/components/BinaryDiff.tsx
+touched: frontend/src/components/DocumentDiff.tsx
+touched: frontend/src/lib/office.ts
