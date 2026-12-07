@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: distinguish embedded vectors sharing a raster preview
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_pair.rs
+touched: crates/alt-office-slides/src/tests/shapes.rs
