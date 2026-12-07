@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: review BIFF column widths and sheet defaults
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/xls_view.rs
+touched: crates/alt-office-legacy/src/xls/view.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_widths.rs
