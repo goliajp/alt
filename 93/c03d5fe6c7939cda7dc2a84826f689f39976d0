@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: skip span materialization when scoring text similarity
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/seq.rs
