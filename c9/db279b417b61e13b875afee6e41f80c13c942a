@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: omit duplicate media rows for paired picture replacements
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/media.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/tests/shapes.rs
