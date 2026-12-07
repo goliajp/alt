@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: reuse the embedded layout archive for placeholder geometry
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-legacy/src/ppt/design.rs
