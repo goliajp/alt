@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: jump to changed cells across worksheet pages
+author-type: human
+author: doracawl
+touched: frontend/src/components/XlsxGridDiff.tsx
