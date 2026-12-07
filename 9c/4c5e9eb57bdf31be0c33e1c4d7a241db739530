@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: support keyboard and full-frame image swipe review
+author-type: human
+author: doracawl
+touched: frontend/src/components/ImageDiffView.tsx
