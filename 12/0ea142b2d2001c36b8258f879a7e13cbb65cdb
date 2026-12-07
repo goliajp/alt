@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: feat
+summary: review embedded SVG changes in Word drawings
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/vector.rs
+touched: crates/alt-office-sheet/src/picture_anchor.rs
+touched: crates/alt-office-sheet/src/sheet_images.rs
+touched: crates/alt-office-word/src/tests/stories.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_embed.rs
+touched: crates/alt-office-word/src/word_parse.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-office-word/src/word_story.rs
+touched: crates/alt-web/src/office/word.rs
+touched: frontend/src/components/WordDocDiff.tsx
+touched: frontend/src/lib/office.ts
