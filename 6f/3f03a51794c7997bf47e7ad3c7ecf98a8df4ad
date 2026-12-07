@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: store one short historical index in an empty filename record
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/gc.rs
+touched: crates/alt-cli/src/native/recovery.rs
+touched: crates/alt-cli/src/native/recovery/archive.rs
+touched: crates/alt-cli/src/native/recovery/inline.rs
+touched: crates/alt-cli/tests/it/index_link.rs
+touched: crates/alt-cli/tests/it/store_format.rs
+touched: crates/alt-format/src/lib.rs
+touched: docs/recovery.md
