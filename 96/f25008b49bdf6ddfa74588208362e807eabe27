@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: highlight edits between selected Word paragraphs
+author-type: human
+author: doracawl
+touched: frontend/src/components/WordDocDiff.tsx
+touched: frontend/src/components/formulaEdits.ts
+touched: frontend/src/components/textAlignment.ts
