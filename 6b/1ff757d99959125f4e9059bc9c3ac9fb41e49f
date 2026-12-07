@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: reuse compressed members across archive reorderings
+author-type: human
+author: doracawl
+touched: crates/alt-prism-zip/src/recipe.rs
