@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: show redistributed text before a surviving Word paragraph
+author-type: human
+author: doracawl
+touched: frontend/src/components/WordDocDiff.tsx
