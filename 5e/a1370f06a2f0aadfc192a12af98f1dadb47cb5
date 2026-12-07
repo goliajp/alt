@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: reuse stable shape order during review
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_pair.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
