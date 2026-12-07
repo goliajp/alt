@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: locate sparse image edits on fitted previews
+author-type: human
+author: doracawl
+touched: frontend/src/components/ImageDiffView.tsx
