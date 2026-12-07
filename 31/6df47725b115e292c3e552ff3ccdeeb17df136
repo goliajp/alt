@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: verify the newest grouped pack against its on-disk table
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/check/groups.rs
+touched: crates/alt-store/tests/it/repack_groups.rs
