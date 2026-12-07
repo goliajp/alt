@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: size design attribute paths to their final length
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design.rs
