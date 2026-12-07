@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: reuse raw attribute storage across start tags
+author-type: human
+author: doracawl
+touched: crates/alt-xml/src/lib.rs
+touched: crates/alt-xml/src/tag.rs
+touched: crates/alt-xml/src/tests.rs
