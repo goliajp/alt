@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: locate in-place image replacements on each picture
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/render.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/tests/shapes.rs
+touched: crates/alt-web/src/office/slides.rs
+touched: frontend/src/components/SlideDeckDiff.tsx
+touched: frontend/src/lib/office.ts
