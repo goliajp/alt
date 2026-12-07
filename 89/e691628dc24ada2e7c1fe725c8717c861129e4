@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: retain crop and transforms in ambiguous picture reviews
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
