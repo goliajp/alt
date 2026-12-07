@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: show SVG instance references and placement changes
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/vector.rs
