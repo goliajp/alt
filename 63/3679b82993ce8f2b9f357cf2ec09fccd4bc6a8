@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: recognize moved text when paragraph IDs change on save
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word_story.rs
