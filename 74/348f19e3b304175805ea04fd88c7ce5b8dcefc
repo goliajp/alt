@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: compact small pack tables and stream fanout validation
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/repack.rs
+touched: crates/alt-store/src/repack/output.rs
+touched: crates/alt-store/src/table.rs
+touched: crates/alt-store/src/table/write.rs
