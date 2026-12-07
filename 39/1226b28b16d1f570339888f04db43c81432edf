@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: preserve missing boolean formula results in sheet reviews
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/tests/it/formats.rs
+touched: crates/alt-office-sheet/tests/it/hidden.rs
+touched: crates/alt-office-sheet/tests/it/objects.rs
