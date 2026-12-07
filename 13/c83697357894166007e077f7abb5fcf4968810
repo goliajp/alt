@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: visualize paragraph spacing changes on a shared scale
+author-type: human
+author: doracawl
+touched: frontend/src/components/ParagraphFormat.tsx
