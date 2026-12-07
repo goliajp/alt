@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: share frame descriptors in receipt archive indexes
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/metadata_pack.rs
+touched: crates/alt-cli/src/metadata_pack/compact_receipts.rs
+touched: crates/alt-cli/src/request/archive.rs
+touched: crates/alt-cli/tests/it/store_format.rs
+touched: crates/alt-format/src/lib.rs
