@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: track Word underline colors independently from text
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/format.rs
+touched: crates/alt-office-word/src/word_format.rs
+touched: frontend/src/components/WordRunSample.tsx
