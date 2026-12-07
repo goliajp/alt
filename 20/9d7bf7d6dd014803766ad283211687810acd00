@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: mark sparse pixel edits on native-size previews
+author-type: human
+author: doracawl
+touched: frontend/src/components/ImageDiffView.tsx
