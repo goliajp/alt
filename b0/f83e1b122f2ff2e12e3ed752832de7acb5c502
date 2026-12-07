@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: expose whitespace edits in short spreadsheet formulas
+author-type: human
+author: doracawl
+touched: frontend/src/components/formulaEdits.ts
