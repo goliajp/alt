@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: feat
+summary: compare selected removed and added Word paragraphs
+author-type: human
+author: doracawl
+touched: frontend/src/components/WordDocDiff.tsx
