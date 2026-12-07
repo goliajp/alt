@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: reuse the blob hash for single-chunk writes
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/blob.rs
+touched: crates/alt-store/src/lib.rs
