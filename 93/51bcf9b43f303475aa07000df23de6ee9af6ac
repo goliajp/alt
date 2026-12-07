@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: upgrade equivalent fanout tables without replacing sealed packs
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/repack/output.rs
+touched: crates/alt-store/tests/it/repack_groups.rs
