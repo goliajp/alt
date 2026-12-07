@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: review effective worksheet column widths by range
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/src/sheet_widths.rs
