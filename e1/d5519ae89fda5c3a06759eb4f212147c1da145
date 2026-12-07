@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: reuse inline diffs and stream character formatting
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word_format.rs
+touched: crates/alt-office-word/src/word_story.rs
