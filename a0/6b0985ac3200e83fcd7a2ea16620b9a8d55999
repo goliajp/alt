@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: detect Word font theme changes with equal fallback colors
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/format.rs
+touched: crates/alt-office-word/src/word_format.rs
