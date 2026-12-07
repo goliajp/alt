@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: retain character formatting on inline Word text edits
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word_format.rs
+touched: crates/alt-office/src/tests/review_text.rs
+touched: frontend/src/components/WordRunSample.tsx
