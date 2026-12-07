@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: defer the unsynced marker until the first append
+author-type: human
+author: doracawl
+touched: crates/alt-odb/src/odb.rs
+touched: crates/alt-odb/src/odb/bound.rs
+touched: crates/alt-odb/src/odb/lost.rs
+touched: crates/alt-odb/src/odb/open.rs
+touched: crates/alt-odb/tests/it/left_unsynced.rs
