@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: assemble retained text once per inline diff span
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/seq.rs
