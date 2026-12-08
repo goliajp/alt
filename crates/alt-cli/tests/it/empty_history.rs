@@ -28,6 +28,25 @@ fn a_head_that_is_written_is_unknown_and_one_that_is_not_has_no_commits() {
     for args in [&["log"][..], &["log", "-1", "--format=%ct"], &["show"]] {
         assert_eq!(pair.same_failure(args, 128), none, "{args:?}");
     }
+    // paths alone name no revision, so the history has not begun either
+    pair.write("a", "a\n");
+    let paths: [&[&str]; 4] = [
+        &["log", "--", "a"],
+        &["log", "a"],
+        &["log", "--", "nowhere"],
+        &["log", "-1", "--format=%ct", "--", "a"],
+    ];
+    for args in paths {
+        assert_eq!(pair.same_failure(args, 128), none, "{args:?}");
+    }
+    assert_eq!(
+        pair.same_failure(&["log", "nowhere"], 128),
+        unknown("nowhere")
+    );
+    assert_eq!(
+        pair.same_failure(&["log", "HEAD", "--", "a"], 128),
+        "fatal: bad revision 'HEAD'\n"
+    );
     // and once there is one, a name that is not there is unknown as well
     pair.write("a", "a\n");
     pair.commit_all("c1");

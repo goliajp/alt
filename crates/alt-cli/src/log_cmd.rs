@@ -85,9 +85,6 @@ impl LogArgs {
             file: |word: &str| Ok(at.root.join(at.path(word)?).symlink_metadata().is_ok()),
         };
         let given = self.dashed || !self.words.is_empty();
-        if !given && repo.rev_parse(&at.at_head("HEAD"))?.is_none() {
-            return Err(crate::rev_parse::no_commits(repo, at)?);
-        }
         let words = Words {
             before: &self.words,
             dashed: self.dashed,
@@ -97,6 +94,10 @@ impl LogArgs {
             true => words.revisions_then_paths(&tells)?,
             false => (&self.words[..], &self.paths[..]),
         };
+        // as git: paths alone, with no commit yet, are a history not begun
+        if revs.is_empty() && repo.rev_parse(&at.at_head("HEAD"))?.is_none() {
+            return Err(crate::rev_parse::no_commits(repo, at)?);
+        }
         let rev = match revs {
             [] => "HEAD".to_owned(),
             [rev] => rev.clone(),
