@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: say what --git-common-dir and --git-dir name in a repository with parallel workspaces
+author-type: human
+author: doracawl
+touched: README.md
