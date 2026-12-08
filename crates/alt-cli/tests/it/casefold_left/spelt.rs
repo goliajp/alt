@@ -103,6 +103,11 @@ pub(super) fn each_tier(body: impl Fn()) {
     if cfg!(target_os = "linux") && runs("within") {
         // the directory above the one that folds is on its volume, and folds nothing
         let above = folding.parent().expect("a directory above").to_owned();
+        assert!(
+            !crate::casefold::folds(&above),
+            "{} folds case: the directory above ALT_CASEFOLD_DIR is to tell case apart",
+            above.display()
+        );
         tiers.push((Tier::WithinOne, above));
         tiers.push((Tier::WithinTwo, folding));
     }

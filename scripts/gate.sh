@@ -42,7 +42,9 @@ previous release, which its mixed-version tests run against this build.
 It also needs ALT_CASEFOLD_DIR: a directory on a file system that takes names
 differing in case for one, where its casefold tests run; "it" runs those
 tests as well where the variable is set. They make what they bring in TMPDIR,
-which is to be where case is told apart.
+which is to be where case is told apart. On Linux the directory above
+ALT_CASEFOLD_DIR is to be on its file system and tell case apart: the tests
+of a directory that folds case within a tree are made there.
 A package with an ignored test marked "needs --release" has its corpus run
 built with --release.
 EOF
