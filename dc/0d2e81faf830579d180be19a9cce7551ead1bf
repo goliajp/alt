@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: wait for the closed socket to listen no more before daemons start beside it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/owned.rs
