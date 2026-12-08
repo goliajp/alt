@@ -26,4 +26,8 @@ pub(in crate::native) struct RefContext {
     pub checkout: Option<checkout_recovery::CheckoutIntent>,
     #[json(default)]
     pub request_id: Option<String>,
+    /// what a checkout that leaves HEAD at a commit was asked to go to,
+    /// as git logs it: the name typed for the commit
+    #[json(default, skip_serializing_if = "Option::is_none")]
+    pub head_to: Option<String>,
 }

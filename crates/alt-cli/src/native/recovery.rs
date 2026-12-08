@@ -273,4 +273,25 @@ mod json_tests {
     use super::*;
     alt_json_testkit::module_fixture_tests!("native-recovery"; WorkspaceIdentity, RefEffects, RefContext, PathGuard, IndexIntent, Completion);
     alt_json_testkit::module_read_tests!("state-recovery"; RefContext: RefContext, IndexIntent: IndexIntent, Completion: Completion);
+
+    const WORKSPACE: &str = r#""workspace":{"name":"default","instance":"03460d1b91ed9b8ddb9e19c17ca2eeaa48e070027360011b3ab49fdfa42b5a23"}"#;
+
+    #[test]
+    fn ref_context_reads_head_to_and_omits_it_when_absent() {
+        let with = format!(
+            r#"{{"version":2,"effects":"checkout",{WORKSPACE},"inverse_of":null,"checkout":null,"request_id":null,"head_to":"9fceb02"}}"#
+        );
+        let read: RefContext = alt_json::from_str(&with).unwrap();
+        // the value comes back through the writer, so a reader that drops or
+        // renames the field fails here rather than at compile time
+        assert_eq!(alt_json::to_string(&read).unwrap(), with);
+
+        let without = format!(
+            r#"{{"version":2,"effects":"refs_only",{WORKSPACE},"inverse_of":null,"checkout":null,"request_id":null}}"#
+        );
+        let read: RefContext = alt_json::from_str(&without).unwrap();
+        let written = alt_json::to_string(&read).unwrap();
+        assert!(!written.contains("head_to"), "{written}");
+        assert_eq!(written, without);
+    }
 }
