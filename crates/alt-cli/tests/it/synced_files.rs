@@ -1,9 +1,10 @@
 //! Which files a command fsyncs, seen from a library preloaded into it
 //! and into the daemon it starts.
 
+use alt_os::process::Command;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 /// A library that appends the path of every file given to `fsync` or
 /// `fdatasync` to the file `ALT_TEST_SYNCED` names, then makes the call.

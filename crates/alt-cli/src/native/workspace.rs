@@ -3,9 +3,16 @@
 
 use super::*;
 
+mod list;
+mod place;
 mod rules;
 
 pub(super) use rules::{check_workspace_name, one_workspace_per_branch, parse_workspace_marker};
+
+/// A workspace that is not made, said before anything is.
+fn refused(why: String) -> Box<dyn std::error::Error> {
+    crate::machine::Failure::refusal("precondition_failed", why).into()
+}
 
 impl NativeRepo<'_> {
     /// `alt workspace add <name> <path>`: create a parallel workspace whose
@@ -29,18 +36,16 @@ impl NativeRepo<'_> {
         check_workspace_name(name)?;
         let head_ref = format!("workspaces/{name}/HEAD");
         if self.store.refs.get(&head_ref).is_some() {
-            return Err(format!("a workspace named '{name}' already exists").into());
+            return Err(refused(format!(
+                "a workspace named '{name}' already exists"
+            )));
         }
         let branch_ref = format!("refs/heads/{branch}");
         let mut changes = Vec::new();
         let commit = match new_branch_at {
             Some(at) => {
                 if self.store.refs.get(&branch_ref).is_some() {
-                    return Err(crate::machine::Failure::refusal(
-                        "precondition_failed",
-                        format!("a branch named '{branch}' already exists"),
-                    )
-                    .into());
+                    return Err(refused(format!("a branch named '{branch}' already exists")));
                 }
                 changes.push(RefChange {
                     name: branch_ref.clone(),
@@ -55,12 +60,8 @@ impl NativeRepo<'_> {
                     let said = format!("'{branch}' is already used by worktree at '{at}'");
                     return Err(settings::fatal(said));
                 }
-                self.store.refs.resolve(&branch_ref)?.ok_or_else(|| {
-                    crate::machine::Failure::refusal(
-                        "precondition_failed",
-                        format!("invalid reference: {branch}"),
-                    )
-                })?
+                let known = self.store.refs.resolve(&branch_ref)?;
+                known.ok_or_else(|| refused(format!("invalid reference: {branch}")))?
             }
         };
         changes.push(RefChange {
@@ -77,26 +78,7 @@ impl NativeRepo<'_> {
             .collect();
         one_workspace_per_branch(&self.head_ref, &refs, &changes)?;
 
-        // the working tree must live outside the repository: a tree nested
-        // under another workspace's would show up there as untracked files.
-        std::fs::create_dir_all(worktree)?;
-        let abs = std::fs::canonicalize(worktree)?;
-        let repo_root =
-            std::fs::canonicalize(self.store.alt_dir.parent().unwrap_or(&self.store.alt_dir))?;
-        if abs.starts_with(&repo_root) {
-            return Err("workspace working tree must be outside the repository".into());
-        }
-
-        let ws_dir = self.store.alt_dir.join("workspaces").join(name);
-        if ws_dir.exists() {
-            return Err(
-                "workspace registry already exists; inspect incomplete creation before retrying"
-                    .into(),
-            );
-        }
-        if abs.join(".alt").exists() || abs.join(".git").exists() {
-            return Err("workspace destination already contains repository metadata".into());
-        }
+        let (abs, repo_root, ws_dir) = self.workspace_place(name, worktree)?;
         // Check the destination before publishing either its marker or HEAD.
         let target = self.commit_entries(commit)?;
         let child = Coord {
@@ -107,8 +89,7 @@ impl NativeRepo<'_> {
             prefix: String::new(),
         };
         let preview = child.clone();
-        NativeRepo::attach(&mut *self.store, preview, self.id.clone(), self.request_id)
-            .ensure_tree_can_come(&target)?;
+        self.make_tree_for(preview, &target)?;
         std::fs::create_dir_all(&ws_dir)?;
         crate::durable::write(
             ws_dir.join("meta"),
@@ -271,31 +252,6 @@ impl NativeRepo<'_> {
             crate::json::emit(out, vec![("removed", Json::str(name))])?;
         } else {
             writeln!(out, "Removed workspace '{name}'")?;
-        }
-        Ok(())
-    }
-
-    /// `alt workspace list`: the workspaces, human or JSON.
-    pub fn workspace_list(&self, json: bool, out: &mut impl Write) -> Res<()> {
-        let list = self.list_workspaces()?;
-        if json {
-            use crate::json::Json;
-            let arr = list
-                .iter()
-                .map(|(name, path, current)| {
-                    Json::Object(vec![
-                        ("name", Json::str(name)),
-                        ("path", Json::str(path.to_string_lossy().as_bytes())),
-                        ("current", Json::Bool(*current)),
-                    ])
-                })
-                .collect();
-            crate::json::emit(out, vec![("workspaces", Json::Array(arr))])?;
-        } else {
-            for (name, path, current) in &list {
-                let mark = if *current { "* " } else { "  " };
-                writeln!(out, "{mark}{name}\t{}", path.display())?;
-            }
         }
         Ok(())
     }

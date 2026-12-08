@@ -16,10 +16,10 @@
 //! of one that failed, even after its whole answer, as cut short. A client
 //! that goes away has the service's output closed, and the service ends.
 
+use alt_os::process::{Command, Stdio};
 use std::io::{BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::thread;
 
 mod ended;
@@ -84,7 +84,7 @@ fn handle_one(
     } else {
         ("git-upload-pack", "upload-pack")
     };
-    let mut cmd = Command::new("git");
+    let mut cmd = alt_testutil::git_command();
     cmd.envs(env.iter().map(|(k, v)| (k, v)));
     if let Some(p) = &git_protocol {
         cmd.env("GIT_PROTOCOL", p);

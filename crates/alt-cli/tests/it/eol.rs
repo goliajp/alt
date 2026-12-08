@@ -2,7 +2,7 @@
 //! CRLF and stored with LF, each step compared against git doing the same.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()
@@ -16,7 +16,7 @@ fn alt(repo: &Path, args: &[&str]) -> Output {
 }
 
 fn git(repo: &Path, args: &[&str]) -> Output {
-    Command::new("git")
+    alt_testutil::git_command()
         .arg("-C")
         .arg(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -212,10 +212,11 @@ fn at_home(tool: &str, home: &Path, repo: &Path, args: &[&str]) -> Output {
         "alt" => env!("CARGO_BIN_EXE_alt"),
         other => other,
     };
-    Command::new(program)
+    crate::apart_command(program)
         .current_dir(repo)
         .env("HOME", home)
         .env_remove("XDG_CONFIG_HOME")
+        .env_remove("GIT_CONFIG_GLOBAL")
         .env("ALT_NO_DAEMON", "1")
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_AUTHOR_NAME", "tester")

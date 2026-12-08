@@ -181,6 +181,8 @@ fn a_tree_first_watched_with_a_directory_that_cannot_be_read_is_watched() {
     mode(&root, 0o755);
     let snapshot = Snapshot::of_index(&index_of(&root), b"one", ALGO, None);
     std::fs::create_dir(root.join(".alt")).unwrap();
+    // the one that watches a tree writes in its control directory
+    mode(&root.join(".alt"), 0o777);
     std::fs::create_dir(root.join("locked")).unwrap();
     mode(&root.join("locked"), 0o000);
     let opts = options(Untracked::Normal, &root);

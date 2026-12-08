@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use alt_os::temp::TempDir;
+use crate::scene::Scene;
 
 use crate::casefold::{clean, code, folded, place};
 use crate::casefold_dirs::{read, told};
@@ -22,8 +22,8 @@ pub(crate) fn put(root: &Path, file: &str, content: &str) {
 /// A git repository, made where case is told apart: `only-file` has the
 /// file `d`, `only-dir` the file `D/y`, `both` has both, and `deep` has
 /// such pairs further down and with a symbolic link.
-pub(crate) fn source() -> TempDir {
-    let made = alt_os::temp::tempdir().unwrap();
+pub(crate) fn source() -> Scene {
+    let made = crate::scene::Scene::new();
     let root = made.path();
     let commit = |message: &str| {
         ok(git(root, &["add", "-A"]));
@@ -61,9 +61,9 @@ pub(crate) fn source() -> TempDir {
 
 /// The store an import of `source` at `branch` makes on the file system
 /// that ignores case, and what the import said.
-pub(crate) fn imported(source: &Path, branch: &str) -> (TempDir, PathBuf, String) {
+pub(crate) fn imported(source: &Path, branch: &str) -> (Scene, PathBuf, String) {
     ok(git(source, &["switch", "-q", branch]));
-    let held = alt_os::temp::tempdir_in(place()).unwrap();
+    let held = crate::scene::Scene::new_in(place());
     let repo = held.path().join("r");
     let said = ok(alt(source, &["import", repo.to_str().unwrap()]));
     (held, repo, said)
@@ -81,12 +81,7 @@ pub(crate) fn refused(repo: &Path, commands: &[&[&str]], first: &str, second: &s
     for command in commands {
         let out = alt(repo, command);
         let said = String::from_utf8_lossy(&out.stderr).into_owned();
-        let fails = if matches!(command[0], "merge" | "cherry-pick") {
-            75
-        } else {
-            1
-        };
-        assert_eq!(code(&out), Some(fails), "{command:?}: {said}");
+        assert_eq!(code(&out), Some(1), "{command:?}: {said}");
         let named = format!("'{first}' and '{second}' {MEET}");
         assert!(said.contains(&named), "{command:?}: {said}");
         assert_eq!(heads(repo), at, "{command:?}");
@@ -303,7 +298,7 @@ fn a_file_and_a_directory_of_one_name_cut_short_in_each_other_s_place_are_one_or
 fn an_import_cut_short_while_it_writes_the_tree_is_finished_as_the_import_would_have() {
     let source = source();
     ok(git(source.path(), &["switch", "-q", "both"]));
-    let held = alt_os::temp::tempdir_in(place()).unwrap();
+    let held = crate::scene::Scene::new_in(place());
     let list = held.path().join("points");
     let first = held.path().join("whole");
     let whole = cut(

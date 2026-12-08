@@ -5,7 +5,7 @@
 //! policy says no, and accepts otherwise.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use crate::wire_test_server;
 
@@ -33,7 +33,7 @@ fn ok(label: &str, o: Output) -> String {
 }
 
 fn git(repo: &Path, args: &[&str]) -> String {
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .current_dir(repo)
         .args(args)
         .output()

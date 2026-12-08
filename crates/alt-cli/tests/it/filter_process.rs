@@ -2,7 +2,7 @@
 //! file of a command, as it does for git.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 /// A filter process that swaps letters thirteen places along. Its
 /// arguments are the file it logs to and what it can do; a path with
@@ -103,7 +103,7 @@ fn run(tool: &str, repo: &Path, log: &Path, args: &[&str]) -> Output {
         "git" => "git".into(),
         _ => std::path::PathBuf::from(env!("CARGO_BIN_EXE_alt")),
     };
-    Command::new(program)
+    crate::apart_command(program)
         .current_dir(repo)
         .env("FILTER_LOG", log)
         .env("ALT_NO_DAEMON", "1")
@@ -121,12 +121,12 @@ fn run(tool: &str, repo: &Path, log: &Path, args: &[&str]) -> Output {
 /// As `run`, for a command that may never end: it is given half a
 /// minute.
 fn run_within_limit(tool: &str, repo: &Path, log: &Path, args: &[&str]) -> Output {
-    use std::process::Stdio;
+    use alt_os::process::Stdio;
     let program = match tool {
         "git" => "git".into(),
         _ => std::path::PathBuf::from(env!("CARGO_BIN_EXE_alt")),
     };
-    let mut child = Command::new(program)
+    let mut child = crate::apart_command(program)
         .current_dir(repo)
         .env("FILTER_LOG", log)
         .env("ALT_NO_DAEMON", "1")

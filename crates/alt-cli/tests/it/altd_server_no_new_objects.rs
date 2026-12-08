@@ -3,7 +3,6 @@
 //! alt sent before it followed Git here), and never for an object it lacks.
 
 use std::path::Path;
-use std::process::Command;
 
 use crate::altd_server::{alt, ok, spawn_server};
 
@@ -28,7 +27,7 @@ pub(crate) fn tip(root: &Path, rev: &str) -> String {
 }
 
 pub(crate) fn git(dir: &Path, args: &[&str]) {
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .current_dir(dir)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

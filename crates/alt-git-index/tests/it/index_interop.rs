@@ -2,7 +2,6 @@
 //! 2, 3 and 4, including conflict stages and skip-worktree.
 
 use std::path::Path;
-use std::process::Command;
 
 use alt_git_codec::HashAlgo;
 use alt_git_index::Index;
@@ -69,13 +68,20 @@ fn index_matches_git(algo: HashAlgo, object_format: &str) {
     common::git(repo, &["checkout", "-q", "-b", "clash", "HEAD~2"]);
     std::fs::write(repo.join("a.txt"), "clash side\n").unwrap();
     common::git(repo, &["commit", "-q", "-am", "clash side"]);
-    let merge = Command::new("git")
+    let merge = alt_testutil::git_command()
         .arg("-C")
         .arg(repo)
         .args(["merge", "main"])
         .output()
         .unwrap();
-    assert!(!merge.status.success(), "merge must conflict");
+    // stopped by the conflict, and by nothing else: a branch that is not
+    // there or a merge that cannot start ends otherwise
+    let said = String::from_utf8_lossy(&merge.stdout);
+    assert_eq!(merge.status.code(), Some(1), "{said}");
+    assert!(
+        said.contains("CONFLICT (content): Merge conflict in a.txt"),
+        "{said}"
+    );
     let index = assert_matches(repo, algo);
     assert!(
         index.entries.iter().any(|e| e.stage() != 0),

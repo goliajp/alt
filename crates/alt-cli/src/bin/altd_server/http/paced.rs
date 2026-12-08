@@ -93,6 +93,9 @@ fn again(error: &io::Error) -> bool {
 /// The bytes a peer sends: those read ahead of where the request is, then
 /// the connection.
 pub(crate) struct Source {
+    /// what counts the socket among the files of the connections: let go
+    /// of before the socket is closed
+    pub(super) counted: Option<Box<dyn Send>>,
     stream: TcpStream,
     held: Vec<u8>,
     at: usize,
@@ -109,6 +112,7 @@ pub(crate) struct Source {
 impl Source {
     pub(super) fn new(stream: TcpStream, limits: Limits, from: Option<std::net::IpAddr>) -> Self {
         Source {
+            counted: None,
             stream,
             held: Vec::new(),
             at: 0,

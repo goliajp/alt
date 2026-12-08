@@ -82,7 +82,7 @@ pub(super) fn tree(dir: &Path) -> String {
 /// that takes all the add wrote and leaves the index file as `how`: every
 /// command goes on, the commit is there, and the add is said to be lost.
 fn lost_add(how: Torn, run: Run) {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = &tmp.path().join("repo");
     fs::create_dir(dir).unwrap();
     repo(dir);

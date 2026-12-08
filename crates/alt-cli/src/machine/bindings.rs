@@ -62,6 +62,13 @@ const LATER: &[&str] = &[
     "unset_all",
     "replace_all",
     "add",
+    "no_patch",
+    "list_tags",
+    "porcelain",
+    "exists",
+    "git_common_dir",
+    "first_parent",
+    "more_patterns",
     "no_stat",
 ];
 

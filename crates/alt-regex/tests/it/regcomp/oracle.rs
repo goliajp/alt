@@ -1,9 +1,10 @@
 //! The C library asked in a process of its own, since for some patterns
 //! it never answers: a process can be stopped, a thread cannot.
 
+use alt_os::process::{Child, Command, Stdio};
 use std::ffi::c_uint;
 use std::io::{BufReader, Read, Write};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::ChildStdin;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 

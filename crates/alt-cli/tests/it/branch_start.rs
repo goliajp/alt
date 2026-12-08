@@ -8,7 +8,7 @@ use crate::like_git::{alt, alt_daemon, fails, files, git, heads, index, ok};
 
 /// A clone of a git repository and an import of that clone.
 pub(crate) struct Cloned {
-    _dir: alt_os::temp::TempDir,
+    _dir: crate::scene::Scene,
     pub(crate) alt: PathBuf,
     pub(crate) git: PathBuf,
 }
@@ -18,7 +18,7 @@ pub(crate) struct Cloned {
 /// the clone, the branch `side` at the first commit, and `main` checked
 /// out.
 pub(crate) fn cloned() -> Cloned {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let at = |name: &str| dir.path().join(name);
     let (up, clone, imported) = (at("up"), at("clone"), at("imported"));
     std::fs::create_dir_all(&up).unwrap();
@@ -243,7 +243,7 @@ fn the_daemon_and_a_parallel_workspace_start_branches_alike() {
     assert!(json.contains("\"branch\":\"s4\"") && json.contains("\"result\":\"created\""));
     assert!(!json.contains("Switched"), "{json}");
 
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     let at = tree.to_str().unwrap();
     ok(alt(&direct.alt, &["workspace", "add", "ws", at]));

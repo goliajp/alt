@@ -2,6 +2,8 @@
 
 use crate::like_git::{Pair, alt, alt_daemon, fails, files, git, heads, index, index_at, ok};
 
+mod untracked;
+
 /// Three commits on `main`; the second changes `a` and adds `d/n`, the
 /// third changes `a` again.
 fn history() -> Pair {
@@ -240,7 +242,7 @@ fn the_daemon_resets_as_the_command_itself_does() {
 #[test]
 fn a_parallel_workspace_resets_its_own_branch_and_files() {
     let pair = history();
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(
         &pair.alt,

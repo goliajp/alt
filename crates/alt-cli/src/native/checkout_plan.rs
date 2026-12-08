@@ -7,8 +7,10 @@ use super::*;
 use recovery::canonical_index;
 
 mod in_the_way;
+mod standing;
 
-pub(super) use in_the_way::Visible;
+pub(super) use in_the_way::Looked;
+pub(super) use standing::Standing;
 
 /// The paths whose content and mode are the same in both trees. A checkout
 /// leaves them alone, whatever the working tree holds there.
@@ -27,6 +29,10 @@ fn unchanged<'a>(
         })
         .map(|t| t.path.as_slice())
         .collect()
+}
+
+fn by_path(entries: &[WorkEntry]) -> std::collections::HashSet<&BString> {
+    entries.iter().map(|e| &e.path).collect()
 }
 
 impl NativeRepo<'_> {
@@ -55,7 +61,7 @@ impl NativeRepo<'_> {
     pub(super) fn preflight_checkout(&self, old: &[WorkEntry], target: &[WorkEntry]) -> Res<()> {
         self.preflight_paths(old, target)?;
         let coming = Coming::of(old, target, &unchanged(old, target));
-        self.ensure_new_apart(&coming).map_err(plainly)
+        self.ensure_new_apart(&coming)
     }
 
     /// The checks of [`preflight_checkout`](Self::preflight_checkout) but
@@ -66,9 +72,24 @@ impl NativeRepo<'_> {
             old.iter().map(|e| e.path.as_slice()).collect();
         let same = unchanged(old, target);
         let coming = Coming::of(old, target, &same);
-        let respelled = self.respelled_by(&coming).map_err(plainly)?;
+        let respelled = self.respelled_by(&coming)?;
         let tracked = |p: &[u8]| old_paths.contains(p) || respelled.contains_key(p);
-        let mut visible = Visible::default();
+        let changed = old.iter().filter(|e| !same.contains(e.path.as_slice()));
+        let had = |path: &&BString| old_paths.contains(path.as_slice());
+        let stay = target.iter().map(|e| &e.path).filter(had);
+        self.ensure_none_shared(changed.map(|e| &e.path), stay)?;
+        let standing = self.standing_of(old, target, &tracked)?;
+        if let Some(file) = standing.stops() {
+            let tracked = old.iter().map(|e| &e.path);
+            let why = self.why_in_the_way(file, tracked)?;
+            return Err(crate::machine::Failure::refusal("precondition_failed", why).into());
+        }
+        if let Some(directory) = standing.directories.first() {
+            return Err(holds_untracked(directory));
+        }
+        // an ignored file where a directory is needed gives way
+        let tracked = |p: &[u8]| tracked(p) || standing.gives_way(p);
+        let mut rules = self.rules();
         for entry in old.iter().filter(|e| !same.contains(e.path.as_slice())) {
             self.validate_path_among(&entry.path, &tracked)?;
         }
@@ -81,16 +102,7 @@ impl NativeRepo<'_> {
             };
             match on_disk {
                 Some(m) if m.is_dir() && entry.mode != 0o160000 => {
-                    self.ignored_in_the_way(&entry.path, &tracked, &mut visible)?;
-                }
-                Some(m) if !m.is_dir() && !old_paths.contains(entry.path.as_slice()) => {
-                    let stays: std::collections::HashSet<&BString> =
-                        target.iter().map(|e| &e.path).collect();
-                    let leaving = old.iter().map(|e| &e.path).filter(|p| !stays.contains(p));
-                    if !self.respells(&entry.path, leaving)? {
-                        let tracked = old.iter().map(|e| &e.path);
-                        return Err(self.why_in_the_way(&entry.path, tracked)?.into());
-                    }
+                    self.ignored_in_the_way(&entry.path, &tracked, &mut rules)?;
                 }
                 _ => {}
             }
@@ -131,15 +143,16 @@ impl NativeRepo<'_> {
         let old_paths: std::collections::HashSet<&[u8]> =
             old.iter().map(|e| e.path.as_slice()).collect();
         let same = unchanged(old, target);
-        let respelled = self.respelled_by(&Coming::of(old, target, &same));
-        let respelled = respelled.map_err(plainly)?;
+        let respelled = self.respelled(&Coming::of(old, target, &same))?;
         let tracked = |p: &[u8]| old_paths.contains(p) || respelled.contains_key(p);
-        let paths: std::collections::BTreeSet<_> = old
-            .iter()
-            .chain(target)
-            .map(|e| &e.path)
-            .filter(|p| !same.contains(p.as_slice()))
-            .collect();
+        let mut rules = self.rules();
+        // an ignored file where a directory is needed goes as a tracked
+        // file that leaves does
+        let standing = self.standing_of(old, target, &tracked)?;
+        let tracked = |p: &[u8]| tracked(p) || standing.gives_way(p);
+        let changed = old.iter().chain(target).map(|e| &e.path);
+        let changed = changed.filter(|p| !same.contains(p.as_slice()));
+        let paths: std::collections::BTreeSet<_> = changed.chain(&standing.given_way).collect();
         let gitlinks: std::collections::HashSet<&BString> = old
             .iter()
             .chain(target)
@@ -151,7 +164,6 @@ impl NativeRepo<'_> {
         // paths found as a file or symlink: the preflight has made sure
         // nothing but a tracked path stands above another as a non-directory
         let mut files_on_disk: std::collections::HashSet<&[u8]> = std::collections::HashSet::new();
-        let mut visible = Visible::default();
         let mut ignored = Vec::new();
         let mut files = Vec::new();
         let mut planned = std::collections::HashMap::new();
@@ -187,7 +199,7 @@ impl NativeRepo<'_> {
                 continue;
             }
             if directory && after.as_ref().is_some_and(|s| s.mode != 0o160000) {
-                ignored.extend(self.ignored_in_the_way(path, &tracked, &mut visible)?);
+                ignored.extend(self.ignored_in_the_way(path, &tracked, &mut rules)?);
             }
             // a file that stays as it is under another spelling of its
             // name, or of a directory above it, is written again
@@ -244,15 +256,6 @@ fn target_index(target: &[WorkEntry]) -> Res<Index> {
     Ok(index)
 }
 
-/// A refusal as a checkout says what stands in its way: as its own
-/// failure, like a file that is not tracked.
-fn plainly(error: Box<dyn std::error::Error>) -> Box<dyn std::error::Error> {
-    match error.downcast::<crate::machine::Failure>() {
-        Ok(refusal) => refusal.message.into(),
-        Err(other) => other,
-    }
-}
-
 /// Says of a submodule directory left in place what git says. A command
 /// that answers in JSON has no place for it.
 pub(super) fn left_in_place(path: &BString) -> Res<()> {
@@ -261,15 +264,6 @@ pub(super) fn left_in_place(path: &BString) -> Res<()> {
         crate::diagnostics::emit(said.as_bytes())?;
     }
     Ok(())
-}
-
-/// Removes the directory of a submodule at `abs`, which was empty when
-/// the checkout was planned; one that holds something by now stays.
-pub(super) fn remove_left_empty(abs: &Path, path: &BString) -> Res<()> {
-    match std::fs::remove_dir(abs) {
-        Err(e) if e.kind() == std::io::ErrorKind::DirectoryNotEmpty => left_in_place(path),
-        removed => Ok(removed?),
-    }
 }
 
 pub(super) fn holds_untracked(path: &BString) -> Box<dyn std::error::Error> {

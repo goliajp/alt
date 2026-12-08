@@ -228,6 +228,7 @@ fn a_tree_with_more_directories_than_there_are_watches_is_not_watched() {
     // the root, a, docs, src, src/deep, src/deep/er
     fixture(dir.path());
     let snapshot = Snapshot::of_index(&index_of(dir.path()), b"one", ALGO, None);
+    std::fs::create_dir(dir.path().join(".alt")).unwrap();
     for most in [0, 1, 5] {
         let refused = start(dir.path(), most, &snapshot).err().unwrap();
         assert_eq!(refused.raw_os_error(), Some(ENOSPC), "{most} watches");

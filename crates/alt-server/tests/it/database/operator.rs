@@ -1,5 +1,6 @@
 mod accounts;
 mod change_links;
+mod keys;
 mod maintenance;
 mod observability;
 mod observed;
@@ -12,12 +13,13 @@ mod serving;
 mod unread;
 mod upgrade;
 use super::*;
+use alt_os::process::{Command, Stdio};
 use alt_server::operator::{Config, HttpBounds};
 use observed::{ObservedServer, ServerProcess};
 use std::{
     io::{BufRead, BufReader},
     path::PathBuf,
-    process::{Command, Output, Stdio},
+    process::Output,
 };
 
 struct OperatorDb {
@@ -101,6 +103,7 @@ impl OperatorDb {
     }
     fn command(&self) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_alt-server"));
+        alt_testutil::apart(&mut command);
         command
             .arg("--config")
             .arg(&self.config)

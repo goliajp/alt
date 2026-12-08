@@ -267,7 +267,7 @@ fn listed(path: &Path) -> Vec<String> {
 #[test]
 fn the_list_of_a_rebase_with_merges_is_the_one_git_writes_and_is_run_as_edited() {
     let pair = merged_history();
-    let scripts = alt_os::temp::tempdir().unwrap();
+    let scripts = crate::scene::Scene::new();
     // the editor keeps what it was shown and leaves out the merge of cousin
     let edit = |name: &str| {
         let (script, shown) = (
@@ -278,9 +278,7 @@ fn the_list_of_a_rebase_with_merges_is_the_one_git_writes_and_is_run_as_edited()
             "#!/bin/sh\ncp \"$1\" '{}'\ngrep -v '^merge.* cousin' \"$1\" >\"$1.new\"\nmv \"$1.new\" \"$1\"\n",
             shown.display()
         );
-        std::fs::write(&script, text).unwrap();
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::write_program(&script, &text);
         (script, shown)
     };
     let (ours, shown_ours) = edit("ours");
@@ -316,7 +314,7 @@ fn the_list_of_a_rebase_with_merges_is_the_one_git_writes_and_is_run_as_edited()
 #[test]
 fn a_parallel_workspace_makes_its_merges_again_and_leaves_the_others_alone() {
     let pair = merged_history();
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(&pair.alt, &["switch", "main"]));
     ok(alt(

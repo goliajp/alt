@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 use std::sync::Arc;
 
 use alt_lfs::Pointer;
@@ -24,7 +24,7 @@ fn alt(repo: &Path, args: &[&str]) -> Output {
 }
 
 fn git(repo: &Path, args: &[&str]) -> String {
-    let o = Command::new("git")
+    let o = alt_testutil::git_command()
         .current_dir(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -170,7 +170,7 @@ fn adding_an_lfs_path_commits_the_pointer_git_lfs_would() {
 }
 
 /// Serves `objects` through a minimal batch API; returns the repo URL.
-fn serve(objects: HashMap<String, Vec<u8>>) -> String {
+pub(crate) fn serve(objects: HashMap<String, Vec<u8>>) -> String {
     let server = Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap());
     let base = format!("http://{}", server.server_addr());
     let repo = format!("{base}/team/repo");

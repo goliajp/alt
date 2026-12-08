@@ -62,7 +62,7 @@ fn commits_are_shown_by_the_accounts_they_count_as_in_a_real_browser() {
         .set_account_state(by, "gone", AccountState::Disabled))
     .unwrap();
 
-    let temp = alt_os::temp::tempdir().unwrap();
+    let temp = crate::scene::Scene::new();
     let work = temp.path();
     git(
         work,

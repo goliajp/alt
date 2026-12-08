@@ -70,7 +70,7 @@ fn a_pack_that_needs_more_memory_than_packs_are_verified_in_is_refused_and_told_
 /// is let go of, however the test ends: a push that waits would be left waiting.
 /// It is ended once: once its first process is waited for, its number may be
 /// another group's.
-struct Group(Option<std::process::Child>);
+struct Group(Option<alt_os::process::Child>);
 
 impl Group {
     /// ends every process of the group, and waits for the first of them
@@ -96,7 +96,6 @@ impl Drop for Group {
 #[test]
 #[ignore = "requires isolated PostgreSQL, loopback HTTP and real Git; exercised by server acceptance and closing gate"]
 fn a_push_that_waits_for_memory_leaves_the_line_once_its_client_is_gone() {
-    use std::os::unix::process::CommandExt;
     let f = Fixture::new();
     let (factory, mut options) = Running::parts(&f, None, vec![]);
     // the push would wait for half of this
@@ -110,7 +109,7 @@ fn a_push_that_waits_for_memory_leaves_the_line_once_its_client_is_gone() {
     let others = memory.take(memory.all()).unwrap();
     // git and what it runs for it, in a group of their own
     let auth = alt_base64::STANDARD.encode(format!("alt:{}", f.token));
-    let pushing = Command::new("git")
+    let pushing = alt_testutil::git_command()
         .args([
             "-c",
             &format!("http.extraHeader=Authorization: Basic {auth}"),
@@ -120,7 +119,7 @@ fn a_push_that_waits_for_memory_leaves_the_line_once_its_client_is_gone() {
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_TERMINAL_PROMPT", "0")
-        .stderr(std::process::Stdio::null())
+        .stderr(alt_os::process::Stdio::null())
         .process_group(0)
         .spawn()
         .unwrap();

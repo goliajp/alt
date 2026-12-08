@@ -1,5 +1,6 @@
 //! Which directories of a watched tree take a watch.
 
+use std::collections::HashSet;
 use std::ffi::{CString, OsStr};
 use std::io;
 use std::os::fd::AsRawFd;
@@ -10,7 +11,7 @@ use std::sync::Arc;
 use alt_os::sys;
 
 use super::beneath;
-use super::os::{Check, ENOSPC, Tracked, WATCHED, Watcher, gone, join};
+use super::os::{ENOSPC, Tracked, WATCHED, Watcher, gone, join};
 use crate::delta::Seen;
 use crate::ignore::{self, IgnoreLayer, IgnoreStack};
 
@@ -31,6 +32,20 @@ fn rules(abs: &Path, rel: &[u8]) -> io::Result<Option<Arc<IgnoreLayer>>> {
     }
 }
 
+/// What is noted of each watch put on a directory while the watches are
+/// gone over after events were lost.
+#[derive(Default)]
+pub(super) struct Check {
+    /// the file system of the tree marks none of its directories to
+    /// fold case: found out of the first, and asked of no other
+    pub(super) markless: bool,
+    pub(super) on: bool,
+    /// the watches found in place
+    pub(super) found: HashSet<i32>,
+    /// the directories that had no watch, or another
+    pub(super) fresh: Vec<Vec<u8>>,
+}
+
 /// Whether the watches were put where `set` meant to put them: `false`
 /// when a directory or an ignore file could not be read, which a scan
 /// fails on as well. The watches are then gone over after a scan of
@@ -39,6 +54,7 @@ pub(super) fn unread(set: io::Result<()>) -> io::Result<bool> {
     match set {
         Ok(()) => Ok(true),
         Err(e) if e.raw_os_error() == Some(ENOSPC) => Err(e),
+        Err(e) if e.kind() == io::ErrorKind::Unsupported => Err(e),
         Err(_) => Ok(false),
     }
 }
@@ -93,6 +109,31 @@ impl Watcher {
         Ok(stack)
     }
 
+    /// Fails for a tree one of whose directories `dirs` is marked to fold
+    /// case: an event names a file as it is spelled where it lies, which
+    /// in such a directory need not be how the index has it. No directory
+    /// is asked once the file system is found to have no such mark.
+    pub(super) fn ensure_unmarked(&mut self, mut dirs: Vec<Vec<u8>>) -> io::Result<()> {
+        dirs.sort();
+        dirs.dedup();
+        for dir in &dirs {
+            if self.check.markless {
+                break;
+            }
+            match crate::control::marked::mark_of(&self.root.join(OsStr::from_bytes(dir))) {
+                Some(true) => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::Unsupported,
+                        "a directory of the tree is marked to fold case",
+                    ));
+                }
+                Some(false) => {}
+                None => self.check.markless = true,
+            }
+        }
+        Ok(())
+    }
+
     /// Puts a watch on the directory `rel`, which is at `abs`; `false` for
     /// one beneath the root that is gone by now.
     fn watch(&mut self, abs: &Path, rel: &[u8]) -> io::Result<bool> {
@@ -106,6 +147,9 @@ impl Watcher {
                 false => Err(e),
             };
         }
+        // an event names a file as it is spelled where it lies, which in
+        // a directory that folds case need not be how the index has it
+        self.ensure_unmarked(vec![rel.to_vec()])?;
         let was = self.dirs.insert(wd, rel.to_vec());
         if self.check.on {
             self.check.found.insert(wd);
@@ -148,7 +192,7 @@ impl Watcher {
             for entry in entries {
                 let entry = entry?;
                 let name = entry.file_name();
-                if crate::control::outside(rel.is_empty(), name.as_encoded_bytes()) {
+                if crate::control::outside(name.as_encoded_bytes()) {
                     continue;
                 }
                 match entry.file_type() {

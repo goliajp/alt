@@ -11,7 +11,8 @@ impl NativeRepo<'_> {
     /// them on top of the current branch, then commit with the
     /// original author and message; `noted` adds git's `-x` line,
     /// `(cherry picked from commit <oid>)`. Returns `Ok(true)` when the
-    /// 3-way merge stops in conflict (caller maps to exit code 1).
+    /// 3-way merge stops in conflict, or with nothing to commit (caller
+    /// maps to exit code 1).
     pub fn cherry_pick(
         &mut self,
         rev: &str,
@@ -22,7 +23,7 @@ impl NativeRepo<'_> {
         self.ensure_topic_branch_or_unborn("cherry-pick")?;
         let repo = self.store.git_view()?;
         let target_oid = repo
-            .rev_parse(rev)?
+            .rev_parse(&pathspec::at_head(&self.head_ref, rev))?
             .ok_or_else(|| settings::fatal(format!("bad revision '{rev}'")))?;
         let target_commit = repo.read_commit(&target_oid)?;
         let target_parent = target_commit
@@ -48,6 +49,7 @@ impl NativeRepo<'_> {
         // the side picked is named in a conflict as git names it
         let theirs = format!("{} ({})", &label[..7], self.subject_of(target_oid)?);
         let resolved = self.merge_trees(&base_entries, &ours_entries, &theirs_entries, &theirs)?;
+        self.ensure_resolved_free(&ours_entries, &resolved, "fatal: cherry-pick failed\n", 128)?;
         self.store.odb.flush()?;
 
         if resolved.iter().any(|r| r.conflicted) {
@@ -77,14 +79,12 @@ impl NativeRepo<'_> {
         let algo = self.store.algo()?;
         let tree = write_tree(&mut self.store.odb, &entries, algo)?;
 
-        // Did the cherry-pick actually change anything? If the resulting
-        // tree matches HEAD's, there's nothing to commit.
+        // a pick that leaves the tree as it is stops and waits, as git's does
         if head_commit.tree() == Some(tree) {
-            writeln!(
-                out,
-                "Already applied; nothing to commit (cherry pick is empty)."
-            )?;
-            return Ok(false);
+            self.start_cherry_pick(target_oid, head_oid, noted)?;
+            self.settle_state()?;
+            self.say_pick_is_empty(target_oid, json, out)?;
+            return Ok(true);
         }
 
         // Apply the new tree to the working tree + index, just like

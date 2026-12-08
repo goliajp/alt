@@ -5,10 +5,11 @@
 //! both cannot stand there: it is refused before anything is written,
 //! and an import checks out what a clone by git leaves of it.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::os::unix::fs::MetadataExt;
 
-use super::asked::{self, Asked};
+use super::asking::Asking;
+use super::near::Nearby;
 use super::*;
 
 /// A file, to the file system.
@@ -16,10 +17,6 @@ type File = (u64, u64);
 
 /// The path that has each file.
 type Files<'p> = HashMap<File, &'p BString>;
-
-/// The paths an import leaves out of the tree, and each group of paths
-/// that met, those that stay first.
-pub(in crate::native) type LeftOut = (HashSet<Vec<u8>>, Vec<Vec<BString>>);
 
 /// What a checkout is about to do, by its paths.
 pub(in crate::native) struct Coming<'a> {
@@ -29,9 +26,21 @@ pub(in crate::native) struct Coming<'a> {
     pub(in crate::native) leave: Vec<&'a BString>,
     /// every path the tree holds once it is done
     pub(in crate::native) held: Vec<&'a BString>,
+    /// the paths it brings: those it holds or leaves a file at that
+    /// the index did not have
+    pub(in crate::native) new: Vec<&'a BString>,
 }
 
 impl<'a> Coming<'a> {
+    /// Which of the paths that come may be, or lie beneath or above,
+    /// another spelling of a path that leaves or stays, told from the
+    /// names alone.
+    fn nearby(&self) -> Nearby<'a> {
+        let others = self.leave.iter().chain(&self.held);
+        let come = self.come.iter().map(|(path, _)| path.as_slice());
+        Nearby::of(come, others.map(|path| path.as_slice()))
+    }
+
     /// The checkout that turns the tree of `old` into that of `target`,
     /// leaving the paths `same` as they are.
     pub(in crate::native) fn of(
@@ -40,7 +49,9 @@ impl<'a> Coming<'a> {
         same: &HashSet<&[u8]>,
     ) -> Self {
         let stays: HashSet<&[u8]> = target.iter().map(|e| e.path.as_slice()).collect();
+        let had: HashSet<&[u8]> = old.iter().map(|e| e.path.as_slice()).collect();
         let changed = target.iter().filter(|e| !same.contains(e.path.as_slice()));
+        let new = target.iter().map(|e| &e.path);
         Coming {
             come: changed.map(|e| (&e.path, e.mode == 0o160000)).collect(),
             leave: old
@@ -49,6 +60,7 @@ impl<'a> Coming<'a> {
                 .filter(|p| !stays.contains(p.as_slice()))
                 .collect(),
             held: target.iter().map(|e| &e.path).collect(),
+            new: new.filter(|p| !had.contains(p.as_slice())).collect(),
         }
     }
 }
@@ -73,65 +85,11 @@ pub(in crate::native) fn respell(changes: &mut [FileChange], respelled: &Respell
 
 /// Why a path is not checked out beside the path `other` that the tree
 /// keeps: one is a file where the other needs a directory of that name.
-fn one_name(path: &BString, other: &BString) -> Box<dyn std::error::Error> {
+pub(super) fn one_name(path: &BString, other: &BString) -> Box<dyn std::error::Error> {
     let why = format!(
-        "'{path}' and '{other}' meet in one name here, where names that differ in case are one name: a tree that holds both is not checked out"
+        "'{path}' and '{other}' meet in one name here, where the file system takes the two spellings for one: a tree that holds both is not checked out"
     );
     crate::machine::Failure::refusal("precondition_failed", why).into()
-}
-
-/// Names of one directory that the file system takes for one, a file
-/// among them: the paths that are such files, and the paths beneath such
-/// names, as indexes into the paths asked about.
-struct Clash {
-    files: Vec<usize>,
-    beneath: Vec<usize>,
-}
-
-/// Sorts `items`, each the rest of a path below one directory and the
-/// index of the path, by the name they begin with, and tells in
-/// `clashes` where names that are one name have a file among them.
-fn sort(
-    root: &Path,
-    items: Vec<(&[u8], usize)>,
-    asked: &mut Option<Asked>,
-    clashes: &mut Vec<Clash>,
-) -> Res<()> {
-    type Named<'p> = (Option<usize>, Vec<(&'p [u8], usize)>);
-    let mut names: BTreeMap<&[u8], Named> = BTreeMap::new();
-    for (rest, index) in items {
-        match rest.iter().position(|b| *b == b'/') {
-            Some(at) => {
-                let below = &mut names.entry(&rest[..at]).or_default().1;
-                below.push((&rest[at + 1..], index));
-            }
-            None => names.entry(rest).or_default().0 = Some(index),
-        }
-    }
-    let groups = match names.len() {
-        0 | 1 => vec![names.keys().copied().collect()],
-        _ => {
-            if asked.is_none() {
-                *asked = Some(Asked::at(root)?);
-            }
-            let asked = asked.as_ref().expect("just made");
-            asked.grouped(names.keys().copied())?
-        }
-    };
-    for group in groups {
-        let files: Vec<usize> = group.iter().filter_map(|name| names[name].0).collect();
-        let below: Vec<(&[u8], usize)> = group
-            .iter()
-            .flat_map(|name| names[name].1.clone())
-            .collect();
-        if group.len() > 1 && !files.is_empty() {
-            let beneath = below.iter().map(|(_, index)| *index).collect();
-            clashes.push(Clash { files, beneath });
-        } else if !below.is_empty() {
-            sort(root, below, asked, clashes)?;
-        }
-    }
-    Ok(())
 }
 
 impl NativeRepo<'_> {
@@ -146,13 +104,46 @@ impl NativeRepo<'_> {
         Ok(files)
     }
 
+    /// The files in the directory at `path` that are none of `leave`,
+    /// each with what it is to the file system.
+    fn found_beneath(&self, path: &BString, leave: &HashSet<&[u8]>) -> Res<Vec<(BString, File)>> {
+        let mut found = Vec::new();
+        for inner in self.files_beneath(path)? {
+            if !leave.contains(inner.as_slice())
+                && let Some(file) = self.file_there(&inner)?
+            {
+                found.push((inner, file));
+            }
+        }
+        Ok(found)
+    }
+
+    /// What every command that brings paths asks before it writes: that
+    /// no path it brings is, here, the name of a path that stays; and
+    /// where a path that comes meets the file of a path that leaves
+    /// under another spelling of its name.
+    pub(in crate::native) fn respelled_by(&self, coming: &Coming) -> Res<Respelled> {
+        let mut asking = Asking::new(self);
+        self.ensure_names_apart(coming, &mut asking)?;
+        self.respelled_of(coming, &mut asking)
+    }
+
+    /// [`respelled_by`](Self::respelled_by) for the checkout that has
+    /// asked already, and is now worked out.
+    pub(in crate::native) fn respelled(&self, coming: &Coming) -> Res<Respelled> {
+        self.respelled_of(coming, &mut Asking::new(self))
+    }
+
     /// Where a path that comes meets the file of a path that leaves under
     /// another spelling of its name: a file where it needs a directory,
     /// or a directory where it is a file. Refused where the file met is
-    /// that of a path the tree keeps.
-    pub(in crate::native) fn respelled_by(&self, coming: &Coming) -> Res<Respelled> {
-        let mut respelled = Respelled::new();
-        if !self.folds()? {
+    /// that of a path the tree keeps. A path is looked at only where
+    /// its name may be a spelling of another's, and a directory above
+    /// it, asked itself, takes two names for one.
+    pub(super) fn respelled_of(&self, coming: &Coming, asking: &mut Asking) -> Res<Respelled> {
+        let (mut respelled, nearby) = (Respelled::new(), coming.nearby());
+        asking.known(|known| known.near_asked = true);
+        if !nearby.any() {
             return Ok(respelled);
         }
         let leave: HashSet<&[u8]> = coming.leave.iter().map(|p| p.as_slice()).collect();
@@ -171,6 +162,9 @@ impl NativeRepo<'_> {
         };
         for (path, submodule) in &coming.come {
             let bytes = path.as_slice();
+            if !nearby.near(bytes) || !asking.takes_above(bytes)? {
+                continue;
+            }
             let mut below_file = false;
             for at in (0..bytes.len()).filter(|at| bytes[*at] == b'/') {
                 let parent = BString::from(bytes[..at].to_vec());
@@ -187,13 +181,8 @@ impl NativeRepo<'_> {
             if below_file || *submodule {
                 continue;
             }
-            for inner in self.files_beneath(path)? {
-                if leave.contains(inner.as_slice()) {
-                    continue;
-                }
-                if let Some(file) = self.file_there(&inner)? {
-                    met(inner, file, path)?;
-                }
+            for (inner, file) in self.found_beneath(path, &leave)? {
+                met(inner, file, path)?;
             }
         }
         Ok(respelled)
@@ -216,89 +205,59 @@ impl NativeRepo<'_> {
         };
         let found = BString::from(found.clone());
         let why = format!(
-            "'{found}' is the file of '{tracked}' here, where names that differ in case are one name: a merge that stops with conflicts does not put a file and a directory of one name in each other's place"
+            "'{found}' is the file of '{tracked}' here, where the file system takes the two spellings for one: a merge that stops with conflicts does not put a file and a directory of one name in each other's place"
         );
         Err(crate::machine::Failure::refusal("precondition_failed", why).into())
     }
+}
 
-    /// The clashes among `paths`, which are in the order of an index.
-    fn clashes(&self, paths: &[&BString]) -> Res<Vec<Clash>> {
-        let items = paths.iter().enumerate();
-        let items = items
-            .map(|(index, path)| (path.as_slice(), index))
-            .collect();
-        let mut clashes = Vec::new();
-        sort(&self.root, items, &mut None, &mut clashes)?;
-        Ok(clashes)
-    }
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    /// Refuses a checkout that brings two paths of which one is a file
-    /// where the other, to the file system, has a file or a directory of
-    /// the same name.
-    pub(in crate::native) fn ensure_new_apart(&self, coming: &Coming) -> Res<()> {
-        match self.folds()? {
-            true => self.new_apart(coming),
-            false => Ok(()),
+    fn coming<'a>(come: &'a [BString], leave: &'a [BString], held: &'a [BString]) -> Coming<'a> {
+        Coming {
+            come: come.iter().map(|path| (path, false)).collect(),
+            leave: leave.iter().collect(),
+            held: held.iter().collect(),
+            new: Vec::new(),
         }
     }
 
-    /// The checks of a tree that comes into a directory which has no
-    /// `.alt` yet to tell by whether names fold there: those of a
-    /// checkout, and that no two of its paths meet where the directory
-    /// itself, asked, takes their names for one.
-    pub(in crate::native) fn ensure_tree_can_come(&self, target: &[WorkEntry]) -> Res<()> {
-        self.preflight_checkout(&[], target)?;
-        if !self.folds()? && asked::folds_in(&self.root)? {
-            self.new_apart(&Coming::of(&[], target, &HashSet::new()))?;
-        }
-        Ok(())
+    fn paths(of: &[&str]) -> Vec<BString> {
+        of.iter().map(|path| BString::from(*path)).collect()
     }
 
-    fn new_apart(&self, coming: &Coming) -> Res<()> {
-        let paths: Vec<&BString> = coming.come.iter().map(|(path, _)| *path).collect();
-        match self.clashes(&paths)?.first() {
-            Some(clash) => {
-                let file = paths[clash.files[0]];
-                let others = clash.files[1..].iter().chain(&clash.beneath);
-                let other = paths[*others.min().expect("a clash is of two names")];
-                Err(one_name(file, other))
-            }
-            None => Ok(()),
+    #[test]
+    fn names_may_be_spellings_of_one_another_only_where_they_differ_in_case_down_to_a_step() {
+        let held = paths(&["Makefile", "src/a.rs", "src/sub/b.rs", "doc/x"]);
+        let none = paths(&[]);
+        // what comes is spelled as what stays is, or is near none of it
+        let come = paths(&["src/a.rs", "src/sub/c.rs", "new/file"]);
+        assert!(!coming(&come, &none, &held).nearby().any());
+        // a file of another case, a directory of another case, and a
+        // file where a directory of another case is
+        for near in ["makefile", "SRC/new.rs", "src/SUB", "Doc"] {
+            let come = paths(&[near]);
+            assert!(
+                coming(&come, &none, &held).nearby().near(near.as_bytes()),
+                "{near}"
+            );
+            assert!(
+                coming(&come, &held, &none).nearby().near(near.as_bytes()),
+                "{near}"
+            );
         }
-    }
-
-    /// What a clone by git leaves out of the tree of `entries` on a file
-    /// system where a file and a directory in it have one name: of such
-    /// names the path written last stays, with the paths beneath it. The
-    /// paths left out, and each group of paths that met, those that stay
-    /// first.
-    pub(in crate::native) fn left_out(&self, entries: &[WorkEntry]) -> Res<LeftOut> {
-        let mut out: HashSet<Vec<u8>> = HashSet::new();
-        let mut groups = Vec::new();
-        if !self.folds()? {
-            return Ok((out, groups));
-        }
-        loop {
-            let live = entries.iter().map(|e| &e.path);
-            let live: Vec<&BString> = live.filter(|p| !out.contains(p.as_slice())).collect();
-            let clashes = self.clashes(&live)?;
-            let mut clashes = clashes.iter().filter(|c| !c.beneath.is_empty()).peekable();
-            if clashes.peek().is_none() {
-                return Ok((out, groups));
-            }
-            for clash in clashes {
-                let last = *clash.files.iter().max().expect("a clash has a file");
-                let after = clash.beneath.iter().filter(|index| **index > last);
-                let mut stay: Vec<usize> = after.copied().collect();
-                if stay.is_empty() {
-                    stay.push(last);
-                }
-                let all = clash.files.iter().chain(&clash.beneath);
-                let gone: Vec<usize> = all.copied().filter(|i| !stay.contains(i)).collect();
-                out.extend(gone.iter().map(|index| live[*index].to_vec()));
-                let group = stay.iter().chain(&gone).map(|index| live[*index].clone());
-                groups.push(group.collect());
-            }
-        }
+        // two that come together
+        let both = paths(&["n/a", "N/b", "far/c"]);
+        let nearby = coming(&both, &none, &held).nearby();
+        assert!(nearby.near(b"n/a") && nearby.near(b"N/b") && !nearby.near(b"far/c"));
+        // and any letter beyond the plain ones, which the names do not tell of
+        assert!(coming(&paths(&["caf\u{e9}"]), &none, &held).nearby().any());
+        assert!(
+            coming(&paths(&["plain"]), &paths(&["\u{e9}"]), &none)
+                .nearby()
+                .near(b"plain")
+        );
     }
 }

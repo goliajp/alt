@@ -15,6 +15,7 @@ use super::*;
 mod leave;
 mod merges;
 mod plan;
+mod refused;
 mod run;
 mod state;
 mod steps;
@@ -43,7 +44,7 @@ impl NativeRepo<'_> {
         }
         let repo = self.store.git_view()?;
         let onto = repo
-            .rev_parse(upstream)?
+            .rev_parse(&pathspec::at_head(&self.head_ref, upstream))?
             .ok_or_else(|| format!("rebase: bad revision '{upstream}'"))?;
         let orig = self
             .store
@@ -99,9 +100,10 @@ impl NativeRepo<'_> {
         json: bool,
         out: &mut impl Write,
     ) -> Res<bool> {
+        self.forget_step_refused()?;
         while !state.todo.is_empty() {
             let step = state.todo.remove(0);
-            if let Some(stopped) = self.run_step(&mut state, step, json, out)? {
+            if let Some(stopped) = self.step(&mut state, step, json, out)? {
                 return Ok(stopped);
             }
         }

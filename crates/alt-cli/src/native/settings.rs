@@ -98,7 +98,7 @@ impl NativeRepo<'_> {
     /// says so itself.
     pub fn ensure_exclude_files_to_pick(&self, rev: &str) -> Res<()> {
         let repo = alt_repo::Repository::discover(&self.store.alt_dir)?;
-        match repo.rev_parse(rev)? {
+        match repo.rev_parse(&pathspec::at_head(&self.head_ref, rev))? {
             Some(_) => self.ensure_exclude_files(),
             None => Ok(()),
         }
@@ -163,9 +163,5 @@ pub(super) fn ensure_exclude_files(
 
 /// What the system calls `error`, as git says it: without its number.
 pub(super) fn reason(error: &std::io::Error) -> String {
-    let said = error.to_string();
-    match said.find(" (os error") {
-        Some(at) => said[..at].to_owned(),
-        None => said,
-    }
+    alt_os::sys::error_text(error)
 }

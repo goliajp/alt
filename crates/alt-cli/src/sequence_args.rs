@@ -84,6 +84,9 @@ pub struct Merge {
     /// editor, so this is already the default; accepted as in git)
     #[arg(long = "no-edit")]
     pub as_it_is: bool,
+    /// The message of the merge commit, where one is made
+    #[arg(short = 'm', long, value_name = "MESSAGE", hint = none, conflicts_with_all = ["abort_merge", "continue_merge", "quit_merge"])]
+    pub message: Option<String>,
     /// Emit a structured JSON result instead of the human lines
     #[arg(long)]
     pub json: bool,
@@ -125,4 +128,19 @@ pub struct Tag {
     /// JSON output for list mode (ignored otherwise).
     #[arg(long)]
     pub json: bool,
+    /// List the tags; NAME, REV and what follows them are then
+    /// patterns, and a tag is listed where one of them matches its name.
+    #[arg(short = 'l', long, id = "list_tags", conflicts_with_all = ["delete", "annotate", "message"])]
+    pub list: bool,
+    /// More patterns of a listing
+    #[arg(hint = none, requires = "list_tags")]
+    pub more_patterns: Vec<String>,
+}
+
+impl Tag {
+    /// The patterns of a listing; `None` where the command is no listing.
+    pub fn patterns(&self) -> Option<Vec<String>> {
+        let given = [&self.name, &self.rev].into_iter().flatten();
+        (self.list).then(|| given.chain(&self.more_patterns).cloned().collect())
+    }
 }

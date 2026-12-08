@@ -2,6 +2,7 @@
 //! make one, and those that are about a file or about this program.
 
 use super::*;
+use alt_server_store::EmailKeys;
 
 /// What the action of `args` gives, where it is one of these.
 pub(super) fn execute(args: &Args) -> Result<Option<Value>> {
@@ -111,21 +112,27 @@ pub(super) fn execute(args: &Args) -> Result<Option<Value>> {
         number,
     } = &args.command
     {
-        if *number == 0 || *number > i32::MAX as u32 {
-            return Err(Error::Config("--number is 1 or above"));
-        }
-        let mut seed = [0u8; 32];
-        alt_os::random::fill(&mut seed);
-        let (bytes, kind) = match kind {
-            SecretKind::ReceiptKey => (seed.to_vec(), "receipt_key"),
-            SecretKind::EmailKey => (
-                alt_server_store::EmailKeys::generate(*number).into_bytes(),
-                "email_key",
-            ),
-            SecretKind::Token => (format!("alt1_{}\n", hex(&seed)).into_bytes(), "token"),
-        };
-        operator::create_private(output, &bytes)?;
-        return Ok(Some(json!({"created":output,"kind":kind})));
+        return secret(kind, output, *number).map(Some);
     }
     Ok(None)
+}
+
+/// Writes a new secret of `kind`, of the number `number` where it has one,
+/// to `output`.
+fn secret(kind: &SecretKind, output: &std::path::Path, number: u32) -> Result<Value> {
+    if number == 0 || number > i32::MAX as u32 {
+        return Err(Error::Config("--number is 1 or above"));
+    }
+    let mut seed = [0u8; 32];
+    alt_os::random::fill(&mut seed).map_err(Error::Random)?;
+    let (bytes, kind) = match kind {
+        SecretKind::ReceiptKey => (seed.to_vec(), "receipt_key"),
+        SecretKind::EmailKey => {
+            let key = EmailKeys::generate(number).map_err(Error::Random)?;
+            (key.into_bytes(), "email_key")
+        }
+        SecretKind::Token => (format!("alt1_{}\n", hex(&seed)).into_bytes(), "token"),
+    };
+    operator::create_private(output, &bytes)?;
+    Ok(json!({"created":output,"kind":kind}))
 }

@@ -2,9 +2,9 @@
 //! a directory of its own for what it keeps for a while, and killed with
 //! the test.
 
+use alt_os::process::{Child, Command, Stdio};
 use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 pub(crate) struct Server {
@@ -59,7 +59,7 @@ pub(crate) fn spawn_server(repo_dir: &Path) -> Server {
 }
 
 pub(crate) fn spawn_server_with_env(env: &[(&str, &str)]) -> Server {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_altd-server"));
+    let mut cmd = crate::apart_command(env!("CARGO_BIN_EXE_altd-server"));
     cmd.args(["--bind", "127.0.0.1:0"]);
     for (k, v) in env {
         cmd.env(k, v);

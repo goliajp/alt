@@ -32,7 +32,7 @@ fn scan_worktree_skips_gitignored_paths() {
     let dir = alt_os::temp::tempdir().unwrap();
     setup(dir.path());
 
-    let entries = scan_worktree(dir.path(), HashAlgo::Sha1).unwrap();
+    let entries = scan_worktree(dir.path(), HashAlgo::Sha1, &[]).unwrap();
     let paths: Vec<String> = entries
         .iter()
         .map(|e| e.path.to_str_lossy().into_owned())
@@ -70,7 +70,7 @@ fn scan_worktree_respects_nested_gitignore() {
     std::fs::create_dir(dir.path().join("crate/target")).unwrap();
     std::fs::write(dir.path().join("crate/target/build"), b"output\n").unwrap();
 
-    let entries = scan_worktree(dir.path(), HashAlgo::Sha1).unwrap();
+    let entries = scan_worktree(dir.path(), HashAlgo::Sha1, &[]).unwrap();
     let paths: Vec<String> = entries
         .iter()
         .map(|e| e.path.to_str_lossy().into_owned())

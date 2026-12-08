@@ -1,7 +1,8 @@
 use super::*;
 use alt_bytes::BString;
 use alt_git_pack::PackWriter;
-use std::{path::PathBuf, process::Command};
+use alt_os::process::Command;
+use std::path::PathBuf;
 
 /// Only self-contained inert configuration crosses the task boundary. Values
 /// are never echoed in refusal diagnostics (they may contain credentials).

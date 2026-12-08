@@ -128,15 +128,29 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
+    /// Everything that refuses the checkout from `old` to `target`
+    /// before a file is written, a ref moved or anything else kept of
+    /// the command, under the lock of the workspace, which the command
+    /// holds from here on: what the checkout is to do, worked out.
+    pub(super) fn looked_checkout(
+        &mut self,
+        old: &[WorkEntry],
+        target: &[WorkEntry],
+    ) -> Res<CheckoutIntent> {
+        self.lock_workspace()?;
+        self.ensure_no_pending_recovery()?;
+        self.preflight_checkout(old, target)?;
+        let intent = self.prepare_checkout(old, target)?;
+        self.ensure_directories_replaceable(&intent)?;
+        Ok(intent)
+    }
+
     pub(super) fn recoverable_checkout(
         &mut self,
         old: &[WorkEntry],
         target: &[WorkEntry],
     ) -> Res<()> {
-        self.lock_workspace()?;
-        self.ensure_no_pending_recovery()?;
-        self.preflight_checkout(old, target)?;
-        let intent = self.prepare_checkout(old, target)?;
+        let intent = self.looked_checkout(old, target)?;
         self.record_and_checkout(intent)
     }
 
@@ -192,10 +206,14 @@ impl NativeRepo<'_> {
             .into());
         }
         self.ensure_directories_replaceable(intent)?;
+        let modes = self.keep_modes(intent, intent.files.iter())?;
         self.step_checkout(intent);
         // a state file that holds with this checkout is there before its files
         self.apply_state(false)?;
-        self.apply_changes(intent.files.iter())?;
+        let index = self.index()?;
+        let had: std::collections::HashSet<&[u8]> =
+            index.entries.iter().map(|e| e.path.as_slice()).collect();
+        self.apply_changes(intent.files.iter(), &modes, &|path| had.contains(path))?;
         let index = self.read_snapshot(&intent.index_after)?;
         crash_point!("checkout-index:before");
         durable_write(&self.index_path, &index)?;

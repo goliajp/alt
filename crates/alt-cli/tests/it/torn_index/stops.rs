@@ -38,7 +38,7 @@ fn adds_left_unsynced(dir: &Path) {
 /// After `stop` stopped on the conflict in `a.txt`, an add and a power
 /// cut that tears the index: the index the stop left is put back.
 fn stop_outlives_the_cut(stop: &[&str], go_on: &[&str]) {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     two_sides(dir);
     adds_left_unsynced(dir);

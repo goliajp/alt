@@ -1,6 +1,5 @@
 //! Answering only reads, whoever answers.
 
-use std::os::unix::net::UnixStream;
 use std::path::Path;
 
 use super::{alt, answer, asked, repository};
@@ -57,12 +56,15 @@ fn the_daemon_answers_as_the_command_itself_does() {
         assert_eq!(asked(root, line, true), answer(root, line), "{line}");
     }
     let sock = root.join(".alt").join("daemon.sock");
-    assert!(UnixStream::connect(&sock).is_ok(), "no daemon came up");
+    assert!(
+        alt_os::socket::connect_at_once(&sock).is_ok(),
+        "no daemon came up"
+    );
 }
 
 #[test]
 fn operations_that_were_never_synced_are_passed_over_without_a_word() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     power_cut(dir.path(), Lost::NotesCommit);
     // `answer` holds every answer to an empty stderr
     assert_eq!(

@@ -13,7 +13,7 @@ fn pkt(line: &str) -> Vec<u8> {
 }
 
 fn curl(dir: &Path, args: &[&str]) -> String {
-    let out = std::process::Command::new("curl")
+    let out = alt_os::process::Command::new("curl")
         .current_dir(dir)
         .args(["-sS", "--max-time", "60"])
         .args(args)
@@ -74,7 +74,7 @@ fn a_signed_push_is_taken_over_the_nonce_and_the_repository_it_is_for_and_once()
     let tmp = alt_os::temp::tempdir().unwrap();
     let origin = tmp.path().join("origin");
     repository(&origin);
-    let (sec, public) = alt_sign::SecretKey::generate();
+    let (sec, public) = alt_sign::SecretKey::generate().unwrap();
     fs::create_dir_all(origin.join(".alt/trust")).unwrap();
     fs::write(origin.join(".alt/trust/alice.pub"), public.to_text()).unwrap();
     fs::write(
@@ -158,7 +158,7 @@ fn a_signed_push_is_taken_over_the_nonce_and_the_repository_it_is_for_and_once()
 fn a_server_told_where_it_is_reached_takes_a_signed_push_for_that_address_only() {
     let tmp = alt_os::temp::tempdir().unwrap();
     let dir = tmp.path();
-    let (sec, public) = alt_sign::SecretKey::generate();
+    let (sec, public) = alt_sign::SecretKey::generate().unwrap();
     let made = |name: &str| {
         let origin = dir.join(name);
         repository(&origin);

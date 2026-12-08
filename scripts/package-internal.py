@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import runpy
 import shutil
 import stat
@@ -68,15 +69,13 @@ def inputs():
     # generator, and packaged documents. It is not a claim of a hermetic build.
     paths = {ROOT / name for name in PAYLOAD.values()}
     paths.update(ROOT / name for name in ["Cargo.toml", "Cargo.lock", "scripts/package-internal.py",
-                                         "scripts/gate.sh", "scripts/test-gate.py", "scripts/test-package.py",
-                                         "scripts/test-package-images.py",
-                                         "scripts/test-package-licenses.py",
-                                         "scripts/test-package-manage.py",
-                                         "scripts/test-package-shell.py",
-                                         "scripts/with-test-postgres.sh",
-                                         "scripts/with-test-postgres-native.sh",
-                                         "scripts/package-server.py",
-                                         "crates/alt-server/example-config.json"])
+                                         "scripts/gate.sh", "scripts/llm-isolation.sh", "scripts/test-gate.py",
+                                         "scripts/test-gate-isolation.py", "scripts/test-package.py",
+                                         "scripts/test-package-glibc.py", "scripts/test-package-images.py",
+                                         "scripts/test-package-licenses.py", "scripts/test-package-manage.py",
+                                         "scripts/test-package-shell.py", "scripts/with-test-postgres.sh",
+                                         "scripts/with-test-postgres-native.sh", "scripts/package-server.py",
+                                         "scripts/package-linux.sh", "crates/alt-server/example-config.json"])
     # The server's browser assets are executable product inputs, including the
     # independently versioned shared UI archive. Never fingerprint node_modules
     # or generated dist output as though it were the source of the build.
@@ -126,6 +125,63 @@ def inputs():
     return {"sha256": digest, "entries": rows}
 
 
+# the oldest C library a Linux package runs with, as for the Rust standard
+# library: glibc 2.17, on Linux 3.2 or newer
+GLIBC_FLOOR = (2, 17)
+# the newest libgcc_s symbol version node of GCC 4.8, the system compiler of
+# glibc 2.17 distributions (CentOS 7 and manylinux2014 ship GCC 4.8.5)
+GCC_FLOOR = (4, 8, 0)
+# the glibc libraries an executable may load; all of them exist with glibc 2.17
+NEEDED_ALLOWED = {"libc.so.6", "libpthread.so.0", "libdl.so.2", "libm.so.6", "librt.so.1",
+                  "ld-linux-x86-64.so.2"}
+# the Rust standard library unwinds through libgcc_s; it is only acceptable
+# because its GCC_ symbol versions are checked against GCC_FLOOR as well
+NEEDED_WITH_GCC_FLOOR = {"libgcc_s.so.1"}
+
+
+def versions_above(listing, prefix, floor):
+    """The symbols of an `objdump -T` listing whose `prefix`_ version exceeds `floor`."""
+    newer = []
+    for line in listing.splitlines():
+        found = re.search(rf"\b{prefix}_(\d+)\.(\d+)(?:\.(\d+))?\b", line)
+        if found and tuple(int(part or 0) for part in found.groups()) > floor:
+            newer.append(line.split()[-1] + " (" + found.group(0) + ")")
+    return sorted(set(newer))
+
+
+def glibc_above(listing, floor=GLIBC_FLOOR):
+    """The symbols of an `objdump -T` listing that need a glibc newer than `floor`."""
+    return versions_above(listing, "GLIBC", floor + (0,))
+
+
+def needed_outside(headers, allowed=NEEDED_ALLOWED | NEEDED_WITH_GCC_FLOOR):
+    """The DT_NEEDED libraries of an `objdump -p` listing that are not in `allowed`."""
+    needed = re.findall(r"^\s*NEEDED\s+(\S+)\s*$", headers, re.MULTILINE)
+    return sorted(set(needed) - allowed)
+
+
+def check_glibc(path):
+    listing = command(["objdump", "-T", str(path)])
+    if "GLIBC_" not in listing:
+        raise ValueError(f"no glibc symbol versions found in {path.name}")
+    for newer, what in [(glibc_above(listing), "a glibc newer than " + ".".join(map(str, GLIBC_FLOOR))),
+                        (versions_above(listing, "GCC", GCC_FLOOR), "a libgcc_s newer than GCC " + ".".join(map(str, GCC_FLOOR))),
+                        (needed_outside(command(["objdump", "-p", str(path)])), "libraries not allowed")]:
+        if newer:
+            raise ValueError(f"{path.name} needs {what}: {', '.join(newer)}")
+
+
+def build_image():
+    """The container image package-linux.sh built in, or None outside it."""
+    image = json.loads(os.environ.get("ALT_BUILD_IMAGE", "null"))
+    if image is not None and not (isinstance(image, dict) and set(image) == {"reference", "id", "repo_digests"}
+                                  and isinstance(image["repo_digests"], list)
+                                  and all(isinstance(value, str) for value in
+                                          [image["reference"], image["id"], *image["repo_digests"]])):
+        raise ValueError("ALT_BUILD_IMAGE is not a build image identity")
+    return image
+
+
 def check_binary(path, target):
     with path.open("rb") as binary:
         header = binary.read(20)
@@ -149,6 +205,7 @@ def build(output):
     if f"host: {target}" not in rustc or os.environ.get("CARGO_BUILD_TARGET", target) != target:
         raise ValueError("package requires the native Rust host target")
     version = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
+    image = build_image()
     before = inputs()
     argv = ["cargo", "build", "--locked", "--release", "--package", "alt-cli", "--bins",
             "--message-format=json-render-diagnostics"]
@@ -165,6 +222,8 @@ def build(output):
         raise ValueError("Cargo did not identify all three executables")
     for path in binaries.values():
         check_binary(path, target)
+        if target == "x86_64-unknown-linux-gnu":
+            check_glibc(path)
     if command([str(binaries["alt"]), "--version"]) != f"alt {version}":
         raise ValueError("CLI version does not match the source package version")
     if inputs() != before:
@@ -195,7 +254,7 @@ def build(output):
         manifest = {"format": MANAGER["FORMAT"], "version": version, "target": target,
                     "files": inventory, "build": {"source": before, "command": argv,
                     "rustc": rustc, "cargo": command(["cargo", "--version"]),
-                    "system": platform.platform(), "libc": list(platform.libc_ver()),
+                    "system": platform.platform(), "libc": list(platform.libc_ver()), "image": image,
                     "environment": build_vars, "finished_at": datetime.now(timezone.utc).isoformat()}}
         (package / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         (package / "manifest.json").chmod(0o644)

@@ -1,8 +1,5 @@
 use alt_json::{Value, json};
-use std::{
-    path::Path,
-    process::{Command, Output},
-};
+use std::{path::Path, process::Output};
 
 fn run(root: &Path, args: &[&str]) -> Output {
     crate::alt_command()
@@ -309,7 +306,7 @@ fn external_success_claims_and_failures_keep_raw_bytes_without_becoming_observed
     );
     let exported = f._dir.path().join("exported");
     ok(&f.main, &["export", exported.to_str().unwrap()]);
-    let objects = Command::new("git")
+    let objects = alt_testutil::git_command()
         .arg("-C")
         .arg(&exported)
         .args(["cat-file", "--batch-all-objects", "--batch"])

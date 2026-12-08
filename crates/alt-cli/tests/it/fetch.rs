@@ -25,7 +25,7 @@
 //!    all deltas to the right oids).
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use alt_git_codec::ObjectId;
 use alt_odb::NativeOdb;
@@ -54,7 +54,7 @@ fn ok(label: &str, o: Output) -> String {
 }
 
 fn git(repo: &Path, args: &[&str]) -> String {
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .current_dir(repo)
         .args(args)
         .output()

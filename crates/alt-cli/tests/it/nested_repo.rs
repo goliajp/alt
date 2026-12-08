@@ -2,10 +2,10 @@
 //! nearest one wins, as in git.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn run(bin: &str, cwd: &Path, args: &[&str]) -> Output {
-    Command::new(bin)
+    crate::apart_command(bin)
         .current_dir(cwd)
         .env("ALT_NO_DAEMON", "1")
         .env("GIT_CONFIG_NOSYSTEM", "1")

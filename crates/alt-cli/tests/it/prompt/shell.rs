@@ -20,7 +20,7 @@ fn the_prompt_shows_the_state_as_a_git_prompt_would() {
     if no_zsh("the_prompt_shows_the_state_as_a_git_prompt_would") {
         return;
     }
-    let outside = alt_os::temp::tempdir().unwrap();
+    let outside = crate::scene::Scene::new();
     assert_eq!(shown(outside.path(), ""), "[]\n");
 
     let dir = committed();
@@ -62,7 +62,7 @@ fn the_prompt_shows_the_state_as_a_git_prompt_would() {
     let tip = head(repo);
     assert_eq!(shown(repo, ""), format!("[({})|BISECTING]\n", &tip[..8]));
 
-    let broken = alt_os::temp::tempdir().unwrap();
+    let broken = crate::scene::Scene::new();
     std::fs::create_dir(broken.path().join(".alt")).unwrap();
     assert_eq!(shown(broken.path(), ""), "[ ⚠]\n");
 }
@@ -102,7 +102,7 @@ fn the_prompt_shows_the_workspace_and_the_distance_to_the_remotes() {
         "[main]\n"
     );
 
-    let other = alt_os::temp::tempdir().unwrap();
+    let other = crate::scene::Scene::new();
     let place = other.path().join("w");
     alt(
         repo,
@@ -140,6 +140,6 @@ fn vcs_info_knows_alt_however_the_plugin_is_loaded() {
     std::fs::write(repo.join("f.txt"), "main\n").unwrap();
     assert_eq!(run(repo, &["merge", "feature/side"]).status.code(), Some(1));
     assert_eq!(zsh_says(repo, &printed, &[]), "alt|main|merge|U\n");
-    let outside = alt_os::temp::tempdir().unwrap();
+    let outside = crate::scene::Scene::new();
     assert_eq!(zsh_says(outside.path(), &printed, &[]), "\n");
 }

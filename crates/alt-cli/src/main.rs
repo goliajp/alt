@@ -20,7 +20,6 @@ use alt_cli::execution::{Execution, submit};
 use alt_cli::machine::{self, Failure};
 use alt_cli::native::pathspec::Place;
 use alt_cli::native::{self, Identity};
-use alt_repo::Repository;
 use std::ffi::OsString;
 use std::io::Write;
 
@@ -68,7 +67,10 @@ fn deliver(response: &Response) -> u8 {
 }
 
 fn run() -> Response {
-    let args = alt_cli::precompose::argv(std::env::args_os().collect());
+    let args = match alt_cli::directory::enter(std::env::args_os().collect()) {
+        Ok(args) => alt_cli::precompose::argv(args),
+        Err(refused) => return refused,
+    };
     let response = match machine::parse(args.clone()) {
         Ok(parsed) => match alt_cli::execution::for_shell(&parsed.cli.command) {
             Some(respond) => return respond(Box::new(|| attempt(args, parsed))),
@@ -225,18 +227,7 @@ fn attempt(mut args: Vec<OsString>, mut parsed: machine::Parsed) -> Response {
             } => return alt_cli::ci_cmd::ci_validate(&cwd, paths, *json, &mut out),
             command => {
                 let named = execution.parsed.cli.workspace.as_deref();
-                let (repo, at) = match native::resolve_workspace(&cwd, named) {
-                    Ok((dir, coord)) => (
-                        Repository::open_alt(dir, Some(coord.root().to_owned()))?,
-                        Place::at(coord),
-                    ),
-                    Err(error) if named.is_some() => return Err(error),
-                    Err(_) => {
-                        let repo = native::discover_owned(&cwd)?;
-                        let at = Place::in_git(&repo, &cwd)?;
-                        (repo, at)
-                    }
-                };
+                let (repo, at) = Place::opened(&cwd, named, std::env::var("TZ").ok())?;
                 let repo = native::view_for(repo, command);
                 cli::run_git(&repo, command, &at, &mut out)?;
                 if !execution.writing {

@@ -33,6 +33,17 @@ pub(in crate::native) struct RebaseState {
     pub(in crate::native) concluded: Option<(Action, ObjectId)>,
 }
 
+/// A step as the list of the steps still to run has it.
+pub(super) fn listed(step: &Step) -> String {
+    match step {
+        Step::Replay(a, c) => format!("{} {c}", a.word()),
+        Step::Run(command) => format!("exec {command}"),
+        Step::Label(name) => format!("label {name}"),
+        Step::Reset(to) => format!("reset {to}"),
+        Step::Merge(c, brought) => format!("merge {c} {}", brought.join(" ")),
+    }
+}
+
 impl RebaseState {
     /// The state file that says this.
     pub(super) fn text(&self) -> String {
@@ -62,13 +73,7 @@ impl RebaseState {
             text.push_str(&format!("merging {commit} {brought}\n"));
         }
         for step in &self.todo {
-            text.push_str(&match step {
-                Step::Replay(a, c) => format!("todo {} {c}\n", a.word()),
-                Step::Run(command) => format!("todo exec {command}\n"),
-                Step::Label(name) => format!("todo label {name}\n"),
-                Step::Reset(to) => format!("todo reset {to}\n"),
-                Step::Merge(c, brought) => format!("todo merge {c} {}\n", brought.join(" ")),
-            });
+            text.push_str(&format!("todo {}\n", listed(step)));
         }
         text
     }

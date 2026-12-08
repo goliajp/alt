@@ -27,10 +27,11 @@ pub(super) fn merge<W: Write>(repo: &mut NativeRepo, args: &Merge, out: &mut W) 
         Some(ff) => ff,
         None => repo.configured_ff()?,
     };
-    Ok(u8::from(repo.merge(branch, ff, args.json, out)?))
+    let said = (branch, args.message.as_deref());
+    Ok(u8::from(repo.merge(said, ff, args.json, out)?))
 }
 
-/// git exits 1 when a cherry-pick stops in conflict
+/// git exits 1 when a cherry-pick stops, in conflict or with nothing to commit
 pub(super) fn cherry_pick<W: Write>(
     repo: &mut NativeRepo,
     args: &CherryPick,
@@ -41,8 +42,7 @@ pub(super) fn cherry_pick<W: Write>(
         return Ok(0);
     }
     if args.continue_pick {
-        repo.cherry_pick_continue(args.json, out)?;
-        return Ok(0);
+        return Ok(u8::from(repo.cherry_pick_continue(args.json, out)?));
     }
     if args.skip_pick {
         repo.cherry_pick_skip(out)?;

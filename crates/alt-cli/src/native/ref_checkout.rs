@@ -62,7 +62,13 @@ impl NativeRepo<'_> {
             },
             state_check: Some(&one_workspace_per_branch),
         };
-        let actor = self.id.actor(verb);
+        // an older alt reads the context of every transaction before it
+        // writes, and takes no field it does not know: the mark of the
+        // override is a key of the actor, where unknown keys are passed over
+        let mut actor = self.id.actor(verb);
+        if self.passed_protection.get() {
+            actor.push_str(identity::PASSED_PROTECTION);
+        }
         let context = self.ref_context(effects)?;
         self.step_effect()?;
         crash_point!("ref-transaction:before");
@@ -108,10 +114,8 @@ impl NativeRepo<'_> {
         old: &[WorkEntry],
         target: &[WorkEntry],
     ) -> Res<OpId> {
-        self.lock_workspace()?;
-        self.ensure_no_pending_recovery()?;
-        self.preflight_checkout(old, target)?;
-        let intent = self.prepare_checkout(old, target)?;
+        // whatever refuses the files refuses before the refs move
+        let intent = self.looked_checkout(old, target)?;
         self.checkout_intent = Some(intent.clone());
         let result = self.commit_refs(verb, changes);
         self.checkout_intent = None;

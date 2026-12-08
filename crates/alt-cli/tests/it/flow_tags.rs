@@ -8,7 +8,7 @@ use crate::like_git::{Pair, alt, alt_daemon, export, fails, files, git, heads, o
 use std::path::Path;
 
 /// `main` with one commit and `develop` at it, in both.
-fn flow_pair() -> Pair {
+pub(crate) fn flow_pair() -> Pair {
     let pair = Pair::new();
     pair.write("app.txt", "v1\n");
     pair.commit_all("initial");
@@ -275,7 +275,7 @@ fn the_daemon_and_a_parallel_workspace_tag_a_finish_alike() {
     // a workspace finishes a release of its own; the default one is elsewhere
     let pair = flow_pair();
     ok(alt(&pair.alt, &["switch", "-c", "parked"]));
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(
         &pair.alt,

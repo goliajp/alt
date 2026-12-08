@@ -17,7 +17,7 @@ pub(super) fn insert_token(
     administrator: bool,
 ) -> Result<String> {
     let mut secret = [0u8; 32];
-    alt_os::random::fill(&mut secret);
+    alt_os::random::fill(&mut secret)?;
     let token = format!(
         "alt1_{}",
         secret

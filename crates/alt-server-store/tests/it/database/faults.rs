@@ -192,7 +192,7 @@ fn publish_crash_payload(p: &Payload, store: &mut Store, credential: &Credential
     }
 }
 fn crash_boundaries(tasks: bool) {
-    use std::process::{Command, Stdio};
+    use alt_os::process::{Command, Stdio};
     use std::time::{Duration, Instant};
     if let Ok(phase) = std::env::var("ALT_SERVER_FAULT_PHASE") {
         crash_child(&phase, tasks);

@@ -86,6 +86,7 @@ fn a_schema_24_instance_upgrades_in_place_and_from_its_backup_with_its_account()
     assert_eq!(written["email_key_file"], alt_json::json!(key));
     let upgraded = |args: &[&str]| -> alt_json::Value {
         let mut command = Command::new(env!("CARGO_BIN_EXE_alt-server"));
+        alt_testutil::apart(&mut command);
         command
             .arg("--config")
             .arg(&next)

@@ -96,7 +96,8 @@ fn switch_keeps_untracked_files_in_a_directory_that_would_become_a_file() {
     let refused = alt(root, &["switch", "flat"]);
     assert!(!refused.status.success());
     let message = String::from_utf8_lossy(&refused.stderr).into_owned();
-    assert!(message.contains("holding untracked files"), "{message}");
+    let as_git = "error: Updating the following directories would lose untracked files in them:\n\tnode\n\nAborting\n";
+    assert!(message.starts_with(as_git), "{message}");
     assert_eq!(read(root, "node/deep/notes.txt"), "not tracked\n");
     assert_eq!(read(root, "node/a.txt"), "a\n");
     assert!(ok(alt(root, &["status"])).contains("On branch tree"));

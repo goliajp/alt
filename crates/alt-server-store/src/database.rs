@@ -79,7 +79,7 @@ impl Connection {
     /// back by less than that is not noticed by a read.
     pub fn reading(&mut self, cloud: bool) -> Result<Transaction<'_>, Error> {
         if cloud && self.clock_moved.is_none_or(|at| at.elapsed() >= CLOCK_STEP) {
-            self.client.execute("WITH free AS (SELECT singleton FROM alt_cloud_binding WHERE singleton FOR UPDATE SKIP LOCKED) UPDATE alt_cloud_binding b SET clock_high_water=t.now FROM free,(SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS now) t WHERE b.singleton AND b.clock_high_water<t.now", &[])?;
+            self.client.execute(concat!("WITH free AS (SELECT singleton FROM alt_cloud_binding WHERE singleton FOR UPDATE SKIP LOCKED) UPDATE alt_cloud_binding b SET clock_high_water=t.now FROM free,(SELECT ", crate::store::now_ms!(), " AS now) t WHERE b.singleton AND b.clock_high_water<t.now"), &[])?;
             self.clock_moved = Some(std::time::Instant::now());
         }
         let mut tx = self.transaction()?;

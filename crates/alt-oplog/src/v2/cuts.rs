@@ -61,8 +61,8 @@ impl Log {
     /// ops may lie there, lost in part when the power went, and the
     /// writer that reads the log next makes that cut again.
     fn cut_lost_here(&self) -> Result<bool, OpLogError> {
-        let told = Mark::read_unlocked(&self.file)?;
-        let (end, size) = (self.state.end, self.file.metadata()?.len());
+        let told = Mark::read_unlocked(&*self.file.file()?)?;
+        let (end, size) = (self.state.end, self.file.file()?.metadata()?.len());
         if !told.begun(self.state.generation) || told.at != end || size <= end {
             return Ok(false);
         }

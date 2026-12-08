@@ -8,10 +8,10 @@ fn age_identity(identity: &Path) -> Result<Vec<u8>> {
     if !std::str::from_utf8(&secret).is_ok_and(|text| {
         text.lines()
             .filter(|l| !l.starts_with('#') && !l.is_empty())
-            .all(|l| l.starts_with("AGE-SECRET-KEY-1"))
+            .all(|l| l.starts_with("AGE-SECRET-KEY-1") || l.starts_with("AGE-SECRET-KEY-PQ-1"))
     }) {
         return Err(Error::Config(
-            "backup requires a private age X25519 identity file",
+            "backup requires a private age identity file (X25519, or post-quantum ML-KEM-768 + X25519)",
         ));
     }
     Ok(secret)

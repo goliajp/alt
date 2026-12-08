@@ -22,7 +22,6 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 const IMAGE_RAW_BYTES: usize = 2 * 1024 * 1024;
 const DATASET_BYTES: usize = 15 * 1024 * 1024;
@@ -230,7 +229,7 @@ fn commit(dir: &Path, message: &str) {
 }
 
 fn git(dir: &Path, args: &[&str]) {
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .current_dir(dir)
         .env("GIT_AUTHOR_DATE", "1700000000 +0000")
         .env("GIT_COMMITTER_DATE", "1700000000 +0000")

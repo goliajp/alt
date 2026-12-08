@@ -1,6 +1,5 @@
 use super::*;
 use std::{
-    ffi::CString,
     fs::{File, OpenOptions},
     os::unix::{
         ffi::OsStrExt,
@@ -162,26 +161,7 @@ pub fn publish_directory(staging: &Path, target: &Path) -> Result<()> {
         File::open(path)?.sync_all()
     }
     sync_tree(staging)?;
-    let from = CString::new(staging.as_os_str().as_bytes())?;
-    let to = CString::new(target.as_os_str().as_bytes())?;
-    #[cfg(target_os = "linux")]
-    let result = unsafe {
-        alt_os::sys::renameat2(
-            alt_os::sys::AT_FDCWD,
-            from.as_ptr(),
-            alt_os::sys::AT_FDCWD,
-            to.as_ptr(),
-            alt_os::sys::RENAME_NOREPLACE,
-        )
-    };
-    #[cfg(target_os = "macos")]
-    let result =
-        unsafe { alt_os::sys::renamex_np(from.as_ptr(), to.as_ptr(), alt_os::sys::RENAME_EXCL) };
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    let result = -1;
-    if result != 0 {
-        return Err(std::io::Error::last_os_error().into());
-    }
+    alt_os::fs::rename_exclusive(staging, target)?;
     File::open(target.parent().ok_or("missing target parent")?)?.sync_all()?;
     Ok(())
 }

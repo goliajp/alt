@@ -70,7 +70,7 @@ fn pack(objects: &[&Object]) -> Vec<u8> {
 
 /// Has the served repository trust `alice`; her key.
 fn trusted(origin: &Path) -> alt_sign::SecretKey {
-    let (secret, public) = alt_sign::SecretKey::generate();
+    let (secret, public) = alt_sign::SecretKey::generate().unwrap();
     let trust = origin.join(".alt").join("trust");
     std::fs::create_dir_all(&trust).unwrap();
     std::fs::write(trust.join("alice.pub"), public.to_text()).unwrap();
@@ -244,7 +244,7 @@ fn git_pack(repo: &Path, revs: &str) -> (alt_os::temp::TempDir, alt_cli::receive
     use std::io::Write;
     let dir = alt_os::temp::tempdir().unwrap();
     let path = dir.path().join("incoming.pack");
-    let mut git = std::process::Command::new("git")
+    let mut git = alt_testutil::git_command()
         .current_dir(repo)
         .args([
             "pack-objects",
@@ -253,7 +253,7 @@ fn git_pack(repo: &Path, revs: &str) -> (alt_os::temp::TempDir, alt_cli::receive
             "-q",
             "--delta-base-offset",
         ])
-        .stdin(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
         .stdout(File::create(&path).unwrap())
         .spawn()
         .unwrap();
@@ -270,7 +270,7 @@ fn git_pack(repo: &Path, revs: &str) -> (alt_os::temp::TempDir, alt_cli::receive
 }
 
 fn rev(repo: &Path, rev: &str) -> ObjectId {
-    let out = std::process::Command::new("git")
+    let out = alt_testutil::git_command()
         .current_dir(repo)
         .args(["rev-parse", rev])
         .output()

@@ -4,10 +4,10 @@
 //! the boot runs away goes on, nobody looks in what is left, and it goes
 //! once it can.
 
+use alt_os::process::Command;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use super::boot_runs::{all_read, boot_runs, put_unsynced, reading, store};
 use std::os::unix::fs::FileExt;

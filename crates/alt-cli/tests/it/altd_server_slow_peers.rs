@@ -3,9 +3,10 @@
 
 use std::io::{Read, Write};
 use std::net::TcpStream;
-use std::process::Command;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::channel;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::altd_server::spawn_server_with_env;
 use crate::altd_server_untrusted::repository;
@@ -16,7 +17,7 @@ pub(crate) fn listed(url: &str) -> Option<String> {
     let (done, waited) = channel();
     let url = url.to_owned();
     std::thread::spawn(move || {
-        let out = Command::new("git")
+        let out = alt_testutil::git_command()
             .args(["ls-remote", &url])
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -84,25 +85,38 @@ fn a_body_that_comes_slowly_and_goes_on_keeps_the_one_worker_from_nobody() {
     let head = "POST /git-upload-pack HTTP/1.1\r\nHost: h\r\nContent-Length: 4000000\r\n\r\n";
     slow.write_all(head.as_bytes()).unwrap();
     let (stop, stopped) = channel::<()>();
+    let sent = Arc::new(AtomicUsize::new(0));
+    let counted = sent.clone();
     let sender = std::thread::spawn(move || {
-        // two thousand bytes each tenth of a second: forty times what a
-        // body has to move
-        let mut sent = 0usize;
-        while stopped.try_recv().is_err() && slow.write_all(&[b'0'; 2000]).is_ok() {
-            sent += 2000;
+        // two thousand bytes each tenth of a second, where the machine
+        // lets it: forty times what a body has to move
+        while stopped.try_recv().is_err() {
+            slow.write_all(&[b'0'; 2000])?;
+            counted.fetch_add(2000, Ordering::Relaxed);
             std::thread::sleep(Duration::from_millis(100));
         }
-        sent
+        Ok::<(), std::io::Error>(())
     });
     let first = listed(&url);
+    // four windows and more go by, and the body is taken still: more of
+    // it goes out after them, however slowly this machine sends it. The
+    // bound ends a run that would never end
     std::thread::sleep(Duration::from_secs(2));
+    let (after, until) = (
+        sent.load(Ordering::Relaxed),
+        Instant::now() + Duration::from_secs(600),
+    );
+    while sent.load(Ordering::Relaxed) < after + 6000 && !sender.is_finished() {
+        assert!(Instant::now() < until, "the body goes out no more");
+        std::thread::sleep(Duration::from_millis(20));
+    }
     let later = listed(&url);
-    stop.send(()).unwrap();
-    let sent = sender.join().unwrap();
+    // a sender that could write no more has gone with what it was told by
+    let _ = stop.send(());
+    let sending = sender.join().unwrap();
+    assert!(sending.is_ok(), "the body was given up: {sending:?}");
     assert!(first.is_some_and(|refs| refs.contains("refs/heads/main")));
     assert!(later.is_some_and(|refs| refs.contains("refs/heads/main")));
-    // four windows and more went by, and the body was still taken
-    assert!(sent >= 40_000, "{sent}");
 }
 
 /// bytes no compression makes fewer

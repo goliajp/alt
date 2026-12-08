@@ -144,6 +144,7 @@ fn members(fields: &[Field], named: &mut Named) -> Result<Members, Error> {
                 format!("<{ty} as ::alt_args::Args>::from_matches(m)")
             }
             Member::Dashed => "m.dashed()".to_owned(),
+            Member::Order => "m.order().iter().map(|id| (*id).to_owned()).collect()".to_owned(),
             Member::Arg(arg) => {
                 members.items.push(arg_item(&arg, named)?);
                 arg_value(&arg)
@@ -196,7 +197,8 @@ pub(crate) fn parser(input: &Input) -> Result<String, Error> {
     }
     let group = group(&input.name, &members, input.span)?;
     let command = command(
-        HELP_SUBCOMMAND * usize::from(help_subcommand),
+        // as in clap, `help` is a subcommand only beside others
+        HELP_SUBCOMMAND * usize::from(help_subcommand && members.subcommand.is_some()),
         members.subcommand,
         &about,
         &group,

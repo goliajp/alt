@@ -27,7 +27,7 @@ pub(super) fn value(root: &Path, token: &str, args: &[&str]) -> Value {
     alt_json::from_slice(&ok(root, token, args).stdout).unwrap()
 }
 pub(super) fn git(root: &Path, token: &str, args: &[&str]) -> Vec<u8> {
-    let output = Command::new("git")
+    let output = alt_testutil::git_command()
         .current_dir(root)
         .args(["-c", "protocol.version=2"])
         .args(args)

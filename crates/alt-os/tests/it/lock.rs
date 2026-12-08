@@ -1,8 +1,8 @@
 use alt_os::lock::{self, Mode};
+use alt_os::process::Command;
 use alt_os::temp;
 use std::fs::File;
 use std::io::{Read, Seek, Write};
-use std::process::Command;
 
 /// Whether another process gets the lock on the file at `path` in `mode`
 /// at once; it lets go of it as it ends.

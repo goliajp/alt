@@ -100,12 +100,12 @@ pub(super) fn run<W: Write>(
     if !committed.is_empty() {
         store.keep_committed_lost(&gone)?;
     }
-    if !crate::daemon_meta::stop(&alt_dir) {
-        return Err(
-            "fsck: a daemon serves this repository and did not stop: stop it, then \
-                    run the command again"
-                .into(),
-        );
+    if let Err(why) = crate::daemon_meta::stop(&alt_dir) {
+        return Err(format!(
+            "fsck: a daemon serves this repository and did not stop ({why}): stop it, then run \
+             the command again"
+        )
+        .into());
     }
     if !odb.drop_lost(&lost).map_err(with_cause)? {
         return Err(

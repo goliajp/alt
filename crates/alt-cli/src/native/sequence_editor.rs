@@ -144,7 +144,7 @@ pub(super) fn edit(path: &Path, todo_list: bool) -> Res<()> {
         .or_else(|| set("VISUAL"))
         .or_else(|| set("EDITOR"))
         .unwrap_or_else(|| "vi".to_owned());
-    let status = std::process::Command::new("sh")
+    let status = alt_os::process::Command::new("sh")
         .arg("-c")
         .arg(format!("{editor} \"$@\""))
         .arg(&editor)

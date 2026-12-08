@@ -37,12 +37,6 @@ pub(super) struct NonceTable {
     inner: Held<NonceInner>,
 }
 
-impl Default for NonceTable {
-    fn default() -> Self {
-        NonceTable::new()
-    }
-}
-
 #[derive(Default)]
 struct NonceInner {
     used: BTreeSet<Given>,
@@ -55,14 +49,14 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 impl NonceTable {
-    pub(super) fn new() -> Self {
+    pub(super) fn new() -> std::io::Result<Self> {
         let mut key = [0u8; 32];
-        alt_os::random::fill(&mut key);
-        NonceTable {
+        alt_os::random::fill(&mut key)?;
+        Ok(NonceTable {
             key,
             born: Instant::now(),
             inner: Held::new(NonceInner::default()),
-        }
+        })
     }
 
     fn at(&self, now: Instant) -> u64 {
@@ -76,13 +70,13 @@ impl NonceTable {
     }
 
     /// A nonce of sixty-four hex digits that was not given before.
-    pub(super) fn issue(&self) -> String {
+    pub(super) fn issue(&self) -> std::io::Result<String> {
         let mut chance = [0u8; 8];
-        alt_os::random::fill(&mut chance);
+        alt_os::random::fill(&mut chance)?;
         let given = Given(self.at(Instant::now()), chance);
         self.inner.take().last = Some(given.0);
         let seal = self.seal(&given);
-        hex(&[&given.0.to_be_bytes()[..], &given.1, &seal].concat())
+        Ok(hex(&[&given.0.to_be_bytes()[..], &given.1, &seal].concat()))
     }
 
     /// What `nonce` is, where this table gave it, it is no older than a
@@ -151,8 +145,8 @@ mod tests {
 
     #[test]
     fn a_nonce_is_good_until_it_is_used_and_not_again() {
-        let t = NonceTable::new();
-        let n = t.issue();
+        let t = NonceTable::new().unwrap();
+        let n = t.issue().unwrap();
         assert_eq!(n.len(), 64);
         let given = t.good(&n).unwrap();
         // good for as long as no signature over it verified
@@ -168,10 +162,10 @@ mod tests {
     /// its chance or its seal.
     #[test]
     fn a_nonce_the_table_did_not_give_is_not_good() {
-        let (t, other) = (NonceTable::new(), NonceTable::new());
+        let (t, other) = (NonceTable::new().unwrap(), NonceTable::new().unwrap());
         assert_eq!(t.good(&"0".repeat(64)), None);
-        assert_eq!(t.good(&other.issue()), None);
-        let n = t.issue();
+        assert_eq!(t.good(&other.issue().unwrap()), None);
+        let n = t.issue().unwrap();
         for at in [0, 15, 16, 31, 32, 63] {
             let mut changed = n.clone().into_bytes();
             changed[at] = if changed[at] == b'0' { b'1' } else { b'0' };
@@ -193,9 +187,9 @@ mod tests {
     /// them.
     #[test]
     fn however_many_nonces_are_asked_for_one_given_before_them_is_good() {
-        let t = NonceTable::new();
-        let first = t.issue();
-        let later: Vec<String> = (0..100_000).map(|_| t.issue()).collect();
+        let t = NonceTable::new().unwrap();
+        let first = t.issue().unwrap();
+        let later: Vec<String> = (0..100_000).map(|_| t.issue().unwrap()).collect();
         assert!(t.good(&first).is_some());
         assert!(later.iter().all(|nonce| t.good(nonce).is_some()));
         assert!(t.inner.take().used.is_empty());
@@ -205,9 +199,9 @@ mod tests {
     /// a table that gave none for a day has nothing to be kept for.
     #[test]
     fn a_nonce_is_good_for_a_day_and_a_used_one_is_kept_as_long() {
-        let t = NonceTable::new();
+        let t = NonceTable::new().unwrap();
         assert!(t.spent());
-        let (old, new) = (t.issue(), t.issue());
+        let (old, new) = (t.issue().unwrap(), t.issue().unwrap());
         let now = Instant::now();
         let (before, after) = (
             now + LIFE - Duration::from_secs(60),
@@ -232,7 +226,7 @@ mod tests {
     /// that many a push more is refused, and none of them is forgotten.
     #[test]
     fn a_table_that_keeps_as_many_used_nonces_as_it_may_takes_no_more() {
-        let t = NonceTable::new();
+        let t = NonceTable::new().unwrap();
         let now = Instant::now();
         t.inner.take().used = (0..MOST as u64)
             .map(|n| Given(1, n.to_be_bytes()))

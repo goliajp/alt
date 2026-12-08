@@ -1,7 +1,14 @@
 use super::*;
-use std::{process::Stdio, time::Instant};
+use alt_os::process::Stdio;
+use std::{path::PathBuf, time::Instant};
 
-struct ChildGuard(std::process::Child);
+mod interrupted;
+mod reconciled;
+
+use interrupted::{Adoption, clients, created, interrupted, published};
+use reconciled::{blocked, history_kept, reauthorized, reconciliation_interrupted, refused};
+
+struct ChildGuard(alt_os::process::Child);
 impl Drop for ChildGuard {
     fn drop(&mut self) {
         let _ = self.0.kill();
@@ -123,375 +130,30 @@ fn refusal_with_deadline(work: &Path, token: &str, args: &[&str], log: &Path) ->
 fn interrupted_received_task_adoption_can_be_explicitly_reauthorized() {
     let server = Server::new();
     std::fs::create_dir_all(env!("CARGO_TARGET_TMPDIR")).unwrap();
-    let root = alt_os::temp::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
-    let scratch = alt_os::temp::tempdir_in(std::env::var_os("HOME").unwrap()).unwrap();
-    let alice = root.path().join("alice");
-    let bob = root.path().join("bob");
-    let aw = root.path().join("alice-work");
-    std::fs::create_dir(&alice).unwrap();
-    ok(&alice, &server.token, &["init", "."]);
-    std::fs::write(alice.join("source.txt"), "base\n").unwrap();
-    std::fs::write(alice.join("gate.sh"), "test -s source.txt\n").unwrap();
-    ok(&alice, &server.token, &["add", "."]);
-    ok(&alice, &server.token, &["commit", "-m", "base"]);
-    let base = root.path().join("baseline-git");
-    ok(&alice, &server.token, &["export", base.to_str().unwrap()]);
-    let url = format!("{}/git/repository", server.url);
-    git(
-        &base,
-        &server.token,
-        &[
-            "push",
-            "--atomic",
-            &url,
-            "refs/heads/main",
-            "refs/notes/alt/meta",
-        ],
-    );
-    let bob_git = root.path().join("bob-git");
-    git(
-        root.path(),
-        &server.bob,
-        &["clone", &url, bob_git.to_str().unwrap()],
-    );
-    git(
-        &bob_git,
-        &server.bob,
-        &["fetch", "origin", "refs/notes/alt/meta:refs/notes/alt/meta"],
-    );
-    ok(&bob_git, &server.bob, &["import", bob.to_str().unwrap()]);
-    ok(
-        &alice,
-        &server.token,
-        &["workspace", "add", "work", aw.to_str().unwrap()],
-    );
-    let tools = json!([{"name":"bash","path":"/bin/bash","version_args":["--version"]}]);
-    let environment = json!({"PATH":"/usr/bin:/bin"});
-    let probe = value(
-        scratch.path(),
-        &server.token,
-        &[
-            "runner",
-            "probe",
-            "--bindings",
-            &tools.to_string(),
-            "--environment",
-            &environment.to_string(),
-            "--json",
-        ],
-    );
-    let definition = json!({"purpose":"resume an interrupted explicit adoption","authority":"owner","allowed_paths":["source.txt"],"auxiliary":[],"exclusions":[],"validation":{"commands":[["bash","gate.sh"]],"cwd":".","environment":{"values":environment,"complete":true},"tools":probe["tools"],"external":[],"validation":{"outputs":[]}}});
-    let task = value(
-        &aw,
-        &server.token,
-        &[
-            "task",
-            "create",
-            "--definition",
-            &definition.to_string(),
-            "--target",
-            "refs/heads/main",
-            "--json",
-        ],
-    );
+    let root = crate::scene::Scene::new_in(env!("CARGO_TARGET_TMPDIR"));
+    let scratch = crate::scene::Scene::new_in(std::env::var_os("HOME").unwrap());
+    let (bob, aw) = clients(&server, root.path());
+    let task = created(&server, &aw, scratch.path());
     let id = string(&task, "task_id");
-    connect(&aw, &server, &server.token, "origin");
-    let plan = json!({"selection":{"roots":[{"kind":"task","id":id}],"companions":[{"kind":"task-baseline","id":task["baseline_id"]}],"omissions":[],"attestations":[]},"refs":[]});
-    let planned = preview(
-        &aw,
-        &server.token,
-        "origin",
-        &plan,
-        &root.path().join("plan.json"),
-    );
-    let publication = string(&planned, "request_digest");
-    value(
-        &aw,
-        &server.token,
-        &[
-            "task",
-            "remote",
-            "publish",
-            string(&planned, "publication_id"),
-            "--json",
-        ],
-    );
+    let publication = published(&server, &aw, root.path(), &task);
     let library = pause_library(root.path());
-    for (index, phase) in ["marker", "response"].into_iter().enumerate() {
-        let work = root.path().join(phase);
-        ok(
-            &bob,
-            &server.bob,
-            &["workspace", "add", phase, work.to_str().unwrap()],
-        );
-        if index == 0 {
-            connect(&work, &server, &server.bob, "origin");
+    let adoption = Adoption {
+        server: &server,
+        root: root.path(),
+        bob: &bob,
+        id,
+        publication: &publication,
+        library: &library,
+    };
+    for (index, name) in ["marker", "response"].into_iter().enumerate() {
+        let (phase, mut pending) = interrupted(&adoption, name, index);
+        blocked(&adoption, &phase, &pending);
+        refused(&adoption, &phase, &pending);
+        let first = pending.clone();
+        if name == "response" {
+            reconciliation_interrupted(&adoption, &phase, &mut pending);
         }
-        value(
-            &work,
-            &server.bob,
-            &[
-                "task",
-                "remote",
-                "receive",
-                "origin",
-                "--kind",
-                "task",
-                "--id",
-                id,
-                "--publication",
-                publication,
-                "--json",
-            ],
-        );
-        let mut old = format!("{:032x}", 100 + index);
-        let new = format!("{:032x}", 200 + index);
-        let mut request = bob.join(".alt/requests").join(&old);
-        let parent = bob
-            .join(".alt/workspaces")
-            .join(phase)
-            .join("task-adoptions");
-        let marker = parent.join(format!("{id}.json"));
-        let selected = if phase == "marker" {
-            parent.clone()
-        } else {
-            request.clone()
-        };
-        let present = if phase == "marker" {
-            marker.clone()
-        } else {
-            request.join("response.bin")
-        };
-        let log = root.path().join(format!("{phase}.log"));
-        let mut command = crate::alt_command();
-        command
-            .current_dir(&work)
-            .args([
-                "task",
-                "remote",
-                "adopt",
-                id,
-                "--publication",
-                publication,
-                "--request-id",
-                &old,
-                "--json",
-            ])
-            .env("ALT_NO_DAEMON", "1")
-            .env("ALT_SERVER_TOKEN", &server.bob)
-            .env("USER", "remote-test")
-            .env("GIT_AUTHOR_NAME", "remote-test")
-            .env("GIT_AUTHOR_EMAIL", "remote@test")
-            .env_remove("ALT_PROTECTED_OVERRIDE")
-            .env("LD_PRELOAD", &library)
-            .env("ALT_ADOPT_PAUSE_DIRECTORY", &selected)
-            .env("ALT_ADOPT_PAUSE_PRESENT", &present)
-            .env("ALT_ADOPT_PAUSE_ABSENT", request.join("completed.json"))
-            .stdout(Stdio::null())
-            .stderr(Stdio::from(std::fs::File::create(&log).unwrap()));
-        interrupt_at_boundary(command, phase, &log);
-        let mut previous = std::fs::read(&marker).unwrap();
-        let mut old_files = snapshot(&request);
-        assert!(!old_files.contains_key("completed.json"));
-        assert_eq!(old_files.contains_key("response.bin"), phase == "response");
-        assert!(
-            !run(&work, &server.bob, &["candidate", "create", id, "--json"])
-                .status
-                .success()
-        );
-        let ordinary = run(
-            &work,
-            &server.bob,
-            &[
-                "task",
-                "remote",
-                "adopt",
-                id,
-                "--publication",
-                publication,
-                "--json",
-            ],
-        );
-        assert!(!ordinary.status.success());
-        assert!(
-            String::from_utf8_lossy(&ordinary.stderr).contains("already has an adoption record")
-        );
-        println!(
-            "CONFIRMED {phase}: actual CLI killed; original pending and ordinary adoption blocked"
-        );
-        let wrong = format!("{:032x}", 300 + index);
-        let arguments = |request: &str| {
-            vec![
-                "task".to_owned(),
-                "remote".to_owned(),
-                "adopt".to_owned(),
-                id.to_owned(),
-                "--publication".to_owned(),
-                publication.to_owned(),
-                "--reconcile-request".to_owned(),
-                request.to_owned(),
-                "--json".to_owned(),
-            ]
-        };
-        let wrong_args = arguments(&wrong);
-        let wrong_result = refusal_with_deadline(
-            &work,
-            &server.bob,
-            &wrong_args.iter().map(String::as_str).collect::<Vec<_>>(),
-            &root.path().join(format!("{phase}-wrong.log")),
-        );
-        assert!(
-            wrong_result.contains("exact original request"),
-            "{wrong_result}"
-        );
-        let active = std::fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(request.join("lock"))
-            .unwrap();
-        alt_os::sys::flock(&active, alt_os::sys::LOCK_EX | alt_os::sys::LOCK_NB).unwrap();
-        let active_args = arguments(&old);
-        let active_result = refusal_with_deadline(
-            &work,
-            &server.bob,
-            &active_args.iter().map(String::as_str).collect::<Vec<_>>(),
-            &root.path().join(format!("{phase}-active.log")),
-        );
-        assert!(
-            active_result.contains("original request is still running"),
-            "{active_result}"
-        );
-        drop(active);
-        assert_eq!(std::fs::read(&marker).unwrap(), previous);
-        assert_eq!(snapshot(&request), old_files);
-        let first_request = request.clone();
-        let first_files = old_files.clone();
-        let first_marker = previous.clone();
-        if phase == "response" {
-            let interrupted = format!("{:032x}", 400 + index);
-            let next_request = bob.join(".alt/requests").join(&interrupted);
-            let next_log = root.path().join("reconciliation-response.log");
-            let mut command = crate::alt_command();
-            command
-                .current_dir(&work)
-                .args([
-                    "task",
-                    "remote",
-                    "adopt",
-                    id,
-                    "--publication",
-                    publication,
-                    "--reconcile-request",
-                    &old,
-                    "--request-id",
-                    &interrupted,
-                    "--json",
-                ])
-                .env("ALT_NO_DAEMON", "1")
-                .env("ALT_SERVER_TOKEN", &server.bob)
-                .env("USER", "remote-test")
-                .env("GIT_AUTHOR_NAME", "remote-test")
-                .env("GIT_AUTHOR_EMAIL", "remote@test")
-                .env_remove("ALT_PROTECTED_OVERRIDE")
-                .env("LD_PRELOAD", &library)
-                .env("ALT_ADOPT_PAUSE_DIRECTORY", &next_request)
-                .env("ALT_ADOPT_PAUSE_PRESENT", next_request.join("response.bin"))
-                .env(
-                    "ALT_ADOPT_PAUSE_ABSENT",
-                    next_request.join("completed.json"),
-                )
-                .stdout(Stdio::null())
-                .stderr(Stdio::from(std::fs::File::create(&next_log).unwrap()));
-            interrupt_at_boundary(command, "reconciliation response", &next_log);
-            old = interrupted;
-            request = next_request;
-            previous = std::fs::read(&marker).unwrap();
-            old_files = snapshot(&request);
-            assert!(old_files.contains_key("response.bin"));
-            assert!(!old_files.contains_key("completed.json"));
-            assert!(
-                !run(&work, &server.bob, &["candidate", "create", id, "--json"])
-                    .status
-                    .success()
-            );
-            assert_eq!(
-                alt_json::from_slice::<Value>(&previous).unwrap()["version"],
-                2
-            );
-            println!(
-                "CONFIRMED reconciliation: actual second CLI killed before whole-command completion"
-            );
-        }
-        let result = value(
-            &work,
-            &server.bob,
-            &[
-                "task",
-                "remote",
-                "adopt",
-                id,
-                "--publication",
-                publication,
-                "--reconcile-request",
-                &old,
-                "--request-id",
-                &new,
-                "--json",
-            ],
-        );
-        assert_eq!(result["adopted_task_id"], id);
-        assert_eq!(result["supersedes"]["request"], old);
-        let digest = alt_hash::blake3::hash(&previous).to_hex().to_string();
-        assert_eq!(result["supersedes"]["digest"], digest);
-        assert_eq!(
-            std::fs::read(parent.join("history").join(format!("{digest}.json"))).unwrap(),
-            previous
-        );
-        assert_eq!(
-            snapshot(&request),
-            old_files,
-            "old intent/response must remain unchanged"
-        );
-        assert_eq!(snapshot(&first_request), first_files);
-        let first_digest = alt_hash::blake3::hash(&first_marker).to_hex().to_string();
-        assert_eq!(
-            std::fs::read(parent.join("history").join(format!("{first_digest}.json"))).unwrap(),
-            first_marker
-        );
-        let history = parent.join("history").join(format!("{digest}.json"));
-        let mut corrupt = previous.clone();
-        corrupt.push(b' ');
-        std::fs::write(&history, &corrupt).unwrap();
-        assert!(
-            !run(&work, &server.bob, &["candidate", "create", id, "--json"])
-                .status
-                .success()
-        );
-        std::fs::write(&history, &previous).unwrap();
-        value(&work, &server.bob, &["candidate", "create", id, "--json"]);
-        assert!(
-            !run(
-                &work,
-                &server.bob,
-                &[
-                    "task",
-                    "remote",
-                    "adopt",
-                    id,
-                    "--publication",
-                    publication,
-                    "--reconcile-request",
-                    &new,
-                    "--json"
-                ]
-            )
-            .status
-            .success()
-        );
-        // A source record is still the original remote record, not a fabricated
-        // successful creation request in this repository.
-        let creator = task["task"]["creator_request"].as_str().unwrap();
-        assert!(!bob.join(".alt/requests").join(creator).exists());
-        println!("PASS {phase}: new explicit authorization with original history retained");
+        let digest = reauthorized(&adoption, &phase, &pending, &first);
+        history_kept(&adoption, &phase, &pending, &digest, &task);
     }
 }

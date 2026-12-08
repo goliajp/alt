@@ -2,7 +2,6 @@
 //! itself (`verify-pack` / `index-pack`), and the large-offset idx path.
 
 use std::path::Path;
-use std::process::Command;
 
 use alt_git_codec::{HashAlgo, ObjectId, RawObject};
 use alt_git_pack::{IndexedPack, PackWriter};
@@ -58,7 +57,7 @@ fn git_accepts_written_packs() {
 
         // git is the referee; run it inside the fixture repo so the
         // object format is in effect
-        let verify = Command::new("git")
+        let verify = alt_testutil::git_command()
             .arg("-C")
             .arg(repo.path())
             .arg("verify-pack")
@@ -77,7 +76,7 @@ fn git_accepts_written_packs() {
         }
 
         // and index-pack rebuilds an idx from our pack bytes alone
-        let rebuilt = Command::new("git")
+        let rebuilt = alt_testutil::git_command()
             .arg("-C")
             .arg(repo.path())
             .args(["index-pack", "--verify"])
@@ -124,7 +123,7 @@ fn a_pack_of_no_objects_is_its_header_and_digest() {
         // git reads it from a stream, as receive-pack does
         let repo = alt_os::temp::tempdir().unwrap();
         alt_testutil::make_repo(repo.path(), format);
-        let indexed = Command::new("git")
+        let indexed = alt_testutil::git_command()
             .arg("-C")
             .arg(repo.path())
             .args(["index-pack", "--stdin"])

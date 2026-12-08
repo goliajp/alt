@@ -180,7 +180,7 @@ fn the_json_and_the_daemon_list_the_same_commits() {
 #[test]
 fn a_parallel_workspace_means_its_own_head() {
     let pair = history();
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(
         &pair.alt,

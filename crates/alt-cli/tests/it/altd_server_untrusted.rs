@@ -1,9 +1,9 @@
 //! What a client that is not to be trusted can have `altd-server` do:
 //! requests made by hand, as no Git makes them.
 
+use alt_os::process::Command;
 use std::fs;
 use std::path::Path;
-use std::process::Command;
 
 use crate::altd_server::{alt, ok, spawn_server, spawn_server_with_env};
 
@@ -229,7 +229,7 @@ fn a_clone_takes_the_memory_of_its_largest_objects_not_of_the_repository() {
     let url = format!("http://{}/", server.addr);
     let into = tmp.path().join("clone");
     let most = most_memory(server.child.id(), || {
-        let out = Command::new("git")
+        let out = alt_testutil::git_command()
             .args(["clone", "-q", &url, into.to_str().unwrap()])
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")

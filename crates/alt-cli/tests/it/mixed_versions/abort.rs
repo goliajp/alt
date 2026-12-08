@@ -23,7 +23,7 @@ pub(super) fn diverged(repo: &std::path::Path) {
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn a_merge_either_program_stopped_is_given_up_by_the_new_one() {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     diverged(repo);
     let status = || ok(run(&new, repo, &["status", "--json"]));
@@ -58,7 +58,7 @@ fn a_merge_either_program_stopped_is_given_up_by_the_new_one() {
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn a_pick_is_given_up_or_gone_on_with_only_where_the_new_program_stopped_it() {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     diverged(repo);
     let status = || ok(run(&new, repo, &["status", "--json"]));
@@ -113,7 +113,7 @@ fn a_pick_is_given_up_or_gone_on_with_only_where_the_new_program_stopped_it() {
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn the_older_program_refuses_to_undo_a_step_and_works_on() {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     diverged(repo);
     let status = || ok(run(&new, repo, &["status", "--json"]));
@@ -174,7 +174,7 @@ fn the_older_program_refuses_to_undo_a_step_and_works_on() {
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn a_step_is_not_undone_from_under_what_the_older_program_stopped() {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     diverged(repo);
     let status = || ok(run(&new, repo, &["status", "--json"]));

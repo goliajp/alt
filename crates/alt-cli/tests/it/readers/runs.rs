@@ -88,7 +88,7 @@ fn a_reader_that_reads_past_damage_builds_no_index_run() {
 /// once a writer cut them.
 #[test]
 fn a_reader_answers_as_after_the_cut_where_an_index_run_reaches_past_the_boundary() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let base = tmp.path().join("base");
     fs::create_dir(&base).unwrap();
     ok(alt(&base, &["init"]));

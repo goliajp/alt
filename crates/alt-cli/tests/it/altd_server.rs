@@ -6,9 +6,10 @@
 //! info/refs entry round-trips through alt-wire's capability-advert +
 //! ls-refs encoders without a real git server in the loop.
 
+use alt_os::process::{Command, Stdio};
 use std::io::BufRead;
 use std::path::Path;
-use std::process::{Command, Output, Stdio};
+use std::process::Output;
 use std::time::{Duration, Instant};
 
 pub(crate) fn alt(repo: &Path, args: &[&str]) -> Output {
@@ -49,7 +50,7 @@ fn altd_server_info_refs_serves_what_git_ls_remote_expects() {
     let server = spawn_server(root);
     let url = format!("http://{}/", server.addr);
 
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .args(["ls-remote", &url])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -107,7 +108,7 @@ fn altd_server_serves_git_clone_end_to_end() {
 
     let clone_root = alt_os::temp::tempdir().unwrap();
     let target = clone_root.path().join("clone-target");
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .args(["clone", &url, target.to_str().unwrap()])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -134,7 +135,7 @@ fn altd_server_serves_git_clone_end_to_end() {
     );
 
     // git log on the clone matches alt's history: two commits both visible
-    let log = Command::new("git")
+    let log = alt_testutil::git_command()
         .arg("-C")
         .arg(&target)
         .args(["log", "--pretty=oneline"])
@@ -170,7 +171,7 @@ fn altd_server_accepts_git_push_end_to_end() {
     // build a git source repo with the commit we'll push
     let src_dir = alt_os::temp::tempdir().unwrap();
     let src = src_dir.path();
-    let git_init = Command::new("git")
+    let git_init = alt_testutil::git_command()
         .args(["init", "-q", "-b", "main", src.to_str().unwrap()])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -195,7 +196,7 @@ fn altd_server_accepts_git_push_end_to_end() {
             "from-git",
         ][..],
     ] {
-        let o = Command::new("git")
+        let o = alt_testutil::git_command()
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
             .args(args)
@@ -208,7 +209,7 @@ fn altd_server_accepts_git_push_end_to_end() {
         );
     }
     let head_oid = String::from_utf8_lossy(
-        &Command::new("git")
+        &alt_testutil::git_command()
             .args(["-C", src.to_str().unwrap(), "rev-parse", "HEAD"])
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -219,7 +220,7 @@ fn altd_server_accepts_git_push_end_to_end() {
     .trim()
     .to_owned();
 
-    let push = Command::new("git")
+    let push = alt_testutil::git_command()
         .args([
             "-C",
             src.to_str().unwrap(),
@@ -314,7 +315,7 @@ fn altd_server_multi_repo_routes_url_to_named_repo() {
         let url = format!("http://{}/{name}", server.addr);
         let clone_root = alt_os::temp::tempdir().unwrap();
         let target = clone_root.path().join(format!("clone-{name}"));
-        let out = Command::new("git")
+        let out = alt_testutil::git_command()
             .args(["clone", &url, target.to_str().unwrap()])
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -342,7 +343,7 @@ fn altd_server_multi_repo_routes_url_to_named_repo() {
             !target.join(other).exists(),
             "/{name} clone leaked {other} from the other repo"
         );
-        let log = Command::new("git")
+        let log = alt_testutil::git_command()
             .arg("-C")
             .arg(&target)
             .args(["log", "--pretty=oneline"])
@@ -470,7 +471,7 @@ fn altd_server_basic_auth_blocks_unauthenticated_and_allows_correct_token() {
     let target_root = alt_os::temp::tempdir().unwrap();
     let target = target_root.path().join("with-auth");
     let clone_url = format!("http://alice:{token}@{}/alpha", server.addr);
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .args(["clone", &clone_url, target.to_str().unwrap()])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -522,7 +523,7 @@ fn altd_server_acl_scopes_user_to_listed_repos_and_actions() {
     let url = format!("http://alice:{token}@{}/alpha", server.addr);
     let target = alt_os::temp::tempdir().unwrap();
     let dst = target.path().join("alpha-clone");
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .args(["clone", &url, dst.to_str().unwrap()])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -656,7 +657,7 @@ fn altd_server_a6_policy_denies_push_to_protected_ref() {
     // build a tiny git source repo with a commit to push
     let src_dir = alt_os::temp::tempdir().unwrap();
     let src = src_dir.path();
-    let st = Command::new("git")
+    let st = alt_testutil::git_command()
         .args(["init", "-q", "-b", "main", src.to_str().unwrap()])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -681,7 +682,7 @@ fn altd_server_a6_policy_denies_push_to_protected_ref() {
             "x",
         ][..],
     ] {
-        let o = Command::new("git").args(args).output().unwrap();
+        let o = alt_testutil::git_command().args(args).output().unwrap();
         assert!(
             o.status.success(),
             "git: {}",
@@ -692,7 +693,7 @@ fn altd_server_a6_policy_denies_push_to_protected_ref() {
     let base = format!("http://alice:{token}@{}/alpha", server.addr);
 
     // 1. push to refs/heads/main → denied by policy (no rule allows it)
-    let push = Command::new("git")
+    let push = alt_testutil::git_command()
         .args([
             "-C",
             src.to_str().unwrap(),
@@ -715,7 +716,7 @@ fn altd_server_a6_policy_denies_push_to_protected_ref() {
     );
 
     // 2. push to refs/heads/feature/x → allowed (matches allow glob)
-    let push = Command::new("git")
+    let push = alt_testutil::git_command()
         .args([
             "-C",
             src.to_str().unwrap(),
@@ -847,7 +848,7 @@ fn altd_server_alt_to_alt_clone_push_clone_round_trip() {
 /// caps the server can verify against `<principal>.pub`.
 pub(crate) fn enable_signed_push(client: &Path, server: &Path, principal: &str) {
     use alt_sign::SecretKey;
-    let (sec, pubkey) = SecretKey::generate();
+    let (sec, pubkey) = SecretKey::generate().unwrap();
 
     let client_alt = client.join(".alt");
     std::fs::create_dir_all(client_alt.join("identity")).unwrap();
@@ -940,7 +941,7 @@ fn altd_server_rejects_unsigned_push_when_policy_requires_signing() {
 
     let src_dir = alt_os::temp::tempdir().unwrap();
     let src = src_dir.path();
-    let st = std::process::Command::new("git")
+    let st = alt_testutil::git_command()
         .args(["init", "-q", "-b", "main", src.to_str().unwrap()])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -965,10 +966,7 @@ fn altd_server_rejects_unsigned_push_when_policy_requires_signing() {
             "unsigned",
         ][..],
     ] {
-        let o = std::process::Command::new("git")
-            .args(args)
-            .output()
-            .unwrap();
+        let o = alt_testutil::git_command().args(args).output().unwrap();
         assert!(
             o.status.success(),
             "git: {}",
@@ -976,7 +974,7 @@ fn altd_server_rejects_unsigned_push_when_policy_requires_signing() {
         );
     }
 
-    let push = std::process::Command::new("git")
+    let push = alt_testutil::git_command()
         .args([
             "-C",
             src.to_str().unwrap(),
@@ -1031,7 +1029,7 @@ fn altd_server_rejects_signed_push_from_unknown_principal() {
     ok(alt(cdir.path(), &["clone", &url, client.to_str().unwrap()]));
 
     use alt_sign::SecretKey;
-    let (sec, _pub) = SecretKey::generate();
+    let (sec, _pub) = SecretKey::generate().unwrap();
     let client_alt = client.join(".alt");
     std::fs::create_dir_all(client_alt.join("identity")).unwrap();
     std::fs::write(client_alt.join("identity").join("alice.sec"), sec.to_text()).unwrap();
@@ -1155,7 +1153,7 @@ fn altd_server_rejects_unsigned_commit_when_policy_requires_signed_commits() {
 
     let src_dir = alt_os::temp::tempdir().unwrap();
     let src = src_dir.path();
-    let st = std::process::Command::new("git")
+    let st = alt_testutil::git_command()
         .args(["init", "-q", "-b", "main", src.to_str().unwrap()])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -1180,10 +1178,7 @@ fn altd_server_rejects_unsigned_commit_when_policy_requires_signed_commits() {
             "unsigned-commit",
         ][..],
     ] {
-        let o = std::process::Command::new("git")
-            .args(args)
-            .output()
-            .unwrap();
+        let o = alt_testutil::git_command().args(args).output().unwrap();
         assert!(
             o.status.success(),
             "git: {}",
@@ -1191,7 +1186,7 @@ fn altd_server_rejects_unsigned_commit_when_policy_requires_signed_commits() {
         );
     }
 
-    let push = std::process::Command::new("git")
+    let push = alt_testutil::git_command()
         .args([
             "-C",
             src.to_str().unwrap(),
@@ -1276,7 +1271,7 @@ fn altd_server_honors_git_clone_filter_blob_none() {
     // git clone --filter=blob:none against altd-server
     let clone_root = alt_os::temp::tempdir().unwrap();
     let target = clone_root.path().join("partial");
-    let out = std::process::Command::new("git")
+    let out = alt_testutil::git_command()
         .args([
             "clone",
             "--filter=blob:none",
@@ -1298,7 +1293,7 @@ fn altd_server_honors_git_clone_filter_blob_none() {
 
     // the known blob did not come with the clone: a walk that fetches
     // nothing lists it as missing (asked for by its id, it would be fetched)
-    let missing = std::process::Command::new("git")
+    let missing = alt_testutil::git_command()
         .arg("-C")
         .arg(&target)
         .args(["rev-list", "--objects", "--missing=print", "HEAD"])
@@ -1314,7 +1309,7 @@ fn altd_server_honors_git_clone_filter_blob_none() {
 
     // Sanity: the head commit's tree object IS present (only blobs
     // were filtered).
-    let tree_exists = std::process::Command::new("git")
+    let tree_exists = alt_testutil::git_command()
         .arg("-C")
         .arg(&target)
         .args(["cat-file", "-e", &tree_oid])
@@ -1353,7 +1348,7 @@ fn altd_server_branch_deny_protects_main_while_allowing_features() {
     // (must succeed).
     let src_dir = alt_os::temp::tempdir().unwrap();
     let src = src_dir.path();
-    let st = std::process::Command::new("git")
+    let st = alt_testutil::git_command()
         .args(["init", "-q", "-b", "main", src.to_str().unwrap()])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -1378,10 +1373,7 @@ fn altd_server_branch_deny_protects_main_while_allowing_features() {
             "x",
         ][..],
     ] {
-        let o = std::process::Command::new("git")
-            .args(args)
-            .output()
-            .unwrap();
+        let o = alt_testutil::git_command().args(args).output().unwrap();
         assert!(
             o.status.success(),
             "git: {}",
@@ -1390,7 +1382,7 @@ fn altd_server_branch_deny_protects_main_while_allowing_features() {
     }
 
     // 1) push to main → denied
-    let push_main = std::process::Command::new("git")
+    let push_main = alt_testutil::git_command()
         .args([
             "-C",
             src.to_str().unwrap(),
@@ -1413,7 +1405,7 @@ fn altd_server_branch_deny_protects_main_while_allowing_features() {
     );
 
     // 2) push to feature/x → allowed
-    let push_feature = std::process::Command::new("git")
+    let push_feature = alt_testutil::git_command()
         .args([
             "-C",
             src.to_str().unwrap(),
@@ -1459,7 +1451,7 @@ fn altd_server_emits_jsonl_access_log_per_request() {
 
     // one info/refs roundtrip via real git ls-remote — fastest way to
     // get a request through the server without juggling test plumbing
-    let out = std::process::Command::new("git")
+    let out = alt_testutil::git_command()
         .args(["ls-remote", &url])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -1545,7 +1537,7 @@ fn altd_server_handles_concurrent_clones_in_parallel() {
         let url = url.clone();
         let target = clone_root.path().join(format!("c{i}"));
         handles.push(std::thread::spawn(move || {
-            std::process::Command::new("git")
+            alt_testutil::git_command()
                 .args(["clone", &url, target.to_str().unwrap()])
                 .env("GIT_CONFIG_NOSYSTEM", "1")
                 .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -1658,7 +1650,7 @@ fn altd_server_rejects_push_exceeding_max_body_size() {
     // commit pushes a pack body that easily clears 100 B.
     let src_dir = alt_os::temp::tempdir().unwrap();
     let src = src_dir.path();
-    let st = std::process::Command::new("git")
+    let st = alt_testutil::git_command()
         .args(["init", "-q", "-b", "main", src.to_str().unwrap()])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -1683,10 +1675,7 @@ fn altd_server_rejects_push_exceeding_max_body_size() {
             "x",
         ][..],
     ] {
-        let o = std::process::Command::new("git")
-            .args(args)
-            .output()
-            .unwrap();
+        let o = alt_testutil::git_command().args(args).output().unwrap();
         assert!(
             o.status.success(),
             "git: {}",
@@ -1696,7 +1685,7 @@ fn altd_server_rejects_push_exceeding_max_body_size() {
     // Push to a brand-new branch so we don't tangle with main's
     // non-fast-forward refusal — the only signal we want here is
     // the 413 body-size cap.
-    let push = std::process::Command::new("git")
+    let push = alt_testutil::git_command()
         .args([
             "-C",
             src.to_str().unwrap(),
@@ -1745,7 +1734,7 @@ fn altd_server_two_concurrent_pushes_to_distinct_branches_both_land() {
     fn build_src(label: &str, base: &Path) -> std::path::PathBuf {
         let src = base.join(format!("src-{label}"));
         std::fs::create_dir(&src).unwrap();
-        let st = std::process::Command::new("git")
+        let st = alt_testutil::git_command()
             .args(["init", "-q", "-b", "main", src.to_str().unwrap()])
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -1770,10 +1759,7 @@ fn altd_server_two_concurrent_pushes_to_distinct_branches_both_land() {
                 label,
             ][..],
         ] {
-            let o = std::process::Command::new("git")
-                .args(args)
-                .output()
-                .unwrap();
+            let o = alt_testutil::git_command().args(args).output().unwrap();
             assert!(
                 o.status.success(),
                 "git: {}",
@@ -1790,7 +1776,7 @@ fn altd_server_two_concurrent_pushes_to_distinct_branches_both_land() {
     let alice_url = url.clone();
     let alice_dst = "HEAD:refs/heads/from-alice".to_owned();
     let alice_h = std::thread::spawn(move || {
-        std::process::Command::new("git")
+        alt_testutil::git_command()
             .args([
                 "-C",
                 alice_src.to_str().unwrap(),
@@ -1805,7 +1791,7 @@ fn altd_server_two_concurrent_pushes_to_distinct_branches_both_land() {
     let bob_url = url.clone();
     let bob_dst = "HEAD:refs/heads/from-bob".to_owned();
     let bob_h = std::thread::spawn(move || {
-        std::process::Command::new("git")
+        alt_testutil::git_command()
             .args(["-C", bob_src.to_str().unwrap(), "push", &bob_url, &bob_dst])
             .env("GIT_TERMINAL_PROMPT", "0")
             .output()
@@ -1864,7 +1850,7 @@ fn altd_server_two_concurrent_pushes_to_same_ref_serialize_with_one_winner() {
     fn build_src(label: &str, base: &Path) -> std::path::PathBuf {
         let src = base.join(format!("src-{label}"));
         std::fs::create_dir(&src).unwrap();
-        let st = std::process::Command::new("git")
+        let st = alt_testutil::git_command()
             .args(["init", "-q", "-b", "main", src.to_str().unwrap()])
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -1889,10 +1875,7 @@ fn altd_server_two_concurrent_pushes_to_same_ref_serialize_with_one_winner() {
                 label,
             ][..],
         ] {
-            let o = std::process::Command::new("git")
-                .args(args)
-                .output()
-                .unwrap();
+            let o = alt_testutil::git_command().args(args).output().unwrap();
             assert!(
                 o.status.success(),
                 "git: {}",
@@ -1909,7 +1892,7 @@ fn altd_server_two_concurrent_pushes_to_same_ref_serialize_with_one_winner() {
     let alice_url = url.clone();
     let alice_dst = "HEAD:refs/heads/contested".to_owned();
     let alice_h = std::thread::spawn(move || {
-        std::process::Command::new("git")
+        alt_testutil::git_command()
             .args([
                 "-C",
                 alice_src.to_str().unwrap(),
@@ -1924,7 +1907,7 @@ fn altd_server_two_concurrent_pushes_to_same_ref_serialize_with_one_winner() {
     let bob_url = url.clone();
     let bob_dst = "HEAD:refs/heads/contested".to_owned();
     let bob_h = std::thread::spawn(move || {
-        std::process::Command::new("git")
+        alt_testutil::git_command()
             .args(["-C", bob_src.to_str().unwrap(), "push", &bob_url, &bob_dst])
             .env("GIT_TERMINAL_PROMPT", "0")
             .output()
@@ -1996,7 +1979,7 @@ fn altd_server_n_clients_m_iters_stress_harness() {
         handles.push(std::thread::spawn(move || -> Result<(), String> {
             // prepare a source git repo per client
             let src = work.join("src");
-            let st = std::process::Command::new("git")
+            let st = alt_testutil::git_command()
                 .args(["init", "-q", "-b", "main", src.to_str().unwrap()])
                 .env("GIT_CONFIG_NOSYSTEM", "1")
                 .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -2024,7 +2007,7 @@ fn altd_server_n_clients_m_iters_stress_harness() {
                     "seed",
                 ][..],
             ] {
-                let o = std::process::Command::new("git")
+                let o = alt_testutil::git_command()
                     .args(args)
                     .output()
                     .map_err(|e| format!("git: {e}"))?;
@@ -2037,7 +2020,7 @@ fn altd_server_n_clients_m_iters_stress_harness() {
 
             for iter in 0..M_ITERS {
                 // ls-remote (pure read)
-                let r = std::process::Command::new("git")
+                let r = alt_testutil::git_command()
                     .args(["ls-remote", &url])
                     .env("GIT_CONFIG_NOSYSTEM", "1")
                     .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -2053,7 +2036,7 @@ fn altd_server_n_clients_m_iters_stress_harness() {
 
                 // clone into a throwaway dir (read + checkout)
                 let clone_target = work.join(format!("clone-{iter}"));
-                let r = std::process::Command::new("git")
+                let r = alt_testutil::git_command()
                     .args(["clone", "--quiet", &url, clone_target.to_str().unwrap()])
                     .env("GIT_CONFIG_NOSYSTEM", "1")
                     .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -2072,7 +2055,7 @@ fn altd_server_n_clients_m_iters_stress_harness() {
                 // case has its own test).
                 std::fs::write(src.join("f.txt"), format!("c{client}-i{iter}\n"))
                     .map_err(|e| format!("rewrite: {e}"))?;
-                let r = std::process::Command::new("git")
+                let r = alt_testutil::git_command()
                     .args([
                         "-C",
                         src.to_str().unwrap(),
@@ -2096,7 +2079,7 @@ fn altd_server_n_clients_m_iters_stress_harness() {
                     ));
                 }
                 let dst = format!("HEAD:refs/heads/stress/c{client}/i{iter}");
-                let r = std::process::Command::new("git")
+                let r = alt_testutil::git_command()
                     .args(["-C", src.to_str().unwrap(), "push", &url, &dst])
                     .env("GIT_TERMINAL_PROMPT", "0")
                     .output()
@@ -2194,7 +2177,7 @@ fn altd_server_streaming_push_keeps_rss_bounded() {
     // raw size (gzip / pack delta don't collapse it).
     let src_dir = alt_os::temp::tempdir().unwrap();
     let src = src_dir.path();
-    let st = std::process::Command::new("git")
+    let st = alt_testutil::git_command()
         .args(["init", "-q", "-b", "main", src.to_str().unwrap()])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -2223,10 +2206,7 @@ fn altd_server_streaming_push_keeps_rss_bounded() {
             "x",
         ][..],
     ] {
-        let o = std::process::Command::new("git")
-            .args(args)
-            .output()
-            .unwrap();
+        let o = alt_testutil::git_command().args(args).output().unwrap();
         assert!(
             o.status.success(),
             "git: {}",
@@ -2242,7 +2222,7 @@ fn altd_server_streaming_push_keeps_rss_bounded() {
     let stop_clone = Arc::clone(&stop);
     let watcher = std::thread::spawn(move || {
         while !stop_clone.load(std::sync::atomic::Ordering::Relaxed) {
-            let out = std::process::Command::new("ps")
+            let out = alt_os::process::Command::new("ps")
                 .args(["-o", "rss=", "-p", &pid.to_string()])
                 .output();
             if let Ok(o) = out
@@ -2258,7 +2238,7 @@ fn altd_server_streaming_push_keeps_rss_bounded() {
         }
     });
 
-    let push = std::process::Command::new("git")
+    let push = alt_testutil::git_command()
         .args([
             "-C",
             src.to_str().unwrap(),
@@ -2318,7 +2298,7 @@ fn altd_server_policy_hot_reload_takes_effect_without_restart() {
     fn drive_push(target: &str, url: &str) -> std::process::Output {
         let src = alt_os::temp::tempdir().unwrap();
         let src_path = src.path();
-        let st = std::process::Command::new("git")
+        let st = alt_testutil::git_command()
             .args(["init", "-q", "-b", "main", src_path.to_str().unwrap()])
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -2343,10 +2323,7 @@ fn altd_server_policy_hot_reload_takes_effect_without_restart() {
                 target,
             ][..],
         ] {
-            let o = std::process::Command::new("git")
-                .args(args)
-                .output()
-                .unwrap();
+            let o = alt_testutil::git_command().args(args).output().unwrap();
             assert!(
                 o.status.success(),
                 "git: {}",
@@ -2354,7 +2331,7 @@ fn altd_server_policy_hot_reload_takes_effect_without_restart() {
             );
         }
         // hold the tempdir alive for the duration of the push
-        let out = std::process::Command::new("git")
+        let out = alt_testutil::git_command()
             .args([
                 "-C",
                 src_path.to_str().unwrap(),
@@ -2472,7 +2449,7 @@ fn altd_server_require_auth_refuses_to_start_without_users_file() {
     let root = root_dir.path();
 
     let bin = env!("CARGO_BIN_EXE_altd-server");
-    let out = Command::new(bin)
+    let out = crate::apart_command(bin)
         .args(["--bind", "127.0.0.1:0"])
         .env("ALT_SERVER_ROOT", root.to_str().unwrap())
         .env("ALT_SERVER_REQUIRE_AUTH", "1")
@@ -2495,7 +2472,7 @@ fn altd_server_require_auth_refuses_to_start_without_users_file() {
     // With the users file in place, startup must proceed (we only
     // check the bind line — we kill the child before serving).
     std::fs::write(root.join("users"), "alice\t0\n").unwrap();
-    let mut child = Command::new(bin)
+    let mut child = crate::apart_command(bin)
         .args(["--bind", "127.0.0.1:0"])
         .env("ALT_SERVER_ROOT", root.to_str().unwrap())
         .env("ALT_SERVER_REQUIRE_AUTH", "1")
@@ -2657,7 +2634,7 @@ fn altd_server_concurrent_pushes_are_all_durable() {
     fn build_src(label: &str, base: &Path) -> std::path::PathBuf {
         let src = base.join(format!("src-{label}"));
         std::fs::create_dir(&src).unwrap();
-        let st = std::process::Command::new("git")
+        let st = alt_testutil::git_command()
             .args(["init", "-q", "-b", "main", src.to_str().unwrap()])
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -2682,10 +2659,7 @@ fn altd_server_concurrent_pushes_are_all_durable() {
                 label,
             ][..],
         ] {
-            let o = std::process::Command::new("git")
-                .args(args)
-                .output()
-                .unwrap();
+            let o = alt_testutil::git_command().args(args).output().unwrap();
             assert!(
                 o.status.success(),
                 "git: {}",
@@ -2708,7 +2682,7 @@ fn altd_server_concurrent_pushes_are_all_durable() {
         let barrier = std::sync::Arc::clone(&barrier);
         handles.push(std::thread::spawn(move || {
             barrier.wait();
-            std::process::Command::new("git")
+            alt_testutil::git_command()
                 .args([
                     "-C",
                     src.to_str().unwrap(),
@@ -2884,7 +2858,7 @@ fn altd_server_rejected_push_does_not_leave_orphan_objects() {
     // build a git source with an unsigned commit and try to push
     let src_dir = alt_os::temp::tempdir().unwrap();
     let src = src_dir.path();
-    let st = std::process::Command::new("git")
+    let st = alt_testutil::git_command()
         .args(["init", "-q", "-b", "main", src.to_str().unwrap()])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -2909,17 +2883,14 @@ fn altd_server_rejected_push_does_not_leave_orphan_objects() {
             "unsigned-orphan-bait",
         ][..],
     ] {
-        let o = std::process::Command::new("git")
-            .args(args)
-            .output()
-            .unwrap();
+        let o = alt_testutil::git_command().args(args).output().unwrap();
         assert!(
             o.status.success(),
             "git: {}",
             String::from_utf8_lossy(&o.stderr)
         );
     }
-    let push = std::process::Command::new("git")
+    let push = alt_testutil::git_command()
         .args([
             "-C",
             src.to_str().unwrap(),

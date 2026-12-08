@@ -64,8 +64,58 @@ impl NativeRepo<'_> {
             .keys()
             .chain(come.iter().map(|(path, _)| *path))
             .collect();
-        self.ensure_none_respelled(&Coming { come, leave, held })?;
+        let new = come.iter().map(|(path, _)| *path);
+        let new = new.filter(|path| !was.contains_key(*path)).collect();
+        let coming = Coming {
+            come,
+            leave,
+            held,
+            new,
+        };
+        self.ensure_none_respelled(&coming)?;
         Ok(changed)
+    }
+
+    /// What gives way to the resolutions `changed` over the index `was`:
+    /// the ignored files of each directory that becomes a file, and the
+    /// ignored files where a directory is needed. Refused before the
+    /// first write, as a checkout is, where a file that comes, or a
+    /// submodule whose directory is not there, finds a file nothing
+    /// tracks or ignores, the file of another tracked path, or a
+    /// directory that holds what does not give way.
+    fn giving_way(&self, changed: &[&Resolved], was: &Whole) -> Res<(Vec<BString>, Vec<BString>)> {
+        let tracked = |p: &[u8]| was.contains_key(&BString::from(p.to_vec()));
+        let file = |r: &&Resolved| {
+            r.worktree.is_some() || r.entry.as_ref().is_some_and(|e| e.mode != 0o160000)
+        };
+        // a submodule comes where its directory is, whatever that holds
+        let in_place = |r: &&Resolved| !file(r) && self.abs(&r.path).is_ok_and(|at| at.is_dir());
+        let comes = |r: &&Resolved| (r.worktree.is_some() || r.entry.is_some()) && !in_place(r);
+        let leaves =
+            |r: &&&Resolved| !r.conflicted && r.entry.is_none() && was.contains_key(&r.path);
+        let leaving: Vec<&BString> = changed.iter().filter(leaves).map(|r| &r.path).collect();
+        let touched = changed.iter().map(|r| &r.path);
+        let touched = touched.filter(|path| was.contains_key(*path));
+        let stay = was.keys().filter(|path| !leaving.contains(path));
+        self.ensure_none_shared(touched, stay)?;
+        let come = changed.iter().copied().filter(comes).map(|r| &r.path);
+        let standing = self.standing_where(come, &tracked, &leaving)?;
+        if let Some(found) = standing.stops() {
+            let why = self.why_in_the_way(found, was.keys())?;
+            return Err(crate::machine::Failure::refusal("precondition_failed", why).into());
+        }
+        if let Some(directory) = standing.directories.first() {
+            return Err(checkout_plan::holds_untracked(directory));
+        }
+        let mut rules = self.rules();
+        let mut ignored = standing.given_way.clone();
+        for r in changed.iter().copied().filter(file) {
+            let there = self.abs(&r.path)?.symlink_metadata();
+            if there.is_ok_and(|m| m.is_dir()) {
+                ignored.extend(self.ignored_in_the_way(&r.path, &tracked, &mut rules)?);
+            }
+        }
+        Ok((ignored, standing.given_way))
     }
 
     /// Writes a conflicted merge state to disk: each resolution's working-tree
@@ -82,32 +132,9 @@ impl NativeRepo<'_> {
             .map(|e| (e.path.clone(), e))
             .collect();
         let changed = self.changed_apart(resolved, &was)?;
-        // refused before the first write, as a checkout is: over an
-        // untracked file, or a directory that holds one. A directory that
-        // holds only ignored files goes with them, as in git
-        let tracked = |p: &[u8]| was.contains_key(&BString::from(p.to_vec()));
-        let mut visible = checkout_plan::Visible::default();
-        let mut ignored = Vec::new();
-        for r in &changed {
-            let file = r.worktree.is_some() || r.entry.as_ref().is_some_and(|e| e.mode != 0o160000);
-            match self.abs(&r.path)?.symlink_metadata() {
-                Ok(m) if m.is_dir() && file => {
-                    ignored.extend(self.ignored_in_the_way(&r.path, &tracked, &mut visible)?);
-                }
-                Ok(m) if !m.is_dir() && !was.contains_key(&r.path) => {
-                    let leaves = |r: &&&Resolved| {
-                        !r.conflicted && r.entry.is_none() && was.contains_key(&r.path)
-                    };
-                    if self.respells(&r.path, changed.iter().filter(leaves).map(|r| &r.path))? {
-                        continue;
-                    }
-                    let why = self.why_in_the_way(&r.path, was.keys())?;
-                    return Err(crate::machine::Failure::refusal("precondition_failed", why).into());
-                }
-                _ => {}
-            }
-        }
-        let changed: Vec<&BString> = changed.iter().map(|r| &r.path).collect();
+        let (ignored, given_way) = self.giving_way(&changed, &was)?;
+        let changed = changed.iter().map(|r| &r.path);
+        let changed: Vec<&BString> = changed.chain(&given_way).collect();
         let mut intent = self.merged_checkout(resolved, &was, &changed)?;
         for path in ignored {
             intent.files.push(FileChange {

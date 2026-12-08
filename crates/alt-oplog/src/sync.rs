@@ -44,7 +44,7 @@ impl OpLog {
     /// for the daemon's off-write-path fsync.
     pub fn sync_handle(&self) -> Result<OpLogSink, OpLogError> {
         Ok(OpLogSink {
-            file: self.file.try_clone()?,
+            file: self.file.shared(),
             appended: self.deferred.clone(),
             durable_path: self.durable_path.clone(),
             named: self.named.clone(),
@@ -95,7 +95,7 @@ impl OpLog {
             if marker.generation() != self.generation {
                 // records were cut since the append: not this one's, or
                 // there is nothing of it to sync
-                let size = self.file.metadata()?.len();
+                let size = self.file.file()?.metadata()?.len();
                 if !self.holds_head(size)? {
                     return Err(OpLogError::CutBack);
                 }
@@ -110,8 +110,8 @@ impl OpLog {
             let eof = match marker.recorded() {
                 Some(state) if state.eof >= target => None,
                 _ => {
-                    let eof = self.file.metadata()?.len();
-                    self.file.sync_all()?;
+                    let eof = self.file.file()?.metadata()?.len();
+                    self.file.file()?.sync_all()?;
                     self.unsynced = false;
                     Some(eof)
                 }

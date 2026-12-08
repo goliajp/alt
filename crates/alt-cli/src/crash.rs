@@ -47,6 +47,21 @@ pub(crate) fn point(name: &str) {
     }
 }
 
+/// Tells of `name` where the points passed are listed, and is no point
+/// to die at: for what a daemon passes that the command run by itself
+/// does not, so that the two pass the same points.
+pub(crate) fn noted(name: &str) {
+    let asked = std::env::var_os("ALT_CRASH_POINT").unwrap_or_default();
+    if let Some(file) = asked.to_string_lossy().strip_prefix("list:") {
+        let mut list = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(file);
+        let listed = list.as_mut().map(|list| writeln!(list, "{name}"));
+        assert!(matches!(listed, Ok(Ok(()))), "cannot list what was passed");
+    }
+}
+
 /// Comes to the place `name`. With `ALT_HOLD_AT=<name>:<file>` the
 /// process makes the file there and goes on once the file is removed.
 pub(crate) fn held(name: &str) {

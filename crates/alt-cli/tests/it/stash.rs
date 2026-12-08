@@ -6,6 +6,8 @@ use std::path::Path;
 use crate::like_git::{Pair, alt, alt_daemon, export, fails, files, git, heads, index, ok};
 use crate::of_late;
 
+mod refused;
+
 fn tree() -> Pair {
     let pair = Pair::new();
     for name in ["a", "b", "c"] {
@@ -155,44 +157,6 @@ fn a_pop_that_conflicts_leaves_the_conflict_and_the_entry() {
 }
 
 #[test]
-fn an_apply_over_a_change_that_would_be_lost_is_refused() {
-    let pair = tree();
-    pair.write("a", "stashed\n");
-    pair.write("u", "u\n");
-    pair.both(&["stash", "-u"]);
-    pair.write("a", "mine\n");
-    let (applied, git_applied) = pair.run(&["stash", "apply"]);
-    assert_eq!(applied.status.code(), Some(1));
-    assert_eq!(git_applied.status.code(), Some(1));
-    let said = String::from_utf8(applied.stderr).unwrap();
-    assert!(
-        said.contains(
-            "error: Your local changes to the following files would be overwritten by merge:\n\ta\n"
-        ),
-        "{said}"
-    );
-    assert_eq!(
-        std::fs::read_to_string(pair.alt.join("a")).unwrap(),
-        "mine\n"
-    );
-
-    // an untracked file of the entry does not go where a file is
-    pair.both(&["restore", "a"]);
-    pair.write("u", "in the way\n");
-    let (applied, git_applied) = pair.run(&["stash", "apply"]);
-    of_late::same_status(&applied, &git_applied, 128, "an untracked file in the way");
-    let said = String::from_utf8(applied.stderr).unwrap();
-    assert!(said.contains("u already exists, no checkout\n"), "{said}");
-    // as by git, the rest of the entry is applied all the same
-    assert_eq!(
-        std::fs::read_to_string(pair.alt.join("a")).unwrap(),
-        "stashed\n"
-    );
-    pair.assert_same_state();
-    assert_same_stack(&pair);
-}
-
-#[test]
 fn entries_are_dropped_by_name_and_all_at_once() {
     let pair = tree();
     for name in ["one", "two", "three"] {
@@ -298,7 +262,7 @@ fn the_daemon_stashes_as_the_command_itself_does() {
 #[test]
 fn a_parallel_workspace_stashes_its_own_changes_onto_the_shared_stack() {
     let pair = tree();
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(
         &pair.alt,
@@ -332,7 +296,7 @@ fn the_stack_of_a_git_repository_is_imported_from_its_log() {
         ok(git(&pair.git, &["stash", "-m", name]));
     }
     ok(git(&pair.git, &["stash", "drop", "stash@{1}"]));
-    let out = alt_os::temp::tempdir().unwrap();
+    let out = crate::scene::Scene::new();
     let imported = out.path().join("imported");
     ok(alt(&pair.git, &["import", imported.to_str().unwrap()]));
     let listed = ok(alt(&imported, &["stash", "list"]));

@@ -7,6 +7,11 @@ pub type nfds_t = c_uint;
 /// The type of `setrlimit`'s resource argument.
 pub type rlimit_resource_t = c_int;
 
+mod process;
+mod spawn;
+pub use process::*;
+pub use spawn::*;
+
 pub const O_NONBLOCK: c_int = 0x4;
 pub const O_NOFOLLOW: c_int = 0x100;
 pub const O_DIRECTORY: c_int = 0x0010_0000;
@@ -16,12 +21,15 @@ pub const AT_FDCWD: c_int = -2;
 pub const AT_SYMLINK_NOFOLLOW: c_int = 0x0020;
 
 pub const SIGCONT: c_int = 19;
+pub const SIGSTOP: c_int = 17;
 
 /// The `lseek` origins that find the next data and the next hole of a file.
 pub const SEEK_HOLE: c_int = 3;
 pub const SEEK_DATA: c_int = 4;
 /// "operation not supported".
 pub const ENOTSUP: c_int = 45;
+/// "operation not supported on socket", which a file system may answer too
+pub const EOPNOTSUPP: c_int = 102;
 
 /// The character-type category in the mask `newlocale` takes.
 pub const LC_CTYPE_MASK: c_int = 1 << 1;
@@ -36,6 +44,13 @@ pub const MSG_DONTWAIT: c_int = 0x80;
 pub const SO_RCVBUF: c_int = 0x1002;
 /// the option of a socket that tells the bytes in its send buffer
 pub const SO_NWRITE: c_int = 0x1024;
+/// the level of what a local socket alone has
+pub const SOL_LOCAL: c_int = 0;
+/// the process the peer of a local socket is
+pub const LOCAL_PEERPID: c_int = 2;
+
+/// `socket` has no flag to close in `exec`: `fcntl` sets it after
+pub const SOCK_CLOEXEC: c_int = 0;
 
 pub const RENAME_EXCL: c_uint = 0x0000_0004;
 
@@ -136,6 +151,26 @@ pub struct passwd {
     pub pw_dir: *mut c_char,
     pub pw_shell: *mut c_char,
     pub pw_expire: i64,
+}
+
+/// The address of a local socket: the path, ended by a zero byte.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct sockaddr_un {
+    pub sun_len: u8,
+    pub sun_family: u8,
+    pub sun_path: [c_char; 104],
+}
+
+impl sockaddr_un {
+    /// A local address with no path in it yet.
+    pub fn local() -> Self {
+        Self {
+            sun_len: size_of::<Self>() as u8,
+            sun_family: super::AF_UNIX as u8,
+            sun_path: [0; 104],
+        }
+    }
 }
 
 unsafe extern "C" {

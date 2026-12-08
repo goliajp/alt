@@ -197,7 +197,7 @@ pub(super) async fn handle(
                     vec![session_cookie, pending_cookie(&browser.origin, "", 0)],
                 ))
             } else {
-                let secret = alt_browser_auth::secret();
+                let secret = alt_browser_auth::secret()?;
                 let local_token = token(&factory.signing_key, &secret);
                 store.begin_cloud_browser_login(
                     &alt_browser_auth::digest(&secret),

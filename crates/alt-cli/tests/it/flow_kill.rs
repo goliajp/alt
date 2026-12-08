@@ -5,21 +5,21 @@
 //! SIGKILL, reads must remain usable; explicit, precondition-checked recovery
 //! must finish pending intents before a fresh flow cycle can run.
 
+use alt_os::process::{Command, Stdio};
 use std::path::Path;
-use std::process::{Command, Output, Stdio};
+use std::process::Output;
 use std::time::{Duration, Instant};
 
 fn workload_command() -> Command {
     let mut command = Command::new(std::env::current_exe().unwrap());
     #[cfg(unix)]
     {
-        use std::os::unix::process::CommandExt;
         command.process_group(0);
     }
     command
 }
 
-fn kill_workload(child: &mut std::process::Child) {
+fn kill_workload(child: &mut alt_os::process::Child) {
     // This exact process group was created above. Killing only the launcher
     // can leave its current alt subprocess running and miss the crash window.
     #[cfg(unix)]

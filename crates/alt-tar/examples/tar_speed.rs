@@ -3,10 +3,10 @@
 //!   tar_speed gen <dir> <mib>          create the input tree
 //!   tar_speed write <dir> <archive>    archive the tree through `cat`
 //!   tar_speed read <archive> <dir>     extract an archive read through `cat`
+use alt_os::process::{Command, Stdio};
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::time::Instant;
 
 const MIB: u64 = 1024 * 1024;

@@ -4,18 +4,35 @@
 
 use std::path::{Path, PathBuf};
 
-/// Whether `name`, found in the root of the tree or in a directory
-/// beneath it, is no part of the tree.
-pub(crate) fn outside(at_root: bool, name: &[u8]) -> bool {
-    matches!(name, b".alt" | b".git") || (at_root && name == crate::NAMES_ASKED.as_bytes())
+pub mod asked;
+pub mod marked;
+mod note;
+pub mod respelt;
+
+/// Whether `name`, found in any directory of the tree, is no part of
+/// the tree: a control directory.
+pub(crate) fn outside(name: &[u8]) -> bool {
+    matches!(name, b".alt" | b".git")
+}
+
+/// [`outside`], or a directory noted as made at `path` in the tree at
+/// `root` to ask the file system in.
+pub(crate) fn apart(root: &Path, path: &Path, name: &[u8]) -> bool {
+    outside(name) || asked::is_noted(root, path, name)
 }
 
 /// Starts the name of the file whose time of writing a scan reads the
 /// clock from; the id of the process follows.
 const CLOCK: &str = ".clock";
 
-/// Where this process puts the probe it reads the clock of `dir` from.
-pub(crate) fn clock_probe(dir: &Path) -> PathBuf {
+/// Starts the name of the file a process asks with whether the two
+/// forms of a name are one name: a letter with its mark, put together
+/// and taken apart. The id of the process follows.
+pub(crate) const FORMS: &str = ".forms\u{e4}";
+pub(crate) const FORMS_APART: &str = ".formsa\u{308}";
+
+/// Where this process puts the mark it reads the clock of `dir` from.
+pub(crate) fn clock_mark(dir: &Path) -> PathBuf {
     dir.join(format!("{CLOCK}{}", std::process::id()))
 }
 
@@ -32,7 +49,7 @@ pub(crate) fn put(path: &Path, bytes: &[u8]) -> std::io::Result<std::fs::Metadat
     Ok(meta)
 }
 
-/// Removes the temporary files of `path` and the clock probes beside it
+/// Removes the temporary files of `path` and the clock marks beside it
 /// whose process is gone. One that belongs to a process of another
 /// machine sharing the directory may go too: that process then keeps no
 /// snapshot this time, which costs it a second read of the files.
@@ -50,6 +67,8 @@ fn sweep(path: &Path) {
         let owner = name
             .strip_prefix(temp.as_slice())
             .or_else(|| name.strip_prefix(CLOCK.as_bytes()))
+            .or_else(|| name.strip_prefix(FORMS.as_bytes()))
+            .or_else(|| name.strip_prefix(FORMS_APART.as_bytes()))
             .and_then(|digits| std::str::from_utf8(digits).ok()?.parse::<u32>().ok());
         if owner.is_some_and(gone) {
             // another command may be sweeping at the same moment
@@ -59,7 +78,7 @@ fn sweep(path: &Path) {
 }
 
 /// Whether no process has the id `pid`.
-fn gone(pid: u32) -> bool {
+pub(crate) fn gone(pid: u32) -> bool {
     const ESRCH: i32 = 3;
     let Ok(pid) = alt_os::sys::pid_t::try_from(pid) else {
         return false;
@@ -71,11 +90,12 @@ fn gone(pid: u32) -> bool {
 mod tests {
     use super::*;
 
-    /// The id of a process that has ended and been waited for.
+    /// The id of a process that is gone: one no process has, the kernel
+    /// giving out none so great. No child is made to end for it: beside
+    /// tests that hold locks, a child holds them too for a moment.
     fn ended() -> u32 {
-        let mut child = std::process::Command::new("true").spawn().unwrap();
-        let pid = child.id();
-        child.wait().unwrap();
+        let pid = i32::MAX as u32 - 7;
+        assert!(gone(pid));
         pid
     }
 

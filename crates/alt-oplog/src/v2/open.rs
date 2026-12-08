@@ -240,7 +240,7 @@ pub(crate) fn load(
     told: Mark,
     all: bool,
 ) -> Result<Loaded, OpLogError> {
-    let meta = source.file.metadata()?;
+    let meta = source.file.file()?.metadata()?;
     let size = crate::settle::read_end(&meta);
     let clamped = size < meta.len();
     let size = size.max(FILE_HEADER_LEN as u64);

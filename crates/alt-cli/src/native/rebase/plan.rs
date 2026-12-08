@@ -135,7 +135,7 @@ impl NativeRepo<'_> {
         crate::durable::remove_file(&path)?;
         let repo = self.store.git_view()?;
         ed::parse_todo(&edited, |rev| {
-            repo.rev_parse(rev)?
+            repo.rev_parse(&pathspec::at_head(&self.head_ref, rev))?
                 .ok_or_else(|| format!("rebase: unknown commit '{rev}' in the todo list").into())
         })
     }

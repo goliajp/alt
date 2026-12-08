@@ -1,3 +1,4 @@
+use alt_os::process::{Command, Stdio};
 use alt_os::{sys, temp};
 use std::{
     ffi::{CStr, CString},
@@ -9,7 +10,6 @@ use std::{
         unix::{ffi::OsStrExt, fs::MetadataExt, process::ExitStatusExt},
     },
     path::Path,
-    process::{Command, Stdio},
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };

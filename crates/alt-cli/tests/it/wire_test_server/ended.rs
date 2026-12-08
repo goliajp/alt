@@ -2,11 +2,10 @@
 //! where the service ended well, cut short where it failed, and the service
 //! ended where the client went away.
 
+use alt_os::process::Command;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
-use std::process::Command;
 use std::time::{Duration, Instant};
 
 use super::held::{git, pkt};
@@ -26,14 +25,13 @@ fn repository(repo: &Path, bytes: usize) -> String {
 
 /// A script at `path` that runs `body` with the real git at `$git`.
 fn script(path: &Path, body: &str) {
-    let found = Command::new("sh")
+    let found = crate::apart_command("sh")
         .args(["-c", "command -v git"])
         .output()
         .unwrap();
     let real = String::from_utf8(found.stdout).unwrap();
     let text = format!("#!/bin/sh\ngit='{}'\n{body}", real.trim());
-    std::fs::write(path, text).unwrap();
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    crate::write_program(path, &text);
 }
 
 /// git, run by the shim, writes its whole answer to the fetch of a pack and

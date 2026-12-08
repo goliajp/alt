@@ -61,9 +61,9 @@ impl Log {
     /// and tells nobody: a frame the handle wrote that is gone is told
     /// of by the next sync its holder asks for.
     pub fn reread(&mut self) -> Result<(), OpLogError> {
-        crate::lock::lock_shared(&self.file)?;
+        crate::lock::lock_shared(&*self.file.file()?)?;
         let read = self.read_anew().and_then(|()| self.owed_looked());
-        let _ = crate::lock::unlock(&self.file);
+        let _ = self.file.file().and_then(|file| crate::lock::unlock(&file));
         read
     }
 

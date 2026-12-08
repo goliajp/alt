@@ -199,7 +199,7 @@ fn cloud_provision_interrupt_resume_and_storage_binding() {
         );
     }
     let mut child = ServerProcess(
-        Command::new(env!("CARGO_BIN_EXE_alt-server"))
+        alt_testutil::apart(&mut Command::new(env!("CARGO_BIN_EXE_alt-server")))
             .args(["--config", config.to_str().unwrap(), "serve"])
             .env("ALT_OPERATOR_DATABASE", &db.dsn)
             .stdout(Stdio::piped())

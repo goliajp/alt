@@ -77,15 +77,15 @@ fn set_ref(repo: &Path, name: &str, oid: &str) {
     refs.commit("test", 1_700_000_000_000, &[change]).unwrap();
 }
 
-fn committed() -> alt_os::temp::TempDir {
-    let dir = alt_os::temp::tempdir().unwrap();
+fn committed() -> crate::scene::Scene {
+    let dir = crate::scene::Scene::new();
     alt(dir.path(), &["init", "."]);
     commit(dir.path(), "base\n", "base");
     dir
 }
 
 /// `main` and `feature/side` each with their own change to the same line.
-fn diverged() -> alt_os::temp::TempDir {
+fn diverged() -> crate::scene::Scene {
     let dir = committed();
     let repo = dir.path();
     alt(repo, &["switch", "-c", "feature/side"]);
@@ -97,7 +97,7 @@ fn diverged() -> alt_os::temp::TempDir {
 
 #[test]
 fn outside_a_repository_nothing_is_said_and_the_exit_code_is_one() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let done = run(dir.path(), &["prompt"]);
     assert_eq!(done.status.code(), Some(1));
     assert!(done.stdout.is_empty() && done.stderr.is_empty(), "{done:?}");
@@ -105,14 +105,14 @@ fn outside_a_repository_nothing_is_said_and_the_exit_code_is_one() {
 
 #[test]
 fn a_repository_that_does_not_open_needs_attention() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     std::fs::create_dir(dir.path().join(".alt")).unwrap();
     assert_eq!(state(dir.path()), "attention damaged\n");
 }
 
 #[test]
 fn head_is_on_a_branch_born_or_not_or_on_none_at_a_tag() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     alt(repo, &["init", "."]);
     assert_eq!(state(repo), "workspace default\nunborn main\n");
@@ -224,7 +224,7 @@ fn a_parallel_workspace_says_its_own_name_and_branch() {
     let dir = committed();
     let repo = dir.path();
     alt(repo, &["branch", "topic"]);
-    let other = alt_os::temp::tempdir().unwrap();
+    let other = crate::scene::Scene::new();
     let place = other.path().join("w");
     alt(
         repo,
@@ -237,7 +237,7 @@ fn a_parallel_workspace_says_its_own_name_and_branch() {
 
 #[test]
 fn operations_that_were_never_synced_need_attention() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     power_cut(dir.path(), Lost::NotesCommit);
     let said = state(dir.path());
     assert!(said.ends_with("attention unconfirmed\n"), "{said}");
@@ -254,5 +254,5 @@ fn the_daemon_says_what_the_command_itself_says() {
     std::fs::write(repo.join("new"), "n\n").unwrap();
     assert_eq!(told(repo, &[], true), state(repo));
     let sock = repo.join(".alt").join("daemon.sock");
-    assert!(std::os::unix::net::UnixStream::connect(&sock).is_ok());
+    assert!(alt_os::socket::connect_at_once(&sock).is_ok());
 }

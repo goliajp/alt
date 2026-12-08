@@ -11,7 +11,7 @@ use super::*;
 fn planted(server: &Server, git: &Path) {
     use alt_pack_segment::Kind;
     let read = |args: &[&str]| {
-        let output = Command::new("git")
+        let output = alt_testutil::git_command()
             .current_dir(git)
             .args(args)
             .output()
@@ -86,8 +86,8 @@ fn planted(server: &Server, git: &Path) {
 fn a_task_of_a_history_with_a_name_git_fsck_refuses_is_taken_and_received_where_it_is_held() {
     let server = Server::new();
     std::fs::create_dir_all(env!("CARGO_TARGET_TMPDIR")).unwrap();
-    let root = alt_os::temp::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
-    let scratch = alt_os::temp::tempdir_in(std::env::var_os("HOME").unwrap()).unwrap();
+    let root = crate::scene::Scene::new_in(env!("CARGO_TARGET_TMPDIR"));
+    let scratch = crate::scene::Scene::new_in(std::env::var_os("HOME").unwrap());
     let alice = root.path().join("alice");
     let aw = root.path().join("alice-work");
     // the history is made by git, to which `ALT~1` is a name like any
@@ -126,7 +126,7 @@ fn a_task_of_a_history_with_a_name_git_fsck_refuses_is_taken_and_received_where_
     );
     let tools = json!([{"name":"bash","path":"/bin/bash","version_args":["--version"]}]);
     let environment = json!({"PATH":"/usr/bin:/bin"});
-    let probe = value(
+    let runner = value(
         scratch.path(),
         &server.token,
         &[
@@ -139,7 +139,7 @@ fn a_task_of_a_history_with_a_name_git_fsck_refuses_is_taken_and_received_where_
             "--json",
         ],
     );
-    let definition = json!({"purpose":"a task over a history the server holds","authority":"owner","allowed_paths":["source.txt"],"auxiliary":[],"exclusions":[],"validation":{"commands":[["bash","gate.sh"]],"cwd":".","environment":{"values":environment,"complete":true},"tools":probe["tools"],"external":[],"validation":{"outputs":[]}}});
+    let definition = json!({"purpose":"a task over a history the server holds","authority":"owner","allowed_paths":["source.txt"],"auxiliary":[],"exclusions":[],"validation":{"commands":[["bash","gate.sh"]],"cwd":".","environment":{"values":environment,"complete":true},"tools":runner["tools"],"external":[],"validation":{"outputs":[]}}});
     let task = value(
         &aw,
         &server.token,

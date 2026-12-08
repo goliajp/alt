@@ -3,7 +3,7 @@
 use super::{BrowserLogin, audit, binding, sign_in_budget, user};
 use crate::store::{instance, integer, now, token_digest};
 use crate::{Error, Result, Store};
-use alt_browser_auth::{PublicOrigin, password_hash, password_verify};
+use alt_browser_auth::{PublicOrigin, password_verify};
 use alt_remote_protocol::{ActorKind, Attribution, DeploymentMode};
 
 /// a password that matched; opening the session rechecks the account it matched
@@ -85,8 +85,8 @@ impl PasswordAttempt {
         let Some(saved) = self.saved else {
             // A fresh, valid input incurs one Argon2 computation without creating a user.
             let padding = format!("unknown-login:{password}");
-            let _ = password_hash(&padding.chars().take(256).collect::<String>())
-                .map_err(|_| Error::Integrity("password operation"))?;
+            let padding: String = padding.chars().take(256).collect();
+            let _ = crate::hashed(&padding, Error::Integrity("password operation"))?;
             return Ok(None);
         };
         let matched = password_verify(password, &saved.hash);
@@ -194,7 +194,7 @@ impl Store {
         let expires = time
             .checked_add(ttl_ms)
             .ok_or(Error::Limit("session expiry"))?;
-        let token = alt_browser_auth::token();
+        let token = alt_browser_auth::token()?;
         // a service that signs in is a service in what it then does
         let kind = match row.get::<_, &str>("kind") {
             "service" => ActorKind::Service,

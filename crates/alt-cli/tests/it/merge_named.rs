@@ -10,7 +10,7 @@ use crate::like_git::{alt, alt_daemon, fails, files, git, heads, index, ok};
 
 /// A clone of a git repository and an import of that clone.
 struct Cloned {
-    _dir: alt_os::temp::TempDir,
+    _dir: crate::scene::Scene,
     alt: PathBuf,
     git: PathBuf,
 }
@@ -20,7 +20,7 @@ struct Cloned {
 /// the annotated tag `ann` at its second, `base` at the first commit of
 /// all, and `main` a commit further on and checked out after `side`.
 fn cloned() -> Cloned {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let at = |name: &str| dir.path().join(name);
     let (up, clone, imported) = (at("up"), at("clone"), at("imported"));
     std::fs::create_dir_all(&up).unwrap();
@@ -271,7 +271,7 @@ fn the_daemon_and_a_parallel_workspace_merge_a_commit_alike_and_it_is_undone() {
         before
     );
 
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(
         &direct.alt,

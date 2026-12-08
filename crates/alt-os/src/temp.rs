@@ -34,12 +34,12 @@ const RANDOM_LENGTH: usize = 12;
 const ATTEMPTS: usize = 1 << 16;
 const DEFAULT_PREFIX: &str = ".tmp";
 
-fn random_name(prefix: &OsStr) -> OsString {
+fn random_name(prefix: &OsStr) -> io::Result<OsString> {
     const ALPHABET: &[u8; 62] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     let mut name = String::with_capacity(RANDOM_LENGTH);
     while name.len() < RANDOM_LENGTH {
         let mut bytes = [0u8; 2 * RANDOM_LENGTH];
-        crate::random::fill(&mut bytes);
+        crate::random::fill(&mut bytes)?;
         // six bits per byte; values past the alphabet are dropped so that
         // every character is equally likely
         name.extend(
@@ -54,7 +54,7 @@ fn random_name(prefix: &OsStr) -> OsString {
     let mut full = OsString::with_capacity(prefix.len() + RANDOM_LENGTH);
     full.push(prefix);
     full.push(name);
-    full
+    Ok(full)
 }
 
 /// Calls `create` with fresh random paths inside `directory` until one does
@@ -72,7 +72,7 @@ fn create_unique<T>(
         std::env::current_dir()?.join(directory)
     };
     for _ in 0..ATTEMPTS {
-        let path = directory.join(random_name(prefix));
+        let path = directory.join(random_name(prefix)?);
         match create(path.clone()) {
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
             Err(error) => {

@@ -10,7 +10,9 @@ mod abort;
 mod cherry_pick;
 mod config_layers;
 mod new_imports;
+mod overridden;
 mod scan_version;
+mod stuck_nested;
 // the points to be killed at are in a debug build only
 #[cfg(debug_assertions)]
 mod completed_late;
@@ -23,7 +25,7 @@ mod step_mark;
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 /// The older binary. These tests have nothing to say without one, so a
 /// run that names none fails.
@@ -34,10 +36,9 @@ pub(super) fn old_bin() -> PathBuf {
 }
 
 pub(super) fn run(bin: &Path, repo: &Path, args: &[&str]) -> Output {
-    Command::new(bin)
+    crate::alt_at(bin)
         .current_dir(repo)
         .env("ALT_NO_DAEMON", "1")
-        .envs(crate::TEST_SIGNING)
         .env("GIT_AUTHOR_NAME", "tester")
         .env("GIT_AUTHOR_EMAIL", "t@e")
         .args(args)
@@ -105,7 +106,7 @@ pub(super) fn head_tree(bin: &Path, repo: &Path) -> String {
 #[test]
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn old_and_new_take_turns_writing() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let repo = tmp.path();
     let (old, new) = (old_bin(), new_bin());
     ok(run(&new, repo, &["init"]));
@@ -148,7 +149,7 @@ fn snapshot_version(repo: &Path) -> Option<u8> {
 #[test]
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn the_ref_snapshot_changes_hands_and_both_programs_read_the_same() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let repo = tmp.path();
     let (old, new) = (old_bin(), new_bin());
     ok(run(&new, repo, &["init"]));
@@ -186,7 +187,7 @@ fn the_ref_snapshot_changes_hands_and_both_programs_read_the_same() {
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn old_and_new_write_at_the_same_time() {
     const ROUNDS: usize = 25;
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let repo = tmp.path().join("repo");
     fs::create_dir(&repo).unwrap();
     let (old, new) = (old_bin(), new_bin());
@@ -252,7 +253,7 @@ fn what_the_old_program_left_unfinished_does_not_keep_the_new_one_out() {
     ];
     for (torn, unmarked) in cases {
         let case = format!("{torn:?}, markers removed: {unmarked}");
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let repo = tmp.path();
         let (old, new) = (old_bin(), new_bin());
         ok(run(&old, repo, &["init"]));

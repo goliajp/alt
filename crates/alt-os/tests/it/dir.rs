@@ -12,7 +12,7 @@ pub fn link_to_directory(to: &Path, link: &Path) {
     std::os::unix::fs::symlink(to, link).unwrap();
     #[cfg(windows)]
     {
-        let made = std::process::Command::new("cmd")
+        let made = alt_os::process::Command::new("cmd")
             .args(["/c", "mklink", "/J"])
             .args([link, to])
             .output()

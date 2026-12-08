@@ -11,57 +11,46 @@ impl NativeRepo<'_> {
     /// when there is no directory of the working tree there: what a
     /// symlink above the path leads to is not looked at.
     pub(in crate::native) fn files_beneath(&self, path: &BString) -> Res<Vec<BString>> {
-        let abs = self.abs(path)?;
-        let mut found = Vec::new();
-        let reached = self.steps_above(path)? == Ok(true);
-        if !reached || !abs.symlink_metadata().is_ok_and(|m| m.is_dir()) {
-            return Ok(found);
-        }
-        let mut stack = vec![abs];
-        while let Some(dir) = stack.pop() {
-            for entry in std::fs::read_dir(&dir)? {
-                let entry = entry?;
-                if entry.file_type()?.is_dir() {
-                    stack.push(entry.path());
-                    continue;
-                }
-                let inner = entry.path();
-                let rel = inner
-                    .strip_prefix(&self.root)
-                    .map_err(|_| "path outside root")?;
-                found.push(self.as_tracked(rel.as_os_str().as_encoded_bytes())?);
-            }
-        }
-        Ok(found)
+        Ok(self.beneath(path)?.0)
     }
 
     /// The directories beneath `path` that hold nothing, relative to the
     /// root; none when no directory of the working tree is there.
     pub(in crate::native) fn empty_beneath(&self, path: &BString) -> Res<Vec<BString>> {
+        Ok(self.beneath(path)?.1)
+    }
+
+    /// The files in the directory at `path` and the directories beneath
+    /// it that hold nothing, found in one walk of it.
+    pub(in crate::native) fn beneath(&self, path: &BString) -> Res<(Vec<BString>, Vec<BString>)> {
         let abs = self.abs(path)?;
-        let mut found = Vec::new();
+        let (mut files, mut hollow) = (Vec::new(), Vec::new());
         let reached = self.steps_above(path)? == Ok(true);
         if !reached || !abs.symlink_metadata().is_ok_and(|m| m.is_dir()) {
-            return Ok(found);
+            return Ok((files, hollow));
         }
+        let named = |at: &Path| -> Res<BString> {
+            let rel = at
+                .strip_prefix(&self.root)
+                .map_err(|_| "path outside root")?;
+            self.as_tracked(rel.as_os_str().as_encoded_bytes())
+        };
         let mut stack = vec![abs];
         while let Some(dir) = stack.pop() {
             let mut holds = false;
             for entry in std::fs::read_dir(&dir)? {
                 let entry = entry?;
                 holds = true;
-                if entry.file_type()?.is_dir() {
-                    stack.push(entry.path());
+                match entry.file_type()?.is_dir() {
+                    true => stack.push(entry.path()),
+                    false => files.push(named(&entry.path())?),
                 }
             }
             if !holds {
-                let rel = dir
-                    .strip_prefix(&self.root)
-                    .map_err(|_| "path outside root")?;
-                found.push(self.as_tracked(rel.as_os_str().as_encoded_bytes())?);
+                hollow.push(named(&dir)?);
             }
         }
-        Ok(found)
+        Ok((files, hollow))
     }
 
     /// The state of a directory that holds nothing.

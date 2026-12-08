@@ -4,7 +4,7 @@
 
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 use crate::scan_daemon::{Stop, output, run, watching_daemon, write};
 
@@ -13,8 +13,9 @@ const FILES: [&str; 4] = ["top.txt", "sub/f.txt", "sub/deep/g.txt", "other/o.txt
 /// Three trees with the same files and one commit: one for `alt` run
 /// directly, one for `alt` through its daemon, one for git.
 pub(crate) struct Trees {
-    dir: alt_os::temp::TempDir,
+    // fields are dropped in order: the daemon is ended before its tree is removed
     _stop: Stop,
+    dir: crate::scene::Scene,
 }
 
 fn text(bytes: &[u8]) -> String {
@@ -22,7 +23,7 @@ fn text(bytes: &[u8]) -> String {
 }
 
 pub(crate) fn git(at: &Path, args: &[&str]) -> Output {
-    Command::new("git")
+    alt_testutil::git_command()
         .current_dir(at)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -37,7 +38,7 @@ pub(crate) fn git(at: &Path, args: &[&str]) -> Output {
 
 impl Trees {
     pub(crate) fn new() -> Trees {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let at = |tree: &str| dir.path().join(tree);
         for tree in ["direct", "served", "git"] {
             for file in FILES {

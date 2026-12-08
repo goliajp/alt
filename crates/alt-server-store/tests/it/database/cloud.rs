@@ -25,7 +25,7 @@ fn cloud_device_consent_issues_non_browser_current_account_credential() {
     use alt_server_store::DevicePoll;
     let mut f = cloud();
     let origin = alt_browser_auth::PublicOrigin::parse(audience().origin.as_str()).unwrap();
-    let browser_token = alt_browser_auth::token();
+    let browser_token = alt_browser_auth::token().unwrap();
     f.store
         .accept_cloud_login(
             &browser_token,
@@ -36,7 +36,7 @@ fn cloud_device_consent_issues_non_browser_current_account_credential() {
         )
         .unwrap();
     let parent = f.store.authenticate(&browser_token).unwrap();
-    let token = alt_browser_auth::token();
+    let token = alt_browser_auth::token().unwrap();
     let digest = alt_server_store::cloud_credential_digest(&token).unwrap();
     let device = "1".repeat(64);
     f.store
@@ -271,7 +271,7 @@ fn cloud_recovery_rebinds_atomically_without_identity_transfer_or_credential_reu
     assert!(
         f.store
             .accept_cloud_login(
-                &alt_browser_auth::token(),
+                &alt_browser_auth::token().unwrap(),
                 "old-envelope",
                 &claims(20, 1),
                 future(),
@@ -281,7 +281,7 @@ fn cloud_recovery_rebinds_atomically_without_identity_transfer_or_credential_reu
     );
     let mut current = claims(20, 1);
     current.lease.audience = next.clone();
-    let token = alt_browser_auth::token();
+    let token = alt_browser_auth::token().unwrap();
     f.store
         .accept_cloud_login(&token, "fresh-envelope", &current, future(), false)
         .unwrap();

@@ -2,7 +2,7 @@
 //! with binary detection. The hunk body is cross-checked against real git.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 pub(super) fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()
@@ -16,7 +16,7 @@ pub(super) fn alt(repo: &Path, args: &[&str]) -> Output {
 }
 
 pub(super) fn git(repo: &Path, args: &[&str]) -> Output {
-    Command::new("git")
+    alt_testutil::git_command()
         .arg("-C")
         .arg(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")

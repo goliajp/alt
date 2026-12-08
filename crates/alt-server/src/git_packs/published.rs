@@ -23,7 +23,7 @@ pub(super) fn spool(
     limit: u64,
 ) -> Result<Spooled> {
     let mut nonce = [0u8; 16];
-    alt_os::random::fill(&mut nonce);
+    alt_os::random::fill(&mut nonce)?;
     let id = hex(&nonce);
     let path = store.pack_path(repository, &id)?;
     let mut file = std::fs::OpenOptions::new()

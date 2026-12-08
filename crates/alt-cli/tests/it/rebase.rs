@@ -2,7 +2,7 @@
 //! same steps with the same editor scripts.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn alt_env(repo: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
     let mut c = crate::alt_command();
@@ -19,7 +19,7 @@ fn alt_env(repo: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
 }
 
 fn git_env(repo: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
-    let mut c = Command::new("git");
+    let mut c = alt_testutil::git_command();
     c.arg("-C")
         .arg(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -120,10 +120,7 @@ fn shape(cat: &str) -> (String, usize, String) {
 /// An editor script, shared by both tools, written next to the repos.
 fn script(dir: &Path, name: &str, body: &str) -> String {
     let path = dir.join(name);
-    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    let mut perm = std::fs::metadata(&path).unwrap().permissions();
-    std::os::unix::fs::PermissionsExt::set_mode(&mut perm, 0o755);
-    std::fs::set_permissions(&path, perm).unwrap();
+    crate::write_program(&path, &format!("#!/bin/sh\n{body}\n"));
     path.to_str().unwrap().to_owned()
 }
 

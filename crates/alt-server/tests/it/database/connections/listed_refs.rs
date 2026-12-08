@@ -15,16 +15,24 @@ const REFS: usize = 9000;
 fn pushed(f: &Fixture, server: &Running) {
     let temp = alt_os::temp::tempdir().unwrap();
     let work = temp.path();
-    ok(work, &f.token, &["init", "-q", "--initial-branch=main"]);
+    // names this long are past the path a file may have on macOS: the
+    // references are kept in a table, not a file each
+    let init = [
+        "init",
+        "-q",
+        "--initial-branch=main",
+        "--ref-format=reftable",
+    ];
+    ok(work, &f.token, &init);
     identity(work, &f.token);
     std::fs::write(work.join("file"), b"listed\n").unwrap();
     ok(work, &f.token, &["add", "."]);
     ok(work, &f.token, &["commit", "-qm", "listed"]);
     let part = "n".repeat(240);
-    let mut updating = std::process::Command::new("git")
+    let mut updating = alt_testutil::git_command()
         .args(["update-ref", "--stdin"])
         .current_dir(work)
-        .stdin(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
         .spawn()
         .unwrap();
     let mut lines = updating.stdin.take().unwrap();

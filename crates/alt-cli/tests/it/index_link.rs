@@ -104,7 +104,7 @@ mod synced {
         // the same add in a copy of the repository tells which snapshot
         // the add writes; here it is put there by a plain write, unsynced
         let copy = &tmp.path().join("copy");
-        let copied = std::process::Command::new("cp")
+        let copied = alt_os::process::Command::new("cp")
             .arg("-r")
             .args([dir, copy])
             .status();

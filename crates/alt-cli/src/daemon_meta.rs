@@ -15,6 +15,25 @@
 
 use std::path::Path;
 
+#[cfg(unix)]
+mod halted;
+#[cfg(unix)]
+mod left;
+#[cfg(unix)]
+pub use halted::{Halted, halt, held_by, stop};
+#[cfg(unix)]
+mod greet;
+#[cfg(unix)]
+pub use greet::{Greeted, greet, greet_started};
+#[cfg(unix)]
+mod owned;
+#[cfg(unix)]
+pub use owned::{Reached, listen, owned, reach};
+#[cfg(unix)]
+mod ready;
+#[cfg(unix)]
+pub use ready::{Came, GUARD, Patience, READY, Ready, awaited};
+
 /// Declared by a daemon that records in the synced markers what it syncs.
 /// One that does not leaves the markers behind what is on disk, and what
 /// lies past them is taken for never written if it is later found damaged:
@@ -70,63 +89,25 @@ fn declaration() -> Option<&'static str> {
 pub const HELLO: &[u8] = b"\xff\xff\xff\xffdeclare";
 
 /// The frame of the request a client sends on `stream`, the daemon
-/// having first said what it is where the client asked.
+/// having first said what it is where the client asked. A daemon has
+/// the request from here on, and runs it.
 pub fn asked(stream: &mut (impl std::io::Read + std::io::Write)) -> std::io::Result<Vec<u8>> {
-    let frame = crate::daemon::read_frame(stream)?;
-    if frame != HELLO {
-        return Ok(frame);
+    let mut frame = crate::daemon::read_frame(stream)?;
+    if frame == HELLO {
+        let said = declaration().unwrap_or_default();
+        crate::daemon::write_frame(stream, said.as_bytes())?;
+        frame = crate::daemon::read_frame(stream)?;
     }
-    let said = declaration().unwrap_or_default();
-    crate::daemon::write_frame(stream, said.as_bytes())?;
-    crate::daemon::read_frame(stream)
+    #[cfg(debug_assertions)]
+    crate::crash::noted("served");
+    Ok(frame)
 }
 
-/// What came of asking the daemon on a socket what it is.
+/// The process `daemon.meta` under `alt_dir` names.
 #[cfg(unix)]
-pub enum Greeted {
-    /// a connection to a daemon that said it is [`Daemon::Ours`]
-    Ours(std::os::unix::net::UnixStream),
-    /// a daemon answers there that said anything else, or nothing
-    Other,
-    /// nothing listens there
-    Silent,
-}
-
-/// A stream read until a moment: a read that would go on past it fails,
-/// however many reads came before.
-#[cfg(unix)]
-struct Until<'s>(&'s std::os::unix::net::UnixStream, std::time::Instant);
-
-#[cfg(unix)]
-impl std::io::Read for Until<'_> {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        let left = self.1.saturating_duration_since(std::time::Instant::now());
-        if left.is_zero() {
-            return Err(std::io::ErrorKind::TimedOut.into());
-        }
-        self.0.set_read_timeout(Some(left))?;
-        (&mut &*self.0).read(buf)
-    }
-}
-
-/// Connects to the daemon on `sock` and asks it what it is, waiting no
-/// longer than `within`, all told, for it to have said.
-#[cfg(unix)]
-pub fn greet(sock: &Path, within: std::time::Duration) -> Greeted {
-    let Ok(mut stream) = std::os::unix::net::UnixStream::connect(sock) else {
-        return Greeted::Silent;
-    };
-    let until = std::time::Instant::now() + within;
-    let said = (|| {
-        crate::daemon::write_frame(&mut stream, HELLO).ok()?;
-        let said = crate::daemon::read_frame(&mut Until(&stream, until)).ok()?;
-        stream.set_read_timeout(None).ok()?;
-        String::from_utf8(said).ok()
-    })();
-    match said.map(|said| told(&said)) {
-        Some(Daemon::Ours) => Greeted::Ours(stream),
-        _ => Greeted::Other,
-    }
+pub fn process(alt_dir: &Path) -> Option<u32> {
+    let said = std::fs::read_to_string(alt_dir.join("daemon.meta")).ok()?;
+    said.lines().next()?.parse().ok()
 }
 
 /// Records the running daemon next to its socket. Best-effort: without
@@ -200,38 +181,6 @@ fn told(content: &str) -> Daemon {
     }
 }
 
-/// Stops the daemon that answers for `alt_dir`, of whichever build:
-/// what it holds of the store in memory is about to be out of date in a
-/// way it does not look for. `false` when one goes on answering, or
-/// answers and left no meta to tell which process it is.
-#[cfg(unix)]
-pub fn stop(alt_dir: &Path) -> bool {
-    use std::os::unix::net::UnixStream;
-    use std::time::{Duration, Instant};
-
-    let sock = alt_dir.join("daemon.sock");
-    if UnixStream::connect(&sock).is_err() {
-        return true;
-    }
-    let meta = std::fs::read_to_string(alt_dir.join("daemon.meta")).unwrap_or_default();
-    let Some(pid) = meta
-        .lines()
-        .next()
-        .and_then(|line| line.parse::<i32>().ok())
-    else {
-        return false;
-    };
-    let _ = alt_os::sys::kill(pid, alt_os::sys::SIGTERM);
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while UnixStream::connect(&sock).is_ok() {
-        if Instant::now() >= deadline {
-            return false;
-        }
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    true
-}
-
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
@@ -277,8 +226,60 @@ mod tests {
         });
         let began = std::time::Instant::now();
         let greeted = greet(&sock, std::time::Duration::from_millis(300));
-        assert!(matches!(greeted, Greeted::Other));
+        assert!(matches!(greeted, Greeted::Mute));
         assert!(began.elapsed() < std::time::Duration::from_millis(1500));
         slow.join().unwrap();
+    }
+
+    unsafe extern "C" {
+        fn listen(socket: std::ffi::c_int, backlog: std::ffi::c_int) -> std::ffi::c_int;
+    }
+
+    /// What a socket at `sock` that is listened on and whose queue is
+    /// full holds: nothing takes a connection from it, and a connection
+    /// made the usual way waits on Linux, with no end, for room. On macOS
+    /// it is refused. The lock beside it is held, as a daemon of this
+    /// build holds it while it listens.
+    pub(super) type Full = (
+        std::os::unix::net::UnixListener,
+        Vec<UnixStream>,
+        std::fs::File,
+    );
+
+    /// That socket.
+    pub(super) fn full(sock: &Path) -> Full {
+        use std::os::fd::AsRawFd;
+        let lock = std::fs::File::create(sock.with_extension("sock.lock")).unwrap();
+        assert!(alt_os::lock::try_acquire(&lock, alt_os::lock::Mode::Exclusive).unwrap());
+        let listener = std::os::unix::net::UnixListener::bind(sock).unwrap();
+        // SAFETY: listen takes no pointers; it only shortens the queue
+        assert_eq!(unsafe { listen(listener.as_raw_fd(), 1) }, 0);
+        let mut queued = Vec::new();
+        while let Ok(connected) = alt_os::socket::connect_at_once(sock) {
+            queued.push(connected);
+            assert!(queued.len() < 64, "the queue took {}", queued.len());
+        }
+        (listener, queued, lock)
+    }
+
+    /// What `asked` gives, where it gives it within ten seconds: a call
+    /// that would wait without end fails the test instead.
+    pub(super) fn bounded<T: Send + 'static>(asked: impl FnOnce() -> T + Send + 'static) -> T {
+        let (said, heard) = std::sync::mpsc::channel();
+        std::thread::spawn(move || said.send(asked()));
+        let waited = heard.recv_timeout(std::time::Duration::from_secs(10));
+        waited.expect("it waited on past ten seconds")
+    }
+
+    /// A daemon whose queue is full is asked nothing and not waited for:
+    /// on Linux the queue tells it, on macOS the lock it holds.
+    #[test]
+    fn a_daemon_whose_queue_is_full_is_not_waited_for() {
+        let dir = alt_os::temp::tempdir().unwrap();
+        let sock = dir.path().join("s");
+        let _full = full(&sock);
+        let asked = sock.clone();
+        let greeted = bounded(move || greet(&asked, std::time::Duration::from_secs(5)));
+        assert!(matches!(greeted, Greeted::Mute));
     }
 }

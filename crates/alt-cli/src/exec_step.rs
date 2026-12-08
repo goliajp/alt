@@ -3,9 +3,9 @@
 //! be an `alt` that writes to the same workspace; the process that was
 //! given the rebase runs the command and then goes on with the rebase.
 
+use alt_os::process::{Command, Stdio};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
 use std::sync::Mutex;
 
 use crate::daemon::Response;

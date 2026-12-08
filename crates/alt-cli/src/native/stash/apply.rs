@@ -75,7 +75,7 @@ impl NativeRepo<'_> {
         let changes =
             |r: &&Resolved| r.conflicted || !same(r.entry.as_ref(), have.get(&r.path).copied());
         let changed: Vec<&Resolved> = resolved.iter().filter(changes).collect();
-        let blocked = self.ensure_applicable(&changed, &have, &loose)?;
+        let blocked = self.ensure_applicable(&changed, &have, &loose, with_index)?;
 
         let conflicts: Vec<BString> = resolved
             .iter()
@@ -135,7 +135,7 @@ impl NativeRepo<'_> {
         out: &mut impl Write,
     ) -> Res<bool> {
         if !said.quiet && !said.json {
-            self.status(None, false, out)?;
+            self.status(None, (false, false), out)?;
             if pop {
                 writeln!(out, "The stash entry is kept in case you need it again.")?;
             }
@@ -160,7 +160,7 @@ impl NativeRepo<'_> {
         let merged = self.merge_trees_named(base, ours, wanted, SIDES)?;
         if merged.iter().any(|r| r.conflicted) {
             let said = "error: Conflicts in index. Try without --index.\n";
-            return Err(said::refused(said, 1));
+            return Err(said::refused(said, 128));
         }
         let entries: Vec<WorkEntry> = merged.into_iter().filter_map(|r| r.entry).collect();
         Ok(tree_edit::fresh(&entries))
@@ -176,6 +176,7 @@ impl NativeRepo<'_> {
         changed: &[&Resolved],
         have: &BTreeMap<&BString, &WorkEntry>,
         loose: &[WorkEntry],
+        with_index: bool,
     ) -> Res<Vec<BString>> {
         let state = self.tree_state(alt_worktree::Untracked::No)?;
         let dirty = state.delta.changed.iter().filter(|w| w.mode != 0o160000);
@@ -193,28 +194,46 @@ impl NativeRepo<'_> {
                 "Please commit your changes or stash them before you merge.",
             ));
         }
-        let there = |path: &BString| -> Res<bool> {
-            Ok(self
-                .abs(path)?
-                .symlink_metadata()
-                .is_ok_and(|m| !m.is_dir()))
-        };
+        let staged: Vec<WorkEntry> = have.values().map(|entry| (*entry).clone()).collect();
+        self.ensure_resolved_free(&staged, changed.iter().copied(), "", 128)?;
+        let in_the_way = self.in_the_way_of(changed, have, with_index)?;
+        self.ensure_apart(&in_the_way, have.keys().copied())?;
+        self.ensure_none_in_the_way(in_the_way)?;
+        self.blocked_by(changed, loose)
+    }
+
+    /// The paths the entry brings, which the index has not, that a file
+    /// is at. One that reaches the file of a path the entry takes away
+    /// by another spelling is the entry's own rename: with the index it
+    /// comes back whole. Without, the index would keep the one path
+    /// beside the other, which are one file here: refused.
+    fn in_the_way_of(
+        &self,
+        changed: &[&Resolved],
+        have: &BTreeMap<&BString, &WorkEntry>,
+        with_index: bool,
+    ) -> Res<Vec<BString>> {
+        let leaves = |r: &&&Resolved| r.entry.is_none() && have.contains_key(&r.path);
+        let gone: Vec<&BString> = changed.iter().filter(leaves).map(|r| &r.path).collect();
         let mut in_the_way = Vec::new();
         for r in changed.iter().filter(|r| !have.contains_key(&r.path)) {
-            if there(&r.path)? {
-                in_the_way.push(r.path.clone());
+            let at = self.abs(&r.path)?.symlink_metadata();
+            if !at.is_ok_and(|found| !found.is_dir()) {
+                continue;
+            }
+            match (self.respells(&r.path, gone.iter().copied())?, with_index) {
+                (true, true) => {}
+                (true, false) => {
+                    let said = format!(
+                        "error: '{}' is another spelling of a path the stash entry takes away, and the two are one file here: a rename is brought back with the index alone\nhint: `alt stash pop --index`, or `alt stash apply --index`\n",
+                        r.path
+                    );
+                    return Err(said::refused(&said, 1));
+                }
+                (false, _) => in_the_way.push(r.path.clone()),
             }
         }
-        self.ensure_apart(&in_the_way, have.keys().copied())?;
-        if !in_the_way.is_empty() {
-            return Err(said::would_overwrite(
-                "The following untracked working tree files",
-                &in_the_way,
-                "merge",
-                "Please move or remove them before you merge.",
-            ));
-        }
-        self.blocked_by(changed, loose)
+        Ok(in_the_way)
     }
 
     /// The untracked files `loose` of an entry that a file is in the way
@@ -264,7 +283,7 @@ impl NativeRepo<'_> {
             return Ok(());
         }
         if !said.quiet {
-            self.status(None, false, out)?;
+            self.status(None, (false, false), out)?;
         }
         match dropped {
             Some((called, entry)) => self.say_dropped(called, entry, said, out),

@@ -4,10 +4,11 @@
 //! stood before the transaction and change nothing; the next command that
 //! writes cuts it off, and the commit is made again.
 
+use alt_os::process::Command;
 use std::fs;
 use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 const PACK: &str = ".alt/store/pack-00000001.altpack";
 const MARKERS: [&str; 2] = [".alt/odb.durable", ".alt/oplog/durable"];

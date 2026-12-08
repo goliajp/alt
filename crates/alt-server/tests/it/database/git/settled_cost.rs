@@ -1,8 +1,8 @@
 //! What the index of the moments requests ended at costs the database for each
 //! push, measured in the instructions its processes take.
 use super::*;
+use alt_os::process::Stdio;
 use std::io::Read;
-use std::process::Stdio;
 
 /// the processes of the database that serve this instance
 fn backends(f: &Fixture) -> Vec<String> {
@@ -44,7 +44,7 @@ fn instructions(pids: &[String], work: impl FnOnce()) -> Option<u64> {
 pub(super) fn pushed(work: &Path, token: &str, url: &str) {
     let trace = work.join("trace");
     let auth = alt_base64::STANDARD.encode(format!("alt:{token}"));
-    let output = Command::new("git")
+    let output = alt_testutil::git_command()
         .args(["push", "-q", url, "main"])
         .current_dir(work)
         .env_clear()

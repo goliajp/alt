@@ -13,8 +13,9 @@
 //! eyes. Plus: export refuses a non-empty target loudly (also covered in
 //! export_cycle.rs; kept here next to the other bad paths).
 
+use alt_os::process::Stdio;
 use std::path::Path;
-use std::process::{Command, Output, Stdio};
+use std::process::Output;
 
 use alt_export::export_git;
 use alt_repo::Repository;
@@ -23,7 +24,7 @@ use alt_repo::Repository;
 /// success assertion — callers that build objects need the stdout, callers
 /// probing behaviour need the status.
 fn run_git(repo: &Path, args: &[&str], stdin: Option<&[u8]>) -> Output {
-    let mut cmd = Command::new("git");
+    let mut cmd = alt_testutil::git_command();
     cmd.arg("-C")
         .arg(repo)
         .args([

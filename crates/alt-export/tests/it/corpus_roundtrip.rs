@@ -15,7 +15,7 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use alt_export::export_git;
 use alt_git_codec::{HashAlgo, ObjectId};
@@ -24,7 +24,7 @@ use alt_odb::NativeOdb;
 use alt_repo::Repository;
 
 fn git(repo: &Path, args: &[&str]) -> Output {
-    Command::new("git")
+    alt_testutil::git_command()
         .current_dir(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

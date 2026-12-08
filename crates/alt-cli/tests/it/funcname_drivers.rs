@@ -3,7 +3,7 @@
 //! one.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 /// Runs git or alt in `repo` with the locale `locale`.
 pub fn run(tool: &str, repo: &Path, locale: &str, args: &[&str]) -> Output {
@@ -19,7 +19,7 @@ fn run_in(tool: &str, repo: &Path, locale: &[(&str, &str)], args: &[&str]) -> Ou
             alt.env("ALT_NO_DAEMON", "1");
             alt
         }
-        _ => Command::new("git"),
+        _ => alt_testutil::git_command(),
     };
     command
         .current_dir(repo)

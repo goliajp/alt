@@ -12,11 +12,13 @@ use alt_worktree::{Delta, PathMatcher, ScanOptions, Snapshot, Staged, Untracked}
 use super::*;
 
 mod held;
+#[cfg(target_os = "linux")]
+mod lack;
 mod lists;
 mod planned;
 mod reconverted;
 mod watching;
-pub(super) use watching::wrote_file;
+pub(super) use watching::{unwatched, wrote_file};
 
 use held::HELD;
 pub use held::hold_snapshots;

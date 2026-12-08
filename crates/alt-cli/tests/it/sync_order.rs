@@ -247,7 +247,7 @@ fn the_index_of_a_stopped_merge_is_written_after_its_blobs_are_synced() {
     let mut merging = NativeRepo::attach(&mut store, coord, crate::test_identity(), None);
     let stopped = merging
         .merge(
-            "theirs",
+            ("theirs", None),
             alt_cli::native::FastForward::Allowed,
             false,
             &mut Vec::new(),

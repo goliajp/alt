@@ -2,9 +2,9 @@
 //! itself: the server that is pushed it and the client that fetches it
 //! take it, as Git does, and read what it holds.
 
+use alt_os::process::Command;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
-use std::process::Command;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -64,7 +64,7 @@ const MOST: u64 = 4_000_000;
 /// What runs `program` with that much address space and no more, where the
 /// system has such a limit.
 fn given(program: &std::ffi::OsStr) -> Command {
-    let mut cmd = Command::new("sh");
+    let mut cmd = crate::apart_command("sh");
     cmd.args(["-c", "ulimit -v \"$0\" 2>/dev/null; exec \"$@\""]);
     cmd.arg(MOST.to_string()).arg(program);
     cmd
@@ -109,7 +109,7 @@ fn a_server_pushed_an_object_again_as_a_delta_of_itself_takes_it_and_gives_it() 
             &url,
             to.to_str().unwrap(),
         ];
-        let out = Command::new("git").args(args).output().unwrap();
+        let out = alt_testutil::git_command().args(args).output().unwrap();
         (out, std::fs::read(to.join("file")))
     });
     assert!(cloned.0.status.success(), "{:?}", cloned.0);

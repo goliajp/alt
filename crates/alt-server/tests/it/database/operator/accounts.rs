@@ -2,7 +2,8 @@
 //! an address come on standard input alone, an address that is not public is
 //! told only where it is asked for, and an instance of schema 24 is upgraded
 //! with its accounts.
-use super::maintenance::{encryption_key, prepare};
+use super::keys::encryption_key;
+use super::maintenance::prepare;
 use super::*;
 use alt_browser_auth::PublicOrigin;
 

@@ -2,8 +2,9 @@
 //! `flow` / `undo`: an agent reads the consequence of each
 //! state change (new oids, conflict lists, op effects) as a stable schema.
 
+use alt_os::process::{Command, Stdio};
 use std::path::Path;
-use std::process::{Command, Output, Stdio};
+use std::process::Output;
 
 fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()

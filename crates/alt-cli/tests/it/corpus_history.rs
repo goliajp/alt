@@ -4,10 +4,10 @@
 //! export to a repository `git fsck --strict` accepts.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn run(bin: &str, repo: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
-    let mut c = Command::new(bin);
+    let mut c = crate::apart_command(bin);
     c.current_dir(repo)
         .env("ALT_NO_DAEMON", "1")
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -110,14 +110,10 @@ fn corpus_history_edits_match_git() {
     );
     let seq = alt_os::temp::tempdir().unwrap();
     let squash = seq.path().join("squash-second");
-    std::fs::write(
+    crate::write_program(
         &squash,
         "#!/bin/sh\nawk 'NR==2 {$1=\"squash\"} {print}' \"$1\" > \"$1.tmp\" && mv \"$1.tmp\" \"$1\"\n",
-    )
-    .unwrap();
-    let mut perm = std::fs::metadata(&squash).unwrap().permissions();
-    std::os::unix::fs::PermissionsExt::set_mode(&mut perm, 0o755);
-    std::fs::set_permissions(&squash, perm).unwrap();
+    );
 
     for repo in repos {
         let work = alt_os::temp::tempdir().unwrap();

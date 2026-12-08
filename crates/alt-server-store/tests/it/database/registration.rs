@@ -259,22 +259,19 @@ fn batch_rechecks_request_credentials_and_cloud_leases_after_writes() {
         } else {
             Fixture::new()
         };
+        // the store's clock is held, and the batch's writes move it past the deadline
+        let now = "SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint";
+        let held = f.client().query_one(now, &[]).unwrap().get::<_, i64>(0);
+        f.store.clock_at(Some(held as u64)).unwrap();
+        let deadline = held + 1000;
         let p = Payload::new("batch-expiry", None);
         f.store
             .begin(&f.credential, &p.publication, &p.manifest, 60_000)
             .unwrap();
         let proofs = proofs(&f, &p);
-        f.client().batch_execute("CREATE SEQUENCE test_batch_reached;
-            CREATE FUNCTION test_delay_batch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM nextval('test_batch_reached'); PERFORM pg_sleep(1.1); RETURN NULL; END $$;
-            CREATE TRIGGER test_delay_batch AFTER UPDATE ON alt_request_content FOR EACH STATEMENT EXECUTE FUNCTION test_delay_batch()" ).unwrap();
-        let deadline: i64 = f
-            .client()
-            .query_one(
-                "SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint+1000",
-                &[],
-            )
-            .unwrap()
-            .get(0);
+        f.client().batch_execute(&format!("CREATE SEQUENCE test_batch_reached;
+            CREATE FUNCTION test_delay_batch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM nextval('test_batch_reached'); PERFORM set_config('alt.clock_ms','{}',true); RETURN NULL; END $$;
+            CREATE TRIGGER test_delay_batch AFTER UPDATE ON alt_request_content FOR EACH STATEMENT EXECUTE FUNCTION test_delay_batch()", deadline + 100)).unwrap();
         match expiry {
             "request" => {
                 f.client()
@@ -288,11 +285,13 @@ fn batch_rechecks_request_credentials_and_cloud_leases_after_writes() {
             }
             "cloud-service" => {
                 let mut policy = super::cloud::service(3, 1, true);
+                policy.lease.issued_at_unix_ms = Counter(held as u64);
                 policy.lease.expires_at_unix_ms = Counter(deadline as u64);
                 f.store.refresh_cloud_service(&policy).unwrap();
             }
             "cloud-account" => {
                 let mut claims = super::cloud::claims(3, 1);
+                claims.lease.issued_at_unix_ms = Counter(held as u64);
                 claims.lease.expires_at_unix_ms = Counter(deadline as u64);
                 f.store
                     .refresh_cloud_account(

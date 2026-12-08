@@ -92,7 +92,7 @@ fn kept(repo: &Path) -> usize {
 
 /// The points a `mv d e` passes once its intent is in the log.
 fn points_after_the_intent() -> std::ops::RangeInclusive<usize> {
-    let listed = alt_os::temp::tempdir().unwrap();
+    let listed = crate::scene::Scene::new();
     with_hollow(listed.path());
     let list = listed.path().join(".alt/points");
     let whole = crashing(
@@ -125,7 +125,7 @@ fn the_older_program_finishes_a_move_that_takes_empty_directories_as_one_of_file
     let (old, new) = (old_bin(), new_bin());
     for at in points_after_the_intent() {
         let when = format!("point {at}");
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let repo = dir.path();
         let id = killed(repo, at);
         ok(run(&old, repo, &["operation", "recover", &id]));
@@ -142,7 +142,7 @@ fn the_older_program_finishes_a_move_that_takes_empty_directories_as_one_of_file
         assert_whole(repo, "e/f", &when);
 
         // this program finishes it whole
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let repo = dir.path();
         let id = killed(repo, at);
         ok(run(&new, repo, &["operation", "recover", &id]));
@@ -156,7 +156,7 @@ fn the_older_program_finishes_a_move_that_takes_empty_directories_as_one_of_file
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn the_older_program_takes_back_a_move_that_took_empty_directories_as_one_of_files() {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     with_hollow(repo);
     let status = || ok(run(&new, repo, &["status", "--json"]));
@@ -173,7 +173,7 @@ fn the_older_program_takes_back_a_move_that_took_empty_directories_as_one_of_fil
     same_reads(&old, repo);
 
     // this program takes its own move back whole, and makes it again
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let repo = dir.path();
     with_hollow(repo);
     ok(run(&new, repo, &["mv", "d", "e"]));

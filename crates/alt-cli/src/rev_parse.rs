@@ -9,6 +9,8 @@ use crate::native::pathspec::Place;
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
+mod places;
+
 #[derive(alt_args::Args)]
 pub struct RevParse {
     /// Revisions to resolve: an id, a ref, `HEAD~2`, `HEAD^2`,
@@ -19,13 +21,23 @@ pub struct RevParse {
     /// Print the root of the working tree
     #[arg(long = "show-toplevel")]
     pub show_toplevel: bool,
-    /// Print the directory the repository is kept in: `.alt` from the
-    /// root of its tree, else in full
+    /// Print the directory this working tree is kept in, `.alt` from the
+    /// root of the tree and else in full: that of the repository, or in
+    /// a workspace its own directory under `.alt/workspaces`
     #[arg(long = "git-dir", id = "show_git_dir")]
     pub git_dir: bool,
-    /// Print the directory the repository is kept in, in full
+    /// Print the directory this working tree is kept in, in full
     #[arg(long = "absolute-git-dir")]
     pub absolute_git_dir: bool,
+    /// Print the directory the repository is kept in, the one every
+    /// workspace shares: from where the command runs, and in full from
+    /// a workspace
+    #[arg(long = "git-common-dir")]
+    pub git_common_dir: bool,
+    /// Print the directories asked for in full (`absolute`) or from
+    /// where the command runs (`relative`)
+    #[arg(long = "path-format", value_name = "FORMAT", value_parser = ["absolute", "relative"], hint = none)]
+    pub path_format: Option<String>,
     /// Print where the command runs, from the root of the tree
     #[arg(long = "show-prefix")]
     pub show_prefix: bool,
@@ -49,6 +61,10 @@ pub struct RevParse {
     /// With --verify, say nothing where the revision names no object
     #[arg(short = 'q', long)]
     pub quiet: bool,
+    /// the options and revisions, in the order they were given: what
+    /// each prints comes out in that order, as for git
+    #[arg(order = true)]
+    pub order: Vec<String>,
 }
 
 fn fatal(said: String) -> Box<dyn std::error::Error> {
@@ -56,12 +72,20 @@ fn fatal(said: String) -> Box<dyn std::error::Error> {
 }
 
 /// git's words for a revision that names nothing.
-fn unknown(spec: &str) -> Box<dyn std::error::Error> {
+pub(crate) fn unknown(spec: &str) -> Box<dyn std::error::Error> {
     fatal(format!(
         "ambiguous argument '{spec}': unknown revision or path not in the working tree.\n\
          Use '--' to separate paths from revisions, like this:\n\
          'git <command> [<revision>...] -- [<file>...]'"
     ))
+}
+
+/// git's words for a command that stands for `HEAD` where the branch it
+/// is on has no commit yet.
+pub(crate) fn no_commits(repo: &Repository, at: &Place) -> Res<Box<dyn std::error::Error>> {
+    let on = repo.branch_of(&at.at_head("HEAD"))?.unwrap_or_default();
+    let said = format!("your current branch '{on}' does not have any commits yet");
+    Ok(fatal(said))
 }
 
 /// The index of the workspace whose HEAD is the ref `head`.
@@ -144,36 +168,12 @@ fn full_name(repo: &Repository, at: &Place, spec: &str) -> Res<Option<String>> {
 }
 
 impl RevParse {
-    /// The lines about where the repository is.
-    fn places(&self, out: &mut impl Write, repo: &Repository, at: &Place) -> Res<()> {
-        if self.show_toplevel {
-            writeln!(out, "{}", at.root.display())?;
-        }
-        let kept = repo.git_dir();
-        if self.git_dir {
-            let here = at.prefix.is_empty() && kept.parent() == Some(at.root.as_path());
-            match (here, kept.file_name()) {
-                (true, Some(name)) => writeln!(out, "{}", name.to_string_lossy())?,
-                _ => writeln!(out, "{}", kept.display())?,
-            }
-        }
-        if self.absolute_git_dir {
-            writeln!(out, "{}", kept.display())?;
-        }
-        if self.show_prefix {
-            let slash = if at.prefix.is_empty() { "" } else { "/" };
-            writeln!(out, "{}{slash}", at.prefix)?;
-        }
-        if self.is_inside_work_tree {
-            writeln!(out, "true")?;
-        }
-        Ok(())
-    }
-
-    /// The object `spec` names.
-    fn resolve(&self, repo: &Repository, at: &Place, spec: &str) -> Res<ObjectId> {
+    /// The object `spec` names; `None` where it names nothing at all,
+    /// which git tells from a path that is not there and from an upstream
+    /// that is not set.
+    fn resolve(&self, repo: &Repository, at: &Place, spec: &str) -> Res<Option<ObjectId>> {
         if let Some(oid) = staged(repo, at, spec)? {
-            return Ok(oid);
+            return Ok(Some(oid));
         }
         let mapped = at.at_head(spec);
         let named = match mapped.split_once(':') {
@@ -185,10 +185,8 @@ impl RevParse {
             _ => mapped,
         };
         if let Some(oid) = repo.rev_parse(&named)? {
-            return Ok(oid);
+            return Ok(Some(oid));
         }
-        // git tells an upstream that is not set and a path that is not
-        // there apart from a revision that names nothing
         if spec.ends_with("@{u}") || spec.ends_with("@{upstream}") {
             let branch = named.split('@').next().unwrap_or_default();
             let branch = repo
@@ -202,17 +200,20 @@ impl RevParse {
             Some((rev, path)) if repo.rev_parse(&at.at_head(rev))?.is_some() => {
                 Err(fatal(format!("path '{path}' does not exist in '{rev}'")))
             }
-            _ => Err(unknown(spec)),
+            _ => Ok(None),
         }
     }
 
-    /// One revision as the options have it printed.
-    fn print(&self, out: &mut impl Write, repo: &Repository, at: &Place, spec: &str) -> Res<()> {
-        let oid = self.resolve(repo, at, spec)?;
+    /// One revision as the options have it printed; `false`, with nothing
+    /// printed, where it names nothing.
+    fn print(&self, out: &mut impl Write, repo: &Repository, at: &Place, spec: &str) -> Res<bool> {
+        let Some(oid) = self.resolve(repo, at, spec)? else {
+            return Ok(false);
+        };
         if self.abbrev_ref || self.symbolic_full_name {
             let Some(full) = full_name(repo, at, spec)? else {
                 // no ref: git prints nothing for the short name
-                return Ok(());
+                return Ok(true);
             };
             let prefixes = ["refs/heads/", "refs/tags/", "refs/remotes/"];
             let short = prefixes.iter().find_map(|prefix| full.strip_prefix(prefix));
@@ -220,7 +221,8 @@ impl RevParse {
                 true => short.unwrap_or(&full),
                 false => &full,
             };
-            return Ok(writeln!(out, "{shown}")?);
+            writeln!(out, "{shown}")?;
+            return Ok(true);
         }
         let shown = match (self.short, repo.abbrev()?) {
             (None, _) => oid.to_string(),
@@ -228,33 +230,48 @@ impl RevParse {
             (Some(length), Some(abbrev)) => abbrev.from_len(length.max(4)).of(&oid)?,
             (Some(length), None) => oid.to_string()[..length.clamp(7, 40)].to_owned(),
         };
-        Ok(writeln!(out, "{shown}")?)
+        writeln!(out, "{shown}")?;
+        Ok(true)
     }
 
     /// Runs the command. A quiet `--verify` that finds nothing ends with
     /// status 1 and says nothing.
     pub fn run(&self, out: &mut impl Write, repo: &Repository, at: &Place) -> Res<()> {
-        self.places(out, repo, at)?;
         let single = || fatal("Needed a single revision".to_owned());
-        if self.verify {
+        // a short id is of one revision, as for --verify
+        if self.verify || self.short.is_some() {
+            for id in &self.order {
+                self.place(out, repo, at, id)?;
+            }
             let [spec] = &self.rev[..] else {
                 return Err(single());
             };
-            return self
-                .print(out, repo, at, spec)
-                .map_err(|_| match self.quiet {
-                    true => {
-                        let kind = crate::machine::REFUSED_AS_SAID;
-                        crate::machine::Failure::refusal(kind, "Needed a single revision").into()
-                    }
-                    false => single(),
-                });
+            return match (self.print(out, repo, at, spec), self.quiet) {
+                (Ok(true), _) => Ok(()),
+                (_, true) => {
+                    let kind = crate::machine::REFUSED_AS_SAID;
+                    Err(crate::machine::Failure::refusal(kind, "Needed a single revision").into())
+                }
+                (_, false) => Err(single()),
+            };
         }
-        if self.short.is_some() && self.rev.is_empty() {
-            return Err(single());
-        }
-        for spec in &self.rev {
-            self.print(out, repo, at, spec)?;
+        let mut revs = self.rev.iter();
+        for id in &self.order {
+            if id != "rev" {
+                self.place(out, repo, at, id)?;
+                continue;
+            }
+            let Some(spec) = revs.next() else { continue };
+            match self.print(out, repo, at, spec) {
+                Ok(true) => {}
+                // what names nothing is printed as it is before git
+                // gives up
+                Ok(false) => {
+                    writeln!(out, "{spec}")?;
+                    return Err(unknown(spec));
+                }
+                Err(error) => return Err(error),
+            }
         }
         Ok(())
     }

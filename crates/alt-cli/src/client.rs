@@ -40,13 +40,14 @@ pub fn runs_here(command: &crate::cli::Command) -> bool {
 mod imp {
     use std::os::unix::net::UnixStream;
     use std::path::Path;
-    use std::process::{Command, Stdio};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::{Duration, Instant};
 
     use crate::cli::Command as Cmd;
     use crate::daemon::{self, Request, Response};
     use crate::daemon_meta::{self, Daemon, Greeted};
+
+    mod started;
 
     /// What came of trying to serve a request through the daemon. The three-way
     /// split exists for the at-most-once write contract: `NotSent` is always
@@ -204,6 +205,9 @@ mod imp {
                 Ok(resp) => Outcome::Served(resp),
                 Err(_) => Outcome::LostAfterSend,
             },
+            // a daemon hands a command back by hanging up on it, and goes
+            // on; one that ended leaves its socket, which the next command
+            // tells of
             Err(_) => Outcome::LostAfterSend,
         }
     }
@@ -217,55 +221,39 @@ mod imp {
     /// connection, and which process it is by `daemon.meta`
     /// ([`daemon_meta`]). A daemon of another build, or one that does not
     /// declare what this program needs of it, is sent SIGTERM and given
-    /// two seconds to stop answering. One that left no meta is not known
-    /// and is left alone, as is this program's own daemon when it looks
-    /// for locales elsewhere.
+    /// two seconds to be gone; so is this program's own daemon where it
+    /// listens and does not say what it is in the time it has. Only the
+    /// process that listens is sent it. One that left no meta is not
+    /// known and is left alone, as is this program's own daemon when it
+    /// looks for locales elsewhere.
     fn connect_or_spawn(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
         let running = daemon_meta::read(alt_dir);
-        if running == Daemon::Ours
-            && let Greeted::Ours(stream) = daemon_meta::greet(sock, STARTS_WITHIN)
-        {
-            return Some(stream);
-        }
-        if UnixStream::connect(sock).is_ok() {
-            let Daemon::Other(pid) = running else {
-                return None;
-            };
-            let _ = alt_os::sys::kill(pid as i32, alt_os::sys::SIGTERM);
-            let deadline = Instant::now() + Duration::from_secs(2);
-            while UnixStream::connect(sock).is_ok() {
-                if Instant::now() >= deadline {
-                    return None;
-                }
-                std::thread::sleep(Duration::from_millis(20));
-            }
-        }
-        spawn_daemon(alt_dir)?;
-        // one that is not this program's to use says so as soon as it
-        // listens, or hangs up: the command does not wait it out
-        let deadline = Instant::now() + STARTS_WITHIN;
-        loop {
-            let left = deadline.saturating_duration_since(Instant::now());
-            match daemon_meta::greet(sock, left) {
+        let mut mute = false;
+        if running == Daemon::Ours {
+            match daemon_meta::greet(sock, STARTS_WITHIN) {
                 Greeted::Ours(stream) => return Some(stream),
-                Greeted::Other => return None,
-                Greeted::Silent if left.is_zero() => return None,
-                Greeted::Silent => std::thread::sleep(Duration::from_millis(2)),
+                greeted => mute = matches!(greeted, Greeted::Mute),
             }
         }
-    }
-
-    /// Spawns `altd <alt-dir>` detached as a background daemon. `altd` sits next
-    /// to the running `alt` binary. `None` if it can't be located or spawned.
-    fn spawn_daemon(alt_dir: &Path) -> Option<()> {
-        let altd = std::env::current_exe().ok()?.with_file_name("altd");
-        Command::new(altd)
-            .arg(alt_dir)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .ok()
-            .map(|_child| ())
+        // one that ends as it is asked to, or is stopped by a command,
+        // leaves no socket behind
+        let named = daemon_meta::process(alt_dir);
+        if sock.exists() && named.is_some_and(alt_os::process::ended) {
+            started::say_ended(alt_dir, "ended without being asked to");
+        }
+        let way = started::make_way(alt_dir, sock, &running, mute);
+        if matches!(way, started::Way::Held) {
+            return None;
+        }
+        // a daemon cannot listen at a path longer than a socket address
+        // holds, and one that could not start is not started over and over
+        if sock.as_os_str().len() >= started::SOCKET_PATH_MAX || started::cannot_start() {
+            return None;
+        }
+        let stream = started::started(alt_dir, sock);
+        if let started::Way::Cleared(stopped) = way {
+            started::say_cleared(stopped, stream.is_some());
+        }
+        stream
     }
 }

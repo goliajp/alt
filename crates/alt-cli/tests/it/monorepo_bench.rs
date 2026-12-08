@@ -13,8 +13,9 @@
 //! `ALT_MONOREPO_CORPUS=<dir>`. Skip cleanly with a helpful note if the
 //! corpus isn't built — `scripts/build-monorepo-corpus.sh` provisions it.
 
+use alt_os::process::{Command, Stdio};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::Output;
 use std::time::{Duration, Instant};
 
 use alt_cli::native::{Identity, OpenRepo};
@@ -31,7 +32,7 @@ fn alt_bin() -> &'static str {
 /// `no_daemon` controls whether alt's daemon path is allowed; git ignores it.
 fn timed(cwd: &Path, cmd: &str, args: &[&str], no_daemon: bool) -> (Duration, Output) {
     let t0 = Instant::now();
-    let mut c = Command::new(cmd);
+    let mut c = crate::apart_command(cmd);
     c.current_dir(cwd)
         .envs(crate::TEST_SIGNING)
         .env("GIT_AUTHOR_NAME", "bench")
@@ -114,7 +115,7 @@ fn setup(corpus: &Path) -> Workspaces {
     // git side: copy the corpus's .git, then `git reset --hard main`
     // materialises the working tree out of it.
     cp_git_dir(corpus, &git_work);
-    let st = Command::new("git")
+    let st = alt_testutil::git_command()
         .current_dir(&git_work)
         .args(["reset", "--hard", "main", "-q"])
         .status()

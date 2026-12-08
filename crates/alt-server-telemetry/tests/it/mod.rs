@@ -174,10 +174,8 @@ mod body;
 
 #[test]
 fn process_logging_drops_when_full_and_excludes_other_targets_even_with_rust_log() {
-    use std::{
-        process::{Command, Stdio},
-        time::{Duration, Instant},
-    };
+    use alt_os::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
     let mut child = Command::new(std::env::current_exe().unwrap())
         .args(["--ignored", "--exact", "checks::bounded_writer_child"])
         .env("ALT_TELEMETRY_WRITER_CHILD", "1")

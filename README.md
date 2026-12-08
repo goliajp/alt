@@ -40,8 +40,18 @@ principles in safe Rust, with no C dependencies in the default build.
   `diff`, `log`, `merge`, plus a built-in `git-flow` model (`alt flow
   feature start / finish`, release, hotfix) and an `undo` for the last
   operation.
-- **Wire protocol** — `alt clone`, `fetch`, `push` against any git
-  smart-HTTP v2 server. Authentication via Basic auth tokens.
+- **Plumbing for scripts** — the commands a script written for git asks
+  of it, with git's arguments, output and exit status, so that the script
+  runs with `alt` in place of `git`: `-C <dir>`, `rev-parse` (also
+  `--git-dir`, `--git-common-dir`, `--path-format`), `rev-list`,
+  `merge-base` (also `--is-ancestor`), `symbolic-ref`, `for-each-ref`,
+  `cat-file -e`, `log` and `show` with `--format` and `--name-only`,
+  `status --porcelain`, `diff --name-only --diff-filter`, `tag -l`,
+  `merge -m`, `ls-remote`. `alt workspace list --porcelain` lists the
+  parallel workspaces as `git worktree list --porcelain` lists working
+  trees.
+- **Wire protocol** — `alt clone`, `fetch`, `push`, `ls-remote` against any
+  git smart-HTTP v2 server. Authentication via Basic auth tokens.
 - **Server** — `altd-server` is a self-contained HTTP server that hosts
   `.alt` repositories over the same git smart-protocol, so a stock `git`
   (or `alt`) client can clone and push to it.
@@ -69,7 +79,8 @@ Requires a compatible Rust toolchain; the internal build baseline is Rust/Cargo
 1.99.1. The default Rust dependencies do not require separately installed C
 libraries, but executables can depend on platform runtimes. Internal packages
 cover macOS arm64/APFS and Linux x86_64/ext4, and record their actual build
-environment. Windows is not supported yet: of the workspace, the operating
+environment. The Linux package runs on Linux 3.2 or newer with glibc 2.17 or
+newer, as the Rust standard library does. Windows is not supported yet: of the workspace, the operating
 system layer and the packages that need nothing else of the system build and
 pass their tests there, on Windows 10 version 1809 or Windows Server 2019 and
 later. Public remotes may lag local internal candidates until an explicitly
@@ -265,7 +276,18 @@ is let go of within two windows. What moves of a body sent in chunks is what
 the chunks hold, not the lines around them. A
 slow peer keeps a connection and never one of the request handlers: the
 connections open at once are limited, and so are those of one address that
-is not the host itself. Behind a reverse proxy on the same host every
+is not the host itself, which has a quarter of them. They are never more than
+the files the server may have open leave room for: it counts those that are
+open and are no connection's, the repositories it keeps open among them, keeps
+four free for the request of each worker, and has of the rest three files for
+a connection and two for those that wait behind it or are being told that
+there is no room; while it cannot list its files it serves one connection,
+and where it never could, as with no `/proc`, it takes 128 to be open and
+says so when it starts.
+A connection
+beyond that waits in line, for as long as the head of a request may take to
+come (`ALT_SERVER_IO_TIMEOUT_MS`), and is then answered 503; so is, at once,
+one that finds the line full. Behind a reverse proxy on the same host every
 connection comes from the host, and the proxy is where the connections of one
 client are limited. What the
 requests hold, the bodies received and the responses to fetches, is counted

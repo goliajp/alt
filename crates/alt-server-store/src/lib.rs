@@ -196,6 +196,15 @@ impl From<alt_json::Error> for Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
+/// `password` hashed; `refused` where the browser layer turns it down, and
+/// the failure of the random generator, which gives the salt, as it is.
+pub(crate) fn hashed(password: &str, refused: Error) -> Result<String> {
+    alt_browser_auth::password_hash(password).map_err(|error| match error {
+        alt_browser_auth::Error::Random(kind) => Error::Io(kind.into()),
+        _ => refused,
+    })
+}
+
 mod transport;
 pub use transport::*;
 

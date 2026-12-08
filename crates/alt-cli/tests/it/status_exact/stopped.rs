@@ -2,25 +2,26 @@
 //! with: while they are stopped and after either end, `status` says what
 //! HEAD, the index and the files hold.
 
+use alt_os::process::Command;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use super::held::check;
 use crate::scan_daemon::{Stop, daemon_pid, output, run, ticks_apart, write};
 
 /// A tree with one commit, and beside it the repository git hashes in.
 struct Stopped {
-    _dir: alt_os::temp::TempDir,
+    // fields are dropped in order: the daemon is ended before its tree is removed
+    _stop: Option<Stop>,
+    _dir: crate::scene::Scene,
     root: PathBuf,
     scratch: PathBuf,
     daemon: bool,
-    _stop: Option<Stop>,
 }
 
 impl Stopped {
     fn new(daemon: bool) -> Stopped {
         ticks_apart();
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let (root, scratch) = (dir.path().join("tree"), dir.path().join("scratch"));
         for made in [&root, &scratch] {
             std::fs::create_dir(made).unwrap();

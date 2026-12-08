@@ -64,14 +64,19 @@ impl Notes {
 
     /// The notes of `repo`, when it has any.
     pub fn of(repo: &Repository) -> Res<Option<Self>> {
-        match repo.resolve_ref(NOTES_REF)? {
+        Self::at(repo, NOTES_REF)
+    }
+
+    /// The notes the ref `name` of `repo` is at, when there is such a ref.
+    pub fn at(repo: &Repository, name: &str) -> Res<Option<Self>> {
+        match repo.resolve_ref(name)? {
             Some(tip) => Ok(Some(Self::open(&reader(repo), tip.algo(), tip)?)),
             None => Ok(None),
         }
     }
 
-    /// The note for `target`, flat or fanned out.
-    pub fn find(&self, read: &Read, target: ObjectId) -> Res<Option<Meta>> {
+    /// The note for `target` as it is stored, flat or fanned out.
+    fn stored(&self, read: &Read, target: ObjectId) -> Res<Option<Vec<u8>>> {
         let hex = target.to_string();
         let (fan, rest) = hex.as_bytes().split_at(2);
         let blob = match self.in_root(hex.as_bytes()) {
@@ -89,12 +94,20 @@ impl Notes {
             },
         };
         match blob {
-            Some(b) => {
-                let (_, data) = read(b)?.ok_or("note blob missing from store")?;
-                Ok(Some(Meta::parse(&String::from_utf8_lossy(&data))))
-            }
+            Some(b) => Ok(Some(read(b)?.ok_or("note blob missing from store")?.1)),
             None => Ok(None),
         }
+    }
+
+    /// The note for `target`, read as the metadata of a commit.
+    pub fn find(&self, read: &Read, target: ObjectId) -> Res<Option<Meta>> {
+        let stored = self.stored(read, target)?;
+        Ok(stored.map(|data| Meta::parse(&String::from_utf8_lossy(&data))))
+    }
+
+    /// The note of `repo` for `target`, as it is stored.
+    pub fn text(&self, repo: &Repository, target: ObjectId) -> Res<Option<Vec<u8>>> {
+        self.stored(&reader(repo), target)
     }
 
     /// The message the note of commit `oid` puts in place of the commit's

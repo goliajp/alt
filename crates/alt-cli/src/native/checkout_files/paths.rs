@@ -42,36 +42,13 @@ pub(in crate::native) fn names_control_directory(name: &[u8]) -> bool {
 /// steps may be taken for a control directory.
 pub(in crate::native) fn ensure_no_control_directory(path: &[u8]) -> Res<()> {
     let mut steps = path.split(|b| *b == b'/');
-    // in any case of its letters: where names fold it is that directory
-    let asked = alt_worktree::NAMES_ASKED.as_bytes();
-    let asked = steps
-        .clone()
-        .next()
-        .is_some_and(|first| first.eq_ignore_ascii_case(asked));
-    if asked || steps.any(names_control_directory) {
+    if steps.any(names_control_directory) {
         let path = String::from_utf8_lossy(path);
         return Err(said::refused(
             &format!("error: invalid path '{path}'\n"),
             128,
         ));
     }
-    Ok(())
-}
-
-/// Removes `path` when it is a directory with nothing but empty directories
-/// inside; a file anywhere in it is an error.
-pub(super) fn remove_empty_directories(path: &Path) -> Res<()> {
-    if !path.symlink_metadata().is_ok_and(|m| m.is_dir()) {
-        return Ok(());
-    }
-    for entry in std::fs::read_dir(path)? {
-        let entry = entry?;
-        if !entry.file_type()?.is_dir() {
-            return Err("checkout target is occupied by a directory".into());
-        }
-        remove_empty_directories(&entry.path())?;
-    }
-    std::fs::remove_dir(path)?;
     Ok(())
 }
 
@@ -110,11 +87,11 @@ impl NativeRepo<'_> {
                     break;
                 }
                 Ok(_) => {
-                    return Err(crate::machine::Failure::refusal(
-                        "precondition_failed",
-                        "recovery path traverses an unsafe parent",
-                    )
-                    .into());
+                    let parent = BString::from(parent);
+                    let why = format!(
+                        "'{parent}' is no directory, and '{bytes}' is to be beneath it: it is not this command's to take away"
+                    );
+                    return Err(crate::machine::Failure::refusal("precondition_failed", why).into());
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => break,
                 Err(e) => return Err(e.into()),
@@ -126,7 +103,7 @@ impl NativeRepo<'_> {
     /// What stands above `path` right now: every step a directory of the
     /// working tree itself, or a step that is not there yet, or `Err`
     /// with the step that is a file or a symlink.
-    pub(super) fn steps_above(&self, path: &[u8]) -> Res<Result<bool, BString>> {
+    pub(in crate::native) fn steps_above(&self, path: &[u8]) -> Res<Result<bool, BString>> {
         for at in (0..path.len()).filter(|at| path[*at] == b'/') {
             let step = BString::from(&path[..at]);
             match self.abs(&step)?.symlink_metadata() {

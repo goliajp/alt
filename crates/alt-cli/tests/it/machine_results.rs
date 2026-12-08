@@ -31,8 +31,8 @@ pub(super) fn ok(root: &Path, args: &[&str]) -> Output {
     );
     output
 }
-pub(super) fn fixture() -> alt_os::temp::TempDir {
-    let directory = alt_os::temp::tempdir().unwrap();
+pub(super) fn fixture() -> crate::scene::Scene {
+    let directory = crate::scene::Scene::new();
     ok(directory.path(), &["init", "."]);
     std::fs::write(directory.path().join("a.txt"), "base\n").unwrap();
     ok(directory.path(), &["add", "."]);
@@ -178,7 +178,7 @@ fn pending_and_corrupt_receipts_never_reexecute() {
 #[test]
 fn request_binding_rejects_another_workspace_or_principal() {
     let root = fixture();
-    let workspace = alt_os::temp::tempdir().unwrap();
+    let workspace = crate::scene::Scene::new();
     ok(root.path(), &["branch", "other"]);
     ok(
         root.path(),
@@ -394,7 +394,7 @@ fn recovering_a_suboperation_does_not_complete_the_interrupted_request() {
 /// refuses a workspace and a request id before it does anything.
 #[test]
 fn a_command_with_its_own_journal_refuses_repository_selectors() {
-    let directory = alt_os::temp::tempdir().unwrap();
+    let directory = crate::scene::Scene::new();
     let cases: [(&[&str], &str); 3] = [
         (
             &["runner", "probe", "--bindings", "b", "--environment", "e"],

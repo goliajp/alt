@@ -1,7 +1,8 @@
 //! Upgrading an instance of schema 21, which did not record when a request or a
 //! credential ended; and what makes a database the schema 20 or 21 one it stands
 //! in for.
-use super::maintenance::{encryption_key, prepare, publish};
+use super::keys::encryption_key;
+use super::maintenance::{prepare, publish};
 use super::upgrade::{copies, delivered_receipt, observed};
 use super::*;
 
@@ -168,7 +169,7 @@ fn a_schema_21_instance_upgrades_in_place_and_from_its_backup() {
     );
     // the request is given its moment by the server as it runs, and counted until then
     assert_eq!(moments(&source.dsn), Some((0, 0)));
-    let upgraded = Command::new(env!("CARGO_BIN_EXE_alt-server"))
+    let upgraded = alt_testutil::apart(&mut Command::new(env!("CARGO_BIN_EXE_alt-server")))
         .arg("--config")
         .arg(&next)
         .env("ALT_OPERATOR_DATABASE", &source.dsn)

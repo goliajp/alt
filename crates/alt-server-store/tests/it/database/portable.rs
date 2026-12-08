@@ -1879,7 +1879,7 @@ fn portable_import_reexports_exact_original_metadata_bytes() {
 #[test]
 #[ignore = "requires isolated PostgreSQL; kills only its own recorded portable import child at persistence boundaries"]
 fn portable_import_process_crash_boundaries() {
-    use std::process::{Command, Stdio};
+    use alt_os::process::{Command, Stdio};
     use std::time::{Duration, Instant};
     if let Ok(phase) = std::env::var("ALT_PORTABLE_FAULT_PHASE") {
         portable_crash_child(&phase);
@@ -2105,7 +2105,7 @@ fn portable_crash_child(phase: &str) {
 #[test]
 #[ignore = "requires isolated PostgreSQL and a C compiler; pauses only its own export child during a real content read"]
 fn portable_export_validation_does_not_block_current_authority_changes() {
-    use std::process::{Command, Stdio};
+    use alt_os::process::{Command, Stdio};
     use std::time::{Duration, Instant};
     if std::env::var_os("ALT_EXPORT_PAUSE_CHILD").is_some() {
         portable_export_pause_child();

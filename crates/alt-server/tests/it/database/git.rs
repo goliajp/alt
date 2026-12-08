@@ -25,14 +25,12 @@ mod said;
 mod settled_cost;
 mod turned;
 mod verifying;
-use std::{
-    path::Path,
-    process::{Command, Output},
-};
+use alt_os::process::Command;
+use std::{path::Path, process::Output};
 
 fn git(directory: &Path, token: &str, args: &[&str]) -> Output {
     let auth = alt_base64::STANDARD.encode(format!("alt:{token}"));
-    Command::new("git")
+    alt_testutil::git_command()
         .args(args)
         .current_dir(directory)
         .env_clear()

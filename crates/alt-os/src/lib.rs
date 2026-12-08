@@ -10,7 +10,7 @@
 //!   file, a directory flushed to the disk, the room left on a disk
 //! - [`lock`]: advisory locks on open files
 //! - [`path`]: paths as bytes
-//! - [`process`]: whether a process runs, and ending it
+//! - [`process`]: whether a process runs or has ended, and ending it
 //! - `locale`: the locales the C library has installed
 //! - [`random`]: bytes from the operating system's generator
 //! - [`heap`]: keeping freed memory with the process

@@ -385,7 +385,7 @@ fn interrupted_creation(
     arguments: &[&str],
     digest: &str,
 ) -> String {
-    use std::process::Stdio;
+    use alt_os::process::Stdio;
     let library = super::adopt::pause_library(server._root.path());
     let marker = repository
         .join(".alt/workspaces/work/task-repairs")

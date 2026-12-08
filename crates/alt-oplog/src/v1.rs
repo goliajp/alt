@@ -16,10 +16,11 @@
 //! corruption and is reported, never silently skipped or cut.
 
 use std::fs::{File, OpenOptions};
-use std::io::{Seek, SeekFrom, Write};
+use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+use crate::lease::Lease;
 use crate::lock::{lock_exclusive, lock_shared, unlock};
 use crate::read::{self, read_log, scan, scan_and_create};
 use crate::scan::{CHECKSUM_LEN, HEADER_LEN, encode_body};
@@ -28,7 +29,7 @@ use crate::{Anchor, Discarded, NotePlace, Op, OpId, OpLogError, ROOT, relaxed_du
 
 /// The append-only operation log under `<dir>/log`, in its first format.
 pub(crate) struct OpLog {
-    pub(crate) file: File,
+    pub(crate) file: Lease,
     /// Set when the log was opened at an anchor: the ops up to and including
     /// it are not in `ops`.
     pub(crate) base: Option<Anchor>,
@@ -118,7 +119,7 @@ impl OpLog {
             scan = created?;
         }
         let scan = scan.unrepaired(&dir.join("durable"))?;
-        Ok(Self::opened(dir, file, scan))
+        Ok(Self::opened(dir, file, scan, true)?)
     }
 
     /// Opens the log in `dir` to be read and nothing else: nothing is
@@ -130,12 +131,12 @@ impl OpLog {
         let raw = read_log(&file, anchor);
         let _ = unlock(&file);
         let scan = scan(raw?)?.unrepaired(&dir.join("durable"))?;
-        Ok(Self::opened(dir, file, scan))
+        Ok(Self::opened(dir, file, scan, false)?)
     }
 
-    fn opened(dir: &Path, file: File, scan: read::Scan) -> Self {
-        Self {
-            file,
+    fn opened(dir: &Path, file: File, scan: read::Scan, write: bool) -> std::io::Result<Self> {
+        Ok(Self {
+            file: Lease::admit(&dir.join("log"), write, file)?,
             base: scan.base,
             ops: scan.ops,
             full: OnceLock::new(),
@@ -155,7 +156,7 @@ impl OpLog {
             named: None,
             discarded: Vec::new(),
             note: None,
-        }
+        })
     }
 
     /// Appends one op, chaining it onto the **current on-disk head**, and
@@ -177,10 +178,9 @@ impl OpLog {
             return Err(OpLogError::TooLarge(payload.len()));
         }
 
-        lock_exclusive(&self.file)?;
+        lock_exclusive(&*self.file.file()?)?;
         let result = self.append_locked(actor, timestamp_ms, payload);
-        // release explicitly; the lock is also dropped if the fd closes
-        let _ = unlock(&self.file);
+        let _ = self.file.file().and_then(|file| unlock(&file));
         result
     }
 
@@ -213,9 +213,9 @@ impl OpLog {
     /// chain, writing nothing. Like `append` it takes the exclusive lock (so a
     /// torn tail from a crashed writer is truncated safely).
     pub fn refresh(&mut self) -> Result<(), OpLogError> {
-        lock_exclusive(&self.file)?;
+        lock_exclusive(&*self.file.file()?)?;
         let result = self.catch_up();
-        let _ = unlock(&self.file);
+        let _ = self.file.file().and_then(|file| unlock(&file));
         result
     }
 
@@ -266,8 +266,7 @@ impl OpLog {
         rec.extend_from_slice(&(body.len() as u32).to_le_bytes());
         rec.extend_from_slice(&body);
         rec.extend_from_slice(&hash.as_bytes()[..CHECKSUM_LEN]);
-        self.file.seek(SeekFrom::Start(self.len_bytes))?;
-        self.file.write_all(&rec)?;
+        self.file.file()?.write_all_at(&rec, self.len_bytes)?;
         self.unsynced = true;
         self.last_start = self.len_bytes;
         self.len_bytes += rec.len() as u64;
@@ -341,7 +340,7 @@ impl Drop for OpLog {
     fn drop(&mut self) {
         // best-effort durability; explicit sync() is the checked path
         if self.unsynced && !relaxed_durability() {
-            let _ = self.file.sync_all();
+            let _ = self.file.file().and_then(|file| file.sync_all());
         }
     }
 }
@@ -349,6 +348,7 @@ impl Drop for OpLog {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Write;
 
     #[test]
     fn source_body_preserves_reserved_fields_and_refuses_identity_changes() {

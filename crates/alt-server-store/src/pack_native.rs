@@ -146,7 +146,7 @@ pub(crate) fn materialize_at<'a>(
 ) -> Result<Materializing<'a>> {
     use std::os::unix::fs::OpenOptionsExt;
     let mut nonce = [0u8; 16];
-    alt_os::random::fill(&mut nonce);
+    alt_os::random::fill(&mut nonce)?;
     let id: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
     let root = bytes.root();
     crate::packs::pack_directory_at(root, repository)?;

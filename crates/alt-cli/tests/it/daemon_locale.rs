@@ -2,8 +2,9 @@
 //! command the repository's daemon serves: the texts are matched as the
 //! caller's C library would read them, whichever path the daemon has.
 
+use alt_os::process::Command;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 const LOCALE: &str = "xx_YY.UTF-8";
 
@@ -52,7 +53,7 @@ fn functions(mark: &str) -> Vec<u8> {
 
 #[test]
 fn a_locale_on_the_callers_path_is_found_whichever_path_the_daemon_has() {
-    let dirs = [0; 2].map(|_| alt_os::temp::tempdir().unwrap());
+    let dirs = [0; 2].map(|_| crate::scene::Scene::new());
     let (repo, locales) = (dirs[0].path(), dirs[1].path());
     let made = Command::new("localedef")
         .args(["-i", "en_US", "-f", "UTF-8"])
@@ -82,7 +83,7 @@ fn a_locale_on_the_callers_path_is_found_whichever_path_the_daemon_has() {
     assert!(!missed[1].ends_with("def first(self):"), "{missed:?}");
 
     let socket = repo.join(".alt/daemon.sock");
-    let listens = || std::os::unix::net::UnixStream::connect(&socket).is_ok();
+    let listens = || alt_os::socket::connect_at_once(&socket).is_ok();
     // a daemon with each of the two paths, then a caller with each
     for theirs in [None, Some(locales)] {
         let begun = std::time::Instant::now();

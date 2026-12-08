@@ -52,7 +52,8 @@ impl NativeRepo<'_> {
         if let Some((_, at)) = state.labels.iter().find(|label| label.0 == word) {
             return Ok(*at);
         }
-        let named = self.store.git_view()?.rev_parse(word)?;
+        let spec = pathspec::at_head(&self.head_ref, word);
+        let named = self.store.git_view()?.rev_parse(&spec)?;
         named.ok_or_else(|| format!("rebase: '{word}' is no label set so far and no commit").into())
     }
 

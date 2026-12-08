@@ -1,12 +1,10 @@
 //! The lock of a workspace.
 
-use std::fs::File;
-
 use super::*;
 
 /// Takes the one lock that commands which write in the workspace whose
 /// index is at `index_path` hold, and waits for it.
-pub(super) fn locked(index_path: &Path) -> Res<File> {
+pub(super) fn locked(index_path: &Path) -> Res<crate::locked::Lock> {
     let path = index_path.with_file_name("write.lock");
     let file = std::fs::OpenOptions::new()
         .create(true)
@@ -15,32 +13,23 @@ pub(super) fn locked(index_path: &Path) -> Res<File> {
         .write(true)
         .open(path)?;
     #[cfg(unix)]
-    {
-        loop {
-            match alt_os::sys::flock(&file, alt_os::sys::LOCK_EX) {
-                Ok(()) => break,
-                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-                Err(e) => return Err(e.into()),
-            }
-        }
-    }
+    return Ok(crate::locked::Lock::wait(file)?);
     #[cfg(not(unix))]
-    return Err("workspace mutations require a supported Unix filesystem".into());
-    Ok(file)
+    Err("workspace mutations require a supported Unix filesystem".into())
 }
 
 impl NativeRepo<'_> {
     /// One OS lock per workspace, retained for this view's lifetime. Separate
     /// workspaces continue independently; shared refs still use their CAS lock.
-    /// Under it, what a command cut short left in the tree of a parallel
-    /// workspace to ask the file system in is cleared away.
+    /// Under it, what a command cut short left in the tree to ask the
+    /// file system in is cleared away.
     pub(in crate::native) fn lock_workspace(&mut self) -> Res<()> {
         if self.write_lock.is_none() {
             self.write_lock = Some(locked(&self.index_path)?);
             self.store.refresh()?;
             self.caps = self.store.capabilities_for(&self.id.principal);
-            if self.workspace != DEFAULT_WORKSPACE {
-                checkout_files::clear_left(&self.root)?;
+            if let Some(own) = self.index_path.parent() {
+                checkout_files::clear_left(own)?;
             }
         }
         Ok(())
@@ -60,7 +49,7 @@ impl Store {
         cwd: &Path,
         named: Option<&str>,
         id: &Identity,
-    ) -> Res<File> {
+    ) -> Res<crate::locked::Lock> {
         if self.capabilities_for(&id.principal).read_only {
             return Err(crate::machine::Failure::refusal(
                 "capability_denied",

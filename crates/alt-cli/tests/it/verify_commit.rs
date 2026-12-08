@@ -33,7 +33,7 @@ fn last_commit_oid(repo: &Path) -> String {
 /// `alt commit` calls splice an `alt-sig` header into the commit.
 fn enable_signed_commits(repo: &Path, principal: &str) -> alt_sign::PublicKey {
     use alt_sign::SecretKey;
-    let (sec, pubkey) = SecretKey::generate();
+    let (sec, pubkey) = SecretKey::generate().unwrap();
     let alt_dir = repo.join(".alt");
     std::fs::create_dir_all(alt_dir.join("identity")).unwrap();
     std::fs::write(

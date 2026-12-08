@@ -15,6 +15,8 @@ macro_rules! tests {
 
 mod clock;
 mod dir;
+#[cfg(unix)]
+mod exit;
 mod fs;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod heap;
@@ -23,6 +25,8 @@ mod holes;
 mod layout;
 mod lock;
 mod map;
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+mod old_kernel;
 mod overflow;
 mod path;
 #[cfg(windows)]
@@ -108,6 +112,39 @@ fn child(mode: &str) -> ! {
 /// A module of tests by its name.
 type Suite = (&'static str, &'static [(&'static str, fn())]);
 
+/// Every module of tests, in the order they run.
+const SUITES: &[Suite] = &[
+    ("clock", clock::TESTS),
+    ("dir", dir::TESTS),
+    #[cfg(unix)]
+    ("exit", exit::TESTS),
+    ("fs", fs::TESTS),
+    ("holes", holes::TESTS),
+    #[cfg(unix)]
+    ("layout", layout::TESTS),
+    ("lock", lock::TESTS),
+    ("map", map::TESTS),
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    ("old_kernel", old_kernel::TESTS),
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    ("old_kernel::claimed", old_kernel::claimed::TESTS),
+    ("path", path::TESTS),
+    #[cfg(windows)]
+    ("plain", plain::TESTS),
+    ("process", process::TESTS),
+    ("random", random::TESTS),
+    #[cfg(windows)]
+    ("reparse", reparse::TESTS),
+    #[cfg(windows)]
+    ("share", share::TESTS),
+    #[cfg(unix)]
+    ("sys", sys::TESTS),
+    ("temp", temp::TESTS),
+    #[cfg(windows)]
+    ("windows", windows::TESTS),
+    ("zone", zone::TESTS),
+];
+
 #[unsafe(no_mangle)]
 pub extern "C" fn main(
     _argc: std::ffi::c_int,
@@ -116,31 +153,6 @@ pub extern "C" fn main(
     if let Ok(mode) = std::env::var(CHILD) {
         child(&mode);
     }
-    let suites: &[Suite] = &[
-        ("clock", clock::TESTS),
-        ("dir", dir::TESTS),
-        ("fs", fs::TESTS),
-        ("holes", holes::TESTS),
-        #[cfg(unix)]
-        ("layout", layout::TESTS),
-        ("lock", lock::TESTS),
-        ("map", map::TESTS),
-        ("path", path::TESTS),
-        #[cfg(windows)]
-        ("plain", plain::TESTS),
-        ("process", process::TESTS),
-        ("random", random::TESTS),
-        #[cfg(windows)]
-        ("reparse", reparse::TESTS),
-        #[cfg(windows)]
-        ("share", share::TESTS),
-        #[cfg(unix)]
-        ("sys", sys::TESTS),
-        ("temp", temp::TESTS),
-        #[cfg(windows)]
-        ("windows", windows::TESTS),
-        ("zone", zone::TESTS),
-    ];
     // the suites that need what the one who runs the tests has to give
     let unmet: &[(&str, Option<&str>)] = &[
         #[cfg(windows)]
@@ -149,7 +161,7 @@ pub extern "C" fn main(
         ("share", share::unmet()),
     ];
     let mut ignored = 0;
-    for (module, tests) in suites {
+    for (module, tests) in SUITES {
         let unmet = unmet.iter().find(|(named, _)| named == module);
         for (name, test) in *tests {
             if let Some((_, Some(reason))) = unmet {

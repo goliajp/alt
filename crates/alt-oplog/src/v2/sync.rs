@@ -112,9 +112,9 @@ impl Log {
         spent: bool,
     ) -> Result<(), OpLogError> {
         if self.account.lock().unwrap().found_cut_of(of) {
-            lock_shared(&self.file)?;
+            lock_shared(&*self.file.file()?)?;
             let looked = self.owed_looked();
-            let _ = unlock(&self.file);
+            let _ = self.file.file().and_then(|file| unlock(&file));
             looked?;
         }
         self.account.lock().unwrap().answer(of, spent).map(drop)
@@ -183,7 +183,7 @@ impl Log {
 
     pub fn sync_handle(&self) -> Result<Sink, OpLogError> {
         Ok(Sink {
-            file: self.file.try_clone()?,
+            file: self.file.shared(),
             dir: self.dir.clone(),
             boot: self.boot,
             id: self.layout.id,
@@ -192,9 +192,9 @@ impl Log {
     }
 
     pub fn bound_now(&mut self) -> Result<(), OpLogError> {
-        lock_exclusive(&self.file)?;
+        lock_exclusive(&*self.file.file()?)?;
         let bounded = self.bounded_to_end();
-        let _ = unlock(&self.file);
+        let _ = self.file.file().and_then(|file| unlock(&file));
         bounded?;
         let asked = self.asked_without();
         if relaxed_durability() {
@@ -267,11 +267,11 @@ impl Log {
         // of a cut that takes them: no boundary is set over them
         let generation = self.state.generation;
         let cut = self.told()?.cuts(generation, self.synced, target);
-        if cut || !self.holds_head(self.file.metadata()?.len())? {
+        if cut || !self.holds_head(self.file.file()?.metadata()?.len())? {
             return Err(OpLogError::CutBack);
         }
         if !seen {
-            crate::v2::fsync(&self.file)?;
+            crate::v2::fsync(&*self.file.file()?)?;
             self.account.lock().unwrap().fsynced(target);
             return Ok(());
         }

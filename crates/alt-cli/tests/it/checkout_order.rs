@@ -279,7 +279,7 @@ fn a_link_comes_while_it_waits(one: &Tree, two: &Tree, point: &str) {
             format!("wait:{at}:0:{}", waits.display()),
         )
         .args(["switch", "two"])
-        .stderr(std::process::Stdio::piped());
+        .stderr(alt_os::process::Stdio::piped());
     let mut waiting = waiting.spawn().unwrap();
     while !waits.exists() {
         assert_eq!(waiting.try_wait().unwrap(), None, "the switch did not wait");

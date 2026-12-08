@@ -1,7 +1,7 @@
 use alt_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
-    process::{Command, Output},
+    process::Output,
 };
 fn run(root: &Path, args: &[&str]) -> Output {
     crate::alt_command()
@@ -155,7 +155,7 @@ fn git_path() -> PathBuf {
         .unwrap()
 }
 fn git(root: &Path, args: &[&str]) -> Vec<u8> {
-    let output = Command::new(git_path())
+    let output = alt_testutil::git_at(git_path())
         .current_dir(root)
         .args(args)
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -590,11 +590,10 @@ fn independent_intake_preserves_dirty_source_and_reports_unsupported_forms() {
 
 /// Only this fixture's recorded child process group is signalled, including
 /// its Git verifier. Drop also cleans up if an assertion fails.
-struct ChildGroup(Option<std::process::Child>);
+struct ChildGroup(Option<alt_os::process::Child>);
 impl ChildGroup {
     fn spawn(root: &Path, args: &[&str]) -> Self {
-        use std::os::unix::process::CommandExt;
-        use std::process::Stdio;
+        use alt_os::process::Stdio;
         Self(Some(
             crate::alt_command()
                 .current_dir(root)
@@ -635,7 +634,6 @@ impl Drop for ChildGroup {
 }
 #[test]
 fn interrupted_git_verification_keeps_queries_available_and_never_publishes_partial_delivery() {
-    use std::os::unix::fs::PermissionsExt;
     use std::time::{Duration, Instant};
     let f = fixture("printf verified\n");
     let evidence = observed(&f);
@@ -657,8 +655,8 @@ fn interrupted_git_verification_keeps_queries_available_and_never_publishes_part
     assert_eq!(unsafe { alt_os::sys::mkfifo(fifo_c.as_ptr(), 0o600) }, 0);
     let quote = |p: &Path| format!("'{}'", p.to_str().unwrap().replace('\'', "'\\''"));
     let wrapper = f.scratch.path().join("git-verifier");
-    std::fs::write(&wrapper, format!("#!/bin/sh\ncase \" $* \" in *' fsck '*)\n printf ready > {}\n read release < {}\n ;;\nesac\nexec {} \"$@\"\n", quote(&marker), quote(&fifo), quote(&git_path()))).unwrap();
-    std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o700)).unwrap();
+    #[rustfmt::skip]
+    crate::write_program(&wrapper, &format!("#!/bin/sh\ncase \" $* \" in *' fsck '*)\n printf ready > {}\n read release < {}\n ;;\nesac\nexec {} \"$@\"\n", quote(&marker), quote(&fifo), quote(&git_path())));
     let target = f.scratch.path().join("interrupted-delivery");
     let request = "d0600000000000000000000000000009";
     let child = ChildGroup::spawn(

@@ -16,7 +16,10 @@ pub fn prepared(name: &'static str, script: &str) -> (Scene, Value) {
     let mut s = Scene::new(name);
     // what the machine's own tools and the scene's location decide
     // and a map keyed by commit ids, whose order follows the commit times
+    // and what the git of the host says of itself and of a new store
+    let of_host = ["version_stdout_hex", "config_hex"];
     s.volatile(&["runner", "version", "bytes", "objects"]);
+    s.volatile(&of_host);
     s.alias(env!("CARGO_BIN_EXE_alt"), "alt");
     s.cd("main");
     s.setup(&["init", "."]);

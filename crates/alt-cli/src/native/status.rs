@@ -4,6 +4,8 @@ use alt_worktree::Untracked;
 
 use super::*;
 
+mod porcelain;
+
 impl NativeRepo<'_> {
     /// The mode named `given`, or without one what `status.showUntrackedFiles`
     /// sets, which may be a boolean as for git; `normal` when nothing does.
@@ -31,8 +33,15 @@ impl NativeRepo<'_> {
     /// `untracked` is git's `--untracked-files` mode: `no` leaves untracked
     /// files out, `normal` (the default) shows a directory with nothing
     /// tracked in it as one path ending in `/`, `all` shows every file.
-    pub fn status(&self, untracked: Option<&str>, json: bool, out: &mut impl Write) -> Res<()> {
-        self.status_by(untracked, json, false, out)
+    ///
+    /// With `porcelain`, one line for each path in place of the long view.
+    pub fn status(
+        &self,
+        untracked: Option<&str>,
+        shape: (bool, bool),
+        out: &mut impl Write,
+    ) -> Res<()> {
+        self.status_by(untracked, shape, false, out)
     }
 
     /// [`status`](Self::status); with `reread`, of every tracked file as
@@ -40,7 +49,7 @@ impl NativeRepo<'_> {
     pub fn status_by(
         &self,
         untracked: Option<&str>,
-        json: bool,
+        (json, porcelain): (bool, bool),
         reread: bool,
         out: &mut impl Write,
     ) -> Res<()> {
@@ -50,6 +59,9 @@ impl NativeRepo<'_> {
             true => self.tree_state_reread(untracked)?,
             false => self.tree_state(untracked)?,
         };
+        if !json {
+            say_unwatched(&self.root);
+        }
         let conflicts = state.conflicts();
         let unmerged: std::collections::BTreeSet<BString> = conflicts.keys().cloned().collect();
         let mut st = state.status();
@@ -60,6 +72,9 @@ impl NativeRepo<'_> {
         st.untracked.retain(|p| !unmerged.contains(p));
 
         let short = branch.strip_prefix("refs/heads/").unwrap_or(&branch);
+        if porcelain {
+            return self.status_porcelain(out, &st, &conflicts);
+        }
         if json {
             let operation = self.operation()?;
             let who = &self.id.principal;
@@ -76,6 +91,19 @@ impl NativeRepo<'_> {
         writeln!(out, "On branch {short}")?;
         let quote = settings.get_bool("core", None, "quotepath").transpose()?;
         render_status(out, prefix, quote.unwrap_or(true), &st, &conflicts)
+    }
+}
+
+/// Says why the daemon does not watch the tree at `root` where it was to:
+/// for want of what the system gives, or because watching failed or
+/// ended. Commands are as right without it, and slower.
+fn say_unwatched(root: &std::path::Path) {
+    if let Some(why) = super::tree_state::unwatched(root) {
+        let said = format!(
+            "warning: the daemon does not watch this working tree for changes, and each command \
+             looks at all of it: {why}\n"
+        );
+        let _ = crate::diagnostics::emit(said.as_bytes());
     }
 }
 

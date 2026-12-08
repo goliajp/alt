@@ -4,8 +4,6 @@
 //! holds the real files, and paths `.gitattributes` marks `filter=lfs` are
 //! turned back into pointers whenever the tree is scanned or staged.
 
-use alt_worktree::scan_worktree_with_index;
-
 use alt_lfs::Pointer;
 use alt_odb::BlobId;
 use alt_worktree::PathMatcher;
@@ -19,31 +17,6 @@ impl NativeRepo<'_> {
     pub(super) fn lfs_rules(&self) -> Res<Option<PathMatcher>> {
         let text = crate::git_settings::read_if_file(self.root.join(".gitattributes"))?;
         Ok(text.as_deref().and_then(tree_state::lfs_rules_in))
-    }
-
-    /// Scans the working tree against `index`, each file seen as it would
-    /// be stored: an LFS path as its pointer, text with its line endings
-    /// normalized.
-    pub(super) fn scan_tree(&self, index: &Index) -> Res<Vec<WorkEntry>> {
-        let rules = self.lfs_rules()?;
-        let attrs = self.converter()?;
-        let clean = |path: &[u8], content: &[u8]| {
-            let pointer = rules.as_ref().and_then(|r| lfs_clean(r, path, content));
-            pointer.or_else(|| self.stored_form(&attrs, index, path, content))
-        };
-        let head = |dir: &Path| attrs.submodule_head(dir);
-        let excludes = self.exclude_files(&self.settings()?)?;
-        let excludes: Vec<&Path> = excludes.iter().map(PathBuf::as_path).collect();
-        let scan = scan_worktree_with_index(
-            &self.root,
-            index,
-            self.store.algo()?,
-            Some(&clean),
-            Some(&head),
-            &excludes,
-        )?;
-        attrs.check()?;
-        Ok(scan)
     }
 
     /// The bytes to store for a working-tree file: for an LFS path its
@@ -139,6 +112,7 @@ impl NativeRepo<'_> {
         let mut written = 0;
         let pointers = self.head_pointers()?;
         let mut index = self.index()?;
+        let mut whose = self.whose(index.entries.iter().map(|e| &e.path))?;
         for (path, p) in pointers {
             let Some(content) = self.lfs_content(&p)? else {
                 continue;
@@ -146,6 +120,12 @@ impl NativeRepo<'_> {
             let abs = self.abs(&path)?;
             if std::fs::read(&abs).ok().as_deref() != Some(&p.encode()[..]) {
                 continue; // edited or already real: leave it alone
+            }
+            // the file of two paths is written for neither
+            if let Some(other) = self.sharing(&path, &mut whose)? {
+                let left = checkout_files::left_as_one_file(&path, &other);
+                crate::diagnostics::emit(left.as_bytes())?;
+                continue;
             }
             crate::durable::write(&abs, &content)?;
             if let Some(e) = index
@@ -187,7 +167,7 @@ impl NativeRepo<'_> {
                 .find(|r| r.name == remote)
                 .ok_or_else(|| format!("no such remote '{remote}'"))?;
             let url = self.store.git_view()?.rewrite_url(&r.url)?;
-            let found = http_auth::credentials(remote, &url)?;
+            let found = http_auth::credentials(Some(remote), &url)?;
             let contents = found.lfs_download(remote, &missing)?;
             for (_, content) in contents {
                 self.lfs_store(&content)?;

@@ -1,9 +1,9 @@
 //! What a version 2 log does to its file, call by call, seen from a
 //! library preloaded into a child of this test.
 
+use alt_os::process::Command;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use alt_oplog::v2::frame::KIND_CHECKPOINT;
 use alt_oplog::{Op, OpLog, OpLogError};

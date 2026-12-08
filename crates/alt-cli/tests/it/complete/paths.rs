@@ -46,7 +46,7 @@ fn paths_in_conflict_come_first() {
 
 #[test]
 fn many_paths_are_offered_a_directory_at_a_time() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let root = dir.path();
     alt(root, &["init", "."]);
     std::fs::create_dir_all(root.join("gen/deep")).unwrap();

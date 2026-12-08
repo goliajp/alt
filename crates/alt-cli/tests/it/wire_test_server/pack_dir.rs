@@ -2,7 +2,6 @@
 
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
-use std::process::Command;
 use std::time::{Duration, SystemTime};
 
 use super::held::git;
@@ -64,12 +63,11 @@ fn a_pack_a_fetch_takes_in_has_the_permissions_the_umask_gives() {
     let alt = crate::alt_command();
     for (umask, mode) in [("077", 0o600), ("022", 0o644)] {
         let copy = format!("copy-{umask}");
-        let cloned = Command::new("sh")
+        let cloned = crate::alt_at("sh")
             .current_dir(dir.path())
             .args(["-c", &format!("umask {umask} && exec \"$0\" \"$@\"")])
             .arg(alt.get_program())
             .args(["clone", &url, &copy])
-            .envs(alt.get_envs().map(|(k, v)| (k, v.unwrap())))
             .env("ALT_NO_DAEMON", "1")
             .output()
             .unwrap();

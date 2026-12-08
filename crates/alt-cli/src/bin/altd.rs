@@ -45,6 +45,7 @@ fn main() -> std::process::ExitCode {
 
 #[cfg(unix)]
 mod unix {
+    use std::fs::File;
     use std::io;
     use std::os::fd::AsRawFd;
     use std::os::unix::net::{UnixListener, UnixStream};
@@ -52,6 +53,7 @@ mod unix {
     use std::sync::Arc;
 
     use alt_cli::daemon::{self, Request};
+    use alt_cli::daemon_meta::Ready;
     use alt_cli::execution::Execution;
     use alt_cli::group_commit::GroupCommit;
     use alt_cli::held::Held;
@@ -72,37 +74,24 @@ mod unix {
     const DEFAULT_IDLE_MS: i32 = 10 * 60 * 1000;
 
     pub fn run() -> Res<()> {
+        // before any thread is started
+        let ready = Ready::taken();
         let alt_dir = std::env::args_os()
             .nth(1)
             .map(PathBuf::from)
             .ok_or("usage: altd <alt-dir>")?;
+        alt_cli::daemon_log::logged(&alt_dir.clone(), || served(alt_dir, ready))
+    }
+
+    /// Serves the repository under `alt_dir` until no request comes in time.
+    fn served(alt_dir: PathBuf, ready: Ready) -> Res<()> {
         if alt_odb::reading_past_damage() {
             return Err("altd holds its store open for writers: unset ALT_READ_PAST_DAMAGE".into());
         }
         alt_cli::native::owned::ensure_store_owned(&alt_dir)?;
         let sock_path = alt_dir.join("daemon.sock");
-
-        let listener = bind(&sock_path)?;
-        // tells clients which `altd` this is and what it declares: one
-        // whose own `altd` is another build stops this daemon and starts
-        // its own
-        let _ = alt_cli::daemon_meta::write(&alt_dir);
-        // the held store serves native commands; the held repository serves
-        // git-layer reads (`log`) — both opened once and refreshed per request,
-        // and shared across request threads behind one Mutex
-        let repo_root = alt_dir.parent().unwrap_or(&alt_dir).to_path_buf();
-        // the working-tree snapshots stay in memory between requests
-        alt_cli::native::hold_snapshots();
-        let mut store = Store::open(alt_dir)?;
-        // in-process group commit: a write appends under the per-request lock but
-        // defers its fsync; `serve` coalesces the fsync in a separate, shorter
-        // critical section, so N concurrent commits batch onto ~1 fsync
-        store.set_defer_durability(true);
-        // the group-commit coordinator's fsync handle — its own fds, so it
-        // fsyncs without the store Mutex and appends overlap the fsync
-        let sink = Arc::new(store.sink()?);
-        let repo = Repository::discover(&repo_root)?;
-        let shared: Shared = Arc::new(Held::new((store, repo)));
+        let (listener, owned) = listening(&alt_dir, &sock_path, ready)?;
+        let (shared, sink) = held(alt_dir.clone())?;
         let group = Arc::new(GroupCommit::new());
 
         let idle_ms = idle_ms();
@@ -110,7 +99,7 @@ mod unix {
         let mut workers = Workers::new(move |stream| {
             alt_os::stack::cover_thread();
             if let Err(e) = serve(&shared, &group, &sink, stream) {
-                eprintln!("altd: request error: {e}");
+                alt_cli::daemon_log::say(&alt_dir, &format!("request error: {e}"));
             }
         });
 
@@ -130,7 +119,40 @@ mod unix {
         // any thread still finishing its write-back ends before we tear down
         workers.finish();
         let _ = std::fs::remove_file(&sock_path);
+        // let go of as soon as the socket file is gone, not once the store
+        // is closed: a client finds no daemon there from now on
+        drop(owned);
         Ok(())
+    }
+
+    /// Listens at `sock`, says so to the client that started this daemon,
+    /// and tells clients in the meta which `altd` this is: one whose own
+    /// is another build stops it. One that cannot tell does not serve.
+    fn listening(alt_dir: &Path, sock: &Path, ready: Ready) -> Res<(UnixListener, File)> {
+        let (listener, owned) = alt_cli::daemon_meta::listen(sock)?;
+        ready.say();
+        let told = alt_cli::daemon_meta::write(alt_dir);
+        told.ok_or("altd could not write its daemon.meta")?;
+        Ok((listener, owned))
+    }
+
+    /// The store of `alt_dir` (native commands) and its git-layer
+    /// repository (`log`), opened once, refreshed per request and shared
+    /// behind one lock, with the handle the group commit syncs through.
+    fn held(alt_dir: PathBuf) -> Res<(Shared, Arc<StoreSink>)> {
+        let repo_root = alt_dir.parent().unwrap_or(&alt_dir).to_path_buf();
+        // the working-tree snapshots stay in memory between requests
+        alt_cli::native::hold_snapshots();
+        let mut store = Store::open(alt_dir)?;
+        // in-process group commit: a write appends under the per-request lock but
+        // defers its fsync; `serve` coalesces the fsync in a separate, shorter
+        // critical section, so N concurrent commits batch onto ~1 fsync
+        store.set_defer_durability(true);
+        // the group-commit coordinator's fsync handle — its own fds, so it
+        // fsyncs without the store Mutex and appends overlap the fsync
+        let sink = Arc::new(store.sink()?);
+        let repo = Repository::discover(&repo_root)?;
+        Ok((Arc::new(Held::new((store, repo))), sink))
     }
 
     /// How long to wait for a request before exiting.
@@ -139,24 +161,6 @@ mod unix {
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(DEFAULT_IDLE_MS)
-    }
-
-    /// Binds the listening socket, self-healing a stale socket file and bowing
-    /// out if a live daemon already owns it.
-    fn bind(sock_path: &Path) -> Res<UnixListener> {
-        match UnixListener::bind(sock_path) {
-            Ok(l) => Ok(l),
-            Err(e) if e.kind() == io::ErrorKind::AddrInUse => {
-                // a socket file is in the way: a live daemon, or a stale file
-                // left by a crashed one?
-                if UnixStream::connect(sock_path).is_ok() {
-                    return Err("a daemon is already running for this repository".into());
-                }
-                let _ = std::fs::remove_file(sock_path);
-                Ok(UnixListener::bind(sock_path)?)
-            }
-            Err(e) => Err(e.into()),
-        }
     }
 
     /// Blocks for the next connection up to `timeout_ms`, returning `None` on
@@ -173,18 +177,16 @@ mod unix {
                 revents: 0,
             }];
             let rc = unsafe { alt_os::sys::poll(fds.as_mut_ptr(), 1, timeout_ms) };
-            if rc < 0 {
-                let e = io::Error::last_os_error();
-                if e.kind() == io::ErrorKind::Interrupted {
-                    continue; // a signal interrupted the wait; keep waiting
-                }
+            match rc {
+                0 => return Ok(None), // timed out idle
+                1.. => return listener.accept().map(|(stream, _)| Some(stream)),
+                _ => {}
+            }
+            let e = io::Error::last_os_error();
+            // a wait a signal interrupted goes on
+            if e.kind() != io::ErrorKind::Interrupted {
                 return Err(e);
             }
-            if rc == 0 {
-                return Ok(None); // timed out idle
-            }
-            let (stream, _addr) = listener.accept()?;
-            return Ok(Some(stream));
         }
     }
 

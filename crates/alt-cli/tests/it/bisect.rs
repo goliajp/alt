@@ -2,7 +2,7 @@
 //! or with `run`, and agrees with git on the answer.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()
@@ -16,7 +16,7 @@ fn alt(repo: &Path, args: &[&str]) -> Output {
 }
 
 fn git(repo: &Path, args: &[&str]) -> Output {
-    Command::new("git")
+    alt_testutil::git_command()
         .arg("-C")
         .arg(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -175,4 +175,115 @@ fn skipped_commits_are_stepped_around() {
         ok(alt(root, &["rev-parse", "HEAD"])),
         ok(alt(root, &["rev-parse", "main"]))
     );
+}
+
+/// Eight commits; `early` is there from the first to the sixth.
+fn with_a_file_that_leaves(root: &Path) {
+    ok(alt(root, &["init", "."]));
+    for i in 1..=8 {
+        std::fs::write(root.join("n.txt"), format!("{i}\n")).unwrap();
+        match i {
+            1 => std::fs::write(root.join("early"), "early\n").unwrap(),
+            7 => std::fs::remove_file(root.join("early")).unwrap(),
+            _ => {}
+        }
+        ok(alt(root, &["add", "-A"]));
+        ok(alt(root, &["commit", "-m", &format!("c{i}")]));
+    }
+}
+
+fn refused(out: &Output) -> String {
+    let said = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert_eq!(out.status.code(), Some(1), "{said}");
+    let why = "untracked working tree file 'early' would be overwritten";
+    assert!(said.contains(why), "{said}");
+    said
+}
+
+/// The checkout of the first commit to test is refused before anything
+/// of a bisection is there: HEAD is on the branch, and nothing is kept.
+#[test]
+fn a_bisection_does_not_begin_where_its_first_checkout_is_refused() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = dir.path();
+    with_a_file_that_leaves(root);
+    std::fs::write(root.join("early"), "mine\n").unwrap();
+    let at = crate::like_git::heads(root);
+    refused(&alt(root, &["bisect", "start", "main", "main~7"]));
+    assert!(!root.join(".alt/BISECT_STATE").exists());
+    assert_eq!(crate::like_git::heads(root), at);
+    assert!(ok(alt(root, &["status"])).contains("On branch main"));
+    let none = alt(root, &["bisect", "reset"]);
+    let said = String::from_utf8_lossy(&none.stderr).into_owned();
+    assert!(said.contains("no bisect in progress"), "{said}");
+    assert_eq!(
+        std::fs::read_to_string(root.join("early")).unwrap(),
+        "mine\n"
+    );
+    // out of its way, it begins
+    std::fs::remove_file(root.join("early")).unwrap();
+    let began = ok(alt(root, &["bisect", "start", "main", "main~7"]));
+    assert!(began.contains("Bisecting: "), "{began}");
+}
+
+/// A verdict whose next checkout is refused is not kept: the bisection
+/// is where it was, and says so.
+#[test]
+fn a_verdict_is_not_kept_where_the_checkout_it_leads_to_is_refused() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = dir.path();
+    with_a_file_that_leaves(root);
+    ok(alt(root, &["bisect", "start"]));
+    ok(alt(root, &["bisect", "bad"]));
+    let kept = || std::fs::read_to_string(root.join(".alt/BISECT_STATE")).unwrap();
+    let at = || ok(alt(root, &["rev-parse", "HEAD"]));
+    let before = (kept(), at());
+    std::fs::write(root.join("early"), "mine\n").unwrap();
+    let said = refused(&alt(root, &["bisect", "good", "main~7"]));
+    let still = "hint: the bisection is still in progress, and this verdict of it is not kept";
+    assert!(said.contains(still), "{said}");
+    assert_eq!((kept(), at()), before);
+    assert_eq!(std::fs::read_to_string(root.join("n.txt")).unwrap(), "8\n");
+    std::fs::remove_file(root.join("early")).unwrap();
+    let went = ok(alt(root, &["bisect", "good", "main~7"]));
+    assert!(went.contains("Bisecting: "), "{went}");
+}
+
+/// A command that writes holds the workspace from before it looks at
+/// anything: no other command of the workspace comes between what it
+/// finds and what it does. A bisection is such a command, and so is the
+/// switch to a branch.
+#[test]
+fn a_command_that_writes_holds_the_workspace_from_where_it_begins() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = dir.path();
+    with_a_file_that_leaves(root);
+    let hold = root.join(".alt/begun");
+    let asked: [&[&str]; 2] = [
+        &["switch", "-c", "other"],
+        &["bisect", "start", "main", "main~7"],
+    ];
+    for args in asked {
+        let mut begun = crate::alt_command();
+        begun.current_dir(root).env("ALT_NO_DAEMON", "1");
+        begun.env("ALT_HOLD_AT", format!("write-begun:{}", hold.display()));
+        begun.args(args).stdout(alt_os::process::Stdio::piped());
+        let mut begun = begun.spawn().unwrap();
+        while !hold.exists() {
+            let ended = begun.try_wait().unwrap();
+            assert!(ended.is_none(), "{args:?} ended before it began: {ended:?}");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        // nothing of a bisection is there yet
+        assert!(!root.join(".alt/BISECT_STATE").exists());
+        let mut lock = std::fs::File::options();
+        let lock = lock.read(true).write(true);
+        let lock = lock.open(root.join(".alt/write.lock")).unwrap();
+        let free = alt_os::lock::try_acquire(&lock, alt_os::lock::Mode::Exclusive).unwrap();
+        assert!(!free, "the workspace is not held as {args:?} begins");
+        drop(lock);
+        std::fs::remove_file(&hold).unwrap();
+        ok(begun.wait_with_output().unwrap());
+    }
+    assert!(root.join(".alt/BISECT_STATE").exists());
 }

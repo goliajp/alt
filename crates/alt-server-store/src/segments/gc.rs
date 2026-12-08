@@ -73,7 +73,7 @@ impl Store {
                 break;
             };
             let old: String = candidate.get(0);
-            let id = new_id();
+            let id = new_id()?;
             let expires = time
                 .checked_add(300_000)
                 .ok_or(Error::Limit("compaction expiry"))?;

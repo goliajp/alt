@@ -1,8 +1,8 @@
 //! A move to another file system: git renames, a rename does not go
 //! from one file system to another, and so nothing is moved.
 
+use alt_os::process::Command;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use crate::like_git::{Pair, git, index, ok};
 

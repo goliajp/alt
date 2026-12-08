@@ -7,8 +7,11 @@
 use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::os::unix::fs::MetadataExt;
 
-use super::asked::Asked;
+use super::asking::Asking;
+use super::names::Told;
+use super::near::{alike, may_be_one};
 use super::*;
 
 /// The names directories list, each read when first asked about and
@@ -46,35 +49,82 @@ impl Listed {
     }
 }
 
-fn steps(path: &[u8]) -> impl Iterator<Item = &[u8]> {
+impl Listed {
+    /// The name `dir` lists for the file `name` reaches in it; `name`
+    /// where it is listed so, or reaches none.
+    fn name_of(&mut self, dir: &Path, name: &OsStr) -> Res<OsString> {
+        let file = |name: &OsStr| {
+            let there = dir.join(name).symlink_metadata().ok();
+            there.map(|m| (m.dev(), m.ino()))
+        };
+        let reached = file(name);
+        if reached.is_none() || self.lists(dir, name)? {
+            return Ok(name.to_owned());
+        }
+        let names = self.names.get(dir).into_iter().flatten();
+        let listed = names.into_iter().find(|listed| file(listed) == reached);
+        Ok(listed.map_or_else(|| name.to_owned(), OsString::clone))
+    }
+}
+
+pub(super) fn steps(path: &[u8]) -> impl Iterator<Item = &[u8]> + Clone {
     path.split(|b| *b == b'/')
 }
 
 impl NativeRepo<'_> {
     /// Whether a step of `path` that is there, a directory above it or
-    /// the file itself, is listed under another spelling of its name,
-    /// where names fold.
+    /// the file itself, is listed under another spelling of its name:
+    /// told by the directories themselves, which are read only by a
+    /// command told of a directory that takes two names for one.
     pub(in crate::native) fn spelled_otherwise(
         &self,
         path: &[u8],
         listed: &mut Listed,
     ) -> Res<bool> {
-        if !self.folds()? || self.steps_above(path)?.is_err() {
-            return Ok(false);
-        }
+        Ok(self.told_of_one() && self.listed_otherwise(path, listed)?)
+    }
+
+    /// [`spelled_otherwise`](Self::spelled_otherwise), asked of the
+    /// directories whatever is known of how the file system takes names.
+    pub(in crate::native) fn listed_otherwise(
+        &self,
+        path: &[u8],
+        listed: &mut Listed,
+    ) -> Res<bool> {
         listed.composed = self.composes()?;
-        let mut at = self.root.clone();
-        for step in steps(path) {
-            let name = OsStr::from_bytes(step);
-            if at.join(name).symlink_metadata().is_err() {
+        let (mut at, mut otherwise) = (self.root.clone(), false);
+        let mut steps = steps(path).peekable();
+        while let Some(step) = steps.next() {
+            let (name, last) = (OsStr::from_bytes(step), steps.peek().is_none());
+            let found = match at.join(name).symlink_metadata() {
+                Ok(found) => found,
+                Err(e) if last || e.kind() == std::io::ErrorKind::NotFound => return Ok(otherwise),
+                Err(e) => return Err(e.into()),
+            };
+            // nothing is reached through a step that is a file or a symlink
+            if !last && !found.is_dir() {
                 return Ok(false);
             }
-            if !listed.lists(&at, name)? {
-                return Ok(true);
-            }
+            otherwise = otherwise || !listed.lists(&at, name)?;
             at.push(name);
         }
-        Ok(false)
+        Ok(otherwise)
+    }
+
+    /// The path `path` reaches a file by, as the directories list each
+    /// step of it: the spelling a scan of the working tree finds it by.
+    pub(in crate::native) fn as_listed(&self, path: &[u8], listed: &mut Listed) -> Res<BString> {
+        listed.composed = self.composes()?;
+        let (mut at, mut spelled) = (self.root.clone(), Vec::new());
+        for step in steps(path) {
+            let name = listed.name_of(&at, OsStr::from_bytes(step))?;
+            if !spelled.is_empty() {
+                spelled.push(b'/');
+            }
+            spelled.extend_from_slice(name.as_bytes());
+            at.push(name);
+        }
+        Ok(BString::from(spelled))
     }
 
     /// Whether a name a directory lists is taken composed, as the scan
@@ -96,8 +146,9 @@ impl NativeRepo<'_> {
     pub(super) fn clear_respelled<'c>(
         &self,
         written: impl Iterator<Item = &'c FileChange>,
+        had: &dyn Fn(&[u8]) -> bool,
     ) -> Res<()> {
-        if !self.folds()? {
+        if !self.told_of_one() {
             return Ok(());
         }
         let mut listed = Listed::default();
@@ -116,7 +167,15 @@ impl NativeRepo<'_> {
                 }
                 // taken away by the checkout this one finishes
                 Err(_) if change.before.is_some() => {}
-                Err(_) => continue,
+                Err(_) => {
+                    self.respell_kept(&change.path)?;
+                    continue;
+                }
+            }
+            // a path the index had is written again where it is, as by
+            // git: its directories keep the spelling they are listed by
+            if had(&change.path) {
+                continue;
             }
             let mut above = abs.parent();
             while let Some(dir) = above
@@ -125,6 +184,7 @@ impl NativeRepo<'_> {
                 above = dir.parent();
             }
             self.prune_empty_dirs(above);
+            self.respell_kept(&change.path)?;
         }
         Ok(())
     }
@@ -133,9 +193,6 @@ impl NativeRepo<'_> {
     /// directory they share in two ways: which of the two it takes is
     /// then a matter of the order in which they are written.
     pub(super) fn spelled_two_ways(&self, changes: &[&FileChange]) -> Res<bool> {
-        if !self.folds()? {
-            return Ok(false);
-        }
         // the directories of each directory, by the paths that come
         let mut within: HashMap<&[u8], HashSet<&[u8]>> = HashMap::new();
         for change in changes.iter().filter(|c| c.after.is_some()) {
@@ -147,20 +204,13 @@ impl NativeRepo<'_> {
                 begin = end + 1;
             }
         }
-        let mut asked = None;
-        for names in within.values().filter(|names| names.len() > 1) {
-            let lower: HashSet<Vec<u8>> = names.iter().map(|n| n.to_ascii_lowercase()).collect();
-            if lower.len() < names.len() {
-                return Ok(true);
-            }
-            if names.iter().all(|name| name.is_ascii()) {
-                continue;
-            }
-            if asked.is_none() {
-                asked = Some(Asked::at(&self.root)?);
-            }
-            let asked = asked.as_ref().expect("just made");
-            if asked.grouped(names.iter().copied())?.len() < names.len() {
+        // each directory is asked itself of the names in it that are
+        // alike, and none is asked of names that are not
+        let mut asking = Asking::new(self);
+        for (above, names) in within.iter().filter(|(_, names)| names.len() > 1) {
+            let alike = alike(names.iter().copied());
+            let count = alike.len();
+            if count > 1 && asking.grouped(above, alike)?.len() < count {
                 return Ok(true);
             }
         }
@@ -185,28 +235,27 @@ impl NativeRepo<'_> {
         if names.is_empty() || !changes.iter().any(comes) {
             return Ok(());
         }
-        let mut all: Vec<&[u8]> = names.iter().flat_map(|n| steps(n.as_slice())).collect();
-        all.extend(
-            changes
-                .iter()
-                .filter(|c| comes(c))
-                .flat_map(|c| steps(&c.path)),
-        );
-        all.sort();
-        all.dedup();
-        let groups = Asked::at(&self.root)?.grouped(all.into_iter())?;
-        let mut group: HashMap<Vec<u8>, usize> = HashMap::new();
-        for (index, names) in groups.iter().enumerate() {
-            group.extend(names.iter().map(|name| (name.to_vec(), index)));
-        }
-        let folded = |path: &[u8]| -> Vec<usize> { steps(path).map(|s| group[s]).collect() };
-        let by_fold: HashMap<Vec<usize>, &BString> =
-            names.iter().map(|n| (folded(n.as_slice()), *n)).collect();
+        // step by step, each directory asked itself of the two names in it
+        let mut asking = Asking::new(self);
+        let mut same = |path: &[u8], name: &[u8]| -> Res<bool> {
+            let mut dir = 0;
+            for (ours, theirs) in steps(path).zip(steps(name)) {
+                if ours != theirs && !asking.one(&name[..dir.max(1) - 1], ours, theirs)? {
+                    return Ok(false);
+                }
+                dir += theirs.len() + 1;
+            }
+            Ok(true)
+        };
         let mut renamed: Vec<(Vec<u8>, Vec<u8>)> = Vec::new();
         for change in changes.iter_mut().filter(|c| comes(c)) {
-            if let Some(named) = by_fold.get(&folded(&change.path)) {
-                renamed.push((change.path.clone(), named.to_vec()));
-                change.path = named.to_vec();
+            let near = names.iter().filter(|n| may_be_one(&change.path, n, true));
+            for named in near {
+                if same(&change.path, named)? {
+                    renamed.push((change.path.clone(), named.to_vec()));
+                    change.path = named.to_vec();
+                    break;
+                }
             }
         }
         let inside = |path: &[u8], dir: &[u8]| {

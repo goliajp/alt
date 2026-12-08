@@ -24,7 +24,7 @@ pub(crate) fn write(root: &Path, path: &str, content: &str) {
 
 /// An index holding the working tree as it is now.
 pub(crate) fn index_of(root: &Path) -> Index {
-    let entries = scan_worktree(root, ALGO)
+    let entries = scan_worktree(root, ALGO, &[])
         .unwrap()
         .into_iter()
         .map(|w| IndexEntry {

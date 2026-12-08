@@ -5,8 +5,8 @@
 //! pages, which the number of page faults is not. Each way of setting the
 //! heap up is measured in a process of its own.
 
+use alt_os::process::Command;
 use std::io::Read;
-use std::process::Command;
 
 use super::CHILD;
 

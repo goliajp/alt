@@ -3,7 +3,6 @@
 //! repository and the odb here holds like any other object.
 
 use std::path::Path;
-use std::process::Command;
 
 use alt_git_codec::{HashAlgo, ObjectId, ObjectKind};
 use alt_odb::NativeOdb;
@@ -65,7 +64,7 @@ fn git_sends_the_empty_tree_it_never_stored() {
     let work = alt_os::temp::tempdir().unwrap();
     git(work.path(), &["clone", "-q", &url, "clone"]);
     let clone = work.path().join("clone");
-    let made = Command::new("git")
+    let made = alt_testutil::git_command()
         .current_dir(&clone)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

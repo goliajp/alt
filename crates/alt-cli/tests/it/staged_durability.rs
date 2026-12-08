@@ -50,7 +50,7 @@ pub(super) fn power_cut(dir: &Path) {
 
 #[test]
 fn a_commit_made_from_adds_that_were_not_synced_survives_a_power_cut() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     repo(dir);
     assert!(synced_to_the_ends(dir));
@@ -79,7 +79,7 @@ fn a_commit_made_from_adds_that_were_not_synced_survives_a_power_cut() {
 
 #[test]
 fn an_add_that_was_not_synced_and_is_lost_to_a_power_cut_leaves_the_commit_before_it() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     repo(dir);
     let head = ok(alt(dir, &["rev-parse", "HEAD"]));
@@ -122,7 +122,7 @@ mod files {
 
     #[test]
     fn an_add_syncs_no_file_and_the_next_commit_syncs_what_the_adds_wrote() {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let dir = &tmp.path().join("repo");
         fs::create_dir(dir).unwrap();
         repo(dir);
@@ -167,7 +167,7 @@ mod files {
 
     #[test]
     fn an_add_syncs_where_core_fsync_has_the_index_in_any_configuration() {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let dir = &tmp.path().join("repo");
         fs::create_dir(dir).unwrap();
         repo(dir);
@@ -210,7 +210,7 @@ mod files {
 
     #[test]
     fn a_name_core_fsync_does_not_know_is_told_once_and_changes_nothing() {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let dir = &tmp.path().join("repo");
         fs::create_dir(dir).unwrap();
         repo(dir);
@@ -241,7 +241,7 @@ mod files {
 
     #[test]
     fn an_add_under_a_request_id_of_the_callers_own_is_synced_with_its_receipt() {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let (id, synced) = added_under_an_id_of_the_callers(tmp.path());
         let dir = &tmp.path().join("repo");
         assert!(synced_to_the_ends(dir));
@@ -255,7 +255,7 @@ mod files {
 
     #[test]
     fn the_receipts_of_a_request_are_synced_with_their_directory_and_those_above_it_once() {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let (id, synced) = added_under_an_id_of_the_callers(tmp.path());
         // the request's directory is synced into the two above it when it
         // is made; the intent, the response and the completion are each
@@ -273,7 +273,7 @@ mod files {
 
     #[test]
     fn the_link_to_lfs_content_is_synced_by_the_add_that_stores_it() {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let dir = &tmp.path().join("repo");
         fs::create_dir(dir).unwrap();
         repo(dir);
@@ -293,7 +293,7 @@ mod files {
 
     #[test]
     fn a_daemon_syncs_no_file_for_an_add_and_syncs_what_the_adds_wrote_for_a_commit() {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let dir = &tmp.path().join("repo");
         fs::create_dir(dir).unwrap();
         repo(dir);

@@ -64,7 +64,7 @@ pub struct Rebase {
     /// Commit the resolved step and go on
     #[arg(long = "continue", id = "cont", conflicts_with_all = ["upstream", "skip", "abort"])]
     pub cont: bool,
-    /// Drop the stopped step and go on
+    /// Drop the stopped step, or the one that was refused, and go on
     #[arg(long, conflicts_with_all = ["upstream", "abort"])]
     pub skip: bool,
     /// Put the branch back as it was before the rebase

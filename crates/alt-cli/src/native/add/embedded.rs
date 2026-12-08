@@ -54,6 +54,62 @@ impl NativeRepo<'_> {
 }
 
 impl NativeRepo<'_> {
+    /// Takes out of what the scan found untracked each file that is the
+    /// file of a tracked path, listed by its directory under another
+    /// spelling of the name: it is that path's file, as it is git's
+    /// where case is ignored, and no path of its own. Returns the
+    /// tracked paths, which are staged in its place.
+    pub(super) fn take_respelled(&self, delta: &mut Delta, before: &Index) -> Res<Vec<BString>> {
+        let found: Vec<&BString> = delta.untracked.iter().collect();
+        let mut whose = self.whose_near(&found, before.entries.iter().map(|e| &e.path))?;
+        let mut tracked = Vec::new();
+        for path in std::mem::take(&mut delta.untracked) {
+            match self.sharing(&path, &mut whose)? {
+                Some(other) => tracked.push(other),
+                None => delta.untracked.push(path),
+            }
+        }
+        Ok(tracked)
+    }
+
+    /// Refuses to stage a path the index `before` had not where it is,
+    /// here, the name of a path the index `after` keeps: one file with
+    /// it, which nothing tells from the file of the other, or a file
+    /// where the other needs a directory. An index that has both is of
+    /// a tree that cannot stand here. Said as of a path that is not
+    /// staged, with the ways to stage it.
+    pub(super) fn ensure_staged_apart(&self, before: &Index, after: &Index) -> Res<()> {
+        use std::collections::HashSet;
+        let had: HashSet<&BString> = before.entries.iter().map(|e| &e.path).collect();
+        let held: Vec<&BString> = after.entries.iter().map(|e| &e.path).collect();
+        let new = held.iter().copied().filter(|path| !had.contains(path));
+        let coming = checkout_files::apart::Coming {
+            come: Vec::new(),
+            leave: Vec::new(),
+            new: new.collect(),
+            held,
+        };
+        let Some((path, other, _)) = self.brought_beside(&coming)? else {
+            return Ok(());
+        };
+        // the two names that are one: the paths themselves, or the one
+        // and the directory of that name the other lies in
+        let steps = path.split(|b| *b == b'/').count();
+        let steps = steps.min(other.split(|b| *b == b'/').count());
+        let down = |of: &BString| {
+            let ends = of.iter().enumerate().filter(|(_, b)| **b == b'/');
+            let end = ends.map(|(at, _)| at).nth(steps - 1).unwrap_or(of.len());
+            BString::from(&of[..end])
+        };
+        let (ours, theirs) = (down(path), down(&other));
+        let said = format!(
+            "error: '{path}' is not staged: '{ours}' and '{theirs}' are one name here, where the file system takes the two spellings for one, and the index has '{other}'
+hint: stage '{other}' as it is now together with it (`alt add -A`, or both paths given to `alt add`), or take '{other}' out of the index first (`alt rm --cached '{other}'`)
+"
+        );
+        Err(said::refused(&said, 1))
+    }
+
     /// For `add -u`, which looks for no new file: a tracked file in whose
     /// place a repository of its own stands, with a commit checked out, is
     /// staged as that repository and not as gone, and without a warning,

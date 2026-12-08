@@ -24,6 +24,7 @@ fn a_directory_an_ignore_rule_hides_takes_no_watches() {
     let all = Snapshot::of_index(&index_of(root), b"all", ALGO, None);
     write(root, ".gitignore", "/target/\n");
     let fixture_only = Snapshot::of_index(&index_of(root), b"some", ALGO, None);
+    std::fs::create_dir(root.join(".alt")).unwrap();
     let refused = start(root, 5, &fixture_only).err().unwrap();
     assert_eq!(refused.raw_os_error(), Some(ENOSPC));
     assert!(start(root, 6, &fixture_only).is_ok());

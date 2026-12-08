@@ -63,6 +63,7 @@ mod branch_moved;
 mod branch_start;
 mod branch_switch;
 mod byte_names;
+mod calls;
 mod capability_gate;
 mod casefold;
 mod casefold_asked;
@@ -102,18 +103,24 @@ mod conflict_untracked;
 mod crash_fixture;
 mod credential_helper;
 mod cwd_paths;
+mod daemon_absent;
 mod daemon_client;
 mod daemon_home;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod daemon_locale;
+mod daemon_log;
 mod daemon_said;
 mod daemon_server;
+mod daemon_started;
 mod daemon_stop;
 mod damage_messages;
 mod diff;
 mod diff_between;
 mod diff_git;
+mod diff_listed;
+mod directory;
 mod edit_order;
+mod empty_history;
 mod eol;
 mod exclude_dirs;
 mod exclude_order;
@@ -185,6 +192,7 @@ mod pick_by_commit;
 mod power_cut;
 mod precommit;
 mod prompt;
+mod protected_override;
 mod push;
 mod push_no_new_objects;
 mod push_policy;
@@ -206,6 +214,7 @@ mod reset_soft;
 mod reset_unborn;
 mod restore;
 mod rev_parse;
+mod rev_parse_order;
 mod revert;
 mod rewrite_authors;
 mod rm;
@@ -214,6 +223,8 @@ mod scan_cache;
 mod scan_daemon;
 #[cfg(target_os = "linux")]
 mod scan_daemon_inputs;
+#[cfg(target_os = "linux")]
+mod scan_daemon_instances;
 #[cfg(target_os = "linux")]
 mod scan_daemon_mounts;
 mod scan_daemon_switch;
@@ -224,6 +235,7 @@ mod scan_records;
 mod scan_version;
 mod shell;
 mod show;
+mod show_tagged;
 mod signing;
 mod sink_barrier;
 mod staged_durability;
@@ -286,6 +298,7 @@ mod wire_corpus;
 mod wire_test_server;
 mod workspace;
 mod workspace_branch_guard;
+mod workspace_head;
 mod write_json;
 mod written_again;
 mod written_converted;
@@ -313,39 +326,22 @@ mod sequence_resumed;
 mod stack_overflow;
 mod value_hints;
 
-/// Puts `bytes` at `path` as a writer of state does: in a new file, renamed
-/// into place. The file that was there may be kept under another name, as
-/// an index is by its recovery snapshot, and is not written through.
-pub fn replace_file(path: &std::path::Path, bytes: impl AsRef<[u8]>) {
-    let new = path.with_extension("put");
-    std::fs::write(&new, bytes).unwrap();
-    std::fs::rename(new, path).unwrap();
-}
-
-/// Whom the commits of a test are by where it names nobody else, and
-/// the zone they are made in, which is not that of the machine the tests
-/// run on.
-pub const TEST_SIGNING: [(&str, &str); 5] = [
-    ("GIT_AUTHOR_NAME", "Test Author"),
-    ("GIT_AUTHOR_EMAIL", "author@test.invalid"),
-    ("GIT_COMMITTER_NAME", "Test Committer"),
-    ("GIT_COMMITTER_EMAIL", "committer@test.invalid"),
-    ("TZ", "UTC"),
-];
-
-/// Somebody for the commits a test makes in its own process.
-pub fn test_identity() -> alt_cli::native::Identity {
-    let named = TEST_SIGNING.map(|(key, value)| (key.to_owned(), value.to_owned()));
-    alt_cli::native::Identity::from_map(&named)
-}
-
-/// The `alt` binary under test, kept from the git configuration of the
-/// machine the tests run on, as the git they compare it with is. A test
-/// of that configuration gives the command a home of its own.
-pub fn alt_command() -> std::process::Command {
-    let mut alt = std::process::Command::new(env!("CARGO_BIN_EXE_alt"));
-    alt.env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .envs(TEST_SIGNING);
-    alt
-}
+mod flow_finish_kept;
+mod flow_finish_merge;
+mod for_each_ref;
+mod harness;
+mod log_format;
+mod log_placeholders;
+mod ls_remote;
+mod merge_base;
+mod merge_in_the_way;
+mod merge_local;
+mod merge_said;
+mod places;
+mod rev_list;
+mod scene;
+mod scene_ends;
+mod status_porcelain;
+mod tag_git;
+mod twin;
+pub use harness::*;

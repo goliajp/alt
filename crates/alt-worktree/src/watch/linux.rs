@@ -7,7 +7,7 @@
 //! watched, which tells when it is removed or renamed, and it is looked at
 //! again when the ignore rules or the index change.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use std::fs::File;
 use std::io::{self, Read};
 use std::os::fd::FromRawFd;
@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use alt_os::sys;
 
 use super::Changes;
-use super::dirs::unread;
+use super::dirs::{Check, unread};
 use super::mounts::{self, Mounts};
 use crate::ignore::IgnoreStack;
 
@@ -71,17 +71,6 @@ pub(crate) struct Watcher {
     pending: Seen,
 }
 
-/// What is noted of each watch put on a directory while the watches are
-/// gone over after events were lost.
-#[derive(Default)]
-pub(super) struct Check {
-    pub(super) on: bool,
-    /// the watches found in place
-    pub(super) found: HashSet<i32>,
-    /// the directories that had no watch, or another
-    pub(super) fresh: Vec<Vec<u8>>,
-}
-
 /// What the events read off the queue tell.
 #[derive(Default)]
 struct Seen {
@@ -91,6 +80,8 @@ struct Seen {
     made: Vec<Vec<u8>>,
     /// the directories whose ignore file something happened to
     ruled: Vec<Vec<u8>>,
+    /// the directories a name came to be in
+    filled: Vec<Vec<u8>>,
     /// which watch is on which path is no longer known
     lost: bool,
     /// the queue ran over: some events are missing
@@ -102,6 +93,11 @@ pub(crate) type Tracked<'a> = &'a dyn Fn(&[u8]) -> bool;
 
 /// What the kernel answers when the user has no watches left.
 pub(super) const ENOSPC: i32 = 28;
+
+/// A tree that events cannot tell everything about, and why.
+fn unsupported(why: &str) -> io::Error {
+    io::Error::new(io::ErrorKind::Unsupported, why)
+}
 
 fn instance() -> io::Result<File> {
     // SAFETY: no pointers are passed
@@ -168,8 +164,22 @@ impl Watcher {
         self.skipped.clear();
         self.pending = Seen::default();
         self.ident = ident(&self.root)?;
-        if mounts::elsewhere(&self.root)? || self.mounts.beneath(&self.root)? {
-            return Err(io::ErrorKind::Unsupported.into());
+        if mounts::elsewhere(&self.root)? {
+            return Err(unsupported(
+                "the tree is on a file system that other machines write to, \
+                 whose changes no event here tells of",
+            ));
+        }
+        if self.mounts.beneath(&self.root)? {
+            return Err(unsupported(
+                "another file system is mounted beneath the tree",
+            ));
+        }
+        if super::forms::one(&self.root)? {
+            return Err(unsupported(
+                "the file system takes the two forms of a name, its letters put \
+                 together or taken apart, for one name",
+            ));
         }
         let whole = self.add_tree(Vec::new(), tracked);
         match self.dirs.is_empty() {
@@ -209,7 +219,7 @@ impl Watcher {
             return;
         };
         // the control directories of the root are not part of the tree
-        if dir.is_empty() && crate::control::outside(true, name) {
+        if dir.is_empty() && crate::control::outside(name) {
             return;
         }
         seen.lost |= dir.is_empty() && mask & IN_DELETE_SELF != 0;
@@ -221,11 +231,14 @@ impl Watcher {
             // the watches beneath a directory that moved away still
             // report under the path it had
             seen.lost |= mask & IN_MOVED_FROM != 0;
-            if mask & (IN_CREATE | IN_MOVED_TO) != 0
-                && !crate::control::outside(dir.is_empty(), name)
-            {
+            if mask & (IN_CREATE | IN_MOVED_TO) != 0 && !crate::control::outside(name) {
                 seen.made.push(path.clone());
             }
+        }
+        // a directory is marked to fold case while it is empty, and
+        // no event tells of that: it is looked at once a name comes
+        if mask & (IN_CREATE | IN_MOVED_TO) != 0 && seen.filled.last() != Some(dir) {
+            seen.filled.push(dir.clone());
         }
         seen.dirty.push(path);
     }
@@ -276,7 +289,9 @@ impl Watcher {
     pub(crate) fn changes(&mut self, tracked: Tracked) -> io::Result<Changes> {
         let replaced = ident(&self.root)? != self.ident;
         if self.mounts.changed()? && self.mounts.beneath(&self.root)? {
-            return Err(io::ErrorKind::Unsupported.into());
+            return Err(unsupported(
+                "another file system was mounted beneath the tree while it was watched",
+            ));
         }
         self.drain()?;
         let seen = std::mem::take(&mut self.pending);
@@ -292,6 +307,7 @@ impl Watcher {
             // the watches stay; what they missed, the caller looks for
             return Ok(Changes::Unknown);
         }
+        self.ensure_unmarked(seen.filled)?;
         Ok(match unread(self.follow(seen.ruled, seen.made, tracked))? {
             true => Changes::Paths(seen.dirty),
             false => Changes::Unknown,

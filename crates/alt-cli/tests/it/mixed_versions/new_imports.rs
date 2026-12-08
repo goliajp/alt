@@ -4,7 +4,7 @@
 //! settings the git repository had, the one for line ends among them.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 use super::{new_bin, ok, old_bin};
 
@@ -12,10 +12,8 @@ use super::{new_bin, ok, old_bin};
 /// configuration says. Served by the daemon beside `bin` where `daemon`
 /// says so.
 fn alt(bin: &Path, daemon: bool, repo: &Path, args: &[&str]) -> Output {
-    let mut alt = Command::new(bin);
-    alt.env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("TZ", "UTC");
+    let mut alt = crate::apart_command(bin);
+    alt.env("TZ", "UTC");
     for name in [
         "GIT_AUTHOR_NAME",
         "GIT_AUTHOR_EMAIL",
@@ -32,7 +30,7 @@ fn alt(bin: &Path, daemon: bool, repo: &Path, args: &[&str]) -> Output {
 }
 
 fn git(repo: &Path, args: &[&str]) -> String {
-    let run = Command::new("git")
+    let run = alt_testutil::git_command()
         .current_dir(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -69,7 +67,7 @@ fn source(dir: &Path, format: &str) -> PathBuf {
 
 fn an_older_program_works_in_a_store_imported_since(format: &str, width: usize) {
     let (old, new) = (old_bin(), new_bin());
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let (source, store) = (source(dir.path(), format), dir.path().join("alt"));
     let target = store.to_str().unwrap();
     ok(alt(&new, false, &source, &["import", target]));
@@ -155,7 +153,7 @@ fn an_older_program_works_in_a_sha1_store_imported_since() {
 #[test]
 fn a_variable_of_the_format_is_not_set_by_hand() {
     let new = new_bin();
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let (source, store) = (source(dir.path(), "sha256"), dir.path().join("alt"));
     ok(alt(
         &new,

@@ -121,11 +121,11 @@ fn a_push_is_refused_for_a_signed_line_git_fsck_refuses_only_where_it_brings_the
     );
     std::fs::write(work.join("next"), next).unwrap();
     let next = git(&["hash-object", "-t", "commit", "-w", "next"]);
-    let mut packing = Command::new("git")
+    let mut packing = alt_testutil::git_command()
         .args(["pack-objects", "--stdout", "-q", "--revs"])
         .current_dir(work)
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
+        .stdout(alt_os::process::Stdio::piped())
         .spawn()
         .unwrap();
     let whole = std::io::Write::write_all(

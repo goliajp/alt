@@ -185,7 +185,7 @@ fn the_daemon_and_a_parallel_workspace_put_paths_away_alike() {
     let json = ok(alt(&direct.alt, &["stash", "push", "--json", "--", "b"]));
     assert!(json.contains("\"saved\":\""), "{json}");
 
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     let at = tree.to_str().unwrap();
     ok(alt(&direct.alt, &["workspace", "add", "ws", at]));

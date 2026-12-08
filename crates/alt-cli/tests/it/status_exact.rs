@@ -7,8 +7,8 @@
 //! ticks would have no stat recorded, so that the same is tried on any
 //! file system.
 
+use alt_os::process::Command;
 use std::path::Path;
-use std::process::Command;
 
 use crate::scan_daemon::{Stop, daemon_pid, run, ticks_apart, write};
 
@@ -80,7 +80,7 @@ fn branched(root: &Path, attributes: bool) {
 
 fn random_commands(seed: u64, daemon: bool, attributes: bool) {
     ticks_apart();
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let root = dir.path().join("tree");
     let scratch = dir.path().join("scratch");
     std::fs::create_dir_all(&root).unwrap();

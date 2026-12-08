@@ -50,9 +50,18 @@ pub const POLLIN: c_short = 0x1;
 /// `recv` leaves what it reads to be read again
 pub const MSG_PEEK: c_int = 0x2;
 
+pub const AF_UNIX: c_int = 1;
+pub const SOCK_STREAM: c_int = 1;
+pub const F_SETFD: c_int = 2;
+pub const F_GETFL: c_int = 3;
+pub const F_SETFL: c_int = 4;
+pub const FD_CLOEXEC: c_int = 1;
+
+pub const EPERM: c_int = 1;
 pub const ENXIO: c_int = 6;
 pub const EINVAL: c_int = 22;
 pub const ENOTTY: c_int = 25;
+pub const EMLINK: c_int = 31;
 
 pub const S_IFMT: mode_t = 0o17_0000;
 pub const S_IFDIR: mode_t = 0o4_0000;
@@ -125,8 +134,35 @@ pub fn clear_errno() {
     unsafe { *errno_location() = 0 };
 }
 
+/// What the system calls the failure `error` reports, without the number
+/// `io::Error` adds to it in print; what the error says of itself where
+/// it reports none of the system's.
+pub fn error_text(error: &io::Error) -> String {
+    let Some(number) = error.raw_os_error() else {
+        return error.to_string();
+    };
+    let mut text = [0u8; 256];
+    // SAFETY: the buffer is writable for the length given, and the C
+    // library ends what it writes there with a zero byte
+    let found = unsafe { strerror_r(number, text.as_mut_ptr().cast(), text.len()) };
+    if found != 0 {
+        return error.to_string();
+    }
+    let end = text
+        .iter()
+        .position(|byte| *byte == 0)
+        .unwrap_or(text.len());
+    String::from_utf8_lossy(&text[..end]).into_owned()
+}
+
 unsafe extern "C" {
     pub safe fn geteuid() -> uid_t;
+    /// The POSIX one, which fills the buffer: glibc has another by this name.
+    #[cfg_attr(
+        all(target_os = "linux", target_env = "gnu"),
+        link_name = "__xpg_strerror_r"
+    )]
+    pub fn strerror_r(errnum: c_int, buf: *mut c_char, buflen: usize) -> c_int;
     pub fn getpwnam_r(
         name: *const c_char,
         pwd: *mut passwd,
@@ -176,9 +212,13 @@ unsafe extern "C" {
     pub fn fstatfs(fd: c_int, buf: *mut statfs) -> c_int;
     pub fn fstatvfs(fd: c_int, buf: *mut statvfs) -> c_int;
 
+    pub fn getrlimit(resource: rlimit_resource_t, rlim: *mut rlimit) -> c_int;
     pub fn setrlimit(resource: rlimit_resource_t, rlim: *const rlimit) -> c_int;
     pub fn signal(signum: c_int, handler: sighandler_t) -> sighandler_t;
     pub fn poll(fds: *mut pollfd, nfds: nfds_t, timeout: c_int) -> c_int;
+    pub fn socket(domain: c_int, kind: c_int, protocol: c_int) -> c_int;
+    pub fn connect(socket: c_int, address: *const c_void, address_len: socklen_t) -> c_int;
+    pub fn fcntl(fd: c_int, cmd: c_int, ...) -> c_int;
     pub fn recv(socket: c_int, buffer: *mut c_void, length: usize, flags: c_int) -> isize;
     pub fn setsockopt(
         socket: c_int,
@@ -188,4 +228,17 @@ unsafe extern "C" {
         option_len: socklen_t,
     ) -> c_int;
     pub fn gethostname(name: *mut c_char, len: usize) -> c_int;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failure_of_the_system_is_named_without_its_number() {
+        let missing = std::fs::read("/nowhere/at/all").unwrap_err();
+        assert_eq!(error_text(&missing), "No such file or directory");
+        let own = io::Error::other("of its own");
+        assert_eq!(error_text(&own), "of its own");
+    }
 }

@@ -23,9 +23,9 @@ impl Odb {
     /// Whether a writer has the append lock now.
     fn locked(&self) -> Result<bool, OdbError> {
         use alt_os::sys::{LOCK_NB, LOCK_SH, flock};
-        // a descriptor of its own: closing it gives the lock up again
-        let lock = std::fs::File::open(self.alt_dir.join("odb.lock"))?;
-        match flock(&lock, LOCK_SH | LOCK_NB) {
+        // a descriptor of its own, whose lock is given up again as it goes
+        let lock = crate::lock::Held(std::fs::File::open(self.alt_dir.join("odb.lock"))?);
+        match flock(&lock.0, LOCK_SH | LOCK_NB) {
             Ok(()) => Ok(false),
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => Ok(true),
             Err(e) => Err(e.into()),

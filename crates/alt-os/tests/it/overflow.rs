@@ -2,7 +2,7 @@
 //! crate and without it. The checks here start the test binary again as
 //! the child that overflows.
 
-use std::process::{Command, Stdio};
+use alt_os::process::{Command, Stdio};
 
 /// How a child ended.
 #[derive(Debug, PartialEq)]
@@ -34,7 +34,11 @@ fn run_unlimited() -> (End, String) {
     }
     const RLIMIT_STACK: std::ffi::c_int = 3;
     const RLIMIT_AS: std::ffi::c_int = 9;
-    let mut command = Command::new(std::env::current_exe().unwrap());
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the limits are set between fork and exec, which only the standard library's command does; the tests here run one at a time"
+    )]
+    let mut command = std::process::Command::new(std::env::current_exe().unwrap());
     command.env(crate::CHILD, "overflow");
     // SAFETY: setrlimit is async-signal-safe and the arrays are constants
     unsafe {
@@ -44,7 +48,11 @@ fn run_unlimited() -> (End, String) {
             Ok(())
         });
     }
-    finish(&mut command)
+    let out = command.stdin(std::process::Stdio::null()).output().unwrap();
+    (
+        end(out.status),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
 }
 
 #[cfg(unix)]

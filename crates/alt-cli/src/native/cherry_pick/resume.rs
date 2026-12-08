@@ -5,11 +5,18 @@ use super::super::in_progress::{Entry, Sequence, Stands};
 use super::super::*;
 use super::{picked_identity, report_picked};
 
+/// What git says of a pick that left nothing to commit.
+const EMPTY: &str = "The previous cherry-pick is now empty, possibly due to conflict resolution.\n\
+                     If you wish to commit it anyway, use:\n\
+                     \n    alt commit --allow-empty\n\
+                     \nOtherwise, please use 'alt cherry-pick --skip'\n";
+
 impl NativeRepo<'_> {
     /// `alt cherry-pick --continue`: commits the resolved pick as the pick
     /// itself would have, with the author and the message of the commit
-    /// picked.
-    pub fn cherry_pick_continue(&mut self, json: bool, out: &mut impl Write) -> Res<()> {
+    /// picked. A pick that leaves nothing to commit goes on waiting, which
+    /// is `Ok(true)`.
+    pub fn cherry_pick_continue(&mut self, json: bool, out: &mut impl Write) -> Res<bool> {
         // nobody to make the commit is told before what is left to resolve
         let committer = match self.stopped_cherry_pick()? {
             Some(_) => Some(self.committer()?),
@@ -17,17 +24,14 @@ impl NativeRepo<'_> {
         };
         let entered = self.entered_pick(Entry::Continue, out)?;
         let (Some((picked, head)), Some(committer)) = (entered, committer) else {
-            return Ok(());
+            return Ok(false);
         };
         let noted = self.pick_noted()?;
         let head_tree = self.commit_tree(head)?;
         let tree = self.staged_tree(Some(head_tree))?;
         if tree == head_tree {
-            return Err(
-                "cherry-pick --continue: nothing to commit, the resolution leaves nothing \
-                 of the commit; give it up with `alt cherry-pick --abort`"
-                    .into(),
-            );
+            self.say_pick_is_empty(picked, json, out)?;
+            return Ok(true);
         }
         let source = self
             .store
@@ -52,7 +56,45 @@ impl NativeRepo<'_> {
             "cherry-pick",
             &Default::default(),
         )?;
-        report_picked(&source, picked, commit, json, out)
+        report_picked(&source, picked, commit, json, out)?;
+        Ok(false)
+    }
+
+    /// Says, in git's words, that the pick of `picked` leaves nothing to
+    /// commit and waits, and then how the tree stands.
+    pub(super) fn say_pick_is_empty(
+        &self,
+        picked: ObjectId,
+        json: bool,
+        out: &mut impl Write,
+    ) -> Res<()> {
+        if json {
+            use crate::json::Json;
+            let fields = vec![
+                ("result", Json::str("empty")),
+                ("source", Json::str(picked.to_string())),
+            ];
+            return Ok(crate::json::emit(out, fields)?);
+        }
+        crate::diagnostics::emit(EMPTY.as_bytes())?;
+        self.status(None, (false, false), out)
+    }
+
+    /// Why a commit that would change nothing is refused: in git's words
+    /// where it would conclude a pick that left nothing to commit.
+    pub(in crate::native) fn nothing_to_commit(
+        &self,
+        json: bool,
+        out: &mut impl Write,
+    ) -> Res<Box<dyn std::error::Error>> {
+        if json || self.stopped_cherry_pick()?.is_none() {
+            let said = "nothing to commit: the index matches HEAD (use --allow-empty to record \
+                        an empty commit)";
+            return Ok(crate::machine::Failure::refusal("precondition_failed", said).into());
+        }
+        self.status(None, (false, false), out)?;
+        out.flush()?;
+        Ok(said::refused(EMPTY, 1))
     }
 
     /// The author of the commit being picked, whom the commit that

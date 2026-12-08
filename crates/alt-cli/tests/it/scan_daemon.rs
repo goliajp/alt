@@ -33,7 +33,9 @@ pub(crate) fn agree(root: &Path, at: &str) -> String {
 
 pub(crate) fn daemon_pid(root: &Path) -> i32 {
     let meta = std::fs::read_to_string(root.join(".alt/daemon.meta")).unwrap();
-    meta.lines().next().unwrap().parse().unwrap()
+    let daemon = meta.lines().next().unwrap().parse().unwrap();
+    crate::daemon_stop::noted(daemon, root);
+    daemon
 }
 
 /// The daemon of the tree at `root`, which has just answered a `status`
@@ -58,8 +60,8 @@ pub(crate) fn watching_daemon(root: &Path) -> Stop {
 }
 
 /// A repository with one commit, and its daemon started.
-pub(crate) fn served() -> (alt_os::temp::TempDir, Stop) {
-    let dir = alt_os::temp::tempdir().unwrap();
+pub(crate) fn served() -> (crate::scene::Scene, Stop) {
+    let dir = crate::scene::Scene::new();
     let root = dir.path();
     run(root, &["init"], false);
     write(root, "a.txt", "aaaa\n");

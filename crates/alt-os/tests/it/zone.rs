@@ -1,5 +1,5 @@
+use alt_os::process::Command;
 use alt_os::zone::{Zone, days_from_civil};
-use std::process::Command;
 
 tests![
     an_instant_has_one_offset_on_every_system,

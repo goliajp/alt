@@ -18,6 +18,7 @@ mod duplicate_records;
 mod full_check;
 mod head_record;
 mod left_unsynced;
+mod lock_window;
 mod lost_dropped;
 mod lost_in_boot;
 mod marker;

@@ -18,7 +18,7 @@ use crate::altd_server_signed_commits::{
 
 /// Has the served repository trust `alice`; her key.
 fn trusted(origin: &Path) -> alt_sign::SecretKey {
-    let (secret, public) = alt_sign::SecretKey::generate();
+    let (secret, public) = alt_sign::SecretKey::generate().unwrap();
     let trust = origin.join(".alt").join("trust");
     std::fs::create_dir_all(&trust).unwrap();
     std::fs::write(trust.join("alice.pub"), public.to_text()).unwrap();

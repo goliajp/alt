@@ -255,7 +255,7 @@ mod tests {
             let _ = leader.join();
             return;
         }
-        let child = std::process::Command::new(std::env::current_exe().unwrap())
+        let child = alt_os::process::Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
                 "group_commit::tests::a_sync_that_panics_ends_the_process",

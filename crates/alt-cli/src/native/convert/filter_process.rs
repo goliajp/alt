@@ -4,10 +4,11 @@
 //! packets of at most 65516 bytes behind a four-digit length, a list or a
 //! run ended by an empty packet. Delayed answers are not asked for.
 
+use alt_os::process::{Child, Command, Stdio};
 use std::collections::HashMap;
 use std::io::{BufReader, Read, Write};
 use std::path::Path;
-use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::process::{ChildStdin, ChildStdout};
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 

@@ -34,10 +34,10 @@ impl Clock {
 
     /// The current moment of the clock that stamps files in `control`.
     pub fn read(control: &Path) -> std::io::Result<Clock> {
-        let probe = crate::control::clock_probe(control);
-        std::fs::write(&probe, b"\n")?;
-        let meta = std::fs::metadata(&probe)?;
-        std::fs::remove_file(&probe)?;
+        let mark = crate::control::clock_mark(control);
+        std::fs::write(&mark, b"\n")?;
+        let meta = std::fs::metadata(&mark)?;
+        std::fs::remove_file(&mark)?;
         Ok(Clock {
             now: (meta.mtime(), meta.mtime_nsec() as u32),
             dev: meta.dev(),
@@ -225,7 +225,7 @@ mod tests {
             assert!(!clock.settled(&of("after")), "round {round}");
             assert_eq!(clock.dev, of("after").dev);
         }
-        // the probe is gone
+        // the mark is gone
         assert_eq!(std::fs::read_dir(dir).unwrap().count(), 2);
     }
 }

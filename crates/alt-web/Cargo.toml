@@ -15,5 +15,6 @@ alt-store.workspace = true
 tiny_http.workspace = true
 
 [dev-dependencies]
+alt-testutil.workspace = true
 alt-import.workspace = true
 alt-os.workspace = true

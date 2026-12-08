@@ -12,14 +12,14 @@ impl Log {
     /// what it holds tells of neither the log before the cut nor the one
     /// after.
     fn past(&self) -> Result<(Salvaged, u64), OpLogError> {
-        lock_shared(&self.file)?;
+        lock_shared(&*self.file.file()?)?;
         let found = self.past_locked();
-        let _ = unlock(&self.file);
+        let _ = self.file.file().and_then(|file| unlock(&file));
         found
     }
 
     fn past_locked(&self) -> Result<(Salvaged, u64), OpLogError> {
-        let len = self.file.metadata()?.len();
+        let len = self.file.file()?.metadata()?.len();
         if !self.holds_head(len)? {
             return Err(OpLogError::CutBack);
         }

@@ -8,7 +8,9 @@ use std::fs;
 use crate::push::{empty_server_repo, git, ok};
 use crate::wire_test_server::spawn_guarded;
 
+mod addressed;
 mod helper;
+mod redirected;
 mod refused;
 use helper::nowhere;
 pub(crate) use helper::{Helper, failed};

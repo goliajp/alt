@@ -314,7 +314,7 @@ mod tests {
             assert!(forwarded.contains(&("VISUAL".into(), "vi".into())));
             std::process::exit(73);
         }
-        let child = std::process::Command::new(std::env::current_exe().unwrap())
+        let child = alt_os::process::Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
                 "daemon::tests::a_variable_whose_value_is_not_utf8_is_not_forwarded",

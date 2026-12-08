@@ -127,6 +127,6 @@ impl Log {
     pub(super) fn told(&self) -> std::io::Result<Mark> {
         let (bytes, reads) = self.read.get();
         self.read.set((bytes + LEN as u64, reads + 1));
-        Mark::read(&self.file)
+        Mark::read(&*self.file.file()?)
     }
 }

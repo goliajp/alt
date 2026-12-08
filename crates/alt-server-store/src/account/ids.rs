@@ -2,11 +2,11 @@
 use crate::{Error, Result};
 
 /// a new account id: never one that was given before
-pub(crate) fn new_id() -> String {
+pub(crate) fn new_id() -> std::io::Result<String> {
     let mut raw = [0u8; 16];
-    alt_os::random::fill(&mut raw);
+    alt_os::random::fill(&mut raw)?;
     let hex: String = raw.iter().map(|byte| format!("{byte:02x}")).collect();
-    format!("acct_{hex}")
+    Ok(format!("acct_{hex}"))
 }
 
 const NAME_BYTES: usize = 39;

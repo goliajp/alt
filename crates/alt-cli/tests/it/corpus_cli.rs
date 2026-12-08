@@ -5,10 +5,10 @@
 //! same matrix re-run on the native backend).
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn run(bin: &str, repo: &Path, args: &[&str]) -> Output {
-    Command::new(bin)
+    crate::apart_command(bin)
         .current_dir(repo)
         .env("ALT_NO_DAEMON", "1")
         .env("GIT_CONFIG_NOSYSTEM", "1")

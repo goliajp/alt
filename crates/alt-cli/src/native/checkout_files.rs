@@ -8,16 +8,28 @@ use recovery::hash;
 
 pub(super) mod apart;
 mod asked;
+mod asking;
+mod clash;
 mod directories;
 mod folded;
+mod kept;
+mod kind;
+mod left_out;
+mod modes;
 mod moves;
+mod names;
+mod near;
 mod paths;
 #[cfg(debug_assertions)]
 mod racing;
+mod shared;
 mod spelled;
 
 pub(super) use asked::clear_left;
-pub(super) use paths::ensure_no_control_directory;
+pub(super) use asking::Known;
+pub(super) use folded::left_as_one_file;
+pub(super) use paths::{ensure_no_control_directory, names_control_directory};
+pub(super) use shared::Whose;
 pub(super) use spelled::Listed;
 
 impl NativeRepo<'_> {
@@ -107,17 +119,27 @@ impl NativeRepo<'_> {
     pub(super) fn apply_changes<'c>(
         &self,
         changes: impl Iterator<Item = &'c FileChange> + Clone,
+        modes: &modes::Modes,
+        had: &dyn Fn(&[u8]) -> bool,
     ) -> Res<()> {
         let removed = |c: &&FileChange| c.after.is_none();
         let apply = |change: &FileChange| -> Res<()> {
             crash_point!("checkout-file:before");
             let path = BString::from(change.path.clone());
-            let applied = self.apply_file_state(&path, &change.after);
+            let applied = self.apply_file_state(&path, &change.after, modes);
             #[cfg(debug_assertions)]
-            let applied = applied.and_then(|()| self.changed_in_its_tick(&path, &change.after));
+            let applied =
+                applied.and_then(|()| self.changed_in_its_tick(&path, &change.after, modes));
             applied.map_err(|e| format!("cannot write '{path}': {e}").into())
         };
         let all: Vec<&FileChange> = changes.collect();
+        // what was found in the way of this checkout is not there after it
+        let mut looked = self.looked.borrow_mut();
+        let known = looked.take().map(|looked| looked.names.after_writing());
+        *looked = known.map(checkout_plan::Looked::of_names);
+        drop(looked);
+        // a change made for another command, or taken back, was not asked about
+        self.ask_near(all.iter().map(|c| c.path.as_slice()), std::iter::empty())?;
         let moves = self.moves_among(&all)?;
         let stays = |c: &&FileChange| !moves.contains_key(c.path.as_slice());
         let leaving = all.iter().copied().filter(removed);
@@ -132,7 +154,7 @@ impl NativeRepo<'_> {
             .filter(removed)
             .filter(|c| !stays(c))
             .try_for_each(apply)?;
-        self.clear_respelled(rest().filter(|c| !removed(c)))?;
+        self.clear_respelled(rest().filter(|c| !removed(c)), had)?;
         rest().filter(|c| !removed(c)).try_for_each(apply)
     }
 
@@ -165,14 +187,19 @@ impl NativeRepo<'_> {
         }
     }
 
-    fn apply_file_state(&self, path: &BString, state: &Option<FileState>) -> Res<()> {
+    fn apply_file_state(
+        &self,
+        path: &BString,
+        state: &Option<FileState>,
+        modes: &modes::Modes,
+    ) -> Res<()> {
         super::tree_state::wrote_file(&self.root);
         let abs = self.abs(path)?;
         match state {
             None => {
                 self.beneath_directories(path)?;
                 match abs.symlink_metadata().is_ok_and(|m| m.is_dir()) {
-                    true => super::checkout_plan::remove_left_empty(&abs, path)?,
+                    true => self.remove_left_empty(&abs, path)?,
                     false => crate::durable::remove_file(&abs)?,
                 }
                 directories::sync_parent(&abs)?;
@@ -192,18 +219,25 @@ impl NativeRepo<'_> {
                 directories::sync_parent(&abs)?;
             }
             Some(state) if state.mode == EMPTY_DIRECTORY => self.put_directory(path, &abs)?,
-            Some(state) => self.put_file(path, &abs, state)?,
+            Some(state) => self.put_file(path, &abs, state, modes)?,
         }
         self.sync_parents(&abs)
     }
 
     /// Puts the file or the symlink `state` at `path`, written beside it
-    /// and renamed into place.
-    fn put_file(&self, path: &BString, abs: &Path, state: &FileState) -> Res<()> {
+    /// and renamed into place, a file with the permissions `modes` keeps
+    /// for it where they do.
+    fn put_file(
+        &self,
+        path: &BString,
+        abs: &Path,
+        state: &FileState,
+        modes: &modes::Modes,
+    ) -> Res<()> {
         let bytes = self.read_snapshot(&state.contents)?;
         let parent = abs.parent().ok_or("checkout path has no parent")?;
         self.make_directories_above(path)?;
-        paths::remove_empty_directories(abs)?;
+        self.remove_empty_directories(abs)?;
         if state.mode == 0o120000 {
             let temp = alt_os::temp::tempdir_in(parent)?;
             let link = temp.path().join("link");
@@ -218,12 +252,10 @@ impl NativeRepo<'_> {
             use std::os::unix::fs::PermissionsExt;
             let mut tmp = alt_os::temp::NamedTempFile::new_in(parent)?;
             tmp.write_all(&bytes)?;
+            let kept = modes.get(&(path.to_vec(), state.contents.clone()));
+            let mode = kept.copied().unwrap_or(modes::plain(state.mode));
             tmp.as_file()
-                .set_permissions(std::fs::Permissions::from_mode(if state.mode == 0o100755 {
-                    0o755
-                } else {
-                    0o644
-                }))?;
+                .set_permissions(std::fs::Permissions::from_mode(mode))?;
             tmp.as_file().sync_all()?;
             let made = alt_worktree::FileStat::of(&tmp.as_file().metadata()?);
             #[cfg(debug_assertions)]

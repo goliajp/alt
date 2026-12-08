@@ -41,14 +41,14 @@ fn code(f: &mut Fixture, network: &str) -> std::result::Result<u64, Error> {
 }
 
 fn code_at(store: &mut Store, network: &str) -> std::result::Result<u64, Error> {
-    let device = alt_browser_auth::digest(&alt_browser_auth::secret());
+    let device = alt_browser_auth::digest(&alt_browser_auth::secret()?);
     let mut random = [0u8; 8];
-    alt_os::random::fill(&mut random);
+    alt_os::random::fill(&mut random)?;
     let human: String = random
         .iter()
         .map(|b| alt_remote_protocol::login::USER_CODE_ALPHABET[(b & 31) as usize] as char)
         .collect();
-    let token = alt_browser_auth::token();
+    let token = alt_browser_auth::token()?;
     store.begin_device_authorization(
         &origin(),
         &device,

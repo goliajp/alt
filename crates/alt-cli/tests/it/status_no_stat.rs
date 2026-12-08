@@ -116,15 +116,15 @@ fn a_tree_that_is_as_recorded_reads_the_same() {
 /// `alt status` with `args`, made to wait before it keeps what it
 /// learned until the file it then makes is removed.
 #[cfg(debug_assertions)]
-fn held_before_it_keeps(root: &Path, args: &[&str], hold: &Path) -> std::process::Child {
+fn held_before_it_keeps(root: &Path, args: &[&str], hold: &Path) -> alt_os::process::Child {
     let mut command = crate::alt_command();
     command
         .current_dir(root)
         .env("ALT_NO_DAEMON", "1")
         .env("ALT_HOLD_AT", format!("snapshot-keep:{}", hold.display()))
         .args(args)
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped());
+        .stdout(alt_os::process::Stdio::piped())
+        .stderr(alt_os::process::Stdio::piped());
     let child = command.spawn().unwrap();
     let began = std::time::Instant::now();
     while !hold.exists() {

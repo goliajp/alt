@@ -25,8 +25,12 @@ impl NativeRepo<'_> {
         let before = self.read_snapshot(&intent.index_before)?;
         let after = self.read_snapshot(&intent.index_after)?;
         let algo = self.store.algo()?;
-        Index::parse(&before, algo)?;
+        let index_before = Index::parse(&before, algo)?;
         let index_after = Index::parse(&after, algo)?;
+        // asked again, as by the command that began the checkout
+        let indexed = index_before.entries.iter().chain(&index_after.entries);
+        let written = intent.files.iter().map(|c| c.path.as_slice());
+        self.ask_near(written, indexed.map(|e| e.path.as_slice()))?;
         // every path and snapshot is checked before the first byte changes
         let (outstanding, left) = self.left_to_write(&intent, of_step.then_some(&index_after))?;
         let current = hash(&canonical_index(self.index()?, algo));
@@ -36,7 +40,10 @@ impl NativeRepo<'_> {
             ));
         }
         self.ensure_directories_replaceable(&intent)?;
-        self.apply_changes(outstanding.iter().copied())?;
+        // what it has made already took away nothing that is still there
+        let modes = self.keep_modes(&intent, outstanding.iter().copied())?;
+        let had = |path: &[u8]| index_before.entries.iter().any(|e| e.path == path);
+        self.apply_changes(outstanding.iter().copied(), &modes, &had)?;
         if current != intent.index_after {
             durable_write(&self.index_path, &after)?;
         }
@@ -102,7 +109,7 @@ impl NativeRepo<'_> {
             // so is a file that is written again under another spelling
             // of its name: it goes first, with what it held kept
             let files = matches!(kinds, [Some(false), Some(false)]);
-            let between = between || (actual.is_none() && files && self.folds()?);
+            let between = between || (actual.is_none() && files && self.takes_one_above(&path)?);
             if actual != change.before && actual != change.after && !between {
                 let Some(index) = conflicts else {
                     return Err(refusal(format!(

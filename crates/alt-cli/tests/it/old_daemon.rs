@@ -11,10 +11,14 @@
 //! The older programs are `ALT_OLD_BIN` and the `altd` beside it.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
-use std::time::{Duration, Instant};
+use std::process::Output;
+use std::time::Duration;
 
 use super::sync_order::{lens, log_len, log_synced, objects_synced};
+
+mod in_the_way;
+mod served;
+pub(crate) use served::assert_served_by_this_builds_daemon;
 
 pub(crate) fn old_alt() -> PathBuf {
     let named = std::env::var_os("ALT_OLD_BIN")
@@ -27,10 +31,9 @@ pub(crate) fn new_altd() -> PathBuf {
 }
 
 pub(crate) fn run(bin: &Path, repo: &Path, args: &[&str], daemon: bool) -> Output {
-    let mut command = Command::new(bin);
+    let mut command = crate::alt_at(bin);
     command
         .current_dir(repo)
-        .envs(crate::TEST_SIGNING)
         .env("GIT_AUTHOR_NAME", "tester")
         .env("GIT_AUTHOR_EMAIL", "t@e")
         .env("USER", "tester")
@@ -60,16 +63,14 @@ pub(crate) fn meta(repo: &Path) -> Option<Vec<String>> {
     Some(text.lines().map(str::to_owned).collect())
 }
 
+/// Whether the process `pid` runs: one that has ended and waits for its
+/// parent to ask about it does not.
 pub(crate) fn alive(pid: i32) -> bool {
-    alt_os::sys::kill(pid, 0).is_ok()
+    !alt_os::process::ended(pid as u32)
 }
 
 fn gone_within(pid: i32, limit: Duration) -> bool {
-    let deadline = Instant::now() + limit;
-    while alive(pid) && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    !alive(pid)
+    crate::scene::ended_within(pid as u32, limit)
 }
 
 /// A repository this build made, with the older daemon serving it.
@@ -109,20 +110,9 @@ fn assert_markers_at_the_ends(repo: &Path) {
     assert_eq!(log_synced(&alt_dir), log_len(&alt_dir));
 }
 
-pub(crate) fn assert_served_by_this_builds_daemon(repo: &Path, older: i32) {
-    assert!(gone_within(older, Duration::from_secs(5)), "it still runs");
-    let meta = meta(repo).expect("this build's daemon wrote its meta");
-    assert_eq!(Path::new(&meta[1]), new_altd().canonicalize().unwrap());
-    assert_ne!(meta[0].parse::<i32>().unwrap(), older);
-    assert!(
-        meta[4].split(' ').any(|word| word == "synced-markers"),
-        "{meta:?}"
-    );
-}
-
 #[test]
 fn an_older_daemon_is_stopped_and_this_builds_daemon_serves_instead() {
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let older = served_by_the_older_daemon(root.path());
     commit(root.path());
     assert_markers_at_the_ends(root.path());
@@ -136,7 +126,7 @@ fn an_older_daemon_is_stopped_and_this_builds_daemon_serves_instead() {
 fn a_daemon_that_does_not_declare_the_markers_is_stopped_whatever_binary_it_names() {
     use std::os::unix::fs::MetadataExt;
 
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let older = served_by_the_older_daemon(root.path());
     let altd = new_altd().canonicalize().unwrap();
     let file = std::fs::metadata(&altd).unwrap();
@@ -153,7 +143,7 @@ fn a_daemon_that_does_not_declare_the_markers_is_stopped_whatever_binary_it_name
 /// and the command runs in its own process.
 #[test]
 fn a_daemon_without_meta_is_left_alone_and_the_command_runs_itself() {
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let older = served_by_the_older_daemon(root.path());
     std::fs::remove_file(root.path().join(".alt/daemon.meta")).unwrap();
 
@@ -189,7 +179,7 @@ fn committer(repo: &Path) -> String {
 fn a_daemon_that_does_not_declare_whom_it_writes_by_is_stopped() {
     use std::os::unix::fs::MetadataExt;
 
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let older = served_by_the_older_daemon(root.path());
     let altd = new_altd().canonicalize().unwrap();
     let file = std::fs::metadata(&altd).unwrap();
@@ -221,7 +211,7 @@ fn a_daemon_that_does_not_declare_whom_it_writes_by_is_stopped() {
 /// Nobody is made up of the caller's login.
 #[test]
 fn this_builds_daemon_beside_the_older_alt_makes_no_committer_up() {
-    let root = alt_os::temp::tempdir().unwrap();
+    let root = crate::scene::Scene::new();
     let repo = root.path().join("repo");
     let new = Path::new(env!("CARGO_BIN_EXE_alt"));
     let mixed = beside(&root.path().join("bin"), &old_alt(), &new_altd());

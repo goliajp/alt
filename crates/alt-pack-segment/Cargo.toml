@@ -15,3 +15,6 @@ alt-hash.workspace = true
 alt-inflate.workspace = true
 alt-os.workspace = true
 alt-threads.workspace = true
+
+[dev-dependencies]
+alt-testutil.workspace = true

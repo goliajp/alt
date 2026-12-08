@@ -1,0 +1,87 @@
+# The calls a script written for git makes, one to a line: what is compared
+# (`same` for the status and the standard output, `code` for the status
+# alone), where it runs, and its arguments, which follow `-C <there>`.
+# `<sp>` is a space inside an argument. The second part is run in order.
+same|sub|rev-parse --show-toplevel
+same|top|rev-parse --short HEAD
+same|top|rev-parse --short side
+same|top|rev-parse --short nosuch
+same|top|rev-list --first-parent --invert-grep -E --grep=^Agent-Origin: {first}..HEAD
+same|top|rev-list --first-parent --invert-grep -E --grep=^Agent-Origin: {first}..side
+same|top|rev-list --first-parent --invert-grep -E --grep=^Agent-Origin: --format=%ct {first}..HEAD
+same|top|rev-list {first}..HEAD
+same|top|rev-list HEAD..HEAD
+same|top|rev-list nosuch..HEAD
+same|top|rev-parse HEAD
+same|top|cat-file -e {first}^{commit}
+same|top|cat-file -e HEAD^{commit}
+same|top|cat-file -e 1234567890123456789012345678901234567890^{commit}
+same|top|cat-file -e HEAD:a^{commit}
+same|top|rev-list --first-parent --reverse --parents {first}..HEAD
+same|top|rev-parse --verify --quiet HEAD^{tree}
+same|top|rev-parse --verify --quiet abcdef1^{tree}
+same|top|status --porcelain
+same|tree|status --porcelain
+same|top|worktree list --porcelain
+same|tree|worktree list --porcelain
+same|top|rev-parse --path-format=absolute --git-common-dir
+same|sub|rev-parse --path-format=absolute --git-common-dir
+same|tree|rev-parse --path-format=absolute --git-common-dir
+same|tree|rev-parse --show-toplevel
+same|top|rev-parse --is-inside-work-tree
+code|outside|rev-parse --is-inside-work-tree
+same|top|rev-parse --abbrev-ref HEAD
+same|tree|rev-parse --abbrev-ref HEAD
+same|top|rev-parse --verify --quiet refs/heads/main
+same|top|rev-parse --verify --quiet refs/heads/nosuch
+same|top|rev-parse --verify --quiet refs/tags/v1
+same|top|rev-parse --verify --quiet refs/tags/lane/biz/r-9
+same|top|symbolic-ref --short -q HEAD
+same|tree|symbolic-ref --short -q HEAD
+same|top|merge-base side HEAD
+same|top|merge-base {third} side
+same|top|log -1 --format=%B {worker}
+same|top|rev-parse --verify --quiet --short refs/tags/v1^{commit}
+same|top|rev-parse --verify --quiet --short refs/tags/ann^{commit}
+same|top|rev-parse --verify --quiet --short refs/tags/nosuch^{commit}
+same|top|rev-parse --verify --quiet --short {third}^{commit}
+same|top|rev-parse side
+same|top|rev-parse {short_first}^{commit}
+same|top|rev-parse abcdef1^{commit}
+same|top|log --format=%H%x1f%h%x1f%s%x1f%B%x1e {first}..HEAD
+same|top|diff --name-only {first} HEAD
+same|top|merge-base --is-ancestor {first} HEAD
+same|top|merge-base --is-ancestor {third} side
+same|top|merge-base --is-ancestor abcdef1 HEAD
+same|top|log --format=%h<sp>%s {first}..side
+same|top|log -1 --format=%ct side
+same|top|log -1 --format=%ct
+same|top|log -1 --format=%h<sp>%s HEAD
+same|top|rev-list --first-parent {first}..HEAD
+same|top|rev-list --count {first}..HEAD
+same|top|rev-parse --verify --quiet {short_first}^{commit}
+same|top|for-each-ref --format=%(objectname) refs/heads/s*
+same|top|show -s --format=%ct HEAD
+same|top|log -1 --format=%h%x1f%s%x1f%ct
+same|top|show --format= --name-only {third}
+same|top|show --format= --name-only {merge}
+same|top|log --first-parent --format=%H%x1f%h%x1f%s%x1f%ct%x1f%B%x1e {first}..HEAD
+same|top|rev-list --first-parent --merges --reverse {first}..main
+same|top|merge-base --is-ancestor side {merge}^2
+same|top|for-each-ref --sort=refname --format=%(refname:short)%00%(objecttype)%00%(*objectname)%00%(objectname)%00%(taggerdate:unix) refs/tags/lane/* refs/tags/ann refs/tags/v1
+# these change the repository; alt merges only where no tracked file is
+# changed, so the one that is goes back first
+code|top|checkout -- d/y
+same|top|tag lane/biz/r-2 HEAD
+same|top|tag lane/biz/r-2 HEAD
+same|top|rev-parse --verify --quiet refs/tags/lane/biz/r-2
+same|top|merge --no-edit -m merge:<sp>side<sp>into<sp>lane side
+code|top|merge --no-ff -m merge:<sp>fresh<sp>into<sp>lane fresh
+same|top|log -1 --format=%P<sp>%s
+same|top|rev-parse --short HEAD
+code|top|merge --no-edit -m merge:<sp>clash<sp>into<sp>lane clash
+same|top|diff --name-only --diff-filter=U
+same|top|status --porcelain
+code|top|merge --abort
+same|top|status --porcelain
+same|top|diff --name-only --diff-filter=U

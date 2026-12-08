@@ -1,7 +1,7 @@
 //! `merge.ff`, `merge.log` and `merge.suppressDest`: a merge reads them
 //! as git's does, and what the command line says goes before them.
 
-use std::process::{Command, Output};
+use std::process::Output;
 
 use crate::like_git::{Pair, SIGNING, ok};
 
@@ -21,7 +21,7 @@ fn merge(pair: &Pair, args: &[&str]) -> (Output, Output) {
         .args(args)
         .output()
         .unwrap();
-    let theirs = Command::new("git")
+    let theirs = alt_testutil::git_command()
         .current_dir(&pair.git)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

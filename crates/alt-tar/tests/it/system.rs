@@ -1,6 +1,6 @@
 use crate::{Members, read_files, write};
+use alt_os::process::Command;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 struct Scratch(PathBuf);

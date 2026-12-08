@@ -5,18 +5,20 @@
 //! file names nothing. A key without a value, and a home directory that
 //! cannot be told, end the command as they end git.
 
+use alt_os::process::Command;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 use crate::scan_daemon::{Stop, daemon_pid, watching_daemon};
 
 /// An alt repository and a git one with the same files, and the home of
 /// their user, unless that user has none.
 struct Pair {
-    dir: alt_os::temp::TempDir,
+    // fields are dropped in order: the daemon is ended before its tree is removed
+    daemon: Option<Stop>,
+    dir: crate::scene::Scene,
     home: bool,
     git_config: String,
-    daemon: Option<Stop>,
 }
 
 fn text(bytes: &[u8]) -> String {
@@ -25,7 +27,7 @@ fn text(bytes: &[u8]) -> String {
 
 impl Pair {
     fn new(home: bool) -> Pair {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let mut pair = Pair {
             dir,
             home,
@@ -59,7 +61,7 @@ impl Pair {
     }
 
     fn command(&self, program: &str, at: PathBuf) -> Command {
-        let mut command = Command::new(program);
+        let mut command = crate::apart_command(program);
         command
             .current_dir(at)
             .env("GIT_CONFIG_NOSYSTEM", "1")

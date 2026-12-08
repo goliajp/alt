@@ -1,0 +1,3 @@
+disallowed-types = [
+    { path = "std::process::Command", reason = "start programs with alt_os::process::Command: on macOS it hands a program no descriptor it was not given" },
+]

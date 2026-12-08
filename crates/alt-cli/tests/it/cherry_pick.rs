@@ -213,8 +213,8 @@ fn finishes(repo: &Path, args: &[&str]) -> Output {
         .env("GIT_AUTHOR_NAME", "tester")
         .env("GIT_AUTHOR_EMAIL", "t@e")
         .args(args)
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
+        .stdout(alt_os::process::Stdio::piped())
+        .stderr(alt_os::process::Stdio::piped())
         .spawn()
         .unwrap();
     let started = std::time::Instant::now();

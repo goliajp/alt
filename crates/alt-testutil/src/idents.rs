@@ -1,9 +1,9 @@
 //! Lines a commit or a tag may be signed with, well made and not, and the
 //! objects real Git is asked about them with.
 
+use alt_os::process::Stdio;
 use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Stdio};
 
 /// `author` lines of every make: each name with each address, each blank
 /// before the date, each date and each zone, and some no product of them has.
@@ -123,7 +123,7 @@ pub fn written(repo: &Path, kind: &str, objects: &[Vec<u8>]) -> Vec<String> {
 
 /// what `git` with `args` in `repo` writes when it reads `input`, whatever it exits with
 pub fn asked(repo: &Path, args: &[&str], input: &[u8]) -> Vec<u8> {
-    let mut git = Command::new("git")
+    let mut git = crate::git_command()
         .arg("-C")
         .arg(repo)
         .args(args)

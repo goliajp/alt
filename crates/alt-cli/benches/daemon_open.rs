@@ -6,8 +6,8 @@
 //! `open` is what each fresh process pays, `refresh` is the daemon's per-request
 //! cost, and their difference is what routing a read through the daemon saves.
 
+use alt_os::process::Command;
 use std::path::Path;
-use std::process::Command;
 
 use alt_cli::native::{Store, resolve_workspace};
 use alt_repo::Repository;

@@ -2,44 +2,69 @@
 //! changed, each with how it changed, or how much changed in each.
 
 use super::between::Summary;
+use super::listed::{Listed, letter};
 use super::worktree::Worktree;
 use super::*;
 use crate::diffstat::{self, Change, FileStat};
 
 impl NativeRepo<'_> {
+    /// Each file staged as renamed: where HEAD has it and where the
+    /// index has it.
+    pub(in crate::native) fn staged_renames(&self) -> Res<Vec<(BString, BString)>> {
+        let staged = self.staged_changes()?;
+        let old: Vec<WorkEntry> = staged.iter().filter_map(|s| s.old.clone()).collect();
+        let new: Vec<WorkEntry> = staged.iter().filter_map(|s| s.new.clone()).collect();
+        let changes = alt_worktree::changes(&old, &new);
+        let pairs = self.pairs(&changes, true)?;
+        let renamed = pairs.iter().filter(|pair| pair.old_path != pair.new_path);
+        Ok(renamed
+            .map(|pair| (pair.old_path.clone(), pair.new_path.clone()))
+            .collect())
+    }
+
     pub(super) fn summarize(
         &self,
-        pairs: &[Pair<'_>],
+        listed: &[Listed<'_>],
         disk: Option<&Worktree>,
         summary: Summary,
         style: &Style<'_>,
         out: &mut impl Write,
     ) -> Res<()> {
         if summary == Summary::Stat {
-            let mut files = Vec::with_capacity(pairs.len());
-            for pair in pairs {
-                files.push(self.file_stat(pair, disk, style)?);
+            let mut files = Vec::with_capacity(listed.len());
+            for entry in listed {
+                files.push(match entry {
+                    Listed::Unmerged(conflict) => FileStat {
+                        name: style.name("", &conflict.path),
+                        change: Change::Unmerged,
+                    },
+                    Listed::Ours(pair, _) | Listed::Changed(pair) => {
+                        self.file_stat(pair, disk, style)?
+                    }
+                });
             }
             return Ok(out.write_all(&diffstat::render(&files))?);
         }
-        for pair in pairs {
-            let renamed = pair.old_path != pair.new_path;
+        for entry in listed {
+            let (path, letter, from) = match entry {
+                Listed::Unmerged(conflict) => (&conflict.path, "U".to_owned(), None),
+                Listed::Ours(pair, _) | Listed::Changed(pair) => {
+                    let renamed = pair.old_path != pair.new_path;
+                    (
+                        pair.new_path,
+                        letter(pair),
+                        renamed.then_some(pair.old_path),
+                    )
+                }
+            };
             if summary == Summary::NameStatus {
-                let kind = |w: &WorkEntry| w.mode & 0o170000;
-                let letter = match (pair.old, pair.new) {
-                    (None, _) => "A".to_owned(),
-                    (_, None) => "D".to_owned(),
-                    _ if renamed => format!("R{:03}", pair.similarity.unwrap_or(100)),
-                    (Some(old), Some(new)) if kind(old) != kind(new) => "T".to_owned(),
-                    _ => "M".to_owned(),
-                };
                 write!(out, "{letter}\t")?;
-                if renamed {
-                    out.write_all(&style.name("", pair.old_path))?;
+                if let Some(from) = from {
+                    out.write_all(&style.name("", from))?;
                     out.write_all(b"\t")?;
                 }
             }
-            out.write_all(&style.name("", pair.new_path))?;
+            out.write_all(&style.name("", path))?;
             out.write_all(b"\n")?;
         }
         Ok(())

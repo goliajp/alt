@@ -3,7 +3,6 @@
 //! http-backend` and `git upload-pack` send them.
 
 use std::path::Path;
-use std::process::Command;
 
 use crate::altd_server::{alt, ok, spawn_server_with_env};
 use crate::altd_server_sending::{answer, asked};
@@ -222,7 +221,7 @@ fn a_clone_takes_a_pack_that_keepalives_come_before() {
         std::fs::read(tmp.path().join("by-alt/file-399")).unwrap(),
         std::fs::read(origin.join("file-399")).unwrap()
     );
-    let by_git = Command::new("git")
+    let by_git = alt_testutil::git_command()
         .args(["clone", "-q", &url])
         .arg(tmp.path().join("by-git"))
         .env("GIT_CONFIG_NOSYSTEM", "1")

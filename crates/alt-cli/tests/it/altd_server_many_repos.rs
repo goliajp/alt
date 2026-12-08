@@ -8,17 +8,8 @@ use crate::altd_server::{alt, ok, spawn_server_with_env};
 use crate::altd_server_pack_limits::git;
 use crate::altd_server_untrusted::repository;
 
-/// A server started by hand, ended when the test lets go of it.
 #[cfg(target_os = "linux")]
-struct Ended(std::process::Child);
-
-#[cfg(target_os = "linux")]
-impl Drop for Ended {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
-    }
-}
+mod room;
 
 fn listed(url: &str) -> String {
     let patient = ["-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=120"];
@@ -131,70 +122,39 @@ fn put_in_place(told: &str, at: &str) {
     );
 }
 
-/// The processor time, in ticks, the process `pid` has used.
-#[cfg(target_os = "linux")]
-fn ticks(pid: u32) -> u64 {
-    let stat = fs::read_to_string(format!("/proc/{pid}/stat")).unwrap();
-    let fields: Vec<&str> = stat
-        .rsplit(')')
-        .next()
-        .unwrap()
-        .split_whitespace()
-        .collect();
-    fields[11].parse::<u64>().unwrap() + fields[12].parse::<u64>().unwrap()
-}
-
-/// A server that may have forty-eight files open is sent more
-/// connections than that. While it can take no more it waits, and does
-/// not spend its time finding again and again that it cannot; once they
-/// are gone it answers.
-#[cfg(target_os = "linux")]
+/// A repository of the root whose store does not open is one the server
+/// failed to open: it is not said to be absent, as one of no such name is.
 #[test]
-fn a_server_that_can_take_no_more_connections_waits_for_one_to_end() {
-    use std::io::{BufRead, BufReader};
-    use std::process::{Command, Stdio};
-    use std::time::Duration;
+fn a_repository_that_does_not_open_is_not_said_to_be_absent() {
+    use std::io::{Read, Write};
     let tmp = alt_os::temp::tempdir().unwrap();
-    let origin = tmp.path().join("origin");
-    repository(&origin);
-    let start = "ulimit -n 48 && exec \"$0\" --bind 127.0.0.1:0";
-    let mut child = Command::new("sh")
-        .args(["-c", start, env!("CARGO_BIN_EXE_altd-server")])
-        .env("ALT_SERVER_REPO", &origin)
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    let mut said = BufReader::new(child.stderr.take().unwrap());
-    // ended with the test, however the test ends
-    let child = Ended(child);
-    let (tell, told) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let mut line = String::new();
-        while said.read_line(&mut line).is_ok_and(|read| read > 0) {
-            if let Some(at) = line.find("listening on ") {
-                let address = line[at + "listening on ".len()..].split_whitespace().next();
-                let _ = tell.send(address.unwrap().to_owned());
-            }
-            line.clear();
-        }
-    });
-    let address = told.recv_timeout(Duration::from_secs(60));
-    let address = address.expect("the server did not say where it listens");
-    let held: Vec<_> = (0..120)
-        .map(|_| std::net::TcpStream::connect(&address).unwrap())
-        .collect();
-    // every file it may have is open by now
-    std::thread::sleep(Duration::from_secs(1));
-    let before = ticks(child.0.id());
-    std::thread::sleep(Duration::from_secs(2));
-    let spent = ticks(child.0.id()) - before;
-    drop(held);
-    let answered = listed(&format!("http://{address}/"));
-    drop(child);
-    // two seconds are two hundred ticks of one thread that does not wait
-    assert!(spent < 40, "{spent} ticks in two seconds");
-    assert!(answered.contains("refs/heads/main"), "{answered}");
+    let root = tmp.path().join("root");
+    repository(&root.join("whole"));
+    repository(&root.join("damaged"));
+    fs::write(root.join("damaged/.alt/policy"), "no rule reads so\n").unwrap();
+    let server = spawn_server_with_env(&[("ALT_SERVER_ROOT", root.to_str().unwrap())]);
+    let answered = |name: &str| {
+        let mut socket = std::net::TcpStream::connect(&server.addr).unwrap();
+        let asked = format!(
+            "GET /{name}/info/refs?service=git-upload-pack HTTP/1.1\r\nHost: h\r\nConnection: close\r\n\r\n"
+        );
+        socket.write_all(asked.as_bytes()).unwrap();
+        let mut answer = String::new();
+        socket.read_to_string(&mut answer).unwrap();
+        answer
+    };
+    assert!(answered("whole").starts_with("HTTP/1.1 200 "));
+    let damaged = answered("damaged");
+    assert!(damaged.starts_with("HTTP/1.1 500 "), "{damaged}");
+    assert!(
+        damaged.ends_with("the server could not open the repository"),
+        "{damaged}"
+    );
+    // where it lies is told to nobody who asks
+    assert!(!damaged.contains(root.to_str().unwrap()), "{damaged}");
+    let absent = answered("absent");
+    assert!(absent.starts_with("HTTP/1.1 404 "), "{absent}");
+    assert!(absent.ends_with("repository not found"), "{absent}");
 }
 
 /// A signed push is signed over a nonce the server gave it with the refs,

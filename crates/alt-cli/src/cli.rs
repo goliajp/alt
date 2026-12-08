@@ -38,6 +38,9 @@ type Res<T> = Result<T, Box<dyn std::error::Error>>;
 pub struct Cli {
     #[command(subcommand)]
     pub command: Command,
+    /// Run as if started in DIR; given more than once, each is taken from the one before it
+    #[arg(short = 'C', value_name = "DIR", hint = dir)]
+    pub directory: Vec<std::path::PathBuf>,
     /// Operate in the named parallel workspace instead of the default one
     #[arg(long, global = true, hint = "workspace")]
     pub workspace: Option<String>,

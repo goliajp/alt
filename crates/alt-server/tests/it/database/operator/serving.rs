@@ -55,6 +55,7 @@ fn a_second_server_of_a_database_is_turned_away_whatever_directory_it_has() {
     let elsewhere = db.root.path().join("server-elsewhere.json");
     std::fs::write(&elsewhere, alt_json::to_vec(&config).unwrap()).unwrap();
     let mut second = Command::new(env!("CARGO_BIN_EXE_alt-server"));
+    alt_testutil::apart(&mut second);
     second.arg("--config").arg(&elsewhere).arg("serve");
     second.env("ALT_OPERATOR_DATABASE", &db.dsn);
     second.stdout(Stdio::null()).stderr(Stdio::piped());

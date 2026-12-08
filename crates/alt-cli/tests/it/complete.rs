@@ -87,8 +87,8 @@ fn set_ref(root: &Path, name: &str, oid: &str) {
 
 /// A repository with branches, a tag, a remote with two branches fetched,
 /// a notes ref, and a working tree with a changed and two untracked paths.
-fn repository() -> alt_os::temp::TempDir {
-    let dir = alt_os::temp::tempdir().unwrap();
+fn repository() -> crate::scene::Scene {
+    let dir = crate::scene::Scene::new();
     let root = dir.path();
     alt(root, &["init", "."]);
     std::fs::create_dir(root.join("src")).unwrap();
@@ -125,7 +125,7 @@ const BRANCHES: [&str; 5] = [
 
 #[test]
 fn outside_a_repository_only_the_command_line_answers() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let root = dir.path();
     let commands = answer(root, "alt ");
     assert_eq!(groups(&commands), ["commands"]);
@@ -154,7 +154,7 @@ fn outside_a_repository_only_the_command_line_answers() {
 
 #[test]
 fn a_repository_that_does_not_open_is_answered_like_none() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     std::fs::create_dir(dir.path().join(".alt")).unwrap();
     assert_eq!(answer(dir.path(), "alt switch "), "");
     assert_eq!(groups(&answer(dir.path(), "alt ")), ["commands"]);
@@ -232,7 +232,7 @@ fn remotes_refspecs_and_workspaces_come_with_what_they_are() {
         "{forced}"
     );
 
-    let other = alt_os::temp::tempdir().unwrap();
+    let other = crate::scene::Scene::new();
     let place = other.path().join("w");
     alt(
         root,

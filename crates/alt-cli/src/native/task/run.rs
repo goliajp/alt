@@ -1,9 +1,9 @@
 use super::*;
+use alt_os::process::{Command, Stdio};
 use alt_task::{RunAttempt, RunReceipt};
 use std::{
     fs,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
 };
 
 mod transport;

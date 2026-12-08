@@ -28,7 +28,7 @@ pub(crate) fn told(said: &str) -> Vec<String> {
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
 fn two_directories_that_are_one_to_the_file_system_are_walked_as_one() {
     // made where case is told apart
-    let made = alt_os::temp::tempdir().unwrap();
+    let made = crate::scene::Scene::new();
     let source = made.path();
     ok(git(source, &["init", "-q", "."]));
     for file in ["d/x", "D/y", "d/sub/s", "D/sub/t", "D/only/o"] {
@@ -38,7 +38,7 @@ fn two_directories_that_are_one_to_the_file_system_are_walked_as_one() {
     }
     ok(git(source, &["add", "."]));
     ok(git(source, &["commit", "-q", "-m", "both"]));
-    let held = alt_os::temp::tempdir_in(place()).unwrap();
+    let held = crate::scene::Scene::new_in(place());
     let (repo, cloned) = (held.path().join("r"), held.path().join("g"));
     let said = ok(alt(source, &["import", repo.to_str().unwrap()]));
     assert!(!said.contains("collided"), "{said}");

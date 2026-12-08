@@ -119,13 +119,13 @@ fn undo_after_commit_still_inverts_the_ref_tx_not_the_index() {
     ok(alt(root, &["undo"]));
     assert_eq!(index_bytes(root), index);
     assert_eq!(std::fs::read(root.join("a.txt")).unwrap(), b"alpha\n");
-    // Log should no longer find any commit on main.
+    // the branch has no commit again, as git tells of one that has none
     let log_out = alt(root, &["log", "--pretty=oneline"]);
-    let log = String::from_utf8_lossy(&log_out.stdout);
-    let stderr = String::from_utf8_lossy(&log_out.stderr);
-    assert!(
-        log.trim().is_empty() || stderr.contains("bad revision") || stderr.contains("unborn"),
-        "after undoing the only commit, log must be empty or report unborn HEAD: stdout={log} stderr={stderr}",
+    assert_eq!(log_out.status.code(), Some(128));
+    assert!(log_out.stdout.is_empty());
+    assert_eq!(
+        String::from_utf8_lossy(&log_out.stderr),
+        "fatal: your current branch 'main' does not have any commits yet\n"
     );
 }
 

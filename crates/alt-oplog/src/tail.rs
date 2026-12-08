@@ -94,9 +94,9 @@ impl OpLog {
     /// written. What a crashed writer left unfinished is passed over, as an
     /// open passes over it; the next append cuts it off.
     pub fn follow(&mut self) -> Result<(), OpLogError> {
-        lock_shared(&self.file)?;
+        lock_shared(&*self.file.file()?)?;
         let read = self.read_on(false);
-        let _ = unlock(&self.file);
+        let _ = self.file.file().and_then(|file| unlock(&file));
         read
     }
 
@@ -104,14 +104,18 @@ impl OpLog {
     /// unfinished end is cut off the file when `cut`, which takes the
     /// exclusive lock, and stays in it otherwise.
     fn read_on(&mut self, cut: bool) -> Result<(), OpLogError> {
-        let size = self.file.metadata()?.len();
+        let size = self.file.file()?.metadata()?.len();
         if !self.holds_head(size)? {
             return Err(OpLogError::CutBack);
         }
         if size <= self.len_bytes {
             return Ok(());
         }
-        let tail = read_at(&self.file, self.len_bytes, (size - self.len_bytes) as usize)?;
+        let tail = read_at(
+            &*self.file.file()?,
+            self.len_bytes,
+            (size - self.len_bytes) as usize,
+        )?;
 
         let head = self.head().unwrap_or(ROOT);
         let known = self.ops.len();
@@ -155,8 +159,8 @@ impl OpLog {
     fn cut_unread(&mut self, at: u64, size: u64, rest: &[u8]) -> Result<(), OpLogError> {
         let discarded = Discarded::unread(at, size, rest);
         match discarded.ops.is_empty() {
-            true => synced::cut(&self.durable_path, &self.file, at)?,
-            false => synced::cut_records(&self.durable_path, &self.file, at)?,
+            true => synced::cut(&self.durable_path, &*self.file.file()?, at)?,
+            false => synced::cut_records(&self.durable_path, &*self.file.file()?, at)?,
         }
         self.note_discarded(discarded);
         Ok(())
@@ -172,9 +176,9 @@ impl OpLog {
     /// For the full check: the ops past the ones this handle holds whose
     /// records read, wherever they begin (see [`Self::passed`]).
     pub fn passed_ops(&self) -> Result<Vec<Op>, OpLogError> {
-        let len = self.file.metadata()?.len();
+        let len = self.file.file()?.metadata()?.len();
         let rest = len.saturating_sub(self.len_bytes) as usize;
-        Ok(whole_ops(&read_at(&self.file, self.len_bytes, rest)?).0)
+        Ok(whole_ops(&read_at(&*self.file.file()?, self.len_bytes, rest)?).0)
     }
 
     /// For a check: from which byte on the records of the log are not

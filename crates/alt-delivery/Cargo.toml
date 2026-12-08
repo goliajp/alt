@@ -23,4 +23,5 @@ alt-import.workspace = true
 alt-bytes.workspace = true
 
 [dev-dependencies]
+alt-testutil.workspace = true
 alt-json-testkit.workspace = true

@@ -7,7 +7,7 @@ use alt_server_store::HeldSegment;
 /// The id and the file of a segment no file was written for yet.
 pub(super) fn fresh(store: &Store, repository: &str) -> Result<(String, std::path::PathBuf)> {
     let mut nonce = [0u8; 16];
-    alt_os::random::fill(&mut nonce);
+    alt_os::random::fill(&mut nonce)?;
     let id = hex(&nonce);
     let path = store.pack_path(repository, &id)?;
     Ok((id, path))
@@ -15,14 +15,14 @@ pub(super) fn fresh(store: &Store, repository: &str) -> Result<(String, std::pat
 
 /// The key of a publication of a push to the repository of `view`. Git has no
 /// request id of the client: this one is the server's, made anew each time.
-fn key(view: &PackView) -> RequestKey {
+fn key(view: &PackView) -> Result<RequestKey> {
     let mut nonce = [0u8; 24];
-    alt_os::random::fill(&mut nonce);
-    RequestKey {
+    alt_os::random::fill(&mut nonce)?;
+    Ok(RequestKey {
         scope: view.scope.clone(),
         actor_id: view.actor_id.clone(),
         request_id: format!("git-{}", hex(&nonce)),
-    }
+    })
 }
 
 /// A push while it is published, and what is kept of it from one attempt to
@@ -217,7 +217,7 @@ impl Push<'_> {
         let new = stored.as_ref().map(|stored| stored.0.id.as_str());
         self.refused_anew(behind, (new, &set))?;
         let refs = self.updates(&set)?;
-        let key = key(view);
+        let key = key(view)?;
         let manifest = Manifest {
             protocol_version: VERSION,
             object_format: ObjectFormat::Sha1,

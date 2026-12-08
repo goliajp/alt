@@ -68,7 +68,7 @@ fn an_instance_whose_segments_do_not_give_their_objects_back_is_backed_up_and_re
     std::fs::write(&files[0], &bytes).unwrap();
 
     let offsite = alt_os::temp::tempdir().unwrap();
-    let (identity, recipient) = maintenance::encryption_key(offsite.path());
+    let (identity, recipient) = keys::encryption_key(offsite.path());
     let backup = |to: &str, more: &[&str]| {
         let to = db.path(to);
         let args = ["backup", "--recipient", &recipient, "--output", &to];
@@ -83,7 +83,7 @@ fn an_instance_whose_segments_do_not_give_their_objects_back_is_backed_up_and_re
         &db.path("first"),
     ]);
     let why = String::from_utf8_lossy(&unsent.stderr).into_owned();
-    assert!(why.contains("age X25519 recipient"), "{why}");
+    assert!(why.contains("requires an age recipient"), "{why}");
     let (code, refused) = backup("first", &[]);
     assert_eq!((code, &refused["backup_created"]), (Some(1), &json!(false)));
     let unread = refused["unread"].as_array().unwrap();

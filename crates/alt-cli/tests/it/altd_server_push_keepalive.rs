@@ -1,9 +1,10 @@
 //! A push whose pack takes long to take in hears from the server meanwhile:
 //! the head of the answer and keepalives, as `git receive-pack` sends them.
 
+use alt_os::process::Command;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -67,7 +68,7 @@ fn while_one_stands<T>(
 
 /// `git push` of the head of `src` to `url` as `branch`, started.
 fn git_push(src: &Path, url: String, branch: &str, env: &[(&str, &str)]) -> JoinHandle<Output> {
-    let mut push = Command::new("git");
+    let mut push = alt_testutil::git_command();
     push.current_dir(src)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

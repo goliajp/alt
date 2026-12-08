@@ -148,8 +148,7 @@ fn clean_completed_journal(path: &Path, value: &SavedCredential) -> Res<bool> {
     if !meta.is_dir() || meta.mode() & 0o077 != 0 || meta.uid() != effective_uid() {
         return Ok(false);
     }
-    let lock = private_file(&directory.join("lock"), true)?;
-    lock.lock()?;
+    let _lock = crate::locked::Lock::wait(private_file(&directory.join("lock"), true)?)?;
     let pending: Pending = read(&mut private_file(&directory.join("request.json"), false)?)?;
     let issued: Issued = read(&mut private_file(&directory.join("issued.json"), false)?)?;
     if pending.version != 1
@@ -224,8 +223,7 @@ pub fn run(op: &AuthOp, out: &mut impl Write, progress: &mut impl Write) -> Res<
             summary(&value, credential_file)
         }
         AuthOp::Logout { credential_file } => {
-            let mut file = private_file(credential_file, true)?;
-            file.lock()?;
+            let mut file = crate::locked::Lock::wait(private_file(credential_file, true)?)?;
             let value: SavedCredential = read(&mut file)?;
             value.validate()?;
             let client = Client::new(&value.origin, value.allow_loopback_http)?;
@@ -295,8 +293,7 @@ fn login(
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (),
         Err(e) => return Err(e.into()),
     }
-    let lock = private_file(&lock_path, true)?;
-    lock.lock()?;
+    let _lock = crate::locked::Lock::wait(private_file(&lock_path, true)?)?;
     // A concurrent resume may have completed while this process waited for the
     // original journal lock. Never start another authorization in that case.
     if path.try_exists()? {

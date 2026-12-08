@@ -1,12 +1,12 @@
 //! `alt shell zsh` and the zsh plugin it prints. The tests that run zsh
 //! say so and pass on a machine that has none.
 
+use alt_os::process::Command;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 /// Whether there is no zsh to test with; says so when there is none.
 pub fn no_zsh(test: &str) -> bool {
-    let found = Command::new("zsh").arg("--version").output();
+    let found = crate::apart_command("zsh").arg("--version").output();
     let missing = !found.is_ok_and(|done| done.status.success());
     if missing {
         eprintln!("skipped {test}: zsh is not installed on this machine");
@@ -29,7 +29,7 @@ pub fn fixture(name: &str) -> PathBuf {
 pub fn zsh(cwd: &Path) -> Command {
     let alt = Path::new(env!("CARGO_BIN_EXE_alt"));
     let path = std::env::var("PATH").unwrap();
-    let mut zsh = Command::new("zsh");
+    let mut zsh = crate::apart_command("zsh");
     zsh.arg("-f")
         .current_dir(cwd)
         .env(
@@ -106,7 +106,11 @@ fn what_is_printed_and_every_file_of_the_plugin_is_zsh() {
     files.extend(functions.map(|function| function.unwrap().path()));
     assert_eq!(files.len(), 13);
     for file in files {
-        let checked = Command::new("zsh").arg("-n").arg(&file).output().unwrap();
+        let checked = crate::apart_command("zsh")
+            .arg("-n")
+            .arg(&file)
+            .output()
+            .unwrap();
         let said = String::from_utf8_lossy(&checked.stderr);
         assert!(checked.status.success(), "{}: {said}", file.display());
     }

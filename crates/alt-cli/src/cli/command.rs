@@ -60,6 +60,14 @@ pub enum Command {
     CatFile(CatFileArgs),
     /// Pick out and massage parameters
     RevParse(crate::rev_parse::RevParse),
+    /// List the commits that lead to some commits and not to others
+    RevList(crate::rev_list::RevList),
+    /// Find the best common ancestors of commits, or tell whether one leads to another
+    MergeBase(crate::merge_base::MergeBase),
+    /// List the refs, each laid out by a format
+    ForEachRef(crate::for_each_ref::ForEachRef),
+    /// Print the branch a symbolic ref names
+    SymbolicRef(crate::symbolic_ref::SymbolicRef),
     /// Show commit logs
     Log(log_cmd::LogArgs),
     /// Show the log of a ref: the commits it was at, the latest first
@@ -123,14 +131,7 @@ pub enum Command {
     /// Put away what is not committed, and bring it back
     Stash(worktree_args::Stash),
     /// Show a commit: header + per-file unified diff against its first parent
-    Show {
-        /// Revision to show (default `HEAD`). Accepts any spec `rev-parse` resolves.
-        #[arg(hint = "rev")]
-        rev: Option<String>,
-        /// Emit a structured JSON diff instead of unified text
-        #[arg(long)]
-        json: bool,
-    },
+    Show(log_cmd::Show),
     /// Line-by-line origin attribution for one file (`git blame`-style)
     Blame(crate::blame::Blame),
     /// Show or change the metadata recorded with a commit (kept in git
@@ -226,17 +227,9 @@ pub enum Command {
         json: bool,
     },
     /// Fetch refs + objects from a configured remote (git smart-http v2)
-    Fetch {
-        /// Remote name (defaults to `origin`)
-        #[arg(default_value = "origin", hint = "remote")]
-        remote: String,
-        /// Refspecs to fetch (defaults to the remote's configured refspec)
-        #[arg(hint = none)]
-        refspecs: Vec<String>,
-        /// Emit a structured JSON result instead of the human view
-        #[arg(long)]
-        json: bool,
-    },
+    Fetch(crate::branch_args::Fetch),
+    /// List the refs a remote has
+    LsRemote(crate::branch_args::LsRemote),
     /// Push refs + objects to a configured remote (git smart-http v1)
     Push {
         /// Remote name (defaults to `origin`)

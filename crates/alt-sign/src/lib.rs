@@ -111,13 +111,13 @@ impl std::error::Error for SignError {}
 impl SecretKey {
     /// Generate a fresh keypair from the OS RNG. Returns
     /// `(secret_key, public_key)` so the caller can write the `.pub` file
-    /// without re-deriving.
-    pub fn generate() -> (Self, PublicKey) {
+    /// without re-deriving. Fails where the OS RNG gives nothing.
+    pub fn generate() -> std::io::Result<(Self, PublicKey)> {
         let mut seed = [0u8; SECRET_KEY_LENGTH];
-        alt_os::random::fill(&mut seed);
+        alt_os::random::fill(&mut seed)?;
         let signing = SigningKey::from_bytes(&seed);
         let verifying = signing.verifying_key();
-        (SecretKey(signing), PublicKey(verifying))
+        Ok((SecretKey(signing), PublicKey(verifying)))
     }
 
     /// Sign a message. Determinism: Ed25519 is deterministic, so the same
@@ -236,7 +236,7 @@ mod tests {
                 other => panic!("{:?}", other.map(|_| ())),
             }
         }
-        let (_, public) = SecretKey::generate();
+        let (_, public) = SecretKey::generate().unwrap();
         assert!(PublicKey::from_text(&public.to_text()).is_ok());
     }
 
@@ -244,7 +244,7 @@ mod tests {
     /// byte flip in the message surfaces as `BadSignature`.
     #[test]
     fn keygen_sign_verify_round_trips_and_detects_tampering() {
-        let (sec, pub_) = SecretKey::generate();
+        let (sec, pub_) = SecretKey::generate().unwrap();
         let msg = b"alt op #123 mutates refs/heads/main 0->A";
         let sig = sec.sign(msg);
         pub_.verify(msg, &sig).expect("clean verify");
@@ -263,7 +263,7 @@ mod tests {
     /// op-log replay (same op_id → same sig).
     #[test]
     fn ed25519_signatures_are_deterministic_for_same_message() {
-        let (sec, _) = SecretKey::generate();
+        let (sec, _) = SecretKey::generate().unwrap();
         let msg = b"determinism check";
         let s1 = sec.sign(msg);
         let s2 = sec.sign(msg);
@@ -274,7 +274,7 @@ mod tests {
     /// — that's the contract for `.pub` / `.sec` files on disk.
     #[test]
     fn key_text_format_round_trips() {
-        let (sec, pub_) = SecretKey::generate();
+        let (sec, pub_) = SecretKey::generate().unwrap();
         let sec_text = sec.to_text();
         let pub_text = pub_.to_text();
         assert!(sec_text.starts_with("alt-seckey-ed25519:"));
@@ -290,7 +290,7 @@ mod tests {
     /// store each sig as a text line for diff-friendliness.
     #[test]
     fn signature_text_format_round_trips() {
-        let (sec, pub_) = SecretKey::generate();
+        let (sec, pub_) = SecretKey::generate().unwrap();
         let msg = b"sig text round trip";
         let sig = sec.sign(msg);
         let text = sig.to_text();
@@ -303,7 +303,7 @@ mod tests {
     /// `SecretKey::from_text` errors out (no ambiguity, no foot-gun).
     #[test]
     fn loading_a_pub_key_as_a_secret_key_is_rejected() {
-        let (_, pub_) = SecretKey::generate();
+        let (_, pub_) = SecretKey::generate().unwrap();
         let pub_text = pub_.to_text();
         match SecretKey::from_text(&pub_text) {
             Err(SignError::BadPrefix(_)) => {}

@@ -29,6 +29,8 @@ pub(crate) struct Level<'a> {
     pub(crate) trailing: bool,
     /// `--` was read
     pub(crate) dashed: bool,
+    /// the id of each value recorded, in the order the words came
+    pub(crate) order: Vec<&'static str>,
 }
 
 /// What reading one word led to.
@@ -51,6 +53,7 @@ impl<'a> Level<'a> {
             filled: 0,
             trailing: false,
             dashed: false,
+            order: Vec::new(),
         }
     }
 
@@ -137,6 +140,7 @@ impl<'a> Level<'a> {
                 return Err(Error::not_possible(&value, arg, close));
             }
             self.entry(arg.id).values.push(value);
+            self.order.push(arg.id);
         }
         Ok(())
     }

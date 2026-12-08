@@ -21,6 +21,7 @@ const MANY_FILES: usize = 256;
 mod found;
 mod listing;
 mod reach;
+mod spelled;
 pub(crate) use found::Found;
 pub(crate) use reach::Reach;
 use reach::Within;
@@ -32,10 +33,10 @@ pub(crate) struct Walk<'a> {
     pub(crate) untracked: Untracked,
     /// whether a file can be executed is told from its stat
     file_mode: bool,
-    /// names that differ in case are one name to the file system
-    ignore_case: bool,
     /// a name listed is taken in its composed form
     pub(crate) precompose: bool,
+    /// what a command made in the tree to ask the file system in
+    pub(crate) noted: crate::control::asked::Noted<'a>,
 }
 
 /// A directory in the one being walked, which takes a walk of its own:
@@ -63,8 +64,8 @@ pub(crate) fn walk(
         within: Within::new(within),
         untracked,
         file_mode: opts.file_mode,
-        ignore_case: opts.ignore_case,
         precompose: opts.precompose,
+        noted: crate::control::asked::Noted::of(root),
     };
     let reach = match within.is_empty() {
         true => Reach::Inside,

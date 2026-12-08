@@ -21,7 +21,7 @@ fn version(repo: &Path) -> u32 {
 #[test]
 #[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
 fn a_record_the_older_build_believes_is_not_believed_and_both_go_on() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let repo = tmp.path();
     let (old, new) = (old_bin(), new_bin());
     ok(run(&new, repo, &["init"]));

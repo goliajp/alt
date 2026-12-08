@@ -104,10 +104,9 @@ fn a_branch_cannot_be_checked_out_twice_or_deleted_from_elsewhere() {
         "no workspace marker may be left"
     );
     let listed = ok(alt(root, &["workspace", "list"]));
-    assert!(
-        !crate::like_git::workspaces(&listed).contains(&"ws3"),
-        "{listed}"
-    );
+    let mut named = crate::like_git::workspaces(&listed);
+    named.sort();
+    assert_eq!(named, ["default", "ws2"], "{listed}");
 
     // the default workspace switching onto it
     let err = refused(alt(root, &["switch", "feat"]));
@@ -152,4 +151,92 @@ fn workspace_add_without_a_branch_makes_its_own() {
         err.contains("a branch named 'side' already exists"),
         "{err}"
     );
+}
+
+/// A repository with the branches `side`, checked out in the workspace
+/// `side`, and `other`.
+fn with_a_workspace(dir: &std::path::Path) -> std::path::PathBuf {
+    let root = dir.join("repo");
+    std::fs::create_dir(&root).unwrap();
+    seed(&root);
+    ok(alt(&root, &["branch", "side"]));
+    ok(alt(&root, &["branch", "other"]));
+    let made = dir.join("made");
+    ok(alt(
+        &root,
+        &["workspace", "add", "side", made.to_str().unwrap(), "side"],
+    ));
+    root
+}
+
+/// A workspace that is refused leaves nothing where its tree was to be:
+/// no directory is made there, nor any above it, before the workspace
+/// is found free to be made.
+#[test]
+fn a_workspace_that_is_refused_makes_no_directory() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = with_a_workspace(dir.path());
+    let deep = dir.path().join("not/yet/there");
+    let theirs = dir.path().join("theirs");
+    std::fs::create_dir_all(theirs.join(".git")).unwrap();
+    let within = root.join("within/it");
+    for (name, tree, branch, why) in [
+        (
+            "side",
+            &deep,
+            "other",
+            "a workspace named 'side' already exists",
+        ),
+        (
+            "new",
+            &deep,
+            "side",
+            "branch 'side' is checked out in workspace 'side'",
+        ),
+        ("new", &deep, "absent", "invalid reference: absent"),
+        ("new", &within, "other", "must be outside the repository"),
+        (
+            "new",
+            &theirs,
+            "other",
+            "already contains repository metadata",
+        ),
+    ] {
+        let out = alt(
+            &root,
+            &["workspace", "add", name, tree.to_str().unwrap(), branch],
+        );
+        let said = refused(out);
+        assert!(said.contains(why), "{why}: {said}");
+        assert!(
+            !dir.path().join("not").exists() && !root.join("within").exists(),
+            "{why}"
+        );
+        let left: Vec<_> = std::fs::read_dir(&theirs).unwrap().flatten().collect();
+        assert_eq!(left.len(), 1, "{why}: {left:?}");
+        assert!(!root.join(".alt/workspaces/new").exists(), "{why}");
+    }
+    // and one that is free is made, with the directories above its tree
+    ok(alt(
+        &root,
+        &["workspace", "add", "new", deep.to_str().unwrap(), "other"],
+    ));
+    assert_eq!(std::fs::read_to_string(deep.join("a.txt")).unwrap(), "a\n");
+}
+
+/// Where a directory above the tree of a workspace cannot be made, those
+/// made before it are taken away again.
+#[test]
+fn a_tree_that_cannot_be_made_leaves_no_directory_made_for_it() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = with_a_workspace(dir.path());
+    // no file system takes a name so long
+    let tree = dir.path().join("not").join("n".repeat(300)).join("there");
+    let out = alt(
+        &root,
+        &["workspace", "add", "new", tree.to_str().unwrap(), "other"],
+    );
+    assert!(!out.status.success(), "{out:?}");
+    assert!(!dir.path().join("not").exists());
+    assert!(!root.join(".alt/workspaces/new").exists());
 }

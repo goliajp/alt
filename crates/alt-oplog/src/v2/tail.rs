@@ -54,6 +54,8 @@
 //! telling nothing, as a file made shorter may grow back to it.
 
 use std::fs::{File, OpenOptions};
+
+use crate::lease::Lease;
 use std::os::unix::fs::FileExt;
 use std::path::Path;
 
@@ -72,7 +74,24 @@ pub(crate) struct Place<'a> {
     pub boot: Option<[u8; 16]>,
     /// the id the header of the log names it by
     pub id: [u8; 16],
-    pub log: &'a File,
+    pub log: LogFile<'a>,
+}
+
+/// The log file, as one open on its own or as a handle holds it.
+#[derive(Clone, Copy)]
+pub(crate) enum LogFile<'a> {
+    Open(&'a File),
+    Leased(&'a Lease),
+}
+
+impl LogFile<'_> {
+    /// What `run` does with the file.
+    pub fn with<T>(self, run: impl FnOnce(&File) -> std::io::Result<T>) -> std::io::Result<T> {
+        match self {
+            LogFile::Open(file) => run(file),
+            LogFile::Leased(lease) => run(&*lease.file()?),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

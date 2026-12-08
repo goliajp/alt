@@ -7,6 +7,7 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::sync::atomic::Ordering;
+use std::sync::{Condvar, Mutex, PoisonError};
 
 use super::v2_counts::{COUNTS, Counts, NAMED};
 use super::v2_driver::Run;
@@ -48,6 +49,34 @@ fn run(seed: u64, block_exp: u8, steps: usize, counts: &'static Counts) {
     counts.sequences.fetch_add(1, Ordering::Relaxed);
 }
 
+/// The sequences running at once, across all the tests of this file,
+/// which run side by side: one per processor, more would only wait for
+/// one. Each holds up to four handles on its log, and descriptors with
+/// them, of which a process may have as few as 256.
+static RUNNING: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
+
+/// Runs `sequence` once fewer sequences run than there are processors.
+fn in_turn(sequence: impl FnOnce()) {
+    let most = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let (running, freed) = &RUNNING;
+    let mut now = running.lock().unwrap_or_else(PoisonError::into_inner);
+    while *now >= most {
+        now = freed.wait(now).unwrap_or_else(PoisonError::into_inner);
+    }
+    *now += 1;
+    drop(now);
+    // given back however the sequence ends
+    struct Turn;
+    impl Drop for Turn {
+        fn drop(&mut self) {
+            *RUNNING.0.lock().unwrap_or_else(PoisonError::into_inner) -= 1;
+            RUNNING.1.notify_one();
+        }
+    }
+    let _turn = Turn;
+    sequence();
+}
+
 /// Runs the `sequences` sequences of the seeds from `first` on, on logs
 /// with blocks of two to the power of `block_exp` bytes.
 fn run_all(first: u64, block_exp: u8, sequences: u64, counts: &'static Counts) {
@@ -56,7 +85,7 @@ fn run_all(first: u64, block_exp: u8, sequences: u64, counts: &'static Counts) {
         for thread in 0..THREADS {
             scope.spawn(move || {
                 for seed in (first + thread..first + sequences).step_by(THREADS as usize) {
-                    run(seed, block_exp, 40, counts);
+                    in_turn(|| run(seed, block_exp, 40, counts));
                 }
             });
         }

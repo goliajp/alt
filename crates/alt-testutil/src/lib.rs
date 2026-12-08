@@ -5,15 +5,16 @@ use std::fs;
 #[cfg(unix)]
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
-use std::process::Command;
 
 use alt_git_codec::{LooseStore, ObjectId, RawObject};
 
+mod apart;
+pub use apart::{apart, empty_home, git_at, git_command};
 mod idents;
 pub use idents::{asked, commit_signed, ident_lines, tag_signed, written};
 
 pub fn git(repo: &Path, args: &[&str]) -> String {
-    let out = Command::new("git")
+    let out = crate::git_command()
         .arg("-C")
         .arg(repo)
         .args([
@@ -55,7 +56,7 @@ pub fn make_repo(dir: &Path, object_format: &str) {
 
 /// [`make_repo`] with an explicit ref storage format (`files`/`reftable`).
 pub fn make_repo_opts(dir: &Path, object_format: &str, ref_format: &str) {
-    let out = Command::new("git")
+    let out = crate::git_command()
         .args(["init", "-q", "-b", "main"])
         .args(["--object-format", object_format])
         .args(["--ref-format", ref_format])

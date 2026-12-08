@@ -49,8 +49,9 @@ fn auth_private_credentials_reject_links_shared_permissions_and_other_origins() 
 #[test]
 fn auth_resumes_after_process_death_with_issued_token_and_expired_device_request() {
     use alt_json::{Value, json};
-    use std::{io::Write, process::Stdio, time::Duration};
-    struct Child(Option<std::process::Child>);
+    use alt_os::process::Stdio;
+    use std::{io::Write, time::Duration};
+    struct Child(Option<alt_os::process::Child>);
     impl Drop for Child {
         fn drop(&mut self) {
             if let Some(child) = &mut self.0 {
@@ -201,11 +202,9 @@ fn auth_resumes_after_process_death_with_issued_token_and_expired_device_request
 #[test]
 fn auth_delegate_reuses_exact_private_intent_after_process_death_during_registration() {
     use alt_json::{Value, json};
-    use std::{
-        process::Stdio,
-        time::{Duration, SystemTime, UNIX_EPOCH},
-    };
-    struct Child(Option<std::process::Child>);
+    use alt_os::process::Stdio;
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+    struct Child(Option<alt_os::process::Child>);
     impl Drop for Child {
         fn drop(&mut self) {
             if let Some(c) = &mut self.0 {

@@ -2,10 +2,11 @@
 //! the repository's own files take that number: whatever the command then
 //! prints would land in the file.
 
+use alt_os::process::Command;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()
@@ -25,7 +26,7 @@ fn alt_with(repo: &Path, redirect: &str, args: &str) -> Output {
 }
 
 fn shell(repo: &Path, redirect: &str, args: &str) -> Command {
-    let mut command = Command::new("sh");
+    let mut command = crate::apart_command("sh");
     command
         .arg("-c")
         .arg(format!("exec \"$ALT\" {args} {redirect}"))
@@ -128,15 +129,12 @@ fn a_closed_standard_descriptor_is_dev_null_for_the_command_and_its_children() {
     }
     let probe = tmp.path().join("probe");
     let editor = tmp.path().join("editor.sh");
-    fs::write(
+    crate::write_program(
         &editor,
         "#!/bin/sh\nexec 3>\"$PROBE\"\nfor fd in 0 1 2; do\n  \
          if [ /dev/fd/$fd -ef /dev/null ]; then echo \"$fd null\" >&3; \
          else echo \"$fd other\" >&3; fi\ndone\necho to-stdout\necho to-stderr >&2\n",
-    )
-    .unwrap();
-    use std::os::unix::fs::PermissionsExt;
-    fs::set_permissions(&editor, fs::Permissions::from_mode(0o755)).unwrap();
+    );
 
     let before = truth(&repo);
     for (redirect, closed) in [

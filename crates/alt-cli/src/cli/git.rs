@@ -4,7 +4,7 @@ use std::io::Write;
 use std::path::Path;
 
 use alt_git_codec::{ObjectId, ObjectKind, RawObject, Tree};
-use alt_repo::Repository;
+use alt_repo::{RepoError, Repository};
 
 use super::*;
 use crate::native::pathspec::Place;
@@ -24,8 +24,37 @@ pub struct CatFileArgs {
     /// pretty-print object's content
     #[arg(short = 'p', group = "op")]
     pretty: bool,
+    /// print nothing: end with status 0 where the object is there, and
+    /// with 1 where it is not
+    #[arg(short = 'e', group = "op")]
+    exists: bool,
     #[arg(hint = "rev")]
     object: String,
+}
+
+/// `alt show`: one commit, or the file at `<rev>:<path>`.
+fn show(repo: &Repository, show: &log_cmd::Show, at: &Place, out: &mut impl Write) -> Res<()> {
+    let spec = at.at_head(show.rev.as_deref().unwrap_or("HEAD"));
+    // `<rev>:<path>` is the file at `path` as of commit `rev`
+    let named = spec.clone();
+    let directory = !show.json && crate::log_cmd::names_tree(repo, &spec);
+    let whole = !spec.contains(':') && crate::log_range::sides(&spec).is_none();
+    if whole && repo.rev_parse(&spec)?.is_none() {
+        return Err(match show.rev.as_deref() {
+            None => crate::rev_parse::no_commits(repo, at)?,
+            Some(given) => crate::rev_parse::unknown(given),
+        });
+    }
+    if let Some((rev_part, path_part)) = spec.split_once(':').filter(|_| !directory) {
+        if show.json {
+            return Err("--json is not supported with <rev>:<path>".into());
+        }
+        let blob = at.blob(repo, rev_part, path_part)?;
+        out.write_all(&blob)?;
+        return Ok(());
+    }
+    crate::log_cmd::show(out, repo, show, (spec, &named), at)?;
+    Ok(())
 }
 
 /// Runs a git-layer command against an opened repository, for the
@@ -35,46 +64,17 @@ pub fn run_git<W: Write>(repo: &Repository, cmd: &Command, at: &Place, out: &mut
     match cmd {
         Command::RevParse(args) => args.run(out, repo, at)?,
         Command::Reflog(args) => args.run(out, repo, at)?,
-        Command::CatFile(args) => {
-            let oid = match staged::named(repo, at, &args.object)? {
-                Some(oid) => oid,
-                None => resolve(repo, &at_head(&args.object))?,
-            };
-            let obj = repo
-                .read_object(&oid)?
-                .ok_or_else(|| format!("object {oid} not found"))?;
-            if args.show_type {
-                writeln!(out, "{}", obj.kind)?;
-            } else if args.show_size {
-                writeln!(out, "{}", obj.data.len())?;
-            } else if args.pretty {
-                pretty_print(out, repo, &oid, &obj)?;
-            } else {
-                return Err("one of -t, -s or -p is required".into());
-            }
-        }
+        Command::RevList(args) => args.run(out, repo, at)?,
+        Command::MergeBase(args) => args.run(out, repo, at)?,
+        Command::SymbolicRef(args) => args.run(out, repo, at)?,
+        Command::ForEachRef(args) => args.run(out, repo, at)?,
+        Command::CatFile(args) => cat_file(repo, args, at, out)?,
         Command::Log(args) => {
             let args = args.clone().told_apart(repo, at)?;
             let named = args.named().to_owned();
             log_cmd::run(out, repo, args.map_rev(at_head), at, &named)?
         }
-        Command::Show { rev, json } => {
-            let spec = at_head(rev.as_deref().unwrap_or("HEAD"));
-            // `<rev>:<path>` selects a blob at `path` as of commit
-            // `rev`, matching git show's revision-blob form. The
-            // commit + diff path stays for everything else.
-            if let Some((rev_part, path_part)) = spec.split_once(':') {
-                if *json {
-                    return Err("--json is not supported with <rev>:<path>".into());
-                }
-                let blob = at.blob(repo, rev_part, path_part)?;
-                out.write_all(&blob)?;
-                return Ok(());
-            }
-            let args = crate::log_cmd::LogArgs::for_show(spec, *json);
-            let named = args.named().to_owned();
-            crate::log_cmd::run(out, repo, args, at, &named)?;
-        }
+        Command::Show(args) => show(repo, args, at, out)?,
         Command::Blame(args) => {
             let options = crate::blame::Options::of(&args.moves, &args.copies);
             at.blame(out, repo, &args.path, args.rev.as_deref(), options)?;
@@ -95,6 +95,49 @@ pub fn run_git<W: Write>(repo: &Repository, cmd: &Command, at: &Place, out: &mut
             )?;
         }
         _ => return Err("not a git-layer command".into()),
+    }
+    Ok(())
+}
+
+/// `alt cat-file`: the kind, the size or the content of an object, or
+/// with `-e` whether it is there, which the status tells.
+fn cat_file<W: Write>(repo: &Repository, args: &CatFileArgs, at: &Place, out: &mut W) -> Res<()> {
+    // an entry of the index, where the name is of one
+    let staged = staged::named(repo, at, &args.object)?;
+    if args.exists {
+        let named = match staged {
+            Some(oid) => Some(oid),
+            None => named_if_any(repo.rev_parse(&at.at_head(&args.object)))?,
+        };
+        let named = named.ok_or_else(|| {
+            let said = match args.object.split_once(':') {
+                Some((rev, path)) if matches!(repo.rev_parse(&at.at_head(rev)), Ok(Some(_))) => {
+                    format!("path '{path}' does not exist in '{rev}'")
+                }
+                _ => format!("Not a valid object name {}", args.object),
+            };
+            crate::git_settings::fatal(said)
+        })?;
+        return match repo.read_object(&named)? {
+            Some(_) => Ok(()),
+            None => Err(crate::merge_base::no()),
+        };
+    }
+    let oid = match staged {
+        Some(oid) => oid,
+        None => resolve(repo, &at.at_head(&args.object))?,
+    };
+    let obj = repo
+        .read_object(&oid)?
+        .ok_or_else(|| format!("object {oid} not found"))?;
+    if args.show_type {
+        writeln!(out, "{}", obj.kind)?;
+    } else if args.show_size {
+        writeln!(out, "{}", obj.data.len())?;
+    } else if args.pretty {
+        pretty_print(out, repo, &oid, &obj)?;
+    } else {
+        return Err("one of -t, -s, -p or -e is required".into());
     }
     Ok(())
 }
@@ -125,10 +168,22 @@ pub fn run_on_store<W: Write>(
             run_native(&mut repo, c, out)
         }
         c => {
-            let at = Place::of(repo, cwd, cli.workspace.as_deref())?;
+            let at = Place::of(repo, cwd, cli.workspace.as_deref(), id.zone())?;
             run_git(repo, c, &at, out)?;
             Ok(0)
         }
+    }
+}
+
+/// What a revision was found to name, a name that cannot be followed to
+/// an object naming none; a failure to read the repository stays one.
+fn named_if_any(found: Result<Option<ObjectId>, RepoError>) -> Res<Option<ObjectId>> {
+    use RepoError::*;
+    match found {
+        Ok(named) => Ok(named),
+        Err(MissingObject(_) | Format(_) | Unsupported(_) | AmbiguousShortOid { .. }) => Ok(None),
+        Err(LogShort { .. } | LogByDate(_)) => Ok(None),
+        Err(read) => Err(read.into()),
     }
 }
 

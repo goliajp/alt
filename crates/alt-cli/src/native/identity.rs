@@ -38,6 +38,10 @@ pub struct Principal {
     pub session: Option<String>,
 }
 
+/// What the actor of an op ends with where the caller's override let it
+/// past the protection of a flow branch.
+pub(super) const PASSED_PROTECTION: &str = ";protected:override";
+
 impl Principal {
     /// Encode this principal + a verb into the op-log `actor` string. Format:
     /// `<kind>:<id>;session:<s>;user:<u>;verb:<v>`, with `session` omitted when
@@ -57,6 +61,12 @@ impl Principal {
         out.push_str(";verb:");
         out.push_str(&san(verb));
         out
+    }
+
+    /// Whether the op of `actor` was let past the protection of a flow
+    /// branch by the caller's override.
+    pub fn passed_protection(actor: &str) -> bool {
+        actor.split(';').any(|key| key == &PASSED_PROTECTION[1..])
     }
 
     /// Inverse of [`actor_string`], plus a compatibility path for the legacy
@@ -184,6 +194,11 @@ impl Identity {
 
     /// Whether the caller has `ALT_RELAXED_DURABILITY` set: every command
     /// it runs leaves what it writes unsynced.
+    /// What the caller has for `TZ`.
+    pub fn zone(&self) -> Option<String> {
+        self.said.get("TZ").map(str::to_owned)
+    }
+
     pub fn relaxed(&self) -> bool {
         (self.execution_environment).contains_key("ALT_RELAXED_DURABILITY")
     }

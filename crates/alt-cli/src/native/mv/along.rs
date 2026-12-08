@@ -25,8 +25,8 @@ impl NativeRepo<'_> {
             return Ok((false, false));
         }
         let mut listed = super::super::checkout_files::Listed::default();
-        let mut otherwise = |path: &BString| self.spelled_otherwise(path, &mut listed);
-        let spelling = moving.folds && (otherwise(moving.to)? || otherwise(moving.from)?);
+        let mut otherwise = |path: &BString| self.listed_otherwise(path, &mut listed);
+        let spelling = otherwise(moving.to)? || otherwise(moving.from)?;
         Ok((true, spelling))
     }
 

@@ -22,12 +22,14 @@ pub const AT_FDCWD: c_int = -100;
 pub const AT_SYMLINK_NOFOLLOW: c_int = 0x100;
 
 pub const SIGCONT: c_int = 18;
+pub const SIGSTOP: c_int = 19;
 
 /// The `lseek` origins that find the next data and the next hole of a file.
 pub const SEEK_DATA: c_int = 3;
 pub const SEEK_HOLE: c_int = 4;
 /// "operation not supported" (`EOPNOTSUPP`, which `ENOTSUP` equals here).
 pub const ENOTSUP: c_int = 95;
+pub const EOPNOTSUPP: c_int = ENOTSUP;
 
 /// The character-type category in the mask `newlocale` takes.
 pub const LC_CTYPE_MASK: c_int = 1 << 0;
@@ -40,8 +42,13 @@ pub const SOL_SOCKET: c_int = 1;
 /// `recv` waits for nothing
 pub const MSG_DONTWAIT: c_int = 0x40;
 pub const SO_RCVBUF: c_int = 8;
+/// who the peer of a socket was when it connected or listened
+pub const SO_PEERCRED: c_int = 17;
 /// the request of `ioctl` for the bytes of a socket not yet acknowledged
 pub const SIOCOUTQ: c_ulong = 0x5411;
+
+/// `socket` makes a descriptor that is closed in a program run by `exec`
+pub const SOCK_CLOEXEC: c_int = O_CLOEXEC;
 
 pub const RENAME_NOREPLACE: c_uint = 1;
 
@@ -148,6 +155,24 @@ pub struct dirent {
     pub d_name: [c_char; 256],
 }
 
+/// The address of a local socket: the path, ended by a zero byte.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct sockaddr_un {
+    pub sun_family: u16,
+    pub sun_path: [c_char; 108],
+}
+
+impl sockaddr_un {
+    /// A local address with no path in it yet.
+    pub fn local() -> Self {
+        Self {
+            sun_family: super::AF_UNIX as u16,
+            sun_path: [0; 108],
+        }
+    }
+}
+
 #[repr(C)]
 pub struct passwd {
     pub pw_name: *mut c_char,
@@ -165,12 +190,12 @@ unsafe extern "C" {
     pub fn errno_location() -> *mut c_int;
 
     pub fn ioctl(fd: c_int, request: c_ulong, ...) -> c_int;
-    pub fn renameat2(
-        olddirfd: c_int,
-        oldpath: *const c_char,
-        newdirfd: c_int,
-        newpath: *const c_char,
-        flags: c_uint,
+    pub fn getsockopt(
+        socket: c_int,
+        level: c_int,
+        name: c_int,
+        value: *mut core::ffi::c_void,
+        option_len: *mut super::socklen_t,
     ) -> c_int;
     pub fn mount(
         src: *const c_char,
@@ -184,6 +209,55 @@ unsafe extern "C" {
     pub fn inotify_add_watch(fd: c_int, pathname: *const c_char, mask: u32) -> c_int;
     pub fn inotify_rm_watch(fd: c_int, wd: c_int) -> c_int;
     fn syscall(number: c_long, ...) -> c_long;
+}
+
+#[cfg(target_arch = "x86_64")]
+const SYS_RENAMEAT2: c_long = 316;
+#[cfg(target_arch = "aarch64")]
+const SYS_RENAMEAT2: c_long = 276;
+
+/// Renames `oldpath` to `newpath` as `flags` say; 0, or -1 with `errno`
+/// set, `ENOSYS` before Linux 3.15. The kernel is asked by number: the C
+/// library has a function of this name only from glibc 2.28 on.
+///
+/// # Safety
+///
+/// Both paths must be NUL-terminated strings.
+pub unsafe fn renameat2(
+    olddirfd: c_int,
+    oldpath: *const c_char,
+    newdirfd: c_int,
+    newpath: *const c_char,
+    flags: c_uint,
+) -> c_int {
+    // SAFETY: the kernel reads the two strings, which the caller vouches for
+    unsafe { syscall(SYS_RENAMEAT2, olddirfd, oldpath, newdirfd, newpath, flags) as c_int }
+}
+
+/// the same number on every architecture
+const SYS_PIDFD_OPEN: c_long = 434;
+
+/// A descriptor of the process `pid`, closed in a program run by `exec`,
+/// that reads as ready once the process has ended; -1 with `errno` set
+/// where it cannot be had, `ESRCH` where there is no such process. The
+/// kernel is asked by number: the C library has a function of this name
+/// only from glibc 2.36 on.
+pub fn pidfd_open(pid: super::pid_t) -> c_int {
+    // SAFETY: the call takes no pointers
+    unsafe { syscall(SYS_PIDFD_OPEN, pid, 0 as c_uint) as c_int }
+}
+
+/// the same number on every architecture
+const SYS_PIDFD_SEND_SIGNAL: c_long = 424;
+
+/// Sends `signal` to the process `pidfd` is a descriptor of, and to no
+/// other that has its number since; 0, or -1 with `errno` set. From
+/// Linux 5.1 on; asked by number as [`pidfd_open`] is.
+pub fn pidfd_send_signal(pidfd: c_int, signal: c_int) -> c_int {
+    let info: *const c_void = core::ptr::null();
+    // SAFETY: no information is passed with the signal: the pointer is
+    // null, which the call takes
+    unsafe { syscall(SYS_PIDFD_SEND_SIGNAL, pidfd, signal, info, 0 as c_uint) as c_int }
 }
 
 #[cfg(target_arch = "x86_64")]

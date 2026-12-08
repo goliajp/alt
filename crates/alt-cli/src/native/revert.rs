@@ -4,22 +4,34 @@
 
 use std::collections::HashSet;
 
-use super::commit::NewCommit;
 use super::*;
 
+mod made;
 mod resume;
 mod state;
 pub(super) use state::RevertState;
 
-fn rest_of(todo: &[ObjectId], from: usize) -> Vec<ObjectId> {
-    todo[from..].to_vec()
+/// What a sequence remembers that waits `from` that one of `todo` on.
+fn waits_from(todo: &[ObjectId], from: usize, (mainline, orig): Begun) -> RevertState {
+    RevertState {
+        current: None,
+        todo: todo[from..].to_vec(),
+        mainline,
+        orig,
+    }
 }
+
+/// The parent a sequence reverts merges to, and where its branch was.
+type Begun = (Option<usize>, ObjectId);
 
 enum Reverted {
     Committed(ObjectId),
     Conflicted(Vec<BString>),
-    /// it would write over a change that is not staged
+    /// it would write over a change that is not staged, or over a file
+    /// nothing tracks
     Refused(Box<dyn std::error::Error>),
+    /// it leaves the tree as it is
+    Empty,
 }
 
 impl NativeRepo<'_> {
@@ -40,7 +52,7 @@ impl NativeRepo<'_> {
         let todo = revs
             .iter()
             .map(|r| {
-                repo.rev_parse(r)?
+                repo.rev_parse(&pathspec::at_head(&self.head_ref, r))?
                     .ok_or_else(|| format!("bad revision '{r}'").into())
             })
             .collect::<Res<Vec<ObjectId>>>()?;
@@ -60,44 +72,54 @@ impl NativeRepo<'_> {
     ) -> Res<bool> {
         for (i, &target) in todo.iter().enumerate() {
             // what waits once this one is committed, or stopped at
-            let left = || RevertState {
-                current: None,
-                todo: rest_of(&todo, i + 1),
-                mainline,
-                orig,
-            };
-            let (rest, left) = (left(), left());
-            match self.revert_one(target, rest, dirty)? {
+            let waits = |from: usize| waits_from(&todo, from, (mainline, orig));
+            let reverted = self.revert_one(target, waits(i + 1), dirty);
+            match reverted.map_err(|refused| self.still_reverting(refused))? {
                 Reverted::Committed(commit) => {
                     let msg = self.revert_message(target, mainline)?;
                     self.report_revert(commit, &msg, json, out)?;
                 }
                 Reverted::Conflicted(conflicts) => {
-                    if json {
-                        self.report_merge(true, out, "conflicted", None, &conflicts, "")?;
-                    } else {
-                        cherry_pick::say_conflicts(out, "Merge", &conflicts)?;
-                        let short = &target.to_string()[..7];
-                        writeln!(
-                            out,
-                            "error: could not revert {short}; fix the conflicts, `alt add` them \
-                             and run `alt revert --continue` (or `alt revert --abort`)"
-                        )?;
+                    self.say_revert_stopped(target, &conflicts, json, out)?;
+                    return Ok(true);
+                }
+                Reverted::Empty => {
+                    // git's commit finds nothing and says how the tree
+                    // stands; what else was to be reverted waits behind it
+                    match i + 1 < todo.len() {
+                        true => self.save_revert_refused(&waits(i))?,
+                        false => self.clear_revert_state()?,
                     }
+                    self.settle_state()?;
+                    self.say_nothing_reverted(target, json, out)?;
                     return Ok(true);
                 }
                 Reverted::Refused(why) => {
-                    // git forgets the revert it refused; it waits here
-                    let todo = rest_of(&todo, i);
-                    self.save_revert_refused(&RevertState { todo, ..left })?;
-                    self.settle_state()?;
-                    return Err(why);
+                    // git forgets the revert it refused; it waits here. The
+                    // only one asked for begins no sequence, as for git
+                    if todo.len() > 1 || self.revert_state()?.is_some() {
+                        self.save_revert_refused(&waits(i))?;
+                        self.settle_state()?;
+                    }
+                    return Err(self.still_reverting(why));
                 }
             }
         }
         self.clear_revert_state()?;
         self.settle_state()?;
         Ok(false)
+    }
+
+    /// The refusal of one revert as it is told where others wait behind
+    /// it, or were made before it: the sequence is still there.
+    fn still_reverting(&self, refused: Box<dyn std::error::Error>) -> Box<dyn std::error::Error> {
+        let still = "the revert is still in progress, and this commit is yet to be reverted: \
+                     `alt revert --continue` goes on once what is named is out of the way, `alt \
+                     revert --skip` passes it over, and `alt revert --abort` gives the reverts up";
+        match self.revert_state() {
+            Ok(Some(_)) => said::hinted(refused, still),
+            _ => refused,
+        }
     }
 
     /// Reverts one commit onto the branch tip: a three-way merge whose base is
@@ -123,7 +145,7 @@ impl NativeRepo<'_> {
         let subject = self.subject_of(target)?;
         let label = format!("parent of {} ({subject})", &target.to_string()[..7]);
         let resolved = self.merge_trees(&base, &ours, &theirs, &label)?;
-        if let Err(why) = resume::ensure_none_overwritten(&ours, &resolved, dirty, "revert") {
+        if let Err(why) = self.revert_free(&ours, &resolved, dirty) {
             return Ok(Reverted::Refused(why));
         }
         self.store.odb.flush()?;
@@ -140,9 +162,14 @@ impl NativeRepo<'_> {
         }
         let entries: Vec<WorkEntry> = resolved.into_iter().filter_map(|r| r.entry).collect();
         let tree = self.store_tree(&entries)?;
+        if self.commit_tree(head)? == tree {
+            return Ok(Reverted::Empty);
+        }
         let old = index_entries(&self.index()?);
-        self.preflight_checkout(&old, &entries)?;
-        let intent = self.prepare_checkout(&old, &entries)?;
+        let intent = match self.looked_revert(&old, &entries)? {
+            Ok(intent) => intent,
+            Err(why) => return Ok(Reverted::Refused(why)),
+        };
         let msg = self.revert_message(target, mainline)?;
         self.save_revert_rest(&rest)?;
         self.checkout_intent = Some(intent);
@@ -151,34 +178,31 @@ impl NativeRepo<'_> {
         Ok(Reverted::Committed(result?))
     }
 
-    /// Records a revert commit on top of `head`, refusing one that changes
-    /// nothing (git stops there too).
-    pub(super) fn commit_revert(
+    /// The checkout a revert makes with its commit, looked at before
+    /// the commit is made: whatever refuses the files refuses before it,
+    /// and the revert so refused waits as any that is refused.
+    fn looked_revert(
         &mut self,
-        head: ObjectId,
-        tree: ObjectId,
-        msg: &str,
-    ) -> Res<ObjectId> {
-        let head_tree = self.commit_tree(head)?;
-        if head_tree == tree {
-            return Err("revert: nothing to commit, the revert changes nothing".into());
+        old: &[WorkEntry],
+        entries: &[WorkEntry],
+    ) -> Res<Result<checkout_recovery::CheckoutIntent, Box<dyn std::error::Error>>> {
+        match self.looked_checkout(old, entries) {
+            Err(why) if said::changed_nothing(why.as_ref()) => Ok(Err(why)),
+            looked => looked.map(Ok),
         }
-        let branch = self.head_branch()?;
-        let (author, committer) = (self.author()?, self.committer()?);
-        self.record_commit(
-            NewCommit {
-                effects: recovery::RefEffects::RefsOnly,
-                tree,
-                parents: &[head],
-                author: &author.sig(),
-                committer: &committer.sig(),
-                message: msg.as_bytes(),
-            },
-            &branch,
-            Some(head),
-            "revert",
-            &Default::default(),
-        )
+    }
+
+    /// Refuses the revert that resolved to `resolved` over `ours` where it
+    /// would write over one of the files `dirty`, or over a file nothing
+    /// tracks.
+    fn revert_free(
+        &self,
+        ours: &[WorkEntry],
+        resolved: &[merge::Resolved],
+        dirty: &HashSet<BString>,
+    ) -> Res<()> {
+        resume::ensure_none_overwritten(ours, resolved, dirty, "revert")?;
+        self.ensure_resolved_free(ours, resolved, "fatal: revert failed\n", 128)
     }
 
     /// The parent a revert of `target` goes back to: its only parent, or for
@@ -240,31 +264,6 @@ impl NativeRepo<'_> {
             None => format!("This reverts commit {target}."),
         };
         Ok(format!("{title}\n\n{body}\n"))
-    }
-
-    pub(super) fn report_revert(
-        &self,
-        commit: ObjectId,
-        msg: &str,
-        json: bool,
-        out: &mut impl Write,
-    ) -> Res<()> {
-        let branch = self.head_branch()?;
-        let short = branch.strip_prefix("refs/heads/").unwrap_or(&branch);
-        if json {
-            use crate::json::Json;
-            crate::json::emit(
-                out,
-                vec![
-                    ("branch", Json::str(short)),
-                    ("commit", Json::str(commit.to_string())),
-                ],
-            )?;
-        } else {
-            let title = msg.lines().next().unwrap_or("");
-            writeln!(out, "[{short} {}] {title}", &commit.to_string()[..7])?;
-        }
-        Ok(())
     }
 
     pub(super) fn branch_tip(&self, verb: &str) -> Res<ObjectId> {

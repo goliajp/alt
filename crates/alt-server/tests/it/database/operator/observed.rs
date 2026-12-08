@@ -2,7 +2,7 @@
 use super::*;
 use std::time::Instant;
 
-pub(super) struct ServerProcess(pub(super) std::process::Child);
+pub(super) struct ServerProcess(pub(super) alt_os::process::Child);
 impl Drop for ServerProcess {
     fn drop(&mut self) {
         let _ = self.0.kill();

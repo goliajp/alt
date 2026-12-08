@@ -259,7 +259,7 @@ fn the_daemon_and_a_parallel_workspace_read_the_log_alike() {
     // a workspace has the log of its own head
     let before = ok(alt(&pair.alt, &["reflog"]));
     ok(alt(&pair.alt, &["branch", "third"]));
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     let there = |args: &[&str]| {
         let mut all = vec!["--workspace", "ws"];
@@ -297,12 +297,8 @@ fn the_daemon_and_a_parallel_workspace_read_the_log_alike() {
 
 /// A git repository whose head went from branch to branch, and the
 /// directory it is imported into.
-fn imported() -> (
-    alt_os::temp::TempDir,
-    std::path::PathBuf,
-    std::path::PathBuf,
-) {
-    let dir = alt_os::temp::tempdir().unwrap();
+fn imported() -> (crate::scene::Scene, std::path::PathBuf, std::path::PathBuf) {
+    let dir = crate::scene::Scene::new();
     let (source, to) = (dir.path().join("git"), dir.path().join("alt"));
     std::fs::create_dir(&source).unwrap();
     ok(git(&source, &["init", "-q", "."]));

@@ -180,7 +180,7 @@ pub fn write<'a>(
     // or in several that may share process ids: each writes a file no one
     // else can have, created exclusively
     let mut nonce = [0u8; 8];
-    alt_os::random::fill(&mut nonce);
+    alt_os::random::fill(&mut nonce)?;
     let tmp = path.with_extension(format!("tmp.{:016x}", u64::from_le_bytes(nonce)));
     let written = OpenOptions::new()
         .write(true)

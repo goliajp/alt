@@ -25,6 +25,10 @@ fn macos_structures() {
     assert_eq!(offset_of!(sys::statvfs, f_blocks), 16);
     assert_eq!(size_of::<sys::dirent>(), 1048);
     assert_eq!(offset_of!(sys::dirent, d_name), 21);
+    assert_eq!(size_of::<sys::kevent>(), 32);
+    assert_eq!(offset_of!(sys::kevent, filter), 8);
+    assert_eq!(offset_of!(sys::kevent, fflags), 12);
+    assert_eq!(offset_of!(sys::kevent, udata), 24);
 }
 
 #[cfg(target_os = "linux")]

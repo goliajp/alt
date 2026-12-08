@@ -17,12 +17,12 @@ mod readable;
 mod waiting;
 
 use alt_pack_segment::{Limits, Segment, SegmentSet, ingest};
-use std::{fs, io::Write, path::Path, process::Command, sync::Arc};
+use std::{fs, io::Write, path::Path, sync::Arc};
 
 const LIMITS: Limits = Limits::of(1 << 20, 1 << 30, 1 << 32);
 
 fn git(dir: &Path, args: &[&str]) -> Vec<u8> {
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .current_dir(dir)
         .args(args)
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -42,14 +42,14 @@ fn git(dir: &Path, args: &[&str]) -> Vec<u8> {
 }
 
 fn git_in(dir: &Path, args: &[&str], input: &[u8]) -> Vec<u8> {
-    let mut child = Command::new("git")
+    let mut child = alt_testutil::git_command()
         .current_dir(dir)
         .args(args)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
+        .stdin(alt_os::process::Stdio::piped())
+        .stdout(alt_os::process::Stdio::piped())
+        .stderr(alt_os::process::Stdio::piped())
         .spawn()
         .unwrap();
     child.stdin.take().unwrap().write_all(input).unwrap();

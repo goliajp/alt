@@ -1,10 +1,10 @@
 //! `alt flow`: the git-flow commands, each one ref transaction.
 
-use super::merge::MergeOutcome;
 use super::*;
 use crate::flow_args::Finish;
 
 mod init;
+mod kept;
 mod tag;
 
 impl NativeRepo<'_> {
@@ -40,10 +40,11 @@ impl NativeRepo<'_> {
             .refs
             .resolve(&dev_ref)?
             .ok_or("develop branch missing; run 'alt flow init' first")?;
-        self.ensure_clean("flow finish")?;
+        let at_dev = self.switched_to(dev)?;
 
         // merge the feature into develop without yet touching refs/work tree
-        let (new_dev, entries) = self.flow_merge(dev, feat, &flow.branch, &flow.target, || {
+        let names = (flow.branch.as_str(), flow.target.as_str());
+        let (merge, _, kept) = self.flow_plan(dev, (&[feat], None), names, &at_dev, || {
             format!(
                 "merge of '{}' into '{}' has conflicts; \
                  run 'alt merge' on '{}' and resolve manually",
@@ -54,7 +55,7 @@ impl NativeRepo<'_> {
         // one atomic op: advance develop, delete the feature, move HEAD
         let head_old = self.store.refs.get(&self.head_ref).cloned();
         let head_ref = self.head_ref.clone();
-        let old = index_entries(&self.index()?);
+        let (new_dev, _, old, entries) = self.flow_landed((merge, feat), None, kept)?;
         let mut changes = vec![
             RefChange {
                 name: feat_ref.clone(),
@@ -142,25 +143,6 @@ impl NativeRepo<'_> {
         self.flow_topic_finish_dual(&flow, tag, "hotfix", json, out)
     }
 
-    /// What a finish makes of `into`, at `ours`, when `theirs` is merged
-    /// into it: the commit and its tree. Always a merge commit, as
-    /// `git merge --no-ff` makes one, unless `ours` already has `theirs`.
-    fn flow_merge(
-        &mut self,
-        ours: ObjectId,
-        theirs: ObjectId,
-        label: &str,
-        into: &str,
-        conflicts: impl FnOnce() -> String,
-    ) -> Res<(ObjectId, Vec<WorkEntry>)> {
-        match self.compute_merge(ours, theirs, label, into, FastForward::Never)? {
-            MergeOutcome::UpToDate => Ok((ours, self.commit_entries(ours)?)),
-            MergeOutcome::FastForward(commit) => Ok((commit, self.commit_entries(commit)?)),
-            MergeOutcome::Merged { commit, entries } => Ok((commit, entries)),
-            MergeOutcome::Conflicted(_) => Err(conflicts().into()),
-        }
-    }
-
     /// Shared start path for any flow whose start = "branch <topic> off
     /// <base>, switch HEAD to topic". Single ref-tx, one op-log entry.
     /// `missing` is what it says where the base branch is not there.
@@ -245,12 +227,14 @@ impl NativeRepo<'_> {
             .refs
             .resolve(back_ref)?
             .ok_or_else(|| format!("{back_ref} missing; run 'alt flow init' first"))?;
-        self.ensure_clean("flow finish")?;
+        let at_target = self.switched_to(target_oid)?;
 
         // Step 1: merge the topic into its target (main, typically). A
         // conflict here aborts without touching any ref.
-        let (new_target, target_entries) =
-            self.flow_merge(target_oid, topic_oid, &flow.branch, &flow.target, || {
+        let names = (flow.branch.as_str(), flow.target.as_str());
+        let tips = [target_oid, topic_oid];
+        let (first, made, after) =
+            self.flow_plan(target_oid, (&tips[1..], None), names, &at_target, || {
                 format!(
                     "merge of '{}' into '{}' has conflicts; \
                      resolve manually before retrying the {verb} finish",
@@ -263,19 +247,18 @@ impl NativeRepo<'_> {
         // aborts the whole flow — the prior state is untouched until the
         // single ref-tx below commits.
         let back = back_ref.trim_start_matches("refs/heads/");
-        let (new_back, back_entries) = if new_target == back_oid {
-            // back already points at the same commit (rare but possible
-            // when develop == main): no second merge to compute
-            (back_oid, target_entries.clone())
-        } else {
-            self.flow_merge(back_oid, new_target, &flow.target, back, || {
+        let names = (flow.target.as_str(), back);
+        let (then, kept) =
+            self.flow_back((&first, &made, after), &tips, back_oid, names, || {
                 format!(
                     "back-merge of '{}' into '{back_ref}' has conflicts; \
                      resolve manually before retrying the {verb} finish",
                     flow.target
                 )
-            })?
-        };
+            })?;
+        let first = (first, topic_oid);
+        let (new_target, new_back, old, back_entries) = self.flow_landed(first, then, kept)?;
+        let new_back = new_back.unwrap_or(back_oid);
 
         // Step 3: one atomic ref-tx — advance target + advance back-ref +
         // delete topic + move HEAD to back-ref. SIGKILL anywhere splits
@@ -308,7 +291,6 @@ impl NativeRepo<'_> {
             });
         }
         changes.extend(self.finish_tagged(tag.as_ref(), new_target)?);
-        let old = index_entries(&self.index()?);
         self.commit_refs_checkout("flow", &changes, &old, &back_entries)?;
         use crate::json::Json;
         let fields = vec![

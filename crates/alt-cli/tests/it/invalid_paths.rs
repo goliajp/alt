@@ -2,8 +2,6 @@
 //! directory is refused by every command that would record it or write
 //! there, as git refuses the like of `.git`.
 
-use std::process::Command;
-
 use crate::like_git::{Pair, alt, fails, index};
 
 /// What stands in for the control directory: `{}` is `alt` or `git`.
@@ -27,7 +25,7 @@ fn a_path_through_a_name_of_the_control_directory_is_refused() {
         std::fs::create_dir(pair.git.join(&theirs)).unwrap();
         std::fs::write(pair.git.join(&theirs).join("x"), "x\n").unwrap();
         // git, told to guard against both file systems as alt always does
-        let by_git = Command::new("git")
+        let by_git = alt_testutil::git_command()
             .current_dir(&pair.git)
             .args(["-c", "core.protectHFS=true", "-c", "core.protectNTFS=true"])
             .args(["add", &format!("{theirs}/x")])

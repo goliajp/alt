@@ -21,7 +21,7 @@ mod instance;
 use instance::mode;
 pub(crate) use instance::{instance, instance_unlocked};
 mod numbers;
-pub(crate) use numbers::{integer, now, unsigned};
+pub(crate) use numbers::{integer, now, now_ms, unsigned};
 
 #[derive(Clone, Debug, PartialEq, Eq, alt_json::ToJson, alt_json::FromJson)]
 #[json(deny_unknown_fields)]

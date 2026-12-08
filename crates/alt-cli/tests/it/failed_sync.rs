@@ -4,9 +4,10 @@
 //! write is told it is durable on the strength of such a second fsync,
 //! and none is taken in behind the one that was not synced.
 
+use alt_os::process::Command;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 use crate::altd_server::{Server, alt, ok, spawn_server_with_env};
 use crate::altd_server_pack_limits::{git, push, source};
@@ -107,7 +108,7 @@ fn writes_are_stopped(root: &Path, url: &str) {
 
 #[test]
 fn no_push_is_told_it_landed_after_a_sync_that_failed() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let (server, armed) = served(tmp.path(), "/oplog/log");
     let url = format!("http://{}/", server.addr);
     let before = push(&source(tmp.path(), "before"), &url, "before");
@@ -129,7 +130,7 @@ fn no_push_is_told_it_landed_after_a_sync_that_failed() {
 /// second one of the same files.
 #[test]
 fn no_push_is_told_it_landed_after_the_sync_within_a_batch_failed() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let (mut server, armed) = served(tmp.path(), "/map.alt");
     let url = format!("http://{}/", server.addr);
     let before = push(&source(tmp.path(), "before"), &url, "before");
@@ -179,7 +180,7 @@ fn through_daemon(repo: &Path, library: &Path, armed: &Path, args: &[&str]) -> O
 
 #[test]
 fn a_daemon_refuses_to_write_after_a_sync_that_failed() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path().join("repo");
     fs::create_dir(&dir).unwrap();
     crate::staged_durability::repo(&dir);

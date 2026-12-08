@@ -149,14 +149,10 @@ fn main() {
     // supervisor may signal as soon as it sees it, and a signal landing
     // earlier would take the default action and skip the drain.
     shutdown::install_signal_handlers();
-    let most = (told.connections, workers / 2);
+    let most = (told.connections, workers);
     let server = Server::listen(&bind, told.io, most, told.here, told.proxies);
     let server = Arc::new(server.unwrap_or_else(|e| die(&format!("bind {bind}: {e}"))));
-    eprintln!(
-        "altd-server: listening on {} ({}, workers={workers})",
-        server.server_addr(),
-        mode.describe()
-    );
+    say_begun(&server, &mode.describe(), workers);
 
     if told.origins.is_empty() {
         eprintln!(
@@ -189,6 +185,19 @@ fn main() {
     });
     workers.close();
     eprintln!("altd-server: all workers stopped, exiting cleanly");
+}
+
+/// Says where the server listens and what room it has.
+fn say_begun(server: &Server, serves: &str, workers: usize) {
+    let at = server.server_addr();
+    eprintln!("altd-server: listening on {at} ({serves}, workers={workers})");
+    let room = server.room();
+    eprintln!("altd-server: room for {room} connections at once");
+    if let Some(counted) = server.unlisted() {
+        eprintln!(
+            "altd-server: the open files cannot be listed here (no /proc/self/fd, no /dev/fd): {counted}"
+        );
+    }
 }
 
 fn die(msg: &str) -> ! {

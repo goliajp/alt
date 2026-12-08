@@ -3,14 +3,23 @@ use std::io::Write;
 use alt_git_codec::ObjectId;
 use alt_repo::Repository;
 
-use crate::log_format::{reencode, write_oneline, write_raw};
+use crate::log_format::write_oneline;
 use crate::log_range::Selection;
 use crate::native::pathspec::Place;
 use crate::rev_or_path::{Tells, Words};
 
+mod show;
+mod tagged;
+mod written;
+pub use show::Show;
+pub(crate) use tagged::{names_tree, show};
+use written::Written;
+
 #[derive(alt_args::Args, Clone)]
 pub struct LogArgs {
-    /// pretty-print commits: raw | oneline (ignored with --json)
+    /// pretty-print commits: raw, oneline, `format:<format>` with a
+    /// newline between commits, or `tformat:<format>` with one after
+    /// each (ignored with --json)
     #[arg(long, default_value = "oneline", hint = none)]
     pretty: String,
     /// limit the number of commits
@@ -31,10 +40,30 @@ pub struct LogArgs {
     /// each commit as its abbreviated id and its subject
     #[arg(long)]
     oneline: bool,
+    /// each commit as FORMAT with git's placeholders filled in: `%H` and
+    /// `%h` the id, `%T` the tree, `%P` the parents, `%an %ae %ad %at`
+    /// the author, `%cn %ce %cd %ct` the committer, `%s` the subject,
+    /// `%b` the body, `%B` the message, `%d` the refs, `%n` a newline,
+    /// `%xNN` a byte, and the rest of them. The subject, the body and the
+    /// message are those of the commit itself, also where `alt meta set
+    /// -m` has put another in their place. A colour is printed only as
+    /// `%C(always,...)`, and no signature is checked: `%G?` is `N`. The
+    /// same as `--pretty=tformat:FORMAT`
+    #[arg(long, value_name = "FORMAT", hint = none)]
+    format: Option<String>,
+    /// follow only the first parent of each commit
+    #[arg(long = "first-parent")]
+    first_parent: bool,
+    /// after each commit, the paths of the files it changes
+    #[arg(long = "name-only", conflicts_with_all = ["name_status", "patch"])]
+    name_only: bool,
+    /// after each commit, a letter for how each file changed and its path
+    #[arg(long = "name-status", conflicts_with = "patch")]
+    name_status: bool,
     /// start revision, or a range: `A..B` for what leads to B and not to
     /// A, `A...B` for what leads to one of them and not to both; then
     /// paths, to show only the commits that change them
-    #[arg(id = "rev", value_name = "REV", default_value = "HEAD", hint = "rev")]
+    #[arg(id = "rev", value_name = "REV", hint = "rev")]
     words: Vec<String>,
     /// paths, where a word before them could be taken for a revision
     #[arg(last = true, hint = "path-tracked")]
@@ -44,24 +73,6 @@ pub struct LogArgs {
 }
 
 impl LogArgs {
-    /// Helper for `alt show <rev>`: walk one commit, raw header, always
-    /// emit the patch. `json` follows the user's flag; the json shape is
-    /// the same as `alt log --json -n 1` so downstream tools can rely on
-    /// a single schema.
-    pub fn for_show(rev: String, json: bool) -> Self {
-        Self {
-            pretty: "raw".to_string(),
-            max_count: Some(1),
-            json,
-            patch: !json,
-            combined: true,
-            oneline: false,
-            words: vec![rev],
-            paths: Vec::new(),
-            dashed: true,
-        }
-    }
-
     /// The same log, of the one revision and the paths its words come to
     /// where the command runs `at`.
     pub(crate) fn told_apart(mut self, repo: &Repository, at: &Place) -> Res<Self> {
@@ -73,8 +84,7 @@ impl LogArgs {
             },
             file: |word: &str| Ok(at.root.join(at.path(word)?).symlink_metadata().is_ok()),
         };
-        // `HEAD` alone is what no word at all comes to as well
-        let given = self.dashed || self.words != ["HEAD"];
+        let given = self.dashed || !self.words.is_empty();
         let words = Words {
             before: &self.words,
             dashed: self.dashed,
@@ -84,6 +94,10 @@ impl LogArgs {
             true => words.revisions_then_paths(&tells)?,
             false => (&self.words[..], &self.paths[..]),
         };
+        // as git: paths alone, with no commit yet, are a history not begun
+        if revs.is_empty() && repo.rev_parse(&at.at_head("HEAD"))?.is_none() {
+            return Err(crate::rev_parse::no_commits(repo, at)?);
+        }
         let rev = match revs {
             [] => "HEAD".to_owned(),
             [rev] => rev.clone(),
@@ -94,6 +108,16 @@ impl LogArgs {
         };
         (self.paths, self.words) = (paths.to_vec(), vec![rev]);
         Ok(self)
+    }
+
+    /// Which files are listed after a merge.
+    fn merges(&self) -> crate::log_names::Merges {
+        use crate::log_names::Merges;
+        match (self.first_parent, self.combined) {
+            (true, _) => Merges::FromFirst,
+            (_, true) => Merges::UnlikeAll,
+            _ => Merges::Nothing,
+        }
     }
 
     fn rev(&self) -> &str {
@@ -146,7 +170,8 @@ impl LogArgs {
     /// its object. `named` is the revision as it was given.
     fn commits<'r>(&self, repo: &'r Repository, at: &Place, named: &str) -> Res<Box<Walked<'r>>> {
         let limit = self.max_count.unwrap_or(usize::MAX);
-        if self.paths.is_empty() && crate::log_range::sides(self.rev()).is_none() {
+        let plain = self.paths.is_empty() && !self.first_parent;
+        if plain && crate::log_range::sides(self.rev()).is_none() {
             let start = repo
                 .rev_parse(self.rev())?
                 .ok_or_else(|| format!("bad revision '{}'", self.rev()))?;
@@ -156,7 +181,14 @@ impl LogArgs {
             return Ok(Box::new(commits.map(|item| Ok(item?)).take(limit)));
         }
         let paths: Vec<String> = self.paths.iter().map(|p| at.path(p)).collect::<Res<_>>()?;
-        let selected = Selection::of(repo, self.rev(), named)?.commits(repo, &paths, limit)?;
+        let wanted = crate::log_range::Wanted {
+            paths: &paths,
+            limit,
+            first_parent: self.first_parent,
+            keep: &|_, _| true,
+        };
+        let selection = Selection::of(repo, self.rev(), named, self.first_parent)?;
+        let selected = selection.commits(&wanted)?;
         Ok(Box::new(selected.into_iter().map(Ok)))
     }
 }
@@ -176,114 +208,28 @@ pub fn run(
     at: &Place,
     named: &str,
 ) -> Res<()> {
-    let commits = args.commits(repo, at, named)?;
-    if args.json {
-        return run_json(out, repo, commits);
-    }
-    let notes = crate::meta::Notes::of(repo)?;
-    let mut first = true;
-    let mut converted = Vec::new();
-    // one for the whole log, made by the first patch: a log without
-    // patches reads neither the config nor the size of the store
-    let mut style = None;
-    let pretty = if args.oneline {
-        "oneline"
-    } else {
-        args.pretty.as_str()
-    };
-    for item in commits {
-        let (oid, data) = item?;
-        let payload = reencode(&data, &mut converted);
-        match pretty {
-            // raw shows the stored object as is
-            "raw" => write_raw(out, &oid, &payload, &mut first)?,
-            "oneline" => {
-                let note = crate::meta::Notes::message(&notes, repo, oid)?;
-                args.write_line(out, repo, &oid, note, &payload)?
-            }
-            other => {
-                return Err(
-                    format!("unsupported --pretty={other} (supported: raw, oneline)").into(),
-                );
-            }
-        }
-        if args.patch {
-            write_patch(out, repo, &args, &oid, &at.head, &mut style)?;
-        }
-    }
-    Ok(())
+    run_after(out, repo, args, at, named, false)
 }
 
-/// One commit's patch, after its header; makes `style` if no patch has yet.
-fn write_patch<'r>(
-    out: &mut impl Write,
-    repo: &'r Repository,
-    args: &LogArgs,
-    oid: &ObjectId,
-    head: &str,
-    style: &mut Option<crate::file_header::Style<'r>>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    // as in git, a blank line sets a patch apart from every header
-    // but the one-line one, and a combined diff from any header
-    use crate::patch::Section;
-    let mut patch = Vec::new();
-    let style = match &*style {
-        Some(style) => style,
-        None => style.insert(crate::patch::style(repo, head)?),
-    };
-    let shown = crate::patch::write_commit(&mut patch, repo, oid, args.combined, style)?;
-    let one_line = args.oneline || args.pretty == "oneline";
-    if shown == Section::Combined || (shown == Section::Patch && !one_line) {
-        out.write_all(b"\n")?;
-    }
-    out.write_all(&patch)?;
-    Ok(())
-}
-
-/// `log --json`: `{schema_version, commits:[{oid, tree, parents, author,
-/// committer, message, note_message}]}`. `author`/`committer` are the raw
-/// ident lines (`Name <email> ts tz`); `message` is the full commit message,
-/// `note_message` the replacement a metadata note holds (or null).
-fn run_json(
+/// [`run`], `after` something else that was shown: the first commit is
+/// set apart as one after another is.
+fn run_after(
     out: &mut impl Write,
     repo: &Repository,
-    walked: impl Iterator<Item = Res<(ObjectId, Vec<u8>)>>,
+    args: LogArgs,
+    at: &Place,
+    named: &str,
+    after: bool,
 ) -> Res<()> {
-    use crate::json::Json;
-    let notes = crate::meta::Notes::of(repo)?;
-    let mut commits = Vec::new();
-    for item in walked {
-        let (oid, data) = item?;
-        let commit = alt_git_codec::Commit::parse(&data)?;
-        let opt = |v: Option<&alt_bytes::BStr>| match v {
-            Some(s) => Json::str(s),
-            None => Json::Null,
-        };
-        let parents: Vec<Json> = commit.parents().map(|p| Json::str(p.to_string())).collect();
-        commits.push(Json::Object(vec![
-            ("oid", Json::str(oid.to_string())),
-            (
-                "tree",
-                match commit.tree() {
-                    Some(t) => Json::str(t.to_string()),
-                    None => Json::Null,
-                },
-            ),
-            ("parents", Json::Array(parents)),
-            ("author", opt(commit.author())),
-            ("committer", opt(commit.committer())),
-            ("message", Json::str(commit.message())),
-            (
-                "note_message",
-                crate::meta::Notes::message(&notes, repo, oid)?.map_or(Json::Null, Json::str),
-            ),
-        ]));
+    let commits = args.commits(repo, at, named)?;
+    if args.json {
+        return crate::log_json::run_json(out, repo, commits);
     }
-    let doc = Json::Object(vec![
-        ("schema_version", Json::Num(1)),
-        ("commits", Json::Array(commits)),
-    ]);
-    doc.write(out)?;
-    out.write_all(b"\n")?;
+    let mut written = Written::new(repo, &args, at, named)?;
+    written.first = !after;
+    for item in commits {
+        let (oid, data) = item?;
+        written.commit(out, &oid, &data)?;
+    }
     Ok(())
 }

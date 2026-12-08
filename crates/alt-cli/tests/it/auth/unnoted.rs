@@ -3,8 +3,9 @@
 //! only how a hint is found.
 
 use alt_json::{Value, json};
+use alt_os::process::Stdio;
 use std::os::unix::fs::PermissionsExt;
-use std::process::{Output, Stdio};
+use std::process::Output;
 use std::time::Duration;
 
 fn reply(server: &tiny_http::Server, path: &str, value: Value) {

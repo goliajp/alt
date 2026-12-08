@@ -18,20 +18,23 @@ enum Inner {
 
 /// The same call on the log of whichever format.
 macro_rules! on {
-    ($handle:expr, $log:ident => $call:expr) => {
+    ($handle:expr, $log:ident => $call:expr) => {{
+        let _busy = $handle.busy();
         match &$handle.0 {
             Inner::V1($log) => $call,
             Inner::V2($log) => $call,
         }
-    };
-    (mut $handle:expr, $log:ident => $call:expr) => {
+    }};
+    (mut $handle:expr, $log:ident => $call:expr) => {{
+        let _busy = $handle.busy();
         match &mut $handle.0 {
             Inner::V1($log) => $call,
             Inner::V2($log) => $call,
         }
-    };
+    }};
 }
 
+mod busy;
 mod format;
 mod settled;
 mod sink;
@@ -61,7 +64,8 @@ impl OpLog {
         Ok(OpLog(match format {
             Some(V2) => Inner::V2(Box::new(v2::Log::open_at(dir, anchor)?)),
             _ => Inner::V1(Box::new(v1::OpLog::open_at(dir, anchor)?)),
-        }))
+        })
+        .idle())
     }
 
     /// Opens the log in `dir` to be read and nothing else: nothing is
@@ -71,7 +75,8 @@ impl OpLog {
         Ok(OpLog(match format_to_open(dir)? {
             Some(V2) => Inner::V2(Box::new(v2::Log::open_read_only(dir, anchor)?)),
             _ => Inner::V1(Box::new(v1::OpLog::open_read_only(dir, anchor)?)),
-        }))
+        })
+        .idle())
     }
 
     /// The version of the file format the log is in.
@@ -104,6 +109,7 @@ impl OpLog {
         payload: &[u8],
         meta: &Meta,
     ) -> Result<OpId, OpLogError> {
+        let _busy = self.busy();
         match &mut self.0 {
             Inner::V1(log) => log.append(actor, timestamp_ms, payload),
             Inner::V2(log) => {
@@ -144,6 +150,7 @@ impl OpLog {
         F: FnOnce(&[Op]) -> Result<Vec<u8>, E>,
         E: From<OpLogError>,
     {
+        let _busy = self.busy();
         match &mut self.0 {
             Inner::V1(log) => log.append_checked(actor, timestamp_ms, build),
             Inner::V2(log) => log.append_checked(actor, timestamp_ms, meta, build),
@@ -152,6 +159,7 @@ impl OpLog {
 
     /// Appends the receipt of a request. A version 1 log holds none.
     pub fn append_receipt(&mut self, receipt: &Receipt) -> Result<(), OpLogError> {
+        let _busy = self.busy();
         match &mut self.0 {
             Inner::V1(_) => Err(OpLogError::Format("a version 1 oplog holds no receipts")),
             Inner::V2(log) => log.append_receipt(receipt),
@@ -200,6 +208,7 @@ impl OpLog {
     }
 
     pub fn get(&self, id: &OpId) -> Result<Option<&Op>, OpLogError> {
+        let _busy = self.busy();
         match &self.0 {
             Inner::V1(log) => log.get(id),
             Inner::V2(log) => Ok(log.ops()?.iter().find(|op| op.id == *id)),
@@ -233,6 +242,7 @@ impl OpLog {
     /// past. A version 1 log is held to all of it by [`Self::ops`], and
     /// holds no such frames.
     pub fn verify(&self) -> Result<u64, OpLogError> {
+        let _busy = self.busy();
         match &self.0 {
             Inner::V1(log) => log.ops().map(|_| 0),
             Inner::V2(log) => log.verify(),

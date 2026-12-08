@@ -6,14 +6,13 @@ mod moved;
 
 use std::fs;
 use std::path::Path;
-use std::process::Command;
 
 use super::staged_durability::synced_to_the_ends;
 use super::synced_files::{library, synced};
 use super::unconfirmed::{alt, alt_command, ok};
 
 fn git(repo: &Path, args: &[&str]) {
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .arg("-C")
         .arg(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")

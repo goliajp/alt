@@ -84,12 +84,7 @@ impl NativeRepo<'_> {
         // a commit that changes nothing is almost always a mistake (a
         // forgotten `add`); git refuses it too, merges aside
         if head_tree == Some(tree) && merging.is_none() && !opts.allow_empty {
-            return Err(crate::machine::Failure::refusal(
-                "precondition_failed",
-                "nothing to commit: the index matches HEAD (use --allow-empty to \
-                        record an empty commit)",
-            )
-            .into());
+            return Err(self.nothing_to_commit(json, out)?);
         }
         if !opts.no_verify {
             self.run_precommit()?;

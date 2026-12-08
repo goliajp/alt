@@ -2,9 +2,9 @@
 //! and the push is the last to have the repository's writer: the failure is known
 //! of the repository when it is put back.
 
+use alt_os::process::Command;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::{Duration, Instant};
 
 use crate::altd_server::spawn_server_with_env;

@@ -136,7 +136,7 @@ fn the_daemon_removes_as_the_command_itself_does() {
 #[test]
 fn a_parallel_workspace_removes_its_own_files() {
     let pair = tree();
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(
         &pair.alt,

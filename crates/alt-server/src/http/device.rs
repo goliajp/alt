@@ -213,10 +213,12 @@ fn begin(
     if !input.is_empty() {
         return Err(DeviceError::InvalidRequest.into());
     }
-    let code = alt_browser_auth::secret();
+    // a generator that gives nothing is the store's trouble, as a database
+    // that answers nothing is
+    let code = alt_browser_auth::secret().map_err(|error| mapped(error.into()))?;
     let digest = alt_browser_auth::digest(&code);
     let mut random = [0u8; 8];
-    alt_os::random::fill(&mut random);
+    alt_os::random::fill(&mut random).map_err(|error| mapped(error.into()))?;
     let human: String = random
         .iter()
         .map(|b| USER_CODE_ALPHABET[(b & 31) as usize] as char)

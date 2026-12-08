@@ -12,6 +12,7 @@ use held::{Cached, merged, stats, sure};
 use paths::{beneath, tracked};
 
 mod dirs;
+mod forms;
 mod held;
 mod mounts;
 mod moved;
@@ -66,6 +67,8 @@ pub struct Watched {
     failed: bool,
     /// watching ended for want of watches
     full: bool,
+    /// what ended watching the tree, as it is said
+    ended: Option<String>,
     /// how often the whole tree was scanned
     whole: usize,
 }
@@ -107,6 +110,7 @@ impl Watched {
             absorbed: (!whole).then_some(Changes::Unknown),
             failed: false,
             full: false,
+            ended: None,
             whole: 0,
         }))
     }
@@ -117,11 +121,17 @@ impl Watched {
         self.full
     }
 
+    /// What ended watching this tree, where it ended.
+    pub fn ended(&self) -> Option<&str> {
+        self.ended.as_deref()
+    }
+
     /// `result`, with a note of it when it is the failure for want of
     /// watches.
     fn noting<T>(&mut self, result: io::Result<T>) -> Option<T> {
         if let Err(e) = &result {
             self.full |= e.raw_os_error() == Some(os::ENOSPC);
+            self.ended = Some(e.to_string());
         }
         result.ok()
     }
@@ -165,7 +175,10 @@ impl Watched {
     pub fn absorb(&mut self) {
         match self.watcher.absorb() {
             Ok(paths) => self.absorbed = Some(merged(self.absorbed.take(), Changes::Paths(paths))),
-            Err(_) => self.failed = true,
+            Err(e) => {
+                self.ended = Some(e.to_string());
+                self.failed = true;
+            }
         }
     }
 

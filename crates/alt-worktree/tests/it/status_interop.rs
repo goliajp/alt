@@ -50,7 +50,7 @@ fn flatten_matches_git_ls_tree_and_status_is_clean() {
     assert_eq!(ours, want, "flatten must match git ls-tree -r");
 
     // a freshly-committed tree: HEAD == index == worktree => clean status
-    let worktree = scan_worktree(src.path(), algo).unwrap();
+    let worktree = scan_worktree(src.path(), algo, &[]).unwrap();
     let index = alt_git_index::Index::open(&src.path().join(".git/index"), algo).unwrap();
     let s = status(&flat, &index_entries(&index), &worktree);
     assert!(
@@ -70,7 +70,7 @@ fn write_tree_matches_git_write_tree() {
     let git_tree = common::git(src.path(), &["write-tree"]);
 
     let algo = HashAlgo::Sha1;
-    let scan = scan_worktree(src.path(), algo).unwrap();
+    let scan = scan_worktree(src.path(), algo, &[]).unwrap();
     let alt = alt_os::temp::tempdir().unwrap();
     let mut odb = NativeOdb::open(alt.path()).unwrap();
     let tree = write_tree(&mut odb, &scan, algo).unwrap();
@@ -107,7 +107,7 @@ fn write_commit_matches_git_commit_tree() {
     let tree_hex = common::git(src.path(), &["write-tree"]);
     let tree_hex = tree_hex.trim();
 
-    let out = std::process::Command::new("git")
+    let out = alt_testutil::git_command()
         .arg("-C")
         .arg(src.path())
         .env("GIT_AUTHOR_NAME", "A")

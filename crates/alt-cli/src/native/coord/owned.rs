@@ -57,7 +57,11 @@ pub fn discover_served(path: &Path) -> Res<alt_repo::Repository> {
         Ok(repo) => repo,
         Err(e) => {
             eprintln!("{e}");
-            return Err(HIDDEN.into());
+            // one that is there and does not open is not one that is absent
+            return Err(match none_there(&e) {
+                true => NotServed.into(),
+                false => e.into(),
+            });
         }
     };
     let tree = looked_at(&repo).0;
@@ -66,7 +70,7 @@ pub fn discover_served(path: &Path) -> Res<alt_repo::Repository> {
             "no repository at {}: one above it is not served",
             path.display()
         );
-        return Err(HIDDEN.into());
+        return Err(NotServed.into());
     }
     ensure_served(&repo)?;
     Ok(repo)
@@ -78,10 +82,31 @@ pub fn discover_served(path: &Path) -> Res<alt_repo::Repository> {
 pub fn ensure_served(repo: &alt_repo::Repository) -> Res<()> {
     if !alt_repo::owned::served_safe(&crate::git_settings::var, repo)? {
         eprint!("{}", dubious(looked_at(repo).0));
-        return Err(HIDDEN.into());
+        return Err(NotServed.into());
     }
     Ok(())
 }
 
-/// What a client that asked for a repository that is not served is told.
-const HIDDEN: &str = "access denied or repository not exported";
+/// Whether `error` says that no repository is where one was looked for,
+/// and not that the look failed.
+fn none_there(error: &alt_repo::RepoError) -> bool {
+    use std::io::ErrorKind::{NotADirectory, NotFound};
+    match error {
+        alt_repo::RepoError::NotARepository(_) => true,
+        alt_repo::RepoError::Io(io) => matches!(io.kind(), NotFound | NotADirectory),
+        _ => false,
+    }
+}
+
+/// A repository that is not served to whoever asked: there is none, or
+/// it is another user's. Which of the two is not told.
+#[derive(Debug)]
+pub struct NotServed;
+
+impl std::fmt::Display for NotServed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("access denied or repository not exported")
+    }
+}
+
+impl std::error::Error for NotServed {}

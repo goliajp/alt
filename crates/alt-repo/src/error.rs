@@ -39,11 +39,11 @@ pub enum RepoError {
 impl std::fmt::Display for RepoError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::NotARepository(path) => write!(
-                f,
-                "not a git repository (or any parent): {}",
-                path.display()
-            ),
+            // git's words, which scripts look for: a repository of
+            // either kind is looked for, and the search names `.git`
+            Self::NotARepository(_) => {
+                f.write_str("not a git repository (or any of the parent directories): .git")
+            }
             Self::MissingObject(oid) => write!(f, "object {oid} is referenced but missing"),
             Self::Unsupported(what) => write!(f, "{what} are not supported yet"),
             Self::Format(what) => write!(f, "repository format: {what}"),

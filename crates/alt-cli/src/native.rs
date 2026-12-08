@@ -45,7 +45,9 @@ mod in_progress;
 mod index_file;
 use index_file::{empty_index, save_index};
 mod lfs;
+mod ls_remote;
 pub use identity::{Identity, Principal, PrincipalKind};
+pub use ls_remote::Listed;
 mod fetched;
 mod merge;
 mod mv;
@@ -62,6 +64,7 @@ mod push_signed;
 use op_log::render_op_log_json;
 pub mod notes;
 mod object_format;
+mod protected;
 use merge::Resolved;
 mod reading;
 mod ref_checkout;
@@ -83,6 +86,7 @@ mod sequence_editor;
 mod settings;
 mod signature;
 mod stash;
+mod tags;
 pub use stash::{StashPush, Stashing};
 mod status;
 mod switch;
@@ -265,8 +269,8 @@ impl StoreSink {
         // taken: that may wait for `odb.lock` exclusively
         let reached = self.oplog.reached()?;
         // a barrier has a file description of its own, or one could unlock
-        // another's; closing it gives the lock up, also on an error
-        let _barrier = std::fs::File::open(&self.odb_lock)?;
+        // another's; dropped, it gives the lock up, also on an error
+        let _barrier = crate::locked::Lock::of(std::fs::File::open(&self.odb_lock)?);
         alt_odb::held::lock_shared(&_barrier)?;
         self.odb.fsync()?;
         Ok(self.oplog.fsync_to(reached)?)
@@ -429,18 +433,7 @@ pub fn clone(
 ) -> Res<()> {
     let (stored, url) = (url, &alt_wire_http::without_password(url));
     let target = remotes::clone_target(stored, dir, cwd)?;
-    let alt_dir = target.join(".alt");
-    if alt_dir.exists() {
-        return Err(format!("{} already exists", alt_dir.display()).into());
-    }
-    if target.exists() {
-        let empty = std::fs::read_dir(&target)?.next().is_none();
-        if !empty {
-            return Err(format!("'{}' exists and is not empty", target.display()).into());
-        }
-    } else {
-        std::fs::create_dir_all(&target)?;
-    }
+    init::made_for_clone(&target)?;
 
     // init: same control-dir layout as `alt init`, so subsequent commands
     // can discover this clone like any local repo
@@ -549,7 +542,7 @@ pub struct NativeRepo<'a> {
     /// Whole-command attribution. Receipts deduplicate execution; individual
     /// ref transactions must all run and must never share a deduplication key.
     request_id: Option<IdemKey>,
-    write_lock: Option<std::fs::File>,
+    write_lock: Option<crate::locked::Lock>,
     inverse_of: Option<String>,
     checkout_intent: Option<checkout_recovery::CheckoutIntent>,
     /// the files a checkout wrote, each with its stat right after
@@ -557,6 +550,8 @@ pub struct NativeRepo<'a> {
     /// the checkout this command worked out from the entries of a tree:
     /// the index it ends with, and what it writes at each path
     planned: std::cell::RefCell<Option<tree_state::Planned>>,
+    /// what the checkout under way found standing where its paths come
+    looked: std::cell::RefCell<Option<checkout_plan::Looked>>,
     /// the head of the log when this workspace was last found to have
     /// nothing left open
     recovery_checked: Option<OpId>,
@@ -565,7 +560,9 @@ pub struct NativeRepo<'a> {
     /// what a command that begins, goes on with or ends an operation has done
     step: std::cell::RefCell<Option<in_progress::Tracked>>,
     /// whether names that differ in case are one name in the working tree
-    folded: std::cell::OnceCell<bool>,
+    /// whether the caller's override let this command past the
+    /// protection of a flow branch
+    passed_protection: std::cell::Cell<bool>,
 }
 
 impl<'a> NativeRepo<'a> {
@@ -593,16 +590,14 @@ impl<'a> NativeRepo<'a> {
             checkout_intent: None,
             written: std::cell::RefCell::default(),
             planned: std::cell::RefCell::default(),
+            looked: std::cell::RefCell::default(),
             recovery_checked: None,
             torn: recovery::TornIndex::default(),
             step: std::cell::RefCell::default(),
-            folded: std::cell::OnceCell::new(),
+            passed_protection: std::cell::Cell::new(false),
         }
     }
 
-    /// Reject the operation when the caller's policy forbids any write. Called
-    /// at the top of every mutating command — covers `add` (which only writes
-    /// the index, not refs) as well as the ref-producing commands.
     /// Local branch_allow check for a push. `branch_allow` is a
     /// list of glob patterns; if non-empty, every remote ref a push would
     /// touch must match at least one pattern. The check uses the *short*
@@ -697,84 +692,6 @@ impl<'a> NativeRepo<'a> {
             return Ok(None);
         }
         Ok(Some(self.is_ancestor(old, new)?))
-    }
-
-    /// Refuse `verb` on a protected branch (`main` / `develop` from the
-    /// flow model). Topic branches (`feature/<x>`, `release/<x>`,
-    /// `hotfix/<x>`) pass through; so does an unborn HEAD (the very
-    /// first commit before any flow exists, or a brand-new init that
-    /// hasn't run `alt flow init` yet).
-    ///
-    /// This is the central piece of alt's "one collaboration model"
-    /// stance — AI agents and humans both should never have to choose
-    /// between competing workflows. `git-flow` is *the* model: code
-    /// goes through topic branches, never directly into `main` or
-    /// `develop`. The escape hatch is `ALT_PROTECTED_OVERRIDE=1` for
-    /// the few legitimate emergencies (recovery, in-tree tooling
-    /// work, etc.); the env var is deliberately not a CLI flag so it
-    /// doesn't end up in a help-page menu that AIs might be tempted
-    /// to wander into.
-    /// The git-flow model for this repository: its production branch is
-    /// whichever of `master` / `main` exists (see `BranchModel::for_repo`).
-    fn flow_model(&self) -> alt_flow::BranchModel {
-        alt_flow::BranchModel::for_repo(|b| {
-            self.store_refs_get(&format!("refs/heads/{b}")).is_some()
-        })
-    }
-
-    fn ensure_topic_branch_or_unborn(&self, verb: &str) -> Res<()> {
-        if self.id.protected_override {
-            return Ok(());
-        }
-        let model = self.flow_model();
-        let head_ref = self.head_branch()?;
-        let short = match head_ref.strip_prefix("refs/heads/") {
-            Some(s) => s,
-            None => return Ok(()), // detached / non-branch HEAD: let the lower layers complain
-        };
-        let protected = short == model.main || short == model.develop;
-        if !protected {
-            return Ok(());
-        }
-        // Only enforce once flow has been initialised — gauged by the
-        // presence of `refs/heads/develop`. A fresh `alt init` repo
-        // with just `main` is pre-flow territory; the user might be
-        // doing the initial setup commits before deciding on a
-        // workflow. Once `alt flow init` lands, both branches become
-        // protected and the topic-branch contract kicks in.
-        let develop_ref = format!("refs/heads/{}", model.develop);
-        if self.store.refs.resolve(&develop_ref)?.is_none() {
-            return Ok(());
-        }
-        // The branch we're on must also exist as a ref — an unborn
-        // protected branch (rare; would mean flow init ran but
-        // pointed HEAD elsewhere) stays accessible for the first
-        // commit.
-        if self.store.refs.resolve(&head_ref)?.is_none() {
-            return Ok(());
-        }
-        let (prefix, flow_kind) = if short == model.main {
-            (&model.hotfix_prefix, "hotfix")
-        } else {
-            (&model.feature_prefix, "feature")
-        };
-        Err(crate::machine::Failure::refusal(
-            "precondition_failed",
-            format!(
-                "refusing to {verb} directly on protected branch '{short}'.\n\
-             alt's collaboration model is git-flow; topic branches are how work merges \
-             back. To carry your staged changes onto a topic branch right now:\n\
-             \n\
-             \x20 alt switch -c {prefix}<name>\n\
-             \n\
-             Or formally via flow (requires a clean index first):\n\
-             \x20 alt flow {flow_kind} start <name>\n\
-             \n\
-             (override with ALT_PROTECTED_OVERRIDE=1 only for emergency recovery — \
-             not for normal work.)"
-            ),
-        )
-        .into())
     }
 
     /// Reject a ref change that would be a non-fast-forward (or branch
@@ -888,32 +805,11 @@ impl<'a> NativeRepo<'a> {
         Ok(Some(signed))
     }
 
-    /// Walks `new`'s ancestor chain to see whether `old` appears (using the
-    /// repository's git object graph via the open `Repository`). Used by
+    /// Whether `old` is `new` or leads to it, read from the repository's
+    /// git object graph no further than where the two part. Used by
     /// [`ensure_no_force`] for the non-fast-forward check.
     fn is_ancestor(&self, old: ObjectId, new: ObjectId) -> Res<bool> {
-        if old == new {
-            return Ok(true);
-        }
-        let repo = self.store.git_view()?;
-        let mut seen = std::collections::HashSet::new();
-        let mut stack = vec![new];
-        while let Some(c) = stack.pop() {
-            if !seen.insert(c) {
-                continue;
-            }
-            if c == old {
-                return Ok(true);
-            }
-            let obj = repo
-                .read_object(&c)?
-                .ok_or_else(|| format!("missing commit {c}"))?;
-            let commit = alt_git_codec::Commit::parse(&obj.data)?;
-            for p in commit.parents() {
-                stack.push(p);
-            }
-        }
-        Ok(false)
+        crate::merge_base::is_ancestor(&self.store.git_view()?, old, new)
     }
 
     fn read_for(&self, w: &WorkEntry) -> Res<Vec<u8>> {
@@ -1018,192 +914,10 @@ impl<'a> NativeRepo<'a> {
         }
     }
 
-    /// `alt tag [-d <name>] [<name> [<rev>]] [-a] [-m <msg>] [--json]`.
-    /// A lightweight tag is a ref under `refs/tags/<name>` pointing
-    /// directly at the named commit (or HEAD when `rev` is omitted).
-    /// With `-a` or `-m`, an annotated tag writes a tag *object* whose
-    /// oid the ref points to instead.
-    #[allow(clippy::too_many_arguments)]
-    pub fn tag(
-        &mut self,
-        name: Option<String>,
-        rev: Option<String>,
-        delete: Option<String>,
-        annotate: bool,
-        message: Option<String>,
-        json: bool,
-        out: &mut impl Write,
-    ) -> Res<()> {
-        match (name, delete) {
-            (_, Some(target)) => self.delete_tag(&target, out),
-            (Some(new), None) => {
-                if annotate {
-                    let msg = message.ok_or("annotated tag (-a) needs a message (-m \"…\")")?;
-                    self.create_annotated_tag(&new, rev.as_deref(), &msg, out)
-                } else if let Some(msg) = message {
-                    // git treats `-m` without `-a` as implicit `-a`.
-                    self.create_annotated_tag(&new, rev.as_deref(), &msg, out)
-                } else {
-                    self.create_tag(&new, rev.as_deref(), out)
-                }
-            }
-            (None, None) => self.list_tags(json, out),
-        }
-    }
-
-    fn list_tags(&self, json: bool, out: &mut impl Write) -> Res<()> {
-        let mut tags: Vec<(String, Option<String>)> = Vec::new();
-        for (name, _) in self.store.refs.iter() {
-            if let Some(short) = name.strip_prefix("refs/tags/") {
-                // only the JSON listing shows what a tag points at
-                let oid = match json {
-                    true => self.store.refs.resolve(name)?.map(|o| o.to_string()),
-                    false => None,
-                };
-                tags.push((short.to_string(), oid));
-            }
-        }
-        tags.sort_by(|a, b| a.0.cmp(&b.0));
-        if json {
-            use crate::json::Json;
-            let arr: Vec<Json> = tags
-                .iter()
-                .map(|(name, oid)| {
-                    Json::Object(vec![
-                        ("name", Json::str(name)),
-                        (
-                            "oid",
-                            match oid {
-                                Some(o) => Json::str(o),
-                                None => Json::Null,
-                            },
-                        ),
-                    ])
-                })
-                .collect();
-            let doc = Json::Object(vec![
-                ("schema_version", Json::Num(1)),
-                ("tags", Json::Array(arr)),
-            ]);
-            doc.write(out)?;
-            out.write_all(b"\n")?;
-            return Ok(());
-        }
-        for (name, _) in &tags {
-            writeln!(out, "{name}")?;
-        }
-        Ok(())
-    }
-
-    fn create_tag(&mut self, name: &str, rev: Option<&str>, out: &mut impl Write) -> Res<()> {
-        self.ensure_tag_name(name)?;
-        let full = format!("refs/tags/{name}");
-        if self.store.refs.get(&full).is_some() {
-            return Err(format!("tag '{name}' already exists").into());
-        }
-        let target = match rev {
-            Some(spec) => {
-                let repo = self.store.git_view()?;
-                repo.rev_parse(spec)?
-                    .ok_or_else(|| format!("bad revision '{spec}'"))?
-            }
-            None => self
-                .store
-                .refs
-                .resolve(&self.head_branch()?)?
-                .ok_or("cannot tag before the first commit")?,
-        };
-        self.commit_refs_only(
-            "tag",
-            &[RefChange {
-                name: full,
-                old: None,
-                new: Some(RefTarget::Oid(target)),
-            }],
-        )?;
-        writeln!(out, "created tag '{name}' at {target}")?;
-        Ok(())
-    }
-
-    fn delete_tag(&mut self, name: &str, out: &mut impl Write) -> Res<()> {
-        let full = format!("refs/tags/{name}");
-        let old = self
-            .store
-            .refs
-            .get(&full)
-            .cloned()
-            .ok_or_else(|| format!("tag '{name}' not found"))?;
-        self.commit_refs_only(
-            "tag",
-            &[RefChange {
-                name: full,
-                old: Some(old),
-                new: None,
-            }],
-        )?;
-        writeln!(out, "deleted tag '{name}'")?;
-        Ok(())
-    }
-
-    /// `alt tag -a <name> -m <msg> [<rev>]`. Creates an annotated tag:
-    /// builds a git-canonical tag object (`object` + `type` + `tag` +
-    /// `tagger` + message), stores it under its sha1, and points
-    /// `refs/tags/<name>` at the tag object's oid (not the underlying
-    /// commit's). Unlike a lightweight tag, the ref target is a tag
-    /// object reachable via `cat-file -p`.
-    fn create_annotated_tag(
-        &mut self,
-        name: &str,
-        rev: Option<&str>,
-        message: &str,
-        out: &mut impl Write,
-    ) -> Res<()> {
-        self.ensure_tag_name(name)?;
-        let full = format!("refs/tags/{name}");
-        if self.store.refs.get(&full).is_some() {
-            return Err(format!("tag '{name}' already exists").into());
-        }
-        let target = match rev {
-            Some(spec) => {
-                let repo = self.store.git_view()?;
-                repo.rev_parse(spec)?
-                    .ok_or_else(|| format!("bad revision '{spec}'"))?
-            }
-            None => self
-                .store
-                .refs
-                .resolve(&self.head_branch()?)?
-                .ok_or("cannot tag before the first commit")?,
-        };
-        let tag_oid = self.store_tag(name, target, message)?;
-
-        self.commit_refs_only(
-            "tag",
-            &[RefChange {
-                name: full,
-                old: None,
-                new: Some(RefTarget::Oid(tag_oid)),
-            }],
-        )?;
-        writeln!(out, "created annotated tag '{name}' ({tag_oid}) → {target}")?;
-        Ok(())
-    }
-
     /// Materializes `target` into the working tree, removing tracked files in
     /// `old` that are absent from `target`, and rewrites the index to match.
     fn checkout(&mut self, old: &[WorkEntry], target: &[WorkEntry]) -> Res<()> {
         self.recoverable_checkout(old, target)
-    }
-
-    /// Removes now-empty directories from `dir` up toward the root.
-    fn prune_empty_dirs(&self, dir: Option<&Path>) {
-        let mut cur = dir;
-        while let Some(d) = cur {
-            if d == self.root || std::fs::remove_dir(d).is_err() {
-                break; // reached the root or a non-empty directory
-            }
-            cur = d.parent();
-        }
     }
 
     fn abs(&self, rel: &BString) -> Res<PathBuf> {
@@ -1250,7 +964,7 @@ impl<'a> NativeRepo<'a> {
                 format!("identity '{principal}' already exists; refuse to overwrite").into(),
             );
         }
-        let (sec, pub_) = alt_sign::SecretKey::generate();
+        let (sec, pub_) = alt_sign::SecretKey::generate()?;
         crate::durable::write(&pub_path, pub_.to_text())?;
         write_secret_file(&sec_path, sec.to_text().as_bytes())?;
         if json {
@@ -1427,7 +1141,7 @@ impl<'a> NativeRepo<'a> {
             let repo = self.store.git_view()?;
             repo.rewrite_url(&remote.url)?
         };
-        let mut transport = build_transport(&remote.name, &rewritten_url)?;
+        let mut transport = build_transport(Some(&remote.name), &rewritten_url)?;
 
         // capability advertisement — surfaces the protocol version and the
         // server's offered commands; we only need to know v2 is supported
@@ -1618,7 +1332,7 @@ impl<'a> NativeRepo<'a> {
             let repo = self.store.git_view()?;
             repo.rewrite_url(&remote.url)?
         };
-        let mut transport = build_transport(&remote.name, &rewritten_url)?;
+        let mut transport = build_transport(Some(&remote.name), &rewritten_url)?;
 
         // v1 ref advertisement: the receive-pack endpoint speaks v1 even
         // when we ask for v2 (push isn't in protocol v2 in upstream git)
@@ -1816,42 +1530,7 @@ impl<'a> NativeRepo<'a> {
         if json {
             return render_op_log_json(out, &entries, &verdicts);
         }
-        for op in &entries {
-            let (principal, verb) = Principal::parse_actor(&op.actor);
-            let kind_str = match principal.kind {
-                PrincipalKind::Human => "human",
-                PrincipalKind::Agent => "agent",
-            };
-            let session = principal.session.as_deref().unwrap_or("-");
-            let sig_tag = match verdicts.get(&op.id) {
-                Some(SigVerdict::Ok { principal }) => format!(" sig=signed-ok:{principal}"),
-                Some(SigVerdict::Unsigned) => " sig=unsigned".to_owned(),
-                Some(SigVerdict::Bad { principal }) => format!(" sig=bad-sig:{principal}"),
-                Some(SigVerdict::Untrusted { principal }) => {
-                    format!(" sig=untrusted:{principal}")
-                }
-                None => String::new(),
-            };
-            writeln!(
-                out,
-                "{ts} {kind_str}:{id} session={sess} verb={verb}{sig_tag}",
-                ts = op.timestamp_ms,
-                id = principal.id,
-                sess = session,
-            )?;
-            if let Some(tx) = parse_ref_tx_or_none(&op.payload)? {
-                for c in &tx.changes {
-                    writeln!(
-                        out,
-                        "  ref {name}: {old} -> {new}",
-                        name = c.name,
-                        old = render_target(&c.old),
-                        new = render_target(&c.new),
-                    )?;
-                }
-            }
-        }
-        Ok(())
+        op_log::render_op_log(out, &entries, &verdicts)
     }
 
     /// `alt verify`: for each `commits` oid (or each commit

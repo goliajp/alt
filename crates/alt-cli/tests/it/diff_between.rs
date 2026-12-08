@@ -163,7 +163,7 @@ fn the_daemon_and_a_parallel_workspace_compare_the_same() {
     ] {
         assert_eq!(ok(alt_daemon(&pair.alt, args)), ok(alt(&pair.alt, args)));
     }
-    let trees = alt_os::temp::tempdir().unwrap();
+    let trees = crate::scene::Scene::new();
     let tree = trees.path().join("ws");
     ok(alt(
         &pair.alt,

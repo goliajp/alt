@@ -15,7 +15,7 @@ fn a_signed_push_by_an_account_is_held_to_the_policy_of_the_key_and_of_the_accou
     let root = dir.join("root");
     let docs = root.join("docs");
     repository(&docs);
-    let (sec, public) = alt_sign::SecretKey::generate();
+    let (sec, public) = alt_sign::SecretKey::generate().unwrap();
     fs::create_dir_all(docs.join(".alt/trust")).unwrap();
     fs::write(docs.join(".alt/trust/dave.pub"), public.to_text()).unwrap();
     let policy =

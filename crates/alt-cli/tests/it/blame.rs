@@ -3,7 +3,7 @@
 
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()
@@ -92,7 +92,7 @@ fn blame_missing_file_fails_clearly() {
 
 fn git(repo: &Path, date: u32, args: &[&str]) -> String {
     let stamp = format!("@{date} +0000");
-    let out = Command::new("git")
+    let out = alt_testutil::git_command()
         .arg("-C")
         .arg(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")

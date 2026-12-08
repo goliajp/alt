@@ -55,7 +55,7 @@ fn staged_and_lost(dir: &Path) -> String {
 
 #[test]
 fn a_commit_refuses_an_index_entry_whose_blob_is_not_stored() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     let head = staged_and_lost(dir);
     let commit = alt(dir, &["commit", "-m", "second"]);
@@ -76,7 +76,7 @@ fn a_commit_refuses_an_index_entry_whose_blob_is_not_stored() {
 
 #[test]
 fn an_amended_commit_refuses_it_too() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     let head = staged_and_lost(dir);
     let amend = alt(dir, &["commit", "--amend", "-m", "first, again"]);
@@ -87,7 +87,7 @@ fn an_amended_commit_refuses_it_too() {
 
 #[test]
 fn the_check_reports_the_entries_of_every_workspace() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path().join("main");
     fs::create_dir(&dir).unwrap();
     let other = tmp.path().join("other");
@@ -121,7 +121,7 @@ fn the_check_reports_the_entries_of_every_workspace() {
 /// abandons it, and puts back the index from before the add.
 #[test]
 fn recovery_does_not_complete_an_add_whose_blob_is_not_stored() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     staged_and_lost(dir);
     remove_final_log_frame(dir);
@@ -193,7 +193,7 @@ fn left_out(out: &std::process::Output, ops: usize) -> bool {
 /// the index is the old one. No recovery is asked for.
 #[test]
 fn an_add_cut_before_its_sync_is_passed_over_and_discarded() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     let index = add_never_synced(dir, || ());
     // neither the index nor the completion was written
@@ -231,7 +231,7 @@ fn an_add_cut_before_its_sync_is_passed_over_and_discarded() {
 /// repository out without it, and the next writer cuts all of it.
 #[test]
 fn what_follows_an_add_that_was_never_synced_goes_with_it() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = &tmp.path().join("repo");
     fs::create_dir(dir).unwrap();
     add_never_synced(dir, || drop(ok(alt(dir, &["tag", "v1"]))));
@@ -272,13 +272,17 @@ fn what_follows_an_add_that_was_never_synced_goes_with_it() {
 /// command that only reads back to the client, which answers without it.
 #[test]
 fn a_daemon_answers_no_reader_from_an_add_that_was_never_synced() {
-    let tmp = alt_os::temp::tempdir().unwrap();
+    let tmp = crate::scene::Scene::new();
     let dir = tmp.path();
     add_never_synced(dir, || drop(ok(alt(dir, &["tag", "v1"]))));
+    // the daemon is not to leave while it is idle between the commands,
+    // however long they take: it is ended with the scene
     let served = |args: &[&str]| {
         let mut command = alt_command(dir, args);
-        command.env_remove("ALT_NO_DAEMON");
-        command.env("ALT_DAEMON_IDLE_MS", "6000").output().unwrap()
+        command
+            .env_remove("ALT_NO_DAEMON")
+            .env_remove("ALT_DAEMON_IDLE_MS");
+        command.output().unwrap()
     };
     ok(served(&["branch"]));
     let daemon = fs::read(dir.join(".alt/daemon.meta")).unwrap();
@@ -302,7 +306,7 @@ fn a_daemon_answers_no_reader_from_an_add_that_was_never_synced() {
 #[test]
 fn the_command_that_cuts_names_the_files_whose_blobs_went_and_no_others() {
     for lost in [Lost::Everything, Lost::Payloads, Lost::NotesCommit] {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let dir = tmp.path();
         power_cut(dir, lost);
         let cut = alt(dir, &["tag", "after"]);
@@ -349,7 +353,7 @@ fn the_command_that_cuts_names_the_files_whose_blobs_went_and_no_others() {
 #[test]
 fn files_staged_and_lost_are_stored_again_however_many_are_named() {
     for count in [3, 40] {
-        let tmp = alt_os::temp::tempdir().unwrap();
+        let tmp = crate::scene::Scene::new();
         let dir = tmp.path();
         ok(alt(dir, &["init"]));
         fs::write(dir.join("a.txt"), "one\n").unwrap();
@@ -371,7 +375,7 @@ fn files_staged_and_lost_are_stored_again_however_many_are_named() {
 }
 
 fn git(repo: &Path, args: &[&str]) -> String {
-    let out = std::process::Command::new("git")
+    let out = alt_testutil::git_command()
         .arg("-C")
         .arg(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -423,10 +427,7 @@ fn tree_of(head: &str) -> &str {
 #[test]
 fn a_text_file_whose_staged_blob_is_lost_is_added_again_as_a_new_file_is() {
     for edit in ["", "three\r\n"] {
-        let (ours, theirs) = (
-            alt_os::temp::tempdir().unwrap(),
-            alt_os::temp::tempdir().unwrap(),
-        );
+        let (ours, theirs) = (crate::scene::Scene::new(), crate::scene::Scene::new());
         let (dir, reference) = (ours.path(), theirs.path());
         crlf_staged_and_lost(dir);
         crlf_staged_and_lost_in_git(reference);
@@ -449,10 +450,7 @@ fn a_text_file_whose_staged_blob_is_lost_is_added_again_as_a_new_file_is() {
 
 #[test]
 fn status_reads_a_changed_text_file_whose_staged_blob_is_lost() {
-    let (ours, theirs) = (
-        alt_os::temp::tempdir().unwrap(),
-        alt_os::temp::tempdir().unwrap(),
-    );
+    let (ours, theirs) = (crate::scene::Scene::new(), crate::scene::Scene::new());
     let (dir, reference) = (ours.path(), theirs.path());
     crlf_staged_and_lost(dir);
     crlf_staged_and_lost_in_git(reference);

@@ -22,6 +22,34 @@ fn ensure(path: &Path, bytes: &[u8]) -> Result<()> {
     }
 }
 
+/// The lock of an initialization, let go of by unlocking it where this
+/// is dropped: closed alone, it would stay held for as long as a child
+/// another thread makes at that moment has it open.
+struct Initializing(std::fs::File);
+
+impl Initializing {
+    fn begin(directory: &std::path::Path) -> Result<Self> {
+        let lock = OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .read(true)
+            .write(true)
+            .mode(0o600)
+            .custom_flags(alt_os::sys::O_NOFOLLOW | alt_os::sys::O_CLOEXEC)
+            .open(directory.join("initialize.lock"))
+            .map_err(|_| Error::File)?;
+        lock.try_lock()
+            .map_err(|_| Error::Config("initialization already running"))?;
+        Ok(Initializing(lock))
+    }
+}
+
+impl Drop for Initializing {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
 pub fn initialize(
     spec_path: &Path,
     directory: &Path,
@@ -69,17 +97,7 @@ pub fn initialize(
             .check_restored_backup(&recovery.backup.manifest_digest)?;
         return Ok(config);
     }
-    let lock = OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .read(true)
-        .write(true)
-        .mode(0o600)
-        .custom_flags(alt_os::sys::O_NOFOLLOW | alt_os::sys::O_CLOEXEC)
-        .open(directory.join("initialize.lock"))
-        .map_err(|_| Error::File)?;
-    lock.try_lock()
-        .map_err(|_| Error::Config("initialization already running"))?;
+    let _initializing = Initializing::begin(&directory)?;
     let intent = directory.join("provision.json");
     if intent.symlink_metadata().is_err() {
         for entry in std::fs::read_dir(&directory).map_err(|_| Error::File)? {
@@ -220,4 +238,46 @@ pub fn prepare_recovery(
         &alt_json::to_vec_pretty(&config).map_err(|_| Error::File)?,
     )?;
     Ok(config)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Initializing;
+
+    /// Takes the lock of an initialization and lets go of it, again and
+    /// again, while other threads make children. Run by the test beneath
+    /// it in a process of its own: the children would hold for a moment
+    /// whatever the tests beside it have open.
+    #[test]
+    #[ignore = "run by the test beneath it, in a process of its own"]
+    fn locks_let_go_beside_children_being_made() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        if std::env::var_os("ALT_LOCK_WINDOW").is_none() {
+            return;
+        }
+        let dir = alt_os::temp::tempdir().unwrap();
+        let done = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    while !done.load(Ordering::Relaxed) {
+                        alt_os::process::Command::new("true").status().unwrap();
+                    }
+                });
+            }
+            let all = (0..3000).all(|_| Initializing::begin(dir.path()).is_ok());
+            done.store(true, Ordering::Relaxed);
+            assert!(all, "the lock was found held while nobody held it");
+        });
+    }
+
+    #[test]
+    fn the_lock_of_an_initialization_is_free_at_once_while_children_are_being_made() {
+        let mut alone = alt_os::process::Command::new(std::env::current_exe().unwrap());
+        let named = "operator::provision::tests::locks_let_go_beside_children_being_made";
+        alone.args(["--ignored", "--exact", named]);
+        let out = alone.env("ALT_LOCK_WINDOW", "1").output().unwrap();
+        let said = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success() && said.contains("1 passed"), "{said}");
+    }
 }

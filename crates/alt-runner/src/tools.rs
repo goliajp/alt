@@ -1,11 +1,11 @@
 use crate::{Error, Result, capture_file};
 use alt_input::ToolIdentity;
+use alt_os::process::{Command, Stdio};
 use alt_task::{Artifact, Termination};
 use std::{
     collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
     time::Duration,
 };
 
@@ -67,7 +67,6 @@ fn version(
         }
         return Ok(format!("input:{digest}"));
     }
-    use std::os::unix::process::CommandExt;
     let mut stdout = alt_os::temp::NamedTempFile::new()?;
     let mut stderr = alt_os::temp::NamedTempFile::new()?;
     let mut child = Command::new(path)
@@ -198,7 +197,6 @@ pub(crate) fn observe_external(
         if let Some(argv) = probes.get(&expected.provider)
             && let Some(program) = argv.first().and_then(|name| bindings.get(name))
         {
-            use std::os::unix::process::CommandExt;
             let stdout = alt_os::temp::NamedTempFile::new_in(control)?;
             let stderr = alt_os::temp::NamedTempFile::new_in(control)?;
             let mut child = Command::new(program)

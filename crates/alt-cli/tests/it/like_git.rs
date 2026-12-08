@@ -2,8 +2,12 @@
 //! one identity and one date, so that the same history gives the same
 //! commit ids in both.
 
+use alt_os::process::Command;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
+
+mod state;
+pub use state::{export, files, heads, index, index_at};
 
 pub const SIGNING: [(&str, &str); 6] = [
     ("GIT_AUTHOR_NAME", "tester"),
@@ -35,6 +39,23 @@ pub fn alt_daemon(repo: &Path, args: &[&str]) -> Output {
         .unwrap()
 }
 
+/// `alt` run by the daemon of the repository, and by nothing else: a
+/// command the client ran by itself fails here.
+pub fn alt_served(repo: &Path, args: &[&str]) -> Output {
+    let points = repo.join(".alt/served");
+    let served = || {
+        let passed = std::fs::read_to_string(&points).unwrap_or_default();
+        passed.lines().filter(|point| *point == "served").count()
+    };
+    let before = served();
+    let mut alt = alt_in(repo, args);
+    alt.env("ALT_DAEMON_IDLE_MS", "1500");
+    alt.env("ALT_CRASH_POINT", format!("list:{}", points.display()));
+    let out = alt.output().unwrap();
+    assert!(served() > before, "{args:?} was not run by the daemon");
+    out
+}
+
 /// The names `workspace list` gives, without the places beside them: a
 /// place is named at random and may hold any short name.
 pub fn workspaces(listed: &str) -> Vec<&str> {
@@ -43,7 +64,7 @@ pub fn workspaces(listed: &str) -> Vec<&str> {
 }
 
 pub fn git(repo: &Path, args: &[&str]) -> Output {
-    Command::new("git")
+    alt_testutil::git_command()
         .current_dir(repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -62,7 +83,10 @@ pub fn git(repo: &Path, args: &[&str]) -> Output {
 
 /// The version of the git the tests run beside, as major and minor.
 pub fn git_version() -> (u32, u32) {
-    let said = ok(Command::new("git").arg("--version").output().unwrap());
+    let said = ok(alt_testutil::git_command()
+        .arg("--version")
+        .output()
+        .unwrap());
     let mut parts = said.trim_start_matches("git version ").split('.');
     let mut next = || parts.next().unwrap().trim().parse().unwrap();
     (next(), next())
@@ -92,23 +116,23 @@ pub fn fails(o: Output, code: i32) -> String {
 
 /// A directory with a repository of each kind in it, both empty.
 pub struct Pair {
-    _dir: alt_os::temp::TempDir,
+    _dir: crate::scene::Scene,
     pub alt: PathBuf,
     pub git: PathBuf,
 }
 
 impl Pair {
     pub fn new() -> Self {
-        Self::in_directory(alt_os::temp::tempdir().unwrap())
+        Self::in_directory(crate::scene::Scene::new())
     }
 
     /// The pair in a directory made in `place`, for the file system
     /// `place` is on.
     pub fn new_in(place: &Path) -> Self {
-        Self::in_directory(alt_os::temp::tempdir_in(place).unwrap())
+        Self::in_directory(crate::scene::Scene::new_in(place))
     }
 
-    fn in_directory(dir: alt_os::temp::TempDir) -> Self {
+    fn in_directory(dir: crate::scene::Scene) -> Self {
         let (a, g) = (dir.path().join("alt"), dir.path().join("git"));
         std::fs::create_dir_all(&a).unwrap();
         std::fs::create_dir_all(&g).unwrap();
@@ -161,7 +185,7 @@ impl Pair {
             .output()
             .unwrap();
         ok(committed);
-        let committed = Command::new("git")
+        let committed = alt_testutil::git_command()
             .current_dir(&self.git)
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -185,7 +209,7 @@ impl Pair {
             .output()
             .unwrap();
         ok(merged);
-        let merged = Command::new("git")
+        let merged = alt_testutil::git_command()
             .current_dir(&self.git)
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -221,6 +245,30 @@ impl Pair {
         git_said
     }
 
+    /// How the same command differs between the two, where it does: in
+    /// its status, or in what it prints where git ends well. What each
+    /// says of a command git refuses is its own.
+    pub fn differs(&self, args: &[&str]) -> Option<String> {
+        let (a, g) = self.run(args);
+        let text = |o: &Output| String::from_utf8_lossy(&o.stdout).into_owned();
+        // git ends a command it cannot read with 129, and alt with 2
+        let ended = match (a.status.code(), g.status.code()) {
+            (Some(2), Some(129)) => true,
+            (alt, git) => alt == git,
+        };
+        let same = ended && (!g.status.success() || text(&a) == text(&g));
+        let told = || {
+            format!(
+                "{args:?}\n alt {:?} {:?}\n git {:?} {:?}\n",
+                a.status.code(),
+                text(&a),
+                g.status.code(),
+                text(&g)
+            )
+        };
+        (!same).then(told)
+    }
+
     /// Runs the same command in both, whatever it ends with.
     pub fn run(&self, args: &[&str]) -> (Output, Output) {
         (alt(&self.alt, args), git(&self.git, args))
@@ -232,86 +280,4 @@ impl Pair {
         assert_eq!(files(&self.alt), files(&self.git));
         assert_eq!(heads(&self.alt), heads(&self.git));
     }
-}
-
-/// The alt repository at `repo` as a git repository, in a directory of
-/// its own.
-pub fn export(repo: &Path) -> alt_os::temp::TempDir {
-    let out = alt_os::temp::tempdir().unwrap();
-    let target = out.path().join("exported");
-    ok(alt(repo, &["export", target.to_str().unwrap()]));
-    out
-}
-
-/// The index of the default workspace as `git ls-files -s` prints it.
-/// The index file is git's own format, and an export leaves it behind.
-pub fn index(repo: &Path) -> String {
-    index_at(repo, &repo.join(".alt/index"))
-}
-
-pub fn index_at(repo: &Path, index: &Path) -> String {
-    let out = export(repo);
-    let listed = Command::new("git")
-        .current_dir(out.path().join("exported"))
-        .env("GIT_INDEX_FILE", index)
-        .args(["ls-files", "-s"])
-        .output()
-        .unwrap();
-    ok(listed)
-}
-
-/// Every branch with the commit it is at, and the branch HEAD names.
-pub fn heads(repo: &Path) -> String {
-    let exported;
-    let repo = match repo.join(".alt").exists() {
-        true => {
-            exported = export(repo);
-            exported.path().join("exported")
-        }
-        false => repo.to_owned(),
-    };
-    let refs = ok(git(
-        &repo,
-        &[
-            "for-each-ref",
-            "--format=%(refname) %(objectname)",
-            "refs/heads",
-        ],
-    ));
-    format!("{refs}{}", ok(git(&repo, &["symbolic-ref", "HEAD"])))
-}
-
-/// Every file of the working tree at `root` with its content and whether
-/// it can be executed, the control directory left out.
-pub fn files(root: &Path) -> Vec<(String, String, bool)> {
-    use std::os::unix::fs::PermissionsExt;
-    let mut found = Vec::new();
-    let mut stack = vec![root.to_owned()];
-    while let Some(dir) = stack.pop() {
-        for entry in std::fs::read_dir(&dir).unwrap() {
-            let path = entry.unwrap().path();
-            let name = path.file_name().unwrap();
-            if name == ".alt" || name == ".git" {
-                continue;
-            }
-            let meta = std::fs::symlink_metadata(&path).unwrap();
-            if meta.is_dir() {
-                stack.push(path);
-                continue;
-            }
-            let rel = path
-                .strip_prefix(root)
-                .unwrap()
-                .to_str()
-                .unwrap()
-                .to_owned();
-            let content = match meta.file_type().is_symlink() {
-                true => format!("-> {}", std::fs::read_link(&path).unwrap().display()),
-                false => String::from_utf8_lossy(&std::fs::read(&path).unwrap()).into_owned(),
-            };
-            found.push((rel, content, meta.permissions().mode() & 0o100 != 0));
-        }
-    }
-    found.sort();
-    found
 }

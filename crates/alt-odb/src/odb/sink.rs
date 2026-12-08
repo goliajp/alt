@@ -97,11 +97,12 @@ impl OdbSink {
         }
         // a rewind holds the append lock exclusively: it is over or has not
         // begun, and the marker's generation tells which
-        let lock = OpenOptions::new().write(true).open(&self.lock_path)?;
-        lock_shared(&lock)?;
+        let lock = crate::lock::Held(OpenOptions::new().write(true).open(&self.lock_path)?);
+        let lock = &lock.0;
+        lock_shared(lock)?;
         let eof = (pack || blobmap || tier1 || map).then_some(lens);
         if let Some(whole) = synced::record(&self.durable_path, generation, lens, eof)? {
-            head::note_synced(&lock, whole);
+            head::note_synced(lock, whole);
         }
         Ok(())
     }

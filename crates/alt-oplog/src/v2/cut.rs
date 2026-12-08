@@ -187,11 +187,11 @@ impl Log {
         let bytes = self.composer().checkpoint(&mut state, Some(cut))?;
         self.put(&bytes, state)?;
         cut_reached(2)?;
-        crate::v2::fsync(&self.file)?;
+        crate::v2::fsync(&*self.file.file()?)?;
         cut_reached(3)?;
-        self.file.set_len(self.state.end)?;
+        self.file.file()?.set_len(self.state.end)?;
         cut_reached(4)?;
-        crate::v2::fsync(&self.file)?;
+        crate::v2::fsync(&*self.file.file()?)?;
         cut_reached(5)?;
         Ok(())
     }
@@ -288,8 +288,8 @@ impl Log {
     /// disk before a byte of its checkpoint is, and `tail` speaks of
     /// the log as it is once cut.
     fn tell_cut(&self, cut: Mark, tail: &Tail, held: &Held) -> Result<(), OpLogError> {
-        cut.write(&self.file)?;
-        crate::v2::fsync(&self.file)?;
+        cut.write(&*self.file.file()?)?;
+        crate::v2::fsync(&*self.file.file()?)?;
         tail.write(&self.beside(), held)?;
         cut_reached(1)?;
         Ok(())

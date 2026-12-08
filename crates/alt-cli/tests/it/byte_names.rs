@@ -59,7 +59,7 @@ fn has(said: &[u8], part: &[u8]) -> bool {
 
 /// Every entry of the index at `index`, as git lists it byte for byte.
 pub(crate) fn entries(trees: &Trees, index: &Path) -> Vec<u8> {
-    let listed = std::process::Command::new("git")
+    let listed = alt_testutil::git_command()
         .current_dir(trees.at("git"))
         .env("GIT_INDEX_FILE", index)
         .args(["ls-files", "-s", "-z"])

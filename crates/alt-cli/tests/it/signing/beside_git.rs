@@ -109,7 +109,7 @@ const CASES: &[Case] = &[
 #[test]
 fn both_are_named_as_git_names_them() {
     for (number, case) in CASES.iter().enumerate() {
-        let dir = alt_os::temp::tempdir().unwrap();
+        let dir = crate::scene::Scene::new();
         let outside = dir.path().join("outside");
         std::fs::write(&outside, case.outside).unwrap();
         let mut env = vec![("GIT_CONFIG_GLOBAL", outside.to_str().unwrap())];
@@ -187,7 +187,7 @@ const STEPS: &[(&[&str], &[&str], &str, &str)] = &[
 
 #[test]
 fn an_author_is_kept_and_a_committer_written_as_git_does() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let theirs = dir.path().join("git");
     std::fs::create_dir(&theirs).unwrap();
     ok(git(&theirs, &[], &["init", "-q", "-b", "main", "."]));
@@ -220,7 +220,7 @@ fn an_author_is_kept_and_a_committer_written_as_git_does() {
 
 #[test]
 fn a_merge_commit_is_by_both_as_git_writes_it() {
-    let dir = alt_os::temp::tempdir().unwrap();
+    let dir = crate::scene::Scene::new();
     let theirs = dir.path().join("git");
     std::fs::create_dir(&theirs).unwrap();
     ok(git(&theirs, &[], &["init", "-q", "-b", "main", "."]));

@@ -19,7 +19,7 @@ impl OpLog {
             return Ok(full);
         }
         // the records before the anchor never change; no lock needed
-        let data = read_at(&self.file, 0, base.end as usize)?;
+        let data = read_at(&*self.file.file()?, 0, base.end as usize)?;
         check_header(&data)?;
         let mut all = Vec::new();
         let replayed = replay_records(&data, HEADER_LEN.min(data.len()), ROOT, &mut all)?;
@@ -87,13 +87,17 @@ impl OpLog {
         let closes = CHECKSUM_LEN as u64;
         if anchor.end > base.start
             || anchor.end < closes
-            || read_at(&self.file, anchor.end - closes, CHECKSUM_LEN)?
+            || read_at(&*self.file.file()?, anchor.end - closes, CHECKSUM_LEN)?
                 != anchor.op.0[..CHECKSUM_LEN]
         {
             return Ok(None);
         }
         // the first record read names the anchor's op as its parent, in full
-        let data = read_at(&self.file, anchor.end, (base.end - anchor.end) as usize)?;
+        let data = read_at(
+            &*self.file.file()?,
+            anchor.end,
+            (base.end - anchor.end) as usize,
+        )?;
         let mut between = Vec::new();
         let Ok(replayed) = replay_records(&data, 0, anchor.op, &mut between) else {
             return Ok(None);

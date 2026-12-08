@@ -7,6 +7,7 @@ impl OpLog {
     /// An independent fsync handle on the log file, for the daemon's
     /// off-write-path fsync.
     pub fn sync_handle(&self) -> Result<OpLogSink, OpLogError> {
+        let _busy = self.busy();
         Ok(OpLogSink(match &self.0 {
             Inner::V1(log) => SinkOf::V1(log.sync_handle()?),
             Inner::V2(log) => SinkOf::V2(log.sync_handle()?),
@@ -36,12 +37,21 @@ enum SinkOf {
 }
 
 impl OpLogSink {
+    /// An operation on the sink, as on a handle.
+    fn busy(&self) -> crate::lease::Busy {
+        match &self.0 {
+            SinkOf::V1(sink) => sink.file.busy(),
+            SinkOf::V2(sink) => sink.file.busy(),
+        }
+    }
+
     /// The first half of [`Self::fsync`]: what the handle's appends
     /// reached, with what the ops before them that nobody recorded as
     /// synced name synced first. That takes locks of its own: the caller
     /// holds none that comes after them, and takes what it needs for the
     /// fsync afterwards.
     pub fn reached(&self) -> Result<Reached, OpLogError> {
+        let _busy = self.busy();
         Ok(Reached(match &self.0 {
             SinkOf::V1(sink) => ReachedOf::V1(sink.reached()?),
             SinkOf::V2(sink) => ReachedOf::V2(sink.reached()?),
@@ -51,6 +61,7 @@ impl OpLogSink {
     /// The second half: fsyncs the log and records it as synced up to
     /// where `reached` says the handle's appends ended.
     pub fn fsync_to(&self, reached: Reached) -> Result<(), OpLogError> {
+        let _busy = self.busy();
         match (&self.0, reached.0) {
             (SinkOf::V1(sink), ReachedOf::V1(reached)) => sink.fsync_to(reached),
             (SinkOf::V2(sink), ReachedOf::V2(reached)) => sink.fsync_to(reached),
@@ -63,6 +74,7 @@ impl OpLogSink {
     /// caller: where one of them was cut it tells so
     /// ([`OpLogError::CutBack`]), once.
     pub fn fsync(&self) -> Result<(), OpLogError> {
+        let _busy = self.busy();
         match &self.0 {
             SinkOf::V1(sink) => sink.fsync(),
             SinkOf::V2(sink) => sink.fsync_to(sink.reached()?),
@@ -79,6 +91,7 @@ impl OpLogSink {
     /// ([`OpLog::sync_for`]): it syncs the records itself, and what it
     /// answers is final.
     pub fn fsync_for(&self, ticket: &Ticket) -> Result<Answer, OpLogError> {
+        let _busy = self.busy();
         match &self.0 {
             SinkOf::V1(sink) => sink.fsync().map(|()| Answer::Synced),
             SinkOf::V2(sink) => sink.fsync_for(ticket),
@@ -90,6 +103,7 @@ impl OpLogSink {
     /// fsync was made for. One failure of that fsync that found records
     /// cut tells every caller whose ticket holds one of them.
     pub fn answer(&self, ticket: &Ticket) -> Result<Answer, OpLogError> {
+        let _busy = self.busy();
         match &self.0 {
             SinkOf::V1(_) => Ok(Answer::Synced),
             SinkOf::V2(sink) => sink.answer(ticket),

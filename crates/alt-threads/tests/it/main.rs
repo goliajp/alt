@@ -15,8 +15,8 @@ macro_rules! tests {
 
 mod slices;
 
+use alt_os::process::{Command, Stdio};
 use alt_threads::join;
-use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Set for the copy of this program that overflows a pool thread.

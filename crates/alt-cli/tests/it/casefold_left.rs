@@ -10,6 +10,19 @@ use crate::casefold_meet::{MEET, imported, nothing_pending, put, source};
 use crate::casefold_wider::cut;
 use crate::like_git::{alt, alt_daemon, git, heads, index, ok, workspaces};
 
+mod edited;
+mod entered;
+mod gone;
+mod indexed;
+mod matrix;
+mod respelt;
+mod served;
+mod spelt;
+mod staged;
+mod stopped;
+#[cfg(target_os = "linux")]
+mod watched;
+
 /// The paths a warning of paths that collided names, sorted.
 fn warned(text: &str) -> Vec<String> {
     let at = text.find("warning: the following paths have collided");
@@ -37,7 +50,7 @@ fn a_clone_says_which_paths_met_as_an_import_does() {
     ok(git(root, &["commit", "-q", "-m", "two files"]));
     ok(git(root, &["branch", "-f", "main", "both"]));
     let url = crate::wire_test_server::spawn(root.to_owned());
-    let held = alt_os::temp::tempdir_in(place()).unwrap();
+    let held = crate::scene::Scene::new_in(place());
     let met = ["'D/y'", "'X'", "'d'", "'x'"];
     let said = ok(alt(held.path(), &["clone", &url, "a"]));
     assert_eq!(warned(&said), met);
@@ -80,10 +93,10 @@ fn not_made(repo: &Path, name: &str, tree: &Path, branch: &str) {
     assert_eq!(code(&out), Some(1), "{}", err(&out));
     assert!(err(&out).contains(MEET), "{}", err(&out));
     let listed = ok(alt(repo, &["workspace", "list"]));
-    assert!(!workspaces(&listed).contains(&name), "{listed}");
+    assert_eq!(workspaces(&listed), ["default"], "{name}: {listed}");
     assert!(!repo.join(".alt/workspaces").join(name).exists());
-    let left: Vec<_> = std::fs::read_dir(tree).unwrap().collect();
-    assert!(left.is_empty(), "{left:?}");
+    // nothing is made where the tree was to be, nor above it
+    assert!(!tree.exists(), "{}", tree.display());
     assert_eq!(heads(repo), at);
 }
 
@@ -103,10 +116,10 @@ fn a_workspace_is_not_made_of_a_tree_whose_names_meet() {
     clean(&tree, false);
     // the store where case is told apart, the tree where it is not
     ok(git(source.path(), &["switch", "-q", "main"]));
-    let plain = alt_os::temp::tempdir().unwrap();
+    let plain = crate::scene::Scene::new();
     let apart = plain.path().join("r");
     ok(alt(source.path(), &["import", apart.to_str().unwrap()]));
-    let folding = alt_os::temp::tempdir_in(place()).unwrap();
+    let folding = crate::scene::Scene::new_in(place());
     not_made(&apart, "ws", &folding.path().join("tree"), "both");
     // and the other way round, where both paths have their own names
     let tree = plain.path().join("tree");
@@ -117,17 +130,29 @@ fn a_workspace_is_not_made_of_a_tree_whose_names_meet() {
     clean(&tree, false);
 }
 
+/// The names in the directory `dir`, sorted.
+fn listed(dir: &Path) -> Vec<String> {
+    let names = std::fs::read_dir(dir).unwrap();
+    let names = names.map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned());
+    let mut names: Vec<String> = names.collect();
+    names.sort();
+    names
+}
+
+/// A workspace whose tree is of the kind of the directory it keeps what
+/// is its own in: a command asks there, and puts nothing in the tree.
 #[test]
 #[ignore = "needs ALT_CASEFOLD_DIR: a directory on a file system that takes names differing in case for one"]
-fn what_a_command_cut_short_left_to_ask_in_is_no_part_of_the_tree_and_goes() {
+fn what_a_command_cut_short_left_to_ask_in_is_nowhere_in_the_tree() {
     let source = source();
     let root = source.path();
-    // a branch that brings two names into one directory: they are asked about
+    // a branch that brings a name with a letter beyond the plain ones: it is asked about
     ok(git(root, &["switch", "-q", "-c", "two", "main"]));
-    put(root, "p", "p\n");
+    put(root, "\u{e9}", "p\n");
     put(root, "q", "q\n");
     ok(git(root, &["add", "-A"]));
     ok(git(root, &["commit", "-q", "-m", "two"]));
+    // and one with a path under the name alt once kept to itself
     ok(git(root, &["switch", "-q", "-c", "named", "main"]));
     put(root, ".alt-names-asked/x", "x\n");
     ok(git(root, &["add", "-A"]));
@@ -137,7 +162,10 @@ fn what_a_command_cut_short_left_to_ask_in_is_no_part_of_the_tree_and_goes() {
     let tree = held.path().join("tree");
     let add = ["workspace", "add", "ws", tree.to_str().unwrap(), "side"];
     ok(alt(&repo, &add));
-    let left = tree.join(".alt-names-asked");
+    ok(alt(&tree, &["merge", "named"]));
+    assert_eq!(read(&tree, ".alt-names-asked/x"), "x\n");
+    let own = repo.join(".alt/workspaces/ws");
+    let there = listed(&tree);
     // cut short while it asks
     let list = held.path().join("points");
     let whole = cut(
@@ -149,37 +177,25 @@ fn what_a_command_cut_short_left_to_ask_in_is_no_part_of_the_tree_and_goes() {
     let points = std::fs::read_to_string(&list).unwrap();
     let asks = points.lines().position(|point| point == "names asked");
     let asks = asks.unwrap_or_else(|| panic!("{points}")) + 1;
-    assert!(!left.exists());
-    ok(alt(&tree, &["reset", "--hard", "main"]));
-    let cut_short = || {
-        let killed = cut(&tree, &["merge", "two"], &asks.to_string());
-        assert_eq!(code(&killed), None);
-        assert!(left.join("p").exists());
-    };
-    cut_short();
+    ok(alt(&tree, &["reset", "--hard", "HEAD~1"]));
+    let killed = cut(&tree, &["merge", "two"], &asks.to_string());
+    assert_eq!(code(&killed), None);
+    assert!(own.join("names-asked/a").exists());
+    assert_eq!(listed(&tree), there);
     assert_eq!(ok(alt(&tree, &["operation", "pending"])), "");
-    // what it left is no part of the tree
     clean(&tree, false);
-    clean(&tree, true);
-    // a command that writes clears it away, though it asks nothing
-    ok(alt(&tree, &["add", "-A"]));
-    assert!(!left.exists());
-    clean(&tree, false);
-    cut_short();
-    let none = ok(alt(&tree, &["stash", "-u"]));
-    assert!(none.contains("No local changes to save"), "{none}");
-    assert_eq!(ok(alt(&repo, &["stash", "list"])), "");
-    // and no path is checked out or staged under its name
-    cut_short();
-    let named = alt(&tree, &["add", ".alt-names-asked/p"]);
-    assert_eq!(code(&named), Some(128), "{}", err(&named));
-    let named = alt(&tree, &["merge", "named"]);
-    assert_eq!(code(&named), Some(128));
-    assert!(err(&named).contains("invalid path"), "{}", err(&named));
-    clean(&tree, false);
+    // the next command that asks does so where the other left off
     ok(alt(&tree, &["merge", "two"]));
     assert_eq!(read(&tree, "q"), "q\n");
-    assert!(!left.exists());
+    assert!(!own.join("names-asked").exists());
+    // and the path under that name is a path like any other
+    assert_eq!(read(&tree, ".alt-names-asked/x"), "x\n");
+    put(&tree, ".alt-names-asked/x", "changed\n");
+    let state = told(&ok(alt(&tree, &["status"])));
+    let changed = "modified: .alt-names-asked/x".to_owned();
+    assert!(state.contains(&changed), "{state:?}");
+    ok(alt(&tree, &["add", ".alt-names-asked/x"]));
+    ok(alt(&tree, &["commit", "-m", "changed"]));
     clean(&tree, false);
 }
 

@@ -16,7 +16,12 @@ impl NativeRepo<'_> {
     /// once more as the checkout writes it, a few times: where a file
     /// takes longer to write than the clock to tick, there is no such
     /// change, and the command fails saying so.
-    pub(super) fn changed_in_its_tick(&self, path: &BString, state: &Option<FileState>) -> Res<()> {
+    pub(super) fn changed_in_its_tick(
+        &self,
+        path: &BString,
+        state: &Option<FileState>,
+        modes: &super::modes::Modes,
+    ) -> Res<()> {
         let asked = std::env::var_os("ALT_REWRITE_WRITTEN");
         let asked = asked.is_some_and(|named| named.as_encoded_bytes() == path.as_slice());
         if !asked || state.is_none() {
@@ -32,7 +37,7 @@ impl NativeRepo<'_> {
                 return Ok(());
             }
             self.written.borrow_mut().retain(|(noted, _)| noted != path);
-            self.apply_file_state(path, state)?;
+            self.apply_file_state(path, state, modes)?;
         }
         Err("no file was written and changed in one tick of the clock".into())
     }

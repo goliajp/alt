@@ -3,7 +3,8 @@
 //! in the content store; schema 19 kept the publication of a committed request in
 //! its stored result and in its outbox event as well; schema 20 checked a foreign
 //! key for every ref.
-use super::maintenance::{encryption_key, prepare, publish};
+use super::keys::encryption_key;
+use super::maintenance::{prepare, publish};
 use super::schema_21::{as_schema_20, refs_foreign_key};
 use super::*;
 
@@ -174,7 +175,7 @@ fn a_schema_18_instance_upgrades_in_place_and_from_its_backup() {
     assert_eq!(migrated["schema"], 25);
     assert_eq!(shape(&source.dsn), (25, 0, 0, 3, true));
     assert_eq!(copies(&source.dsn), (25, 0, 0));
-    let upgraded = Command::new(env!("CARGO_BIN_EXE_alt-server"))
+    let upgraded = alt_testutil::apart(&mut Command::new(env!("CARGO_BIN_EXE_alt-server")))
         .arg("--config")
         .arg(&next)
         .env("ALT_OPERATOR_DATABASE", &source.dsn)
@@ -255,7 +256,7 @@ fn a_schema_19_instance_upgrades_in_place_and_from_its_backup() {
     assert_eq!(migrated["migrated"], true);
     assert_eq!(migrated["schema"], 25);
     assert_eq!(copies(&source.dsn), (25, 0, 0));
-    let upgraded = Command::new(env!("CARGO_BIN_EXE_alt-server"))
+    let upgraded = alt_testutil::apart(&mut Command::new(env!("CARGO_BIN_EXE_alt-server")))
         .arg("--config")
         .arg(&next)
         .env("ALT_OPERATOR_DATABASE", &source.dsn)
@@ -345,7 +346,7 @@ fn a_schema_20_instance_upgrades_in_place_and_from_its_backup() {
     assert_eq!(migrated["schema"], 25);
     assert_eq!(copies(&source.dsn), (25, 0, 0));
     assert!(!refs_foreign_key(&source.dsn));
-    let upgraded = Command::new(env!("CARGO_BIN_EXE_alt-server"))
+    let upgraded = alt_testutil::apart(&mut Command::new(env!("CARGO_BIN_EXE_alt-server")))
         .arg("--config")
         .arg(&next)
         .env("ALT_OPERATOR_DATABASE", &source.dsn)
