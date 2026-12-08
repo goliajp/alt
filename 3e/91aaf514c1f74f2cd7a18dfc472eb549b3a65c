@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: render spreadsheet text runs in changed cells
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/xls/cells.rs
+touched: crates/alt-office-legacy/src/xls/rich.rs
+touched: crates/alt-office-odf/src/ods_look.rs
+touched: crates/alt-office-odf/src/tests/looks.rs
+touched: crates/alt-office-sheet/src/cell.rs
+touched: crates/alt-office-sheet/src/rich_runs.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-web/src/office/sheet.rs
+touched: frontend/src/components/XlsxGridDiff.tsx
+touched: frontend/src/lib/office.ts
