@@ -58,6 +58,19 @@ fn a_meta_older_than_the_process_it_names_leaves_that_process_alone() {
 }
 
 #[test]
+fn a_meta_written_after_the_process_it_names_began_ends_that_process() {
+    let scene = Scene::new();
+    let mut noted = sleeper();
+    // long enough that the process plainly began before the meta
+    std::thread::sleep(Duration::from_secs(3));
+    let alt_dir = scene.path().join("r/.alt");
+    std::fs::create_dir_all(&alt_dir).unwrap();
+    std::fs::write(alt_dir.join("daemon.meta"), format!("{}\n", noted.id())).unwrap();
+    drop(scene);
+    assert!(!noted.wait().unwrap().success());
+}
+
+#[test]
 fn an_elapsed_time_is_read_in_each_form_ps_writes() {
     use crate::scene::seconds;
     assert_eq!(seconds("00:07"), Some(7));
