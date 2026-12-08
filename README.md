@@ -49,7 +49,11 @@ principles in safe Rust, with no C dependencies in the default build.
   `status --porcelain`, `diff --name-only --diff-filter`, `tag -l`,
   `merge -m`, `ls-remote`. `alt workspace list --porcelain` lists the
   parallel workspaces as `git worktree list --porcelain` lists working
-  trees.
+  trees. As in git, `--git-common-dir` names the directory every
+  workspace of a repository shares — its `.alt`, which holds the objects,
+  refs and settings — and `--git-dir` the one of the workspace asked in:
+  `.alt` in the first workspace, `.alt/workspaces/<name>` in a parallel
+  one.
 - **Wire protocol** — `alt clone`, `fetch`, `push`, `ls-remote` against any
   git smart-HTTP v2 server. Authentication via Basic auth tokens.
 - **Server** — `altd-server` is a self-contained HTTP server that hosts
