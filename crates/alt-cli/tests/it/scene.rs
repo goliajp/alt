@@ -17,7 +17,8 @@ use alt_os::process::Exit;
 /// the directory; any of them that still runs is ended with the scene,
 /// before the directory goes. Processes are known by those numbers
 /// alone: what one runs, or whether it names the directory, is not
-/// looked at.
+/// looked at; a number in a meta is passed over where its process began
+/// after the meta was written, as no daemon can have.
 pub(crate) struct Scene(alt_os::temp::TempDir);
 
 /// How long a process asked to end is given before it is made to.
@@ -88,7 +89,13 @@ impl Scene {
                     dirs.push(entry.path());
                 } else if entry.file_name() == "daemon.meta" {
                     let meta = std::fs::read_to_string(entry.path()).unwrap_or_default();
-                    said.push_str(meta.lines().next().unwrap_or(""));
+                    let pid = meta.lines().next().unwrap_or("");
+                    // a daemon that left by itself leaves its meta behind,
+                    // and its number may be another process's since
+                    if pid.parse().is_ok_and(|pid| began_after(pid, &entry.path())) {
+                        continue;
+                    }
+                    said.push_str(pid);
                     said.push('\n');
                 }
             }
@@ -136,6 +143,38 @@ pub(crate) fn end(pid: u32, within: Duration) -> bool {
     }
     signal(&exit, alt_os::sys::SIGKILL);
     exit.wait(within).unwrap()
+}
+
+/// Whether the process `pid` began after the file at `path` was last
+/// written, as far as `ps` tells it in whole seconds; not where it is
+/// gone or the file cannot be read.
+fn began_after(pid: u32, path: &Path) -> bool {
+    let Ok(written) = std::fs::metadata(path).and_then(|meta| meta.modified()) else {
+        return false;
+    };
+    let since = written.elapsed().unwrap_or_default().as_secs();
+    let listed = Command::new("ps")
+        .args(["-o", "etime=", "-p", &pid.to_string()])
+        .output()
+        .unwrap();
+    let ran = seconds(String::from_utf8_lossy(&listed.stdout).trim());
+    // a second each way for the rounding of both
+    ran.is_some_and(|ran| ran + 1 < since)
+}
+
+/// The seconds of an elapsed time as `ps` writes it: `[[dd-]hh:]mm:ss`.
+pub(crate) fn seconds(etime: &str) -> Option<u64> {
+    let (days, clock) = match etime.split_once('-') {
+        Some((days, clock)) => (days.parse::<u64>().ok()?, clock),
+        None => (0, etime),
+    };
+    let parts: Option<Vec<u64>> = clock.split(':').map(|part| part.parse().ok()).collect();
+    let (hours, minutes, secs) = match parts?[..] {
+        [minutes, secs] => (0, minutes, secs),
+        [hours, minutes, secs] => (hours, minutes, secs),
+        _ => return None,
+    };
+    Some(((days * 24 + hours) * 60 + minutes) * 60 + secs)
 }
 
 /// what a signal to a process that is gone is answered with

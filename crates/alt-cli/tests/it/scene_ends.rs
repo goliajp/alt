@@ -40,3 +40,33 @@ fn a_meta_that_names_the_test_itself_leaves_it_running() {
     std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
     drop(scene);
 }
+
+#[test]
+fn a_meta_older_than_the_process_it_names_leaves_that_process_alone() {
+    let scene = Scene::new();
+    let mut other = sleeper();
+    let alt_dir = scene.path().join("r/.alt");
+    std::fs::create_dir_all(&alt_dir).unwrap();
+    let meta = alt_dir.join("daemon.meta");
+    std::fs::write(&meta, format!("{}\n", other.id())).unwrap();
+    // the meta of a daemon that left before this number was given again
+    let written = std::time::SystemTime::now() - Duration::from_secs(10);
+    let file = std::fs::File::options().write(true).open(&meta).unwrap();
+    file.set_modified(written).unwrap();
+    drop(scene);
+    assert!(other.try_wait().unwrap().is_none());
+}
+
+#[test]
+fn an_elapsed_time_is_read_in_each_form_ps_writes() {
+    use crate::scene::seconds;
+    assert_eq!(seconds("00:07"), Some(7));
+    assert_eq!(seconds("05:03"), Some(303));
+    assert_eq!(seconds("01:00:00"), Some(3600));
+    assert_eq!(
+        seconds("2-03:04:05"),
+        Some(((2 * 24 + 3) * 60 + 4) * 60 + 5)
+    );
+    assert_eq!(seconds(""), None);
+    assert_eq!(seconds("7"), None);
+}
