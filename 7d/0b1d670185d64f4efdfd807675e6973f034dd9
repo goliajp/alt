@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a meta written after its process began still ends that process
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/scene_ends.rs
