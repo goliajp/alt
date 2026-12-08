@@ -354,6 +354,17 @@ mod tests {
             let dir = alt_os::temp::tempdir().unwrap();
             let sock = dir.path().join("daemon.sock");
             drop(UnixListener::bind(&sock).unwrap());
+            // a program another test starts meanwhile holds a copy of the
+            // closed socket until its new image runs: left behind is when
+            // nothing listens there any more, as after a daemon that ended
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while !matches!(reach(&sock), Reached::Nobody) {
+                assert!(
+                    std::time::Instant::now() < until,
+                    "the closed socket listens"
+                );
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
             let (watching, gone) = (AtomicBool::new(true), AtomicBool::new(false));
             let ready = Barrier::new(2);
             let mut started: Vec<_> = std::thread::scope(|scope| {
