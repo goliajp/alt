@@ -54,13 +54,27 @@ fn a_program_started_while_sockets_are_made_holds_none_of_them() {
         let _ = std::fs::remove_file(&other);
         drop(UnixListener::bind(&other).unwrap());
     };
+    // a copy of the listener at a number no program opens of its own:
+    // compared with `alone` alone, one that leaks into every program
+    // would pass unseen
+    #[cfg(target_os = "macos")]
+    const F_DUPFD_CLOEXEC: std::ffi::c_int = 67;
+    #[cfg(target_os = "linux")]
+    const F_DUPFD_CLOEXEC: std::ffi::c_int = 1030;
+    use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+    let high = unsafe { crate::sys::fcntl(listener.as_raw_fd(), F_DUPFD_CLOEXEC, 100) };
+    assert!(high >= 100, "{}", std::io::Error::last_os_error());
+    let copy = unsafe { OwnedFd::from_raw_fd(high) };
+    let high = high.to_string();
     // the three streams and what `ls` opens itself (the directory it
     // reads, and more on some systems), with nothing being made
     let alone = held_by_ls();
+    assert!(!alone.contains(&high), "the program held {high}: {alone:?}");
     while_made(make, |_| match held_by_ls() {
-        held if held == alone => Ok(()),
+        held if held == alone && !held.contains(&high) => Ok(()),
         held => Err(format!("the program held {held:?}, alone {alone:?}")),
     });
+    drop(copy);
 }
 
 /// The descriptors `ls` lists of its own process.
