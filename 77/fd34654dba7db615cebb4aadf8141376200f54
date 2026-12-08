@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: pass over a daemon meta whose process began after the meta was written
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/scene.rs
+touched: crates/alt-cli/tests/it/scene_ends.rs
