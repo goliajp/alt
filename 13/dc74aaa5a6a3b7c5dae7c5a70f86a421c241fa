@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: require the directory above ALT_CASEFOLD_DIR to tell case apart where a directory folds within a tree
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/casefold.rs
+touched: crates/alt-cli/tests/it/casefold_left/spelt.rs
+touched: scripts/gate.sh
