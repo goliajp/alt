@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give each gate run a temporary directory of its own and remove it however the run ends
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
