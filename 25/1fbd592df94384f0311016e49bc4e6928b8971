@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: hold the directory of an operation log in full so it is found again after a change of directory
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/src/handle.rs
+touched: crates/alt-oplog/src/lease.rs
+touched: crates/alt-oplog/tests/it/descriptors.rs
