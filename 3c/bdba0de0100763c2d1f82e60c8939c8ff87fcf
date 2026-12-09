@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: do not warn of an unasked end for a daemon a command sent sigterm
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/daemon_meta/asked.rs
+touched: crates/alt-cli/src/daemon_meta/halted.rs
+touched: crates/alt-cli/src/daemon_meta/owned.rs
+touched: crates/alt-cli/tests/it/daemon_log.rs
