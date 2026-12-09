@@ -53,7 +53,11 @@ fn variables(command: &Command) -> io::Result<Vec<CString>> {
 }
 
 /// The file the program is: a name with no `/` is looked for in the
-/// `PATH` the program starts with, as the standard library looks.
+/// `PATH` the program starts with, as `execvp` looks in the program's
+/// own process: a directory of it that is relative is taken from where
+/// the program runs, and a file there that this process may not run is
+/// passed over. Where none is found, the error is `EACCES` where such a
+/// file was passed over, and `ENOENT` otherwise.
 fn program(command: &Command) -> io::Result<CString> {
     let name = command.program.as_os_str();
     if name.as_bytes().contains(&b'/') {
@@ -65,16 +69,27 @@ fn program(command: &Command) -> io::Result<CString> {
         None => std::env::var_os("PATH"),
     };
     let path = path.unwrap_or_else(|| "/usr/bin:/bin".into());
+    let mut refused = false;
     for dir in std::env::split_paths(&path) {
         let file: PathBuf = dir.join(name);
-        let runs = std::fs::metadata(&file).is_ok_and(|m| {
-            m.is_file() && std::os::unix::fs::PermissionsExt::mode(&m.permissions()) & 0o111 != 0
-        });
-        if runs {
-            return c_string(file.as_os_str());
+        // `posix_spawn` takes a relative path from where it has the
+        // program run
+        let at = match &command.dir {
+            Some(runs) if file.is_relative() => runs.join(&file),
+            _ => file.clone(),
+        };
+        let Ok(found) = std::fs::metadata(&at) else {
+            continue;
+        };
+        let at = c_string(at.as_os_str())?;
+        // SAFETY: the path is a NUL-terminated string that outlives the call
+        match found.is_file() && unsafe { sys::access(at.as_ptr(), sys::X_OK) } == 0 {
+            true => return c_string(file.as_os_str()),
+            false => refused = true,
         }
     }
-    Err(io::ErrorKind::NotFound.into())
+    let code = if refused { sys::EACCES } else { sys::ENOENT };
+    Err(io::Error::from_raw_os_error(code))
 }
 
 /// What `posix_spawn` is given, freed when it is dropped.
