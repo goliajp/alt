@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: chore
+summary: remove the work directory of deploy-repos when it is interrupted too
+author-type: human
+author: doracawl
+touched: scripts/deploy-repos.sh
