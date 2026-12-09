@@ -4,6 +4,11 @@
 //! it again by its path when it is next used. An operation holds the
 //! file it works on until it is over, so that no lock it takes on the
 //! file is dropped with a descriptor another thread closed.
+//!
+//! The path is the one the log was opened at, which the handle holds in
+//! full. A log whose directory was moved or removed while its file was
+//! closed is not found again: its handle fails, as the next process to
+//! open it at its old path would.
 
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};

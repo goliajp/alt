@@ -55,7 +55,11 @@ impl OpLog {
     /// the ops up to `anchor` come to: [`Self::recent`] then holds what
     /// it needs of the ops after the anchor, when the log still holds the
     /// anchor's op where the anchor says, and every op otherwise.
+    ///
+    /// The handle holds `dir` in full, as it is from where the process
+    /// runs now: it finds the log wherever the process runs later.
     pub fn open_at(dir: &Path, anchor: Option<Anchor>) -> Result<Self, OpLogError> {
+        let dir = &std::path::absolute(dir)?;
         let mut format = format_to_open(dir)?;
         if format.is_none() && creates_v2() {
             v2::create(dir)?;
@@ -72,6 +76,7 @@ impl OpLog {
     /// created or repaired, and an unfinished append at the end of the log
     /// is passed over.
     pub fn open_read_only(dir: &Path, anchor: Option<Anchor>) -> Result<Self, OpLogError> {
+        let dir = &std::path::absolute(dir)?;
         Ok(OpLog(match format_to_open(dir)? {
             Some(V2) => Inner::V2(Box::new(v2::Log::open_read_only(dir, anchor)?)),
             _ => Inner::V1(Box::new(v1::OpLog::open_read_only(dir, anchor)?)),

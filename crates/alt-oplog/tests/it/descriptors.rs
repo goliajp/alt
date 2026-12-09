@@ -59,6 +59,7 @@ fn child() {
     match scenario.to_str().unwrap() {
         "many" => many(),
         "held" => held(),
+        "relative" => relative(),
         other => panic!("no scenario {other}"),
     }
 }
@@ -117,6 +118,32 @@ fn many() {
     }
 }
 
+/// Logs opened by a path from where the process runs are found again
+/// once it runs elsewhere, their files having been closed meanwhile.
+fn relative() {
+    let root = tempdir().unwrap();
+    std::env::set_current_dir(root.path()).unwrap();
+    let count = 2 * LIMIT as usize;
+    let mut logs: Vec<OpLog> = (0..count)
+        .map(|n| OpLog::open(Path::new(&format!("log{n}"))).unwrap())
+        .collect();
+    std::env::set_current_dir("/").unwrap();
+    for (n, log) in logs.iter_mut().enumerate() {
+        log.append("a", 1, &payload(0, n, 1)).unwrap();
+    }
+    drop(logs);
+    for n in 0..count {
+        let log = OpLog::open(&root.path().join(format!("log{n}"))).unwrap();
+        let held: Vec<Vec<u8>> = log
+            .ops()
+            .unwrap()
+            .iter()
+            .map(|op| op.payload.clone())
+            .collect();
+        assert_eq!(held, [payload(0, n, 1)], "log {n}");
+    }
+}
+
 /// Opens a log in each of `dirs` and appends to it, the handles kept.
 fn opened(dirs: &[TempDir]) -> Vec<OpLog> {
     let open = |dir: &TempDir| {
@@ -168,4 +195,10 @@ fn handles_on_more_logs_than_a_low_limit_has_room_for_read_and_write_in_many_thr
 #[test]
 fn the_file_an_operation_holds_stays_open_while_other_handles_have_theirs_closed() {
     in_child("held", "2");
+}
+
+#[test]
+fn logs_opened_from_where_the_process_ran_are_found_once_it_runs_elsewhere() {
+    in_child("relative", "1");
+    in_child("relative", "2");
 }
