@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: keep the stash log test in a temporary directory that goes however it ends
+author-type: human
+author: doracawl
+touched: crates/alt-git-refs/src/stash.rs
