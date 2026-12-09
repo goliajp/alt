@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: look a program up in PATH on macos as execvp does
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/process/start/spawn.rs
+touched: crates/alt-os/src/sys.rs
