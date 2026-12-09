@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: check the exclusive rename fallback where renameat2 is answered with einval
+author-type: human
+author: doracawl
+touched: crates/alt-os/tests/it/main.rs
+touched: crates/alt-os/tests/it/old_kernel.rs
+touched: crates/alt-os/tests/it/old_kernel/no_flag.rs
