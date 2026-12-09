@@ -30,9 +30,9 @@ impl RevParse {
         repo: &Repository,
         at: &Place,
         id: &str,
+        format: Option<&str>,
     ) -> Res<()> {
         let here = at.root.join(&at.prefix);
-        let format = self.path_format.as_deref();
         // a directory by the rule of its option where no format is asked for
         let dir = |path: &Path, by_default: bool| -> String {
             let from_here = match format {

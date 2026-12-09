@@ -75,3 +75,84 @@ fn a_short_id_is_of_one_revision() {
     let said = pair.same(&["rev-parse", "--show-prefix", "--short", "HEAD"]);
     assert_eq!(said.lines().count(), 2, "{said}");
 }
+
+/// The status, what is printed with the root named alike for both, and
+/// the first line said on stderr.
+fn ended(out: std::process::Output, root: &Path) -> (Option<i32>, String, String) {
+    let root = root.canonicalize().unwrap();
+    let text = String::from_utf8_lossy(&out.stdout).replace(root.to_str().unwrap(), "<root>");
+    let said = String::from_utf8_lossy(&out.stderr);
+    (
+        out.status.code(),
+        text,
+        said.lines().next().unwrap_or("").to_owned(),
+    )
+}
+
+#[test]
+fn an_option_holds_from_where_it_is_given() {
+    let pair = history();
+    let lines: [&[&str]; 16] = [
+        &["rev-parse", "HEAD", "--short"],
+        &["rev-parse", "HEAD", "--verify"],
+        &["rev-parse", "HEAD", "--short", "HEAD"],
+        &["rev-parse", "HEAD", "--abbrev-ref", "HEAD"],
+        &["rev-parse", "--abbrev-ref", "HEAD", "--short", "HEAD"],
+        &["rev-parse", "--short", "HEAD", "--abbrev-ref", "HEAD"],
+        &[
+            "rev-parse",
+            "--git-dir",
+            "--path-format=absolute",
+            "--git-dir",
+        ],
+        &[
+            "rev-parse",
+            "--path-format=absolute",
+            "--git-dir",
+            "--path-format=relative",
+            "--git-dir",
+        ],
+        &["rev-parse", "--verify", "HEAD", "--git-dir", "HEAD"],
+        &["rev-parse", "--verify", "nosuch", "-q"],
+        &["rev-parse", "--verify", "HEAD:nope"],
+        &["rev-parse", "HEAD:nope", "--verify"],
+        &["rev-parse", ":nope"],
+        &["rev-parse", "--verify", "-q", "@{u}"],
+        &["rev-parse", "--verify", "@{u}"],
+        &["rev-parse", "--verify", "--abbrev-ref", "HEAD"],
+    ];
+    for args in lines {
+        assert_eq!(
+            ended(alt(&pair.alt, args), &pair.alt),
+            ended(git(&pair.git, args), &pair.git),
+            "{args:?}"
+        );
+    }
+}
+
+#[test]
+fn a_quiet_verify_without_one_revision_says_nothing() {
+    let pair = history();
+    for args in [
+        &["rev-parse", "--verify", "-q"][..],
+        &["rev-parse", "--verify", "-q", "HEAD", "HEAD"],
+        &["rev-parse", "--verify", "-q", "nosuch", "HEAD"],
+        &["rev-parse", "-q", "--short", "HEAD~1", "HEAD"],
+        &["rev-parse", "--verify", "-q", "HEAD:nope"],
+    ] {
+        let (said, git_said) = pair.run(args);
+        assert_eq!(
+            (said.status.code(), git_said.status.code()),
+            (Some(1), Some(1)),
+            "{args:?}"
+        );
+        assert!(
+            said.stdout.is_empty() && said.stderr.is_empty(),
+            "{args:?}: {said:?}"
+        );
+        assert!(
+            git_said.stdout.is_empty() && git_said.stderr.is_empty(),
+            "{args:?}"
+        );
+    }
+}

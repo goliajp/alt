@@ -34,10 +34,10 @@ pub struct RevParse {
     /// a workspace
     #[arg(long = "git-common-dir")]
     pub git_common_dir: bool,
-    /// Print the directories asked for in full (`absolute`) or from
-    /// where the command runs (`relative`)
+    /// Print the directories asked for after it in full (`absolute`) or
+    /// from where the command runs (`relative`)
     #[arg(long = "path-format", value_name = "FORMAT", value_parser = ["absolute", "relative"], hint = none)]
-    pub path_format: Option<String>,
+    pub path_format: Vec<String>,
     /// Print where the command runs, from the root of the tree
     #[arg(long = "show-prefix")]
     pub show_prefix: bool,
@@ -105,9 +105,20 @@ fn index_of(repo: &Repository, head: &str) -> Res<alt_git_index::Index> {
     }
 }
 
+/// What a revision names.
+enum Named {
+    Object(ObjectId),
+    /// nothing at all
+    Nothing,
+    /// a path that is not where the revision says, with what git says of
+    /// it: git prints the revision as it is before it gives up, and
+    /// `--verify` takes it for one that names nothing
+    NoPath(String),
+}
+
 /// What the index has at `:<path>` or `:<n>:<path>`; `None` where `spec`
 /// is neither.
-fn staged(repo: &Repository, at: &Place, spec: &str) -> Res<Option<ObjectId>> {
+fn staged(repo: &Repository, at: &Place, spec: &str) -> Res<Option<Named>> {
     let Some(rest) = spec.strip_prefix(':') else {
         return Ok(None);
     };
@@ -122,15 +133,15 @@ fn staged(repo: &Repository, at: &Place, spec: &str) -> Res<Option<ObjectId>> {
     let index = index_of(repo, &at.head)?;
     let at_path = |e: &&alt_git_index::IndexEntry| e.path.as_slice() == path.as_bytes();
     let stages: Vec<_> = index.entries.iter().filter(at_path).collect();
-    match stages.iter().find(|e| e.stage() == stage) {
-        Some(entry) => Ok(Some(entry.oid)),
-        None if stages.is_empty() => Err(fatal(format!(
+    Ok(Some(match stages.iter().find(|e| e.stage() == stage) {
+        Some(entry) => Named::Object(entry.oid),
+        None if stages.is_empty() => Named::NoPath(format!(
             "path '{path}' does not exist (neither on disk nor in the index)"
-        ))),
-        None => Err(fatal(format!(
+        )),
+        None => Named::NoPath(format!(
             "path '{path}' is in the index, but not at stage {stage}"
-        ))),
-    }
+        )),
+    }))
 }
 
 /// The full name of the ref `spec` is, where it is one: a symbolic ref
@@ -167,13 +178,22 @@ fn full_name(repo: &Repository, at: &Place, spec: &str) -> Res<Option<String>> {
     Ok(None)
 }
 
+/// How the options given so far have a revision printed: git reads them
+/// in order, so each holds for the revisions after it.
+#[derive(Default)]
+struct Shown<'a> {
+    abbrev_ref: bool,
+    symbolic_full_name: bool,
+    short: Option<usize>,
+    /// the `--path-format` given last
+    format: Option<&'a str>,
+}
+
 impl RevParse {
-    /// The object `spec` names; `None` where it names nothing at all,
-    /// which git tells from a path that is not there and from an upstream
-    /// that is not set.
-    fn resolve(&self, repo: &Repository, at: &Place, spec: &str) -> Res<Option<ObjectId>> {
-        if let Some(oid) = staged(repo, at, spec)? {
-            return Ok(Some(oid));
+    /// The object `spec` names.
+    fn resolve(&self, repo: &Repository, at: &Place, spec: &str) -> Res<Named> {
+        if let Some(named) = staged(repo, at, spec)? {
+            return Ok(named);
         }
         let mapped = at.at_head(spec);
         let named = match mapped.split_once(':') {
@@ -185,7 +205,7 @@ impl RevParse {
             _ => mapped,
         };
         if let Some(oid) = repo.rev_parse(&named)? {
-            return Ok(Some(oid));
+            return Ok(Named::Object(oid));
         }
         if spec.ends_with("@{u}") || spec.ends_with("@{upstream}") {
             let branch = named.split('@').next().unwrap_or_default();
@@ -197,82 +217,107 @@ impl RevParse {
             )));
         }
         match spec.split_once(':') {
-            Some((rev, path)) if repo.rev_parse(&at.at_head(rev))?.is_some() => {
-                Err(fatal(format!("path '{path}' does not exist in '{rev}'")))
-            }
-            _ => Ok(None),
+            Some((rev, path)) if repo.rev_parse(&at.at_head(rev))?.is_some() => Ok(Named::NoPath(
+                format!("path '{path}' does not exist in '{rev}'"),
+            )),
+            _ => Ok(Named::Nothing),
         }
     }
 
-    /// One revision as the options have it printed; `false`, with nothing
-    /// printed, where it names nothing.
-    fn print(&self, out: &mut impl Write, repo: &Repository, at: &Place, spec: &str) -> Res<bool> {
-        let Some(oid) = self.resolve(repo, at, spec)? else {
-            return Ok(false);
-        };
-        if self.abbrev_ref || self.symbolic_full_name {
+    /// The revision `spec`, which names `oid`, as `shown` has it printed.
+    fn print(
+        &self,
+        out: &mut impl Write,
+        repo: &Repository,
+        at: &Place,
+        (spec, oid): (&str, ObjectId),
+        shown: &Shown,
+    ) -> Res<()> {
+        if shown.abbrev_ref || shown.symbolic_full_name {
             let Some(full) = full_name(repo, at, spec)? else {
                 // no ref: git prints nothing for the short name
-                return Ok(true);
+                return Ok(());
             };
             let prefixes = ["refs/heads/", "refs/tags/", "refs/remotes/"];
             let short = prefixes.iter().find_map(|prefix| full.strip_prefix(prefix));
-            let shown = match self.abbrev_ref {
+            let printed = match shown.abbrev_ref {
                 true => short.unwrap_or(&full),
                 false => &full,
             };
-            writeln!(out, "{shown}")?;
-            return Ok(true);
+            writeln!(out, "{printed}")?;
+            return Ok(());
         }
-        let shown = match (self.short, repo.abbrev()?) {
+        let printed = match (shown.short, repo.abbrev()?) {
             (None, _) => oid.to_string(),
             (Some(0), Some(abbrev)) => abbrev.of(&oid)?,
             (Some(length), Some(abbrev)) => abbrev.from_len(length.max(4)).of(&oid)?,
             (Some(length), None) => oid.to_string()[..length.clamp(7, 40)].to_owned(),
         };
-        writeln!(out, "{shown}")?;
-        Ok(true)
+        writeln!(out, "{printed}")?;
+        Ok(())
     }
 
-    /// Runs the command. A quiet `--verify` that finds nothing ends with
-    /// status 1 and says nothing.
+    /// Runs the command. Every option holds from where it is given, as
+    /// for git: once `--verify` or `--short` is, the revisions are only
+    /// counted, and the one there must be is printed at the end. A quiet
+    /// `--verify` that has not one ends with status 1 and says nothing.
     pub fn run(&self, out: &mut impl Write, repo: &Repository, at: &Place) -> Res<()> {
-        let single = || fatal("Needed a single revision".to_owned());
-        // a short id is of one revision, as for --verify
-        if self.verify || self.short.is_some() {
-            for id in &self.order {
-                self.place(out, repo, at, id)?;
-            }
-            let [spec] = &self.rev[..] else {
-                return Err(single());
-            };
-            return match (self.print(out, repo, at, spec), self.quiet) {
-                (Ok(true), _) => Ok(()),
-                (_, true) => {
+        let mut shown = Shown::default();
+        let (mut verify, mut quiet) = (false, false);
+        let not_one = |quiet: bool| -> Box<dyn std::error::Error> {
+            match quiet {
+                true => {
                     let kind = crate::machine::REFUSED_AS_SAID;
-                    Err(crate::machine::Failure::refusal(kind, "Needed a single revision").into())
+                    crate::machine::Failure::refusal(kind, "Needed a single revision").into()
                 }
-                (_, false) => Err(single()),
-            };
-        }
+                false => fatal("Needed a single revision".to_owned()),
+            }
+        };
+        let mut formats = self.path_format.iter();
         let mut revs = self.rev.iter();
+        let mut counted = Vec::new();
         for id in &self.order {
-            if id != "rev" {
-                self.place(out, repo, at, id)?;
-                continue;
-            }
-            let Some(spec) = revs.next() else { continue };
-            match self.print(out, repo, at, spec) {
-                Ok(true) => {}
-                // what names nothing is printed as it is before git
-                // gives up
-                Ok(false) => {
-                    writeln!(out, "{spec}")?;
-                    return Err(unknown(spec));
+            match id.as_str() {
+                "verify_one" => verify = true,
+                // a short id is of one revision, as for --verify
+                "short" => (verify, shown.short) = (true, self.short),
+                "quiet" => quiet = true,
+                "abbrev_ref" => shown.abbrev_ref = true,
+                "symbolic_full_name" => shown.symbolic_full_name = true,
+                "path_format" => shown.format = formats.next().map(String::as_str),
+                "rev" => {
+                    let Some(spec) = revs.next() else { continue };
+                    let named = match self.resolve(repo, at, spec) {
+                        Err(_) if verify && quiet => return Err(not_one(true)),
+                        named => named?,
+                    };
+                    match (named, verify) {
+                        (Named::Object(oid), true) => counted.push((spec.as_str(), oid)),
+                        (Named::Object(oid), false) => {
+                            self.print(out, repo, at, (spec, oid), &shown)?
+                        }
+                        (_, true) => return Err(not_one(quiet)),
+                        // what names nothing is printed as it is before
+                        // git gives up
+                        (Named::Nothing, false) => {
+                            writeln!(out, "{spec}")?;
+                            return Err(unknown(spec));
+                        }
+                        (Named::NoPath(said), false) => {
+                            writeln!(out, "{spec}")?;
+                            return Err(fatal(said));
+                        }
+                    }
                 }
-                Err(error) => return Err(error),
+                other => self.place(out, repo, at, other, shown.format)?,
             }
         }
-        Ok(())
+        if !verify {
+            return Ok(());
+        }
+        let [one] = counted[..] else {
+            return Err(not_one(quiet));
+        };
+        self.print(out, repo, at, one, &shown)
     }
 }
