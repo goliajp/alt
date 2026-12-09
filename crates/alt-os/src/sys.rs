@@ -52,6 +52,7 @@ pub const MSG_PEEK: c_int = 0x2;
 
 pub const AF_UNIX: c_int = 1;
 pub const SOCK_STREAM: c_int = 1;
+pub const F_GETFD: c_int = 1;
 pub const F_SETFD: c_int = 2;
 pub const F_GETFL: c_int = 3;
 pub const F_SETFL: c_int = 4;

@@ -4,7 +4,8 @@
 //! being closed on `exec` for a moment after it is made, and a program
 //! another thread starts in that moment would hold it, keeping a closed
 //! socket listening and a closed connection open for its peer. There a
-//! program is started with every descriptor closed but those named.
+//! program is started with every descriptor closed but those named and
+//! those this process was handed by its parent, as Linux hands them.
 //! Linux and Windows make descriptors closed on `exec` at once, and the
 //! standard library starts the program.
 

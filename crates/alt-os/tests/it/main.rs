@@ -67,6 +67,9 @@ fn child(mode: &str) -> ! {
     if mode == "zone" {
         zone::child();
     }
+    if mode == "handed" {
+        process::handed_child();
+    }
     if mode == "sleep" {
         std::thread::sleep(std::time::Duration::from_secs(60));
         std::process::exit(0);

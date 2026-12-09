@@ -1,5 +1,6 @@
 //! Starting a program with `posix_spawn` and every descriptor closed in
-//! it but those named: its three streams and those handed down.
+//! it but those named: its three streams, those handed down, and those
+//! this process was handed by its own parent.
 
 use super::super::command::{Child, Command, Stream};
 use crate::sys;
@@ -161,7 +162,9 @@ pub(in crate::process) fn start(command: &Command, defaults: [Stream; 3]) -> io:
         };
         answered(code)?;
     }
-    for &fd in &command.handed {
+    let handed = command.handed.iter().copied();
+    let inherited = super::inherited::inherited().filter(|fd| !command.handed.contains(fd));
+    for fd in handed.chain(inherited) {
         // SAFETY: `actions` was made above
         answered(unsafe { sys::posix_spawn_file_actions_addinherit_np(actions, fd) })?;
     }

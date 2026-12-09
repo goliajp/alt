@@ -4,6 +4,8 @@ use super::command::{Command, Stream};
 use std::io;
 
 #[cfg(target_os = "macos")]
+mod inherited;
+#[cfg(target_os = "macos")]
 mod spawn;
 #[cfg(not(target_os = "macos"))]
 mod standard;
