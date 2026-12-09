@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: move what the index has at a path out of rev-parse
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/src/rev_parse/staged.rs
