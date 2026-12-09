@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: require the first wait for a traced daemon to last as long as it has
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started/stopped.rs
