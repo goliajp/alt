@@ -4,12 +4,11 @@
 
 use super::super::command::{Child, Command, Stream};
 use crate::sys;
-use std::ffi::{CString, OsStr, OsString};
+use std::ffi::{CStr, CString, OsStr, OsString};
 use std::io;
 use std::os::fd::{AsRawFd, OwnedFd};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::os::unix::process::ExitStatusExt;
-use std::path::PathBuf;
 use std::process::ExitStatus;
 
 #[derive(Debug)]
@@ -27,7 +26,7 @@ fn answered(code: sys::c_int) -> io::Result<()> {
     }
 }
 
-fn c_string(text: &OsStr) -> io::Result<CString> {
+pub(super) fn c_string(text: &OsStr) -> io::Result<CString> {
     CString::new(text.as_bytes()).map_err(|_| io::ErrorKind::InvalidInput.into())
 }
 
@@ -52,50 +51,23 @@ fn variables(command: &Command) -> io::Result<Vec<CString>> {
     pairs.collect()
 }
 
-/// The file the program is: a name with no `/` is looked for in the
-/// `PATH` the program starts with, as `execvp` looks in the program's
-/// own process: a directory of it that is relative is taken from where
-/// the program runs, and a file there that this process may not run is
-/// passed over. Where none is found, the error is `EACCES` where such a
-/// file was passed over, and `ENOENT` otherwise.
-fn program(command: &Command) -> io::Result<CString> {
-    let name = command.program.as_os_str();
-    if name.as_bytes().contains(&b'/') {
-        return c_string(name);
-    }
-    let path = match command.vars.get(OsStr::new("PATH")) {
-        Some(set) => set.clone(),
-        None if command.cleared => None,
-        None => std::env::var_os("PATH"),
-    };
-    let path = path.unwrap_or_else(|| "/usr/bin:/bin".into());
-    let mut refused = false;
-    for dir in std::env::split_paths(&path) {
-        let file: PathBuf = dir.join(name);
-        // `posix_spawn` takes a relative path from where it has the
-        // program run
-        let at = match &command.dir {
-            Some(runs) if file.is_relative() => runs.join(&file),
-            _ => file.clone(),
-        };
-        let Ok(found) = std::fs::metadata(&at) else {
-            continue;
-        };
-        let at = c_string(at.as_os_str())?;
-        // SAFETY: the path is a NUL-terminated string that outlives the call
-        match found.is_file() && unsafe { sys::access(at.as_ptr(), sys::X_OK) } == 0 {
-            true => return c_string(file.as_os_str()),
-            false => refused = true,
-        }
-    }
-    let code = if refused { sys::EACCES } else { sys::ENOENT };
-    Err(io::Error::from_raw_os_error(code))
-}
-
 /// What `posix_spawn` is given, freed when it is dropped.
 struct Spawning {
     actions: sys::posix_spawn_file_actions_t,
     attributes: sys::posix_spawnattr_t,
+}
+
+impl Spawning {
+    fn made() -> io::Result<Self> {
+        let mut spawning = Spawning {
+            actions: std::ptr::null_mut(),
+            attributes: std::ptr::null_mut(),
+        };
+        // SAFETY: each `_init` makes what it is pointed at, freed by the drop
+        answered(unsafe { sys::posix_spawn_file_actions_init(&raw mut spawning.actions) })?;
+        answered(unsafe { sys::posix_spawnattr_init(&raw mut spawning.attributes) })?;
+        Ok(spawning)
+    }
 }
 
 impl Drop for Spawning {
@@ -109,41 +81,94 @@ impl Drop for Spawning {
 }
 
 pub(in crate::process) fn start(command: &Command, defaults: [Stream; 3]) -> io::Result<Child> {
-    let path = program(command)?;
-    let mut argv = vec![c_string(&command.program)?];
-    for arg in &command.args {
-        argv.push(c_string(arg)?);
-    }
+    let path = super::lookup::program(command)?;
+    let words = std::iter::once(command.program.as_os_str())
+        .chain(command.args.iter().map(|a| a.as_os_str()));
+    let argv = words.map(c_string).collect::<io::Result<Vec<_>>>()?;
     let envp = variables(command)?;
     let dir = command
         .dir
         .as_ref()
         .map(|d| c_string(d.as_os_str()))
         .transpose()?;
-    let mut spawning = Spawning {
-        actions: std::ptr::null_mut(),
-        attributes: std::ptr::null_mut(),
-    };
-    // SAFETY: each `_init` makes what it is pointed at, freed by the drop
-    answered(unsafe { sys::posix_spawn_file_actions_init(&raw mut spawning.actions) })?;
-    answered(unsafe { sys::posix_spawnattr_init(&raw mut spawning.attributes) })?;
+    let mut spawning = Spawning::made()?;
     let actions = &raw mut spawning.actions;
-    // the ends of the pipes that stay here, and those the program gets,
-    // which are closed here once it started
+    let (ours, theirs) = stream_actions(actions, super::streams(command, defaults)?)?;
+    kept_open(actions, &command.handed)?;
+    runs_in(actions, dir.as_deref())?;
+    attributes(&raw mut spawning.attributes, command.group)?;
+    let pointers = |strings: &[CString]| -> Vec<*mut sys::c_char> {
+        let mut list: Vec<_> = strings.iter().map(|s| s.as_ptr().cast_mut()).collect();
+        list.push(std::ptr::null_mut());
+        list
+    };
+    let (argv, envp) = (pointers(&argv), pointers(&envp));
+    let mut pid = 0;
+    // SAFETY: the path, the lists and what they point at, and the actions
+    // and attributes, all outlive the call; both lists end in null
+    answered(unsafe {
+        sys::posix_spawn(
+            &raw mut pid,
+            path.as_ptr(),
+            &raw const spawning.actions,
+            &raw const spawning.attributes,
+            argv.as_ptr(),
+            envp.as_ptr(),
+        )
+    })?;
+    drop(theirs);
+    let [stdin, stdout, stderr] = ours;
+    Ok(Child {
+        stdin: stdin.map(Into::into),
+        stdout: stdout.map(Into::into),
+        stderr: stderr.map(Into::into),
+        process: Process { pid, ended: None },
+    })
+}
+
+/// Adds to `actions` what keeps open in the program the descriptors
+/// `handed` down to it and those this process was handed.
+fn kept_open(
+    actions: *mut sys::posix_spawn_file_actions_t,
+    handed: &[sys::c_int],
+) -> io::Result<()> {
+    let inherited = super::inherited::inherited().filter(|fd| !handed.contains(fd));
+    for fd in handed.iter().copied().chain(inherited) {
+        // SAFETY: `actions` was made by `posix_spawn_file_actions_init`
+        answered(unsafe { sys::posix_spawn_file_actions_addinherit_np(actions, fd) })?;
+    }
+    Ok(())
+}
+
+/// Adds to `actions` what has the program run in `dir`, where given.
+fn runs_in(actions: *mut sys::posix_spawn_file_actions_t, dir: Option<&CStr>) -> io::Result<()> {
+    let Some(dir) = dir else { return Ok(()) };
+    // SAFETY: `actions` was made by `posix_spawn_file_actions_init`; the
+    // caller keeps `dir` until the spawn
+    answered(unsafe { sys::posix_spawn_file_actions_addchdir_np(actions, dir.as_ptr()) })
+}
+
+/// The ends of the pipes that stay here, and those the program gets,
+/// which are closed here once it started.
+type Ends = ([Option<OwnedFd>; 3], Vec<OwnedFd>);
+
+/// Adds to `actions` what gives the program `streams` as its three; the
+/// ends of the pipes and files they take.
+fn stream_actions(
+    actions: *mut sys::posix_spawn_file_actions_t,
+    streams: [Stream; 3],
+) -> io::Result<Ends> {
     let mut ours: [Option<OwnedFd>; 3] = [None, None, None];
     let mut theirs: Vec<OwnedFd> = Vec::new();
     let null = c"/dev/null";
-    for (fd, stream) in (0..).zip(super::streams(command, defaults)?) {
-        // SAFETY: `actions` was made above; the paths outlive the spawn
+    for (fd, stream) in (0..).zip(streams) {
+        // SAFETY: `actions` was made by `posix_spawn_file_actions_init`;
+        // the paths outlive the spawn
         let code = unsafe {
             match stream {
                 Stream::Inherit => sys::posix_spawn_file_actions_addinherit_np(actions, fd),
                 Stream::Null => {
-                    let flags = if fd == 0 {
-                        sys::O_RDONLY
-                    } else {
-                        sys::O_WRONLY
-                    };
+                    let flags = [sys::O_RDONLY, sys::O_WRONLY][usize::from(fd != 0)];
                     sys::posix_spawn_file_actions_addopen(actions, fd, null.as_ptr(), flags, 0)
                 }
                 Stream::Piped => {
@@ -177,44 +202,7 @@ pub(in crate::process) fn start(command: &Command, defaults: [Stream; 3]) -> io:
         };
         answered(code)?;
     }
-    let handed = command.handed.iter().copied();
-    let inherited = super::inherited::inherited().filter(|fd| !command.handed.contains(fd));
-    for fd in handed.chain(inherited) {
-        // SAFETY: `actions` was made above
-        answered(unsafe { sys::posix_spawn_file_actions_addinherit_np(actions, fd) })?;
-    }
-    if let Some(dir) = &dir {
-        // SAFETY: `actions` was made above; `dir` outlives the spawn
-        answered(unsafe { sys::posix_spawn_file_actions_addchdir_np(actions, dir.as_ptr()) })?;
-    }
-    attributes(&raw mut spawning.attributes, command.group)?;
-    let pointers = |strings: &[CString]| -> Vec<*mut sys::c_char> {
-        let mut list: Vec<_> = strings.iter().map(|s| s.as_ptr().cast_mut()).collect();
-        list.push(std::ptr::null_mut());
-        list
-    };
-    let (argv, envp) = (pointers(&argv), pointers(&envp));
-    let mut pid = 0;
-    // SAFETY: the path, the lists and what they point at, and the actions
-    // and attributes, all outlive the call; both lists end in null
-    answered(unsafe {
-        sys::posix_spawn(
-            &raw mut pid,
-            path.as_ptr(),
-            &raw const spawning.actions,
-            &raw const spawning.attributes,
-            argv.as_ptr(),
-            envp.as_ptr(),
-        )
-    })?;
-    drop(theirs);
-    let [stdin, stdout, stderr] = ours;
-    Ok(Child {
-        stdin: stdin.map(Into::into),
-        stdout: stdout.map(Into::into),
-        stderr: stderr.map(Into::into),
-        process: Process { pid, ended: None },
-    })
+    Ok((ours, theirs))
 }
 
 /// Every descriptor closed but those named, the signal that ends a
