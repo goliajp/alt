@@ -101,14 +101,18 @@ mod os {
     }
 
     /// The state of each thread of the process `id` and the signals it
-    /// blocks; none where a thread could not be asked about, as one that
-    /// ended meanwhile.
+    /// blocks; none where a thread that is still there could not be asked
+    /// about. One that ended meanwhile is left out: it takes no signal.
     pub fn threads(id: u32) -> Option<Vec<(u8, u64)>> {
         let tasks = std::fs::read_dir(format!("/proc/{id}/task")).ok()?;
-        let each = tasks.map(|task| {
-            let task = task.ok()?.path();
-            let state = state_in(&task.join("stat"))?;
-            Some((state, mask_in(&task.join("status"), "SigBlk:")?))
+        let each = tasks.filter_map(|task| {
+            let Ok(task) = task else { return Some(None) };
+            let task = task.path();
+            let state = state_in(&task.join("stat"));
+            match state.zip(mask_in(&task.join("status"), "SigBlk:")) {
+                None if !task.exists() => None,
+                told => Some(told),
+            }
         });
         each.collect()
     }
@@ -219,5 +223,25 @@ mod tests {
         );
         said.send(()).unwrap();
         other.join().unwrap().unwrap();
+    }
+
+    /// A thread that ends while the threads are asked about is left out,
+    /// not taken for one that could not be asked about.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_thread_that_ends_meanwhile_is_left_out() {
+        let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let ending = done.clone();
+        let churn = std::thread::spawn(move || {
+            while !ending.load(std::sync::atomic::Ordering::Relaxed) {
+                let short: Vec<_> = (0..8).map(|_| std::thread::spawn(|| ())).collect();
+                short.into_iter().for_each(|one| one.join().unwrap());
+            }
+        });
+        let asked = (0..2000).filter(|_| os::threads(std::process::id()).is_none());
+        let unanswered = asked.count();
+        done.store(true, std::sync::atomic::Ordering::Relaxed);
+        churn.join().unwrap();
+        assert_eq!(unanswered, 0);
     }
 }
