@@ -22,12 +22,18 @@ pub fn pending(id: u32, signal: sys::c_int) -> bool {
 }
 
 /// Whether no thread of the process `id` can take the signal `signal`
-/// sent to it as a whole until something else comes first: the process
-/// waits in the kernel where no signal reaches it, or each of its threads
-/// blocks the signal. Not where it cannot be asked about, nor on macOS.
+/// sent to it as a whole until something else comes first: each of its
+/// threads blocks the signal, or waits in the kernel where no signal
+/// reaches it. Not where it cannot be asked about, nor on macOS.
 pub fn held_off(id: u32, signal: sys::c_int) -> bool {
-    os::waits_in_kernel(id)
-        || os::blocked(id).is_some_and(|each| each.iter().all(|m| has(Some(*m), signal)))
+    os::threads(id).is_some_and(|each| holds_off(&each, signal))
+}
+
+/// Whether none of the threads `each`, by its state and the signals it
+/// blocks, takes `signal`.
+fn holds_off(each: &[(u8, u64)], signal: sys::c_int) -> bool {
+    let off = |(state, blocked): &(u8, u64)| *state == b'D' || has(Some(*blocked), signal);
+    !each.is_empty() && each.iter().all(off)
 }
 
 /// Whether the process `id` is stopped by a signal, as SIGSTOP stops one:
@@ -72,16 +78,18 @@ mod os {
         mask_in(Path::new(&format!("/proc/{id}/status")), name)
     }
 
-    /// The state of the process `id` as the kernel tells it: the first
-    /// field behind the name, which is in brackets and may hold any byte.
-    fn state(id: u32) -> Option<u8> {
-        let stat = std::fs::read(format!("/proc/{id}/stat")).ok()?;
+    /// The state in the stat file `stat` of a process or a thread: the
+    /// first field behind the name, which is in brackets and may hold any
+    /// byte.
+    fn state_in(stat: &Path) -> Option<u8> {
+        let stat = std::fs::read(stat).ok()?;
         let behind = stat.iter().rposition(|byte| *byte == b')')?;
         stat.get(behind + 2).copied()
     }
 
-    pub fn waits_in_kernel(id: u32) -> bool {
-        state(id) == Some(b'D')
+    /// The state of the process `id` as the kernel tells it.
+    fn state(id: u32) -> Option<u8> {
+        state_in(Path::new(&format!("/proc/{id}/stat")))
     }
 
     pub fn stopped_by_signal(id: u32) -> bool {
@@ -92,13 +100,17 @@ mod os {
         state(id) == Some(b't')
     }
 
-    /// The signals each thread of the process `id` blocks; none where a
-    /// thread could not be asked about, as one that ended meanwhile.
-    pub fn blocked(id: u32) -> Option<Vec<u64>> {
+    /// The state of each thread of the process `id` and the signals it
+    /// blocks; none where a thread could not be asked about, as one that
+    /// ended meanwhile.
+    pub fn threads(id: u32) -> Option<Vec<(u8, u64)>> {
         let tasks = std::fs::read_dir(format!("/proc/{id}/task")).ok()?;
-        let each = tasks.map(|task| mask_in(&task.ok()?.path().join("status"), "SigBlk:"));
-        each.collect::<Option<Vec<u64>>>()
-            .filter(|each| !each.is_empty())
+        let each = tasks.map(|task| {
+            let task = task.ok()?.path();
+            let state = state_in(&task.join("stat"))?;
+            Some((state, mask_in(&task.join("status"), "SigBlk:")?))
+        });
+        each.collect()
     }
 
     pub fn ignored(id: u32) -> Option<u64> {
@@ -155,11 +167,7 @@ mod os {
         None
     }
 
-    pub fn waits_in_kernel(_: u32) -> bool {
-        false
-    }
-
-    pub fn blocked(_: u32) -> Option<Vec<u64>> {
+    pub fn threads(_: u32) -> Option<Vec<(u8, u64)>> {
         None
     }
 
@@ -170,5 +178,46 @@ mod os {
 
     pub fn trace_stopped(_: u32) -> bool {
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A thread that waits in the kernel takes no signal, whichever
+    /// thread of the process it is; one that sleeps where a signal wakes
+    /// it and does not block the signal takes it.
+    #[test]
+    fn a_signal_is_held_off_only_where_no_thread_can_take_it() {
+        let term = 1 << (sys::SIGTERM - 1);
+        let held: [&[(u8, u64)]; 3] = [
+            &[(b'S', term), (b'D', 0)],
+            &[(b'D', 0), (b'S', term)],
+            &[(b'D', 0)],
+        ];
+        for each in held {
+            assert!(holds_off(each, sys::SIGTERM), "{each:?}");
+        }
+        let taken: [&[(u8, u64)]; 3] = [&[(b'D', 0), (b'S', 0)], &[(b'S', 0), (b'S', term)], &[]];
+        for each in taken {
+            assert!(!holds_off(each, sys::SIGTERM), "{each:?}");
+        }
+    }
+
+    /// Each thread of this process is told of, with its state.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn each_thread_is_told_of() {
+        let (said, heard) = std::sync::mpsc::channel::<()>();
+        let other = std::thread::spawn(move || heard.recv());
+        let each = os::threads(std::process::id()).unwrap();
+        assert!(each.len() >= 2, "{each:?}");
+        assert!(
+            each.iter().all(|(state, _)| b"RSD".contains(state)),
+            "{each:?}"
+        );
+        said.send(()).unwrap();
+        other.join().unwrap().unwrap();
     }
 }
