@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: leave out a thread that ended while the threads of a process are asked about
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/process/masks.rs
