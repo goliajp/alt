@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: move a full daemon log aside once when writers find it full at once
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_log.rs
