@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: leave the socket of a daemon whose queue is full when clearing what an ended one left
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/daemon_meta/owned.rs
