@@ -166,6 +166,7 @@ pub(super) fn clear_left(sock: &Path, named: u32) {
         // one already gone is as good
         let _ = std::fs::remove_file(sock);
         let _ = std::fs::remove_file(alt_dir.join("daemon.meta"));
+        super::asked::clear(alt_dir);
     }
     let _ = release(&file);
 }

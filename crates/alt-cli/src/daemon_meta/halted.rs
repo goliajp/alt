@@ -145,6 +145,7 @@ fn signalled(
     if sent.is_ok() {
         let alt_dir = sock.parent().expect("a socket is in a directory");
         crate::daemon_log::asked_to_end(alt_dir, named);
+        super::asked::note(alt_dir, named);
     }
     sent
 }

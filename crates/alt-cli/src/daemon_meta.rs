@@ -16,6 +16,10 @@
 use std::path::Path;
 
 #[cfg(unix)]
+mod asked;
+#[cfg(unix)]
+pub use asked::was_asked;
+#[cfg(unix)]
 mod halted;
 #[cfg(unix)]
 mod left;
@@ -118,6 +122,8 @@ pub fn write(alt_dir: &Path) -> Option<()> {
     // renamed into place, so that a client never reads half of it
     let tmp = path.with_extension("meta.tmp");
     std::fs::write(&tmp, content).ok()?;
+    #[cfg(unix)]
+    asked::clear(alt_dir);
     std::fs::rename(&tmp, &path).ok()
 }
 
