@@ -223,7 +223,12 @@ fn what_no_claim_tells_of_is_never_cleared() {
         let before = std::fs::symlink_metadata(&target).unwrap().ino();
         let result = renamed_to_target(&root, n % 2 == 0);
         opened(&target);
-        assert_eq!(result, Err(ErrorKind::AlreadyExists), "scene {n}");
+        // a file that is no claim is no name another has taken
+        let refused = match n {
+            8 => ErrorKind::InvalidData,
+            _ => ErrorKind::AlreadyExists,
+        };
+        assert_eq!(result, Err(refused), "scene {n}");
         assert_eq!(
             std::fs::symlink_metadata(&target).unwrap().ino(),
             before,
@@ -241,7 +246,38 @@ fn what_no_claim_tells_of_is_never_cleared() {
     }
 }
 
+/// A placeholder the note tells of by its inode is cleared whatever its
+/// permission bits, which a file system such as FAT sets by itself, and
+/// whether or not the source still has its own name: a rename that failed
+/// as the source went leaves it so.
+fn a_placeholder_noted_by_its_inode_is_cleared_by_it_alone() {
+    let scenes: [(&str, u32, bool); 4] = [
+        ("dir", 0o755, true),
+        ("file", 0o644, true),
+        ("dir", 0o0, false),
+        ("file", 0o0, false),
+    ];
+    for (n, (kind, mode, kept)) in scenes.into_iter().enumerate() {
+        let root = alt_os::temp::tempdir().unwrap();
+        let root = root.path().to_owned();
+        let directory = kind == "dir";
+        let target = root.join("target");
+        placeholder(&target, directory, None);
+        std::fs::set_permissions(&target, std::fs::Permissions::from_mode(mode)).unwrap();
+        claim(&root, kind, &root.join("old"), Some(&target), true);
+        if kept {
+            std::fs::write(root.join("old"), b"old").unwrap();
+        }
+        let result = renamed_to_target(&root, directory);
+        opened(&target);
+        assert_eq!(result, Ok(()), "scene {n}");
+        assert_eq!(held(&target, directory), "7", "scene {n}");
+        assert!(!root.join(".target.alt-claim").exists(), "scene {n}");
+    }
+}
+
 tests![
     what_an_interrupted_rename_left_is_cleared_by_the_next,
+    a_placeholder_noted_by_its_inode_is_cleared_by_it_alone,
     what_no_claim_tells_of_is_never_cleared,
 ];
