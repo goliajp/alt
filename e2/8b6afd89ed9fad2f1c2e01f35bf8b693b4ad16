@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: say why only the first line after -C without a directory is compared
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/directory.rs
