@@ -195,7 +195,7 @@ pub fn repository_identity(alt_dir: &Path) -> Res<String> {
     match std::fs::read_to_string(&path) {
         Ok(id) => {
             parse_id(&id)?;
-            Ok(id)
+            return Ok(id);
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             let id = hex(&new_id()?);
@@ -204,13 +204,16 @@ pub fn repository_identity(alt_dir: &Path) -> Res<String> {
             tmp.as_file().sync_all()?;
             match tmp.persist_noclobber(&path) {
                 Ok(_) => File::open(alt_dir)?.sync_all()?,
+                // another caller's is in place, and is the one read
                 Err(error) if error.error.kind() == std::io::ErrorKind::AlreadyExists => {}
                 Err(error) => return Err(error.into()),
             }
-            repository_identity(alt_dir)
         }
-        Err(error) => Err(error.into()),
+        Err(error) => return Err(error.into()),
     }
+    let id = std::fs::read_to_string(&path)?;
+    parse_id(&id)?;
+    Ok(id)
 }
 
 /// Persist caller possession before a request can cross the socket boundary.
