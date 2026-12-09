@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: move the claim note of the exclusive rename fallback into a module of its own
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/fs/unix/exclusive.rs
+touched: crates/alt-os/src/fs/unix/exclusive/note.rs
