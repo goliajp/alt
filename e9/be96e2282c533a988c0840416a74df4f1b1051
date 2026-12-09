@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: read the repository identity once after placing it instead of recursing
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request.rs
