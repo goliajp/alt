@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: check what a started program runs with on both systems
+author-type: human
+author: doracawl
+touched: crates/alt-os/tests/it/command.rs
+touched: crates/alt-os/tests/it/main.rs
