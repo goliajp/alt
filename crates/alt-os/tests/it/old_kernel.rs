@@ -11,6 +11,7 @@ use std::time::Duration;
 use alt_os::process::Exit;
 
 pub mod claimed;
+pub mod no_flag;
 use alt_os::{fs, random, sys};
 
 unsafe extern "C" {
@@ -188,10 +189,8 @@ fn a_rename_refuses_a_taken_name_without_renameat2() {
     let (refused, root) = found;
     assert_eq!(refused, [std::io::ErrorKind::AlreadyExists; 2]);
     assert_eq!(std::fs::read(root.join("taken-file")).unwrap(), b"kept");
-    assert_eq!(
-        std::fs::read_dir(root.join("taken-dir")).unwrap().count(),
-        0
-    );
+    let left = std::fs::read_dir(root.join("taken-dir")).unwrap();
+    assert_eq!(left.count(), 0);
     assert_eq!(std::fs::read(root.join("file2")).unwrap(), b"one");
     assert_eq!(std::fs::read(root.join("dir2/inside")).unwrap(), b"two");
     assert!(!root.join("file").exists() && !root.join("dir").exists());

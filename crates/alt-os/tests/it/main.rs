@@ -139,6 +139,8 @@ const SUITES: &[Suite] = &[
     ("old_kernel", old_kernel::TESTS),
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     ("old_kernel::claimed", old_kernel::claimed::TESTS),
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    ("old_kernel::no_flag", old_kernel::no_flag::TESTS),
     ("path", path::TESTS),
     #[cfg(windows)]
     ("plain", plain::TESTS),
