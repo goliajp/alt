@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: hand programs started on macos the descriptors this process was handed, as linux and git do
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/process/command.rs
+touched: crates/alt-os/src/process/start.rs
+touched: crates/alt-os/src/process/start/inherited.rs
+touched: crates/alt-os/src/process/start/spawn.rs
+touched: crates/alt-os/src/sys.rs
+touched: crates/alt-os/tests/it/main.rs
+touched: crates/alt-os/tests/it/process.rs
