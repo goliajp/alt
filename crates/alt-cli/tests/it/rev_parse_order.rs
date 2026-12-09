@@ -92,7 +92,7 @@ fn ended(out: std::process::Output, root: &Path) -> (Option<i32>, String, String
 #[test]
 fn an_option_holds_from_where_it_is_given() {
     let pair = history();
-    let lines: [&[&str]; 16] = [
+    let lines: [&[&str]; 20] = [
         &["rev-parse", "HEAD", "--short"],
         &["rev-parse", "HEAD", "--verify"],
         &["rev-parse", "HEAD", "--short", "HEAD"],
@@ -120,6 +120,10 @@ fn an_option_holds_from_where_it_is_given() {
         &["rev-parse", "--verify", "-q", "@{u}"],
         &["rev-parse", "--verify", "@{u}"],
         &["rev-parse", "--verify", "--abbrev-ref", "HEAD"],
+        &["rev-parse", "--short=4", "--short", "HEAD"],
+        &["rev-parse", "--short", "--short=5", "HEAD"],
+        &["rev-parse", "--show-toplevel", "--show-toplevel"],
+        &["rev-parse", "--abbrev-ref", "--abbrev-ref", "HEAD"],
     ];
     for args in lines {
         assert_eq!(
@@ -139,6 +143,7 @@ fn a_quiet_verify_without_one_revision_says_nothing() {
         &["rev-parse", "--verify", "-q", "nosuch", "HEAD"],
         &["rev-parse", "-q", "--short", "HEAD~1", "HEAD"],
         &["rev-parse", "--verify", "-q", "HEAD:nope"],
+        &["rev-parse", "-q", "-q", "--verify", "--verify", "nosuch"],
     ] {
         let (said, git_said) = pair.run(args);
         assert_eq!(

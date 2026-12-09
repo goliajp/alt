@@ -22,50 +22,50 @@ pub struct RevParse {
     #[arg(hint = "rev")]
     pub rev: Vec<String>,
     /// Print the root of the working tree
-    #[arg(long = "show-toplevel")]
-    pub show_toplevel: bool,
+    #[arg(long = "show-toplevel", action = count)]
+    pub show_toplevel: u8,
     /// Print the directory this working tree is kept in, `.alt` from the
     /// root of the tree and else in full: that of the repository, or in
     /// a workspace its own directory under `.alt/workspaces`
-    #[arg(long = "git-dir", id = "show_git_dir")]
-    pub git_dir: bool,
+    #[arg(long = "git-dir", id = "show_git_dir", action = count)]
+    pub git_dir: u8,
     /// Print the directory this working tree is kept in, in full
-    #[arg(long = "absolute-git-dir")]
-    pub absolute_git_dir: bool,
+    #[arg(long = "absolute-git-dir", action = count)]
+    pub absolute_git_dir: u8,
     /// Print the directory the repository is kept in, the one every
     /// workspace shares: from where the command runs, and in full from
     /// a workspace
-    #[arg(long = "git-common-dir")]
-    pub git_common_dir: bool,
+    #[arg(long = "git-common-dir", action = count)]
+    pub git_common_dir: u8,
     /// Print the directories asked for after it in full (`absolute`) or
     /// from where the command runs (`relative`)
     #[arg(long = "path-format", value_name = "FORMAT", value_parser = ["absolute", "relative"], hint = none)]
     pub path_format: Vec<String>,
     /// Print where the command runs, from the root of the tree
-    #[arg(long = "show-prefix")]
-    pub show_prefix: bool,
+    #[arg(long = "show-prefix", action = count)]
+    pub show_prefix: u8,
     /// Print `true`: the command runs in a working tree
-    #[arg(long = "is-inside-work-tree")]
-    pub is_inside_work_tree: bool,
+    #[arg(long = "is-inside-work-tree", action = count)]
+    pub is_inside_work_tree: u8,
     /// Print the short name of the branch or ref a revision is, where it
     /// is one: `main` for `HEAD`, `origin/main` for `@{u}`
-    #[arg(long = "abbrev-ref")]
-    pub abbrev_ref: bool,
+    #[arg(long = "abbrev-ref", action = count)]
+    pub abbrev_ref: u8,
     /// Print the full name of the ref a revision is, where it is one
-    #[arg(long = "symbolic-full-name")]
-    pub symbolic_full_name: bool,
+    #[arg(long = "symbolic-full-name", action = count)]
+    pub symbolic_full_name: u8,
     /// Print ids shortened to as many digits as tell them apart, at
     /// least LENGTH of them
     #[arg(long, value_name = "LENGTH", default_missing_value = "0", hint = none)]
-    pub short: Option<usize>,
+    pub short: Vec<usize>,
     /// Take one revision and fail where it names no object
-    #[arg(long = "verify", id = "verify_one")]
-    pub verify: bool,
+    #[arg(long = "verify", id = "verify_one", action = count)]
+    pub verify: u8,
     /// With --verify, say nothing where the revision names no object
-    #[arg(short = 'q', long)]
-    pub quiet: bool,
-    /// the options and revisions, in the order they were given: what
-    /// each prints comes out in that order, as for git
+    #[arg(short = 'q', long, action = count)]
+    pub quiet: u8,
+    /// the options and revisions, in the order they were given and as
+    /// often: what each prints comes out in that order, as for git
     #[arg(order = true)]
     pub order: Vec<String>,
 }
@@ -237,12 +237,13 @@ impl RevParse {
         let (mut verify, mut quiet) = (false, false);
         let mut formats = self.path_format.iter();
         let mut revs = self.rev.iter();
+        let mut shorts = self.short.iter();
         let mut counted = Vec::new();
         for id in &self.order {
             match id.as_str() {
                 "verify_one" => verify = true,
                 // a short id is of one revision, as for --verify
-                "short" => (verify, shown.short) = (true, self.short),
+                "short" => (verify, shown.short) = (true, shorts.next().copied()),
                 "quiet" => quiet = true,
                 "abbrev_ref" => shown.abbrev_ref = true,
                 "symbolic_full_name" => shown.symbolic_full_name = true,
