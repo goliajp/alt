@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: chore
+summary: keep the helpers of the demo binaries in a temporary file that goes however the script ends
+author-type: human
+author: doracawl
+touched: scripts/build-demo-binaries.sh
