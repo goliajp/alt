@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell a placeholder of the exclusive rename fallback by its inode and keep the claim of one that may stay
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/fs/unix/exclusive.rs
+touched: crates/alt-os/tests/it/old_kernel/claimed.rs
