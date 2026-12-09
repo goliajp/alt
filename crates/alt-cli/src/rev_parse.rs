@@ -10,6 +10,9 @@ use crate::native::pathspec::Place;
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
 mod places;
+mod staged;
+
+use staged::{Named, staged};
 
 #[derive(alt_args::Args)]
 pub struct RevParse {
@@ -88,62 +91,6 @@ pub(crate) fn no_commits(repo: &Repository, at: &Place) -> Res<Box<dyn std::erro
     Ok(fatal(said))
 }
 
-/// The index of the workspace whose HEAD is the ref `head`.
-fn index_of(repo: &Repository, head: &str) -> Res<alt_git_index::Index> {
-    let dir = match head.strip_suffix("/HEAD") {
-        Some(workspace) => repo.git_dir().join(workspace),
-        None => repo.git_dir().to_owned(),
-    };
-    match std::fs::read(dir.join("index")) {
-        Ok(bytes) => Ok(alt_git_index::Index::parse(&bytes, repo.algo()?)?),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(alt_git_index::Index {
-            version: 2,
-            entries: Vec::new(),
-            extensions: Vec::new(),
-        }),
-        Err(e) => Err(e.into()),
-    }
-}
-
-/// What a revision names.
-enum Named {
-    Object(ObjectId),
-    /// nothing at all
-    Nothing,
-    /// a path that is not where the revision says, with what git says of
-    /// it: git prints the revision as it is before it gives up, and
-    /// `--verify` takes it for one that names nothing
-    NoPath(String),
-}
-
-/// What the index has at `:<path>` or `:<n>:<path>`; `None` where `spec`
-/// is neither.
-fn staged(repo: &Repository, at: &Place, spec: &str) -> Res<Option<Named>> {
-    let Some(rest) = spec.strip_prefix(':') else {
-        return Ok(None);
-    };
-    let (stage, path) = match rest.split_once(':') {
-        Some((stage @ ("0" | "1" | "2" | "3"), path)) => (stage.parse::<u8>()?, path),
-        _ => (0, rest),
-    };
-    let path = match path.starts_with("./") || path.starts_with("../") {
-        true => at.path(path)?,
-        false => path.to_owned(),
-    };
-    let index = index_of(repo, &at.head)?;
-    let at_path = |e: &&alt_git_index::IndexEntry| e.path.as_slice() == path.as_bytes();
-    let stages: Vec<_> = index.entries.iter().filter(at_path).collect();
-    Ok(Some(match stages.iter().find(|e| e.stage() == stage) {
-        Some(entry) => Named::Object(entry.oid),
-        None if stages.is_empty() => Named::NoPath(format!(
-            "path '{path}' does not exist (neither on disk nor in the index)"
-        )),
-        None => Named::NoPath(format!(
-            "path '{path}' is in the index, but not at stage {stage}"
-        )),
-    }))
-}
-
 /// The full name of the ref `spec` is, where it is one: a symbolic ref
 /// for the branch it names, an upstream for the branch that is followed.
 fn full_name(repo: &Repository, at: &Place, spec: &str) -> Res<Option<String>> {
@@ -187,6 +134,30 @@ struct Shown<'a> {
     short: Option<usize>,
     /// the `--path-format` given last
     format: Option<&'a str>,
+}
+
+/// What a `--verify` that has not one revision ends with: nothing said,
+/// and status 1, where it is `quiet`.
+fn not_one(quiet: bool) -> Box<dyn std::error::Error> {
+    match quiet {
+        true => {
+            let kind = crate::machine::REFUSED_AS_SAID;
+            crate::machine::Failure::refusal(kind, "Needed a single revision").into()
+        }
+        false => fatal("Needed a single revision".to_owned()),
+    }
+}
+
+/// What git says of `spec`, which names no object: it prints the
+/// revision as it is before it gives up.
+fn nothing(out: &mut impl Write, spec: &str, named: Named) -> Box<dyn std::error::Error> {
+    if let Err(error) = writeln!(out, "{spec}") {
+        return error.into();
+    }
+    match named {
+        Named::NoPath(said) => fatal(said),
+        _ => unknown(spec),
+    }
 }
 
 impl RevParse {
@@ -264,15 +235,6 @@ impl RevParse {
     pub fn run(&self, out: &mut impl Write, repo: &Repository, at: &Place) -> Res<()> {
         let mut shown = Shown::default();
         let (mut verify, mut quiet) = (false, false);
-        let not_one = |quiet: bool| -> Box<dyn std::error::Error> {
-            match quiet {
-                true => {
-                    let kind = crate::machine::REFUSED_AS_SAID;
-                    crate::machine::Failure::refusal(kind, "Needed a single revision").into()
-                }
-                false => fatal("Needed a single revision".to_owned()),
-            }
-        };
         let mut formats = self.path_format.iter();
         let mut revs = self.rev.iter();
         let mut counted = Vec::new();
@@ -297,16 +259,7 @@ impl RevParse {
                             self.print(out, repo, at, (spec, oid), &shown)?
                         }
                         (_, true) => return Err(not_one(quiet)),
-                        // what names nothing is printed as it is before
-                        // git gives up
-                        (Named::Nothing, false) => {
-                            writeln!(out, "{spec}")?;
-                            return Err(unknown(spec));
-                        }
-                        (Named::NoPath(said), false) => {
-                            writeln!(out, "{spec}")?;
-                            return Err(fatal(said));
-                        }
+                        (named, false) => return Err(nothing(out, spec, named)),
                     }
                 }
                 other => self.place(out, repo, at, other, shown.format)?,
