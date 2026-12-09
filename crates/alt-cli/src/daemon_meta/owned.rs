@@ -146,7 +146,8 @@ pub fn listen(sock: &Path) -> Result<(UnixListener, File), String> {
 /// shared meanwhile, which keeps any daemon from putting its socket in
 /// place; where one holds it, one listens there and nothing is taken
 /// away. The meta is taken away only where it still names `named`, and
-/// the socket only where nothing listens on it.
+/// the socket only where nothing listens on it: a queue that is full is
+/// one listened on, by a daemon of a build that takes no lock.
 pub(super) fn clear_left(sock: &Path, named: u32) {
     // made where none was, as a daemon that comes to listen makes it
     let file = std::fs::OpenOptions::new()
@@ -162,7 +163,7 @@ pub(super) fn clear_left(sock: &Path, named: u32) {
         return;
     }
     let alt_dir = sock.parent().expect("a socket is in a directory");
-    if super::process(alt_dir) == Some(named) && !matches!(reach(sock), Reached::Taken(_)) {
+    if super::process(alt_dir) == Some(named) && matches!(reach(sock), Reached::Nobody) {
         // one already gone is as good
         let _ = std::fs::remove_file(sock);
         let _ = std::fs::remove_file(alt_dir.join("daemon.meta"));
@@ -202,6 +203,22 @@ mod tests {
         clear_left(&sock, 7);
         assert!(!sock.exists() && !meta.exists());
         let (_listener, _lock) = listen(&sock).unwrap();
+        std::fs::write(&meta, "7\n").unwrap();
+        clear_left(&sock, 7);
+        assert!(sock.exists() && meta.exists());
+    }
+
+    /// A socket whose queue is full is listened on, by a daemon of a
+    /// build that takes no lock: nothing is taken away. Only Linux tells
+    /// a full queue from nothing without the lock.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_socket_whose_queue_is_full_is_not_taken_away() {
+        let dir = alt_os::temp::tempdir().unwrap();
+        let sock = dir.path().join("daemon.sock");
+        let meta = dir.path().join("daemon.meta");
+        let _full = crate::daemon_meta::tests::full_unlocked(&sock);
+        assert!(matches!(reach(&sock), Reached::Full));
         std::fs::write(&meta, "7\n").unwrap();
         clear_left(&sock, 7);
         assert!(sock.exists() && meta.exists());

@@ -254,9 +254,18 @@ mod tests {
 
     /// That socket.
     pub(super) fn full(sock: &Path) -> Full {
-        use std::os::fd::AsRawFd;
         let lock = std::fs::File::create(sock.with_extension("sock.lock")).unwrap();
         assert!(alt_os::lock::try_acquire(&lock, alt_os::lock::Mode::Exclusive).unwrap());
+        let (listener, queued) = full_unlocked(sock);
+        (listener, queued, lock)
+    }
+
+    /// That socket with no lock held beside it, as a daemon of a build
+    /// from before the lock listens.
+    pub(super) fn full_unlocked(
+        sock: &Path,
+    ) -> (std::os::unix::net::UnixListener, Vec<UnixStream>) {
+        use std::os::fd::AsRawFd;
         let listener = std::os::unix::net::UnixListener::bind(sock).unwrap();
         // SAFETY: listen takes no pointers; it only shortens the queue
         assert_eq!(unsafe { listen(listener.as_raw_fd(), 1) }, 0);
@@ -265,7 +274,7 @@ mod tests {
             queued.push(connected);
             assert!(queued.len() < 64, "the queue took {}", queued.len());
         }
-        (listener, queued, lock)
+        (listener, queued)
     }
 
     /// What `asked` gives, where it gives it within ten seconds: a call
