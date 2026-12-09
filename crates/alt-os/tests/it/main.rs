@@ -14,6 +14,8 @@ macro_rules! tests {
 }
 
 mod clock;
+#[cfg(unix)]
+mod command;
 mod dir;
 #[cfg(unix)]
 mod exit;
@@ -67,6 +69,10 @@ fn child(mode: &str) -> ! {
     if mode == "zone" {
         zone::child();
     }
+    #[cfg(unix)]
+    if mode == "stderr" {
+        command::stderr_child();
+    }
     if mode == "handed" {
         process::handed_child();
     }
@@ -118,6 +124,8 @@ type Suite = (&'static str, &'static [(&'static str, fn())]);
 /// Every module of tests, in the order they run.
 const SUITES: &[Suite] = &[
     ("clock", clock::TESTS),
+    #[cfg(unix)]
+    ("command", command::TESTS),
     ("dir", dir::TESTS),
     #[cfg(unix)]
     ("exit", exit::TESTS),
