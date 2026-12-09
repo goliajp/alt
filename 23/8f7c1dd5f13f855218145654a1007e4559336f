@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: mark oversized files as carve-outs and shrink the ones touched
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/request.rs
+touched: crates/alt-cli/tests/it/altd_server.rs
+touched: crates/alt-delivery/src/git.rs
+touched: crates/alt-os/tests/it/old_kernel/claimed.rs
