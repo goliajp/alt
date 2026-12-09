@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: split starting a program on macos into shorter functions
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/process/start.rs
+touched: crates/alt-os/src/process/start/lookup.rs
+touched: crates/alt-os/src/process/start/spawn.rs
