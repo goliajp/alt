@@ -224,16 +224,10 @@ fn what_no_claim_tells_of_is_never_cleared() {
         let result = renamed_to_target(&root, n % 2 == 0);
         opened(&target);
         // a file that is no claim is no name another has taken
-        let refused = match n {
-            8 => ErrorKind::InvalidData,
-            _ => ErrorKind::AlreadyExists,
-        };
+        let refused = [ErrorKind::AlreadyExists, ErrorKind::InvalidData][usize::from(n == 8)];
         assert_eq!(result, Err(refused), "scene {n}");
-        assert_eq!(
-            std::fs::symlink_metadata(&target).unwrap().ino(),
-            before,
-            "scene {n}"
-        );
+        let after = std::fs::symlink_metadata(&target).unwrap().ino();
+        assert_eq!(after, before, "scene {n}");
         match n {
             4 => assert_eq!(std::fs::read(target.join("kept")).unwrap(), b"kept"),
             5 | 9 => assert_eq!(std::fs::read(&target).unwrap(), b"kept"),

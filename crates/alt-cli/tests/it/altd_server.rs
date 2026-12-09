@@ -1,3 +1,4 @@
+// CARVE-OUT: pre-existing oversized test module; split pieces out as they are touched
 //! end-to-end smoke against the `altd-server` binary.
 //!
 //! Build a tiny alt repo, spawn `altd-server` pointed at it, then run
@@ -7,10 +8,7 @@
 //! ls-refs encoders without a real git server in the loop.
 
 use alt_os::process::{Command, Stdio};
-use std::io::BufRead;
-use std::path::Path;
-use std::process::Output;
-use std::time::{Duration, Instant};
+use std::{io::BufRead, path::Path, process::Output, time::Duration, time::Instant};
 
 pub(crate) fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()
