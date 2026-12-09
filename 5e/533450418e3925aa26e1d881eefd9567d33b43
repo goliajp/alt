@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: ask each thread whether it can take a signal, not the first one alone
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/process/masks.rs
