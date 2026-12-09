@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the error number of a failed random generator in browser authentication
+author-type: human
+author: doracawl
+touched: crates/alt-browser-auth/src/lib.rs
+touched: crates/alt-server-store/src/lib.rs
