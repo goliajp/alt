@@ -84,7 +84,15 @@ pub(super) fn same_reads(old: &Path, repo: &Path) {
         &["cat-file", "-p", "HEAD"],
     ] {
         let by_old = ok(run(old, repo, args));
-        let by_new = ok(run(&new, repo, args));
+        let mut by_new = ok(run(&new, repo, args));
+        if args == ["branch"] {
+            // an older build does not mark with `+` a branch another
+            // workspace has, as git does
+            by_new = by_new.replace("\n+ ", "\n  ");
+            if let Some(rest) = by_new.strip_prefix("+ ") {
+                by_new = format!("  {rest}");
+            }
+        }
         assert_eq!(by_old, by_new, "alt {args:?}");
     }
     assert_eq!(head_tree(old, repo), head_tree(&new, repo));
