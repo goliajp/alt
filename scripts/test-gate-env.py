@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise what the gate asks of the TMPDIR the tests run in."""
+"""Exercise what the gate asks of where the tests run: git and TMPDIR."""
 
 import importlib.util
 import os
@@ -18,6 +18,21 @@ class EnvironmentTests(gate.Gate):
         self.tmp_dir = self.root / "t"
         self.tmp_dir.mkdir()
         self.env["TMPDIR"] = str(self.tmp_dir)
+
+    def test_a_git_older_than_2_56_stops_the_test_classes_before_cargo(self):
+        for version in ("2.47.3", "2.54.0 (Apple Git-154)", "1.99.0"):
+            self.env["GATE_GIT_VERSION"] = version
+            for args in (["unit"], ["it", "-p", "alt-cli"], ["all"]):
+                result, calls = self.run_gate(*args)
+                self.assertEqual(result.returncode, 2, (version, args, result.stderr))
+                self.assertIn("git 2.56 or later", result.stderr)
+                self.assertEqual(calls, [])
+            result, _ = self.run_gate("lint")
+            self.assertEqual(result.returncode, 0, result.stderr)
+        for version in ("2.56.0", "2.57.1", "3.0.0"):
+            self.env["GATE_GIT_VERSION"] = version
+            result, _ = self.run_gate("unit")
+            self.assertEqual(result.returncode, 0, (version, result.stderr))
 
     def test_a_tmpdir_too_long_for_the_sockets_of_the_tests_stops_them_before_cargo(self):
         written = self.tmp_dir.resolve()
@@ -41,7 +56,7 @@ class EnvironmentTests(gate.Gate):
 
     def test_what_a_run_left_with_the_number_of_this_one_is_removed(self):
         left = 'mkdir "$TMPDIR/alt-gate.$$" && : > "$TMPDIR/alt-gate.$$/old" && ' \
-            '. scripts/gate-tmp.sh && own_tmp && ls -A "$TMPDIR"'
+            '. scripts/gate-env.sh && own_tmp && ls -A "$TMPDIR"'
         result = subprocess.run(["sh", "-eu", "-c", left], cwd=self.root, env=self.env,
                                 text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)

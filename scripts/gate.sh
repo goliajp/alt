@@ -47,8 +47,8 @@ ALT_CASEFOLD_DIR is to be on its file system and tell case apart: the tests
 of a directory that folds case within a tree are made there.
 A package with an ignored test marked "needs --release" has its corpus run
 built with --release.
-The test classes need a TMPDIR short enough for the local sockets the tests
-bind: gate.sh says how short.
+The test classes need git 2.56 or later first on PATH, and a TMPDIR short
+enough for the local sockets the tests bind: gate.sh says how short.
 EOF
 }
 
@@ -272,9 +272,9 @@ run_package() {
 }
 
 # the tests make what they bring in a directory of this run
-. scripts/gate-tmp.sh
+. scripts/gate-env.sh
 own_tmp
-case "$class" in unit|it|corpus|all) tmp_has_room ;; esac
+case "$class" in unit|it|corpus|all) tmp_has_room; git_new_enough ;; esac
 
 case "$class" in
 lint) run_lint ;;

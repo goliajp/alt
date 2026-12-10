@@ -1,4 +1,4 @@
-# Sourced by gate.sh: the directory under TMPDIR the tests of one run use.
+# Sourced by gate.sh: what the tests run in.
 #
 # The tests make what they bring in a directory of this run under TMPDIR,
 # removed when the run ends, interrupted or not, after what was left in it
@@ -40,3 +40,14 @@ tmp_has_room() {
         die "$class: TMPDIR is too long for the tests: they bind local sockets up to $below bytes below $written, which is ${#written} bytes, and a local socket has room for $((room - 1)) here; name a TMPDIR whose directory of the run, written out with links resolved, is at most $((room - below - 1)) bytes"
 }
 
+# The tests set what alt says beside what git says, as git 2.56 says it.
+git_new_enough() {
+    said=$(git --version) || die "$class: the tests compare alt with git, and there is no git to run"
+    version=${said#git version }
+    version=${version%% *}
+    major=${version%%.*}
+    minor=${version#*.}
+    minor=${minor%%.*}
+    { [ "$major" -gt 2 ] || { [ "$major" -eq 2 ] && [ "$minor" -ge 56 ]; }; } 2>/dev/null ||
+        die "$class: the tests compare alt with git 2.56 or later, and the git on PATH ($(command -v git)) is $version: put one first on PATH"
+}
