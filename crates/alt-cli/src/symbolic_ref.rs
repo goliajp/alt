@@ -89,7 +89,7 @@ fn shortened<'a>(repo: &Repository, full: &'a str) -> Res<&'a str> {
 }
 
 /// [`shortened`], where `is_ref` tells whether there is a ref of a name.
-pub(crate) fn shortened_by<'a>(full: &'a str, is_ref: impl Fn(&str) -> Res<bool>) -> Res<&'a str> {
+pub(crate) fn shortened_by(full: &str, is_ref: impl Fn(&str) -> Res<bool>) -> Res<&str> {
     let ways: [(&str, &str); 6] = [
         ("", ""),
         ("refs/", ""),
