@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: drop the check that a repository too deep for a socket gets no daemon, which it now gets
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_absent.rs
