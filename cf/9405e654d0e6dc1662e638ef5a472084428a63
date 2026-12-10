@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give the temporary directory of a gate run a short name so that sockets deep in it fit on macos
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
