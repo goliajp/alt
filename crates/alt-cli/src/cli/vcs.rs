@@ -139,6 +139,14 @@ pub enum WorkspaceOp {
         #[arg(short = 'f', long = "force")]
         force_remove: bool,
     },
+    /// Link the repository and the trees of its workspaces again after
+    /// either was moved
+    Repair {
+        /// Trees of workspaces that were moved (default: where the
+        /// command runs)
+        #[arg(hint = dir)]
+        paths: Vec<std::path::PathBuf>,
+    },
 }
 
 #[derive(Subcommand)]

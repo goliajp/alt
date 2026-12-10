@@ -117,6 +117,7 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
             WorkspaceOp::Remove { name, force_remove } => {
                 repo.workspace_remove(name, *force_remove, *json, out)?
             }
+            WorkspaceOp::Repair { paths } => repo.workspace_repair(paths)?,
         },
         Command::Remote { op, verbose, json } => match op {
             None => repo.remote_names(*verbose, *json, out)?,

@@ -313,6 +313,7 @@ mod workspace;
 mod workspace_branch_guard;
 mod workspace_head;
 mod workspace_remove;
+mod workspace_repair;
 mod workspace_target;
 mod write_json;
 mod written_again;

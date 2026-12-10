@@ -6,6 +6,13 @@ use super::place::resolved;
 use super::*;
 use crate::git_settings::fatal;
 
+/// What is wrong with a tree registered for a workspace, and whether it
+/// is still that workspace's.
+struct Foreign {
+    why: String,
+    ours: bool,
+}
+
 impl NativeRepo<'_> {
     /// The workspace `given` names, by its name or by the path of its
     /// tree, with where that tree is.
@@ -53,17 +60,18 @@ impl NativeRepo<'_> {
     /// at `tree`, as git says it of a working tree that fails validation:
     /// a tree that is there must hold a `.alt` file naming this
     /// repository and this workspace. `None` for a tree that is gone.
-    fn foreign_tree(&self, name: &str, tree: &Path) -> Res<Option<String>> {
+    fn foreign_tree(&self, name: &str, tree: &Path) -> Res<Option<Foreign>> {
         if tree.symlink_metadata().is_err() {
             return Ok(None);
         }
         let marker = tree.join(".alt");
         let shown = marker.display();
+        let other = |why: String| Ok(Some(Foreign { why, ours: false }));
         let Ok(meta) = marker.symlink_metadata() else {
-            return Ok(Some(format!("'{shown}' does not exist")));
+            return other(format!("'{shown}' does not exist"));
         };
         if !meta.is_file() {
-            return Ok(Some(format!("'{shown}' is not a .alt file")));
+            return other(format!("'{shown}' is not a .alt file"));
         }
         let ws_dir = std::fs::canonicalize(self.store.alt_dir.join("workspaces").join(name))?;
         let back = || {
@@ -74,13 +82,19 @@ impl NativeRepo<'_> {
             )
         };
         let Ok((root, named)) = parse_workspace_marker(&marker) else {
-            return Ok(Some(back()));
+            return other(back());
         };
         let ours =
             std::fs::canonicalize(self.store.alt_dir.parent().unwrap_or(&self.store.alt_dir))?;
-        match named == name && std::fs::canonicalize(&root).is_ok_and(|root| root == ours) {
-            true => Ok(None),
-            false => Ok(Some(back())),
+        match std::fs::canonicalize(&root) {
+            Ok(root) if named == name && root == ours => Ok(None),
+            // the tree of this workspace once the repository was moved:
+            // `workspace repair` links it again
+            Err(_) if named == name => Ok(Some(Foreign {
+                why: format!("'{shown}' is not a .alt file, error code 7"),
+                ours: true,
+            })),
+            _ => other(back()),
         }
     }
 
@@ -88,11 +102,18 @@ impl NativeRepo<'_> {
     /// keeps of it and its tree. Refused for the default workspace, and,
     /// unless `force`, for a tree that holds what is not committed. A
     /// tree that is no longer this workspace's is never touched: the
-    /// workspace is let go and the removal refused, forced or not.
-    /// Returns the name of the workspace.
+    /// workspace is let go and the removal refused, forced or not. A tree
+    /// that names this workspace and a repository that is not there any
+    /// more keeps all it has, to be linked again. Returns the name of the
+    /// workspace.
     pub fn remove_workspace(&mut self, given: &str, force: bool) -> Res<String> {
         let (name, tree) = self.workspace_named(given)?;
         let foreign = self.foreign_tree(&name, &tree)?;
+        if let Some(Foreign { why, ours: true }) = &foreign {
+            return Err(fatal(format!(
+                "validation failed, cannot remove working tree: {why}"
+            )));
+        }
         if foreign.is_none() && !force && !self.workspace_is_clean(&name)? {
             let why = "contains modified or untracked files, use --force to delete it";
             return Err(fatal(format!("'{given}' {why}")));
@@ -126,7 +147,7 @@ impl NativeRepo<'_> {
             crate::durable::remove_dir_all(&ws_dir)?;
         }
         match foreign {
-            Some(why) => Err(fatal(format!(
+            Some(Foreign { why, .. }) => Err(fatal(format!(
                 "validation failed, cannot remove working tree: {why}"
             ))),
             None => Ok(name),

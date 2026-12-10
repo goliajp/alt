@@ -1,4 +1,4 @@
-//! Parallel workspaces: create, remove, list, and the rule that a branch
+//! Parallel workspaces: create, remove, repair, list, and the rule that a branch
 //! is checked out in at most one of them.
 
 use super::*;
@@ -6,6 +6,7 @@ use super::*;
 mod list;
 mod place;
 mod remove;
+mod repair;
 mod rules;
 
 pub(super) use rules::{
