@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: unit tests of where a daemon socket is bound and of the directory it may be bound in
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/address.rs
