@@ -59,6 +59,8 @@ pub const F_SETFL: c_int = 4;
 pub const FD_CLOEXEC: c_int = 1;
 /// `access` asks whether the file may be run
 pub const X_OK: c_int = 1;
+/// `access` asks whether the file may be written
+pub const W_OK: c_int = 2;
 
 pub const EPERM: c_int = 1;
 pub const ENOENT: c_int = 2;

@@ -79,6 +79,23 @@ pub fn address(sock: &Path) -> io::Result<PathBuf> {
     Ok(at)
 }
 
+/// Whether no daemon is to be bound for `sock`: its socket would be in a
+/// directory that is not this user's alone, or in one that is not there
+/// and cannot be made, `/tmp` being closed to this user.
+pub fn refused(sock: &Path) -> bool {
+    match address(sock) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => !tmp_open(),
+        Err(e) => e.kind() == io::ErrorKind::PermissionDenied,
+        Ok(_) => false,
+    }
+}
+
+/// Whether this user may make a directory in `/tmp`.
+fn tmp_open() -> bool {
+    // SAFETY: the path is a NUL-terminated string that outlives the call
+    unsafe { alt_os::sys::access(c"/tmp".as_ptr(), alt_os::sys::W_OK) == 0 }
+}
+
 /// [`address`], with the directories that hold it made where they are not
 /// there yet, for a daemon to bind its socket in. Those of repositories
 /// that have gone are taken away first.
