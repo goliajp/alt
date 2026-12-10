@@ -135,3 +135,33 @@ fn branches_are_listed_by_pattern() {
     assert_eq!(pair.same(&["branch", "--list", "m*"]), "* main\n  merged\n");
     assert_eq!(pair.same(&["branch", "--list", "nothing"]), "");
 }
+
+/// With HEAD on a branch not yet born, a branch merged to its upstream
+/// goes, and git 2.56 says nothing of HEAD: there is no HEAD to compare.
+#[test]
+fn a_branch_merged_to_its_upstream_goes_quietly_while_head_is_unborn() {
+    let pair = ahead();
+    pair.both(&["branch", "up", "side"]);
+    pair.both(&["config", "branch.side.remote", "."]);
+    pair.both(&["config", "branch.side.merge", "refs/heads/up"]);
+    pair.both(&["symbolic-ref", "HEAD", "refs/heads/unborn"]);
+    let (a, g) = pair.run(&["branch", "-d", "side"]);
+    assert_eq!((a.status.code(), g.status.code()), (Some(0), Some(0)));
+    assert_eq!(String::from_utf8(a.stderr).unwrap(), "");
+    assert_eq!(
+        (a.stdout, String::new()),
+        (g.stdout, String::from_utf8(g.stderr).unwrap())
+    );
+    // one with no upstream is held to HEAD, which has nothing: it stays
+    let (a, g) = pair.run(&["branch", "-d", "merged"]);
+    assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
+    let first = |said: Vec<u8>| {
+        String::from_utf8(said)
+            .unwrap()
+            .lines()
+            .next()
+            .map(str::to_owned)
+    };
+    assert_eq!(first(a.stderr), first(g.stderr));
+    ok(alt(&pair.alt, &["rev-parse", "--verify", "merged"]));
+}
