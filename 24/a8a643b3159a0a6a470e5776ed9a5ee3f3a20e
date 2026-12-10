@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: record the remote-tracking ref a push moves in the transcript of remotes, push, fetch and clone
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/remotes-push-fetch-clone.txt
