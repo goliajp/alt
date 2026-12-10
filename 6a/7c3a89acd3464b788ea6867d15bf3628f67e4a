@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: ask room of TMPDIR only of a run that reaches the tests of alt-cli
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
+touched: scripts/test-gate-env.py
