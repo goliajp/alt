@@ -20,7 +20,7 @@ impl NativeRepo<'_> {
     /// (e.g. branch protection) still decides whether to accept. With
     /// `--dry-run` only the refs the server has are asked for.
     pub fn push(&mut self, args: &crate::branch_args::Push, out: &mut impl Write) -> Res<()> {
-        let (remote_name, force, json) = (args.remote.as_str(), args.force, args.json);
+        let (remote_name, json) = (args.remote.as_str(), args.json);
         let remotes = self.read_remotes()?;
         let remote = remotes
             .iter()
@@ -57,10 +57,7 @@ impl NativeRepo<'_> {
             .filter(|name| name.starts_with("refs/tags/"))
             .map(str::to_owned);
         let parsed = PushSpec::asked(args, tags, || self.head_branch())?;
-        let updates = self.push_updates(&parsed, &ad, &url)?;
-        // a dry run is held to the local policy as a push is
-        let changes = self.push_allowed(&updates, args.dry_run)?;
-        let all = updates.clone();
+        let all = self.push_updates(&parsed, &ad, &url)?;
         let asked: Vec<_> = parsed
             .iter()
             .map(|spec| match spec.src.is_empty() {
@@ -68,37 +65,48 @@ impl NativeRepo<'_> {
                 false => (spec.force, canonicalise_local_ref(&spec.src)),
             })
             .zip(&all)
-            .collect();
+            .map(|(asked, update)| Ok(((asked.clone(), update), self.line_of(asked.0, update)?)))
+            .collect::<Res<_>>()?;
+        // what is refused here is not sent, as git sends the rest without it
+        let refused = |name: &str| {
+            asked.iter().any(|((_, u), line)| {
+                u.name == name && line.as_ref().is_some_and(|l| l.refusal.is_some())
+            })
+        };
+        let (current, updates): (Vec<_>, Vec<_>) = all
+            .iter()
+            .filter(|u| !refused(&u.name))
+            .cloned()
+            .partition(|u| u.old == u.new);
+        // a dry run is held to the local policy as a push is
+        self.push_allowed(&updates, args.dry_run, args.set_upstream)?;
         let upstreams: Vec<_> = asked
             .iter()
-            .map(|((_, src), u)| (src.clone(), (*u).clone()))
+            .filter(|(_, line)| line.as_ref().is_none_or(|l| l.refusal.is_none()))
+            .map(|(((_, src), u), _)| (src.clone(), (*u).clone()))
             .collect();
         if args.dry_run {
-            self.push_dry_run(&url, &asked, json, out)?;
+            let told = self.push_dry_run(&url, &asked, json, out);
             if args.set_upstream && !json {
-                self.set_upstreams(remote_name, &upstreams, true, out)?;
+                self.set_upstreams(remote_name, &upstreams, true, true, out)?;
             }
-            return Ok(());
+            return told;
         }
 
         // a ref the server already has at the pushed value is left out of
         // the request, as git leaves it out, and reported with the rest
-        let (current, updates): (Vec<_>, Vec<_>) =
-            updates.into_iter().partition(|u| u.old == u.new);
         if updates.is_empty() {
-            if args.set_upstream {
-                self.set_upstreams(remote_name, &upstreams, false, out)?;
-            }
-            return match json {
-                true => push_report::render(out, json, remote_name, (0, 0), &[], &current),
-                false => self.push_told(&url, &asked, &[]),
+            match json {
+                true => push_report::render(out, remote_name, (0, 0), &[], &current, &asked)?,
+                false => self.push_told(&url, &asked, &[])?,
             };
+            self.track_pushed(remote, &current)?;
+            if args.set_upstream {
+                self.set_upstreams(remote_name, &upstreams, !json, false, out)?;
+            }
+            return self.refused_here(&url, &asked);
         }
         let local_tips: Vec<ObjectId> = updates.iter().filter_map(|u| u.new).collect();
-
-        if !force {
-            self.ensure_fast_forward(&changes)?;
-        }
 
         // compute outgoing object set: reachable(local tips) \ reachable(server tips)
         let repo = self.store.git_view()?;
@@ -155,21 +163,29 @@ impl NativeRepo<'_> {
         }
         let sent = (outgoing.len(), pack_bytes.len());
         match json {
-            true => push_report::render(out, json, remote_name, sent, &report.commands, &current)?,
+            true => {
+                push_report::render(out, remote_name, sent, &report.commands, &current, &asked)?
+            }
             false => self.push_told(&url, &asked, &report.commands)?,
         }
-        self.track_pushed(remote, &updates, &report.commands)?;
+        let took = |name: &str| {
+            let ok = |s: &alt_wire::CommandStatus| matches!(s, alt_wire::CommandStatus::Ok(n) if n == name);
+            report.commands.iter().any(ok)
+        };
+        let tracked: Vec<_> = current
+            .iter()
+            .chain(updates.iter().filter(|u| took(&u.name)))
+            .cloned()
+            .collect();
+        self.track_pushed(remote, &tracked)?;
         if args.set_upstream {
-            let took = |name: &str| {
-                let ok = |s: &alt_wire::CommandStatus| matches!(s, alt_wire::CommandStatus::Ok(n) if n == name);
-                report.commands.iter().any(ok) || current.iter().any(|u| u.name == name)
-            };
             let took: Vec<_> = upstreams
                 .into_iter()
-                .filter(|(_, u)| took(&u.name))
+                .filter(|(_, u)| tracked.iter().any(|t| t.name == u.name))
                 .collect();
-            self.set_upstreams(remote_name, &took, false, out)?;
+            self.set_upstreams(remote_name, &took, !json, false, out)?;
         }
+        self.refused_here(&url, &asked)?;
         let ng = |s: &alt_wire::CommandStatus| matches!(s, alt_wire::CommandStatus::Ng { .. });
         if report.commands.iter().any(ng) {
             return Err(match json {
@@ -180,17 +196,19 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
-    /// The changes the refs of `updates` that move would make, once the
-    /// local policy lets them through: the principal may write, force
-    /// where it does and push to those branches. This runs before
-    /// anything goes on the wire, so a forbidden push leaks no pack; the
-    /// server still holds to its own policy. A `dry_run` takes no lock,
-    /// as it writes nothing.
+    /// Whether the local policy lets the refs of `updates` that move
+    /// through: the principal may write, force where it does and push to
+    /// those branches. This runs before anything goes on the wire, so a
+    /// forbidden push leaks no pack; the server still holds to its own
+    /// policy. A `dry_run` takes no lock, as it writes nothing; with
+    /// `set_upstream` a push writes the configuration even where no ref
+    /// moves.
     fn push_allowed(
         &mut self,
         updates: &[alt_wire::RefUpdate],
         dry_run: bool,
-    ) -> Res<Vec<RefChange>> {
+        set_upstream: bool,
+    ) -> Res<()> {
         let changes: Vec<RefChange> = updates
             .iter()
             .filter(|u| u.old != u.new)
@@ -200,15 +218,17 @@ impl NativeRepo<'_> {
                 new: u.new.map(RefTarget::Oid),
             })
             .collect();
+        match (dry_run, changes.is_empty()) {
+            (true, false) => self.ensure_not_read_only("push")?,
+            (false, false) => self.ensure_writable("push")?,
+            (false, true) if set_upstream => self.ensure_writable("push")?,
+            _ => {}
+        }
         if !changes.is_empty() {
-            match dry_run {
-                true => self.ensure_not_read_only("push")?,
-                false => self.ensure_writable("push")?,
-            }
             self.ensure_no_force(&changes)?;
             self.ensure_push_branch_allowed(&changes)?;
         }
-        Ok(changes)
+        Ok(())
     }
 
     /// The update of the ref of the server `ad` lists that each spec of

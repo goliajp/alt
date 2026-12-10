@@ -8,17 +8,17 @@ use crate::like_git::{Pair, alt, git, ok};
 use crate::wire_test_server;
 
 /// The pair, with a server for each made from the git side.
-struct Served {
-    pair: Pair,
+pub(crate) struct Served {
+    pub(crate) pair: Pair,
     _dir: alt_os::temp::TempDir,
-    servers: [PathBuf; 2],
-    urls: [String; 2],
+    pub(crate) servers: [PathBuf; 2],
+    pub(crate) urls: [String; 2],
 }
 
 impl Served {
     /// The same push in both: the same status and stdout, and git's
     /// stderr, the address of its server put for alt's, first in alt's.
-    fn same(&self, args: &[&str], code: i32) -> String {
+    pub(crate) fn same(&self, args: &[&str], code: i32) -> String {
         let (a, g) = (alt(&self.pair.alt, args), git(&self.pair.git, args));
         let text = |bytes: &[u8], url: &str| String::from_utf8_lossy(bytes).replace(url, "<url>");
         let (a_said, g_said) = (
@@ -35,12 +35,12 @@ impl Served {
         g_said
     }
 
-    fn told(&self, args: &[&str]) -> String {
+    pub(crate) fn told(&self, args: &[&str]) -> String {
         ok(alt(&self.pair.alt, args))
     }
 
     /// The refs of the two servers are the same.
-    fn assert_same_servers(&self) {
+    pub(crate) fn assert_same_servers(&self) {
         let listed = |dir: &Path| {
             ok(git(
                 dir,
@@ -51,7 +51,9 @@ impl Served {
     }
 }
 
-fn served() -> Served {
+/// The pair at `second`, with `feat` there and tags `v1` and `v2` (annotated)
+/// on it, and servers that have `main` and `f2` at `first`.
+pub(crate) fn served() -> Served {
     let pair = Pair::new();
     pair.write("a", "a\n");
     pair.commit_all_at("first", 1_700_000_001);

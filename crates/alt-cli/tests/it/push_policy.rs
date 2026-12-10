@@ -167,10 +167,8 @@ fn push_non_fast_forward_requires_force_flag() {
     assert!(!out.status.success(), "non-ff without -f must fail");
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(
-        err.contains("non-fast-forward")
-            || err.contains("alt fetch")
-            || err.contains("not in the local odb"),
-        "expected non-ff/fetch error, got: {err}"
+        err.contains("main -> main (fetch first)"),
+        "expected git's refusal of a value this side has not, got: {err}"
     );
 
     // with -f, push goes through and overwrites the remote ref

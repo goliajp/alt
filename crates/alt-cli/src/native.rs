@@ -648,58 +648,6 @@ impl<'a> NativeRepo<'a> {
         Ok(())
     }
 
-    /// Git-default "non-fast-forward needs `-f`" gate, independent
-    /// of the capability policy. Force (`-f`) skips this; the policy's `forbid_force` is the deeper
-    /// gate that even `-f` cannot bypass (handled separately by
-    /// [`ensure_no_force`]).
-    fn ensure_fast_forward(&self, changes: &[RefChange]) -> Res<()> {
-        for c in changes {
-            let nff = match (&c.old, &c.new) {
-                // git deletes a ref of the remote without -f
-                (Some(_), None) => false,
-                // create / symref — nothing on the remote to overwrite
-                (None, _) => false,
-                (Some(RefTarget::Symbolic(_)), _) | (_, Some(RefTarget::Symbolic(_))) => false,
-                (Some(RefTarget::Oid(old)), Some(RefTarget::Oid(new))) => {
-                    // The remote-side `old` must be present locally for an
-                    // ancestor check; if it isn't, the user needs to fetch
-                    // first — surface that as a clear precondition error.
-                    match self.try_is_ancestor(*old, *new)? {
-                        Some(is_anc) => !is_anc,
-                        None => {
-                            return Err(format!(
-                                "remote ref '{}' is at {old} which is not in the local odb; \
-                                 run `alt fetch <remote>` and re-try",
-                                c.name
-                            )
-                            .into());
-                        }
-                    }
-                }
-            };
-            if nff {
-                return Err(
-                    format!("non-fast-forward push to '{}'; pass -f to override", c.name).into(),
-                );
-            }
-        }
-        Ok(())
-    }
-
-    /// Like [`is_ancestor`] but `Ok(None)` when one of the commits is
-    /// missing from the local odb instead of erroring — lets the caller
-    /// surface a precise "fetch first" message for the push pre-check.
-    fn try_is_ancestor(&self, old: ObjectId, new: ObjectId) -> Res<Option<bool>> {
-        if old == new {
-            return Ok(Some(true));
-        }
-        let repo = self.store.git_view()?;
-        if repo.read_object(&old)?.is_none() || repo.read_object(&new)?.is_none() {
-            return Ok(None);
-        }
-        Ok(Some(self.is_ancestor(old, new)?))
-    }
-
     /// Reject a ref change that would be a non-fast-forward (or branch
     /// deletion) when the policy sets `forbid_force`. A new ref pointing at a
     /// commit that is *not* a descendant of the old one (or `new = None` for
@@ -813,7 +761,7 @@ impl<'a> NativeRepo<'a> {
 
     /// Whether `old` is `new` or leads to it, read from the repository's
     /// git object graph no further than where the two part. Used by
-    /// [`ensure_no_force`] for the non-fast-forward check.
+    /// [`ensure_no_force`] and by push for the non-fast-forward check.
     fn is_ancestor(&self, old: ObjectId, new: ObjectId) -> Res<bool> {
         crate::merge_base::is_ancestor(&self.store.git_view()?, old, new)
     }
