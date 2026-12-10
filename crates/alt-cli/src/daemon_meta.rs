@@ -33,6 +33,8 @@ pub use owned::{Reached, listen, owned, reach};
 #[cfg(unix)]
 mod place;
 #[cfg(unix)]
+pub(crate) use place::left_behind;
+#[cfg(unix)]
 pub use place::{moved, serving};
 #[cfg(unix)]
 mod ready;

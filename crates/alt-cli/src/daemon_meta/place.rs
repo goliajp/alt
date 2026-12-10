@@ -47,6 +47,18 @@ pub(super) fn serves(line: &str, alt_dir: &Path) -> bool {
     identity(Path::new(path)) == opened && identity(alt_dir) == opened
 }
 
+/// Whether the daemon `daemon.meta` under `alt_dir` names said it served a
+/// control directory this one is not: one that ended of itself once the
+/// repository it served was moved here.
+pub(crate) fn left_behind(alt_dir: &Path) -> bool {
+    let Ok(said) = std::fs::read_to_string(alt_dir.join("daemon.meta")) else {
+        return false;
+    };
+    said.lines()
+        .nth(6)
+        .is_some_and(|line| !line.is_empty() && !serves(line, alt_dir))
+}
+
 /// Whether the control directory this daemon serves is no longer at the
 /// path it was opened at: the repository was moved, or another one put in
 /// its place.

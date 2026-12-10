@@ -233,7 +233,8 @@ mod imp {
         // one that ends as it is asked to, or is stopped by a command,
         // leaves no socket behind
         let named = daemon_meta::process(alt_dir);
-        if sock.exists() && named.is_some_and(alt_os::process::ended) {
+        let ended = named.is_some_and(alt_os::process::ended);
+        if sock.exists() && ended && !daemon_meta::left_behind(alt_dir) {
             started::say_ended(alt_dir, "ended without being asked to");
         }
         let way = started::make_way(alt_dir, sock, &running, mute);
