@@ -241,16 +241,16 @@ mod imp {
         let named = daemon_meta::process(alt_dir);
         let unasked =
             |named| alt_os::process::ended(named) && !daemon_meta::was_asked(alt_dir, named);
-        if sock.exists() && named.is_some_and(unasked) {
+        let left = daemon_meta::address(sock).is_ok_and(|at| at.exists());
+        if left && named.is_some_and(unasked) {
             started::say_ended(alt_dir, "ended without being asked to");
         }
         let way = started::make_way(alt_dir, sock, &running, mute);
         if matches!(way, started::Way::Held) {
             return None;
         }
-        // a daemon cannot listen at a path longer than a socket address
-        // holds, and one that could not start is not started over and over
-        if sock.as_os_str().len() >= started::SOCKET_PATH_MAX || started::cannot_start() {
+        // one that could not start is not started over and over
+        if started::cannot_start() {
             return None;
         }
         let stream = started::started(alt_dir, sock);

@@ -169,10 +169,6 @@ pub(super) fn say_ended(alt_dir: &Path, how: &str) {
 /// in its place: this process starts no other.
 static CANNOT_START: AtomicBool = AtomicBool::new(false);
 
-/// The bytes the path of a socket has room for in its address, the
-/// byte that ends it among them.
-pub(super) const SOCKET_PATH_MAX: usize = if cfg!(target_os = "linux") { 108 } else { 104 };
-
 /// Spawns `altd <alt-dir>` detached as a background daemon. `altd` sits next
 /// to the running `alt` binary. `None` if it can't be located or spawned.
 /// With it, the end of the pipe it tells on that it listens.

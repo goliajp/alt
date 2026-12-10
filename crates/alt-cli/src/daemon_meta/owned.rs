@@ -68,7 +68,7 @@ pub enum Reached {
 
 /// Connects to the daemon on `sock`.
 pub fn reach(sock: &Path) -> Reached {
-    match alt_os::socket::connect_at_once(sock) {
+    match super::address(sock).and_then(|at| alt_os::socket::connect_at_once(&at)) {
         Ok(taken) => Reached::Taken(taken),
         Err(full) if full.kind() == WouldBlock => Reached::Full,
         // one that holds the lock and whose socket file is gone listens
@@ -122,18 +122,19 @@ pub fn listen(sock: &Path) -> Result<(UnixListener, File), String> {
     let Some(lock) = own(sock).map_err(|e| e.to_string())? else {
         return Err(format!("{running}: it holds {}", lock_of(sock).display()));
     };
+    let at = |sock: &Path| super::address::made_room(sock).map_err(|e| e.to_string());
+    let (bound, made) = (at(sock)?, at(&made_at(sock, std::process::id()))?);
     // with the lock held, what listens there is of a build that takes none
-    match alt_os::socket::connect_at_once(sock) {
+    match alt_os::socket::connect_at_once(&bound) {
         Ok(_) => return Err(running.to_owned()),
         Err(e) if e.kind() == WouldBlock => {
             return Err("a process listens for this repository and its queue is full".into());
         }
         Err(_) => {}
     }
-    let made = made_at(sock, std::process::id());
     let _ = std::fs::remove_file(&made);
     let listener = UnixListener::bind(&made).map_err(|e| e.to_string())?;
-    if let Err(e) = std::fs::rename(&made, sock) {
+    if let Err(e) = std::fs::rename(&made, bound) {
         let _ = std::fs::remove_file(&made);
         return Err(e.to_string());
     }
@@ -165,7 +166,9 @@ pub(super) fn clear_left(sock: &Path, named: u32) {
     let alt_dir = sock.parent().expect("a socket is in a directory");
     if super::process(alt_dir) == Some(named) && matches!(reach(sock), Reached::Nobody) {
         // one already gone is as good
-        let _ = std::fs::remove_file(sock);
+        if let Ok(bound) = super::address(sock) {
+            let _ = std::fs::remove_file(bound);
+        }
         let _ = std::fs::remove_file(alt_dir.join("daemon.meta"));
         super::asked::clear(alt_dir);
     }

@@ -16,6 +16,10 @@
 use std::path::Path;
 
 #[cfg(unix)]
+mod address;
+#[cfg(unix)]
+pub use address::address;
+#[cfg(unix)]
 mod asked;
 #[cfg(unix)]
 pub use asked::was_asked;

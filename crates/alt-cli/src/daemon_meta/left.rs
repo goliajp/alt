@@ -93,12 +93,15 @@ impl<'a> Left<'a> {
     /// daemon's before it is renamed into place: another daemon's, which
     /// was started in its place.
     fn taken_over(&self) -> bool {
-        let Some(dir) = self.sock.parent() else {
+        let Ok(bound) = super::address(self.sock) else {
+            return false;
+        };
+        let Some(dir) = bound.parent() else {
             return false;
         };
         alt_os::socket::listeners(dir).iter().any(|other| {
-            let made = super::owned::made_at(self.sock, other.process);
-            let there = other.path == self.sock || other.path == made;
+            let made = super::address(&super::owned::made_at(self.sock, other.process));
+            let there = other.path == bound || made.is_ok_and(|made| other.path == made);
             there && !self.ours.contains(&other.socket)
         })
     }

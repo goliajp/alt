@@ -89,7 +89,9 @@ mod unix {
             return Err("altd holds its store open for writers: unset ALT_READ_PAST_DAMAGE".into());
         }
         alt_cli::native::owned::ensure_store_owned(&alt_dir)?;
-        let sock_path = alt_dir.join("daemon.sock");
+        // written out, so that the place of a socket bound away from its
+        // name is found again however soon the directory goes
+        let sock_path = std::fs::canonicalize(&alt_dir)?.join("daemon.sock");
         let (listener, owned) = listening(&alt_dir, &sock_path, ready)?;
         let (shared, sink) = held(alt_dir.clone())?;
         let group = Arc::new(GroupCommit::new());
@@ -118,7 +120,9 @@ mod unix {
         }
         // any thread still finishing its write-back ends before we tear down
         workers.finish();
-        let _ = std::fs::remove_file(&sock_path);
+        if let Ok(bound) = alt_cli::daemon_meta::address(&sock_path) {
+            let _ = std::fs::remove_file(bound);
+        }
         // let go of as soon as the socket file is gone, not once the store
         // is closed: a client finds no daemon there from now on
         drop(owned);
