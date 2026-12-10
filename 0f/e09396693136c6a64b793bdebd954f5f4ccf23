@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect of a relative deepen after a shallow-since what git 2.56 gives
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_shallow.rs
