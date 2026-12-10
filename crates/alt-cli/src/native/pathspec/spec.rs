@@ -241,9 +241,9 @@ impl Spec {
 }
 
 /// Keeps of `names`, which are in order and not tracked, those the `specs`
-/// name the way git goes through them: once a path given is, as it is
-/// written, all of a name, it is tried on no name after that one. A path
-/// that takes away is tried on every name.
+/// name the way git goes through them: once a path given with no wildcard
+/// is, as it is written, all of a name, it is tried on no name after that
+/// one. A path that takes away is tried on every name.
 pub fn keep_named(specs: &[Spec], names: &mut Vec<BString>) {
     let mut spent = vec![false; specs.len()];
     let none_names = !specs.is_empty() && specs.iter().all(|spec| spec.exclude);
@@ -254,7 +254,8 @@ pub fn keep_named(specs: &[Spec], names: &mut Vec<BString>) {
             for (spec, spent) in tried.filter(|(spec, _)| spec.exclude == takes_away) {
                 if !*spent && spec.matches(name) {
                     hit[takes_away as usize] = true;
-                    *spent = !takes_away && !spec.dir && spec.same(name, spec.path.as_bytes());
+                    let whole = !takes_away && !spec.dir && spec.plain_len() == spec.path.len();
+                    *spent = whole && spec.same(name, spec.path.as_bytes());
                 }
             }
             if !hit[0] {
