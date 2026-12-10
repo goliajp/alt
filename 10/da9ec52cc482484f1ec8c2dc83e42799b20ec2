@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: rewrap the comment on the directory of the server's temporary files
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/work.rs
