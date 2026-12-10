@@ -136,3 +136,17 @@ fn the_main_tree_and_a_stranger_are_refused_and_a_tree_gone_is_let_go() {
     let listed = ok(alt(&pair.alt, &["workspace", "list"]));
     assert_eq!(listed.lines().count(), 1, "{listed}");
 }
+
+/// A repository of its own in a workspace tree is something not
+/// committed there, as one is for git: the tree is kept unless forced.
+#[test]
+fn a_repository_of_its_own_in_the_tree_keeps_it_unless_forced() {
+    let pair = history();
+    let (tree, git_tree) = second_tree(&pair);
+    ok(alt(&tree, &["init", "inner"]));
+    ok(git(&git_tree, &["init", "-q", "inner"]));
+    both_refuse(&pair, (&tree, &git_tree));
+    assert!(tree.join("inner/.alt").is_dir());
+    ok(alt(&pair.alt, &["workspace", "remove", "--force", "wt"]));
+    assert!(!tree.exists());
+}
