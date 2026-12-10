@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: fix
+summary: end a command line that is not understood as git does, with 129 and one error
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/machine.rs
+touched: crates/alt-cli/src/machine/read.rs
+touched: crates/alt-cli/tests/fixtures/cli/task-evidence.txt
+touched: crates/alt-cli/tests/fixtures/cli/usage-errors.txt
+touched: crates/alt-cli/tests/it/diff_between.rs
+touched: crates/alt-cli/tests/it/directory.rs
+touched: crates/alt-cli/tests/it/flow_tags.rs
+touched: crates/alt-cli/tests/it/like_git.rs
+touched: crates/alt-cli/tests/it/machine_results.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/merge_base.rs
+touched: crates/alt-cli/tests/it/merge_ff.rs
+touched: crates/alt-cli/tests/it/mv.rs
+touched: crates/alt-cli/tests/it/past_damage.rs
+touched: crates/alt-cli/tests/it/reset.rs
+touched: crates/alt-cli/tests/it/rev_list.rs
+touched: crates/alt-cli/tests/it/stash_paths.rs
+touched: crates/alt-cli/tests/it/tag_git.rs
+touched: crates/alt-cli/tests/it/usage_like_git.rs
