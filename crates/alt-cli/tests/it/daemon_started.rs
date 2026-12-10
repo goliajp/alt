@@ -12,13 +12,17 @@ use alt_cli::daemon_meta::{CALLER_SIGNING, EXACT_STATS, HELLO, SYNCED_MARKERS};
 
 use crate::like_git::{alt, ok};
 
+mod far;
 mod full;
 mod gone;
 mod halted;
+mod handed;
 mod mute;
 #[cfg(target_os = "linux")]
 mod old_kernel;
 mod queued;
+#[cfg(target_os = "linux")]
+mod refused;
 mod slow;
 mod stopped;
 mod taken_over;

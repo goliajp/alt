@@ -200,7 +200,9 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// the failure of the random generator, which gives the salt, as it is.
 pub(crate) fn hashed(password: &str, refused: Error) -> Result<String> {
     alt_browser_auth::password_hash(password).map_err(|error| match error {
-        alt_browser_auth::Error::Random(kind) => Error::Io(kind.into()),
+        alt_browser_auth::Error::Random(kind, code) => {
+            Error::Io(code.map_or(kind.into(), std::io::Error::from_raw_os_error))
+        }
         _ => refused,
     })
 }

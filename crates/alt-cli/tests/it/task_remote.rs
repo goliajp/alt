@@ -39,7 +39,7 @@ fn two_clients_continue_original_task_revalidate_review_publish_and_export_witho
     let mut server = Server::new();
     std::fs::create_dir_all(env!("CARGO_TARGET_TMPDIR")).unwrap();
     let root = crate::scene::Scene::new_in(env!("CARGO_TARGET_TMPDIR"));
-    let scratch = crate::scene::Scene::new_in(std::env::var_os("HOME").unwrap());
+    let scratch = crate::scene::Scene::new();
     let clients = handover::clients(&server, &root);
     let started = handover::start(&server, &clients, &root, &scratch);
     let continued = handover::continue_on_second_client(&server, &clients, &started);

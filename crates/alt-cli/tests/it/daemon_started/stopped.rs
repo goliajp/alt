@@ -93,7 +93,10 @@ fn a_daemon_stopped_by_a_process_that_traces_it_is_waited_for_once() {
         assert!(Instant::now() < until, "it was never stopped by its tracer");
         std::thread::sleep(Duration::from_millis(10));
     }
+    // the first is waited for as long as there is time: no less
+    let began = Instant::now();
     let first = halt(&sock, named, Duration::from_secs(1));
+    let waited = began.elapsed();
     let next = halted_within_a_minute(&sock, named);
     // its end is told to the tracer first, which waits for nothing: the
     // tracer goes before anything waits for its end, as it would not
@@ -102,6 +105,7 @@ fn a_daemon_stopped_by_a_process_that_traces_it_is_waited_for_once() {
     drop(daemon);
     dir.ended();
     assert_eq!(first, Halted::Suspended);
+    assert!(waited >= Duration::from_secs(1), "waited {waited:?}");
     assert_eq!(next, Some(Halted::Suspended));
 }
 

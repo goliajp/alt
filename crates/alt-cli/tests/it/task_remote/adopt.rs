@@ -131,7 +131,7 @@ fn interrupted_received_task_adoption_can_be_explicitly_reauthorized() {
     let server = Server::new();
     std::fs::create_dir_all(env!("CARGO_TARGET_TMPDIR")).unwrap();
     let root = crate::scene::Scene::new_in(env!("CARGO_TARGET_TMPDIR"));
-    let scratch = crate::scene::Scene::new_in(std::env::var_os("HOME").unwrap());
+    let scratch = crate::scene::Scene::new();
     let (bob, aw) = clients(&server, root.path());
     let task = created(&server, &aw, scratch.path());
     let id = string(&task, "task_id");

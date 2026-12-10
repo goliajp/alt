@@ -93,12 +93,15 @@ impl<'a> Left<'a> {
     /// daemon's before it is renamed into place: another daemon's, which
     /// was started in its place.
     fn taken_over(&self) -> bool {
-        let Some(dir) = self.sock.parent() else {
+        let Ok(bound) = super::address(self.sock) else {
+            return false;
+        };
+        let Some(dir) = bound.parent() else {
             return false;
         };
         alt_os::socket::listeners(dir).iter().any(|other| {
-            let made = super::owned::made_at(self.sock, other.process);
-            let there = other.path == self.sock || other.path == made;
+            let made = super::address(&super::owned::made_at(self.sock, other.process));
+            let there = other.path == bound || made.is_ok_and(|made| other.path == made);
             there && !self.ours.contains(&other.socket)
         })
     }
@@ -123,7 +126,8 @@ fn hung_up(taken: &UnixStream, within: Duration) -> bool {
             revents: 0,
         }];
         let left = until.saturating_duration_since(Instant::now());
-        let ms = i32::try_from(left.as_millis()).unwrap_or(i32::MAX);
+        // a part of a millisecond left is waited for whole, not as none
+        let ms = i32::try_from(left.as_nanos().div_ceil(1_000_000)).unwrap_or(i32::MAX);
         // SAFETY: the array is as long as it is said to be
         match unsafe { alt_os::sys::poll(fds.as_mut_ptr(), 1, ms) } {
             0 => return false,
@@ -160,5 +164,15 @@ mod tests {
         });
         let halted = heard.recv_timeout(Duration::from_secs(10));
         assert_eq!(halted, Ok(Halted::Lingers(Vec::new())));
+    }
+
+    /// Less than a millisecond to wait is waited for, not taken for none.
+    #[test]
+    fn a_wait_for_less_than_a_millisecond_lasts_as_long() {
+        let (taken, _other) = UnixStream::pair().unwrap();
+        let within = Duration::from_micros(900);
+        let began = Instant::now();
+        assert!(!hung_up(&taken, within));
+        assert!(began.elapsed() >= within, "{:?}", began.elapsed());
     }
 }

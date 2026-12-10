@@ -39,7 +39,7 @@ fn fixture(script: &str) -> Fixture {
     std::fs::create_dir_all(env!("CARGO_TARGET_TMPDIR")).unwrap();
     let directory = alt_os::temp::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
     // This must be on a supported disk and outside every repository ancestor.
-    let scratch = alt_os::temp::tempdir_in(std::env::var_os("HOME").unwrap()).unwrap();
+    let scratch = alt_os::temp::tempdir().unwrap();
     let main = directory.path().join("main");
     let workspace = directory.path().join("task");
     std::fs::create_dir(&main).unwrap();

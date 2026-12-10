@@ -32,16 +32,18 @@ if args[:3] == ["tree", "-i", "async-openai"]:
     if owner:
         print(f"{owner} v0.0.0 ({os.environ['PWD']}/crates/{owner})")
 '''
+FAKE_GIT = '#!/bin/sh\necho "git version ${GATE_GIT_VERSION:-2.56.1}"\n'
 
 
 class Gate(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix="alt gate ")
+        # under /tmp: short enough for the sockets of the tests, wherever this runs
+        self.tmp = tempfile.TemporaryDirectory(prefix="alt gate ", dir="/tmp")
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         (self.root / "scripts").mkdir()
         self.gate = self.root / "scripts/gate.sh"
-        for script in (GATE, GATE.with_name("llm-isolation.sh")):
+        for script in (GATE, GATE.with_name("gate-env.sh"), GATE.with_name("llm-isolation.sh")):
             shutil.copyfile(script, self.root / "scripts" / script.name)
         (self.root / "scripts/test-package.py").write_text(
             "from pathlib import Path\nimport os,sys\n"
@@ -56,14 +58,15 @@ class Gate(unittest.TestCase):
         )
         for name in ("crates", "vendor", "fuzz", ".dev/corpus", "bin"):
             (self.root / name).mkdir(parents=True)
+        for name, text in (("cargo", FAKE_CARGO), ("git", FAKE_GIT)):
+            (self.root / "bin" / name).write_text(text)
+            (self.root / "bin" / name).chmod(0o755)
         cargo = self.root / "bin/cargo"
-        cargo.write_text(FAKE_CARGO)
-        cargo.chmod(0o755)
         self.log = self.root / "calls.jsonl"
         self.env = dict(os.environ, PATH=f"{cargo.parent}:{os.environ['PATH']}",
-                        GATE_CALLS=str(self.log))
+                        GATE_CALLS=str(self.log), TMPDIR=str(self.root))
         for name in ("ALT_CORPUS", "GATE_FAIL", "GATE_PACKAGE_EXIT", "GATE_ZONES_EXIT",
-                     "GATE_HTTP_OWNER", "GATE_LLM_OWNER",
+                     "GATE_HTTP_OWNER", "GATE_LLM_OWNER", "GATE_GIT_VERSION",
                      "ALT_OLD_BIN", "ALT_CASEFOLD_DIR"):
             self.env.pop(name, None)
         # whether names that differ in case are one name where the tests run

@@ -192,25 +192,23 @@ pub fn read_completion(directory: &Path, intent: &Intent) -> Res<Option<(Complet
 /// Install an immutable repository identity without racing another caller.
 pub fn repository_identity(alt_dir: &Path) -> Res<String> {
     let path = alt_dir.join("repository-id");
-    match std::fs::read_to_string(&path) {
-        Ok(id) => {
-            parse_id(&id)?;
-            Ok(id)
-        }
+    let id = match std::fs::read_to_string(&path) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            let id = hex(&new_id()?);
             let mut tmp = alt_os::temp::NamedTempFile::new_in(alt_dir)?;
-            tmp.write_all(id.as_bytes())?;
+            tmp.write_all(hex(&new_id()?).as_bytes())?;
             tmp.as_file().sync_all()?;
             match tmp.persist_noclobber(&path) {
                 Ok(_) => File::open(alt_dir)?.sync_all()?,
+                // another caller's is in place, and is the one read
                 Err(error) if error.error.kind() == std::io::ErrorKind::AlreadyExists => {}
                 Err(error) => return Err(error.into()),
             }
-            repository_identity(alt_dir)
+            std::fs::read_to_string(&path)?
         }
-        Err(error) => Err(error.into()),
-    }
+        read => read?,
+    };
+    parse_id(&id)?;
+    Ok(id)
 }
 
 /// Persist caller possession before a request can cross the socket boundary.

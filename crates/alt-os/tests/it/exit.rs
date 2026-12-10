@@ -27,6 +27,23 @@ fn the_end_of_a_process_is_told_of_and_nothing_before_it() {
     assert!(Exit::watch(0x7fff_fff0).unwrap().is_none());
 }
 
+fn a_wait_for_a_process_lasts_as_long_as_it_is_asked_to() {
+    let mut child = Command::new(std::env::current_exe().unwrap())
+        .env(crate::CHILD, "sleep")
+        .stdin(Stdio::null())
+        .spawn()
+        .unwrap();
+    let exit = Exit::watch(child.id()).unwrap().expect("it runs");
+    // a time that is not a whole number of milliseconds
+    let within = Duration::from_micros(200_900);
+    let began = std::time::Instant::now();
+    assert!(!exit.wait(within).unwrap());
+    let waited = began.elapsed();
+    assert!(process::kill(child.id()).unwrap());
+    child.wait().unwrap();
+    assert!(waited >= within, "waited {waited:?}");
+}
+
 fn a_signal_a_process_discards_is_told_from_one_it_does_not() {
     let this = std::process::id();
     assert!(!process::ignores(this, sys::SIGPIPE));
@@ -61,6 +78,7 @@ fn the_process_that_holds_a_socket_that_listens_is_found_by_where_it_was_bound()
 
 tests![
     the_end_of_a_process_is_told_of_and_nothing_before_it,
+    a_wait_for_a_process_lasts_as_long_as_it_is_asked_to,
     a_signal_a_process_discards_is_told_from_one_it_does_not,
     the_process_that_holds_a_socket_that_listens_is_found_by_where_it_was_bound,
 ];

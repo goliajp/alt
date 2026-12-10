@@ -209,14 +209,15 @@ fn close_on_exec_keeps_the_descriptor_out_of_a_child() {
     std::fs::write(directory.path().join("file"), b"").unwrap();
     let root = File::open(directory.path()).unwrap();
     let kept = open_at(&root, "file", sys::O_RDONLY).unwrap();
-    let listing = |fd: i32| {
-        Command::new("sh")
-            .arg("-c")
-            .arg(format!("test -e /dev/fd/{fd}"))
-            .status()
-            .unwrap()
-            .success()
+    let listed = |fd: i32, handed: bool| {
+        let mut probe = Command::new("sh");
+        probe.arg("-c").arg(format!("test -e /dev/fd/{fd}"));
+        if handed {
+            probe.hand_down(fd);
+        }
+        probe.status().unwrap().success()
     };
+    let listing = |fd: i32| listed(fd, false);
     // open_at always adds O_CLOEXEC, so the child must not see the descriptor
     assert!(!listing(kept.as_raw_fd()));
     let name = CString::new("file").unwrap();
@@ -225,7 +226,10 @@ fn close_on_exec_keeps_the_descriptor_out_of_a_child() {
     assert!(inherited >= 0);
     // SAFETY: the descriptor was just returned by openat
     let inherited = unsafe { File::from_raw_fd(inherited) };
-    assert!(listing(inherited.as_raw_fd()));
+    assert!(listed(inherited.as_raw_fd(), true));
+    // linux hands a program every descriptor not closed on exec; macos only
+    // those named and those this process was itself started with
+    assert_eq!(listing(inherited.as_raw_fd()), cfg!(target_os = "linux"));
 }
 
 fn filesystem_statistics_are_filled() {

@@ -151,17 +151,27 @@ fn a_repository_of_another_user_is_served_only_where_it_is_named_safe() {
     for repo in [&pair.alt, &pair.git, &pair.git.join(".git")] {
         std::os::unix::fs::chown(repo, Some(65534), None).unwrap();
     }
-    // git serves it to no one: not to a fetch, not to a push
+    // git's server over HTTP serves it to no one: not to a fetch, not to
+    // a push. git upload-pack run by hand serves any owner's repository
+    // since 2.48, but its servers still look at the owner first
     let dubious = "fatal: detected dubious ownership in repository at";
-    for service in ["upload-pack", "receive-pack"] {
+    for service in ["git-upload-pack", "git-receive-pack"] {
         let git = alt_testutil::git_command()
-            .args([service, "--advertise-refs", pair.git.to_str().unwrap()])
+            .arg("http-backend")
+            .env("GIT_PROJECT_ROOT", above)
+            .env("GIT_HTTP_EXPORT_ALL", "1")
+            .env("REQUEST_METHOD", "GET")
+            .env("PATH_INFO", "/git/info/refs")
+            .env("QUERY_STRING", format!("service={service}"))
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", &global)
             .env_remove("SUDO_UID")
             .output()
             .unwrap();
-        assert!(fails(git, 128).starts_with(dubious), "git {service}");
+        let said = String::from_utf8_lossy(&git.stderr).into_owned();
+        let told = ok(git);
+        assert!(told.starts_with("Status: 500"), "git {service}: {told}");
+        assert!(said.starts_with(dubious), "git {service}: {said}");
     }
     // nor does a server that was serving it, and it tells the one who
     // asks nothing of where the repository is

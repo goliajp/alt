@@ -42,6 +42,8 @@ fn started_as(how: &str, repo: &Path, told: &[(&str, &str)]) -> Started {
     let mut child = crate::apart_command("sh")
         .args(["-c", &start, env!("CARGO_BIN_EXE_altd-server")])
         .env("ALT_SERVER_REPO", repo)
+        // killed, it leaves what it wrote for a time beside the repository
+        .env("ALT_SERVER_TEMP_DIR", repo.parent().unwrap())
         .env("ALT_SERVER_IO_TIMEOUT_MS", GRACE.as_millis().to_string())
         .envs(told.iter().copied())
         .stdout(Stdio::null())

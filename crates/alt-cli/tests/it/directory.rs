@@ -47,6 +47,8 @@ fn a_line_that_ends_in_the_option_is_refused_with_the_usage() {
     let pair = Pair::new();
     let said = fails(alt(&pair.alt, &["-C"]), 129);
     let git_said = fails(git(&pair.git, &["-C"]), 129);
+    // the usage after the first line is each program's own: git's names
+    // git's options, which alt does not all take
     let first = |said: &str| said.lines().next().map(str::to_owned);
     assert_eq!(first(&said), first(&git_said));
     assert_eq!(first(&said).unwrap(), "no directory given for '-C' option");

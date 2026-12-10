@@ -47,6 +47,8 @@ ALT_CASEFOLD_DIR is to be on its file system and tell case apart: the tests
 of a directory that folds case within a tree are made there.
 A package with an ignored test marked "needs --release" has its corpus run
 built with --release.
+The test classes need git 2.56 or later first on PATH, and a TMPDIR short
+enough for the local sockets the tests bind: gate.sh says how short.
 EOF
 }
 
@@ -268,6 +270,14 @@ run_package() {
     # again from its sources by the same script without --offline
     python3 scripts/zone-database.py --check --offline
 }
+
+# the tests make what they bring in a directory of this run
+. scripts/gate-env.sh
+own_tmp
+case "$class" in unit|it|corpus|all)
+    # only the tests of alt-cli bind local sockets
+    case "$package" in ''|alt-cli) tmp_has_room ;; esac; git_new_enough ;;
+esac
 
 case "$class" in
 lint) run_lint ;;

@@ -185,3 +185,33 @@ fn a_remote_is_read_as_the_variables_git_keeps_it_as() {
     assert_eq!(read(&pair.alt, alt), given);
     assert_eq!(given[0], "Some(0) https://example.invalid/o.git\n");
 }
+
+#[test]
+fn the_subcommands_of_git_set_get_unset_and_list() {
+    let tmp = alt_os::temp::tempdir().unwrap();
+    setup(tmp.path());
+    let at = tmp.path();
+    ok(alt(
+        at,
+        &["config", "set", "advice.addIgnoredFile", "false"],
+    ));
+    let read = ok(alt(at, &["config", "get", "advice.addIgnoredFile"]));
+    assert_eq!(read, "false\n");
+    assert!(ok(alt(at, &["config", "list"])).contains("advice.addignoredfile=false\n"));
+    ok(alt(at, &["config", "unset", "advice.addIgnoredFile"]));
+    assert!(
+        !alt(at, &["config", "get", "advice.addIgnoredFile"])
+            .status
+            .success()
+    );
+    for wrong in [
+        &["set", "user.name"][..],
+        &["get"],
+        &["list", "x"],
+        &["a.b", "c", "d"],
+    ] {
+        let out = alt(at, &[&["config"][..], wrong].concat());
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(err.contains("usage: alt config"), "{wrong:?}: {err}");
+    }
+}

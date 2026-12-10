@@ -241,9 +241,9 @@ impl Spec {
 }
 
 /// Keeps of `names`, which are in order and not tracked, those the `specs`
-/// name the way git goes through them: once a path given is, as it is
-/// written, all of a name, it is tried on no name after that one. A path
-/// that takes away is tried on every name.
+/// name the way git goes through them: once a path given with no wildcard
+/// is, as it is written, all of a name, it is tried on no name after that
+/// one. A path that takes away is tried on every name.
 pub fn keep_named(specs: &[Spec], names: &mut Vec<BString>) {
     let mut spent = vec![false; specs.len()];
     let none_names = !specs.is_empty() && specs.iter().all(|spec| spec.exclude);
@@ -254,7 +254,8 @@ pub fn keep_named(specs: &[Spec], names: &mut Vec<BString>) {
             for (spec, spent) in tried.filter(|(spec, _)| spec.exclude == takes_away) {
                 if !*spent && spec.matches(name) {
                     hit[takes_away as usize] = true;
-                    *spent = !takes_away && !spec.dir && spec.same(name, spec.path.as_bytes());
+                    let whole = !takes_away && !spec.dir && spec.plain_len() == spec.path.len();
+                    *spent = whole && spec.same(name, spec.path.as_bytes());
                 }
             }
             if !hit[0] {
@@ -348,7 +349,7 @@ mod tests {
     }
 
     #[test]
-    fn a_path_that_is_all_of_a_name_is_tried_on_no_later_name() {
+    fn a_path_with_a_wildcard_is_tried_on_every_name_after_one_it_is_all_of() {
         let kept = |given: &[&str], names: &[&str]| {
             let specs: Vec<Spec> = given.iter().map(|g| spec("sub", g)).collect();
             let mut names: Vec<BString> = names.iter().map(|n| BString::from(*n)).collect();
@@ -362,16 +363,12 @@ mod tests {
             "sub/n.txt",
             "sub/x.md",
         ];
-        assert_eq!(kept(&["*.txt"], &names), ["sub/!a.txt", "sub/*.txt"]);
-        assert_eq!(
-            kept(&["*.txt", "n.txt"], &names),
-            ["sub/!a.txt", "sub/*.txt", "sub/n.txt"]
-        );
+        let texts = ["sub/!a.txt", "sub/*.txt", "sub/deep/n.txt", "sub/n.txt"];
+        assert_eq!(kept(&["*.txt"], &names), texts);
+        assert_eq!(kept(&["*.txt", "n.txt"], &names), texts);
+        assert_eq!(kept(&[":(icase)*.TXT"], &names), texts);
         assert_eq!(kept(&["\\*.txt"], &names), ["sub/*.txt"]);
-        assert_eq!(
-            kept(&[":(icase)*.TXT"], &names),
-            ["sub/!a.txt", "sub/*.txt"]
-        );
+        assert_eq!(kept(&[":(literal)*.txt"], &names), ["sub/*.txt"]);
         // what takes away goes on taking away
         assert_eq!(kept(&[".", ":!*.txt"], &names), ["sub/x.md"]);
         assert_eq!(kept(&[":!*.txt"], &names), ["sub/x.md"]);

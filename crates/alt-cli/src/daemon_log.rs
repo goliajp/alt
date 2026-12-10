@@ -3,6 +3,7 @@
 //! to its socket, `daemon.log`; once it holds [`MOST`] bytes it is moved to
 //! `daemon.log.old` and begun again, so the two keep the last of it.
 
+use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -28,21 +29,56 @@ pub fn asked_to_end(alt_dir: &Path, daemon: u32) {
 }
 
 fn write(alt_dir: &Path, said: &str) {
-    let path = path(alt_dir);
-    if std::fs::metadata(&path).is_ok_and(|m| m.len() >= MOST) {
-        let _ = std::fs::rename(&path, alt_dir.join("daemon.log.old"));
-    }
-    let open = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&path);
-    let Ok(mut file) = open else { return };
+    let Some(mut file) = opened(alt_dir) else {
+        return;
+    };
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| since.as_secs());
     // one write, which appends whole beside other writers
     let said = format!("{secs} {said}\n");
     let _ = file.write_all(said.as_bytes());
+}
+
+/// The log under `alt_dir`, opened to append to, moved aside first where
+/// it is full. Writers that find it full at once move it aside one after
+/// the other, each holding a lock on it, and only while it is still the
+/// log and still full: none moves the log another has just begun over
+/// what the first moved aside.
+fn opened(alt_dir: &Path) -> Option<File> {
+    let path = path(alt_dir);
+    loop {
+        let open = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path);
+        let file = open.ok()?;
+        if file.metadata().ok()?.len() < MOST {
+            return Some(file);
+        }
+        alt_os::lock::acquire(&file, alt_os::lock::Mode::Exclusive).ok()?;
+        if is_at(&file, &path) && file.metadata().ok()?.len() >= MOST {
+            std::fs::rename(&path, alt_dir.join("daemon.log.old")).ok()?;
+        }
+        // the lock goes with the file, which is opened again
+    }
+}
+
+/// Whether `file` is the one at `path`.
+#[cfg(unix)]
+fn is_at(file: &File, path: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let (Ok(open), Ok(there)) = (file.metadata(), std::fs::metadata(path)) else {
+        return false;
+    };
+    (open.dev(), open.ino()) == (there.dev(), there.ino())
+}
+
+/// Whether `file` is the one at `path`: the daemon runs only where the
+/// system tells files apart, and elsewhere none writes beside another.
+#[cfg(not(unix))]
+fn is_at(_: &File, _: &Path) -> bool {
+    true
 }
 
 /// Runs `serve` for the repository whose control directory is `alt_dir`,
@@ -112,5 +148,40 @@ mod tests {
         let log = std::fs::read_to_string(path(dir.path())).unwrap();
         assert_eq!(log.lines().count(), 1, "{log}");
         assert!(log.ends_with(": after it\n"), "{log}");
+    }
+
+    /// Writers that find the log full at once move it aside once: what
+    /// was moved aside is the full log, and each line is in the new one.
+    #[test]
+    fn a_full_log_is_moved_aside_once_by_writers_that_find_it_full_at_once() {
+        let full = vec![b'x'; MOST as usize];
+        for round in 0..40 {
+            let dir = alt_os::temp::tempdir().unwrap();
+            std::fs::write(path(dir.path()), &full).unwrap();
+            let all = std::sync::Arc::new(std::sync::Barrier::new(16));
+            let writers: Vec<_> = (0..16)
+                .map(|n| {
+                    let (dir, all) = (dir.path().to_owned(), all.clone());
+                    std::thread::spawn(move || {
+                        all.wait();
+                        say(&dir, &format!("writer {n}"));
+                    })
+                })
+                .collect();
+            for writer in writers {
+                writer.join().unwrap();
+            }
+            let old = std::fs::read(dir.path().join("daemon.log.old")).unwrap();
+            assert!(
+                old == full,
+                "round {round}: {} bytes moved aside",
+                old.len()
+            );
+            let log = std::fs::read_to_string(path(dir.path())).unwrap();
+            for n in 0..16 {
+                let line = format!(": writer {n}\n");
+                assert!(log.contains(&line), "round {round}: {log}");
+            }
+        }
     }
 }

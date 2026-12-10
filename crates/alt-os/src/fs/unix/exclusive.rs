@@ -16,20 +16,32 @@
 //!
 //! - a hard link of the source, by device and inode, while the source
 //!   keeps its own name;
-//! - an empty directory or an empty file with no permission bits at all,
-//!   which is how a placeholder is made, while the source keeps its own
-//!   name, so that the rename did not happen; and, where the note got as
-//!   far as the placeholder's device and inode, that very one.
+//! - an empty directory or an empty file that is the placeholder by the
+//!   device and inode the note got as far as; where it did not, one with
+//!   no permission bits at all, which is how a placeholder is made, while
+//!   the source keeps its own name, so that the rename did not happen.
 //!
 //! A thing at the name that no note tells of, an empty directory a user
-//! made included, is never removed.
+//! made included, is never removed. A file system that sets permission
+//! bits by itself, as FAT does, keeps a placeholder whose inode a power
+//! cut kept from the note, and the next rename to the name fails where
+//! it would have replaced it.
+//!
+//! Where a file takes the name by a placeholder, the name holds an empty
+//! file with no permission bits until the rename replaces it: a reader
+//! that comes then finds it cannot open it, or, as root, that it is
+//! empty. The kernel's exclusive rename and a hard link leave no such
+//! moment.
 
 use std::ffi::{OsStr, OsString};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Seek, Write};
-use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
+
+#[path = "exclusive/note.rs"]
+mod note;
+use note::claim_name;
 
 use crate::lock::{self, Mode};
 use crate::sys;
@@ -103,7 +115,12 @@ fn renamed(
         source: from.to_owned(),
         made: None,
     };
-    take(claim, &mut note, from, to).map_err(|error| (error, false))?;
+    if let Err((error, taken)) = take(claim, &mut note, from, to) {
+        // a placeholder that may have the name stays noted in the claim,
+        // unless it is known by its inode and was removed
+        let kept = taken && (note.made.is_none() || undo(to, &note).is_err());
+        return Err((error, kept));
+    }
     let done = match note.kind {
         Kind::Dir | Kind::File => fs::rename(from, to),
         Kind::Link => fs::remove_file(from),
@@ -112,12 +129,19 @@ fn renamed(
 }
 
 /// Takes the name as `note` says, after the note is on disk; a file
-/// system without hard links has a file take it by a placeholder.
-fn take(claim: &mut File, note: &mut Note, from: &Path, to: &Path) -> io::Result<()> {
+/// system without hard links has a file take it by a placeholder. On
+/// failure also whether a placeholder was made, which may have the name.
+fn take(
+    claim: &mut File,
+    note: &mut Note,
+    from: &Path,
+    to: &Path,
+) -> Result<(), (io::Error, bool)> {
+    let before = |error| (error, false);
     if note.kind == Kind::Link {
-        let source = fs::symlink_metadata(from)?;
+        let source = fs::symlink_metadata(from).map_err(before)?;
         note.made = Some((source.dev(), source.ino()));
-        write_note(claim, note)?;
+        write_note(claim, note).map_err(before)?;
         match fs::hard_link(from, to) {
             Ok(()) => return Ok(()),
             // as Git does where it is told objects are made by rename: an
@@ -127,26 +151,29 @@ fn take(claim: &mut File, note: &mut Note, from: &Path, to: &Path) -> io::Result
                 note.kind = Kind::File;
                 note.made = None;
             }
-            Err(error) => return Err(error),
+            Err(error) => return Err(before(error)),
         }
     }
-    write_note(claim, note)?;
+    write_note(claim, note).map_err(before)?;
     let made = if note.kind == Kind::Dir {
-        fs::DirBuilder::new().mode(0o0).create(to)?;
-        fs::symlink_metadata(to)?
+        fs::DirBuilder::new().mode(0o0).create(to).map_err(before)?;
+        fs::symlink_metadata(to)
     } else {
         let made = OpenOptions::new()
             .write(true)
             .create_new(true)
             .mode(0o0)
-            .open(to)?;
-        made.metadata()?
+            .open(to)
+            .map_err(before)?;
+        made.metadata()
     };
+    let after = |error| (error, true);
+    let made = made.map_err(after)?;
     note.made = Some((made.dev(), made.ino()));
     // what the name was taken by, after its taking: cut short by a power
     // cut, the note still tells of the placeholder by what it is
-    claim.write_all(&note.made_bytes())?;
-    claim.sync_all()
+    claim.write_all(&note.made_bytes()).map_err(after)?;
+    claim.sync_all().map_err(after)
 }
 
 /// Whether a hard link failed because the file system makes none.
@@ -174,7 +201,7 @@ fn hold(path: &Path, parent: &Path) -> io::Result<File> {
             Ok(found) if (found.dev(), found.ino()) == (held.dev(), held.ino()) => {
                 // the claim's name goes to the disk before what it notes
                 // is taken
-                File::open(parent)?.sync_all()?;
+                super::sync_dir(parent)?;
                 return Ok(claim);
             }
             Ok(_) => {}
@@ -193,7 +220,7 @@ fn clear(claim: &mut File, name: &OsStr, to: &Path) -> io::Result<()> {
     let ours = held.is_empty() || held.starts_with(MAGIC) || MAGIC.starts_with(&held);
     if !ours {
         return Err(io::Error::new(
-            io::ErrorKind::AlreadyExists,
+            io::ErrorKind::InvalidData,
             "a file that is no claim has the name of the claim beside the target",
         ));
     }
@@ -210,7 +237,12 @@ fn clear(claim: &mut File, name: &OsStr, to: &Path) -> io::Result<()> {
 }
 
 /// Removes from `to` what the note tells of, where `to` still has it and
-/// it holds nothing that would be lost.
+/// it holds nothing that would be lost. A placeholder is told by the
+/// inode noted once it was made, whatever its permission bits, which a
+/// file system may set by itself; where the note did not get that far,
+/// by its having none, while the source keeps its own name, so that the
+/// rename did not happen. A link is removed only while the source keeps
+/// its own name: without it the link is all there is of the file.
 fn undo(to: &Path, note: &Note) -> io::Result<()> {
     let found = match fs::symlink_metadata(to) {
         Ok(found) => found,
@@ -218,19 +250,21 @@ fn undo(to: &Path, note: &Note) -> io::Result<()> {
         Err(error) => return Err(error),
     };
     let at = (found.dev(), found.ino());
-    let source = match fs::symlink_metadata(&note.source) {
-        Ok(source) => (source.dev(), source.ino()),
-        // the rename happened, or the source went: what has the name is
-        // not what took it
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(error),
-    };
     if note.made.is_some_and(|made| made != at) {
         return Ok(());
     }
-    let placeholder = found.mode() & 0o7777 == 0;
+    let kept = || match fs::symlink_metadata(&note.source) {
+        Ok(source) => Ok(Some((source.dev(), source.ino()))),
+        // the rename happened, or the source went
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    };
+    let placeholder = match note.made {
+        Some(_) => note.kind != Kind::Link,
+        None => found.mode() & 0o7777 == 0 && kept()?.is_some(),
+    };
     match note.kind {
-        Kind::Link if note.made == Some(source) => fs::remove_file(to),
+        Kind::Link if kept()? == note.made => fs::remove_file(to),
         // removing an empty directory is what tells it is empty
         Kind::Dir if placeholder && found.is_dir() => match fs::remove_dir(to) {
             Err(error) if error.kind() == io::ErrorKind::DirectoryNotEmpty => Ok(()),
@@ -249,93 +283,4 @@ fn write_note(claim: &mut File, note: &Note) -> io::Result<()> {
     claim.rewind()?;
     claim.write_all(&note.bytes())?;
     claim.sync_all()
-}
-
-/// `.<name>.alt-claim`; where that is too long for a name, the part of
-/// `name` that fits and a hash of all of it.
-fn claim_name(name: &OsStr) -> OsString {
-    let name = name.as_bytes();
-    let mut claim = vec![b'.'];
-    if 1 + name.len() + SUFFIX.len() <= NAME_MAX {
-        claim.extend_from_slice(name);
-    } else {
-        // FNV-1a: one claim for each name, or for a few, which the note
-        // tells apart
-        let hash = name.iter().fold(0xcbf2_9ce4_8422_2325u64, |hash, byte| {
-            (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3)
-        });
-        let hash = format!("-{hash:016x}");
-        claim.extend_from_slice(&name[..NAME_MAX - 1 - hash.len() - SUFFIX.len()]);
-        claim.extend_from_slice(hash.as_bytes());
-    }
-    claim.extend_from_slice(SUFFIX);
-    OsString::from_vec(claim)
-}
-
-impl Note {
-    /// `alt-claim 1`, the kind, the target name and the source, then the
-    /// device and inode where they are known, each ended by a NUL, which
-    /// no name holds: a field a power cut cuts short lacks its NUL and
-    /// counts for nothing.
-    fn bytes(&self) -> Vec<u8> {
-        let kind: &[u8] = match self.kind {
-            Kind::Dir => b"dir",
-            Kind::File => b"file",
-            Kind::Link => b"link",
-        };
-        let fields = [
-            MAGIC,
-            kind,
-            self.target.as_bytes(),
-            self.source.as_os_str().as_bytes(),
-        ];
-        let mut bytes = ended(&fields);
-        bytes.extend(self.made_bytes());
-        bytes
-    }
-
-    fn made_bytes(&self) -> Vec<u8> {
-        match self.made {
-            Some((dev, ino)) => ended(&[dev.to_string().as_bytes(), ino.to_string().as_bytes()]),
-            None => Vec::new(),
-        }
-    }
-
-    fn parse(bytes: &[u8]) -> Option<Note> {
-        let mut fields: Vec<&[u8]> = bytes.split(|b| *b == 0).collect();
-        // what follows the last NUL is a field cut short, or nothing
-        fields.pop();
-        let (&[magic, kind, target, source], made) = fields.split_first_chunk::<4>()?;
-        if magic != MAGIC {
-            return None;
-        }
-        let number = |field: &[u8]| std::str::from_utf8(field).ok()?.parse().ok();
-        let made = match made {
-            [dev, ino, ..] => Some((number(dev)?, number(ino)?)),
-            _ => None,
-        };
-        let kind = match kind {
-            b"dir" => Kind::Dir,
-            b"file" => Kind::File,
-            // a link is noted with the source's inode before it is made
-            b"link" if made.is_some() => Kind::Link,
-            _ => return None,
-        };
-        Some(Note {
-            kind,
-            target: OsStr::from_bytes(target).to_owned(),
-            source: PathBuf::from(OsStr::from_bytes(source)),
-            made,
-        })
-    }
-}
-
-/// The fields, each ended by a NUL.
-fn ended(fields: &[&[u8]]) -> Vec<u8> {
-    fields
-        .iter()
-        .flat_map(|field| [*field, &b"\0"[..]])
-        .flatten()
-        .copied()
-        .collect()
 }

@@ -1,8 +1,7 @@
+// CARVE-OUT: pre-existing oversized module; split pieces out as they are touched
 use super::*;
 use alt_bytes::BString;
 use alt_git_pack::PackWriter;
-use alt_os::process::Command;
-use std::path::PathBuf;
 
 /// Only self-contained inert configuration crosses the task boundary. Values
 /// are never echoed in refusal diagnostics (they may contain credentials).
@@ -74,7 +73,7 @@ pub fn validate_config(bytes: &[u8]) -> Result<()> {
     }
     Ok(())
 }
-pub fn destination(target: &Path) -> Result<PathBuf> {
+pub fn destination(target: &Path) -> Result<std::path::PathBuf> {
     let name = target.file_name().ok_or("destination needs a name")?;
     alt_input::checked_path(name.as_encoded_bytes())?;
     let parent = target
@@ -110,7 +109,7 @@ fn git_command(git: &Path, root: &Path, args: &[&str]) -> Result<std::process::O
     if !git.is_absolute() {
         return Err("Git verifier must be an absolute executable path".into());
     }
-    Ok(Command::new(git)
+    Ok(alt_os::process::Command::new(git)
         .current_dir(root)
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
@@ -481,7 +480,7 @@ fn portable_config(bytes: &[u8]) -> Result<Vec<u8>> {
 
 pub struct PreparedExport {
     staging: alt_os::temp::TempDir,
-    target: PathBuf,
+    target: std::path::PathBuf,
     pub report: ExportReport,
 }
 impl PreparedExport {
@@ -609,7 +608,7 @@ mod config_tests {
         ] {
             let path = temp.path().join(name);
             fs::write(&path, bytes).unwrap();
-            let output = Command::new(&git)
+            let output = alt_os::process::Command::new(&git)
                 .args(["config", "--null", "--file"])
                 .arg(path)
                 .arg("--list")

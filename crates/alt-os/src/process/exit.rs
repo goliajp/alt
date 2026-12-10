@@ -128,7 +128,9 @@ mod os {
             events: sys::POLLIN,
             revents: 0,
         }];
-        let ms = i32::try_from(within.as_millis()).unwrap_or(i32::MAX);
+        // rounded up: a part of a millisecond left out would end the wait
+        // before the time asked for
+        let ms = i32::try_from(within.as_nanos().div_ceil(1_000_000)).unwrap_or(i32::MAX);
         // SAFETY: the array is as long as it is said to be
         match unsafe { sys::poll(fds.as_mut_ptr(), 1, ms) } {
             -1 => Err(io::Error::last_os_error()),

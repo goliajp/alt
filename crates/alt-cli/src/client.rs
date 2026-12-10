@@ -225,25 +225,28 @@ mod imp {
         let running = daemon_meta::read(alt_dir);
         let mut mute = false;
         if running == Daemon::Ours {
-            match daemon_meta::greet(sock, STARTS_WITHIN) {
+            match daemon_meta::greet(sock, Some(alt_dir), STARTS_WITHIN) {
                 Greeted::Ours(stream) => return Some(stream),
                 greeted => mute = matches!(greeted, Greeted::Mute),
             }
         }
         // one that ends as it is asked to, or is stopped by a command,
-        // leaves no socket behind
+        // leaves no socket behind; one a command asked to end and did not
+        // see end leaves it, and was asked
         let named = daemon_meta::process(alt_dir);
-        let ended = named.is_some_and(alt_os::process::ended);
-        if sock.exists() && ended && !daemon_meta::left_behind(alt_dir) {
+        let unasked =
+            |named| alt_os::process::ended(named) && !daemon_meta::was_asked(alt_dir, named);
+        let left = daemon_meta::address(sock).is_ok_and(|at| at.exists());
+        if left && named.is_some_and(unasked) && !daemon_meta::left_behind(alt_dir) {
             started::say_ended(alt_dir, "ended without being asked to");
         }
         let way = started::make_way(alt_dir, sock, &running, mute);
         if matches!(way, started::Way::Held) {
             return None;
         }
-        // a daemon cannot listen at a path longer than a socket address
-        // holds, and one that could not start is not started over and over
-        if sock.as_os_str().len() >= started::SOCKET_PATH_MAX || started::cannot_start() {
+        // one that could not start is not started over and over, nor one
+        // whose socket would be where it cannot be bound by this user alone
+        if daemon_meta::refused(sock) || started::cannot_start() {
             return None;
         }
         let stream = started::started(alt_dir, sock);

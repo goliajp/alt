@@ -45,14 +45,13 @@ fn main() -> std::process::ExitCode {
 
 #[cfg(unix)]
 mod unix {
-    use std::fs::File;
     use std::os::unix::net::{UnixListener, UnixStream};
     use std::path::{Path, PathBuf};
     use std::sync::Arc;
 
     use alt_cli::daemon::{self, Request};
-    use alt_cli::daemon_meta::{self, Ready};
-    use alt_cli::daemon_wait;
+    use alt_cli::daemon_idle::Idle;
+    use alt_cli::daemon_meta::{self, Place, Ready};
     use alt_cli::execution::Execution;
     use alt_cli::group_commit::GroupCommit;
     use alt_cli::held::Held;
@@ -67,6 +66,10 @@ mod unix {
     /// single lock. One lock for both avoids any lock-ordering question and
     /// matches how a request uses them together (refresh both, then dispatch).
     type Shared = Arc<Held<(Store, Repository)>>;
+
+    /// Exit when nothing is said to it within this window (overridable via
+    /// `ALT_DAEMON_IDLE_MS`, mainly for tests).
+    const DEFAULT_IDLE_MS: u64 = 10 * 60 * 1000;
 
     pub fn run() -> Res<()> {
         let alt_dir = std::env::args_os()
@@ -89,16 +92,19 @@ mod unix {
         }
         alt_cli::native::owned::ensure_store_owned(&alt_dir)?;
         daemon_meta::serving(&alt_dir).ok_or("altd could not read what it serves")?;
-        let sock_path = alt_dir.join("daemon.sock");
+        // written out, so that the place of a socket bound away from its
+        // name is found again however soon the directory goes
+        let sock_path = std::fs::canonicalize(&alt_dir)?.join("daemon.sock");
         let (listener, owned) = listening(&alt_dir, &sock_path, ready)?;
         let (shared, sink) = held(alt_dir.clone())?;
         let group = Arc::new(GroupCommit::new());
 
-        let idle_ms = daemon_wait::idle_ms();
+        let idle = Arc::new(Idle::new(std::time::Duration::from_millis(idle_ms())));
+        let heeds = Arc::clone(&idle);
 
         let mut workers = Workers::new(move |stream| {
             alt_os::stack::cover_thread();
-            if let Err(e) = serve(&shared, &group, &sink, stream) {
+            if let Err(e) = serve(&shared, &group, &sink, &heeds, stream) {
                 alt_cli::daemon_log::say(&alt_dir, &format!("request error: {e}"));
             }
         });
@@ -106,35 +112,30 @@ mod unix {
         // serve until an idle window with no request in flight, then exit and
         // let the next client respawn us. A slow request runs on its own thread,
         // so it blocks neither accepting the next connection nor other requests'
-        // I/O — only the shared store, via the Mutex inside `serve`.
-        loop {
-            match daemon_wait::accept_with_timeout(&listener, idle_ms)? {
-                // a repository moved away is served by the daemon that
-                // starts where it is now
-                Some(_) if daemon_meta::moved() => break,
-                // counted as in flight from here, in this thread, so that
-                // an idle window right after cannot pass it by
-                Some(stream) => workers.give(stream),
-                None if workers.unserved() == 0 => break,
-                None => {} // idle window elapsed but a request is still in flight
+        // I/O — only the shared store, via the Mutex inside `serve`. A
+        // connection is counted as in flight from here, in this thread, so
+        // that an idle window right after cannot pass it by
+        while let Some(stream) = idle.next(&listener, || workers.unserved() != 0)? {
+            // a repository moved away is served by the daemon that
+            // starts where it is now
+            if daemon_meta::moved() {
+                break;
             }
+            workers.give(stream);
         }
         // any thread still finishing its write-back ends before we tear down
         workers.finish();
-        if !daemon_meta::moved() {
-            let _ = std::fs::remove_file(&sock_path);
-        }
         // let go of as soon as the socket file is gone, not once the store
         // is closed: a client finds no daemon there from now on
-        drop(owned);
+        owned.left(&sock_path);
         Ok(())
     }
 
     /// Listens at `sock`, says so to the client that started this daemon,
     /// and tells clients in the meta which `altd` this is: one whose own
     /// is another build stops it. One that cannot tell does not serve.
-    fn listening(alt_dir: &Path, sock: &Path, ready: Ready) -> Res<(UnixListener, File)> {
-        let (listener, owned) = daemon_meta::listen(sock)?;
+    fn listening(alt_dir: &Path, sock: &Path, ready: Ready) -> Res<(UnixListener, Place)> {
+        let (listener, owned) = alt_cli::daemon_meta::listen(sock)?;
         ready.say();
         let told = daemon_meta::write(alt_dir);
         told.ok_or("altd could not write its daemon.meta")?;
@@ -158,6 +159,14 @@ mod unix {
         let sink = Arc::new(store.sink()?);
         let repo = Repository::discover(&repo_root)?;
         Ok((Arc::new(Held::new((store, repo))), sink))
+    }
+
+    /// How long to wait for a request before exiting.
+    fn idle_ms() -> u64 {
+        std::env::var("ALT_DAEMON_IDLE_MS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(DEFAULT_IDLE_MS)
     }
 
     /// What a request is answered when what it wrote could not be synced.
@@ -219,9 +228,10 @@ mod unix {
         shared: &Shared,
         group: &GroupCommit,
         sink: &StoreSink,
+        idle: &Idle,
         mut stream: UnixStream,
     ) -> Res<()> {
-        let payload = alt_cli::daemon_meta::asked(&mut stream)?;
+        let payload = alt_cli::daemon_meta::asked(&mut idle.heeding(&mut stream))?;
         let execution = match prepared(&payload, group)? {
             Ok(execution) => execution,
             Err(response) => {

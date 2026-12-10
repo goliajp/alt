@@ -1,7 +1,8 @@
 //! A file may have for its name what a path given to `add` is written
 //! as, wildcards and all. Git goes through what is not tracked in order,
-//! and once such a path is all of a name it tries it on no name after:
-//! so does `add`, here beside git and by its daemon.
+//! and once such a path that has no wildcard, as `:(literal)` makes it, is
+//! all of a name it tries it on no name after; one that has a wildcard is
+//! tried on every name: so does `add`, here beside git and by its daemon.
 
 use alt_bytes::ByteSlice;
 

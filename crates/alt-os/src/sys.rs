@@ -52,12 +52,19 @@ pub const MSG_PEEK: c_int = 0x2;
 
 pub const AF_UNIX: c_int = 1;
 pub const SOCK_STREAM: c_int = 1;
+pub const F_GETFD: c_int = 1;
 pub const F_SETFD: c_int = 2;
 pub const F_GETFL: c_int = 3;
 pub const F_SETFL: c_int = 4;
 pub const FD_CLOEXEC: c_int = 1;
+/// `access` asks whether the file may be run
+pub const X_OK: c_int = 1;
+/// `access` asks whether the file may be written
+pub const W_OK: c_int = 2;
 
 pub const EPERM: c_int = 1;
+pub const ENOENT: c_int = 2;
+pub const EACCES: c_int = 13;
 pub const ENXIO: c_int = 6;
 pub const EINVAL: c_int = 22;
 pub const ENOTTY: c_int = 25;
@@ -176,6 +183,7 @@ unsafe extern "C" {
         link_name = "close$NOCANCEL"
     )]
     pub fn close(fd: c_int) -> c_int;
+    pub fn dup2(oldfd: c_int, newfd: c_int) -> c_int;
     pub fn fsync(fd: c_int) -> c_int;
     pub fn openat(dirfd: c_int, pathname: *const c_char, flags: c_int, ...) -> c_int;
     #[cfg_attr(
@@ -183,6 +191,11 @@ unsafe extern "C" {
         link_name = "fstatat$INODE64"
     )]
     pub fn fstatat(dirfd: c_int, pathname: *const c_char, buf: *mut stat, flags: c_int) -> c_int;
+    #[cfg_attr(
+        all(target_os = "macos", target_arch = "x86_64"),
+        link_name = "fstat$INODE64"
+    )]
+    pub fn fstat(fd: c_int, buf: *mut stat) -> c_int;
     pub fn readlinkat(
         dirfd: c_int,
         pathname: *const c_char,
@@ -219,6 +232,7 @@ unsafe extern "C" {
     pub fn socket(domain: c_int, kind: c_int, protocol: c_int) -> c_int;
     pub fn connect(socket: c_int, address: *const c_void, address_len: socklen_t) -> c_int;
     pub fn fcntl(fd: c_int, cmd: c_int, ...) -> c_int;
+    pub fn access(path: *const c_char, mode: c_int) -> c_int;
     pub fn recv(socket: c_int, buffer: *mut c_void, length: usize, flags: c_int) -> isize;
     pub fn setsockopt(
         socket: c_int,

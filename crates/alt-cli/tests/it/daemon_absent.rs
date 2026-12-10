@@ -19,22 +19,6 @@ fn repo(root: &Path) -> String {
 }
 
 #[test]
-fn a_repository_too_deep_for_a_socket_answers_at_once() {
-    let dir = crate::scene::Scene::new();
-    // no socket address has room for the path of this one's socket
-    let deep = dir.path().join("d".repeat(60)).join("e".repeat(60));
-    let head = repo(&deep);
-    assert!(deep.join(".alt/daemon.sock").as_os_str().len() > 108);
-    for args in [&["rev-parse", "HEAD"][..], &["log", "-1", "--format=%H"]] {
-        let started = Instant::now();
-        assert_eq!(ok(alt_daemon(&deep, args)), head);
-        let took = started.elapsed();
-        assert!(took < AT_ONCE, "{args:?} took {took:?}");
-    }
-    assert!(!deep.join(".alt/daemon.meta").exists());
-}
-
-#[test]
 fn a_daemon_that_exits_as_it_starts_is_not_waited_for() {
     let dir = crate::scene::Scene::new();
     let root = dir.path().join("r");
