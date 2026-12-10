@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: print the commit and the day of the build with --version
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/attr.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-cli/Cargo.toml
+touched: crates/alt-cli/build.rs
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/cli.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/version.rs
