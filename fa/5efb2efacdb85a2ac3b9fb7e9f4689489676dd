@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: remove the server's directory also when its time to end runs out
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server.rs
+touched: crates/alt-cli/tests/it/altd_server_slow_readers.rs
+touched: crates/alt-cli/tests/it/altd_server_temp.rs
