@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: config reads the remotes the store keeps as the remote.<name> variables git keeps them as
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/config_cmd.rs
+touched: crates/alt-cli/src/config_cmd/remotes.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/tests/it/config.rs
