@@ -368,6 +368,7 @@ mod scene;
 mod scene_ends;
 mod status_paths;
 mod status_porcelain;
+mod tag_force;
 mod tag_git;
 mod twin;
 pub use harness::*;
