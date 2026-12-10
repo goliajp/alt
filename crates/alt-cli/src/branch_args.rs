@@ -181,3 +181,21 @@ pub struct Push {
     #[arg(short = 'u', long = "set-upstream", id = "set_upstream")]
     pub set_upstream: bool,
 }
+
+#[derive(alt_args::Args)]
+pub struct Clone {
+    /// The repository: a remote URL (e.g.
+    /// `https://github.com/user/repo.git`), a path or a `file://` URL
+    #[arg(hint = none)]
+    pub url: String,
+    /// Destination directory (defaults to the URL's last path
+    /// segment with any `.git` suffix stripped)
+    #[arg(hint = dir)]
+    pub dir: Option<std::path::PathBuf>,
+    /// Print nothing but errors and warnings
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
+    /// Emit a structured JSON result instead of the human view
+    #[arg(long)]
+    pub json: bool,
+}

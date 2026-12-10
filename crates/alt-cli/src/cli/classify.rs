@@ -121,7 +121,7 @@ pub fn mutates_command(cmd: &Command) -> bool {
         return matches!(
             cmd,
             Command::Init(_)
-                | Command::Clone { .. }
+                | Command::Clone(_)
                 | Command::Import { .. }
                 | Command::Intake { .. }
                 | Command::Export { .. }

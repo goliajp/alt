@@ -220,19 +220,8 @@ pub enum Command {
         #[arg(long, global = true)]
         json: bool,
     },
-    /// Clone a remote repository: init + remote add origin + fetch + checkout
-    Clone {
-        /// Remote URL (e.g. `https://github.com/user/repo.git`)
-        #[arg(hint = none)]
-        url: String,
-        /// Destination directory (defaults to the URL's last path
-        /// segment with any `.git` suffix stripped)
-        #[arg(hint = dir)]
-        dir: Option<std::path::PathBuf>,
-        /// Emit a structured JSON result instead of the human view
-        #[arg(long)]
-        json: bool,
-    },
+    /// Clone a repository: init + remote add origin + fetch + checkout
+    Clone(crate::branch_args::Clone),
     /// Fetch refs + objects from a configured remote (git smart-http v2)
     Fetch(crate::branch_args::Fetch),
     /// List the refs a remote has

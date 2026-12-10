@@ -28,11 +28,13 @@ mod checkout_files;
 mod checkout_plan;
 mod checkout_recovery;
 mod cherry_pick;
+mod clone;
 pub mod commit;
 mod complete;
 mod convert;
 mod coord;
 pub use branch::Track;
+pub use clone::clone;
 pub use coord::{Coord, branch_at, discover_owned, owned, resolve_workspace};
 pub use fetch::Fetching;
 pub use remote_set_url::SetUrl;
@@ -54,6 +56,7 @@ pub use identity::{Identity, Principal, PrincipalKind};
 pub use ls_remote::Listed;
 mod fetch;
 mod fetch_said;
+mod fetch_source;
 mod fetched;
 mod merge;
 mod mv;
@@ -317,16 +320,6 @@ impl OpenRepo {
     }
 }
 
-/// `alt init [dir]`: create an empty native repo with an unborn HEAD → main.
-/// `alt clone <url> [<dir>]`: init + remote add origin + fetch + switch
-/// to the server's HEAD branch. The destination directory defaults
-/// to the URL's last path segment with any `.git` suffix stripped — same
-/// convention as `git clone`.
-///
-/// The composition lives at the top level (not on [`NativeRepo`]) because
-/// clone starts before any repository exists: it creates the working
-/// directory, runs init, then opens the repo to drive fetch/switch
-/// in-process.
 /// `alt task intake`: a store for tasks made of the git repository at
 /// `source`, which is refused, as git refuses it, where it belongs to
 /// another user and `safe.directory` does not name it.
@@ -433,101 +426,6 @@ fn work_tree_is_empty(target: &Path) -> bool {
         return false;
     }
     true
-}
-
-pub fn clone(
-    url: &str,
-    dir: Option<&Path>,
-    json: bool,
-    cwd: &Path,
-    id: Identity,
-    out: &mut impl Write,
-) -> Res<()> {
-    let (stored, url) = (url, &alt_wire_http::without_password(url));
-    let target = remotes::clone_target(stored, dir, cwd)?;
-    init::made_for_clone(&target)?;
-
-    // init: same control-dir layout as `alt init`, so subsequent commands
-    // can discover this clone like any local repo
-    init(Some(target.clone()), out)?;
-
-    // everything from here on routes through NativeRepo against the
-    // freshly-created store
-    let mut open = OpenRepo::discover(&target, None, id)?;
-    let mut repo = open.repo();
-    repo.remote_add("origin", stored, /*json=*/ false, out)?;
-    let fetching = Fetching {
-        remote: "origin",
-        refspecs: &[],
-        prune: None,
-        json: false,
-        quiet: true,
-    };
-    repo.fetch(&fetching, out)?;
-
-    // pick the local branch to materialise: prefer the remote's HEAD
-    // symref target (mirrored as `refs/remotes/origin/HEAD` during fetch),
-    // falling back to `main` / `master` / the first remote-tracking head
-    let pick = remotes::pick_clone_branch(&repo)?;
-    if let Some((branch, oid)) = pick {
-        let local_ref = format!("refs/heads/{branch}");
-        if repo.store_refs_get(&local_ref).is_none() {
-            repo.create_branch_at(&local_ref, oid)?;
-        }
-        // init pointed HEAD at refs/heads/main symbolically; if the
-        // remote's default isn't 'main' we need to retarget HEAD too
-        let head_target = format!("refs/heads/{branch}");
-        let current_head = repo.store_refs_get("HEAD");
-        if !matches!(&current_head, Some(RefTarget::Symbolic(s)) if s == &head_target) {
-            repo.point_head_at(&head_target)?;
-        }
-        repo.materialise_told(json, out)?;
-        if json {
-            use crate::json::Json;
-            crate::json::emit(
-                out,
-                vec![
-                    ("url", Json::str(url)),
-                    ("dir", Json::str(target.display().to_string())),
-                    ("branch", Json::str(&branch)),
-                    ("head", Json::str(oid.to_string())),
-                ],
-            )?;
-        } else {
-            writeln!(
-                out,
-                "Cloned '{url}' into {} (HEAD → refs/heads/{branch})",
-                target.display()
-            )?;
-        }
-    } else if json {
-        use crate::json::Json;
-        crate::json::emit(
-            out,
-            vec![
-                ("url", Json::str(url)),
-                ("dir, no branches", Json::str(target.display().to_string())),
-                ("branch", Json::Null),
-            ],
-        )?;
-    } else {
-        writeln!(
-            out,
-            "Cloned '{url}' into {} (remote has no branches — HEAD unset)",
-            target.display()
-        )?;
-    }
-    Ok(())
-}
-
-fn derive_clone_dir(url: &str) -> Option<String> {
-    let last = url.trim_end_matches('/').rsplit('/').next()?;
-    let stripped = last.strip_suffix(".git").unwrap_or(last);
-    if stripped.is_empty() {
-        None
-    } else {
-        Some(stripped.to_owned())
-    }
 }
 
 /// The default workspace's name — its HEAD stays the bare `HEAD` ref and its
@@ -2091,32 +1989,6 @@ mod tests {
         assert!(RefSpec::parse("refs/heads/main").is_err());
         assert!(RefSpec::parse("refs/heads/*:refs/remotes/origin/main").is_err());
         assert!(RefSpec::parse("refs/heads/main:refs/remotes/origin/*").is_err());
-    }
-
-    /// `alt clone` derives the target directory from the URL's last path
-    /// segment, mirroring git's behaviour: strip `.git`, strip trailing
-    /// slashes. Empty / unusable URLs → `None` (caller errors out).
-    #[test]
-    fn derive_clone_dir_strips_git_suffix_and_slashes() {
-        assert_eq!(
-            derive_clone_dir("https://github.com/user/repo.git").as_deref(),
-            Some("repo")
-        );
-        assert_eq!(
-            derive_clone_dir("https://github.com/user/repo.git/").as_deref(),
-            Some("repo")
-        );
-        assert_eq!(
-            derive_clone_dir("https://example.com/myproj").as_deref(),
-            Some("myproj")
-        );
-        // ssh-like form: the part after the last `/`
-        assert_eq!(
-            derive_clone_dir("git@github.com:user/repo.git").as_deref(),
-            Some("repo")
-        );
-        // empty URL has no segment to derive from
-        assert_eq!(derive_clone_dir(""), None);
     }
 
     /// A named workspace gets its own HEAD, index, and working tree, while the

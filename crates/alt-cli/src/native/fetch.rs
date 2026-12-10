@@ -4,6 +4,7 @@
 //! has, said as git says them.
 
 use super::fetch_said::{self, Told};
+use super::fetch_source::Source;
 use super::*;
 
 /// What `alt fetch` is asked.
@@ -58,27 +59,8 @@ impl NativeRepo<'_> {
         // `[url "X"] insteadOf = Y` rewrites from the repository's git
         // configuration, as git applies them before it connects
         let url = self.store.git_view()?.rewrite_url(&remote.url)?;
-        let mut transport = build_transport(Some(&remote.name), &url)?;
-        let ad_bytes = transport.info_refs(alt_wire_http::Service::UploadPack, ANSWER)?;
-        let ad =
-            alt_wire::parse_capability_advertisement(&mut ad_bytes.as_slice(), "git-upload-pack")?;
-        if ad.version != 2 {
-            return Err(format!("server speaks protocol v{}, want v2", ad.version).into());
-        }
-        let object_format = ad.object_format.as_deref();
-        let algo = parse_object_format(object_format)?;
-        let mut ls_body = Vec::new();
-        alt_wire::encode_ls_refs_request(
-            &mut ls_body,
-            &alt_wire::LsRefsRequest {
-                symrefs: true,
-                peel: true,
-                ref_prefixes: vec!["refs/heads/".into(), "refs/tags/".into(), "HEAD".into()],
-            },
-            object_format,
-        )?;
-        let ls_resp = transport.command(alt_wire_http::Service::UploadPack, &ls_body, ANSWER)?;
-        let server_refs = alt_wire::parse_ls_refs_response(&mut ls_resp.as_slice(), algo)?;
+        let mut source = Source::open(Some(&remote.name), &url)?;
+        let server_refs = source.refs()?;
 
         let wanted = self.wanted(remote_name, &server_refs, &explicit, &configured)?;
         self.ensure_not_fetched_into_head(&wanted)?;
@@ -96,8 +78,7 @@ impl NativeRepo<'_> {
         let haves = self.collect_haves(remote_name)?;
         let mut bytes_written = 0;
         if !wants.is_empty() {
-            bytes_written =
-                self.fetch_objects(&mut transport, &wants, &haves, object_format, algo)?;
+            bytes_written = self.fetched_from(&mut source, &wants, &haves)?;
         }
         // tags that point into what is here now, as git follows them
         let tags = self.followed_tags(&server_refs)?;
@@ -107,8 +88,7 @@ impl NativeRepo<'_> {
             .filter(|oid| !self.store.odb.contains(oid).unwrap_or(false))
             .collect();
         if !missing.is_empty() {
-            bytes_written +=
-                self.fetch_objects(&mut transport, &missing, &haves, object_format, algo)?;
+            bytes_written += self.fetched_from(&mut source, &missing, &haves)?;
         }
 
         let mut told = Vec::new();
@@ -368,36 +348,6 @@ impl NativeRepo<'_> {
             old: None,
             new: Some(RefTarget::Symbolic(target)),
         })
-    }
-
-    /// Asks the remote for `wants`, telling it of `haves`, and takes the
-    /// pack it sends, with the tags that point into it, into the odb; the
-    /// bytes of the pack.
-    fn fetch_objects(
-        &mut self,
-        transport: &mut http_auth::Reached,
-        wants: &[ObjectId],
-        haves: &[ObjectId],
-        object_format: Option<&str>,
-        algo: HashAlgo,
-    ) -> Res<u64> {
-        let mut fetch_body = Vec::new();
-        alt_wire::encode_fetch_request(
-            &mut fetch_body,
-            &alt_wire::FetchRequest {
-                wants: wants.to_vec(),
-                haves: haves.to_vec(),
-                done: true,
-                ofs_delta: true,
-                no_progress: true,
-                include_tag: true,
-                ..Default::default()
-            },
-            object_format,
-        )?;
-        let mut fetched =
-            transport.command_stream(alt_wire_http::Service::UploadPack, &fetch_body)?;
-        self.fetched_pack(&mut fetched, algo)
     }
 
     /// git's line of the ref `update` writes, `force` where its refspec

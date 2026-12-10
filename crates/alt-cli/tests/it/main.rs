@@ -87,6 +87,7 @@ mod cherry_pick;
 mod cherry_pick_resume;
 mod ci_validate;
 mod clone;
+mod clone_local;
 mod closed_fds;
 mod commit_all;
 mod commit_author;

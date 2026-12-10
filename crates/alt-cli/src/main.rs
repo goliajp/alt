@@ -203,14 +203,9 @@ fn attempt(mut args: Vec<OsString>, mut parsed: machine::Parsed) -> Response {
                 native::init(args.dir.clone(), &mut std::io::sink())?
             }
             Command::Init(args) => native::init(args.dir.clone(), &mut out)?,
-            Command::Clone { url, dir, json } => native::clone(
-                url,
-                dir.as_deref(),
-                *json,
-                &cwd,
-                execution.identity.clone(),
-                &mut out,
-            )?,
+            Command::Clone(args) => {
+                native::clone(args, &cwd, execution.identity.clone(), &mut out)?
+            }
             Command::Intake {
                 source,
                 target,
