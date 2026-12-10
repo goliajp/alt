@@ -6,7 +6,10 @@ use crate::settings::Kind;
 
 fn finish(scope: &Scope, mut line: String) -> String {
     if scope.has_subcommands() {
-        line += " <COMMAND>";
+        line += match scope.command.subcommand_optional {
+            true => " [COMMAND]",
+            false => " <COMMAND>",
+        };
     }
     line
 }

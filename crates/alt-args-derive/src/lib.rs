@@ -12,7 +12,8 @@
 //!
 //! - `#[command(...)]` on a `Parser` struct: `name = "..."`, `version`,
 //!   `about = "..."`, `disable_help_subcommand = true`; on a variant:
-//!   `name = "..."`, `hide`; on a field: `subcommand`, `flatten`
+//!   `name = "..."`, `hide`; on a field: `subcommand` (an `Option` of
+//!   them where the command runs without one), `flatten`
 //! - `#[arg(...)]` on a field: `long`, `long = "..."`, `short`, `short = 'c'`,
 //!   `id = "..."`, `visible_alias = "..."`, `value_name = "..."`, `global = true`,
 //!   `default_value = "..."`, `default_value_t = expr`,

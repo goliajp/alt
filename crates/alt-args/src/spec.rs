@@ -18,17 +18,20 @@
 //! ```
 //!
 //! `offset` is where a command begins in the text. `flags` has 1 where
-//! `help` is a subcommand and 2 where the command is hidden. `subcommands` is one more than the part
-//! ([`Spec::part`]) that describes the subcommands, 0 for none. Item 1 is
-//! a group of arguments recorded under a name, `size` the bytes its items
-//! take, item 2 the group of
-//! another type, item 3 the place of the subcommands among the arguments.
-//! The numbers and strings are those of [`crate::text`]; an argument is
-//! laid out as [`Arg`] reads it.
+//! `help` is a subcommand, 2 where the command is hidden and 4 where it
+//! runs without one of its subcommands. `subcommands` is one more than the
+//! part ([`Spec::part`]) that describes the subcommands, 0 for none. Item 1
+//! is a group of arguments recorded under a name, `size` the bytes its
+//! items take, item 2 the group of another type, item 3 the place of the
+//! subcommands among the arguments. The numbers and strings are those of
+//! [`crate::text`]; an argument is laid out as [`Arg`] reads it.
+
+mod answer;
 
 use crate::arg::Arg;
 use crate::settings::Words;
 use crate::text::Reader;
+use answer::{Answer, Ask, answer};
 
 /// What a type says of the command line it is read from. The derive
 /// macros implement it.
@@ -53,33 +56,6 @@ pub trait Spec {
     /// Another type whose description this one names by number.
     fn part(_number: usize) -> Node {
         unreachable!("the description names no other type")
-    }
-}
-
-enum Ask<'a> {
-    Text,
-    Typed,
-    Version,
-    Check(usize, &'a str),
-    Preset(usize),
-    Part(usize),
-}
-
-enum Answer {
-    Text(&'static str),
-    Checked(Result<(), String>),
-    Preset(String),
-    Part(Node),
-}
-
-fn answer<T: Spec>(ask: Ask<'_>) -> Answer {
-    match ask {
-        Ask::Text => Answer::Text(T::TEXT),
-        Ask::Typed => Answer::Text(T::TYPED),
-        Ask::Version => Answer::Text(T::VERSION),
-        Ask::Check(number, value) => Answer::Checked(T::check(number, value)),
-        Ask::Preset(number) => Answer::Preset(T::preset(number)),
-        Ask::Part(number) => Answer::Part(T::part(number)),
     }
 }
 
@@ -143,6 +119,7 @@ impl Node {
 
 const HELP_SUBCOMMAND: usize = 1;
 const HIDDEN: usize = 2;
+const SUBCOMMAND_OPTIONAL: usize = 4;
 
 /// One command: the program itself or a subcommand.
 #[derive(Clone, Copy)]
@@ -156,6 +133,8 @@ pub struct Command {
     pub help_subcommand: bool,
     /// left out of help, suggestions and completion; parsed like any other
     pub hidden: bool,
+    /// whether the command runs without a subcommand, where it has some
+    pub subcommand_optional: bool,
     node: Node,
     /// one more than the part that describes the subcommands
     subcommands: usize,
@@ -178,6 +157,7 @@ impl Command {
             name,
             help_subcommand: flags & HELP_SUBCOMMAND != 0,
             hidden: flags & HIDDEN != 0,
+            subcommand_optional: flags & SUBCOMMAND_OPTIONAL != 0,
             subcommands: reader.two(),
             about: reader.long(),
             version: "",

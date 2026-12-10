@@ -85,6 +85,15 @@ fn unwrap<'a>(ty: &'a [TokenTree], wrapper: &str) -> Option<&'a [TokenTree]> {
     }
 }
 
+/// The type of the subcommands a field of type `ty` holds, and whether it
+/// holds them in an `Option`.
+pub(crate) fn subcommands_of(ty: &[TokenTree]) -> (String, bool) {
+    match unwrap(ty, "Option") {
+        Some(inner) => (text(inner), true),
+        None => (text(ty), false),
+    }
+}
+
 pub(crate) fn kebab(name: &str) -> String {
     let mut out = String::new();
     for c in name.chars() {

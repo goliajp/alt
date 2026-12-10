@@ -37,7 +37,7 @@ fn level(scope: &Scope, words: &[String], at: &mut usize) -> Result<Matches, Err
         }
     }
     level.settle()?;
-    if subcommand.is_none() && scope.has_subcommands() {
+    if subcommand.is_none() && scope.has_subcommands() && !scope.command.subcommand_optional {
         return Err(match level.given().is_empty() {
             true => Error::new(ErrorKind::Usage, help::render(scope)),
             false => Error::missing_subcommand(scope),
