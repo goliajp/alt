@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: serve a repository whose socket is bound away only by its own daemon
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/daemon_meta/address.rs
+touched: crates/alt-cli/src/daemon_meta/greet.rs
+touched: crates/alt-cli/src/daemon_meta/owned.rs
+touched: crates/alt-cli/tests/it/daemon_started/far.rs
+touched: crates/alt-cli/tests/it/like_git.rs
