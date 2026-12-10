@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a push dry run says its say while a writer holds the workspace
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/push_dry_run.rs
