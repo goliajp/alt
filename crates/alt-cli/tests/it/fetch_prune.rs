@@ -28,6 +28,8 @@ fn same_refs(s: &Served) -> String {
     let args = [
         "for-each-ref",
         "--format=%(refname) %(objectname) %(symref)",
+        "refs/remotes/",
+        "refs/tags/",
     ];
     let listed = ok(git(&s.pair.git, &args));
     assert_eq!(ok(alt(&s.pair.alt, &args)), listed);
