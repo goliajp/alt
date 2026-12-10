@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: put the comment of remote_list back on it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/remotes.rs
