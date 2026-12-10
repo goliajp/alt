@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: never remove a directory that is no longer the tree of the workspace removed
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/workspace/remove.rs
+touched: crates/alt-cli/tests/it/workspace_remove.rs
