@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: tag -f puts a tag where it is asked though one of its name is there, and says where it was as git says it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/native/tags.rs
+touched: crates/alt-cli/src/sequence_args.rs
