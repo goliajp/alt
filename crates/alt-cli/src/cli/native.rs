@@ -47,12 +47,17 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
             return Ok(if repo.validate(args.json, out)? { 1 } else { 0 });
         }
         Command::Commit(args) => {
+            let mut quiet = std::io::sink();
+            let mut out: &mut dyn Write = match args.quiet && !args.json {
+                true => &mut quiet,
+                false => out,
+            };
             let opts = crate::native::commit::CommitOptions::of(args);
             if args.amend {
-                repo.amend(args.message.as_deref(), opts, args.json, out)?
+                repo.amend(args.message.as_deref(), opts, args.json, &mut out)?
             } else {
                 let message = args.message.as_deref().unwrap_or_default();
-                repo.commit(message, opts, args.json, out)?
+                repo.commit(message, opts, args.json, &mut out)?
             }
         }
         Command::Complete(args) => repo.complete(args, out)?,

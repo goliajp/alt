@@ -46,6 +46,9 @@ pub struct Commit {
     /// With --amend, the commit is by whoever amends it, as of now
     #[arg(long = "reset-author")]
     pub reset_author: bool,
+    /// Print nothing of the commit made, only errors and warnings
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
     /// Emit the new commit/tree oids (or, with --validate, the findings)
     /// as a JSON object
     #[arg(long)]

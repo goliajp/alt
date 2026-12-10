@@ -198,6 +198,7 @@ mod push;
 mod push_no_new_objects;
 mod push_policy;
 mod push_wire_ext;
+mod quiet;
 mod read_json;
 mod readers;
 mod rebase;

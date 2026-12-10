@@ -86,6 +86,9 @@ pub struct Init {
     /// Directory to create the repo in (default: current directory)
     #[arg(hint = dir)]
     pub dir: Option<std::path::PathBuf>,
+    /// Print nothing but errors and warnings
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
 }
 
 #[derive(alt_args::Args)]

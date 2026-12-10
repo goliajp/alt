@@ -199,6 +199,9 @@ fn attempt(mut args: Vec<OsString>, mut parsed: machine::Parsed) -> Response {
     let mut out = Vec::new();
     let result = (|| -> Result<u8, Box<dyn std::error::Error>> {
         match &execution.parsed.cli.command {
+            Command::Init(args) if args.quiet => {
+                native::init(args.dir.clone(), &mut std::io::sink())?
+            }
             Command::Init(args) => native::init(args.dir.clone(), &mut out)?,
             Command::Clone { url, dir, json } => native::clone(
                 url,

@@ -1477,6 +1477,7 @@ Arguments:
   [DIR]  Directory to create the repo in (default: current directory)
 
 Options:
+  -q, --quiet                  Print nothing but errors and warnings
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
@@ -1514,6 +1515,7 @@ Options:
       --author <AUTHOR>        Whom the commit is by: `Name <email>`, or a text that the author of an earlier commit holds
       --date <DATE>            When the commit was authored
       --reset-author           With --amend, the commit is by whoever amends it, as of now
+  -q, --quiet                  Print nothing of the commit made, only errors and warnings
       --json                   Emit the new commit/tree oids (or, with --validate, the findings) as a JSON object
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
