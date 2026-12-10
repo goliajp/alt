@@ -145,3 +145,43 @@ fn config_rejects_malformed_dotted_key() {
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("bad config key"), "got: {err}");
 }
+
+/// The URLs and refspecs of a remote read as git's `remote.<name>.*`
+/// variables, one by one and in the list, beside git.
+#[test]
+fn a_remote_is_read_as_the_variables_git_keeps_it_as() {
+    use crate::like_git::{Pair, alt, git};
+    let pair = Pair::new();
+    pair.both(&["remote", "add", "origin", "https://example.invalid/o.git"]);
+    let pushed = ["remote", "set-url", "--add", "--push", "origin"];
+    pair.both(&[&pushed[..], &["https://example.invalid/p.git"]].concat());
+    let read = |at: &Path, run: fn(&Path, &[&str]) -> Output| {
+        let mut said: Vec<String> = [
+            &["config", "--get", "remote.origin.url"][..],
+            &["config", "remote.origin.fetch"],
+            &["config", "--get", "remote.origin.pushurl"],
+            &["config", "--get", "remote.Origin.url"],
+        ]
+        .iter()
+        .map(|args| {
+            let o = run(at, args);
+            format!(
+                "{:?} {}",
+                o.status.code(),
+                String::from_utf8_lossy(&o.stdout)
+            )
+        })
+        .collect();
+        let listed = ok(run(at, &["config", "--list"]));
+        said.extend(
+            listed
+                .lines()
+                .filter(|l| l.starts_with("remote."))
+                .map(str::to_owned),
+        );
+        said
+    };
+    let given = read(&pair.git, git);
+    assert_eq!(read(&pair.alt, alt), given);
+    assert_eq!(given[0], "Some(0) https://example.invalid/o.git\n");
+}

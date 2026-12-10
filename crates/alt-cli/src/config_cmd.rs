@@ -15,6 +15,8 @@ use std::io::Write;
 use alt_git_config::Name;
 use alt_repo::Repository;
 
+mod remotes;
+
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
 /// The arguments of `alt config`, under the name its requests record.
@@ -86,7 +88,8 @@ pub fn run(repo: &Repository, args: &Config, out: &mut impl Write) -> Res<()> {
     }
     let (key, value, list) = (args.key.as_deref(), args.value.as_deref(), args.list);
     if list {
-        return list_all(&*crate::git_settings::repository(repo)?, out);
+        let cfg = remotes::with_remotes(repo, crate::git_settings::repository(repo)?)?;
+        return list_all(&cfg, out);
     }
     let Some(key) = key else {
         return Err("usage: alt config <key> [<value>] | --list | --unset <key>".into());
@@ -94,7 +97,7 @@ pub fn run(repo: &Repository, args: &Config, out: &mut impl Write) -> Res<()> {
     if let Some(new_value) = value.filter(|_| !args.get) {
         return set_one(repo, key, new_value, how);
     }
-    let cfg = crate::git_settings::repository(repo)?;
+    let cfg = remotes::with_remotes(repo, crate::git_settings::repository(repo)?)?;
     let (section, subsection, name) = split_key(key)?;
     // a key that is not set ends the command with 1 and says nothing, as
     // git's does: scripts tell it from a value that way

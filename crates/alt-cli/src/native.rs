@@ -1866,7 +1866,7 @@ fn check_remote_name(name: &str) -> Res<()> {
 /// remote lands under `refs/remotes/<name>/*` locally. The `+` marker
 /// allows non-fast-forward updates of the remote-tracking ref (matching
 /// git's default behavior).
-fn default_fetch_refspec(name: &str) -> String {
+pub(crate) fn default_fetch_refspec(name: &str) -> String {
     format!("+refs/heads/*:refs/remotes/{name}/*")
 }
 
