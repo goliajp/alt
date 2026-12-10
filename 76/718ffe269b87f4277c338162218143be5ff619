@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: have the two repositories each take the place of the other
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started/far.rs
