@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: type the descriptor and flag the linux spawn closes on exec
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/process/start/standard.rs
