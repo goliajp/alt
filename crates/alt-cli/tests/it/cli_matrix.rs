@@ -56,14 +56,6 @@ fn matrix_split(alt_cwd: &Path, git_cwd: &Path) {
     let (head, tree, blob) = (head.trim(), tree.trim(), blob.trim());
 
     for rev in ["HEAD", "main", "feat", "v0", "refs/heads/main", head] {
-        // what a revision names is asked of an alt repository alone
-        if alt_cwd == git_cwd {
-            let said = run(env!("CARGO_BIN_EXE_alt"), alt_cwd, &["rev-parse", rev]);
-            assert_eq!(said.status.code(), Some(128), "{rev}");
-            let said = String::from_utf8_lossy(&said.stderr);
-            assert!(said.starts_with("fatal: not an alt repository"), "{said}");
-            continue;
-        }
         assert_same_split(alt_cwd, git_cwd, &["rev-parse", rev]);
     }
     for oid in [head, tree, blob] {

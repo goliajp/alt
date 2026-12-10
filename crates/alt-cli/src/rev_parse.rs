@@ -67,6 +67,19 @@ pub struct RevParse {
     pub order: Vec<String>,
 }
 
+impl RevParse {
+    /// Whether an option asks where the repository or the working tree
+    /// is, which only an alt repository answers.
+    pub fn asks_where(&self) -> bool {
+        self.show_toplevel
+            || self.git_dir
+            || self.absolute_git_dir
+            || self.git_common_dir
+            || self.show_prefix
+            || self.is_inside_work_tree
+    }
+}
+
 fn fatal(said: String) -> Box<dyn std::error::Error> {
     crate::git_settings::fatal(said)
 }

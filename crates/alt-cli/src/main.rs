@@ -231,10 +231,13 @@ fn attempt(mut args: Vec<OsString>, mut parsed: machine::Parsed) -> Response {
             command => {
                 let named = execution.parsed.cli.workspace.as_deref();
                 let tz = std::env::var("TZ").ok();
-                // what a revision names is asked of an alt repository alone,
-                // as `status` is
+                // where the repository is is asked of an alt repository
+                // alone, as `status` is; what a revision names is read from
+                // a git repository too, as `log` reads it
                 let (repo, at) = match command {
-                    Command::RevParse(_) => Place::of_alt(&cwd, named, tz)?,
+                    Command::RevParse(asked) if asked.asks_where() => {
+                        Place::of_alt(&cwd, named, tz)?
+                    }
                     _ => Place::opened(&cwd, named, tz)?,
                 };
                 let repo = native::view_for(repo, command);
