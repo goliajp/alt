@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: ls-files -t, --error-unmatch and --full-name as git has them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/ls_files.rs
+touched: crates/alt-cli/src/native/ls_files.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/ls_files.rs
+touched: crates/alt-cli/tests/it/readers/commands.rs
