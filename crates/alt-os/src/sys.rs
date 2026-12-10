@@ -181,6 +181,7 @@ unsafe extern "C" {
         link_name = "close$NOCANCEL"
     )]
     pub fn close(fd: c_int) -> c_int;
+    pub fn dup2(oldfd: c_int, newfd: c_int) -> c_int;
     pub fn fsync(fd: c_int) -> c_int;
     pub fn openat(dirfd: c_int, pathname: *const c_char, flags: c_int, ...) -> c_int;
     #[cfg_attr(
@@ -188,6 +189,11 @@ unsafe extern "C" {
         link_name = "fstatat$INODE64"
     )]
     pub fn fstatat(dirfd: c_int, pathname: *const c_char, buf: *mut stat, flags: c_int) -> c_int;
+    #[cfg_attr(
+        all(target_os = "macos", target_arch = "x86_64"),
+        link_name = "fstat$INODE64"
+    )]
+    pub fn fstat(fd: c_int, buf: *mut stat) -> c_int;
     pub fn readlinkat(
         dirfd: c_int,
         pathname: *const c_char,
