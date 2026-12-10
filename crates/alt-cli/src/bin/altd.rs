@@ -45,13 +45,12 @@ fn main() -> std::process::ExitCode {
 
 #[cfg(unix)]
 mod unix {
-    use std::io;
-    use std::os::fd::AsRawFd;
     use std::os::unix::net::{UnixListener, UnixStream};
     use std::path::{Path, PathBuf};
     use std::sync::Arc;
 
     use alt_cli::daemon::{self, Request};
+    use alt_cli::daemon_idle::Idle;
     use alt_cli::daemon_meta::{Place, Ready};
     use alt_cli::execution::Execution;
     use alt_cli::group_commit::GroupCommit;
@@ -68,9 +67,9 @@ mod unix {
     /// matches how a request uses them together (refresh both, then dispatch).
     type Shared = Arc<Held<(Store, Repository)>>;
 
-    /// Exit when no request arrives within this window (overridable via
+    /// Exit when nothing is said to it within this window (overridable via
     /// `ALT_DAEMON_IDLE_MS`, mainly for tests).
-    const DEFAULT_IDLE_MS: i32 = 10 * 60 * 1000;
+    const DEFAULT_IDLE_MS: u64 = 10 * 60 * 1000;
 
     pub fn run() -> Res<()> {
         // before any thread is started
@@ -95,11 +94,12 @@ mod unix {
         let (shared, sink) = held(alt_dir.clone())?;
         let group = Arc::new(GroupCommit::new());
 
-        let idle_ms = idle_ms();
+        let idle = Arc::new(Idle::new(std::time::Duration::from_millis(idle_ms())));
+        let heeds = Arc::clone(&idle);
 
         let mut workers = Workers::new(move |stream| {
             alt_os::stack::cover_thread();
-            if let Err(e) = serve(&shared, &group, &sink, stream) {
+            if let Err(e) = serve(&shared, &group, &sink, &heeds, stream) {
                 alt_cli::daemon_log::say(&alt_dir, &format!("request error: {e}"));
             }
         });
@@ -107,15 +107,11 @@ mod unix {
         // serve until an idle window with no request in flight, then exit and
         // let the next client respawn us. A slow request runs on its own thread,
         // so it blocks neither accepting the next connection nor other requests'
-        // I/O — only the shared store, via the Mutex inside `serve`.
-        loop {
-            match accept_with_timeout(&listener, idle_ms)? {
-                // counted as in flight from here, in this thread, so that
-                // an idle window right after cannot pass it by
-                Some(stream) => workers.give(stream),
-                None if workers.unserved() == 0 => break,
-                None => {} // idle window elapsed but a request is still in flight
-            }
+        // I/O — only the shared store, via the Mutex inside `serve`. A
+        // connection is counted as in flight from here, in this thread, so
+        // that an idle window right after cannot pass it by
+        while let Some(stream) = idle.next(&listener, || workers.unserved() != 0)? {
+            workers.give(stream);
         }
         // any thread still finishing its write-back ends before we tear down
         workers.finish();
@@ -156,38 +152,11 @@ mod unix {
     }
 
     /// How long to wait for a request before exiting.
-    fn idle_ms() -> i32 {
+    fn idle_ms() -> u64 {
         std::env::var("ALT_DAEMON_IDLE_MS")
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(DEFAULT_IDLE_MS)
-    }
-
-    /// Blocks for the next connection up to `timeout_ms`, returning `None` on
-    /// timeout. `poll` gives both full responsiveness and an idle deadline,
-    /// where a blocking `accept` would give no deadline.
-    fn accept_with_timeout(
-        listener: &UnixListener,
-        timeout_ms: i32,
-    ) -> io::Result<Option<UnixStream>> {
-        loop {
-            let mut fds = [alt_os::sys::pollfd {
-                fd: listener.as_raw_fd(),
-                events: alt_os::sys::POLLIN,
-                revents: 0,
-            }];
-            let rc = unsafe { alt_os::sys::poll(fds.as_mut_ptr(), 1, timeout_ms) };
-            match rc {
-                0 => return Ok(None), // timed out idle
-                1.. => return listener.accept().map(|(stream, _)| Some(stream)),
-                _ => {}
-            }
-            let e = io::Error::last_os_error();
-            // a wait a signal interrupted goes on
-            if e.kind() != io::ErrorKind::Interrupted {
-                return Err(e);
-            }
-        }
     }
 
     /// What a request is answered when what it wrote could not be synced.
@@ -249,9 +218,10 @@ mod unix {
         shared: &Shared,
         group: &GroupCommit,
         sink: &StoreSink,
+        idle: &Idle,
         mut stream: UnixStream,
     ) -> Res<()> {
-        let payload = alt_cli::daemon_meta::asked(&mut stream)?;
+        let payload = alt_cli::daemon_meta::asked(&mut idle.heeding(&mut stream))?;
         let execution = match prepared(&payload, group)? {
             Ok(execution) => execution,
             Err(response) => {

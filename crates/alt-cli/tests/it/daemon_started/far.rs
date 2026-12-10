@@ -94,6 +94,55 @@ fn repositories_that_change_places_are_each_run_on_their_own() {
     assert_eq!(status, "A  a\n");
 }
 
+/// Two repositories whose directories change places while their daemons
+/// listen: what a command in each asks of the other's daemon keeps it
+/// from ending no longer than it would have waited, and each repository
+/// comes to be served by a daemon of its own once both have ended. Their
+/// commands go on meanwhile, more often than a daemon waits.
+#[test]
+fn repositories_that_change_places_each_come_to_be_served_by_their_own() {
+    let tmp = alt_os::temp::tempdir().unwrap();
+    let [one, two, old] = ["one", "two", "old"].map(|name| tmp.path().join(name));
+    let first = deep_with(&one, "a", "5000");
+    let second = deep_with(&two, "b", "5000");
+    let daemons = [daemon(&first), daemon(&second)];
+    std::fs::rename(&one, &old).unwrap();
+    std::fs::rename(&two, &one).unwrap();
+    assert!(!daemons.iter().any(|&pid| alt_os::process::ended(pid)));
+    let moved = old.join(first.strip_prefix(&one).unwrap());
+    let repos = [(moved, "A  a\n"), (first, "A  b\n")];
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let mut own = [false; 2];
+    while own != [true; 2] {
+        let ended = daemons.map(alt_os::process::ended);
+        assert!(
+            std::time::Instant::now() < until,
+            "{daemons:?} ended {ended:?}; served by their own {own:?}"
+        );
+        for ((repo, status), own) in repos.iter().zip(&mut own) {
+            let (out, served) = by_its_own(repo);
+            assert_eq!(ok(out), *status);
+            *own |= served;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+}
+
+/// `status` run in `repo`, and whether a daemon this command or one like
+/// it started ran it: one started before is told elsewhere what it ran.
+fn by_its_own(repo: &Path) -> (std::process::Output, bool) {
+    let points = repo.join(".alt/served-by-its-own");
+    let out = crate::alt_command()
+        .current_dir(repo)
+        .args(["status", "--porcelain"])
+        .env("ALT_DAEMON_IDLE_MS", "5000")
+        .env("ALT_CRASH_POINT", format!("list:{}", points.display()))
+        .output()
+        .unwrap();
+    let said = std::fs::read_to_string(&points).unwrap_or_default();
+    (out, said.lines().any(|point| point == "served"))
+}
+
 #[test]
 fn what_a_daemon_killed_outright_left_away_goes_once_its_repository_has() {
     let tmp = alt_os::temp::tempdir().unwrap();

@@ -49,7 +49,8 @@ impl std::io::Read for Patient<'_> {
 /// socket is bound away from its name, the daemon of a repository that
 /// was at the same path before listens there until it ends.
 pub fn greet(sock: &Path, alt_dir: Option<&Path>, within: Duration) -> Greeted {
-    greeted(sock, alt_dir, &Patience::Until(Instant::now() + within))
+    let patience = Patience::Until(Instant::now() + within);
+    greeted(sock, alt_dir, &patience, alt_dir.and_then(super::process))
 }
 
 /// Asks the daemon on `sock` what it is, where it is the process
@@ -57,15 +58,30 @@ pub fn greet(sock: &Path, alt_dir: Option<&Path>, within: Duration) -> Greeted {
 /// long as that has not spent the time a daemon is given to start. It
 /// is told apart as [`greet`] tells it, by the meta under `alt_dir`.
 pub fn greet_started(sock: &Path, alt_dir: &Path, started: u32) -> Greeted {
-    greeted(sock, Some(alt_dir), &Patience::started(started))
+    greeted(
+        sock,
+        Some(alt_dir),
+        &Patience::started(started),
+        Some(started),
+    )
 }
 
-fn greeted(sock: &Path, alt_dir: Option<&Path>, patience: &Patience) -> Greeted {
+/// [`greet`], where the process `expected` is the one taken to be this
+/// repository's daemon before it is asked.
+fn greeted(
+    sock: &Path,
+    alt_dir: Option<&Path>,
+    patience: &Patience,
+    expected: Option<u32>,
+) -> Greeted {
     let mut stream = match reach(sock) {
         Reached::Taken(stream) => stream,
         Reached::Full => return Greeted::Mute,
         Reached::Nobody => return Greeted::Silent,
     };
+    if expected.is_some_and(|expected| stranger(sock, &stream, expected)) {
+        return Greeted::Other;
+    }
     let said = (|| {
         crate::daemon::write_frame(&mut stream, HELLO)?;
         let said = crate::daemon::read_frame(&mut Patient(&stream, patience))?;
@@ -84,4 +100,15 @@ fn greeted(sock: &Path, alt_dir: Option<&Path>, patience: &Patience) -> Greeted 
         Err(e) if matches!(e.kind(), TimedOut | WouldBlock) => Greeted::Mute,
         _ => Greeted::Other,
     }
+}
+
+/// Whether the daemon that took `stream` is plainly not this repository's,
+/// with no word asked of it: where the socket is bound away from its name,
+/// another process than `named`, while that runs on. A daemon a client
+/// asks what it is waits for it the longer before it ends, where another
+/// repository's daemon listens in the place of this one's and is to end.
+fn stranger(sock: &Path, stream: &UnixStream, named: u32) -> bool {
+    super::address::away(sock)
+        && alt_os::socket::peer_process(stream).ok() != Some(named)
+        && !alt_os::process::ended(named)
 }
