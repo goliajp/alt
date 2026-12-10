@@ -3,13 +3,15 @@
 # The tests make what they bring in a directory of this run under TMPDIR,
 # removed when the run ends, interrupted or not, after what was left in it
 # is named. One a run killed outright left is removed by the next run that
-# finds its process gone.
+# finds its process gone, or that has its number.
 own_tmp() {
     tmp_root=${TMPDIR:-/tmp}
     for left in "$tmp_root"/alt-gate.*; do
         case "${left##*.}" in ''|*[!0-9]*) continue ;; esac
         [ -d "$left" ] || continue
-        ps -p "${left##*.}" >/dev/null 2>&1 || rm -rf "${left:?}"
+        # one another user left is not this run's to remove
+        { [ "${left##*.}" != "$$" ] && ps -p "${left##*.}" >/dev/null 2>&1; } ||
+            rm -rf "${left:?}" || :
     done
     run_tmp=$tmp_root/alt-gate.$$
     mkdir "$run_tmp"
