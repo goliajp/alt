@@ -51,6 +51,8 @@ impl NativeRepo<'_> {
         let signed_for = server_nonce.as_deref().zip(pushee.as_deref());
 
         let (parsed, updates) = self.push_updates(&args.refspecs, force, &ad)?;
+        // a dry run is held to the local policy as a push is
+        let changes = self.push_allowed(&updates)?;
         if args.dry_run {
             let url = alt_wire_http::without_password(&remote.url);
             let listed: Vec<_> = parsed
@@ -70,24 +72,8 @@ impl NativeRepo<'_> {
         }
         let local_tips: Vec<ObjectId> = updates.iter().filter_map(|u| u.new).collect();
 
-        // cross-party pre-check: run the local capability
-        // policy against the would-be ref changes BEFORE going to the
-        // wire. The server enforces its own policy (which we can't always
-        // know up-front), but the local gate stops a forbidden push from
-        // leaking the pack body onto the network at all.
-        let pseudo_changes: Vec<RefChange> = updates
-            .iter()
-            .map(|u| RefChange {
-                name: u.name.clone(),
-                old: u.old.map(RefTarget::Oid),
-                new: u.new.map(RefTarget::Oid),
-            })
-            .collect();
-        self.ensure_writable("push")?;
-        self.ensure_no_force(&pseudo_changes)?;
-        self.ensure_push_branch_allowed(&pseudo_changes)?;
         if !force {
-            self.ensure_fast_forward(&pseudo_changes)?;
+            self.ensure_fast_forward(&changes)?;
         }
 
         // compute outgoing object set: reachable(local tips) \ reachable(server tips)
@@ -156,6 +142,29 @@ impl NativeRepo<'_> {
             return Err("server rejected one or more refs".into());
         }
         Ok(())
+    }
+
+    /// The changes the refs of `updates` that move would make, once the
+    /// local policy lets them through: the principal may write, force
+    /// where it does and push to those branches. This runs before
+    /// anything goes on the wire, so a forbidden push leaks no pack; the
+    /// server still holds to its own policy.
+    fn push_allowed(&mut self, updates: &[alt_wire::RefUpdate]) -> Res<Vec<RefChange>> {
+        let changes: Vec<RefChange> = updates
+            .iter()
+            .filter(|u| u.old != u.new)
+            .map(|u| RefChange {
+                name: u.name.clone(),
+                old: u.old.map(RefTarget::Oid),
+                new: u.new.map(RefTarget::Oid),
+            })
+            .collect();
+        if !changes.is_empty() {
+            self.ensure_writable("push")?;
+            self.ensure_no_force(&changes)?;
+            self.ensure_push_branch_allowed(&changes)?;
+        }
+        Ok(changes)
     }
 
     /// The refspecs `refspecs` resolve to, the current branch where none

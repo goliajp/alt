@@ -83,3 +83,75 @@ fn a_dry_run_says_what_git_says_and_moves_nothing() {
     let listed = ok(alt(&pair.alt, &["for-each-ref"]));
     assert!(!listed.contains("refs/remotes/"), "{listed}");
 }
+
+/// A dry run is held to the local policy as a push is: what the
+/// principal may not push, a dry run refuses, and says nothing of it.
+#[test]
+fn a_dry_run_refuses_what_the_local_policy_refuses() {
+    let pair = Pair::new();
+    pair.write("a", "a\n");
+    pair.commit_all_at("first", 1_700_000_001);
+    pair.write("a", "a\nb\n");
+    pair.commit_all_at("second", 1_700_000_002);
+    let trees = alt_os::temp::tempdir().unwrap();
+    let server = trees.path().join("server.git");
+    let made = alt_testutil::git_command()
+        .args(["clone", "-q", "--bare"])
+        .arg(&pair.git)
+        .arg(&server)
+        .output()
+        .unwrap();
+    ok(made);
+    let url = wire_test_server::spawn(server.clone());
+    ok(alt(&pair.alt, &["remote", "add", "origin", &url]));
+    // the server has the second, here the third: main moves on, old back
+    pair.write("a", "a\nb\nc\n");
+    pair.commit_all_at("third", 1_700_000_003);
+    ok(alt(&pair.alt, &["branch", "old", "main~2"]));
+    let as_alice = |args: &[&str]| {
+        crate::alt_command()
+            .current_dir(&pair.alt)
+            .env("ALT_NO_DAEMON", "1")
+            .env("ALT_PRINCIPAL_ID", "alice")
+            .env("ALT_PRINCIPAL_KIND", "agent")
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    // with no policy the dry runs go through
+    for args in [
+        &["push", "-n", "origin", "main"][..],
+        &["push", "-n", "-f", "origin", "old:main"],
+    ] {
+        ok(as_alice(args));
+    }
+    let policy = pair.alt.join(".alt/policy");
+    for (rule, args, why) in [
+        (
+            "read-only",
+            &["push", "-n", "origin", "main"][..],
+            "(read-only)",
+        ),
+        (
+            "branch=feature/*",
+            &["push", "-n", "origin", "main"],
+            "branch_allow",
+        ),
+        (
+            "forbid-force",
+            &["push", "-n", "-f", "origin", "old:main"],
+            "forbid_force",
+        ),
+    ] {
+        std::fs::write(&policy, format!("agent:alice -> {rule}\n")).unwrap();
+        let out = as_alice(args);
+        assert_eq!(out.status.code(), Some(1), "{rule}: {}", said(&out));
+        assert!(out.stdout.is_empty(), "{rule}");
+        let told = said(&out);
+        assert!(
+            told.contains(why) && !told.contains("To "),
+            "{rule}: {told}"
+        );
+    }
+    std::fs::remove_file(&policy).unwrap();
+}
