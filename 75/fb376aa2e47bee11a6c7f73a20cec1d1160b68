@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: start no daemon whose socket would be in a directory not the user's alone
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/refused.rs
