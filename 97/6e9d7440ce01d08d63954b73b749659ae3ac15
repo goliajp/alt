@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: test
+summary: follow commit, switch, config, clone and push to what git says, and record the help and the json transcripts again
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/fixtures/cli/commits-branches-tags.txt
+touched: crates/alt-cli/tests/fixtures/cli/remotes-push-fetch-clone.txt
+touched: crates/alt-cli/tests/fixtures/cli/usage-errors.txt
+touched: crates/alt-cli/tests/it/branch_moved.rs
+touched: crates/alt-cli/tests/it/flow_enforce.rs
+touched: crates/alt-cli/tests/it/machine_results.rs
+touched: crates/alt-cli/tests/it/push_refused.rs
