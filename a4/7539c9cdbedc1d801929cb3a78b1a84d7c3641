@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: continue a stopped daemon after asking it to end on linux alone, where it is not ended at once
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_log.rs
