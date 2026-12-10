@@ -159,7 +159,9 @@ fn a_repository_of_its_own_in_the_tree_keeps_it_unless_forced() {
 fn what_stands_where_the_tree_was_is_never_removed() {
     let pair = history();
     let (tree, git_tree) = second_tree(&pair);
+    // a repository root that is there, so the marker names another repository
     let elsewhere = tree.with_file_name("elsewhere");
+    std::fs::create_dir(&elsewhere).unwrap();
     for (force, stand) in [
         (false, "own"),
         (true, "own"),
