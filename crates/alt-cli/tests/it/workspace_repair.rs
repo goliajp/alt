@@ -168,23 +168,22 @@ fn what_is_no_tree_is_said_and_fails_the_repair_as_git_fails_it() {
     second_tree(&pair);
     let scene = std::fs::canonicalize(pair.alt.parent().unwrap()).unwrap();
     std::fs::create_dir(scene.join("plain")).unwrap();
-    for (alt_side, git_side) in [(&pair.alt, &pair.git)] {
-        let said = fails(alt(alt_side, &["workspace", "repair", "../nope"]), 1);
-        let git_said = fails(git(git_side, &["worktree", "repair", "../nope"]), 1);
-        assert_eq!(told(&said), git_said);
-        assert_eq!(git_said, "error: not a valid path: ../nope\n");
-        let said = fails(alt(alt_side, &["workspace", "repair", "../plain"]), 1);
-        let git_said = fails(git(git_side, &["worktree", "repair", "../plain"]), 1);
-        assert_eq!(told(&said).replace(".alt", ".git"), git_said);
-        let plain = scene.join("plain/.alt");
-        assert_eq!(
-            told(&said),
-            format!(
-                "error: unable to locate repository; .alt file broken: {}\n",
-                plain.display()
-            )
-        );
-    }
+    let (alt_side, git_side) = (&pair.alt, &pair.git);
+    let said = fails(alt(alt_side, &["workspace", "repair", "../nope"]), 1);
+    let git_said = fails(git(git_side, &["worktree", "repair", "../nope"]), 1);
+    assert_eq!(told(&said), git_said);
+    assert_eq!(git_said, "error: not a valid path: ../nope\n");
+    let said = fails(alt(alt_side, &["workspace", "repair", "../plain"]), 1);
+    let git_said = fails(git(git_side, &["worktree", "repair", "../plain"]), 1);
+    assert_eq!(told(&said).replace(".alt", ".git"), git_said);
+    let plain = scene.join("plain/.alt");
+    assert_eq!(
+        told(&said),
+        format!(
+            "error: unable to locate repository; .alt file broken: {}\n",
+            plain.display()
+        )
+    );
     // naming the repository's own root does nothing
     assert_eq!(fails(alt(&pair.alt, &["workspace", "repair", "."]), 0), "");
 }

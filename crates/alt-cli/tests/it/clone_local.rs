@@ -70,7 +70,12 @@ fn a_clone_of_a_path_is_made_and_said_as_git_makes_and_says_it() {
             true => format!("Cloning into '{name}'...\ndone.\n"),
             false => format!("Cloning into '{name}'...\n"),
         };
-        assert_eq!(said(&given), cloning(&g), "{url}");
+        // git shows how far its checkout is once it has taken a second
+        let shown = said(&given).replace(
+            "Updating files: 100% (2/2)\rUpdating files: 100% (2/2), done.\n",
+            "",
+        );
+        assert_eq!(shown, cloning(&g), "{url}");
         assert_eq!(said(&made), cloning(&a), "{url}");
         assert_eq!(ok(made), "", "{url}");
         assert_eq!(ok(given), "");
