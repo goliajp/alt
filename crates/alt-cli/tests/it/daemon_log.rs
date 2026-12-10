@@ -58,7 +58,10 @@ fn a_daemon_that_ends_later_as_it_was_asked_to_is_not_told_of() {
         true => assert_eq!(halted, alt_cli::daemon_meta::Halted::Stopped),
         false => assert_eq!(halted, alt_cli::daemon_meta::Halted::Suspended),
     }
-    alt_os::sys::kill(named, alt_os::sys::SIGCONT).unwrap();
+    // on macOS the SIGTERM has ended it already, stopped as it was
+    if cfg!(target_os = "linux") {
+        alt_os::sys::kill(named, alt_os::sys::SIGCONT).unwrap();
+    }
     let five = std::time::Duration::from_secs(5);
     assert!(crate::scene::ended_within(named as u32, five));
     assert_eq!(sock.exists(), cfg!(target_os = "linux"));
