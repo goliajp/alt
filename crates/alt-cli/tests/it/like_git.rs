@@ -277,6 +277,20 @@ impl Pair {
         (!same).then(told)
     }
 
+    /// The same command in both ends with `code`, writes the same on
+    /// stdout, and says on stderr just what git says, but for alt's line
+    /// naming its request; what it wrote on stdout.
+    pub fn exact(&self, args: &[&str], code: i32) -> String {
+        let (a, g) = self.run(args);
+        let said = |o: &Output| String::from_utf8_lossy(&o.stderr).into_owned();
+        let text = |o: &Output| String::from_utf8_lossy(&o.stdout).into_owned();
+        assert_eq!(a.status.code(), Some(code), "{args:?}: {}", said(&a));
+        assert_eq!(g.status.code(), Some(code), "{args:?}: {}", said(&g));
+        assert_eq!(text(&a), text(&g), "{args:?}");
+        assert_eq!(told(&said(&a)), said(&g), "{args:?}");
+        text(&g)
+    }
+
     /// Runs the same command in both, whatever it ends with.
     pub fn run(&self, args: &[&str]) -> (Output, Output) {
         (alt(&self.alt, args), git(&self.git, args))

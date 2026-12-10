@@ -166,8 +166,8 @@ impl Repository {
     /// The remote-tracking branch `named` follows, as a full ref name:
     /// `named` is a branch, or a symbolic ref such as `HEAD` for the
     /// branch it is on. It is what `branch.<name>.remote` and
-    /// `branch.<name>.merge` say; where they say nothing, the branch of
-    /// the same name of the one remote that has such a branch.
+    /// `branch.<name>.merge` say, and none where they say nothing, as for
+    /// git: a script asks it to tell whether a branch follows one.
     pub fn upstream_of(&self, named: &str) -> Result<Option<String>, RepoError> {
         let branch = match self.branch_of(named)? {
             Some(short) => short.to_string(),
@@ -188,17 +188,7 @@ impl Repository {
                 remote => format!("refs/remotes/{remote}/{short}"),
             }));
         }
-        let follows = |name: &str| {
-            let rest = name.strip_prefix("refs/remotes/")?;
-            let (_, short) = rest.split_once('/')?;
-            (short == branch).then(|| name.to_owned())
-        };
-        let refs = self.list_refs()?;
-        let mut found = refs.iter().filter_map(|(name, ..)| follows(name));
-        match (found.next(), found.next()) {
-            (Some(only), None) => Ok(Some(only)),
-            _ => Ok(None),
-        }
+        Ok(None)
     }
 
     /// The non-suffix portion of `rev_parse`: full hex, or a ref name

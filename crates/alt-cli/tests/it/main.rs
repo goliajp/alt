@@ -304,6 +304,7 @@ mod unconfirmed;
 mod unconfirmed_tails;
 mod undo_add;
 mod unsynced_lost;
+mod upstream_none;
 mod url_rewrite;
 mod usage_like_git;
 mod verify_commit;
