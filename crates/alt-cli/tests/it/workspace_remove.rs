@@ -150,3 +150,83 @@ fn a_repository_of_its_own_in_the_tree_keeps_it_unless_forced() {
     ok(alt(&pair.alt, &["workspace", "remove", "--force", "wt"]));
     assert!(!tree.exists());
 }
+
+/// Where the tree of a workspace was, something else stands: a
+/// repository of its own, or the tree of another repository's
+/// workspace. Neither is touched, forced or not; the workspace is let
+/// go, and the removal refused with git's words.
+#[test]
+fn what_stands_where_the_tree_was_is_never_removed() {
+    let pair = history();
+    let (tree, git_tree) = second_tree(&pair);
+    let elsewhere = tree.with_file_name("elsewhere");
+    for (force, stand) in [
+        (false, "own"),
+        (true, "own"),
+        (false, "marked"),
+        (true, "marked"),
+    ] {
+        if !tree.exists() {
+            ok(alt(
+                &pair.alt,
+                &["workspace", "add", "wt", text(&tree), "side"],
+            ));
+        }
+        // where the store says the tree is, and where the store keeps the workspace
+        let ws = std::fs::canonicalize(pair.alt.join(".alt/workspaces/wt")).unwrap();
+        let at = std::fs::read_to_string(ws.join("meta")).unwrap();
+        let at = at.trim();
+        std::fs::remove_dir_all(&tree).unwrap();
+        std::fs::create_dir(&tree).unwrap();
+        std::fs::write(tree.join("s"), "s\n").unwrap();
+        let why = match stand {
+            "own" => {
+                ok(alt(&tree, &["init", "."]));
+                ok(alt(&tree, &["add", "s"]));
+                ok(alt(&tree, &["commit", "-m", "own"]));
+                format!("'{at}/.alt' is not a .alt file")
+            }
+            _ => {
+                let marker = format!("{}\nwt\n", text(&elsewhere));
+                std::fs::write(tree.join(".alt"), marker).unwrap();
+                format!("'{at}' does not point back to '{}'", text(&ws))
+            }
+        };
+        let args = match force {
+            true => vec!["workspace", "remove", "--force", "wt"],
+            false => vec!["workspace", "remove", "wt"],
+        };
+        let said = fails(alt(&pair.alt, &args), 128);
+        let head = "fatal: validation failed, cannot remove working tree: ";
+        assert_eq!(told(&said), format!("{head}{why}\n"), "{force} {stand}");
+        assert_eq!(std::fs::read_to_string(tree.join("s")).unwrap(), "s\n");
+        if stand == "own" {
+            assert_eq!(ok(alt(&tree, &["log", "--format=%s"])), "own\n");
+        }
+        // the workspace is let go: its name is free and the store keeps nothing of it
+        assert!(!pair.alt.join(".alt/workspaces/wt").exists());
+        let listed = ok(alt(&pair.alt, &["workspace", "list"]));
+        assert_eq!(listed.lines().count(), 1, "{listed}");
+        std::fs::remove_dir_all(&tree).unwrap();
+    }
+
+    // git refuses with the same words, forced or not, and touches nothing
+    std::fs::remove_dir_all(&git_tree).unwrap();
+    ok(git(
+        &git_tree.parent().unwrap(),
+        &["init", "-q", text(&git_tree)],
+    ));
+    for force in [false, true] {
+        let mut args = vec!["worktree", "remove"];
+        args.extend(force.then_some("--force"));
+        args.push(text(&git_tree));
+        let git_said = fails(git(&pair.git, &args), 128);
+        let head = "fatal: validation failed, cannot remove working tree: ";
+        let why = format!(
+            "'{}/.git' is not a .git file, error code 10\n",
+            text(&git_tree)
+        );
+        assert_eq!(git_said, format!("{head}{why}"));
+        assert!(git_tree.join(".git").is_dir());
+    }
+}

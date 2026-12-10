@@ -49,13 +49,51 @@ impl NativeRepo<'_> {
             && delta.unmerged.is_empty())
     }
 
+    /// What is wrong with the tree registered for the workspace `name`
+    /// at `tree`, as git says it of a working tree that fails validation:
+    /// a tree that is there must hold a `.alt` file naming this
+    /// repository and this workspace. `None` for a tree that is gone.
+    fn foreign_tree(&self, name: &str, tree: &Path) -> Res<Option<String>> {
+        if tree.symlink_metadata().is_err() {
+            return Ok(None);
+        }
+        let marker = tree.join(".alt");
+        let shown = marker.display();
+        let Ok(meta) = marker.symlink_metadata() else {
+            return Ok(Some(format!("'{shown}' does not exist")));
+        };
+        if !meta.is_file() {
+            return Ok(Some(format!("'{shown}' is not a .alt file")));
+        }
+        let ws_dir = std::fs::canonicalize(self.store.alt_dir.join("workspaces").join(name))?;
+        let back = || {
+            format!(
+                "'{}' does not point back to '{}'",
+                tree.display(),
+                ws_dir.display()
+            )
+        };
+        let Ok((root, named)) = parse_workspace_marker(&marker) else {
+            return Ok(Some(back()));
+        };
+        let ours =
+            std::fs::canonicalize(self.store.alt_dir.parent().unwrap_or(&self.store.alt_dir))?;
+        match named == name && std::fs::canonicalize(&root).is_ok_and(|root| root == ours) {
+            true => Ok(None),
+            false => Ok(Some(back())),
+        }
+    }
+
     /// Takes the workspace `given` names away: its HEAD, what the store
     /// keeps of it and its tree. Refused for the default workspace, and,
-    /// unless `force`, for a tree that holds what is not committed.
+    /// unless `force`, for a tree that holds what is not committed. A
+    /// tree that is no longer this workspace's is never touched: the
+    /// workspace is let go and the removal refused, forced or not.
     /// Returns the name of the workspace.
     pub fn remove_workspace(&mut self, given: &str, force: bool) -> Res<String> {
         let (name, tree) = self.workspace_named(given)?;
-        if !force && !self.workspace_is_clean(&name)? {
+        let foreign = self.foreign_tree(&name, &tree)?;
+        if foreign.is_none() && !force && !self.workspace_is_clean(&name)? {
             let why = "contains modified or untracked files, use --force to delete it";
             return Err(fatal(format!("'{given}' {why}")));
         }
@@ -74,22 +112,25 @@ impl NativeRepo<'_> {
                 new: None,
             }],
         )?;
-        // the marker goes first: a tree left half removed is no workspace
-        for gone in [
-            crate::durable::remove_file(tree.join(".alt")),
-            crate::durable::remove_dir_all(&tree),
-        ] {
-            match gone {
-                Ok(()) => {}
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-                Err(error) => return Err(error.into()),
-            }
+        if foreign.is_none() {
+            let gone = |removed: std::io::Result<()>| match removed {
+                Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
+                _ => Ok(()),
+            };
+            // the marker goes first: a tree left half removed is no workspace
+            gone(crate::durable::remove_file(tree.join(".alt")))?;
+            gone(crate::durable::remove_dir_all(&tree))?;
         }
         let ws_dir = self.store.alt_dir.join("workspaces").join(&name);
         if ws_dir.exists() {
             crate::durable::remove_dir_all(&ws_dir)?;
         }
-        Ok(name)
+        match foreign {
+            Some(why) => Err(fatal(format!(
+                "validation failed, cannot remove working tree: {why}"
+            ))),
+            None => Ok(name),
+        }
     }
 
     /// `alt workspace remove <name|path>`: drop the workspace and its tree,
