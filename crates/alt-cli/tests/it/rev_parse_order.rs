@@ -76,11 +76,14 @@ fn a_short_id_is_of_one_revision() {
     assert_eq!(said.lines().count(), 2, "{said}");
 }
 
-/// The status, what is printed with the root named alike for both, and
-/// the first line said on stderr.
+/// The status, what is printed with the root and the directory the
+/// repository is kept in named alike for both, and the first line said on
+/// stderr.
 fn ended(out: std::process::Output, root: &Path) -> (Option<i32>, String, String) {
     let root = root.canonicalize().unwrap();
-    let text = String::from_utf8_lossy(&out.stdout).replace(root.to_str().unwrap(), "<root>");
+    let text = String::from_utf8_lossy(&out.stdout)
+        .replace(root.to_str().unwrap(), "<root>")
+        .replace(".alt", ".git");
     let said = String::from_utf8_lossy(&out.stderr);
     (
         out.status.code(),
