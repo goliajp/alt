@@ -28,7 +28,7 @@ fn git(root: &Path, args: &[&str]) -> Vec<u8> {
     output.stdout
 }
 fn temp() -> alt_os::temp::TempDir {
-    alt_os::temp::tempdir_in(std::env::var_os("HOME").unwrap()).unwrap()
+    alt_os::temp::tempdir().unwrap()
 }
 fn source(root: &Path, algo: &str, backend: &str) -> PathBuf {
     let source = root.join("source");
