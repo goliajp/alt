@@ -112,7 +112,9 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
                 repo.workspace_add(name, path, branch.as_deref(), *json, out)?
             }
             WorkspaceOp::List { porcelain } => repo.workspace_list(*porcelain, *json, out)?,
-            WorkspaceOp::Remove { name } => repo.workspace_remove(name, *json, out)?,
+            WorkspaceOp::Remove { name, force_remove } => {
+                repo.workspace_remove(name, *force_remove, *json, out)?
+            }
         },
         Command::Remote { op, verbose, json } => match op {
             None => repo.remote_names(*verbose, *json, out)?,

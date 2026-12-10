@@ -1,0 +1,138 @@
+//! `alt workspace remove` beside `git worktree remove`: the tree goes with
+//! the workspace, work not committed holds it back unless forced, and the
+//! branch stays.
+
+use std::path::Path;
+
+use crate::like_git::{Pair, alt, fails, git, ok, told};
+use crate::twin::{history, placed, second_tree};
+
+fn text(path: &Path) -> &str {
+    path.to_str().unwrap()
+}
+
+/// Both refuse to remove the tree each is asked for, with git's words.
+fn both_refuse(pair: &Pair, (tree, git_tree): (&Path, &Path)) {
+    let force_less = |tree| ["workspace", "remove", tree];
+    let said = fails(alt(&pair.alt, &force_less(text(tree))), 128);
+    let git_said = fails(git(&pair.git, &["worktree", "remove", text(git_tree)]), 128);
+    assert_eq!(placed(pair, told(&said)), placed(pair, &git_said));
+    assert!(
+        told(&said).ends_with("contains modified or untracked files, use --force to delete it\n")
+    );
+    assert!(tree.join(".alt").is_file() && git_tree.join(".git").is_file());
+}
+
+/// Commits everything in the tree of each.
+fn commit_in(trees: (&Path, &Path), message: &str) {
+    ok(alt(trees.0, &["add", "."]));
+    ok(alt(trees.0, &["commit", "-m", message]));
+    ok(git(trees.1, &["add", "."]));
+    ok(git(trees.1, &["commit", "-q", "-m", message]));
+}
+
+#[test]
+fn a_tree_with_work_not_committed_is_kept_unless_forced() {
+    let pair = history();
+    let (tree, git_tree) = second_tree(&pair);
+    let trees = (tree.as_path(), git_tree.as_path());
+    let write = |path: &str, content: &str| {
+        std::fs::write(tree.join(path), content).unwrap();
+        std::fs::write(git_tree.join(path), content).unwrap();
+    };
+    write("new", "new\n");
+    both_refuse(&pair, trees);
+    std::fs::remove_file(tree.join("new")).unwrap();
+    std::fs::remove_file(git_tree.join("new")).unwrap();
+    write("s", "changed\n");
+    both_refuse(&pair, trees);
+    write("s", "s\n");
+    std::fs::remove_file(tree.join("t")).unwrap();
+    std::fs::remove_file(git_tree.join("t")).unwrap();
+    both_refuse(&pair, trees);
+    write("t", "t\n");
+    write("staged", "x\n");
+    ok(alt(&tree, &["add", "staged"]));
+    ok(git(&git_tree, &["add", "staged"]));
+    std::fs::remove_file(tree.join("staged")).unwrap();
+    std::fs::remove_file(git_tree.join("staged")).unwrap();
+    both_refuse(&pair, trees);
+    let listed = ok(alt(&pair.alt, &["workspace", "list"]));
+    assert!(listed.contains("wt\t"), "{listed}");
+
+    ok(alt(&pair.alt, &["workspace", "remove", "--force", "wt"]));
+    ok(git(
+        &pair.git,
+        &["worktree", "remove", "--force", text(&git_tree)],
+    ));
+    assert!(!tree.exists() && !git_tree.exists());
+    assert!(!pair.alt.join(".alt/workspaces/wt").exists());
+    assert_eq!(
+        pair.same(&["rev-parse", "side"]),
+        pair.same(&["rev-parse", "v1"])
+    );
+}
+
+#[test]
+fn a_clean_tree_goes_by_its_name_or_its_path_and_ignored_files_with_it() {
+    let pair = history();
+    let (tree, git_tree) = second_tree(&pair);
+    let trees = (tree.as_path(), git_tree.as_path());
+    std::fs::write(tree.join(".gitignore"), "*.log\n").unwrap();
+    std::fs::write(git_tree.join(".gitignore"), "*.log\n").unwrap();
+    commit_in(trees, "ignore logs");
+    std::fs::create_dir(tree.join("out")).unwrap();
+    std::fs::create_dir(git_tree.join("out")).unwrap();
+    std::fs::write(tree.join("out/x.log"), "x\n").unwrap();
+    std::fs::write(git_tree.join("out/x.log"), "x\n").unwrap();
+    let side = pair.same(&["rev-parse", "side"]);
+
+    // by its path, from inside the repository and given as it was added
+    let said = ok(alt(&pair.alt, &["workspace", "remove", text(&tree)]));
+    assert_eq!(said, "Removed workspace 'wt'\n");
+    ok(git(&pair.git, &["worktree", "remove", text(&git_tree)]));
+    assert!(!tree.exists() && !git_tree.exists());
+    assert!(!pair.alt.join(".alt/workspaces/wt").exists());
+    assert_eq!(pair.same(&["rev-parse", "side"]), side);
+    let listed = ok(alt(&pair.alt, &["workspace", "list"]));
+    assert_eq!(listed.lines().count(), 1, "{listed}");
+
+    // by its name
+    let add = ["workspace", "add", "again", text(&tree), "side"];
+    ok(alt(&pair.alt, &add));
+    let said = ok(alt(&pair.alt, &["workspace", "remove", "again"]));
+    assert_eq!(said, "Removed workspace 'again'\n");
+    assert!(!tree.exists());
+    assert_eq!(pair.same(&["rev-parse", "side"]), side);
+}
+
+#[test]
+fn the_main_tree_and_a_stranger_are_refused_and_a_tree_gone_is_let_go() {
+    let pair = history();
+    let said = fails(
+        alt(&pair.alt, &["workspace", "remove", text(&pair.alt)]),
+        128,
+    );
+    let git_said = fails(
+        git(&pair.git, &["worktree", "remove", text(&pair.git)]),
+        128,
+    );
+    assert_eq!(placed(&pair, told(&said)), placed(&pair, &git_said));
+    assert!(
+        told(&said).ends_with("' is a main working tree\n"),
+        "{said}"
+    );
+    let said = fails(alt(&pair.alt, &["workspace", "remove", "default"]), 128);
+    assert_eq!(told(&said), "fatal: 'default' is a main working tree\n");
+    let said = fails(alt(&pair.alt, &["workspace", "remove", "nope"]), 128);
+    let git_said = fails(git(&pair.git, &["worktree", "remove", "nope"]), 128);
+    assert_eq!(told(&said), git_said);
+
+    let (tree, git_tree) = second_tree(&pair);
+    std::fs::remove_dir_all(&tree).unwrap();
+    std::fs::remove_dir_all(&git_tree).unwrap();
+    ok(alt(&pair.alt, &["workspace", "remove", "wt"]));
+    ok(git(&pair.git, &["worktree", "remove", text(&git_tree)]));
+    let listed = ok(alt(&pair.alt, &["workspace", "list"]));
+    assert_eq!(listed.lines().count(), 1, "{listed}");
+}

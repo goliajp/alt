@@ -283,7 +283,7 @@ fn recovery_workspace_name_reuse_cannot_claim_the_old_instance() {
     };
     let id_path = root.join(".alt/workspaces/peer/workspace-id");
     let previous_id = std::fs::read(&id_path).unwrap();
-    ok(alt(&root, &["workspace", "remove", "peer"]));
+    ok(alt(&root, &["workspace", "remove", "--force", "peer"]));
     ok(alt(
         &root,
         &[

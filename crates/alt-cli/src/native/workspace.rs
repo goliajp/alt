@@ -5,6 +5,7 @@ use super::*;
 
 mod list;
 mod place;
+mod remove;
 mod rules;
 
 pub(super) use rules::{check_workspace_name, one_workspace_per_branch, parse_workspace_marker};
@@ -129,42 +130,6 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
-    /// `alt workspace remove <name>`: drop a named workspace's HEAD ref and
-    /// control dir. The working-tree files are left in place (the caller owns
-    /// them); the default workspace cannot be removed.
-    pub fn remove_workspace(&mut self, name: &str) -> Res<()> {
-        if name == DEFAULT_WORKSPACE {
-            return Err("cannot remove the default workspace".into());
-        }
-        let head_ref = format!("workspaces/{name}/HEAD");
-        let old = self
-            .store
-            .refs
-            .get(&head_ref)
-            .cloned()
-            .ok_or_else(|| format!("no such workspace '{name}'"))?;
-        self.commit_refs(
-            "workspace",
-            &[RefChange {
-                name: head_ref,
-                old: Some(old),
-                new: None,
-            }],
-        )?;
-        let ws_dir = self.store.alt_dir.join("workspaces").join(name);
-        // drop the working tree's `.alt` marker so it no longer resolves
-        let worktree = std::fs::read_to_string(ws_dir.join("meta"))?;
-        match crate::durable::remove_file(PathBuf::from(worktree.trim()).join(".alt")) {
-            Ok(()) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error.into()),
-        }
-        if ws_dir.exists() {
-            crate::durable::remove_dir_all(&ws_dir)?;
-        }
-        Ok(())
-    }
-
     /// All workspaces: the default plus every registered named one, as
     /// `(name, working-tree path, is-current)`.
     pub fn list_workspaces(&self) -> Res<Vec<(String, PathBuf, bool)>> {
@@ -240,18 +205,6 @@ impl NativeRepo<'_> {
                 "Created workspace '{name}' at {} on {branch}",
                 path.display()
             )?;
-        }
-        Ok(())
-    }
-
-    /// `alt workspace remove <name>`: drop the workspace and report it.
-    pub fn workspace_remove(&mut self, name: &str, json: bool, out: &mut impl Write) -> Res<()> {
-        self.remove_workspace(name)?;
-        if json {
-            use crate::json::Json;
-            crate::json::emit(out, vec![("removed", Json::str(name))])?;
-        } else {
-            writeln!(out, "Removed workspace '{name}'")?;
         }
         Ok(())
     }

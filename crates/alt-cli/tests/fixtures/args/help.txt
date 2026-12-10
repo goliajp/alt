@@ -2291,7 +2291,7 @@ Usage: alt workspace [OPTIONS] <COMMAND>
 Commands:
   add     Create a workspace with its own working tree, checked out on a branch
   list    List the workspaces
-  remove  Remove a workspace (its HEAD ref and control dir; files are kept)
+  remove  Remove a workspace and its working tree; the branch is kept
 
 Options:
       --json                   Emit a structured JSON result instead of the human view
@@ -2319,20 +2319,21 @@ List the workspaces
 Usage: alt workspace list [OPTIONS]
 
 Options:
-      --porcelain              As `git worktree list --porcelain` lists working trees: for each a line `worktree <path>`, `HEAD <commit>` and `branch <ref>`, then an empty line; the repository's own tree first
+      --porcelain              As `git worktree list --porcelain` lists working trees: for each a line `worktree <path>`, `name <name>`, `HEAD <commit>` and `branch <ref>`, then an empty line; the repository's own tree first
       --json                   Emit a structured JSON result instead of the human view
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
 ### alt workspace remove
-Remove a workspace (its HEAD ref and control dir; files are kept)
+Remove a workspace and its working tree; the branch is kept
 
 Usage: alt workspace remove [OPTIONS] <NAME>
 
 Arguments:
-  <NAME>  Workspace name
+  <NAME>  Workspace name, or the path of its working tree
 
 Options:
+  -f, --force                  Remove it even where its tree holds changes not committed or untracked files
       --json                   Emit a structured JSON result instead of the human view
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository

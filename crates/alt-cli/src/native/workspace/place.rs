@@ -8,7 +8,7 @@ use super::refused;
 /// `path` with every link above it followed, though it need not be
 /// there: the nearest directory that is, as the system names it, and
 /// what of the path lies beneath that.
-fn resolved(path: &Path) -> Res<PathBuf> {
+pub(super) fn resolved(path: &Path) -> Res<PathBuf> {
     let path = std::path::absolute(path)?;
     let mut beneath = Vec::new();
     let mut at = path.as_path();

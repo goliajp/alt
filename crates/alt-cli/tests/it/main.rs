@@ -304,6 +304,7 @@ mod wire_test_server;
 mod workspace;
 mod workspace_branch_guard;
 mod workspace_head;
+mod workspace_remove;
 mod write_json;
 mod written_again;
 mod written_converted;

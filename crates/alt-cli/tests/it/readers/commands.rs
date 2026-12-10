@@ -175,6 +175,7 @@ pub(super) const COMMANDS: &[&[&str]] = &[
     &["push", "x"],
     &["branch", "-d", "x"],
     &["branch", "-D", "x"],
+    &["workspace", "remove", "x"],
     &["identity", "init", "x"],
     &["task", "abandon", "t", "--reason", "x"],
     &["candidate", "create", "t"],

@@ -2476,7 +2476,10 @@ mod tests {
             .collect();
         assert!(names.contains(&"default".to_owned()));
         assert!(names.contains(&"ws2".to_owned()));
-        open(root, None).repo().remove_workspace("ws2").unwrap();
+        open(root, None)
+            .repo()
+            .remove_workspace("ws2", true)
+            .unwrap();
         assert!(OpenRepo::discover(root, Some("ws2"), Identity::from_env()).is_err());
     }
 
@@ -2493,7 +2496,7 @@ mod tests {
         repo.commit("c", Default::default(), false, &mut sink)
             .unwrap();
 
-        assert!(repo.remove_workspace("default").is_err());
+        assert!(repo.remove_workspace("default", false).is_err());
         let wt = root.join("bad");
         assert!(repo.create_workspace("with/slash", &wt, "main").is_err());
         assert!(repo.create_workspace("default", &wt, "main").is_err());

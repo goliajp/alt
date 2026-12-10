@@ -190,10 +190,18 @@ fn a_revision_that_names_nothing_is_printed_before_the_failure() {
 #[test]
 fn the_trees_are_listed_as_git_lists_its_working_trees() {
     let pair = history();
+    // git's lines and the same order, with alt's `name` line beside them,
+    // a line a reader of git's listing passes over
+    let unnamed = |said: &str| {
+        let lines = said.split_inclusive('\n');
+        lines
+            .filter(|line| !line.starts_with("name "))
+            .collect::<String>()
+    };
     let listed = |pair: &crate::like_git::Pair| {
         let said = ok(alt(&pair.alt, &["workspace", "list", "--porcelain"]));
         let git_said = ok(git(&pair.git, &["worktree", "list", "--porcelain"]));
-        assert_eq!(placed(pair, &said), placed(pair, &git_said));
+        assert_eq!(placed(pair, &unnamed(&said)), placed(pair, &git_said));
         said
     };
     let alone = listed(&pair);
@@ -201,14 +209,14 @@ fn the_trees_are_listed_as_git_lists_its_working_trees() {
     let root = pair.alt.display();
     assert_eq!(
         alone,
-        format!("worktree {root}\nHEAD {head}branch refs/heads/main\n\n")
+        format!("worktree {root}\nname default\nHEAD {head}branch refs/heads/main\n\n")
     );
     let (tree, git_tree) = second_tree(&pair);
     let both = listed(&pair);
     // the repository's own tree first, then the workspace on its branch
     let side = pair.same(&["rev-parse", "side"]);
     let second = format!(
-        "worktree {}\nHEAD {side}branch refs/heads/side\n\n",
+        "worktree {}\nname wt\nHEAD {side}branch refs/heads/side\n\n",
         tree.display()
     );
     assert_eq!(both, format!("{alone}{second}"));
@@ -216,7 +224,7 @@ fn the_trees_are_listed_as_git_lists_its_working_trees() {
     let inside = ok(alt(&tree, &["workspace", "list", "--porcelain"]));
     assert_eq!(inside, both);
     let git_inside = ok(git(&git_tree, &["worktree", "list", "--porcelain"]));
-    assert_eq!(placed(&pair, &inside), placed(&pair, &git_inside));
+    assert_eq!(placed(&pair, &unnamed(&inside)), placed(&pair, &git_inside));
     let from = [
         "-C",
         tree.to_str().unwrap(),

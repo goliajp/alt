@@ -26,7 +26,7 @@ impl NativeRepo<'_> {
     /// `alt workspace list`: the workspaces, each with the branch it is
     /// on and the commit it is at; the default one, the repository's own
     /// tree, first. With `porcelain`, as `git worktree list --porcelain`
-    /// lists working trees.
+    /// lists working trees, with a line `name <name>` after the first.
     pub fn workspace_list(&self, porcelain: bool, json: bool, out: &mut impl Write) -> Res<()> {
         let mut rows: Vec<Row> = Vec::new();
         for (name, path, current) in self.list_workspaces()? {
@@ -43,12 +43,15 @@ impl NativeRepo<'_> {
         }
         if porcelain {
             let none = "0".repeat(self.store.algo()?.hex_len());
-            for (_, path, _, branch, commit) in &rows {
+            for (name, path, _, branch, commit) in &rows {
                 let commit = commit.map_or(none.clone(), |commit| commit.to_string());
                 let branch = branch.as_ref().map(|branch| format!("branch {branch}"));
                 let branch = branch.unwrap_or("detached".to_owned());
                 let path = path.display();
-                writeln!(out, "worktree {path}\nHEAD {commit}\n{branch}\n")?;
+                writeln!(
+                    out,
+                    "worktree {path}\nname {name}\nHEAD {commit}\n{branch}\n"
+                )?;
             }
             return Ok(());
         }

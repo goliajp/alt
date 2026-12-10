@@ -89,8 +89,8 @@ $ [repo] alt request result <id32:10> --json
 exit 1
 err| {"error":{"details":{"operation_ids":[]},"kind":"request_not_found","message":"no durable request intent or submission was found","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
 $ [repo] alt workspace remove absent --json
-exit 75
-err| {"error":{"details":{"operation_ids":[]},"kind":"result_unknown","message":"no such workspace 'absent'","next_action":"Query the request and its operations before attempting another write","operation_id":null,"outcome":"unknown","request_id":"<id32:11>","retryable":false},"schema_version":1}
+exit 128
+err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"'absent' is not a working tree","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:11>","retryable":false},"schema_version":1}
 $ [repo] alt remote remove absent --json
 exit 75
 err| {"error":{"details":{"operation_ids":[]},"kind":"result_unknown","message":"no such remote 'absent'","next_action":"Query the request and its operations before attempting another write","operation_id":null,"outcome":"unknown","request_id":"<id32:12>","retryable":false},"schema_version":1}
