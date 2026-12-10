@@ -14,7 +14,8 @@ use super::Res;
 const HELD: [&str; 3] = ["url", "pushurl", "fetch"];
 
 /// `cfg` with the variables of each remote the store has read from its
-/// file, after the rest.
+/// file: where the configuration names the remote too, in the place of
+/// what it says of it, as git lists it there; after the rest otherwise.
 pub(super) fn with_remotes<'a>(repo: &Repository, cfg: Cow<'a, Config>) -> Res<Cow<'a, Config>> {
     if !repo.is_native() {
         return Ok(cfg);
@@ -34,36 +35,44 @@ pub(super) fn with_remotes<'a>(repo: &Repository, cfg: Cow<'a, Config>) -> Res<C
         return Ok(cfg);
     }
     names.sort();
-    let mut held = Vec::new();
+    let mut held: Vec<(&str, Vec<Entry>)> = Vec::new();
     for name in &names {
         let body = std::fs::read_to_string(dir.join(name))?;
-        let mut fetch = false;
+        let mut vars = Vec::new();
         for (key, value) in body.lines().filter_map(|line| line.split_once('=')) {
             let key = key.trim();
             if HELD.contains(&key) {
-                fetch |= key == "fetch";
-                held.push(variable(name, key, value.trim()));
+                vars.push(variable(name, key, value.trim()));
             }
         }
-        if !fetch {
+        if !vars.iter().any(|v| v.key == "fetch") {
             let refspec = crate::native::default_fetch_refspec(name);
-            held.push(variable(name, "fetch", &refspec));
+            vars.push(variable(name, "fetch", &refspec));
         }
+        held.push((name, vars));
     }
     let in_file = |e: &Entry| {
-        e.section == "remote"
-            && HELD.contains(&e.key.as_str())
-            && e.subsection
-                .as_ref()
-                .is_some_and(|s| names.iter().any(|n| n.as_bytes() == &s[..]))
+        let named = e.subsection.as_ref().filter(|_| e.section == "remote");
+        let named = named.filter(|_| HELD.contains(&e.key.as_str()));
+        named.and_then(|s| held.iter().position(|(n, _)| n.as_bytes() == &s[..]))
     };
-    let mut entries: Vec<Entry> = cfg
-        .entries
-        .iter()
-        .filter(|e| !in_file(e))
-        .cloned()
-        .collect();
-    entries.extend(held);
+    let mut placed = vec![false; held.len()];
+    let mut entries = Vec::new();
+    for entry in &cfg.entries {
+        match in_file(entry) {
+            Some(at) if !placed[at] => {
+                placed[at] = true;
+                entries.extend(held[at].1.iter().cloned());
+            }
+            Some(_) => {}
+            None => entries.push(entry.clone()),
+        }
+    }
+    for (at, (_, vars)) in held.iter().enumerate() {
+        if !placed[at] {
+            entries.extend(vars.iter().cloned());
+        }
+    }
     Ok(Cow::Owned(Config { entries }))
 }
 
