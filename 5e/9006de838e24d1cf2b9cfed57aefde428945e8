@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: feat
+summary: read, set and delete any symbolic ref as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/symbolic.rs
+touched: crates/alt-cli/src/symbolic_ref.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/readers/commands.rs
+touched: crates/alt-cli/tests/it/symbolic_refs.rs
+touched: crates/alt-repo/src/lib.rs
+touched: crates/alt-repo/src/symbolic.rs
