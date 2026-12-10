@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold the unit test of pathspecs tried in order to git 2.56
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/pathspec/spec.rs
