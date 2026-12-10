@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: keep no daemon of another repository from ending by greeting it in the place of one's own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/daemon_idle.rs
+touched: crates/alt-cli/src/daemon_meta/greet.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/tests/it/daemon_started/far.rs
