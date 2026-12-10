@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell a daemon serving the directory it opened from one whose repository moved
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/place.rs
