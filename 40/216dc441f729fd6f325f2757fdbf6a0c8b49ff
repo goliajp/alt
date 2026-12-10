@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: end an option log, show or reflog does not take with 128, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/error.rs
+touched: crates/alt-args/src/lib.rs
+touched: crates/alt-args/src/option.rs
+touched: crates/alt-cli/src/machine/read.rs
+touched: crates/alt-cli/tests/it/usage_like_git.rs
