@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: move the temporary directory of a gate run into its own script and use it on macOS too
+author-type: human
+author: doracawl
+touched: scripts/gate-tmp.sh
+touched: scripts/gate.sh
+touched: scripts/package-internal.py
+touched: scripts/test-gate.py
