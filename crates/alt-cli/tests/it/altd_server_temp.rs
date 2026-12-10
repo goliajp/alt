@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use crate::altd_server::spawn_server_with_env;
 use crate::altd_server_slow_peers::listed;
+use crate::altd_server_slow_readers::{clone_begun, noisy};
 use crate::altd_server_untrusted::repository;
 
 /// the directories of servers under `parent`
@@ -97,5 +98,39 @@ fn a_server_that_ends_by_itself_or_is_asked_to_removes_its_directory() {
     let pid = first.child.id() as i32;
     alt_os::sys::kill(pid, alt_os::sys::SIGTERM).unwrap();
     assert!(first.child.wait().unwrap().success());
+    assert_eq!(directories(&parent), Vec::<PathBuf>::new());
+}
+
+/// A server asked to end whose worker is held by a clone nobody reads ends
+/// once its time to end runs out, and removes its directory all the same.
+#[test]
+fn a_server_whose_time_to_end_runs_out_removes_its_directory() {
+    use std::io::Read;
+    let tmp = alt_os::temp::tempdir().unwrap();
+    let origin = tmp.path().join("origin");
+    noisy(&origin);
+    let parent = tmp.path().join("temp");
+    std::fs::create_dir(&parent).unwrap();
+    let mut server = spawn_server_with_env(&[
+        ("ALT_SERVER_REPO", origin.to_str().unwrap()),
+        ("ALT_SERVER_TEMP_DIR", parent.to_str().unwrap()),
+        ("ALT_SERVER_IO_WINDOW_MS", "600000"),
+        ("ALT_SERVER_KEEPALIVE_MS", "3600000"),
+        ("ALT_SERVER_SHUTDOWN_DEADLINE_MS", "500"),
+    ]);
+    assert_eq!(directories(&parent).len(), 1);
+    // the pack is being sent, and is read no further
+    let (_held, _begun) = clone_begun(&server.addr);
+    let pid = server.child.id() as i32;
+    alt_os::sys::kill(pid, alt_os::sys::SIGTERM).unwrap();
+    assert!(server.child.wait().unwrap().success());
+    let mut said = String::new();
+    server
+        .stderr
+        .take()
+        .unwrap()
+        .read_to_string(&mut said)
+        .unwrap();
+    assert!(said.contains("graceful shutdown timed out"), "{said}");
     assert_eq!(directories(&parent), Vec::<PathBuf>::new());
 }
