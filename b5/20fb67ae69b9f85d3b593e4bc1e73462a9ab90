@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: stop the test classes at once where TMPDIR is too long for the sockets the tests bind
+author-type: human
+author: doracawl
+touched: scripts/gate-tmp.sh
+touched: scripts/gate.sh
+touched: scripts/package-internal.py
+touched: scripts/test-gate-env.py
+touched: scripts/test-gate.py
