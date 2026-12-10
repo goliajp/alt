@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a workspace tree where a directory with something in it already is
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/workspace/place.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/workspace_branch_guard.rs
+touched: crates/alt-cli/tests/it/workspace_target.rs
