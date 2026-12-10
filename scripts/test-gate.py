@@ -36,7 +36,8 @@ if args[:3] == ["tree", "-i", "async-openai"]:
 
 class Gate(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix="alt gate ")
+        # under /tmp: short enough for the sockets of the tests, wherever this runs
+        self.tmp = tempfile.TemporaryDirectory(prefix="alt gate ", dir="/tmp")
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         (self.root / "scripts").mkdir()
@@ -61,7 +62,7 @@ class Gate(unittest.TestCase):
         cargo.chmod(0o755)
         self.log = self.root / "calls.jsonl"
         self.env = dict(os.environ, PATH=f"{cargo.parent}:{os.environ['PATH']}",
-                        GATE_CALLS=str(self.log))
+                        GATE_CALLS=str(self.log), TMPDIR=str(self.root))
         for name in ("ALT_CORPUS", "GATE_FAIL", "GATE_PACKAGE_EXIT", "GATE_ZONES_EXIT",
                      "GATE_HTTP_OWNER", "GATE_LLM_OWNER",
                      "ALT_OLD_BIN", "ALT_CASEFOLD_DIR"):

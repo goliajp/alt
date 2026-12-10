@@ -27,3 +27,16 @@ ended() {
     [ -z "$left" ] || echo "gate.sh: left in TMPDIR by the tests:" $left >&2
     rm -rf "${run_tmp:?}"
 }
+
+# The tests bind local sockets in repositories they make, up to this many
+# bytes below the directory of the run, at names the address of a local
+# socket is to have room for: a daemon whose repository lies deeper binds
+# its socket elsewhere, which those tests do not look for.
+below=48
+tmp_has_room() {
+    case "$(uname -s)" in Darwin) room=104 ;; *) room=108 ;; esac
+    written=$(cd "$TMPDIR" && pwd -P)
+    [ $((${#written} + below)) -lt "$room" ] ||
+        die "$class: TMPDIR is too long for the tests: they bind local sockets up to $below bytes below $written, which is ${#written} bytes, and a local socket has room for $((room - 1)) here; name a TMPDIR whose directory of the run, written out with links resolved, is at most $((room - below - 1)) bytes"
+}
+
