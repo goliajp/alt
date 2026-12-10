@@ -1,3 +1,4 @@
+// CARVE-OUT: pre-existing oversized test module of task delivery; split pieces out as they are touched
 use alt_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
