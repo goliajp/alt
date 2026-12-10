@@ -85,7 +85,7 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
             tag.name.clone(),
             tag.rev.clone(),
             tag.delete.clone(),
-            tag.annotate,
+            (tag.annotate, tag.force),
             (!tag.message.is_empty()).then(|| tag.message.join("\n\n")),
             (tag.patterns().as_deref(), tag.json),
             out,
