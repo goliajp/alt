@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: end the older daemon of a test that fails before this build stops it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_said.rs
