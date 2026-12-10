@@ -249,7 +249,8 @@ fn a_refusal_as_json_is_json_alone_on_each_stream() {
 }
 
 /// `push -u` writes the configuration, so a principal that may not write
-/// is refused it even where the remote has every ref already.
+/// is refused the push before it says or writes anything, even where the
+/// remote has every ref already.
 #[test]
 fn push_u_of_what_the_remote_has_is_refused_to_a_principal_that_may_not_write() {
     let s = served();
@@ -266,7 +267,9 @@ fn push_u_of_what_the_remote_has_is_refused_to_a_principal_that_may_not_write() 
         .unwrap();
     let said = String::from_utf8_lossy(&out.stderr);
     assert_eq!(out.status.code(), Some(1), "{said}");
-    assert!(said.contains("(read-only)"), "{said}");
+    assert!(said.contains("principal cannot push (read-only)"), "{said}");
+    let shown = String::from_utf8_lossy(&out.stdout);
+    assert!(shown.is_empty(), "{shown}");
     std::fs::remove_file(s.pair.alt.join(".alt/policy")).unwrap();
     let listed = s.told(&["config", "--list"]);
     assert!(!listed.contains("branch.main.merge"), "{listed}");
