@@ -55,3 +55,35 @@ pub fn moved() -> bool {
         .get()
         .is_some_and(|(path, id)| identity(path) != Some(*id))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What a daemon serving `dir` says of it.
+    fn line_of(dir: &Path) -> String {
+        let (dev, ino) = identity(dir).unwrap();
+        format!("{dev} {ino} {}", dir.display())
+    }
+
+    #[test]
+    fn a_daemon_serves_the_directory_it_opened_while_it_is_where_it_was_opened() {
+        let tmp = alt_os::temp::tempdir().unwrap();
+        let (one, two) = (tmp.path().join("one"), tmp.path().join("two"));
+        std::fs::create_dir(&one).unwrap();
+        let said = line_of(&one);
+        assert!(serves(&said, &one));
+        assert!(!serves("", &one));
+        assert!(!serves("1 2", &one));
+
+        // moved away: neither the old place nor the new one is served
+        std::fs::rename(&one, &two).unwrap();
+        assert!(!serves(&said, &two));
+        assert!(!serves(&said, &one));
+
+        // another directory put where it was is not the one opened
+        std::fs::create_dir(&one).unwrap();
+        assert!(!serves(&said, &one));
+        assert!(serves(&line_of(&one), &one));
+    }
+}
