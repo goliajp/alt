@@ -113,8 +113,13 @@ fn a_commit_that_changes_nothing_is_refused_unless_asked_for() {
     let before = ok(alt(root, &["rev-parse", "main"]));
 
     let o = alt(root, &["commit", "-m", "nothing"]);
-    assert!(!o.status.success());
-    assert!(String::from_utf8_lossy(&o.stderr).contains("nothing to commit"));
+    // as git's: the status on stdout, and 1
+    assert_eq!(o.status.code(), Some(1));
+    let said = String::from_utf8_lossy(&o.stdout);
+    assert_eq!(
+        said,
+        "On branch main\nnothing to commit, working tree clean\n"
+    );
     assert_eq!(ok(alt(root, &["rev-parse", "main"])), before);
 
     ok(alt(root, &["commit", "--allow-empty", "-m", "on purpose"]));

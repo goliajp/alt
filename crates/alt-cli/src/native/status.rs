@@ -25,6 +25,9 @@ pub enum View {
     Porcelain,
     /// the same, its names from where the command runs, as `git status -s`
     Short,
+    /// the long view with git's hints, as `git commit` shows it where
+    /// there is nothing to commit
+    Hinted,
 }
 
 impl NativeRepo<'_> {
@@ -130,7 +133,7 @@ impl NativeRepo<'_> {
         match view {
             View::Porcelain => return self.status_porcelain(out, "", &st, &conflicts),
             View::Short => return self.status_porcelain(out, prefix, &st, &conflicts),
-            View::Long | View::Json => {}
+            View::Long | View::Json | View::Hinted => {}
         }
         match detached {
             None => writeln!(out, "On branch {short}")?,
@@ -145,6 +148,7 @@ impl NativeRepo<'_> {
         let shown = Shown {
             prefix,
             quote: quote.unwrap_or(true),
+            hinted: view == View::Hinted,
         };
         render_status(out, &shown, &st, &renamed, &conflicts)
     }
