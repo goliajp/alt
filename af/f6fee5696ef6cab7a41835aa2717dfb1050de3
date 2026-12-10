@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold the worker of an ending server by the pack of a clone it is making
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_temp.rs
