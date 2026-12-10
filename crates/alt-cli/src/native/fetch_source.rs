@@ -136,6 +136,19 @@ fn local_refs(repo: &Repository) -> Res<Vec<RefRecord>> {
             other: Default::default(),
         });
     }
+    // a git repository lists no HEAD among its refs
+    if !records.iter().any(|r| r.name == "HEAD")
+        && let Some(oid) = repo.resolve_ref("HEAD")?
+    {
+        let target = repo.symbolic_target("HEAD")?;
+        records.push(RefRecord {
+            oid,
+            name: "HEAD".to_owned(),
+            symref_target: target.map(|t| t.to_string()),
+            peeled: None,
+            other: Default::default(),
+        });
+    }
     Ok(records)
 }
 

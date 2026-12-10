@@ -36,7 +36,17 @@ fn settings(at: &Path, run: fn(&Path, &[&str]) -> std::process::Output) -> Vec<S
         &["rev-parse", "origin/side"],
         &["rev-parse", "v2"],
     ];
-    asked.iter().map(|args| ok(run(at, args))).collect()
+    let read = |args: &&[&str]| {
+        let o = run(at, args);
+        assert!(
+            o.status.success(),
+            "{args:?} {:?} {}",
+            o.status.code(),
+            String::from_utf8_lossy(&o.stderr)
+        );
+        String::from_utf8(o.stdout).unwrap()
+    };
+    asked.iter().map(read).collect()
 }
 
 #[test]

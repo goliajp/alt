@@ -35,7 +35,8 @@ pub fn clone(
     };
     let target = cwd.join(&shown);
     let made = made_for_clone(&target, &shown)?;
-    let say = |text: &str| match asked.quiet {
+    // with --json the JSON is all that is said
+    let say = |text: &str| match asked.quiet || asked.json {
         true => Ok(()),
         false => crate::diagnostics::emit(text.as_bytes()),
     };
@@ -71,7 +72,11 @@ pub fn clone(
         let url = alt_wire_http::without_password(url);
         let mut fields = vec![
             ("url", Json::str(url)),
-            ("dir", Json::str(target.display().to_string())),
+            // the directory as it is given, else where it was made
+            (
+                "dir",
+                Json::str(asked.dir.as_ref().unwrap_or(&target).display().to_string()),
+            ),
         ];
         match branch {
             Some((branch, oid)) => {
@@ -176,7 +181,11 @@ fn derive_clone_dir(url: &str) -> Option<String> {
         .strip_suffix("/.git")
         .unwrap_or(url)
         .trim_end_matches('/');
-    let last = url.rsplit(['/', ':']).next()?;
+    // an scp-like address names its path after a `:`
+    let last = match url.contains("://") {
+        true => url.rsplit('/').next()?,
+        false => url.rsplit(['/', ':']).next()?,
+    };
     let stripped = last.strip_suffix(".git").unwrap_or(last);
     (!stripped.is_empty()).then(|| stripped.to_owned())
 }
@@ -224,6 +233,7 @@ mod tests {
             ("src/", Some("src")),
             ("/a/bare.git/", Some("bare")),
             ("file:///a/src", Some("src")),
+            ("http://127.0.0.1:8080", Some("127.0.0.1:8080")),
             ("", None),
         ] {
             assert_eq!(derive_clone_dir(url).as_deref(), dir, "{url}");
