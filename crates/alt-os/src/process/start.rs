@@ -7,6 +7,8 @@ use std::io;
 mod inherited;
 #[cfg(target_os = "macos")]
 mod lookup;
+#[cfg(unix)]
+mod open;
 #[cfg(target_os = "macos")]
 mod spawn;
 #[cfg(not(target_os = "macos"))]

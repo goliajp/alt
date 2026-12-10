@@ -83,6 +83,9 @@ pub struct Command {
     /// descriptors of this process the program is to have
     #[cfg(unix)]
     pub(super) handed: Vec<std::os::fd::RawFd>,
+    /// whether the program gets none of those this process was handed
+    #[cfg(unix)]
+    pub(super) handed_only: bool,
 }
 
 impl Command {
@@ -98,6 +101,8 @@ impl Command {
             group: None,
             #[cfg(unix)]
             handed: Vec::new(),
+            #[cfg(unix)]
+            handed_only: false,
         }
     }
 
@@ -175,6 +180,16 @@ impl Command {
     #[cfg(unix)]
     pub fn hand_down(&mut self, fd: std::os::fd::RawFd) -> &mut Self {
         self.handed.push(fd);
+        self
+    }
+
+    /// Has the program keep no descriptor but its three streams and those
+    /// handed down to it: none of those this process was handed by its
+    /// own parent, which a program that outlives this one would keep open
+    /// for its caller for as long as it runs.
+    #[cfg(unix)]
+    pub fn hand_down_only(&mut self) -> &mut Self {
+        self.handed_only = true;
         self
     }
 

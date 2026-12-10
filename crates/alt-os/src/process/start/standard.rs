@@ -57,20 +57,33 @@ fn unix(started: &mut std::process::Command, command: &Command) {
         started.process_group(group);
     }
     let handed = command.handed.clone();
-    if handed.is_empty() {
+    // those this process was handed: every other one is closed on `exec`
+    let others: Vec<_> = match command.handed_only {
+        true => super::open::open_ones(),
+        false => Vec::new(),
+    };
+    if handed.is_empty() && others.is_empty() {
         return;
     }
+    let closed = |fd, flag| {
+        // SAFETY: fcntl takes no pointers and may be called between fork
+        // and exec
+        match unsafe { crate::sys::fcntl(fd, crate::sys::F_SETFD, flag) } {
+            -1 => Err(io::Error::last_os_error()),
+            _ => Ok(()),
+        }
+    };
     let kept = move || {
+        for &fd in &others {
+            closed(fd, crate::sys::FD_CLOEXEC)?;
+        }
         for &fd in &handed {
-            // SAFETY: fcntl takes no pointers and may be called between
-            // fork and exec
-            if unsafe { crate::sys::fcntl(fd, crate::sys::F_SETFD, 0) } == -1 {
-                return Err(io::Error::last_os_error());
-            }
+            closed(fd, 0)?;
         }
         Ok(())
     };
-    // SAFETY: the closure only calls fcntl, which is safe after fork
+    // SAFETY: the closure only calls fcntl, which is safe after fork, and
+    // allocates nothing
     unsafe { started.pre_exec(kept) };
 }
 

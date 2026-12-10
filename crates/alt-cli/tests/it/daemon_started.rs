@@ -16,6 +16,7 @@ mod far;
 mod full;
 mod gone;
 mod halted;
+mod handed;
 mod mute;
 #[cfg(target_os = "linux")]
 mod old_kernel;

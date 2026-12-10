@@ -186,7 +186,9 @@ fn spawn_daemon(alt_dir: &Path) -> Option<(PipeReader, alt_os::process::Child)> 
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    command.hand_down(tell.as_raw_fd());
+    // a daemon outlives its caller, who may wait for what it handed the
+    // command to be closed
+    command.hand_down(tell.as_raw_fd()).hand_down_only();
     let child = command.spawn().ok()?;
     // the pipe ends once the daemon holds it no more
     drop(tell);

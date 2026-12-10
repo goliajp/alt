@@ -94,7 +94,7 @@ pub(in crate::process) fn start(command: &Command, defaults: [Stream; 3]) -> io:
     let mut spawning = Spawning::made()?;
     let actions = &raw mut spawning.actions;
     let (ours, theirs) = stream_actions(actions, super::streams(command, defaults)?)?;
-    kept_open(actions, &command.handed)?;
+    kept_open(actions, &command.handed, command.handed_only)?;
     runs_in(actions, dir.as_deref())?;
     attributes(&raw mut spawning.attributes, command.group)?;
     let pointers = |strings: &[CString]| -> Vec<*mut sys::c_char> {
@@ -127,12 +127,14 @@ pub(in crate::process) fn start(command: &Command, defaults: [Stream; 3]) -> io:
 }
 
 /// Adds to `actions` what keeps open in the program the descriptors
-/// `handed` down to it and those this process was handed.
+/// `handed` down to it and, but where `only` those, the ones this
+/// process was handed.
 fn kept_open(
     actions: *mut sys::posix_spawn_file_actions_t,
     handed: &[sys::c_int],
+    only: bool,
 ) -> io::Result<()> {
-    let inherited = super::inherited::inherited().filter(|fd| !handed.contains(fd));
+    let inherited = super::inherited::inherited().filter(|fd| !only && !handed.contains(fd));
     for fd in handed.iter().copied().chain(inherited) {
         // SAFETY: `actions` was made by `posix_spawn_file_actions_init`
         answered(unsafe { sys::posix_spawn_file_actions_addinherit_np(actions, fd) })?;
