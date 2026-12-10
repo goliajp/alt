@@ -30,6 +30,8 @@ mod crash;
 pub mod daemon;
 pub mod daemon_log;
 pub mod daemon_meta;
+#[cfg(unix)]
+pub mod daemon_wait;
 pub mod diagnostics;
 mod diffstat;
 pub mod directory;

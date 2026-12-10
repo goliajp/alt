@@ -56,9 +56,10 @@ fn held_on(scene: &Scene, sock: &Path) -> Kept {
     stuck
 }
 
-/// The meta of a daemon of `bin` whose process is `daemon`.
-fn named(bin: &Path, daemon: u32) -> String {
-    declared(bin).replacen(&std::process::id().to_string(), &daemon.to_string(), 1)
+/// The meta of a daemon of `bin` serving `alt_dir` whose process is
+/// `daemon`.
+fn named(bin: &Path, alt_dir: &Path, daemon: u32) -> String {
+    declared(bin, alt_dir).replacen(&std::process::id().to_string(), &daemon.to_string(), 1)
 }
 
 #[test]
@@ -69,7 +70,11 @@ fn a_queue_the_daemon_that_was_stopped_left_is_not_taken_for_another_that_answer
     let bin = programs(&dir, AFTER_THE_QUEUE);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
     let mut stuck = held_on(&dir, &alt_dir.join("daemon.sock"));
-    std::fs::write(alt_dir.join("daemon.meta"), named(&bin, stuck.id())).unwrap();
+    std::fs::write(
+        alt_dir.join("daemon.meta"),
+        named(&bin, &alt_dir, stuck.id()),
+    )
+    .unwrap();
     let ended = std::thread::spawn(move || stuck.wait().unwrap());
     let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
     assert_eq!(String::from_utf8_lossy(&said.stdout), head);
@@ -96,7 +101,11 @@ fn the_daemon_started_in_the_place_of_one_stopped_listens_once_its_queue_is_gone
     let bin = real_programs(&dir);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
     let mut stuck = held_on(&dir, &alt_dir.join("daemon.sock"));
-    std::fs::write(alt_dir.join("daemon.meta"), named(&bin, stuck.id())).unwrap();
+    std::fs::write(
+        alt_dir.join("daemon.meta"),
+        named(&bin, &alt_dir, stuck.id()),
+    )
+    .unwrap();
     let stopped = stuck.id();
     let started = format!("process {stopped} was stopped and another started\n");
     let ended = std::thread::spawn(move || stuck.wait().unwrap());

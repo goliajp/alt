@@ -69,26 +69,31 @@ fn through_daemon(bin: &Path, repo: &Path, args: &[&str]) -> Output {
     alt.output().unwrap()
 }
 
-/// What a daemon that is this process and the `altd` of `bin` says of
-/// itself: the clients of `bin` take it for their own.
-fn declared(bin: &Path) -> String {
+/// What a daemon that is this process and the `altd` of `bin`, serving
+/// `alt_dir`, says of itself: the clients of `bin` take it for their own.
+fn declared(bin: &Path, alt_dir: &Path) -> String {
+    use std::os::unix::fs::MetadataExt;
+    let served = std::fs::metadata(alt_dir).unwrap();
     let file = std::fs::metadata(bin.join("altd")).unwrap();
     let since = file
         .modified()
         .unwrap()
         .duration_since(std::time::UNIX_EPOCH);
     format!(
-        "{}\n{}\n{}\n{}\n{SYNCED_MARKERS} {CALLER_SIGNING} {EXACT_STATS}\n\n",
+        "{}\n{}\n{}\n{}\n{SYNCED_MARKERS} {CALLER_SIGNING} {EXACT_STATS}\n\n{} {} {}\n",
         std::process::id(),
         bin.join("altd").display(),
         since.unwrap().as_nanos(),
-        file.len()
+        file.len(),
+        served.dev(),
+        served.ino(),
+        alt_dir.display()
     )
 }
 
 /// Writes that as the meta of the daemon of `alt_dir`.
 fn claim(bin: &Path, alt_dir: &Path) {
-    std::fs::write(alt_dir.join("daemon.meta.tmp"), declared(bin)).unwrap();
+    std::fs::write(alt_dir.join("daemon.meta.tmp"), declared(bin, alt_dir)).unwrap();
     let meta = alt_dir.join("daemon.meta");
     std::fs::rename(alt_dir.join("daemon.meta.tmp"), meta).unwrap();
 }
@@ -180,7 +185,7 @@ fn waits_for_the_one_that_listens(left: Option<u32>) {
             claim(&bin, &alt_dir);
             // a client may have connected and gone before it knew
             while let Some(mut client) = next(&listener, &alt_dir) {
-                let Some(frame) = asked(&mut client, &declared(&bin)) else {
+                let Some(frame) = asked(&mut client, &declared(&bin, &alt_dir)) else {
                     continue;
                 };
                 let request = Request::decode(&frame).unwrap();
@@ -221,7 +226,7 @@ fn a_daemon_that_cannot_start_is_started_once_while_a_write_waits() {
         scope.spawn(|| {
             while let Some(mut client) = next(&listener, &alt_dir) {
                 // one that asked what the daemon is and went may come first
-                if asked(&mut client, &declared(&bin)).is_some() {
+                if asked(&mut client, &declared(&bin, &alt_dir)).is_some() {
                     break;
                 }
             }

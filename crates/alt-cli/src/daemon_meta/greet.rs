@@ -65,7 +65,8 @@ fn greeted(sock: &Path, patience: &Patience) -> Greeted {
         stream.set_read_timeout(None)?;
         Ok::<_, std::io::Error>(String::from_utf8(said).ok())
     })();
-    match said.map(|said| said.map(|said| told(&said))) {
+    let alt_dir = sock.parent().unwrap_or(sock);
+    match said.map(|said| said.map(|said| told(&said, alt_dir))) {
         Ok(Some(Daemon::Ours)) => Greeted::Ours(stream),
         Err(e) if matches!(e.kind(), TimedOut | WouldBlock) => Greeted::Mute,
         _ => Greeted::Other,

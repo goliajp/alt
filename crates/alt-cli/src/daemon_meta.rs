@@ -2,8 +2,9 @@
 //!
 //! The daemon says it in lines: its pid, the path of its binary, that
 //! file's mtime in nanoseconds and its size, the capabilities the daemon
-//! declares, separated by spaces, and where it looks for locales
-//! ([`locale_path`](crate::daemon::locale_path)). A daemon from before
+//! declares, separated by spaces, where it looks for locales
+//! ([`locale_path`](crate::daemon::locale_path)), and the control
+//! directory it serves, by device, inode and path. A daemon from before
 //! capabilities were declared says the first four.
 //!
 //! It writes them to `daemon.meta` next to its socket once it listens,
@@ -29,6 +30,10 @@ pub use greet::{Greeted, greet, greet_started};
 mod owned;
 #[cfg(unix)]
 pub use owned::{Reached, listen, owned, reach};
+#[cfg(unix)]
+mod place;
+#[cfg(unix)]
+pub use place::{moved, serving};
 #[cfg(unix)]
 mod ready;
 #[cfg(unix)]
@@ -73,10 +78,11 @@ fn declaration() -> Option<&'static str> {
         let (mtime, size) = identity(&altd)?;
         let pid = std::process::id();
         Some(format!(
-            "{pid}\n{}\n{mtime}\n{size}\n{}\n{}\n",
+            "{pid}\n{}\n{mtime}\n{size}\n{}\n{}\n{}\n",
             altd.display(),
             NEEDED.join(" "),
-            crate::daemon::locale_path()
+            crate::daemon::locale_path(),
+            place::declared()
         ))
     });
     said.as_deref()
@@ -131,8 +137,9 @@ pub enum Daemon {
     /// would match this program's texts in another locale than the one
     /// named to it
     Elsewhere,
-    /// a live process that is not that: another build, or one that
-    /// declares less
+    /// a live process that is not that: another build, one that
+    /// declares less, or one that serves another control directory, as
+    /// the one of a repository that was moved
     Other(u32),
     /// nothing that tells: no file, one that does not parse, or the
     /// process it names is gone
@@ -143,14 +150,15 @@ pub enum Daemon {
 #[cfg(unix)]
 pub fn read(alt_dir: &Path) -> Daemon {
     match std::fs::read_to_string(alt_dir.join("daemon.meta")) {
-        Ok(content) => told(&content),
+        Ok(content) => told(&content, alt_dir),
         Err(_) => Daemon::Unknown,
     }
 }
 
-/// What the lines `content` say of the daemon that wrote them.
+/// What the lines `content` say of the daemon that wrote them, for a
+/// client of the control directory `alt_dir`.
 #[cfg(unix)]
-fn told(content: &str) -> Daemon {
+fn told(content: &str, alt_dir: &Path) -> Daemon {
     let parsed = (|| {
         let mut lines = content.lines();
         let pid: u32 = lines.next()?.parse().ok()?;
@@ -161,6 +169,7 @@ fn told(content: &str) -> Daemon {
         let declares = |needed: &&str| declared.split(' ').any(|word| word == *needed);
         let declared = NEEDED.iter().all(declares);
         let locales = lines.next().unwrap_or("") == crate::daemon::locale_path();
+        let declared = declared && place::serves(lines.next().unwrap_or(""), alt_dir);
         Some((pid, path, (mtime, size), declared, locales))
     })();
     let Some((pid, path, identity_then, declared, locales)) = parsed else {

@@ -46,14 +46,13 @@ fn main() -> std::process::ExitCode {
 #[cfg(unix)]
 mod unix {
     use std::fs::File;
-    use std::io;
-    use std::os::fd::AsRawFd;
     use std::os::unix::net::{UnixListener, UnixStream};
     use std::path::{Path, PathBuf};
     use std::sync::Arc;
 
     use alt_cli::daemon::{self, Request};
-    use alt_cli::daemon_meta::Ready;
+    use alt_cli::daemon_meta::{self, Ready};
+    use alt_cli::daemon_wait;
     use alt_cli::execution::Execution;
     use alt_cli::group_commit::GroupCommit;
     use alt_cli::held::Held;
@@ -68,10 +67,6 @@ mod unix {
     /// single lock. One lock for both avoids any lock-ordering question and
     /// matches how a request uses them together (refresh both, then dispatch).
     type Shared = Arc<Held<(Store, Repository)>>;
-
-    /// Exit when no request arrives within this window (overridable via
-    /// `ALT_DAEMON_IDLE_MS`, mainly for tests).
-    const DEFAULT_IDLE_MS: i32 = 10 * 60 * 1000;
 
     pub fn run() -> Res<()> {
         // before any thread is started
@@ -89,12 +84,13 @@ mod unix {
             return Err("altd holds its store open for writers: unset ALT_READ_PAST_DAMAGE".into());
         }
         alt_cli::native::owned::ensure_store_owned(&alt_dir)?;
+        daemon_meta::serving(&alt_dir).ok_or("altd could not read what it serves")?;
         let sock_path = alt_dir.join("daemon.sock");
         let (listener, owned) = listening(&alt_dir, &sock_path, ready)?;
         let (shared, sink) = held(alt_dir.clone())?;
         let group = Arc::new(GroupCommit::new());
 
-        let idle_ms = idle_ms();
+        let idle_ms = daemon_wait::idle_ms();
 
         let mut workers = Workers::new(move |stream| {
             alt_os::stack::cover_thread();
@@ -108,7 +104,10 @@ mod unix {
         // so it blocks neither accepting the next connection nor other requests'
         // I/O — only the shared store, via the Mutex inside `serve`.
         loop {
-            match accept_with_timeout(&listener, idle_ms)? {
+            match daemon_wait::accept_with_timeout(&listener, idle_ms)? {
+                // a repository moved away is served by the daemon that
+                // starts where it is now
+                Some(_) if daemon_meta::moved() => break,
                 // counted as in flight from here, in this thread, so that
                 // an idle window right after cannot pass it by
                 Some(stream) => workers.give(stream),
@@ -118,7 +117,9 @@ mod unix {
         }
         // any thread still finishing its write-back ends before we tear down
         workers.finish();
-        let _ = std::fs::remove_file(&sock_path);
+        if !daemon_meta::moved() {
+            let _ = std::fs::remove_file(&sock_path);
+        }
         // let go of as soon as the socket file is gone, not once the store
         // is closed: a client finds no daemon there from now on
         drop(owned);
@@ -129,9 +130,9 @@ mod unix {
     /// and tells clients in the meta which `altd` this is: one whose own
     /// is another build stops it. One that cannot tell does not serve.
     fn listening(alt_dir: &Path, sock: &Path, ready: Ready) -> Res<(UnixListener, File)> {
-        let (listener, owned) = alt_cli::daemon_meta::listen(sock)?;
+        let (listener, owned) = daemon_meta::listen(sock)?;
         ready.say();
-        let told = alt_cli::daemon_meta::write(alt_dir);
+        let told = daemon_meta::write(alt_dir);
         told.ok_or("altd could not write its daemon.meta")?;
         Ok((listener, owned))
     }
@@ -153,41 +154,6 @@ mod unix {
         let sink = Arc::new(store.sink()?);
         let repo = Repository::discover(&repo_root)?;
         Ok((Arc::new(Held::new((store, repo))), sink))
-    }
-
-    /// How long to wait for a request before exiting.
-    fn idle_ms() -> i32 {
-        std::env::var("ALT_DAEMON_IDLE_MS")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(DEFAULT_IDLE_MS)
-    }
-
-    /// Blocks for the next connection up to `timeout_ms`, returning `None` on
-    /// timeout. `poll` gives both full responsiveness and an idle deadline,
-    /// where a blocking `accept` would give no deadline.
-    fn accept_with_timeout(
-        listener: &UnixListener,
-        timeout_ms: i32,
-    ) -> io::Result<Option<UnixStream>> {
-        loop {
-            let mut fds = [alt_os::sys::pollfd {
-                fd: listener.as_raw_fd(),
-                events: alt_os::sys::POLLIN,
-                revents: 0,
-            }];
-            let rc = unsafe { alt_os::sys::poll(fds.as_mut_ptr(), 1, timeout_ms) };
-            match rc {
-                0 => return Ok(None), // timed out idle
-                1.. => return listener.accept().map(|(stream, _)| Some(stream)),
-                _ => {}
-            }
-            let e = io::Error::last_os_error();
-            // a wait a signal interrupted goes on
-            if e.kind() != io::ErrorKind::Interrupted {
-                return Err(e);
-            }
-        }
     }
 
     /// What a request is answered when what it wrote could not be synced.

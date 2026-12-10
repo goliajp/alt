@@ -79,7 +79,11 @@ fn own_daemon_full(locked: bool) -> (String, usize) {
     let bin = programs(&dir, STARTED);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
     let mut held = full(&dir, &alt_dir.join("daemon.sock"), locked);
-    let meta = declared(&bin).replacen(&std::process::id().to_string(), &held.id().to_string(), 1);
+    let meta = declared(&bin, &alt_dir).replacen(
+        &std::process::id().to_string(),
+        &held.id().to_string(),
+        1,
+    );
     std::fs::write(alt_dir.join("daemon.meta"), meta).unwrap();
     let said = bounded(&mut command(&bin, &root, &["rev-parse", "HEAD"]));
     assert_eq!(String::from_utf8_lossy(&said.stdout), head);

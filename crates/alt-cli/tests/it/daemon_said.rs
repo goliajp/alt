@@ -34,11 +34,16 @@ fn a_daemon_that_does_not_say_what_the_meta_claims_is_given_no_request() {
     let altd = new_altd().canonicalize().unwrap();
     let file = std::fs::metadata(&altd).unwrap();
     let mtime = file.mtime() as u128 * 1_000_000_000 + file.mtime_nsec() as u128;
+    let alt_dir = repo.join(".alt");
+    let served = std::fs::metadata(&alt_dir).unwrap();
     let claimed = format!(
-        "{older}\n{}\n{mtime}\n{}\nsynced-markers caller-signing exact-stats\n{}\n",
+        "{older}\n{}\n{mtime}\n{}\nsynced-markers caller-signing exact-stats\n{}\n{} {} {}\n",
         altd.display(),
         file.len(),
-        alt_cli::daemon::locale_path()
+        alt_cli::daemon::locale_path(),
+        served.dev(),
+        served.ino(),
+        alt_dir.display()
     );
     std::fs::write(repo.join(".alt/daemon.meta"), &claimed).unwrap();
 
