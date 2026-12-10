@@ -349,7 +349,7 @@ mod tests {
     }
 
     #[test]
-    fn a_path_that_is_all_of_a_name_is_tried_on_no_later_name() {
+    fn a_path_with_a_wildcard_is_tried_on_every_name_after_one_it_is_all_of() {
         let kept = |given: &[&str], names: &[&str]| {
             let specs: Vec<Spec> = given.iter().map(|g| spec("sub", g)).collect();
             let mut names: Vec<BString> = names.iter().map(|n| BString::from(*n)).collect();
@@ -363,16 +363,12 @@ mod tests {
             "sub/n.txt",
             "sub/x.md",
         ];
-        assert_eq!(kept(&["*.txt"], &names), ["sub/!a.txt", "sub/*.txt"]);
-        assert_eq!(
-            kept(&["*.txt", "n.txt"], &names),
-            ["sub/!a.txt", "sub/*.txt", "sub/n.txt"]
-        );
+        let texts = ["sub/!a.txt", "sub/*.txt", "sub/deep/n.txt", "sub/n.txt"];
+        assert_eq!(kept(&["*.txt"], &names), texts);
+        assert_eq!(kept(&["*.txt", "n.txt"], &names), texts);
+        assert_eq!(kept(&[":(icase)*.TXT"], &names), texts);
         assert_eq!(kept(&["\\*.txt"], &names), ["sub/*.txt"]);
-        assert_eq!(
-            kept(&[":(icase)*.TXT"], &names),
-            ["sub/!a.txt", "sub/*.txt"]
-        );
+        assert_eq!(kept(&[":(literal)*.txt"], &names), ["sub/*.txt"]);
         // what takes away goes on taking away
         assert_eq!(kept(&[".", ":!*.txt"], &names), ["sub/x.md"]);
         assert_eq!(kept(&[":!*.txt"], &names), ["sub/x.md"]);
