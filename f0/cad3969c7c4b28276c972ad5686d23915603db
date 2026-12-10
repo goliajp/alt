@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: feat
+summary: switch -q and checkout -q say nothing but errors and warnings, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/branch_args.rs
+touched: crates/alt-cli/src/cli/worktree.rs
+touched: crates/alt-cli/src/worktree_args.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/quiet_switch.rs
