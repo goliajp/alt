@@ -43,23 +43,24 @@ impl std::io::Read for Patient<'_> {
 
 /// Connects to the daemon on `sock` and asks it what it is, waiting no
 /// longer than `within`, all told, for it to have said. The connection
-/// does not wait for room in a queue that is full. Where it is to be the
-/// process `named`, as `daemon.meta` names it, one that is not answers
-/// as another's: where the socket is bound away from its name, the
-/// daemon of a repository that was at the same path before listens
-/// there until it ends.
-pub fn greet(sock: &Path, named: Option<u32>, within: Duration) -> Greeted {
-    greeted(sock, named, &Patience::Until(Instant::now() + within))
+/// does not wait for room in a queue that is full. Where `alt_dir` is
+/// given, one that says it is [`Daemon::Ours`] is that only where it is
+/// the process `daemon.meta` there names once it has said so: where the
+/// socket is bound away from its name, the daemon of a repository that
+/// was at the same path before listens there until it ends.
+pub fn greet(sock: &Path, alt_dir: Option<&Path>, within: Duration) -> Greeted {
+    greeted(sock, alt_dir, &Patience::Until(Instant::now() + within))
 }
 
 /// Asks the daemon on `sock` what it is, where it is the process
 /// `started`, which this one started and which said it listens: for as
-/// long as that has not spent the time a daemon is given to start.
-pub fn greet_started(sock: &Path, started: u32) -> Greeted {
-    greeted(sock, Some(started), &Patience::started(started))
+/// long as that has not spent the time a daemon is given to start. It
+/// is told apart as [`greet`] tells it, by the meta under `alt_dir`.
+pub fn greet_started(sock: &Path, alt_dir: &Path, started: u32) -> Greeted {
+    greeted(sock, Some(alt_dir), &Patience::started(started))
 }
 
-fn greeted(sock: &Path, named: Option<u32>, patience: &Patience) -> Greeted {
+fn greeted(sock: &Path, alt_dir: Option<&Path>, patience: &Patience) -> Greeted {
     let mut stream = match reach(sock) {
         Reached::Taken(stream) => stream,
         Reached::Full => return Greeted::Mute,
@@ -71,9 +72,13 @@ fn greeted(sock: &Path, named: Option<u32>, patience: &Patience) -> Greeted {
         stream.set_read_timeout(None)?;
         Ok::<_, std::io::Error>(String::from_utf8(said).ok())
     })();
+    // a daemon writes its meta before it answers anyone
     let answered = alt_os::socket::peer_process(&stream).ok();
+    let named = alt_dir.map(super::process);
     match said.map(|said| said.map(|said| told(&said))) {
-        Ok(Some(Daemon::Ours)) if named.is_none_or(|named| answered == Some(named)) => {
+        Ok(Some(Daemon::Ours))
+            if named.is_none_or(|named| named.is_some() && named == answered) =>
+        {
             Greeted::Ours(stream)
         }
         Err(e) if matches!(e.kind(), TimedOut | WouldBlock) => Greeted::Mute,

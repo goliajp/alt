@@ -30,22 +30,20 @@ pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
     // wrote its meta
     let listens = || daemon_meta::process(alt_dir) == Some(process);
     match daemon_meta::awaited(&mut said, &patience, listens) {
-        Came::Ready => match daemon_meta::greet_started(sock, process) {
+        Came::Ready => match daemon_meta::greet_started(sock, alt_dir, process) {
             Greeted::Ours(stream) => Some(stream),
             _ => None,
         },
         Came::Spent => None,
         // one that found a daemon there before it is gone at once
-        Came::Gone => {
-            match daemon_meta::greet(sock, daemon_meta::process(alt_dir), super::STARTS_WITHIN) {
-                Greeted::Ours(stream) => Some(stream),
-                Greeted::Other | Greeted::Mute => None,
-                Greeted::Silent => {
-                    CANNOT_START.store(true, Ordering::Relaxed);
-                    None
-                }
+        Came::Gone => match daemon_meta::greet(sock, Some(alt_dir), super::STARTS_WITHIN) {
+            Greeted::Ours(stream) => Some(stream),
+            Greeted::Other | Greeted::Mute => None,
+            Greeted::Silent => {
+                CANNOT_START.store(true, Ordering::Relaxed);
+                None
             }
-        }
+        },
     }
 }
 
