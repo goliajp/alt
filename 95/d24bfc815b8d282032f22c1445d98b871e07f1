@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let git go of the worktree whose tree was removed before another is added there
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/workspace_remove.rs
