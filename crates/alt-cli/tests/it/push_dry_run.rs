@@ -155,3 +155,46 @@ fn a_dry_run_refuses_what_the_local_policy_refuses() {
     }
     std::fs::remove_file(&policy).unwrap();
 }
+
+/// A dry run only reads: it says what a push would do while a command
+/// that writes holds the workspace, and waits for nothing.
+#[test]
+fn a_dry_run_says_its_say_while_a_writer_holds_the_workspace() {
+    let pair = Pair::new();
+    pair.write("a", "a\n");
+    pair.commit_all_at("first", 1_700_000_001);
+    let trees = alt_os::temp::tempdir().unwrap();
+    let server = trees.path().join("server.git");
+    let made = alt_testutil::git_command()
+        .args(["clone", "-q", "--bare"])
+        .arg(&pair.git)
+        .arg(&server)
+        .output()
+        .unwrap();
+    ok(made);
+    let url = wire_test_server::spawn(server);
+    ok(alt(&pair.alt, &["remote", "add", "origin", &url]));
+    pair.write("a", "a\nb\n");
+    pair.commit_all_at("second", 1_700_000_002);
+    let mut lock = std::fs::File::options();
+    let lock = lock.read(true).write(true).create(true).truncate(false);
+    let lock = lock.open(pair.alt.join(".alt/write.lock")).unwrap();
+    assert!(alt_os::lock::try_acquire(&lock, alt_os::lock::Mode::Exclusive).unwrap());
+    let mut run = crate::alt_command();
+    run.current_dir(&pair.alt).env("ALT_NO_DAEMON", "1");
+    run.args(["push", "-n", "origin", "main"]);
+    let mut running = run.stderr(alt_os::process::Stdio::piped()).spawn().unwrap();
+    let start = std::time::Instant::now();
+    while running.try_wait().unwrap().is_none() {
+        if start.elapsed() > std::time::Duration::from_secs(30) {
+            running.kill().unwrap();
+            panic!("the dry run waited for the writer");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let ran = running.wait_with_output().unwrap();
+    let said = String::from_utf8_lossy(&ran.stderr).into_owned();
+    assert!(ran.status.success(), "{said}");
+    assert!(said.ends_with("  main -> main\n"), "{said}");
+    drop(lock);
+}
