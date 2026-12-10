@@ -3,8 +3,8 @@
 //! gets the parents of.
 //!
 //! The rules are those of `git upload-pack`. A depth counts commits from
-//! the ones asked for, or with `deepen-relative` from the ones the sender
-//! holds without parents; a time and a list of refs leave out what is
+//! the ones asked for, with `deepen-relative` added to how far down the
+//! nearest of those the sender holds without parents lies; a time and a list of refs leave out what is
 //! older and what the refs reach, and the commits next to what is left
 //! out are the ends.
 
@@ -98,6 +98,31 @@ impl History<'_> {
             }
         }
         Ok(reached)
+    }
+
+    /// How far down from `tips` the nearest of `held` is, a tip being one
+    /// down; `None` where they reach none of them.
+    fn nearest(&mut self, tips: &[ObjectId], held: &Ids) -> Res<Option<u32>> {
+        let mut seen = Ids::default();
+        let (mut level, mut at) = (tips.to_vec(), 1u32);
+        while !level.is_empty() {
+            let mut next = Vec::new();
+            for oid in level {
+                if !seen.insert(oid) {
+                    continue;
+                }
+                let Some(node) = self.node(oid)? else {
+                    continue;
+                };
+                if held.contains(&oid) {
+                    return Ok(Some(at));
+                }
+                next.extend(node.parents.iter().filter(|parent| !seen.contains(parent)));
+            }
+            level = next;
+            at = at.saturating_add(1);
+        }
+        Ok(None)
     }
 
     /// The commits fewer than `depth` commits down from `tips`, a tip
@@ -233,11 +258,12 @@ fn ends_of(
         tips.extend(history.commit(*want)?);
     }
     let (inside, ends) = match depth.deepen {
-        Some(count) if depth.relative => {
-            let reached = history.reached(&tips)?;
-            let from = depth.shallows.iter().filter(|held| reached.contains(held));
-            history.down(from.copied().collect(), count.saturating_add(1))?
-        }
+        // the depth counts from the tips again, from as far down as the
+        // nearest commit the sender holds without parents
+        Some(count) if depth.relative => match history.nearest(&tips, &theirs)? {
+            Some(at) => history.down(tips, at.saturating_add(count))?,
+            None => (Ids::default(), Vec::new()),
+        },
         Some(count) => history.down(tips, count)?,
         None => {
             let mut not = Vec::new();
