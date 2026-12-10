@@ -66,8 +66,6 @@ impl NativeRepo<'_> {
         self.store.alt_dir.join("remotes").join(name)
     }
 
-    /// `alt remote list`: emit configured remotes (alphabetical). Empty
-    /// when no `remotes/` dir exists — a fresh repo has no remotes.
     /// `alt remote [-v]`: the name of each remote, with `verbose` its URL
     /// beside it as git lists one to fetch from and one to push to. The
     /// URL is the one stored, password and all, as git gives it.
@@ -100,6 +98,8 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
+    /// `alt remote list`: emit configured remotes (alphabetical). Empty
+    /// when no `remotes/` dir exists — a fresh repo has no remotes.
     pub fn remote_list(&self, json: bool, out: &mut impl Write) -> Res<()> {
         let mut remotes = self.read_remotes()?;
         for remote in &mut remotes {
