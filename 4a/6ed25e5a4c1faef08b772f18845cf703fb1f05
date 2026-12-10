@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: count a directory holding an alt repository of its own as one untracked path
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/workspace_remove.rs
+touched: crates/alt-worktree/src/walk.rs
+touched: crates/alt-worktree/tests/it/untracked.rs
