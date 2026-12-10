@@ -211,6 +211,40 @@ fn push_u_as_json_writes_json_alone_on_stdout() {
     assert_eq!(followed, "origin/main\n");
 }
 
+/// A ref refused here is given on stdout with why, as JSON, and the
+/// error on stderr is one JSON object, with git's exit code.
+#[test]
+fn a_refusal_as_json_is_json_alone_on_each_stream() {
+    let s = served();
+    ok(alt(&s.pair.alt, &["push", "origin", "main"]));
+    let out = crate::alt_command()
+        .current_dir(&s.pair.alt)
+        .env("ALT_NO_DAEMON", "1")
+        .args(["push", "origin", "f2:main", "feat", "--json"])
+        .output()
+        .unwrap();
+    let (stdout, stderr) = (&out.stdout, &out.stderr);
+    let said = String::from_utf8_lossy(stderr);
+    assert_eq!(out.status.code(), Some(1), "{said}");
+    let parsed: alt_json::Value = alt_json::from_slice(stdout).unwrap();
+    let refs = parsed["refs"].as_array().unwrap();
+    let main = refs
+        .iter()
+        .find(|r| r["name"] == "refs/heads/main")
+        .unwrap();
+    assert_eq!(main["status"], "rejected");
+    assert_eq!(main["reason"], "non-fast-forward");
+    let feat = refs
+        .iter()
+        .find(|r| r["name"] == "refs/heads/feat")
+        .unwrap();
+    assert_eq!(feat["status"], "ok");
+    let error: alt_json::Value =
+        alt_json::from_slice(stderr).unwrap_or_else(|e| panic!("{e}: {said}"));
+    assert_eq!(error["error"]["kind"], "precondition_failed", "{said}");
+    assert_eq!(said.lines().count(), 1, "{said}");
+}
+
 /// `push -u` writes the configuration, so a principal that may not write
 /// is refused it even where the remote has every ref already.
 #[test]

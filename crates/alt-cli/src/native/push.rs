@@ -130,7 +130,7 @@ impl NativeRepo<'_> {
             if args.set_upstream {
                 self.set_upstreams(remote_name, &upstreams, !json, false, out)?;
             }
-            return self.refused_here(&url, &asked);
+            return self.refused_here(&url, &asked, json);
         }
         let local_tips: Vec<ObjectId> = updates.iter().filter_map(|u| u.new).collect();
 
@@ -211,7 +211,7 @@ impl NativeRepo<'_> {
                 .collect();
             self.set_upstreams(remote_name, &took, !json, false, out)?;
         }
-        self.refused_here(&url, &asked)?;
+        self.refused_here(&url, &asked, json)?;
         let ng = |s: &alt_wire::CommandStatus| matches!(s, alt_wire::CommandStatus::Ng { .. });
         if report.commands.iter().any(ng) {
             return Err(match json {

@@ -155,7 +155,7 @@ impl NativeRepo<'_> {
             let lines: Vec<_> = asked.iter().map(|(a, line)| (a, line.as_ref())).collect();
             tell(url, &self.lines_said(&lines)?)?;
         }
-        self.refused_here(url, asked)
+        self.refused_here(url, asked, json)
     }
 
     /// What a push of `asked` did, the server having answered `answered`
@@ -241,7 +241,15 @@ impl NativeRepo<'_> {
     /// `Ok` where no ref of `asked` was refused here; else git's failure
     /// of the push, with its advice for the first kind of refusal in
     /// git's order of them, unless the advice is turned off.
-    pub(super) fn refused_here(&self, url: &str, asked: &[(Asked, Option<Line>)]) -> Res<()> {
+    ///
+    /// With `json` the refusal is the one JSON object of the error, the
+    /// refs and why each was refused having been given on stdout.
+    pub(super) fn refused_here(
+        &self,
+        url: &str,
+        asked: &[(Asked, Option<Line>)],
+        json: bool,
+    ) -> Res<()> {
         let head = match self.store.refs.get(&self.head_ref) {
             Some(RefTarget::Symbolic(to)) => Some(to.as_str()),
             _ => None,
@@ -252,6 +260,14 @@ impl NativeRepo<'_> {
             .collect();
         if refused.is_empty() {
             return Ok(());
+        }
+        if json {
+            let said = format!("failed to push some refs to '{url}'");
+            let refusal = crate::machine::Failure::refusal("precondition_failed", said);
+            return Err(Box::new(crate::machine::Failure {
+                exit_code: 1,
+                ..refusal
+            }));
         }
         let has = |kind: Refusal| refused.iter().any(|(_, r)| *r == kind);
         let non_ff_head = refused
