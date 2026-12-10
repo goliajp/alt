@@ -107,7 +107,7 @@ fn attempt(mut args: Vec<OsString>, mut parsed: machine::Parsed) -> Response {
     }
     let cwd = match std::env::current_dir() {
         Ok(cwd) => cwd,
-        Err(error) => return machine::from_error(&error, false).response(parsed.json, None),
+        Err(error) => return Failure::no_cwd(&error).response(parsed.json, None),
     };
     if cwd.to_str().is_none() {
         let mut error = Failure::usage("non-UTF-8 working directories are not supported");

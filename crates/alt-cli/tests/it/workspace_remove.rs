@@ -230,3 +230,40 @@ fn what_stands_where_the_tree_was_is_never_removed() {
         assert!(git_tree.join(".git").is_dir());
     }
 }
+
+/// Run in a tree that was removed under the shell, both fail to read
+/// where they are, in the same words; run in the tree itself, both
+/// remove it.
+#[test]
+fn a_removal_run_where_the_tree_was_removed_is_refused_as_git_refuses_it() {
+    let pair = history();
+    let (tree, git_tree) = second_tree(&pair);
+    // the shell stands in the tree, which is removed under it
+    let gone = "cd \"$1\" && rm -rf \"$1\" && shift && exec \"$@\"";
+    let in_gone = |mut command: alt_os::process::Command, at: &Path, run: &[&str]| {
+        let args = [&["-c", gone, "sh", text(at)][..], run].concat();
+        command
+            .current_dir(&pair.alt)
+            .env("ALT_NO_DAEMON", "1")
+            .args(args);
+        command.output().unwrap()
+    };
+    let alt_run = [env!("CARGO_BIN_EXE_alt"), "workspace", "remove", "wt"];
+    let said = fails(in_gone(crate::alt_at("/bin/sh"), &tree, &alt_run), 128);
+    let git_run = ["git", "worktree", "remove", text(&git_tree)];
+    let git_said = fails(
+        in_gone(alt_testutil::git_at("/bin/sh"), &git_tree, &git_run),
+        128,
+    );
+    let unread = "fatal: Unable to read current working directory: No such file or directory\n";
+    assert_eq!((told(&said), git_said.as_str()), (unread, unread));
+    // from the repository the workspace whose tree is gone is let go
+    ok(alt(&pair.alt, &["workspace", "remove", "wt"]));
+
+    let (tree, git_tree) = second_tree(&pair);
+    ok(alt(&tree, &["workspace", "remove", "wt"]));
+    ok(git(&git_tree, &["worktree", "remove", text(&git_tree)]));
+    assert!(!tree.exists() && !git_tree.exists());
+    let listed = ok(alt(&pair.alt, &["workspace", "list"]));
+    assert_eq!(listed.lines().count(), 1, "{listed}");
+}
