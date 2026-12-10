@@ -69,7 +69,6 @@ fn same(first: &Output, second: &Output) {
     assert_eq!(first.stderr, second.stderr);
 }
 
-/// A switch to a branch that is not there ends with 128, as git's does.
 #[test]
 fn ordinary_refusal_is_unicode_json_and_replays_across_transports() {
     for daemon in [false, true] {
