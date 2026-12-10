@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: make the scratch of the remote task tests under TMPDIR rather than HOME
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote.rs
+touched: crates/alt-cli/tests/it/task_remote/adopt.rs
+touched: crates/alt-cli/tests/it/task_remote/unsafe_history.rs
