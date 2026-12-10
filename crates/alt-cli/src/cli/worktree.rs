@@ -9,6 +9,19 @@ use crate::rev_or_path::Words;
 use crate::worktree_args;
 
 pub(super) fn run<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<u8> {
+    // `-q` leaves out what a switch or a checkout says of itself
+    let quiet = match cmd {
+        Command::Switch(args) => args.quiet && !args.json,
+        Command::Checkout(args) => args.quiet && !args.json,
+        _ => false,
+    };
+    if quiet {
+        return run_on(repo, cmd, &mut std::io::sink());
+    }
+    run_on(repo, cmd, out)
+}
+
+fn run_on<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<u8> {
     match cmd {
         Command::Branch(args) => return super::branch::run(repo, args, out),
         Command::Switch(args) => {

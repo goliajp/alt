@@ -85,6 +85,9 @@ pub struct Switch {
     /// at the start named
     #[arg(short = 'C', conflicts_with = "create")]
     pub create_over: bool,
+    /// Print nothing but errors and warnings
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
     /// Emit a structured JSON result instead of the human line
     #[arg(long)]
     pub json: bool,

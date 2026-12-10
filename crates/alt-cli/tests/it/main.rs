@@ -208,6 +208,7 @@ mod push_wire_ext;
 mod quiet;
 mod read_json;
 mod readers;
+mod quiet_switch;
 mod rebase;
 mod rebase_merges;
 mod rebase_merges_base;

@@ -78,6 +78,9 @@ pub struct Checkout {
     /// For a path in conflict, check out the file of the branch merged in
     #[arg(long)]
     pub theirs: bool,
+    /// Print nothing but errors and warnings
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
     /// Emit a structured JSON result instead of the human line
     #[arg(long)]
     pub json: bool,
