@@ -132,3 +132,63 @@ fn a_repository_without_a_commit_lists_what_is_added() {
     pair.both(&["add", "x"]);
     assert_eq!(ok(alt(&pair.alt, &["ls-files"])), "x\n");
 }
+
+/// `-t`, `--error-unmatch` and `--full-name`, from the root and from a
+/// directory: the same bytes on both streams and the same status.
+#[test]
+fn tags_paths_that_match_nothing_and_full_names_are_as_git_has_them() {
+    let pair = Pair::new();
+    pair.write("a", "a\n");
+    pair.write("d/x", "x\n");
+    pair.write("d/y", "y\n");
+    pair.commit_all("first");
+    pair.write("new", "n\n");
+    pair.write("a", "a\nm\n");
+    pair.remove("d/y");
+    let same_in = |sub: &str, args: &[&str]| {
+        let (a, g) = (
+            alt(&pair.alt.join(sub), args),
+            git(&pair.git.join(sub), args),
+        );
+        let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
+        let said = (a.status.code(), text(&a.stdout), text(&a.stderr));
+        assert_eq!(
+            said,
+            (g.status.code(), text(&g.stdout), text(&g.stderr)),
+            "{sub} {args:?}"
+        );
+        said
+    };
+    for args in [
+        &["ls-files", "-t"][..],
+        &["ls-files", "-t", "-d", "-m", "-o"],
+        &["ls-files", "-t", "-s"],
+        &["ls-files", "-t", "-o", "-c"],
+        &["ls-files", "--error-unmatch", "a", "d"],
+        &["ls-files", "--error-unmatch"],
+        &["ls-files", "-o", "--error-unmatch", "new"],
+    ] {
+        assert_eq!(same_in("", args).0, Some(0), "{args:?}");
+    }
+    let (code, shown, said) = same_in("", &["ls-files", "--error-unmatch", "nope1", "a", "nope2"]);
+    assert_eq!((code, shown.as_str()), (Some(1), "a\n"));
+    assert!(
+        said.ends_with(
+            "'nope2' did not match any file(s) known to git\nDid you forget to 'git add'?\n"
+        ),
+        "{said}"
+    );
+    for args in [
+        &["ls-files"][..],
+        &["ls-files", "--full-name"],
+        &["ls-files", "--full-name", "../a"],
+        &["ls-files", "-t", "--full-name"],
+    ] {
+        same_in("d", args);
+    }
+    assert_eq!(same_in("d", &["ls-files", "--full-name"]).1, "d/x\nd/y\n");
+    assert_eq!(
+        same_in("d", &["ls-files", "--error-unmatch", "x", "nope"]).0,
+        Some(1)
+    );
+}

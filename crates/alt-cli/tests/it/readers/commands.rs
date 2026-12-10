@@ -35,6 +35,7 @@ pub(super) const COMMANDS: &[&[&str]] = &[
     &["ls-files"],
     &["ls-files", "-s", "-z", "--others", "--exclude-standard"],
     &["ls-files", "--deleted", "--modified", "a.txt"],
+    &["ls-files", "-t", "--full-name", "--error-unmatch", "a.txt"],
     &["diff", "--name-only", "--diff-filter=U"],
     &["tag", "-l", "v*"],
     &["workspace", "list", "--porcelain"],

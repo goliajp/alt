@@ -22,10 +22,16 @@ impl NativeRepo<'_> {
         let named = pathspec::Named::of(&specs);
         let listed = Listed {
             named: &named,
-            shown_from: &self.prefix,
+            shown_from: if args.full_name { "" } else { &self.prefix },
             quotepath: self.quotes_paths()?,
             nul: args.nul,
             stage: args.stage || args.unmerged,
+            tags: args.tags,
+            matched: match args.error_unmatch && !args.paths.is_empty() {
+                true => Some(std::cell::RefCell::new(vec![false; specs.len()])),
+                false => None,
+            },
+            specs: &specs,
         };
         let (index, _) = self.read_index()?;
         let cached = !(args.deleted || args.modified || args.others || args.unmerged);
@@ -38,7 +44,7 @@ impl NativeRepo<'_> {
             let mut others = self.scan_delta(&mut snapshot, untracked)?.untracked;
             others.sort();
             for path in others.iter().filter(|path| named.has(path)) {
-                listed.path(path, out)?;
+                listed.name(path, "? ", out)?;
             }
         }
         // each entry of the index is shown once for each list that has it,
@@ -50,20 +56,25 @@ impl NativeRepo<'_> {
         };
         for entry in &index.entries {
             if listed_whole && (!args.unmerged || entry.stage() != 0) {
-                listed.entry(entry, out)?;
+                let tag = match (entry.stage(), entry.skip_worktree()) {
+                    (0, false) => "H ",
+                    (0, true) => "S ",
+                    _ => "M ",
+                };
+                listed.entry(entry, tag, out)?;
             }
             if !(args.deleted || args.modified) || entry.skip_worktree() {
                 continue;
             }
             let gone = self.gone(&entry.path)?;
             if gone && args.deleted {
-                listed.entry(entry, out)?;
+                listed.entry(entry, "R ", out)?;
             }
             if args.modified && (gone || changed.contains(&entry.path)) {
-                listed.entry(entry, out)?;
+                listed.entry(entry, "C ", out)?;
             }
         }
-        Ok(())
+        listed.unmatched()
     }
 
     /// `core.quotePath`, on where it is not set.
@@ -109,25 +120,38 @@ struct Listed<'a> {
     nul: bool,
     /// whether an entry is shown with its mode, object and stage
     stage: bool,
+    /// whether a path is shown after the letter of its list
+    tags: bool,
+    /// with `--error-unmatch`, which of `specs` named a path shown
+    matched: Option<std::cell::RefCell<Vec<bool>>>,
+    specs: &'a [pathspec::Spec],
 }
 
 impl Listed<'_> {
-    fn entry(&self, entry: &IndexEntry, out: &mut impl Write) -> Res<()> {
+    fn entry(&self, entry: &IndexEntry, tag: &str, out: &mut impl Write) -> Res<()> {
         if !self.named.has(&entry.path) {
             return Ok(());
         }
         if self.stage {
+            let tag = if self.tags { tag } else { "" };
             let (mode, oid, stage) = (entry.mode, entry.oid, entry.stage());
-            write!(out, "{mode:06o} {oid} {stage}\t")?;
+            write!(out, "{tag}{mode:06o} {oid} {stage}\t")?;
+            return self.name(&entry.path, "", out);
         }
-        self.name(&entry.path, out)
+        self.name(&entry.path, tag, out)
     }
 
-    fn path(&self, path: &[u8], out: &mut impl Write) -> Res<()> {
-        self.name(path, out)
-    }
-
-    fn name(&self, path: &[u8], out: &mut impl Write) -> Res<()> {
+    /// Writes `path` after `tag` where tags are shown.
+    fn name(&self, path: &[u8], tag: &str, out: &mut impl Write) -> Res<()> {
+        if let Some(matched) = &self.matched {
+            let mut matched = matched.borrow_mut();
+            for (spec, hit) in self.specs.iter().zip(matched.iter_mut()) {
+                *hit |= !spec.exclude && spec.matches(path);
+            }
+        }
+        if self.tags {
+            out.write_all(tag.as_bytes())?;
+        }
         let shown = pathspec::shown_from(self.shown_from, path);
         match self.nul {
             true => {
@@ -140,5 +164,25 @@ impl Listed<'_> {
             }
         }
         Ok(())
+    }
+
+    /// git's failure for the paths given that named nothing shown, with
+    /// `--error-unmatch`.
+    fn unmatched(&self) -> Res<()> {
+        let Some(matched) = &self.matched else {
+            return Ok(());
+        };
+        let mut said = String::new();
+        for (spec, hit) in self.specs.iter().zip(matched.borrow().iter()) {
+            if !hit && !spec.exclude {
+                let given = &spec.given;
+                said +=
+                    &format!("error: pathspec '{given}' did not match any file(s) known to git\n");
+            }
+        }
+        match said.is_empty() {
+            true => Ok(()),
+            false => Err(said::refused(&(said + "Did you forget to 'git add'?\n"), 1)),
+        }
     }
 }

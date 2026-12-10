@@ -31,4 +31,15 @@ pub struct LsFiles {
     /// End each path with NUL instead of a newline, and quote none
     #[arg(short = 'z')]
     pub nul: bool,
+    /// Each path after a letter for the list that has it: `H` the index,
+    /// `S` skipped in the tree, `M` in conflict, `R` gone, `C` changed,
+    /// `?` not in the index
+    #[arg(short = 't', id = "ls_tags")]
+    pub tags: bool,
+    /// Fail where a path given names no file listed
+    #[arg(long, id = "error_unmatch")]
+    pub error_unmatch: bool,
+    /// Each path from the root of the tree, not from where the command runs
+    #[arg(long, id = "full_name")]
+    pub full_name: bool,
 }
