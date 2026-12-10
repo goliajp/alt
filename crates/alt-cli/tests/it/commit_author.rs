@@ -67,6 +67,10 @@ fn the_author_named_is_written_as_any_name_and_address_are() {
         ("t.*@e>$", "fatal: malformed --author parameter\n"),
         (
             ",; <a@b>",
+            "fatal: name consists only of disallowed characters: ,;\n",
+        ),
+        (
+            " \t <a@b>",
             "fatal: empty ident name (for <a@b>) not allowed\n",
         ),
     ] {
