@@ -18,6 +18,7 @@ pub mod reflog;
 mod revspec;
 mod revwalk;
 mod ssh_url;
+mod symbolic;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -326,25 +327,6 @@ impl Repository {
     }
 
     /// Resolves a ref name (following symrefs) on either backend.
-    /// The short name of the branch the symbolic ref `head` names, if
-    /// it names one.
-    pub fn branch_of(&self, head: &str) -> Result<Option<BString>, RepoError> {
-        Ok(match &self.backend {
-            Backend::Git { refs, .. } => match refs.read(head)? {
-                Some(RefTarget::Symbolic(name)) => name
-                    .strip_prefix(b"refs/heads/")
-                    .map(|short| BString::from(short.to_vec())),
-                _ => None,
-            },
-            Backend::Alt(alt) => match alt.refs()?.get(head) {
-                Some(alt_refs::RefTarget::Symbolic(name)) => name
-                    .strip_prefix("refs/heads/")
-                    .map(|short| BString::from(short.as_bytes().to_vec())),
-                _ => None,
-            },
-        })
-    }
-
     pub fn resolve_ref(&self, name: &str) -> Result<Option<ObjectId>, RepoError> {
         match &self.backend {
             Backend::Git { refs, .. } => Ok(refs.resolve(name)?),

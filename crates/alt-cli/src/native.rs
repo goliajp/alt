@@ -92,6 +92,7 @@ mod tags;
 pub use stash::{StashPush, Stashing};
 pub mod status;
 mod switch;
+mod symbolic;
 pub use switch::Create;
 mod task;
 mod tree_edit;

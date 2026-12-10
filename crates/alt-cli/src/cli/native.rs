@@ -62,6 +62,7 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
         }
         Command::Complete(args) => repo.complete(args, out)?,
         Command::LsFiles(args) => repo.ls_files(args, out)?,
+        Command::SymbolicRef(args) => repo.symbolic_ref(args)?,
         Command::Prompt(args) => repo.prompt(args, out)?,
         Command::Status { args } => {
             let (view, paths) = (args.view(), &args.paths);

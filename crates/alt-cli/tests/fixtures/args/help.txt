@@ -1382,14 +1382,18 @@ Options:
 ### alt symbolic-ref
 Print the branch a symbolic ref names
 
-Usage: alt symbolic-ref [OPTIONS] <NAME>
+Usage: alt symbolic-ref [OPTIONS] <NAME> [TARGET]
 
 Arguments:
-  <NAME>  The symbolic ref to read: `HEAD`
+  <NAME>    The symbolic ref: `HEAD`, or any ref
+  [TARGET]  The ref to point it to; the ref is read where none is given
 
 Options:
-      --short                  Print the branch by its short name: `main` for `refs/heads/main`
+      --short                  Print the ref by its short name: `main` for `refs/heads/main`
   -q, --quiet                  Say nothing where the ref is not symbolic, as where HEAD is detached; the status is 1 all the same
+  -d, --delete                 Delete the symbolic ref
+      --no-recurse             Print the ref it points to, not the one at the end of a chain of symbolic refs
+  -m <REASON>                  Why the ref is set
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help

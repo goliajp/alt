@@ -73,6 +73,7 @@ const LATER: &[&str] = &[
     "delete",
     "delete_force",
     "list_branches",
+    "short",
     "push_dry_run",
     "remote_verbose",
     "force_remove",
