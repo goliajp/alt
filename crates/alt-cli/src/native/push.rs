@@ -52,7 +52,7 @@ impl NativeRepo<'_> {
 
         let (parsed, updates) = self.push_updates(&args.refspecs, force, &ad)?;
         // a dry run is held to the local policy as a push is
-        let changes = self.push_allowed(&updates)?;
+        let changes = self.push_allowed(&updates, args.dry_run)?;
         if args.dry_run {
             let url = alt_wire_http::without_password(&remote.url);
             let listed: Vec<_> = parsed
@@ -148,8 +148,13 @@ impl NativeRepo<'_> {
     /// local policy lets them through: the principal may write, force
     /// where it does and push to those branches. This runs before
     /// anything goes on the wire, so a forbidden push leaks no pack; the
-    /// server still holds to its own policy.
-    fn push_allowed(&mut self, updates: &[alt_wire::RefUpdate]) -> Res<Vec<RefChange>> {
+    /// server still holds to its own policy. A `dry_run` takes no lock,
+    /// as it writes nothing.
+    fn push_allowed(
+        &mut self,
+        updates: &[alt_wire::RefUpdate],
+        dry_run: bool,
+    ) -> Res<Vec<RefChange>> {
         let changes: Vec<RefChange> = updates
             .iter()
             .filter(|u| u.old != u.new)
@@ -160,7 +165,10 @@ impl NativeRepo<'_> {
             })
             .collect();
         if !changes.is_empty() {
-            self.ensure_writable("push")?;
+            match dry_run {
+                true => self.ensure_not_read_only("push")?,
+                false => self.ensure_writable("push")?,
+            }
             self.ensure_no_force(&changes)?;
             self.ensure_push_branch_allowed(&changes)?;
         }
