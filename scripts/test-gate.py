@@ -41,7 +41,7 @@ class Gate(unittest.TestCase):
         self.root = Path(self.tmp.name)
         (self.root / "scripts").mkdir()
         self.gate = self.root / "scripts/gate.sh"
-        for script in (GATE, GATE.with_name("llm-isolation.sh")):
+        for script in (GATE, GATE.with_name("gate-tmp.sh"), GATE.with_name("llm-isolation.sh")):
             shutil.copyfile(script, self.root / "scripts" / script.name)
         (self.root / "scripts/test-package.py").write_text(
             "from pathlib import Path\nimport os,sys\n"
