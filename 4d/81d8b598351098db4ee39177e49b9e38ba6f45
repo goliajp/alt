@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: bind the pair of a repair once and leave out the checkout progress of git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/clone_local.rs
+touched: crates/alt-cli/tests/it/workspace_repair.rs
