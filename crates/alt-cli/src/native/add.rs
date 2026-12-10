@@ -69,7 +69,7 @@ impl NativeRepo<'_> {
     /// is gone is an error.
     pub fn add_paths(&mut self, args: &crate::worktree_args::Add, out: &mut impl Write) -> Res<()> {
         if args.update && args.all {
-            let both = "options '-A' and '-u' cannot be used together";
+            let both = "options '-u/--update' and '-A/--all' cannot be used together";
             return Err(settings::fatal(both.into()));
         }
         let whole = [":/".to_owned()];

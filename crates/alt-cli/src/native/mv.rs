@@ -155,7 +155,7 @@ impl NativeRepo<'_> {
             let renamed = std::fs::rename(self.abs(from)?, self.abs(to)?);
             renamed.map_err(|e| {
                 let why = settings::reason(&e);
-                settings::fatal(format!("renaming '{from}' failed: {why}"))
+                settings::fatal(format!("renaming '{from}' to '{to}' failed: {why}"))
             })?;
         }
         Ok(())

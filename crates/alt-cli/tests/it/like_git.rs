@@ -42,6 +42,12 @@ pub fn alt_daemon(repo: &Path, args: &[&str]) -> Output {
 /// `alt` run by the daemon of the repository, and by nothing else: a
 /// command the client ran by itself fails here.
 pub fn alt_served(repo: &Path, args: &[&str]) -> Output {
+    alt_served_idle(repo, args, "1500")
+}
+
+/// [`alt_served`], by a daemon that leaves once no request came for
+/// `idle_ms`, where it is started here.
+pub fn alt_served_idle(repo: &Path, args: &[&str], idle_ms: &str) -> Output {
     let points = repo.join(".alt/served");
     let served = || {
         let passed = std::fs::read_to_string(&points).unwrap_or_default();
@@ -49,7 +55,7 @@ pub fn alt_served(repo: &Path, args: &[&str]) -> Output {
     };
     let before = served();
     let mut alt = alt_in(repo, args);
-    alt.env("ALT_DAEMON_IDLE_MS", "1500");
+    alt.env("ALT_DAEMON_IDLE_MS", idle_ms);
     alt.env("ALT_CRASH_POINT", format!("list:{}", points.display()));
     let out = alt.output().unwrap();
     assert!(served() > before, "{args:?} was not run by the daemon");

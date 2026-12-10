@@ -152,12 +152,15 @@ fn a_shallow_fetch_and_a_fetch_onto_history_are_given_what_git_gives_them() {
     assert_eq!((commits.len(), shallow.len()), (12, 0));
     // a history made shorter: nothing new is sent, and the pack is a pack
     sides.alike("shorter", &["--depth", "5"], &[&["--depth", "2"]]);
+    // since then: six, held without parents at `s3` and `f5`, four and
+    // five down; one more down from the nearest of them is five down from
+    // the tip, which reaches `s2` beside `f5`
     let (commits, _) = sides.alike(
         "since",
         &["--shallow-since=1700006500"],
         &[&["--deepen", "1"]],
     );
-    assert_eq!(commits.len(), 8);
+    assert_eq!(commits.len(), 7);
     let (commits, shallow) = sides.alike("not", &["--shallow-exclude=old"], &[]);
     assert_eq!((commits.len(), shallow.len()), (8, 2));
 

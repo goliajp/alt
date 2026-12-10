@@ -30,13 +30,13 @@ pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
     // wrote its meta
     let listens = || daemon_meta::process(alt_dir) == Some(process);
     match daemon_meta::awaited(&mut said, &patience, listens) {
-        Came::Ready => match daemon_meta::greet_started(sock, process) {
+        Came::Ready => match daemon_meta::greet_started(sock, alt_dir, process) {
             Greeted::Ours(stream) => Some(stream),
             _ => None,
         },
         Came::Spent => None,
         // one that found a daemon there before it is gone at once
-        Came::Gone => match daemon_meta::greet(sock, super::STARTS_WITHIN) {
+        Came::Gone => match daemon_meta::greet(sock, Some(alt_dir), super::STARTS_WITHIN) {
             Greeted::Ours(stream) => Some(stream),
             Greeted::Other | Greeted::Mute => None,
             Greeted::Silent => {
@@ -98,6 +98,8 @@ pub(super) fn make_way(alt_dir: &Path, sock: &Path, running: &Daemon, mute: bool
         // one that takes no connection listens all the same
         return match daemon_meta::reach(sock) {
             daemon_meta::Reached::Nobody => Way::Clear,
+            // the daemon of a repository that was at the same path before
+            _ if daemon_meta::clear_stranger(sock) => Way::Clear,
             _ => Way::Held,
         };
     };
@@ -169,10 +171,6 @@ pub(super) fn say_ended(alt_dir: &Path, how: &str) {
 /// in its place: this process starts no other.
 static CANNOT_START: AtomicBool = AtomicBool::new(false);
 
-/// The bytes the path of a socket has room for in its address, the
-/// byte that ends it among them.
-pub(super) const SOCKET_PATH_MAX: usize = if cfg!(target_os = "linux") { 108 } else { 104 };
-
 /// Spawns `altd <alt-dir>` detached as a background daemon. `altd` sits next
 /// to the running `alt` binary. `None` if it can't be located or spawned.
 /// With it, the end of the pipe it tells on that it listens.
@@ -186,7 +184,9 @@ fn spawn_daemon(alt_dir: &Path) -> Option<(PipeReader, alt_os::process::Child)> 
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    command.hand_down(tell.as_raw_fd());
+    // a daemon outlives its caller, who may wait for what it handed the
+    // command to be closed
+    command.hand_down(tell.as_raw_fd()).hand_down_only();
     let child = command.spawn().ok()?;
     // the pipe ends once the daemon holds it no more
     drop(tell);

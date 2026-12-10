@@ -1311,7 +1311,7 @@ Options:
       --git-dir                Print the directory this working tree is kept in, `.alt` from the root of the tree and else in full: that of the repository, or in a workspace its own directory under `.alt/workspaces`
       --absolute-git-dir       Print the directory this working tree is kept in, in full
       --git-common-dir         Print the directory the repository is kept in, the one every workspace shares: from where the command runs, and in full from a workspace
-      --path-format <FORMAT>   Print the directories asked for in full (`absolute`) or from where the command runs (`relative`) [possible values: absolute, relative]
+      --path-format <FORMAT>   Print the directories asked for after it in full (`absolute`) or from where the command runs (`relative`) [possible values: absolute, relative]
       --show-prefix            Print where the command runs, from the root of the tree
       --is-inside-work-tree    Print `true`: the command runs in a working tree
       --abbrev-ref             Print the short name of the branch or ref a revision is, where it is one: `main` for `HEAD`, `origin/main` for `@{u}`
@@ -1945,11 +1945,12 @@ Options:
 ### alt config
 Read or update git-style config keys (`user.name`, …)
 
-Usage: alt config [OPTIONS] [KEY] [VALUE]
+Usage: alt config [OPTIONS] [KEY] [VALUE] [SET_VALUE]
 
 Arguments:
-  [KEY]    Dotted key (e.g. `user.name`). Omit when `--list` or `--unset` is set
-  [VALUE]  New value. When supplied, the key is set (overwriting any existing value); when omitted, the key is read
+  [KEY]        Dotted key (e.g. `user.name`), or one of git's subcommands `set`, `get`, `unset`, `list` followed by what it takes. Omit when `--list` or `--unset` is set
+  [VALUE]      New value. When supplied, the key is set (overwriting any existing value); when omitted, the key is read
+  [SET_VALUE]  The new value given after `set <key>`
 
 Options:
       --list                   List every entry as `section.key=value` (git's default `--list` shape)

@@ -82,10 +82,10 @@ mod tests {
 
     #[test]
     fn the_log_written_is_the_one_read_and_the_one_git_writes() {
-        let dir = std::env::temp_dir().join(format!("alt-stash-log-{}", std::process::id()));
-        fs::create_dir_all(&dir).unwrap();
-        assert!(read_log(&dir).unwrap().is_empty());
-        write_log(&dir, &[], HashAlgo::Sha1).unwrap();
+        let tmp = alt_os::temp::tempdir().unwrap();
+        let dir = tmp.path();
+        assert!(read_log(dir).unwrap().is_empty());
+        write_log(dir, &[], HashAlgo::Sha1).unwrap();
         assert!(!dir.join("logs").exists());
         let id = |byte: u8| ObjectId::Sha1([byte; 20]);
         let by = b"t <t@e> 1700000000 +0000";
@@ -101,7 +101,7 @@ mod tests {
                 subject: b"On main: second",
             },
         ];
-        write_log(&dir, &entries, HashAlgo::Sha1).unwrap();
+        write_log(dir, &entries, HashAlgo::Sha1).unwrap();
         let written = fs::read_to_string(dir.join("logs/refs/stash")).unwrap();
         let (zero, one, two) = ("0".repeat(40), "01".repeat(20), "02".repeat(20));
         let lines = format!(
@@ -109,8 +109,7 @@ mod tests {
              {one} {two} t <t@e> 1700000000 +0000\tOn main: second\n"
         );
         assert_eq!(written, lines);
-        assert_eq!(read_log(&dir).unwrap(), [id(1), id(2)]);
-        fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(read_log(dir).unwrap(), [id(1), id(2)]);
     }
 
     #[test]

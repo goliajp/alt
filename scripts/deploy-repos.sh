@@ -19,7 +19,9 @@ OWNER="${ALT_REPOS_OWNER:-9000:9000}"
 cd "$(dirname "$0")/.."
 
 WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+trap 'rm -rf "${WORK:?}"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 echo "[deploy-repos] preparing alt repo (clone GitHub develop → alt import)" >&2
 git clone --depth 200 https://github.com/goliajp/alt.git "$WORK/alt-src"

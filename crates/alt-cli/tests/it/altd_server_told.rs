@@ -19,6 +19,7 @@ fn a_limit_that_is_no_number_ends_the_start_with_its_name() {
         let mut child = crate::apart_command(env!("CARGO_BIN_EXE_altd-server"))
             .args(["--bind", "127.0.0.1:0"])
             .env("ALT_SERVER_REPO", &origin)
+            .env("ALT_SERVER_TEMP_DIR", tmp.path())
             .env(name, value)
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
@@ -58,6 +59,8 @@ fn a_server_told_its_local_peers_and_not_its_proxies_says_so_as_it_starts() {
         let mut command = crate::apart_command(env!("CARGO_BIN_EXE_altd-server"));
         command.args(["--bind", "127.0.0.1:0"]);
         command.env("ALT_SERVER_REPO", &origin);
+        // killed, it leaves what it wrote for a time where the test does
+        command.env("ALT_SERVER_TEMP_DIR", tmp.path());
         command.envs(told.iter().copied());
         let mut child = (command.stdout(Stdio::null()).stderr(Stdio::piped()))
             .spawn()

@@ -1,3 +1,4 @@
+// CARVE-OUT: pre-existing oversized test module of task delivery; split pieces out as they are touched
 use alt_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
@@ -43,7 +44,7 @@ fn fixture_with_paths(script: &str, allowed_paths: &[&str]) -> Fixture {
     std::fs::create_dir_all(env!("CARGO_TARGET_TMPDIR")).unwrap();
     let directory = alt_os::temp::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
     // This must be on a supported disk and outside every repository ancestor.
-    let scratch = alt_os::temp::tempdir_in(std::env::var_os("HOME").unwrap()).unwrap();
+    let scratch = alt_os::temp::tempdir().unwrap();
     let main = directory.path().join("main");
     let workspace = directory.path().join("task");
     std::fs::create_dir(&main).unwrap();
@@ -514,7 +515,7 @@ fn prepared_but_unapplied_integration_can_be_abandoned_without_moving_refs() {
 
 #[test]
 fn independent_intake_preserves_dirty_source_and_reports_unsupported_forms() {
-    let temp = alt_os::temp::tempdir_in(std::env::var_os("HOME").unwrap()).unwrap();
+    let temp = alt_os::temp::tempdir().unwrap();
     let source = temp.path().join("source");
     std::fs::create_dir(&source).unwrap();
     git(&source, &["init", "-b", "main"]);

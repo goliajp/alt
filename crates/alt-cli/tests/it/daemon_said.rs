@@ -94,6 +94,8 @@ fn a_daemon_that_may_hold_a_record_hiding_a_change_is_stopped() {
     let root = crate::scene::Scene::new();
     let repo = root.path();
     let older = served_by_the_older_daemon(repo);
+    // ended before its tree is removed where the test fails before this build stops it
+    let _stop = Stop(older, false);
     std::fs::write(repo.join("a.txt"), "changed since\n").unwrap();
     crate::scan_version::deny_change(repo, &repo.join(".alt"), "a.txt", 1);
     let hidden = ok(run(&old_alt(), repo, &["status"], true));

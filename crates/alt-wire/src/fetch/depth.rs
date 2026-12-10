@@ -24,7 +24,8 @@ pub struct Depth {
     pub shallows: Vec<ObjectId>,
     /// `deepen <n>`: no more than this many commits down
     pub deepen: Option<u32>,
-    /// `deepen-relative`: the depth is counted from `shallows`
+    /// `deepen-relative`: the depth is added to how far down from the
+    /// wants the nearest of `shallows` lies
     pub relative: bool,
     /// `deepen-since <time>`: no commit older than this
     pub since: Option<i64>,

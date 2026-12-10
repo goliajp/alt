@@ -97,13 +97,22 @@ impl NativeRepo<'_> {
 /// Says, as git does, that the directory at `path` is a repository with
 /// no commit, and gives the path back as one that was not stored.
 fn no_commit(path: &BString) -> Res<BString> {
+    say_no_commit(path)?;
+    Ok(path.clone())
+}
+
+/// git's two lines for a directory `add` finds to be a repository with
+/// no commit: what reading it found, then that it was not indexed.
+pub(super) fn say_no_commit(path: &[u8]) -> std::io::Result<()> {
     let why = [
         b"error: '",
-        &path[..],
+        path,
         b"' does not have a commit checked out\n",
+        b"error: unable to index file '",
+        path,
+        b"'\n",
     ];
-    crate::diagnostics::emit(&why.concat())?;
-    Ok(path.clone())
+    crate::diagnostics::emit(&why.concat())
 }
 
 /// The mode a file is stored with. Where `core.fileMode` is off, whether

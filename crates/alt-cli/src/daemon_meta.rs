@@ -16,6 +16,14 @@
 use std::path::Path;
 
 #[cfg(unix)]
+mod address;
+#[cfg(unix)]
+pub use address::{address, refused};
+#[cfg(unix)]
+mod asked;
+#[cfg(unix)]
+pub use asked::was_asked;
+#[cfg(unix)]
 mod halted;
 #[cfg(unix)]
 mod left;
@@ -28,7 +36,7 @@ pub use greet::{Greeted, greet, greet_started};
 #[cfg(unix)]
 mod owned;
 #[cfg(unix)]
-pub use owned::{Reached, listen, owned, reach};
+pub use owned::{Place, Reached, clear_stranger, listen, owned, reach};
 #[cfg(unix)]
 mod ready;
 #[cfg(unix)]
@@ -118,6 +126,8 @@ pub fn write(alt_dir: &Path) -> Option<()> {
     // renamed into place, so that a client never reads half of it
     let tmp = path.with_extension("meta.tmp");
     std::fs::write(&tmp, content).ok()?;
+    #[cfg(unix)]
+    asked::clear(alt_dir);
     std::fs::rename(&tmp, &path).ok()
 }
 
@@ -225,7 +235,7 @@ mod tests {
             }
         });
         let began = std::time::Instant::now();
-        let greeted = greet(&sock, std::time::Duration::from_millis(300));
+        let greeted = greet(&sock, None, std::time::Duration::from_millis(300));
         assert!(matches!(greeted, Greeted::Mute));
         assert!(began.elapsed() < std::time::Duration::from_millis(1500));
         slow.join().unwrap();
@@ -248,9 +258,18 @@ mod tests {
 
     /// That socket.
     pub(super) fn full(sock: &Path) -> Full {
-        use std::os::fd::AsRawFd;
         let lock = std::fs::File::create(sock.with_extension("sock.lock")).unwrap();
         assert!(alt_os::lock::try_acquire(&lock, alt_os::lock::Mode::Exclusive).unwrap());
+        let (listener, queued) = full_unlocked(sock);
+        (listener, queued, lock)
+    }
+
+    /// That socket with no lock held beside it, as a daemon of a build
+    /// from before the lock listens.
+    pub(super) fn full_unlocked(
+        sock: &Path,
+    ) -> (std::os::unix::net::UnixListener, Vec<UnixStream>) {
+        use std::os::fd::AsRawFd;
         let listener = std::os::unix::net::UnixListener::bind(sock).unwrap();
         // SAFETY: listen takes no pointers; it only shortens the queue
         assert_eq!(unsafe { listen(listener.as_raw_fd(), 1) }, 0);
@@ -259,7 +278,7 @@ mod tests {
             queued.push(connected);
             assert!(queued.len() < 64, "the queue took {}", queued.len());
         }
-        (listener, queued, lock)
+        (listener, queued)
     }
 
     /// What `asked` gives, where it gives it within ten seconds: a call
@@ -279,7 +298,7 @@ mod tests {
         let sock = dir.path().join("s");
         let _full = full(&sock);
         let asked = sock.clone();
-        let greeted = bounded(move || greet(&asked, std::time::Duration::from_secs(5)));
+        let greeted = bounded(move || greet(&asked, None, std::time::Duration::from_secs(5)));
         assert!(matches!(greeted, Greeted::Mute));
     }
 }

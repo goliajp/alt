@@ -102,7 +102,36 @@ fn the_time_a_process_spent_grows_with_what_it_runs() {
     }
 }
 
+/// What this program does as a child that its parent handed the
+/// descriptor 3: a program it starts writes to it.
+pub(crate) fn handed_child() -> ! {
+    let written = Command::new("sh")
+        .args(["-c", "echo handed >&3"])
+        .status()
+        .unwrap();
+    std::process::exit(written.code().unwrap_or(1))
+}
+
+/// A descriptor its parent handed this process, open and not closed on
+/// `exec`, goes to the programs it starts, as on Linux and from git.
+fn a_descriptor_this_process_was_handed_goes_to_the_programs_it_starts() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let file = dir.path().join("written");
+    let exe = std::env::current_exe().unwrap();
+    let ran = Command::new("sh")
+        .args(["-c", "exec 3>\"$0\" && exec \"$1\""])
+        .arg(&file)
+        .arg(&exe)
+        .env(crate::CHILD, "handed")
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&ran.stderr);
+    assert!(ran.status.success(), "{:?}: {said}", ran.status);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "handed\n");
+}
+
 tests![
+    a_descriptor_this_process_was_handed_goes_to_the_programs_it_starts,
     a_process_is_there_until_it_is_ended,
     a_process_asked_to_end_ends,
     a_process_that_ended_and_was_not_asked_about_runs_no_more,

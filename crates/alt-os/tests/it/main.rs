@@ -14,6 +14,8 @@ macro_rules! tests {
 }
 
 mod clock;
+#[cfg(unix)]
+mod command;
 mod dir;
 #[cfg(unix)]
 mod exit;
@@ -67,6 +69,13 @@ fn child(mode: &str) -> ! {
     if mode == "zone" {
         zone::child();
     }
+    #[cfg(unix)]
+    if mode == "stderr" {
+        command::stderr_child();
+    }
+    if mode == "handed" {
+        process::handed_child();
+    }
     if mode == "sleep" {
         std::thread::sleep(std::time::Duration::from_secs(60));
         std::process::exit(0);
@@ -115,6 +124,8 @@ type Suite = (&'static str, &'static [(&'static str, fn())]);
 /// Every module of tests, in the order they run.
 const SUITES: &[Suite] = &[
     ("clock", clock::TESTS),
+    #[cfg(unix)]
+    ("command", command::TESTS),
     ("dir", dir::TESTS),
     #[cfg(unix)]
     ("exit", exit::TESTS),
@@ -128,6 +139,8 @@ const SUITES: &[Suite] = &[
     ("old_kernel", old_kernel::TESTS),
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     ("old_kernel::claimed", old_kernel::claimed::TESTS),
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    ("old_kernel::no_flag", old_kernel::no_flag::TESTS),
     ("path", path::TESTS),
     #[cfg(windows)]
     ("plain", plain::TESTS),

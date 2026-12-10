@@ -28,6 +28,8 @@ pub mod config_cmd;
 #[cfg(debug_assertions)]
 mod crash;
 pub mod daemon;
+#[cfg(unix)]
+pub mod daemon_idle;
 pub mod daemon_log;
 pub mod daemon_meta;
 pub mod diagnostics;

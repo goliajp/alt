@@ -13,8 +13,9 @@ pub enum Error {
     PasswordOperation,
     Request,
     Duration,
-    /// the operating system's random generator gave nothing
-    Random(std::io::ErrorKind),
+    /// the operating system's random generator gave nothing: the kind of
+    /// error, and its number where the system gave one
+    Random(std::io::ErrorKind, Option<i32>),
 }
 
 impl std::fmt::Display for Error {
@@ -27,12 +28,23 @@ impl std::fmt::Display for Error {
             Self::PasswordOperation => f.write_str("password operation unavailable"),
             Self::Request => f.write_str("request origin or session proof is invalid"),
             Self::Duration => f.write_str("invalid session duration"),
-            Self::Random(kind) => write!(f, "operating system random generator failed: {kind}"),
+            Self::Random(kind, code) => {
+                let said = match code {
+                    Some(code) => std::io::Error::from_raw_os_error(*code).to_string(),
+                    None => kind.to_string(),
+                };
+                write!(f, "operating system random generator failed: {said}")
+            }
         }
     }
 }
 
 impl std::error::Error for Error {}
+
+/// What a failure of the random generator is told as.
+fn random(error: std::io::Error) -> Error {
+    Error::Random(error.kind(), error.raw_os_error())
+}
 pub type Result<T> = std::result::Result<T, Error>;
 
 /// A configured, canonical origin; neither Host nor forwarded headers select it.
@@ -200,7 +212,7 @@ pub fn password_hash(password: &str) -> Result<String> {
         return Err(Error::Password);
     }
     let mut salt = [0u8; PASSWORD_SALT_LEN];
-    alt_os::random::fill(&mut salt).map_err(|error| Error::Random(error.kind()))?;
+    alt_os::random::fill(&mut salt).map_err(random)?;
     PasswordHash::new(
         password.as_bytes(),
         &salt,
@@ -226,4 +238,25 @@ pub fn password_verify(password: &str, encoded: &str) -> Result<bool> {
     parsed
         .verify(password.as_bytes())
         .map_err(|_| Error::PasswordEncoding)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The number the system gave for the failure is told with it.
+    #[test]
+    fn a_failure_of_the_random_generator_keeps_its_number() {
+        let refused = random(std::io::Error::from_raw_os_error(1));
+        assert_eq!(
+            refused,
+            Error::Random(std::io::ErrorKind::PermissionDenied, Some(1))
+        );
+        assert!(refused.to_string().ends_with("(os error 1)"), "{refused}");
+        let other = random(std::io::Error::other("no device"));
+        assert_eq!(
+            other.to_string(),
+            "operating system random generator failed: other error"
+        );
+    }
 }

@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use super::http::Limits;
 
-mod work;
+pub(super) mod work;
 
 /// How many times the bytes a push may bring its entries and objects may
 /// inflate to, all together, unless `ALT_SERVER_MAX_INFLATED_BYTES` says.

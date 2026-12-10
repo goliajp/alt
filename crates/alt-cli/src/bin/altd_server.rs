@@ -181,9 +181,11 @@ fn main() {
     let _watchdog = std::thread::spawn(move || {
         std::thread::sleep(told.shutdown);
         eprintln!("altd-server: graceful shutdown timed out after {deadline_ms} ms; force-exiting");
+        told::work::close();
         std::process::exit(0);
     });
     workers.close();
+    told::work::close();
     eprintln!("altd-server: all workers stopped, exiting cleanly");
 }
 
@@ -202,5 +204,6 @@ fn say_begun(server: &Server, serves: &str, workers: usize) {
 
 fn die(msg: &str) -> ! {
     eprintln!("altd-server: {msg}");
+    told::work::close();
     std::process::exit(2);
 }

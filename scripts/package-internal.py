@@ -69,8 +69,10 @@ def inputs():
     # generator, and packaged documents. It is not a claim of a hermetic build.
     paths = {ROOT / name for name in PAYLOAD.values()}
     paths.update(ROOT / name for name in ["Cargo.toml", "Cargo.lock", "scripts/package-internal.py",
-                                         "scripts/gate.sh", "scripts/llm-isolation.sh", "scripts/test-gate.py",
-                                         "scripts/test-gate-isolation.py", "scripts/test-package.py",
+                                         "scripts/gate.sh", "scripts/gate-env.sh", "scripts/llm-isolation.sh",
+                                         "scripts/test-gate.py",
+                                         "scripts/test-gate-isolation.py", "scripts/test-gate-env.py",
+                                         "scripts/test-package.py",
                                          "scripts/test-package-glibc.py", "scripts/test-package-images.py",
                                          "scripts/test-package-licenses.py", "scripts/test-package-manage.py",
                                          "scripts/test-package-shell.py", "scripts/with-test-postgres.sh",

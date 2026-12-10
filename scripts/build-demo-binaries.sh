@@ -30,16 +30,16 @@ if [ ! -x "$VENV/bin/python" ]; then
 fi
 PYTHON="$VENV/bin/python"
 
-rm -rf "$DIR"
-mkdir -p "$DIR"
-cd "$DIR"
+rm -rf "${DIR:?}" && mkdir -p "$DIR" && cd "$DIR"
 
 git init -q -b main
 git config user.name "alt-demo"
 git config user.email "alt-demo@golia.jp"
 git config commit.gpgsign false
 
-cat > /tmp/alt-demo-helpers.py <<'HELPERS'
+# the helpers go when the script ends, interrupted or not
+HELPERS_PY=$(mktemp) && trap 'rm -f "${HELPERS_PY:?}"' EXIT && trap 'exit 130' INT && trap 'exit 143' TERM
+cat > "$HELPERS_PY" <<'HELPERS'
 import io, json, math, random, struct, zipfile, zlib
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -407,7 +407,7 @@ step_python() {
 import sys
 from pathlib import Path
 ROOT = Path(sys.argv[1])
-exec(open("/tmp/alt-demo-helpers.py").read(), globals())
+exec(open("$HELPERS_PY").read(), globals())
 ${BODY}
 EOF
     git add .

@@ -104,10 +104,15 @@ impl NativeRepo<'_> {
             return Err(settings::fatal("malformed --author parameter".to_owned()));
         };
         let email = signature::clean(email).unwrap_or_default();
+        // git's name ends at the last byte before `<` that is no space
+        let name = name.trim_end_matches([' ', '\t', '\n', '\r']);
         match signature::clean(name) {
             Some(name) => Ok((name, email)),
-            None => Err(settings::fatal(format!(
+            None if name.is_empty() => Err(settings::fatal(format!(
                 "empty ident name (for <{email}>) not allowed"
+            ))),
+            None => Err(settings::fatal(format!(
+                "name consists only of disallowed characters: {name}"
             ))),
         }
     }

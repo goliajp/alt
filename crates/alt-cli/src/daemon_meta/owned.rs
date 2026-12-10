@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use alt_os::lock::{Mode, acquire, release, try_acquire};
 
 /// The file beside `sock` whose lock the daemon that listens holds.
-fn lock_of(sock: &Path) -> PathBuf {
+pub(super) fn lock_of(sock: &Path) -> PathBuf {
     sock.with_extension("sock.lock")
 }
 
@@ -68,7 +68,7 @@ pub enum Reached {
 
 /// Connects to the daemon on `sock`.
 pub fn reach(sock: &Path) -> Reached {
-    match alt_os::socket::connect_at_once(sock) {
+    match super::address(sock).and_then(|at| alt_os::socket::connect_at_once(&at)) {
         Ok(taken) => Reached::Taken(taken),
         Err(full) if full.kind() == WouldBlock => Reached::Full,
         // one that holds the lock and whose socket file is gone listens
@@ -87,14 +87,20 @@ fn own(sock: &Path) -> io::Result<Option<File>> {
     own_with(sock, || {})
 }
 
-/// [`own`], calling `waits` each time it is about to wait to ask again.
-fn own_with(sock: &Path, mut waits: impl FnMut()) -> io::Result<Option<File>> {
-    let file = std::fs::OpenOptions::new()
+/// The file beside `sock` whose lock the daemon that listens holds, made
+/// where none was, as a daemon that comes to listen makes it.
+fn lock_file(sock: &Path) -> io::Result<File> {
+    std::fs::OpenOptions::new()
         .create(true)
         .truncate(false)
         .read(true)
         .write(true)
-        .open(lock_of(sock))?;
+        .open(lock_of(sock))
+}
+
+/// [`own`], calling `waits` each time it is about to wait to ask again.
+fn own_with(sock: &Path, mut waits: impl FnMut()) -> io::Result<Option<File>> {
+    let file = lock_file(sock)?;
     loop {
         if try_acquire(&file, Mode::Exclusive)? {
             return Ok(Some(file));
@@ -117,27 +123,74 @@ fn own_with(sock: &Path, mut waits: impl FnMut()) -> io::Result<Option<File>> {
 /// socket file left behind is not taken away first but replaced by that
 /// rename, and only once the lock is held: one taken away before would
 /// be the socket another daemon had just put in place.
-pub fn listen(sock: &Path) -> Result<(UnixListener, File), String> {
+pub fn listen(sock: &Path) -> Result<(UnixListener, Place), String> {
     let running = "a daemon is already running for this repository";
     let Some(lock) = own(sock).map_err(|e| e.to_string())? else {
         return Err(format!("{running}: it holds {}", lock_of(sock).display()));
     };
+    let at = |sock: &Path| super::address::made_room(sock).map_err(|e| e.to_string());
+    let (bound, made) = (at(sock)?, at(&made_at(sock, std::process::id()))?);
     // with the lock held, what listens there is of a build that takes none
-    match alt_os::socket::connect_at_once(sock) {
+    match alt_os::socket::connect_at_once(&bound) {
         Ok(_) => return Err(running.to_owned()),
         Err(e) if e.kind() == WouldBlock => {
             return Err("a process listens for this repository and its queue is full".into());
         }
         Err(_) => {}
     }
-    let made = made_at(sock, std::process::id());
     let _ = std::fs::remove_file(&made);
     let listener = UnixListener::bind(&made).map_err(|e| e.to_string())?;
-    if let Err(e) = std::fs::rename(&made, sock) {
-        let _ = std::fs::remove_file(&made);
-        return Err(e.to_string());
+    let placed =
+        super::address::bound(&made).and_then(|file| std::fs::rename(&made, &bound).map(|()| file));
+    match placed {
+        Ok(file) => Ok((listener, Place { lock, bound: file })),
+        Err(e) => {
+            let _ = std::fs::remove_file(&made);
+            Err(e.to_string())
+        }
     }
-    Ok((listener, lock))
+}
+
+/// The place of a daemon at its socket, held for as long as it listens.
+#[derive(Debug)]
+pub struct Place {
+    lock: File,
+    /// the socket file it put in place
+    bound: super::address::Bound,
+}
+
+impl Place {
+    /// Leaves the place at `sock`: takes its socket file away, where it is
+    /// still the one this daemon put there, and lets go of the lock.
+    pub fn left(self, sock: &Path) {
+        super::address::left(sock, self.bound, &self.lock);
+        drop(self.lock);
+    }
+}
+
+/// Takes away what listens at the place of `sock` where that is bound
+/// away from its name and no daemon of this repository holds the lock
+/// beside it: the socket of the daemon of a repository that was at the
+/// same path before, which listens there until it ends and serves none
+/// of this one. The lock is held shared meanwhile, which keeps a daemon
+/// of this repository from putting its socket in place. Whether it was
+/// taken away.
+pub fn clear_stranger(sock: &Path) -> bool {
+    if !super::address::away(sock) {
+        return false;
+    }
+    let Ok(file) = lock_file(sock) else {
+        return false;
+    };
+    if !matches!(try_acquire(&file, Mode::Shared), Ok(true)) {
+        return false;
+    }
+    let listens = !matches!(reach(sock), Reached::Nobody);
+    if listens {
+        super::address::take_away(sock);
+    }
+    let _ = release(&file);
+    listens
 }
 
 /// Takes away the socket file and the meta that the daemon `named`, which
@@ -146,26 +199,21 @@ pub fn listen(sock: &Path) -> Result<(UnixListener, File), String> {
 /// shared meanwhile, which keeps any daemon from putting its socket in
 /// place; where one holds it, one listens there and nothing is taken
 /// away. The meta is taken away only where it still names `named`, and
-/// the socket only where nothing listens on it.
+/// the socket only where nothing listens on it: a queue that is full is
+/// one listened on, by a daemon of a build that takes no lock.
 pub(super) fn clear_left(sock: &Path, named: u32) {
-    // made where none was, as a daemon that comes to listen makes it
-    let file = std::fs::OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .read(true)
-        .write(true)
-        .open(lock_of(sock));
-    let Ok(file) = file else {
+    let Ok(file) = lock_file(sock) else {
         return;
     };
     if !matches!(try_acquire(&file, Mode::Shared), Ok(true)) {
         return;
     }
     let alt_dir = sock.parent().expect("a socket is in a directory");
-    if super::process(alt_dir) == Some(named) && !matches!(reach(sock), Reached::Taken(_)) {
+    if super::process(alt_dir) == Some(named) && matches!(reach(sock), Reached::Nobody) {
         // one already gone is as good
-        let _ = std::fs::remove_file(sock);
+        super::address::take_away(sock);
         let _ = std::fs::remove_file(alt_dir.join("daemon.meta"));
+        super::asked::clear(alt_dir);
     }
     let _ = release(&file);
 }
@@ -201,6 +249,22 @@ mod tests {
         clear_left(&sock, 7);
         assert!(!sock.exists() && !meta.exists());
         let (_listener, _lock) = listen(&sock).unwrap();
+        std::fs::write(&meta, "7\n").unwrap();
+        clear_left(&sock, 7);
+        assert!(sock.exists() && meta.exists());
+    }
+
+    /// A socket whose queue is full is listened on, by a daemon of a
+    /// build that takes no lock: nothing is taken away. Only Linux tells
+    /// a full queue from nothing without the lock.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_socket_whose_queue_is_full_is_not_taken_away() {
+        let dir = alt_os::temp::tempdir().unwrap();
+        let sock = dir.path().join("daemon.sock");
+        let meta = dir.path().join("daemon.meta");
+        let _full = crate::daemon_meta::tests::full_unlocked(&sock);
+        assert!(matches!(reach(&sock), Reached::Full));
         std::fs::write(&meta, "7\n").unwrap();
         clear_left(&sock, 7);
         assert!(sock.exists() && meta.exists());

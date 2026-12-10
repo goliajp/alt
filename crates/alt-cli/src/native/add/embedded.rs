@@ -33,12 +33,7 @@ impl NativeRepo<'_> {
             let head = attrs.submodule_head(&self.abs(&path)?);
             attrs.check()?;
             let Some(oid) = head else {
-                let why = [
-                    b"error: '",
-                    &dir[..],
-                    b"' does not have a commit checked out\n",
-                ];
-                crate::diagnostics::emit(&why.concat())?;
+                super::store::say_no_commit(&dir)?;
                 return Err(settings::fatal("adding files failed".into()));
             };
             delta.changed.push(WorkEntry {
@@ -170,5 +165,5 @@ hint: that staged it, which takes back every path it staged, with:
 hint:
 hint: \talt undo
 hint:
-hint: Disable this message with \"alt config advice.addEmbeddedRepo false\"
+hint: Disable this message with \"alt config set advice.addEmbeddedRepo false\"
 ";
