@@ -9,8 +9,9 @@
 //! its directory behind: the next one to start under the same parent
 //! removes it; one that ends by itself, or is asked to, removes its own.
 //! A file in the directory is locked for as long as its process lives,
-//! which tells the directory of a server that runs from one that was left. A server ended between making its directory and
-//! naming it leaves an empty one under another name, which stays.
+//! which tells the directory of a server that runs from one that was
+//! left. A server ended between making its directory and naming it
+//! leaves an empty one under another name, which stays.
 
 use std::ffi::OsString;
 use std::fs::File;
