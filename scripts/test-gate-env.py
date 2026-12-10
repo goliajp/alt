@@ -43,16 +43,20 @@ class EnvironmentTests(gate.Gate):
             deep = self.tmp_dir / name
             deep.mkdir()
             self.env["TMPDIR"] = str(deep)
-            result, calls = self.run_gate("unit")
-            if ok:
-                self.assertEqual(result.returncode, 0, result.stderr)
-            else:
-                self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertIn("TMPDIR is too long for the tests", result.stderr)
-                self.assertEqual(calls, [])
+            for args in (["unit"], ["it", "-p", "alt-cli"]):
+                result, calls = self.run_gate(*args)
+                if ok:
+                    self.assertEqual(result.returncode, 0, (args, result.stderr))
+                else:
+                    self.assertEqual(result.returncode, 2, (args, result.stderr))
+                    self.assertIn("TMPDIR is too long for the tests", result.stderr)
+                    self.assertEqual(calls, [])
             self.assertEqual(list(deep.iterdir()), [])
-            result, _ = self.run_gate("lint")
-            self.assertEqual(result.returncode, 0, result.stderr)
+            # the tests of the other packages bind no local socket
+            for args in (["lint"], ["unit", "-p", "alt-refs"], ["it", "-p", "alt-odb"]):
+                result, calls = self.run_gate(*args)
+                self.assertEqual(result.returncode, 0, (args, result.stderr))
+                self.assertNotEqual(calls, [], args)
 
     def test_what_a_run_left_with_the_number_of_this_one_is_removed(self):
         left = 'mkdir "$TMPDIR/alt-gate.$$" && : > "$TMPDIR/alt-gate.$$/old" && ' \
