@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: count a relative deepen from the wants down to the nearest shallow commit
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/shallow.rs
+touched: crates/alt-wire/src/fetch/depth.rs
