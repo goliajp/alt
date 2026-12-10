@@ -1,7 +1,7 @@
 //! `alt push`: the refs a refspec selects sent to a remote, or with
 //! `--dry-run` what would be sent, said as git says it.
 
-use super::push_spec::{self, PushSpec, canonicalise_local_ref, canonicalise_remote_ref};
+use super::push_spec::{self, PushSpec};
 use super::*;
 
 impl NativeRepo<'_> {
@@ -88,7 +88,7 @@ impl NativeRepo<'_> {
             .iter()
             .map(|spec| match spec.src.is_empty() {
                 true => (spec.force, String::new()),
-                false => (spec.force, canonicalise_local_ref(&spec.src)),
+                false => (spec.force, self.local_ref(&spec.src)),
             })
             .zip(&all)
             .map(|(asked, update)| Ok(((asked.clone(), update), self.line_of(asked.0, update)?)))
@@ -285,8 +285,8 @@ impl NativeRepo<'_> {
                 });
                 continue;
             }
-            let src_full = canonicalise_local_ref(&spec.src);
-            let dst_full = canonicalise_remote_ref(&spec.dst);
+            let src_full = self.local_ref(&spec.src);
+            let dst_full = push_spec::remote_ref(&spec.dst, &src_full, |r| ad.refs.contains_key(r));
             let new = match self.store.refs.get(&src_full) {
                 Some(RefTarget::Oid(o)) => *o,
                 Some(RefTarget::Symbolic(_)) => {

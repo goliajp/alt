@@ -80,24 +80,39 @@ impl PushSpec {
     }
 }
 
-/// Expand a short ref name to its full local form: `main` →
-/// `refs/heads/main`. Already-qualified names pass through.
-pub(super) fn canonicalise_local_ref(name: &str) -> String {
+/// The full name of the local ref `name` names, as git finds it: a full
+/// name as it is, else the tag, the branch or the remote-tracking ref of
+/// that name that `here` has, else the branch.
+fn local_ref(name: &str, here: impl Fn(&str) -> bool) -> String {
     if name.starts_with("refs/") || name == "HEAD" {
-        name.to_owned()
-    } else {
-        format!("refs/heads/{name}")
+        return name.to_owned();
+    }
+    let named = ["refs/tags/", "refs/heads/", "refs/remotes/"].map(|at| format!("{at}{name}"));
+    let found = named.into_iter().find(|full| here(full));
+    found.unwrap_or_else(|| format!("refs/heads/{name}"))
+}
+
+impl NativeRepo<'_> {
+    /// The full name of the ref here that `name` names, as git finds it.
+    pub(super) fn local_ref(&self, name: &str) -> String {
+        local_ref(name, |full| self.store.refs.get(full).is_some())
     }
 }
 
-/// Same DWIM but for the destination side: a remote `<branch>` becomes
-/// `refs/heads/<branch>` (push never targets `refs/remotes/...`).
-pub(super) fn canonicalise_remote_ref(name: &str) -> String {
+/// The full name of the remote ref `name` names, as git finds it: a full
+/// name as it is, else the branch or the tag of that name that `there`
+/// has, else one of that name where `src` is, a tag or a branch.
+pub(super) fn remote_ref(name: &str, src: &str, there: impl Fn(&str) -> bool) -> String {
     if name.starts_with("refs/") {
-        name.to_owned()
-    } else {
-        format!("refs/heads/{name}")
+        return name.to_owned();
     }
+    let named = ["refs/heads/", "refs/tags/"].map(|at| format!("{at}{name}"));
+    let found = named.into_iter().find(|full| there(full));
+    let beside = match src.starts_with("refs/tags/") {
+        true => "refs/tags/",
+        false => "refs/heads/",
+    };
+    found.unwrap_or_else(|| format!("{beside}{name}"))
 }
 
 /// The ref of the remote that advertises `ad` a deletion of `name` is
