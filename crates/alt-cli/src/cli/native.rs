@@ -131,12 +131,7 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
             };
             repo.ls_remote(&args.remote, &listed, out)?
         }
-        Command::Push {
-            remote,
-            refspecs,
-            force,
-            json,
-        } => repo.push(remote, refspecs, *force, *json, out)?,
+        Command::Push(args) => repo.push(args, out)?,
         Command::Identity { op, json } => match op {
             IdentityOp::Init { principal } => {
                 repo.identity_init(principal.as_deref(), *json, out)?

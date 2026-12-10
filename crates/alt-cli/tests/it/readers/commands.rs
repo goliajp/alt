@@ -120,6 +120,7 @@ pub(super) const COMMANDS: &[&[&str]] = &[
     &["remote", "-v"],
     &["remote", "get-url", "--push", "origin"],
     &["branch", "--list", "m*"],
+    &["push", "-n", "origin"],
     &["identity", "list"],
     &["task", "list"],
     &["task", "show", "t"],

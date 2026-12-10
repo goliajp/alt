@@ -195,6 +195,7 @@ mod precommit;
 mod prompt;
 mod protected_override;
 mod push;
+mod push_dry_run;
 mod push_no_new_objects;
 mod push_policy;
 mod push_wire_ext;

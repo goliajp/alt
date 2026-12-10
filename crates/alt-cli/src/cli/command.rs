@@ -238,22 +238,7 @@ pub enum Command {
     /// List the refs a remote has
     LsRemote(crate::branch_args::LsRemote),
     /// Push refs + objects to a configured remote (git smart-http v1)
-    Push {
-        /// Remote name (defaults to `origin`)
-        #[arg(default_value = "origin", hint = "remote")]
-        remote: String,
-        /// Refspecs to push (`<src>:<dst>` or just `<src>` — defaults to
-        /// the current branch onto its same-named remote branch)
-        #[arg(hint = "refspec")]
-        refspecs: Vec<String>,
-        /// Force the update (allow non-fast-forward); the server still
-        /// enforces its own policy
-        #[arg(short = 'f', long)]
-        force: bool,
-        /// Emit a structured JSON result instead of the human view
-        #[arg(long)]
-        json: bool,
-    },
+    Push(crate::branch_args::Push),
     /// Manage local identities + trusted public keys
     Identity {
         #[command(subcommand)]

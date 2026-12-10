@@ -1,4 +1,5 @@
-//! The arguments of `alt init`, `alt branch` and `alt switch`.
+//! The arguments of `alt init`, `alt branch`, `alt switch` and of the
+//! commands that talk to a remote.
 
 #[derive(alt_args::Args)]
 pub struct Branch {
@@ -119,6 +120,27 @@ pub struct Fetch {
     /// Refspecs to fetch (defaults to the remote's configured refspec)
     #[arg(hint = none)]
     pub refspecs: Vec<String>,
+    /// Emit a structured JSON result instead of the human view
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(alt_args::Args)]
+pub struct Push {
+    /// Remote name (defaults to `origin`)
+    #[arg(default_value = "origin", hint = "remote")]
+    pub remote: String,
+    /// Refspecs to push (`<src>:<dst>` or just `<src>` — defaults to
+    /// the current branch onto its same-named remote branch)
+    #[arg(hint = "refspec")]
+    pub refspecs: Vec<String>,
+    /// Force the update (allow non-fast-forward); the server still
+    /// enforces its own policy
+    #[arg(short = 'f', long)]
+    pub force: bool,
+    /// Say what would be pushed, as git says it, and push nothing
+    #[arg(short = 'n', long, id = "push_dry_run")]
+    pub dry_run: bool,
     /// Emit a structured JSON result instead of the human view
     #[arg(long)]
     pub json: bool,
