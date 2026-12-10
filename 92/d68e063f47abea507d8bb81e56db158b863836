@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: say there is no alt repository to rev-parse inside a git one
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/src/native/pathspec/place.rs
+touched: crates/alt-cli/tests/it/cli_matrix.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/nested_repo.rs
+touched: crates/alt-cli/tests/it/rev_parse_in_git.rs
