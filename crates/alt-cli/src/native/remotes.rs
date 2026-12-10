@@ -1,5 +1,6 @@
 //! `alt remote` and its `add`, `remove`, `list` and `get-url`. An address is
-//! stored as it is given, and shown without the password it may carry.
+//! stored as it is given. `get-url` and `-v` give it so, as git does; the
+//! rest show it without the password it may carry.
 
 use super::*;
 
@@ -68,13 +69,14 @@ impl NativeRepo<'_> {
     /// `alt remote list`: emit configured remotes (alphabetical). Empty
     /// when no `remotes/` dir exists — a fresh repo has no remotes.
     /// `alt remote [-v]`: the name of each remote, with `verbose` its URL
-    /// beside it as git lists one to fetch from and one to push to.
+    /// beside it as git lists one to fetch from and one to push to. The
+    /// URL is the one stored, password and all, as git gives it.
     pub fn remote_names(&self, verbose: bool, json: bool, out: &mut impl Write) -> Res<()> {
         if json {
             return self.remote_list(true, out);
         }
         for remote in self.read_remotes()? {
-            let (name, url) = (&remote.name, alt_wire_http::without_password(&remote.url));
+            let (name, url) = (&remote.name, &remote.url);
             match verbose {
                 true => writeln!(out, "{name}\t{url} (fetch)\n{name}\t{url} (push)")?,
                 false => writeln!(out, "{name}")?,
@@ -83,9 +85,9 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
-    /// `alt remote get-url <name>`: the remote's URL, which it both
-    /// fetches from and pushes to; git's error where there is no such
-    /// remote.
+    /// `alt remote get-url <name>`: the remote's URL as it is stored,
+    /// which it both fetches from and pushes to: a script clones from
+    /// what it is given. git's error where there is no such remote.
     pub fn remote_url(&self, name: &str, out: &mut impl Write) -> Res<()> {
         let remotes = self.read_remotes()?;
         let Some(remote) = remotes.iter().find(|remote| remote.name == name) else {
@@ -94,7 +96,7 @@ impl NativeRepo<'_> {
                 2,
             ));
         };
-        writeln!(out, "{}", alt_wire_http::without_password(&remote.url))?;
+        writeln!(out, "{}", remote.url)?;
         Ok(())
     }
 
