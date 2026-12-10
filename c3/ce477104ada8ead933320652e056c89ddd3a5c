@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: start a daemon with none of the descriptors its caller was handed
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/handed.rs
+touched: crates/alt-os/src/process/command.rs
+touched: crates/alt-os/src/process/start.rs
+touched: crates/alt-os/src/process/start/inherited.rs
+touched: crates/alt-os/src/process/start/open.rs
+touched: crates/alt-os/src/process/start/spawn.rs
+touched: crates/alt-os/src/process/start/standard.rs
