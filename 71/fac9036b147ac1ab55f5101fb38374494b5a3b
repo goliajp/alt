@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: parenthesize the shift of the memory a migrated configuration may take
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/operator/schema_21.rs
