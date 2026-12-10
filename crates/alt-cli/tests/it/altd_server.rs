@@ -2445,7 +2445,6 @@ fn altd_server_require_auth_refuses_to_start_without_users_file() {
     // turning every repo into a no-auth surface.
     let root_dir = alt_os::temp::tempdir().unwrap();
     let root = root_dir.path();
-
     let bin = env!("CARGO_BIN_EXE_altd-server");
     let out = crate::apart_command(bin)
         .args(["--bind", "127.0.0.1:0"])
@@ -2466,13 +2465,14 @@ fn altd_server_require_auth_refuses_to_start_without_users_file() {
         stderr.contains("ALT_SERVER_REQUIRE_AUTH") && stderr.contains("users"),
         "stderr should cite REQUIRE_AUTH + users file path: {stderr}"
     );
-
     // With the users file in place, startup must proceed (we only
     // check the bind line — we kill the child before serving).
     std::fs::write(root.join("users"), "alice\t0\n").unwrap();
+    let held = alt_os::temp::tempdir().unwrap();
     let mut child = crate::apart_command(bin)
         .args(["--bind", "127.0.0.1:0"])
         .env("ALT_SERVER_ROOT", root.to_str().unwrap())
+        .env("ALT_SERVER_TEMP_DIR", held.path())
         .env("ALT_SERVER_REQUIRE_AUTH", "1")
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
