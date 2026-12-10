@@ -62,6 +62,47 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
+    /// The remotes configured here, by name. A remote's file has a line
+    /// `<key>=<value>` for each value: `url` and `pushurl` may come more
+    /// than once, and a key alt does not know is left as it is.
+    pub(super) fn read_remotes(&self) -> Res<Vec<Remote>> {
+        let dir = self.store.alt_dir.join("remotes");
+        let mut out = Vec::new();
+        let entries = match std::fs::read_dir(&dir) {
+            Ok(e) => e,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(out),
+            Err(e) => return Err(e.into()),
+        };
+        let mut paths: Vec<_> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
+        paths.sort();
+        for p in paths {
+            let name = p
+                .file_name()
+                .and_then(|n| n.to_str())
+                .map(str::to_owned)
+                .ok_or("non-utf8 remote name")?;
+            let body = std::fs::read_to_string(&p)?;
+            let mut remote = Remote {
+                fetch: default_fetch_refspec(&name),
+                name,
+                url: String::new(),
+                urls: Vec::new(),
+                push_urls: Vec::new(),
+            };
+            for (key, value) in body.lines().filter_map(|line| line.split_once('=')) {
+                match key.trim() {
+                    "url" => remote.urls.push(value.trim().to_owned()),
+                    "pushurl" => remote.push_urls.push(value.trim().to_owned()),
+                    "fetch" => remote.fetch = value.trim().to_owned(),
+                    _ => {}
+                }
+            }
+            remote.url = remote.urls.first().cloned().unwrap_or_default();
+            out.push(remote);
+        }
+        Ok(out)
+    }
+
     pub(super) fn remote_path(&self, name: &str) -> PathBuf {
         self.store.alt_dir.join("remotes").join(name)
     }
@@ -74,19 +115,26 @@ impl NativeRepo<'_> {
             return self.remote_list(true, out);
         }
         for remote in self.read_remotes()? {
-            let (name, url) = (&remote.name, &remote.url);
-            match verbose {
-                true => writeln!(out, "{name}\t{url} (fetch)\n{name}\t{url} (push)")?,
-                false => writeln!(out, "{name}")?,
+            let name = &remote.name;
+            if !verbose {
+                writeln!(out, "{name}")?;
+                continue;
+            }
+            if let Some(url) = remote.urls.first() {
+                writeln!(out, "{name}\t{url} (fetch)")?;
+            }
+            for url in remote.pushed_to() {
+                writeln!(out, "{name}\t{url} (push)")?;
             }
         }
         Ok(())
     }
 
-    /// `alt remote get-url <name>`: the remote's URL as it is stored,
-    /// which it both fetches from and pushes to: a script clones from
-    /// what it is given. git's error where there is no such remote.
-    pub fn remote_url(&self, name: &str, out: &mut impl Write) -> Res<()> {
+    /// `alt remote get-url [--push] [--all] <name>`: the remote's first
+    /// URL as it is stored, or with `push` the first it pushes to; with
+    /// `all` each of them. A script clones from what it is given. git's
+    /// error where there is no such remote.
+    pub fn remote_url(&self, name: &str, push: bool, all: bool, out: &mut impl Write) -> Res<()> {
         let remotes = self.read_remotes()?;
         let Some(remote) = remotes.iter().find(|remote| remote.name == name) else {
             return Err(said::refused(
@@ -94,7 +142,17 @@ impl NativeRepo<'_> {
                 2,
             ));
         };
-        writeln!(out, "{}", remote.url)?;
+        let urls = match push {
+            true => remote.pushed_to(),
+            false => &remote.urls,
+        };
+        let shown = match all {
+            true => urls,
+            false => &urls[..urls.len().min(1)],
+        };
+        for url in shown {
+            writeln!(out, "{url}")?;
+        }
         Ok(())
     }
 

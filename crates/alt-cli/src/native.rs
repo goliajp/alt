@@ -34,6 +34,7 @@ mod convert;
 mod coord;
 pub use branch::Track;
 pub use coord::{Coord, branch_at, discover_owned, owned, resolve_workspace};
+pub use remote_set_url::SetUrl;
 mod diff;
 pub use diff::{DiffRequest, Summary};
 mod flow;
@@ -77,6 +78,7 @@ mod ref_checkout;
 pub use reading::{only_reads, open_for_command, view_for};
 mod rebase;
 mod recovery;
+mod remote_set_url;
 mod remotes;
 pub use recovery::{export_git, prepared_blobs};
 mod requests;
@@ -1019,40 +1021,6 @@ impl<'a> NativeRepo<'a> {
         Ok(())
     }
 
-    fn read_remotes(&self) -> Res<Vec<Remote>> {
-        let dir = self.store.alt_dir.join("remotes");
-        let mut out = Vec::new();
-        let entries = match std::fs::read_dir(&dir) {
-            Ok(e) => e,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(out),
-            Err(e) => return Err(e.into()),
-        };
-        let mut paths: Vec<_> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
-        paths.sort();
-        for p in paths {
-            let name = p
-                .file_name()
-                .and_then(|n| n.to_str())
-                .map(str::to_owned)
-                .ok_or("non-utf8 remote name")?;
-            let body = std::fs::read_to_string(&p)?;
-            let mut url = String::new();
-            let mut fetch = default_fetch_refspec(&name);
-            for line in body.lines() {
-                let Some((k, v)) = line.split_once('=') else {
-                    continue;
-                };
-                match k.trim() {
-                    "url" => url = v.trim().to_owned(),
-                    "fetch" => fetch = v.trim().to_owned(),
-                    _ => {} // forward-compat: unknown keys ignored
-                }
-            }
-            out.push(Remote { name, url, fetch });
-        }
-        Ok(out)
-    }
-
     /// `alt fetch <remote> [refspecs…]`: ls-refs the remote, request the
     /// objects reachable from each matched server ref, ingest the streamed
     /// packfile into the native odb, and update `refs/remotes/<remote>/*`
@@ -1698,8 +1666,24 @@ fn check_branch_name(name: &str) -> Res<()> {
 /// One configured git remote (parsed from `<alt-dir>/remotes/<name>`).
 struct Remote {
     name: String,
+    /// the first of `urls`: the one fetched from
     url: String,
+    /// every `url=`, in order: pushed to where there is no `pushurl=`
+    urls: Vec<String>,
+    /// every `pushurl=`, in order
+    push_urls: Vec<String>,
     fetch: String,
+}
+
+impl Remote {
+    /// The addresses a push goes to: those to push to, or where none is
+    /// set, those to fetch from.
+    fn pushed_to(&self) -> &[String] {
+        match self.push_urls.is_empty() {
+            true => &self.urls,
+            false => &self.push_urls,
+        }
+    }
 }
 
 /// One server-ref → local-ref mapping that the fetch will write.

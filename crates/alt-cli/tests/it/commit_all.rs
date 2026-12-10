@@ -23,9 +23,6 @@ fn commit_a_takes_in_what_changed_in_tracked_files_as_git_does() {
     pair.exact(&["commit", "-a", "-m", "third"], 1);
     pair.write("a", "a3\n");
     assert_eq!(pair.exact(&["commit", "-aqm", "third"], 0), "");
-    assert_eq!(
-        pair.exact(&["log", "--format=%H %s"], 0).lines().count(),
-        3
-    );
+    assert_eq!(pair.exact(&["log", "--format=%H %s"], 0).lines().count(), 3);
     pair.exact(&["status", "--porcelain"], 0);
 }

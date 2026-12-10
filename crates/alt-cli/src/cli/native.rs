@@ -134,7 +134,20 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
             None => repo.remote_names(*verbose, *json, out)?,
             Some(RemoteOp::Add { name, url }) => repo.remote_add(name, url, *json, out)?,
             Some(RemoteOp::List) => repo.remote_list(*json, out)?,
-            Some(RemoteOp::GetUrl { name, .. }) => repo.remote_url(name, out)?,
+            Some(RemoteOp::GetUrl { name, push, all }) => {
+                repo.remote_url(name, *push, *all, out)?
+            }
+            Some(RemoteOp::SetUrl {
+                push,
+                add,
+                delete,
+                words,
+            }) => repo.remote_set_url(&crate::native::SetUrl {
+                push: *push,
+                add: *add,
+                delete: *delete,
+                words,
+            })?,
             Some(RemoteOp::Remove { name }) => repo.remote_remove(name, *json, out)?,
         },
         Command::Fetch(args) => repo.fetch(&args.remote, &args.refspecs, args.json, out)?,

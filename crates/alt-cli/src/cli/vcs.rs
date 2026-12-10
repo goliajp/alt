@@ -195,6 +195,25 @@ pub enum RemoteOp {
         #[arg(hint = "remote")]
         name: String,
     },
+    /// Change a remote's URL, as git's `remote set-url`: `<name> <newurl>
+    /// [<oldurl>]` puts `newurl` for the one URL, or for the one that
+    /// matches the pattern `oldurl`; `--add <name> <newurl>` adds one;
+    /// `--delete <name> <url>` drops each that matches the pattern `url`
+    SetUrl {
+        /// The URLs pushed to rather than those fetched from
+        #[arg(long)]
+        push: bool,
+        /// Add the URL
+        #[arg(long)]
+        add: bool,
+        /// Drop the URLs that match
+        #[arg(long)]
+        delete: bool,
+        /// The remote's name, then the URL, then the pattern of the URL
+        /// it replaces
+        #[arg(hint = none)]
+        words: Vec<String>,
+    },
     /// Drop a configured remote (refs/remotes/<name> are not touched)
     Remove {
         /// Remote name

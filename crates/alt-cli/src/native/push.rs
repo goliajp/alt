@@ -19,13 +19,39 @@ impl NativeRepo<'_> {
     /// Force (`-f`): adds the `+` semantics; the server's own policy
     /// (e.g. branch protection) still decides whether to accept. With
     /// `--dry-run` only the refs the server has are asked for.
+    ///
+    /// A remote with more than one URL to push to is pushed to at each in
+    /// turn, as git pushes; one that refuses does not keep the rest from
+    /// being pushed to.
     pub fn push(&mut self, args: &crate::branch_args::Push, out: &mut impl Write) -> Res<()> {
-        let (remote_name, json) = (args.remote.as_str(), args.json);
+        let remote_name = args.remote.as_str();
         let remotes = self.read_remotes()?;
         let remote = remotes
             .iter()
             .find(|r| r.name == remote_name)
             .ok_or_else(|| format!("no such remote '{remote_name}'"))?;
+        let mut refused = None;
+        for url in remote.pushed_to() {
+            match self.push_to(args, remote, url, out) {
+                Ok(()) => {}
+                Err(said) if said::changed_nothing(said.as_ref()) => {
+                    refused.get_or_insert(said);
+                }
+                Err(other) => return Err(other),
+            }
+        }
+        refused.map_or(Ok(()), Err)
+    }
+
+    /// [`Self::push`] to one of the remote's URLs, `pushed_url`.
+    fn push_to(
+        &mut self,
+        args: &crate::branch_args::Push,
+        remote: &Remote,
+        pushed_url: &str,
+        out: &mut impl Write,
+    ) -> Res<()> {
+        let (remote_name, json) = (args.remote.as_str(), args.json);
 
         // Apply `[url "X"] insteadOf = Y` rewrites from the repo's git
         // config before handing the URL to the transport. The most
@@ -33,7 +59,7 @@ impl NativeRepo<'_> {
         // git-smart-http transport can take them.
         let rewritten_url = {
             let repo = self.store.git_view()?;
-            repo.rewrite_url(&remote.url)?
+            repo.rewrite_url(pushed_url)?
         };
         let mut transport = build_transport(Some(&remote.name), &rewritten_url)?;
 
@@ -51,7 +77,7 @@ impl NativeRepo<'_> {
         let pushee = push_signed::pushee(&ad, &transport.wire, self.signs_pushes()?)?;
         let signed_for = server_nonce.as_deref().zip(pushee.as_deref());
 
-        let url = alt_wire_http::without_password(&remote.url);
+        let url = alt_wire_http::without_password(pushed_url);
         let tags = self.store.refs.iter().map(|(name, _)| name);
         let tags = tags
             .filter(|name| name.starts_with("refs/tags/"))
