@@ -1945,11 +1945,12 @@ Options:
 ### alt config
 Read or update git-style config keys (`user.name`, …)
 
-Usage: alt config [OPTIONS] [KEY] [VALUE]
+Usage: alt config [OPTIONS] [KEY] [VALUE] [SET_VALUE]
 
 Arguments:
-  [KEY]    Dotted key (e.g. `user.name`). Omit when `--list` or `--unset` is set
-  [VALUE]  New value. When supplied, the key is set (overwriting any existing value); when omitted, the key is read
+  [KEY]        Dotted key (e.g. `user.name`), or one of git's subcommands `set`, `get`, `unset`, `list` followed by what it takes. Omit when `--list` or `--unset` is set
+  [VALUE]      New value. When supplied, the key is set (overwriting any existing value); when omitted, the key is read
+  [SET_VALUE]  The new value given after `set <key>`
 
 Options:
       --list                   List every entry as `section.key=value` (git's default `--list` shape)

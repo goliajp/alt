@@ -1,4 +1,5 @@
-//! `alt config <key> [<value>] | --list | --unset <key>`: reads the
+//! `alt config <key> [<value>] | --list | --unset <key>`, or git's
+//! `set`, `get`, `unset` and `list` with what they take: reads the
 //! configuration that applies to the repository and writes the store's
 //! own file, `<alt-dir>/git-import/config`. What an import kept of the
 //! git repository's configuration lies under that file and is never
@@ -20,14 +21,18 @@ type Res<T> = Result<T, Box<dyn std::error::Error>>;
 /// The arguments of `alt config`, under the name its requests record.
 #[derive(alt_args::Args)]
 pub struct Config {
-    /// Dotted key (e.g. `user.name`). Omit when `--list` or
-    /// `--unset` is set.
+    /// Dotted key (e.g. `user.name`), or one of git's subcommands `set`,
+    /// `get`, `unset`, `list` followed by what it takes. Omit when
+    /// `--list` or `--unset` is set.
     #[arg(hint = "config-key")]
     pub key: Option<String>,
     /// New value. When supplied, the key is set (overwriting any
     /// existing value); when omitted, the key is read.
     #[arg(hint = none)]
     pub value: Option<String>,
+    /// The new value given after `set <key>`
+    #[arg(hint = none)]
+    pub set_value: Option<String>,
     /// List every entry as `section.key=value` (git's default
     /// `--list` shape).
     #[arg(long)]
@@ -69,6 +74,9 @@ fn several(key: &str, set: bool) -> Box<dyn std::error::Error> {
     crate::native::said::refused(&said, 5)
 }
 
+const USAGE: &str = "usage: alt config <key> [<value>] | set <key> <value> | get <key> \
+                     | unset <key> | --list | --unset <key>";
+
 pub fn run(repo: &Repository, args: &Config, out: &mut impl Write) -> Res<()> {
     let how = match (args.replace_all, args.add) {
         (true, _) => Several::Replaced,
@@ -81,16 +89,22 @@ pub fn run(repo: &Repository, args: &Config, out: &mut impl Write) -> Res<()> {
     if let Some(key) = &args.unset_all {
         return unset_one(repo, key, Several::Replaced, out);
     }
-    let (key, value, list) = (args.key.as_deref(), args.value.as_deref(), args.list);
-    if list {
-        return list_all(&*crate::git_settings::repository(repo)?, out);
+    let words = [&args.key, &args.value, &args.set_value];
+    let words: Vec<&str> = words.into_iter().flatten().map(String::as_str).collect();
+    // git's subcommands come first: none of them is a key, which has a dot
+    let sub = |word: &str| matches!(word, "set" | "get" | "unset" | "list");
+    match (args.list, &words[..]) {
+        (true, []) | (false, ["list"]) => list_all(&*crate::git_settings::repository(repo)?, out),
+        (false, ["set", key, value] | [key, value]) if !sub(key) => {
+            set_one(repo, key, value, how, out)
+        }
+        (false, ["get", key] | [key]) if !sub(key) => get_one(repo, key, out),
+        (false, ["unset", key]) if !sub(key) => unset_one(repo, key, how, out),
+        _ => Err(USAGE.into()),
     }
-    let Some(key) = key else {
-        return Err("usage: alt config <key> [<value>] | --list | --unset <key>".into());
-    };
-    if let Some(new_value) = value {
-        return set_one(repo, key, new_value, how, out);
-    }
+}
+
+fn get_one(repo: &Repository, key: &str, out: &mut impl Write) -> Res<()> {
     let cfg = crate::git_settings::repository(repo)?;
     let (section, subsection, name) = split_key(key)?;
     let value = cfg

@@ -133,3 +133,33 @@ fn config_rejects_malformed_dotted_key() {
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("bad config key"), "got: {err}");
 }
+
+#[test]
+fn the_subcommands_of_git_set_get_unset_and_list() {
+    let tmp = alt_os::temp::tempdir().unwrap();
+    setup(tmp.path());
+    let at = tmp.path();
+    ok(alt(
+        at,
+        &["config", "set", "advice.addIgnoredFile", "false"],
+    ));
+    let read = ok(alt(at, &["config", "get", "advice.addIgnoredFile"]));
+    assert_eq!(read, "false\n");
+    assert!(ok(alt(at, &["config", "list"])).contains("advice.addignoredfile=false\n"));
+    ok(alt(at, &["config", "unset", "advice.addIgnoredFile"]));
+    assert!(
+        !alt(at, &["config", "get", "advice.addIgnoredFile"])
+            .status
+            .success()
+    );
+    for wrong in [
+        &["set", "user.name"][..],
+        &["get"],
+        &["list", "x"],
+        &["a.b", "c", "d"],
+    ] {
+        let out = alt(at, &[&["config"][..], wrong].concat());
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(err.contains("usage: alt config"), "{wrong:?}: {err}");
+    }
+}
