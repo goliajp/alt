@@ -36,14 +36,15 @@ fn nothing_is_moved_to_another_file_system() {
     pair.write("other/keep", "k\n");
     pair.commit_all("one");
     let _mounted = [&pair.alt, &pair.git].map(|root| Mounted::at(&root.join("other")));
-    for (moved, from) in [
-        (vec!["mv", "a", "other/a"], "a"),
-        (vec!["mv", "-f", "a", "other/a"], "a"),
-        (vec!["mv", "d", "other/d"], "d"),
-        (vec!["mv", "a", "d", "other"], "a"),
+    for (moved, from, to) in [
+        (vec!["mv", "a", "other/a"], "a", "other/a"),
+        (vec!["mv", "-f", "a", "other/a"], "a", "other/a"),
+        (vec!["mv", "d", "other/d"], "d", "other/d"),
+        (vec!["mv", "a", "d", "other"], "a", "other/a"),
     ] {
         let said = pair.same_failure(&moved, 128);
-        let crossed = format!("fatal: renaming '{from}' failed: Invalid cross-device link\n");
+        let crossed =
+            format!("fatal: renaming '{from}' to '{to}' failed: Invalid cross-device link\n");
         assert_eq!(said, crossed, "{moved:?}");
         assert_eq!(index(&pair.alt), ok(git(&pair.git, &["ls-files", "-s"])));
         for root in [&pair.alt, &pair.git] {

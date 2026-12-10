@@ -53,7 +53,8 @@ impl NativeRepo<'_> {
         }
         // what the system says of such a rename
         let crossed = std::io::Error::from_raw_os_error(18);
-        let (from, why) = (moving.from, settings::reason(&crossed));
-        Err(settings::fatal(format!("renaming '{from}' failed: {why}")))
+        let (from, to, why) = (moving.from, moving.to, settings::reason(&crossed));
+        let said = format!("renaming '{from}' to '{to}' failed: {why}");
+        Err(settings::fatal(said))
     }
 }
