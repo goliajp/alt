@@ -69,12 +69,16 @@ mod unix {
     type Shared = Arc<Held<(Store, Repository)>>;
 
     pub fn run() -> Res<()> {
-        // before any thread is started
-        let ready = Ready::taken();
         let alt_dir = std::env::args_os()
             .nth(1)
             .map(PathBuf::from)
             .ok_or("usage: altd <alt-dir>")?;
+        if alt_dir.as_os_str() == "--version" {
+            println!("alt {}", alt_cli::VERSION);
+            return Ok(());
+        }
+        // before any thread is started
+        let ready = Ready::taken();
         alt_cli::daemon_log::logged(&alt_dir.clone(), || served(alt_dir, ready))
     }
 

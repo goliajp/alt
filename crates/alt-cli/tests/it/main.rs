@@ -302,6 +302,7 @@ mod unsynced_lost;
 mod url_rewrite;
 mod usage_like_git;
 mod verify_commit;
+mod version;
 mod wire_corpus;
 mod wire_test_server;
 mod workspace;

@@ -35,7 +35,7 @@ pub use vcs::{
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
 #[derive(Parser)]
-#[command(name = "alt", version, disable_help_subcommand = true)]
+#[command(name = "alt", version = crate::VERSION, disable_help_subcommand = true)]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Command,

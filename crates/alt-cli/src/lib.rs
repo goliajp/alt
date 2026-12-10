@@ -91,3 +91,7 @@ mod git_settings;
 pub use git_settings::forget as begin_command;
 
 pub mod durable;
+
+/// The version `--version` prints: the package's, with the commit the
+/// source was at and the day it was built where those were known.
+pub const VERSION: &str = env!("ALT_VERSION");

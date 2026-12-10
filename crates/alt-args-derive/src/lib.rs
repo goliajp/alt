@@ -10,7 +10,8 @@
 //!
 //! A doc comment becomes the help text. Attributes:
 //!
-//! - `#[command(...)]` on a `Parser` struct: `name = "..."`, `version`,
+//! - `#[command(...)]` on a `Parser` struct: `name = "..."`, `version`
+//!   (the version of the package) or `version = expr`,
 //!   `about = "..."`, `disable_help_subcommand = true`; on a variant:
 //!   `name = "..."`, `hide`; on a field: `subcommand` (an `Option` of
 //!   them where the command runs without one), `flatten`

@@ -187,14 +187,13 @@ pub(crate) fn parser(input: &Input) -> Result<String, Error> {
     let members = members(fields(input)?, &mut named)?;
     let mut name = kebab(&input.name);
     let mut about = attr::doc(&input.attributes)?;
-    let mut version = "\"\"";
+    let mut version = "\"\"".to_owned();
     let mut help_subcommand = true;
     for entry in attr::entries(&input.attributes, "command")? {
         match entry.name.as_str() {
             "name" => name = entry.string()?,
             "about" => about = entry.string()?,
-            "version" if entry.enabled()? => version = "::core::env!(\"CARGO_PKG_VERSION\")",
-            "version" => {}
+            "version" => version = entry.version()?,
             "disable_help_subcommand" => help_subcommand = !entry.enabled()?,
             other => {
                 return Err(Error::new(
@@ -220,7 +219,7 @@ pub(crate) fn parser(input: &Input) -> Result<String, Error> {
         spec = named.spec(
             &input.name,
             &table(&[(name, command)], input.span)?,
-            version
+            &version
         ),
         ty = input.name,
         values = members.values,

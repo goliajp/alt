@@ -68,6 +68,9 @@ torajs-encoding.workspace = true
 alt-json.workspace = true
 alt-json-serde.workspace = true
 
+[build-dependencies]
+alt-refs.workspace = true
+
 [dev-dependencies]
 alt-precompose.workspace = true
 tiny_http.workspace = true
