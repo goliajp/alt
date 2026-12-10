@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: feat
+summary: let a command run without one of its subcommands
+author-type: human
+author: doracawl
+touched: crates/alt-args-derive/src/describe.rs
+touched: crates/alt-args-derive/src/field.rs
+touched: crates/alt-args-derive/src/generate.rs
+touched: crates/alt-args-derive/src/lib.rs
+touched: crates/alt-args/src/parse.rs
+touched: crates/alt-args/src/spec.rs
+touched: crates/alt-args/src/spec/answer.rs
+touched: crates/alt-args/src/usage.rs
