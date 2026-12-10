@@ -44,6 +44,14 @@ pub struct Branch {
     /// Emit the branch list as a stable JSON object
     #[arg(long)]
     pub json: bool,
+    /// List the remote-tracking branches after the local ones
+    #[arg(short = 'a', long = "all", id = "all_branches")]
+    pub all: bool,
+    /// List each branch with its commit and the subject of it, and how
+    /// far it is from its upstream; given twice, with the upstream's name
+    /// and where another workspace has the branch
+    #[arg(short = 'v', long = "verbose", id = "branch_verbose", action = count)]
+    pub verbose: u8,
 }
 
 impl Branch {
@@ -57,7 +65,7 @@ impl Branch {
     pub fn lists(&self) -> bool {
         let deletes = self.delete || self.delete_force;
         let renames = self.rename || self.rename_over;
-        !deletes && !renames && (self.list || self.name.is_none())
+        !deletes && !renames && (self.list || self.verbose > 0 || self.name.is_none())
     }
 }
 

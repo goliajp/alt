@@ -63,6 +63,7 @@ mod branch_delete;
 mod branch_moved;
 mod branch_start;
 mod branch_switch;
+mod branch_verbose;
 mod byte_names;
 mod calls;
 mod capability_gate;

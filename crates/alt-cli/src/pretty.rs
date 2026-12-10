@@ -23,6 +23,7 @@ mod wrap;
 
 pub(crate) use ident::{Clock, Ident};
 pub(crate) use message::subject;
+pub(crate) use pad::width;
 pub(crate) use source::Source;
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;

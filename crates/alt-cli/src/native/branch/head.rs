@@ -12,6 +12,18 @@ impl NativeRepo<'_> {
         }
     }
 
+    /// What git calls a HEAD at `head` that is on no branch: `(HEAD
+    /// detached at <name>)` while it is where it was last checked out,
+    /// `(HEAD detached from <name>)` once it moved on, `(no branch)`
+    /// where the log of HEAD tells of no checkout.
+    pub(in crate::native) fn detached_said(&self, head: ObjectId) -> Res<String> {
+        Ok(match self.detached_from(head)? {
+            Some((from, true)) => format!("(HEAD detached at {from})"),
+            Some((from, false)) => format!("(HEAD detached from {from})"),
+            None => "(no branch)".to_owned(),
+        })
+    }
+
     /// The name HEAD was last checked out by, and whether HEAD at `head`
     /// is still at what it named then: from the latest line of the log of
     /// HEAD that says `checkout: moving from <a> to <b>`, `<b>` where it

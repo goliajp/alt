@@ -18,7 +18,7 @@ pub(super) fn run<W: Write>(repo: &mut NativeRepo, args: &Branch, out: &mut W) -
         let force = args.delete_force || args.force_move;
         repo.delete_branches(names, args.remotes, force, out)?;
     } else if args.lists() {
-        repo.list_branches(names, args.remotes, args.json, out)?;
+        repo.list_branches(args, names, out)?;
     } else if args.rename || args.rename_over {
         let (old, new) = match names {
             [] => return Err(fatal("branch name required")),
@@ -27,7 +27,7 @@ pub(super) fn run<W: Write>(repo: &mut NativeRepo, args: &Branch, out: &mut W) -
             _ => return Err(fatal("too many arguments for a rename operation")),
         };
         repo.branch_rename(old, new, args.rename_over, out)?;
-    } else if args.remotes {
+    } else if args.remotes || args.all {
         return Err(fatal(
             "the -a, and -r, options to 'alt branch' do not take a branch name.\n\
              Did you mean to use: -a|-r --list <pattern>?",

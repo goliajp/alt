@@ -8,6 +8,7 @@ mod head;
 mod listed;
 mod moved;
 mod tracked;
+mod verbose;
 
 /// The branch of a remote that a local branch follows.
 pub(super) struct Followed {

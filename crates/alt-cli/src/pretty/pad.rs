@@ -132,7 +132,7 @@ fn glyphs(text: &[u8]) -> Option<Vec<(&[u8], usize)>> {
 }
 
 /// The columns `text` takes, its bytes where it is not UTF-8.
-pub(super) fn width(text: &[u8]) -> usize {
+pub(crate) fn width(text: &[u8]) -> usize {
     match glyphs(text) {
         Some(glyphs) => glyphs.iter().map(|glyph| glyph.1).sum(),
         None => text.len(),
