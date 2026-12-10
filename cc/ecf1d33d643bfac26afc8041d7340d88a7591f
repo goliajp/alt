@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare a repository of another user with git's http server, as git upload-pack serves any owner since 2.48
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/safe_directory.rs
