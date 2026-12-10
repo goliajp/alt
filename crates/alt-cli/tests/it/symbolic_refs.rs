@@ -1,7 +1,7 @@
 //! `alt symbolic-ref` with any ref beside git's: read, set and delete,
 //! and the HEAD of a remote as an import and a clone leave it.
 
-use crate::like_git::{alt, git, ok};
+use crate::like_git::{alt, fails, git, ok};
 use crate::twin::history;
 use crate::wire_test_server;
 
@@ -84,4 +84,42 @@ fn the_head_of_a_remote_is_the_one_git_has_after_an_import_and_a_clone() {
     let alt_cloned = server.path().join("alt-cloned");
     assert_eq!(ok(alt(&alt_cloned, &remote_head)), git_said);
     assert_eq!(ok(alt(&alt_cloned, &short)), "origin/main\n");
+}
+
+/// The HEAD of another workspace is kept as `HEAD` is: it is not deleted
+/// and does not point outside `refs/`. It is read, and pointed at a
+/// branch, as `HEAD` is.
+#[test]
+fn the_head_of_another_workspace_is_kept_as_head_is() {
+    let pair = crate::like_git::Pair::new();
+    pair.write("a", "a\n");
+    pair.commit_all("first");
+    ok(alt(&pair.alt, &["branch", "side"]));
+    ok(alt(&pair.alt, &["branch", "other"]));
+    let tree = pair.alt.with_file_name("alt.wt");
+    ok(alt(
+        &pair.alt,
+        &["workspace", "add", "wt", tree.to_str().unwrap(), "side"],
+    ));
+    let read = || ok(alt(&pair.alt, &["symbolic-ref", "workspaces/wt/HEAD"]));
+    assert_eq!(read(), "refs/heads/side\n");
+    for (args, said) in [
+        (
+            &["-d", "workspaces/wt/HEAD"][..],
+            "fatal: deleting 'workspaces/wt/HEAD' is not allowed\n",
+        ),
+        (
+            &["workspaces/wt/HEAD", "notrefs"],
+            "fatal: Refusing to point workspaces/wt/HEAD outside of refs/\n",
+        ),
+    ] {
+        let out = alt(&pair.alt, &[&["symbolic-ref"], args].concat());
+        assert_eq!(crate::like_git::told(&fails(out, 128)), said);
+        assert_eq!(read(), "refs/heads/side\n");
+    }
+    ok(alt(
+        &pair.alt,
+        &["symbolic-ref", "workspaces/wt/HEAD", "refs/heads/other"],
+    ));
+    assert_eq!(read(), "refs/heads/other\n");
 }

@@ -31,16 +31,18 @@ impl NativeRepo<'_> {
             name => name.to_owned(),
         };
         let old = self.store.refs.get(&name).cloned();
+        // what git keeps of its own HEAD holds for that of every workspace
+        let head = workspace::is_workspace_head(given);
         let new = match &args.target {
-            None if given == "HEAD" => {
-                return Err(fatal("deleting 'HEAD' is not allowed".to_owned()));
+            None if head => {
+                return Err(fatal(format!("deleting '{given}' is not allowed")));
             }
             None => match old {
                 Some(RefTarget::Symbolic(_)) => None,
                 _ => return Err(fatal(format!("Cannot delete {given}, not a symbolic ref"))),
             },
-            Some(target) if given == "HEAD" && !target.starts_with("refs/") => {
-                return Err(fatal("Refusing to point HEAD outside of refs/".to_owned()));
+            Some(target) if head && !target.starts_with("refs/") => {
+                return Err(fatal(format!("Refusing to point {given} outside of refs/")));
             }
             Some(target) if !ref_name_ok(target) => {
                 let said = format!("Refusing to set '{given}' to invalid ref '{target}'");

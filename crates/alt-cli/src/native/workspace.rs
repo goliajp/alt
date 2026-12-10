@@ -8,7 +8,9 @@ mod place;
 mod remove;
 mod rules;
 
-pub(super) use rules::{check_workspace_name, one_workspace_per_branch, parse_workspace_marker};
+pub(super) use rules::{
+    check_workspace_name, is_workspace_head, one_workspace_per_branch, parse_workspace_marker,
+};
 
 /// A workspace that is not made, said before anything is.
 fn refused(why: String) -> Box<dyn std::error::Error> {
