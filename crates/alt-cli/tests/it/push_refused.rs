@@ -253,7 +253,8 @@ fn a_refusal_as_json_is_json_alone_on_each_stream() {
 #[test]
 fn push_u_of_what_the_remote_has_is_refused_to_a_principal_that_may_not_write() {
     let s = served();
-    moved_behind_the_back(&s);
+    // the remote-tracking ref already where the remote has it, so no ref moves
+    s.told(&["push", "origin", "main"]);
     std::fs::write(s.pair.alt.join(".alt/policy"), "agent:alice -> read-only\n").unwrap();
     let out = crate::alt_command()
         .current_dir(&s.pair.alt)
