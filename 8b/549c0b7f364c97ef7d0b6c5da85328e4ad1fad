@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: commit -a stages what changed in the files the index has before it commits, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/commit_args.rs
+touched: crates/alt-cli/tests/it/commit_all.rs
+touched: crates/alt-cli/tests/it/main.rs
