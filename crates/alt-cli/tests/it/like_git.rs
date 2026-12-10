@@ -251,11 +251,7 @@ impl Pair {
     pub fn differs(&self, args: &[&str]) -> Option<String> {
         let (a, g) = self.run(args);
         let text = |o: &Output| String::from_utf8_lossy(&o.stdout).into_owned();
-        // git ends a command it cannot read with 129, and alt with 2
-        let ended = match (a.status.code(), g.status.code()) {
-            (Some(2), Some(129)) => true,
-            (alt, git) => alt == git,
-        };
+        let ended = a.status.code() == g.status.code();
         let same = ended && (!g.status.success() || text(&a) == text(&g));
         let told = || {
             format!(

@@ -51,7 +51,7 @@ fn whether_a_commit_leads_to_another_is_the_status() {
     let said = pair.same_failure(&["merge-base", "--is-ancestor", "abcdef1", "HEAD"], 128);
     assert_eq!(said, "fatal: Not a valid object name abcdef1\n");
     pair.same_failure(&["merge-base", "nosuch", "HEAD"], 128);
-    fails(alt(&pair.alt, &["merge-base", "main"]), 2);
+    fails(alt(&pair.alt, &["merge-base", "main"]), 129);
 }
 
 #[test]

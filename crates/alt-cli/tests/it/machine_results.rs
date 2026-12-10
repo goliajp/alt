@@ -104,7 +104,7 @@ fn usage_errors_have_a_single_machine_result() {
             &["switch", "--does-not-exist", "--json"],
             false,
         ),
-        2,
+        129,
         "usage",
     );
     assert_eq!(value["error"]["outcome"], "not_applied");
@@ -114,7 +114,7 @@ fn usage_errors_have_a_single_machine_result() {
             &["--request-id", "bad", "add", ".", "--json"],
             false,
         ),
-        2,
+        129,
         "usage",
     );
 }
@@ -217,7 +217,7 @@ fn non_utf8_argument_has_exact_bytes_without_creating_a_request() {
         .arg("--json")
         .output()
         .unwrap();
-    let value = error(&output, 2, "unsupported_path");
+    let value = error(&output, 129, "unsupported_path");
     assert_eq!(value["error"]["details"]["bytes_hex"], "61ff");
 }
 

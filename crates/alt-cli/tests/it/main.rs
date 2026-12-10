@@ -293,6 +293,7 @@ mod unconfirmed_tails;
 mod undo_add;
 mod unsynced_lost;
 mod url_rewrite;
+mod usage_like_git;
 mod verify_commit;
 mod wire_corpus;
 mod wire_test_server;

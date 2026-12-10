@@ -116,7 +116,7 @@ fn what_cannot_be_moved_is_refused_as_git_refuses_it() {
     );
     pair.remove("e/d/z");
     pair.assert_same_state();
-    fails(alt(&pair.alt, &["mv", "a"]), 2);
+    fails(alt(&pair.alt, &["mv", "a"]), 129);
 
     // with -f a file at the new name is written over, with -k a source
     // that cannot be moved is passed over

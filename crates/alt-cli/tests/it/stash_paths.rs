@@ -147,7 +147,7 @@ fn hunks_picked_one_by_one_are_said_not_to_be_supported() {
         &["stash", "push", "-p"],
         &["stash", "push", "--patch", "--", "a"],
     ] {
-        let said = fails(alt(&pair.alt, args), 2);
+        let said = fails(alt(&pair.alt, args), 129);
         assert!(said.contains("stash push -p is not supported"), "{said}");
     }
     assert_eq!((files(&pair.alt), index(&pair.alt)), (before, staged));

@@ -161,7 +161,7 @@ fn a_command_that_writes_and_the_full_check_do_not_read_past_damage() {
     fs::write(dir.join("b.txt"), "b\n").unwrap();
     for args in [&["add", "b.txt"][..], &["commit", "-m", "x"], &["fsck"]] {
         let out = past(dir, args);
-        assert_eq!(out.status.code(), Some(2), "{args:?}: {out:?}");
+        assert_eq!(out.status.code(), Some(129), "{args:?}: {out:?}");
         assert!(stderr(&out).contains("ALT_READ_PAST_DAMAGE"), "{out:?}");
     }
     assert!(files(&dir.join(".alt")) == before);

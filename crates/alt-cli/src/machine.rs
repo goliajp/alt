@@ -1,8 +1,6 @@
 //! Shared command parsing and machine failure results for direct and daemon use.
 
-use std::ffi::OsString;
-
-use alt_args::{ErrorKind, Matches, Parser};
+use alt_args::Matches;
 use alt_json::{Value, json};
 
 use crate::{cli::Cli, daemon::Response};
@@ -10,6 +8,10 @@ pub use kinds::{PATHS_FAILED, PATHS_IGNORED, PATHS_UNKNOWN, REFUSED_AS_SAID};
 
 mod bindings;
 mod kinds;
+mod read;
+
+use read::matches_json;
+pub use read::parse;
 
 #[derive(Debug, Clone)]
 pub struct Failure {
@@ -45,9 +47,11 @@ impl Failure {
         }
     }
 
+    /// A command line that is not understood, which ends as git ends one:
+    /// with status 129.
     pub fn usage(message: impl Into<String>) -> Self {
         Self {
-            exit_code: 2,
+            exit_code: 129,
             next_action: "Correct the arguments and submit a new request",
             ..Self::refusal("usage", message)
         }
@@ -110,49 +114,6 @@ pub struct Parsed {
     pub cli: Cli,
     matches: Matches,
     pub json: bool,
-}
-
-/// Parse without exiting or writing to inherited streams. An error path keeps
-/// non-UTF-8 argument bytes distinct from the display string.
-pub fn parse(args: Vec<OsString>) -> Result<Parsed, Response> {
-    let json_mode = args
-        .iter()
-        .take_while(|a| *a != "--")
-        .any(|a| a == "--json");
-    let mut words = Vec::with_capacity(args.len());
-    for (index, arg) in args.into_iter().enumerate() {
-        match arg.into_string() {
-            Ok(word) => words.push(word),
-            Err(arg) => {
-                let mut failure = Failure::usage("non-UTF-8 arguments are not supported");
-                failure.kind = "unsupported_path";
-                *failure.details = json!({
-                    "argument_index": index,
-                    "bytes_hex": hex(arg.as_encoded_bytes()),
-                    "encoding": "os_bytes",
-                });
-                return Err(failure.response(json_mode, None));
-            }
-        }
-    }
-    let words = crate::log_count::with_count_option(words);
-    let matches = alt_args::parse(Cli::command(), words).map_err(|error| match error.kind {
-        ErrorKind::Help | ErrorKind::Version => Response {
-            exit_code: 0,
-            stdout: error.to_string().into_bytes(),
-            stderr: Vec::new(),
-        },
-        ErrorKind::Usage => Failure::usage(error.to_string()).response(json_mode, None),
-    })?;
-    Ok(Parsed {
-        cli: Cli::from_matches(&matches),
-        json: matches_json(&matches),
-        matches,
-    })
-}
-
-fn matches_json(matches: &Matches) -> bool {
-    matches.flag("json") || matches.subcommand().is_some_and(matches_json)
 }
 
 pub fn hex(bytes: &[u8]) -> String {
@@ -352,6 +313,7 @@ pub fn finish(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::ffi::OsString;
 
     #[test]
     fn inherited_json_flags_keep_stable_request_bindings_without_panicking() {
@@ -404,7 +366,7 @@ mod tests {
         ])
         .err()
         .unwrap();
-        assert_eq!(response.exit_code, 2);
+        assert_eq!(response.exit_code, 129);
         assert!(response.stdout.is_empty());
         let value: Value = alt_json::from_slice(&response.stderr).unwrap();
         assert_eq!(value["error"]["details"]["bytes_hex"], "61ff");

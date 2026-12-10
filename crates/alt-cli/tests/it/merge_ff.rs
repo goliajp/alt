@@ -88,7 +88,7 @@ fn no_ff_and_ff_only_together_are_refused() {
     let pair = ahead("feat");
     fails(
         alt(&pair.alt, &["merge", "--no-ff", "--ff-only", "feat"]),
-        2,
+        129,
     );
 }
 

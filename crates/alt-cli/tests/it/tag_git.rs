@@ -49,7 +49,7 @@ fn tags_are_listed_by_name_and_by_pattern() {
     );
     // more than a name and a commit only where the tags are listed
     let (a, _) = pair.run(&["tag", "one", "main", "more"]);
-    assert_eq!(a.status.code(), Some(2));
+    assert_eq!(a.status.code(), Some(129));
     assert_eq!(pair.same(&["tag", "-l", "v[[:digit:]]*"]), "v1\nv10\n");
     assert_eq!(
         pair.same(&["tag", "-l", "[[:alpha:]]nn", "*[![:alnum:]]r-[[:digit:]]"]),
