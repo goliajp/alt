@@ -40,7 +40,11 @@ pub(super) fn run<W: Write>(repo: &mut NativeRepo, args: &Branch, out: &mut W) -
         };
         let track = match (args.track.as_deref(), args.no_track) {
             (Some("inherit"), _) => Track::Inherit,
-            (Some(_), _) => Track::Direct,
+            (Some("direct"), _) => Track::Direct,
+            (Some(_), _) => {
+                let said = "error: option `--track' expects \"direct\" or \"inherit\"\n";
+                return Err(crate::native::said::refused(said, 129));
+            }
             (None, true) => Track::Never,
             (None, false) => Track::Auto,
         };
