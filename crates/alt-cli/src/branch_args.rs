@@ -152,4 +152,13 @@ pub struct Push {
     /// Emit a structured JSON result instead of the human view
     #[arg(long)]
     pub json: bool,
+    /// Delete the refs of the remote named, instead of pushing to them
+    #[arg(short = 'd', long = "delete", id = "push_delete")]
+    pub delete: bool,
+    /// Push every tag as well as what the refspecs name
+    #[arg(long = "tags", id = "push_tags")]
+    pub tags: bool,
+    /// Have each branch pushed follow the branch it was pushed to
+    #[arg(short = 'u', long = "set-upstream", id = "set_upstream")]
+    pub set_upstream: bool,
 }

@@ -156,10 +156,12 @@ fn alt_push_is_idempotent_when_local_did_not_move() {
     );
 
     ok("alt push (1)", alt(root, &["push", "origin"]));
-    let stdout2 = ok("alt push (2)", alt(root, &["push", "origin"]));
-    assert!(
-        stdout2.contains("up to date"),
-        "second push should be a no-op: {stdout2}"
+    let again = alt(root, &["push", "origin"]);
+    let said = String::from_utf8_lossy(&again.stderr).into_owned();
+    ok("alt push (2)", again);
+    assert_eq!(
+        said, "Everything up-to-date\n",
+        "second push should be a no-op"
     );
 }
 

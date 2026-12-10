@@ -60,9 +60,12 @@ mod path_gate;
 pub mod pathspec;
 mod prompt;
 mod push;
+mod push_after;
 mod push_pack;
 mod push_report;
+mod push_said;
 mod push_signed;
+mod push_spec;
 use op_log::render_op_log_json;
 pub mod notes;
 mod object_format;
@@ -652,8 +655,8 @@ impl<'a> NativeRepo<'a> {
     fn ensure_fast_forward(&self, changes: &[RefChange]) -> Res<()> {
         for c in changes {
             let nff = match (&c.old, &c.new) {
-                // delete a ref that exists on the remote
-                (Some(_), None) => true,
+                // git deletes a ref of the remote without -f
+                (Some(_), None) => false,
                 // create / symref — nothing on the remote to overwrite
                 (None, _) => false,
                 (Some(RefTarget::Symbolic(_)), _) | (_, Some(RefTarget::Symbolic(_))) => false,
@@ -1825,57 +1828,6 @@ impl RefSpec {
             .strip_prefix(&self.src_prefix)?
             .strip_suffix(&self.src_suffix)?;
         Some(format!("{}{}{}", self.dst_prefix, mid, self.dst_suffix))
-    }
-}
-
-/// A single `<src>[:<dst>]` push spec, optionally prefixed with `+` (or
-/// pushed under `-f`) to allow a non-fast-forward server-side update.
-/// Wildcards aren't supported yet — explicit refspecs only.
-struct PushSpec {
-    src: String,
-    dst: String,
-    #[allow(dead_code)]
-    force: bool,
-}
-
-impl PushSpec {
-    fn parse(s: &str, force_flag: bool) -> Res<Self> {
-        let (force, rest) = match s.strip_prefix('+') {
-            Some(r) => (true, r),
-            None => (false, s),
-        };
-        let (src, dst) = match rest.split_once(':') {
-            Some((s, d)) => (s, d),
-            None => (rest, rest),
-        };
-        if src.is_empty() || dst.is_empty() {
-            return Err(format!("malformed push refspec '{s}'").into());
-        }
-        Ok(PushSpec {
-            src: src.to_owned(),
-            dst: dst.to_owned(),
-            force: force || force_flag,
-        })
-    }
-}
-
-/// Expand a short ref name to its full local form: `main` →
-/// `refs/heads/main`. Already-qualified names pass through.
-fn canonicalise_local_ref(name: &str) -> String {
-    if name.starts_with("refs/") || name == "HEAD" {
-        name.to_owned()
-    } else {
-        format!("refs/heads/{name}")
-    }
-}
-
-/// Same DWIM but for the destination side: a remote `<branch>` becomes
-/// `refs/heads/<branch>` (push never targets `refs/remotes/...`).
-fn canonicalise_remote_ref(name: &str) -> String {
-    if name.starts_with("refs/") {
-        name.to_owned()
-    } else {
-        format!("refs/heads/{name}")
     }
 }
 

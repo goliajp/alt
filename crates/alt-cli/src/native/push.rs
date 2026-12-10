@@ -1,6 +1,7 @@
 //! `alt push`: the refs a refspec selects sent to a remote, or with
 //! `--dry-run` what would be sent, said as git says it.
 
+use super::push_spec::{self, PushSpec, canonicalise_local_ref, canonicalise_remote_ref};
 use super::*;
 
 impl NativeRepo<'_> {
@@ -50,17 +51,34 @@ impl NativeRepo<'_> {
         let pushee = push_signed::pushee(&ad, &transport.wire, self.signs_pushes()?)?;
         let signed_for = server_nonce.as_deref().zip(pushee.as_deref());
 
-        let (parsed, updates) = self.push_updates(&args.refspecs, force, &ad)?;
+        let url = alt_wire_http::without_password(&remote.url);
+        let tags = self.store.refs.iter().map(|(name, _)| name);
+        let tags = tags
+            .filter(|name| name.starts_with("refs/tags/"))
+            .map(str::to_owned);
+        let parsed = PushSpec::asked(args, tags, || self.head_branch())?;
+        let updates = self.push_updates(&parsed, &ad, &url)?;
         // a dry run is held to the local policy as a push is
         let changes = self.push_allowed(&updates, args.dry_run)?;
+        let all = updates.clone();
+        let asked: Vec<_> = parsed
+            .iter()
+            .map(|spec| match spec.src.is_empty() {
+                true => (spec.force, String::new()),
+                false => (spec.force, canonicalise_local_ref(&spec.src)),
+            })
+            .zip(&all)
+            .collect();
+        let upstreams: Vec<_> = asked
+            .iter()
+            .map(|((_, src), u)| (src.clone(), (*u).clone()))
+            .collect();
         if args.dry_run {
-            let url = alt_wire_http::without_password(&remote.url);
-            let listed: Vec<_> = parsed
-                .iter()
-                .map(|spec| (spec.force, canonicalise_local_ref(&spec.src)))
-                .zip(&updates)
-                .collect();
-            return self.push_dry_run(&url, &listed, json, out);
+            self.push_dry_run(&url, &asked, json, out)?;
+            if args.set_upstream && !json {
+                self.set_upstreams(remote_name, &upstreams, true, out)?;
+            }
+            return Ok(());
         }
 
         // a ref the server already has at the pushed value is left out of
@@ -68,7 +86,13 @@ impl NativeRepo<'_> {
         let (current, updates): (Vec<_>, Vec<_>) =
             updates.into_iter().partition(|u| u.old == u.new);
         if updates.is_empty() {
-            return push_report::render(out, json, remote_name, (0, 0), &[], &current);
+            if args.set_upstream {
+                self.set_upstreams(remote_name, &upstreams, false, out)?;
+            }
+            return match json {
+                true => push_report::render(out, json, remote_name, (0, 0), &[], &current),
+                false => self.push_told(&url, &asked, &[]),
+            };
         }
         let local_tips: Vec<ObjectId> = updates.iter().filter_map(|u| u.new).collect();
 
@@ -129,17 +153,29 @@ impl NativeRepo<'_> {
         if let Err(reason) = &report.unpack {
             return Err(format!("server rejected push: unpack {reason}").into());
         }
-        push_report::render(
-            out,
-            json,
-            remote_name,
-            (outgoing.len(), pack_bytes.len()),
-            &report.commands,
-            &current,
-        )?;
+        let sent = (outgoing.len(), pack_bytes.len());
+        match json {
+            true => push_report::render(out, json, remote_name, sent, &report.commands, &current)?,
+            false => self.push_told(&url, &asked, &report.commands)?,
+        }
+        self.track_pushed(remote, &updates, &report.commands)?;
+        if args.set_upstream {
+            let took = |name: &str| {
+                let ok = |s: &alt_wire::CommandStatus| matches!(s, alt_wire::CommandStatus::Ok(n) if n == name);
+                report.commands.iter().any(ok) || current.iter().any(|u| u.name == name)
+            };
+            let took: Vec<_> = upstreams
+                .into_iter()
+                .filter(|(_, u)| took(&u.name))
+                .collect();
+            self.set_upstreams(remote_name, &took, false, out)?;
+        }
         let ng = |s: &alt_wire::CommandStatus| matches!(s, alt_wire::CommandStatus::Ng { .. });
         if report.commands.iter().any(ng) {
-            return Err("server rejected one or more refs".into());
+            return Err(match json {
+                true => "server rejected one or more refs".into(),
+                false => push_said::failed_to_push(&url),
+            });
         }
         Ok(())
     }
@@ -175,31 +211,34 @@ impl NativeRepo<'_> {
         Ok(changes)
     }
 
-    /// The refspecs `refspecs` resolve to, the current branch where none
-    /// are given, each with the update of the ref of the server `ad`
-    /// lists it would ask for.
+    /// The update of the ref of the server `ad` lists that each spec of
+    /// `parsed` would ask for. A deletion of a ref the server does not
+    /// have fails the push as git's does, before anything is sent.
     fn push_updates(
         &self,
-        refspecs: &[String],
-        force: bool,
+        parsed: &[PushSpec],
         ad: &alt_wire::V1RefAdvertisement,
-    ) -> Res<(Vec<PushSpec>, Vec<alt_wire::RefUpdate>)> {
-        let parsed = if refspecs.is_empty() {
-            let branch = self.head_branch()?;
-            vec![PushSpec {
-                src: branch.clone(),
-                dst: branch,
-                force,
-            }]
-        } else {
-            refspecs
-                .iter()
-                .map(|s| PushSpec::parse(s, force))
-                .collect::<Result<_, _>>()?
-        };
-
+        url: &str,
+    ) -> Res<Vec<alt_wire::RefUpdate>> {
         let mut updates: Vec<alt_wire::RefUpdate> = Vec::new();
-        for spec in &parsed {
+        for spec in parsed {
+            if spec.src.is_empty() {
+                let Some(name) = push_spec::deleted_ref(&spec.dst, ad) else {
+                    let said = format!(
+                        "error: unable to delete '{}': remote ref does not exist\n",
+                        spec.dst
+                    );
+                    crate::diagnostics::emit(said.as_bytes())?;
+                    return Err(push_said::failed_to_push(url));
+                };
+                let old = ad.refs.get(&name).copied();
+                updates.push(alt_wire::RefUpdate {
+                    old,
+                    new: None,
+                    name,
+                });
+                continue;
+            }
             let src_full = canonicalise_local_ref(&spec.src);
             let dst_full = canonicalise_remote_ref(&spec.dst);
             let new = match self.store.refs.get(&src_full) {
@@ -218,99 +257,6 @@ impl NativeRepo<'_> {
                 name: dst_full,
             });
         }
-        Ok((parsed, updates))
+        Ok(updates)
     }
-
-    /// `push --dry-run`: what a push of `updates`, each with whether it is
-    /// forced and the local ref it is from, would do, in git's words on
-    /// stderr, or as JSON. Nothing is sent; a push that would be refused
-    /// fails as git's does.
-    fn push_dry_run(
-        &self,
-        url: &str,
-        updates: &[((bool, String), &alt_wire::RefUpdate)],
-        json: bool,
-        out: &mut impl Write,
-    ) -> Res<()> {
-        let abbrev = self.store.odb.abbrev()?;
-        let width = 2 * abbrev.min_len() + 3;
-        let (mut said, mut listed, mut refused) = (String::new(), Vec::new(), false);
-        for ((force, src), update) in updates {
-            let dst = update.name.as_str();
-            let new = update.new.expect("a push names what it sends");
-            let shown = |oid: &ObjectId| abbrev.of(oid);
-            let (flag, summary, status, note) = match update.old {
-                Some(old) if old == new => continue,
-                None => {
-                    let what = match dst {
-                        _ if dst.starts_with("refs/heads/") => "[new branch]",
-                        _ if dst.starts_with("refs/tags/") => "[new tag]",
-                        _ => "[new reference]",
-                    };
-                    ('*', what.to_owned(), "new", "")
-                }
-                Some(old) => match (self.try_is_ancestor(old, new)?, force) {
-                    (Some(true), _) => {
-                        let summary = format!("{}..{}", shown(&old)?, shown(&new)?);
-                        (' ', summary, "fast-forward", "")
-                    }
-                    (_, true) => {
-                        let summary = format!("{}...{}", shown(&old)?, shown(&new)?);
-                        ('+', summary, "forced", " (forced update)")
-                    }
-                    (Some(false), false) => {
-                        refused = true;
-                        (
-                            '!',
-                            "[rejected]".to_owned(),
-                            "rejected",
-                            " (non-fast-forward)",
-                        )
-                    }
-                    (None, false) => {
-                        refused = true;
-                        ('!', "[rejected]".to_owned(), "rejected", " (fetch first)")
-                    }
-                },
-            };
-            let (src, dst) = (short_ref(src), short_ref(dst));
-            said += &format!(" {flag} {summary:<width$} {src} -> {dst}{note}\n");
-            listed.push((update.name.as_str(), status));
-        }
-        if json {
-            use crate::json::Json;
-            let refs = listed.iter().map(|(name, status)| {
-                Json::Object(vec![
-                    ("name", Json::str(*name)),
-                    ("status", Json::str(*status)),
-                ])
-            });
-            let fields = vec![
-                ("url", Json::str(url)),
-                ("dry_run", Json::Bool(true)),
-                ("refs", Json::Array(refs.collect())),
-            ];
-            crate::json::emit(out, fields)?;
-        } else if listed.is_empty() {
-            crate::diagnostics::emit(b"Everything up-to-date\n")?;
-        } else {
-            crate::diagnostics::emit(format!("To {url}\n{said}").as_bytes())?;
-        }
-        match refused {
-            true => Err(said::refused(
-                &format!("error: failed to push some refs to '{url}'\n"),
-                1,
-            )),
-            false => Ok(()),
-        }
-    }
-}
-
-/// A ref as git names it where it says what a push does: without
-/// `refs/heads/`, `refs/tags/` or `refs/remotes/`.
-fn short_ref(full: &str) -> &str {
-    ["refs/heads/", "refs/tags/", "refs/remotes/"]
-        .iter()
-        .find_map(|prefix| full.strip_prefix(prefix))
-        .unwrap_or(full)
 }

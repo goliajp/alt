@@ -80,6 +80,9 @@ const LATER: &[&str] = &[
     "status_branch",
     "all_branches",
     "branch_verbose",
+    "push_delete",
+    "push_tags",
+    "set_upstream",
 ];
 
 /// The argument values a durable request is bound to. Stored bindings are
