@@ -1456,6 +1456,24 @@ impl RefSpec {
         }
     }
 
+    /// The spec with a short name of its source made the full name of
+    /// the ref of `server_refs` it names, as git finds it.
+    fn named_in(self, server_refs: &[alt_wire::RefRecord]) -> Self {
+        let short = &self.src_prefix;
+        if self.wildcard || short.starts_with("refs/") || short == "HEAD" {
+            return self;
+        }
+        let rules = ["refs/", "refs/tags/", "refs/heads/", "refs/remotes/"];
+        let named = rules.iter().map(|at| format!("{at}{short}"));
+        let found = named
+            .chain([format!("refs/remotes/{short}/HEAD")])
+            .find(|full| server_refs.iter().any(|r| &r.name == full));
+        match found {
+            Some(src_prefix) => Self { src_prefix, ..self },
+            None => self,
+        }
+    }
+
     /// Map a server ref name to its local destination, or `None` if the
     /// ref doesn't match this spec.
     fn map(&self, server_ref: &str) -> Option<String> {

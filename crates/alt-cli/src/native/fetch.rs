@@ -61,6 +61,10 @@ impl NativeRepo<'_> {
         let url = self.store.git_view()?.rewrite_url(&remote.url)?;
         let mut source = Source::open(Some(&remote.name), &url)?;
         let server_refs = source.refs()?;
+        let explicit: Vec<RefSpec> = explicit
+            .into_iter()
+            .map(|spec| spec.named_in(&server_refs))
+            .collect();
 
         let wanted = self.wanted(remote_name, &server_refs, &explicit, &configured)?;
         self.ensure_not_fetched_into_head(&wanted)?;
