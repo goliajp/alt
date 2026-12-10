@@ -65,7 +65,7 @@ fn unix(started: &mut std::process::Command, command: &Command) {
     if handed.is_empty() && others.is_empty() {
         return;
     }
-    let closed = |fd, flag| {
+    let closed = |fd: crate::sys::c_int, flag: crate::sys::c_int| {
         // SAFETY: fcntl takes no pointers and may be called between fork
         // and exec
         match unsafe { crate::sys::fcntl(fd, crate::sys::F_SETFD, flag) } {
