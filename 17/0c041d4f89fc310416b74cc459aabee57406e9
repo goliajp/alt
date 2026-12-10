@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: take the branch name with unwrap_or and box the transport of a wire source
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/diff/committed.rs
+touched: crates/alt-cli/src/native/fetch_source.rs
