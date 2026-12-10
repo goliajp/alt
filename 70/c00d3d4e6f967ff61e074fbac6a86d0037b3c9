@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: try a pathspec with a wildcard on every name after one it matched whole
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/pathspec/spec.rs
+touched: crates/alt-cli/tests/it/add_star.rs
