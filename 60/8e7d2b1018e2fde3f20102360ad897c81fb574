@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: make task scratch directories under TMPDIR rather than HOME
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_delivery.rs
+touched: crates/alt-cli/tests/it/task_runner.rs
+touched: crates/alt-delivery/src/tests.rs
