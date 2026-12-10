@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: feat
+summary: show the status of the paths given, and -s
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/status.rs
+touched: crates/alt-cli/src/native/status/long.rs
+touched: crates/alt-cli/src/native/status/porcelain.rs
+touched: crates/alt-cli/src/native/status/within.rs
+touched: crates/alt-cli/src/status_args.rs
+touched: crates/alt-cli/src/worktree_args.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/mv_rename.rs
+touched: crates/alt-cli/tests/it/readers/commands.rs
+touched: crates/alt-cli/tests/it/status_paths.rs
