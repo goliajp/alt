@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare rev-parse in the corpus sweep on the imported store alone, as rev-parse refuses a git repository
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/corpus_cli.rs
