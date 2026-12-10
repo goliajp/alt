@@ -1,0 +1,13 @@
+schema: alt-meta/1
+summary: 
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/push.rs
+touched: crates/alt-cli/src/native/push_after.rs
+touched: crates/alt-cli/src/native/push_report.rs
+touched: crates/alt-cli/src/native/push_said.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/push_forms.rs
+touched: crates/alt-cli/tests/it/push_policy.rs
+touched: crates/alt-cli/tests/it/push_refused.rs
