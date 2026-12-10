@@ -105,7 +105,7 @@ impl NativeRepo<'_> {
             .cloned()
             .partition(|u| u.old == u.new);
         // a dry run is held to the local policy as a push is
-        self.push_allowed(&updates, args.dry_run, args.set_upstream)?;
+        self.push_allowed(&updates, args.dry_run)?;
         let upstreams: Vec<_> = asked
             .iter()
             .filter(|(_, line)| line.as_ref().is_none_or(|l| l.refusal.is_none()))
@@ -226,15 +226,8 @@ impl NativeRepo<'_> {
     /// through: the principal may write, force where it does and push to
     /// those branches. This runs before anything goes on the wire, so a
     /// forbidden push leaks no pack; the server still holds to its own
-    /// policy. A `dry_run` takes no lock, as it writes nothing; with
-    /// `set_upstream` a push writes the configuration even where no ref
-    /// moves.
-    fn push_allowed(
-        &mut self,
-        updates: &[alt_wire::RefUpdate],
-        dry_run: bool,
-        set_upstream: bool,
-    ) -> Res<()> {
+    /// policy. A `dry_run` takes no lock, as it writes nothing.
+    fn push_allowed(&mut self, updates: &[alt_wire::RefUpdate], dry_run: bool) -> Res<()> {
         let changes: Vec<RefChange> = updates
             .iter()
             .filter(|u| u.old != u.new)
@@ -247,7 +240,6 @@ impl NativeRepo<'_> {
         match (dry_run, changes.is_empty()) {
             (true, false) => self.ensure_not_read_only("push")?,
             (false, false) => self.ensure_writable("push")?,
-            (false, true) if set_upstream => self.ensure_writable("push")?,
             _ => {}
         }
         if !changes.is_empty() {
