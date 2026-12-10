@@ -36,7 +36,9 @@ impl NativeRepo<'_> {
                 let why = [
                     b"error: '",
                     &dir[..],
-                    b"' does not have a commit checked out\n",
+                    b"' does not have a commit checked out\nerror: unable to index file '",
+                    &dir[..],
+                    b"'\n",
                 ];
                 crate::diagnostics::emit(&why.concat())?;
                 return Err(settings::fatal("adding files failed".into()));

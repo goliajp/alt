@@ -5,6 +5,7 @@ mod add_conflict;
 mod add_hidden;
 mod add_ignore;
 mod add_modes;
+mod add_nested;
 mod add_paths;
 mod add_renormalize;
 mod add_star;
