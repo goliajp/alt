@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: say as git does that the working directory cannot be read
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/machine/kinds.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/tests/it/workspace_remove.rs
