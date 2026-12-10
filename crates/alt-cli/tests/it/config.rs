@@ -55,10 +55,22 @@ fn config_reads_a_single_key() {
 fn config_missing_key_fails() {
     let tmp = alt_os::temp::tempdir().unwrap();
     setup(tmp.path());
-    let out = alt(tmp.path(), &["config", "nope.key"]);
-    assert!(!out.status.success());
-    let err = String::from_utf8_lossy(&out.stderr);
-    assert!(err.contains("not set"), "got: {err}");
+    // as git's: 1 and nothing said, with --get as without
+    for args in [
+        &["config", "nope.key"][..],
+        &["config", "--get", "nope.key"],
+    ] {
+        let out = alt(tmp.path(), args);
+        assert_eq!(out.status.code(), Some(1), "{args:?}");
+        assert!(
+            out.stdout.is_empty() && out.stderr.is_empty(),
+            "{args:?}: {out:?}"
+        );
+    }
+    assert_eq!(
+        ok(alt(tmp.path(), &["config", "--get", "user.name"])),
+        "Tester\n"
+    );
 }
 
 #[test]
@@ -105,10 +117,10 @@ fn config_unset_removes_the_key() {
 fn config_unset_missing_key_fails() {
     let tmp = alt_os::temp::tempdir().unwrap();
     setup(tmp.path());
+    // as git's: 5 and nothing said
     let out = alt(tmp.path(), &["config", "--unset", "nope.key"]);
-    assert!(!out.status.success());
-    let err = String::from_utf8_lossy(&out.stderr);
-    assert!(err.contains("not set"), "got: {err}");
+    assert_eq!(out.status.code(), Some(5));
+    assert!(out.stdout.is_empty() && out.stderr.is_empty(), "{out:?}");
 }
 
 #[test]

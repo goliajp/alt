@@ -83,6 +83,7 @@ const LATER: &[&str] = &[
     "push_delete",
     "push_tags",
     "set_upstream",
+    "get",
 ];
 
 /// The argument values a durable request is bound to. Stored bindings are

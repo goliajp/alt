@@ -44,6 +44,9 @@ pub struct Config {
     /// Add the value to those the key has
     #[arg(long, conflicts_with_all = ["unset", "unset_all", "list"])]
     pub add: bool,
+    /// Read the key, as without it
+    #[arg(long, conflicts_with_all = ["unset", "unset_all", "list", "add", "replace_all"])]
+    pub get: bool,
 }
 
 /// What is done about a variable the file sets more than once.
@@ -76,10 +79,10 @@ pub fn run(repo: &Repository, args: &Config, out: &mut impl Write) -> Res<()> {
         _ => Several::Refused,
     };
     if let Some(key) = &args.unset {
-        return unset_one(repo, key, Several::Refused, out);
+        return unset_one(repo, key, Several::Refused);
     }
     if let Some(key) = &args.unset_all {
-        return unset_one(repo, key, Several::Replaced, out);
+        return unset_one(repo, key, Several::Replaced);
     }
     let (key, value, list) = (args.key.as_deref(), args.value.as_deref(), args.list);
     if list {
@@ -88,14 +91,16 @@ pub fn run(repo: &Repository, args: &Config, out: &mut impl Write) -> Res<()> {
     let Some(key) = key else {
         return Err("usage: alt config <key> [<value>] | --list | --unset <key>".into());
     };
-    if let Some(new_value) = value {
-        return set_one(repo, key, new_value, how, out);
+    if let Some(new_value) = value.filter(|_| !args.get) {
+        return set_one(repo, key, new_value, how);
     }
     let cfg = crate::git_settings::repository(repo)?;
     let (section, subsection, name) = split_key(key)?;
-    let value = cfg
-        .get_str(&section, subsection.as_deref(), &name)
-        .ok_or_else(|| format!("'{key}' not set"))?;
+    // a key that is not set ends the command with 1 and says nothing, as
+    // git's does: scripts tell it from a value that way
+    let Some(value) = cfg.get_str(&section, subsection.as_deref(), &name) else {
+        return Err(crate::native::said::refused("", 1));
+    };
     out.write_all(value.as_ref())?;
     out.write_all(b"\n")?;
     Ok(())
@@ -113,17 +118,9 @@ fn ensure_settable(key: &str) -> Res<()> {
     Ok(())
 }
 
-fn set_one(
-    repo: &Repository,
-    key: &str,
-    value: &str,
-    how: Several,
-    out: &mut impl Write,
-) -> Res<()> {
+fn set_one(repo: &Repository, key: &str, value: &str, how: Several) -> Res<()> {
     ensure_settable(key)?;
-    set_as(repo, key, value, how)?;
-    writeln!(out, "set {key} = {value}")?;
-    Ok(())
+    set_as(repo, key, value, how)
 }
 
 /// Rewrites the store's own file as `edit` makes it of its text, under
@@ -200,7 +197,7 @@ pub(crate) fn rename_section(repo: &Repository, section: &str, from: &str, to: &
     })
 }
 
-fn unset_one(repo: &Repository, key: &str, how: Several, out: &mut impl Write) -> Res<()> {
+fn unset_one(repo: &Repository, key: &str, how: Several) -> Res<()> {
     ensure_settable(key)?;
     let (section, subsection, name) = split_key(key)?;
     let named = Name {
@@ -225,9 +222,9 @@ fn unset_one(repo: &Repository, key: &str, how: Several, out: &mut impl Write) -
             let whose = "is set by the imported git configuration, which stays as it is";
             return Err(format!("'{key}' {whose}; `alt config {key} <value>` overrides it").into());
         }
-        return Err(format!("'{key}' not set").into());
+        // as git's: nothing said, and 5
+        return Err(crate::native::said::refused("", 5));
     }
-    writeln!(out, "unset {key}")?;
     Ok(())
 }
 
