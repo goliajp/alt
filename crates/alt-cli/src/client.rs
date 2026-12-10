@@ -249,8 +249,11 @@ mod imp {
         if matches!(way, started::Way::Held) {
             return None;
         }
-        // one that could not start is not started over and over
-        if started::cannot_start() {
+        // one that could not start is not started over and over, nor one
+        // whose socket would be in a directory that is not this user's alone
+        let refused = daemon_meta::address(sock)
+            .is_err_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied);
+        if refused || started::cannot_start() {
             return None;
         }
         let stream = started::started(alt_dir, sock);
