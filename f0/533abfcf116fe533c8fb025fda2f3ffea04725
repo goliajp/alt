@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: switch to a branch that is not there ends with 128 as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/switch.rs
