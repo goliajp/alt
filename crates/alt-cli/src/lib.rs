@@ -73,6 +73,7 @@ pub mod rev_parse;
 pub mod runner;
 pub mod sequence_args;
 pub mod shell;
+pub mod status_args;
 pub mod symbolic_ref;
 mod tree_changes;
 pub mod workers;

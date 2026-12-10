@@ -114,7 +114,7 @@ pub enum Command {
     /// Show the working tree status
     Status {
         #[command(flatten)]
-        args: worktree_args::Status,
+        args: crate::status_args::Status,
     },
     /// List, create, or delete branches
     Branch(branch_args::Branch),

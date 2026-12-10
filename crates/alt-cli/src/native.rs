@@ -90,7 +90,7 @@ mod signature;
 mod stash;
 mod tags;
 pub use stash::{StashPush, Stashing};
-mod status;
+pub mod status;
 mod switch;
 pub use switch::Create;
 mod task;

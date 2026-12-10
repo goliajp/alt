@@ -144,11 +144,14 @@ pub(crate) fn a_link_is_another_name(pair: &Pair) {
     for root in [&pair.alt, &pair.git] {
         assert!(root.join("linked").is_file() && root.join("second").is_file());
     }
+    // the index holds the content under the new name alone, which status
+    // shows as git does, as a rename
     let said = ok(alt(&pair.alt, &["status"]));
-    assert!(
-        said.contains("new file:   second") && said.contains("Untracked files:\n\tlinked"),
-        "{said}"
-    );
+    let git_said = ok(crate::like_git::git(&pair.git, &["status"]));
+    for said in [&said, &git_said] {
+        assert!(said.contains("\trenamed:    linked -> second\n"), "{said}");
+        assert!(said.contains("\tlinked\n"), "{said}");
+    }
 }
 
 #[test]

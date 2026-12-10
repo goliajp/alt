@@ -1544,12 +1544,16 @@ Options:
 ### alt status
 Show the working tree status
 
-Usage: alt status [OPTIONS]
+Usage: alt status [OPTIONS] [PATHS]...
+
+Arguments:
+  [PATHS]...  Paths to show the status of; `.` is the directory the command runs in
 
 Options:
   -u, --untracked-files[=<MODE>]  Which untracked files to show: `no`, `normal` (a directory with nothing tracked in it as one path) or `all`, or a boolean for `normal` or `no`; `all` when the option is given without a mode, and without the option what `status.showUntrackedFiles` sets
       --json                      Emit a stable JSON object instead of the human-readable view
       --porcelain[=<VERSION>]     One line for each path, as git's porcelain format `v1` has it: two letters for the index and the files, then its name from the root [possible values: v1, 1]
+  -s, --short                     One line for each path, as git's short format has it: two letters for the index and the files, then its name from where the command runs
       --no-stat                   Read every tracked file and compare what it holds, instead of taking a file for unchanged while its size and times are those last recorded for it; what is recorded is made anew from what is read
       --workspace <WORKSPACE>     Operate in the named parallel workspace instead of the default one
       --request-id <HEX>          Stable request identity for a write in an existing native repository
