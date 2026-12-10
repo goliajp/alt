@@ -49,6 +49,7 @@ mod log_format;
 mod log_json;
 mod log_names;
 mod log_range;
+pub mod ls_files;
 pub mod machine;
 pub mod merge_base;
 pub mod meta;

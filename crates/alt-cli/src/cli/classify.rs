@@ -14,6 +14,7 @@ pub fn is_native(cmd: &Command) -> bool {
             | Command::Add { .. }
             | Command::Commit(_)
             | Command::Status { .. }
+            | Command::LsFiles(_)
             | Command::Branch { .. }
             | Command::Tag { .. }
             | Command::CherryPick { .. }
@@ -138,6 +139,7 @@ fn native_mutates(cmd: &Command) -> bool {
         Command::Request { .. }
             | Command::Operation { .. }
             | Command::Status { .. }
+            | Command::LsFiles(_)
             | Command::Diff { .. }
             | Command::OpLog { .. }
             | Command::Verify { .. }

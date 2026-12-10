@@ -23,6 +23,7 @@ Commands:
   init          Create an empty native .alt repository
   add           Stage file contents into the index
   commit        Record staged changes as a new commit
+  ls-files      List the paths of the index and of the working tree
   status        Show the working tree status
   branch        List, create, or delete branches
   switch        Switch branches, materializing the target tree into the work tree
@@ -1517,6 +1518,26 @@ Options:
       --reset-author           With --amend, the commit is by whoever amends it, as of now
   -q, --quiet                  Print nothing of the commit made, only errors and warnings
       --json                   Emit the new commit/tree oids (or, with --validate, the findings) as a JSON object
+      --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
+      --request-id <HEX>       Stable request identity for a write in an existing native repository
+  -h, --help                   Print help
+### alt ls-files
+List the paths of the index and of the working tree
+
+Usage: alt ls-files [OPTIONS] [PATHS]...
+
+Arguments:
+  [PATHS]...  Only the paths these name; the directory the command runs in where none is given
+
+Options:
+  -c, --cached                 The paths of the index (where nothing else is asked for)
+  -d, --deleted                The paths of the index whose file is gone
+  -m, --modified               The paths of the index whose file differs from what it holds, those whose file is gone too
+  -o, --others                 The files the index does not have
+  -s, --stage                  Each path of the index with its mode, its object and its stage
+  -u, --unmerged               The paths in conflict, each stage as --stage shows it
+      --exclude-standard       With --others, leave out the files the ignore files of git hide
+  -z                           End each path with NUL instead of a newline, and quote none
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help

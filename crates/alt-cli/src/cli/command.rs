@@ -109,6 +109,8 @@ pub enum Command {
     },
     /// Record staged changes as a new commit
     Commit(crate::commit_args::Commit),
+    /// List the paths of the index and of the working tree
+    LsFiles(crate::ls_files::LsFiles),
     /// Show the working tree status
     Status {
         #[command(flatten)]

@@ -45,6 +45,7 @@ mod in_progress;
 mod index_file;
 use index_file::{empty_index, save_index};
 mod lfs;
+mod ls_files;
 mod ls_remote;
 pub use identity::{Identity, Principal, PrincipalKind};
 pub use ls_remote::Listed;

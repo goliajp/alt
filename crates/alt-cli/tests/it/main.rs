@@ -336,6 +336,7 @@ mod for_each_ref;
 mod harness;
 mod log_format;
 mod log_placeholders;
+mod ls_files;
 mod ls_remote;
 mod merge_base;
 mod merge_in_the_way;

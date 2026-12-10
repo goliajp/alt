@@ -94,6 +94,12 @@ impl NativeOdb {
         self.access != Access::Write
     }
 
+    /// Whether this handle was named for a check ([`Self::read_only`]),
+    /// which leaves every file as it finds it.
+    pub fn is_check(&self) -> bool {
+        self.access == Access::Check
+    }
+
     /// [`Self::refresh`] for a command that only reads: no lock is taken
     /// and nothing is written. A store whose files other writers appended
     /// to, or took records out of, since this handle read them is let go
