@@ -205,10 +205,15 @@ pub enum Command {
         #[arg(long, global = true)]
         json: bool,
     },
-    /// Manage git remotes (persisted as `<alt-dir>/remotes/<name>`)
+    /// Manage git remotes (persisted as `<alt-dir>/remotes/<name>`); without
+    /// a subcommand, list their names
     Remote {
         #[command(subcommand)]
-        op: RemoteOp,
+        op: Option<RemoteOp>,
+        /// Without a subcommand, list each remote's URL beside its name,
+        /// once to fetch from and once to push to
+        #[arg(short = 'v', long, id = "remote_verbose")]
+        verbose: bool,
         /// Emit a structured JSON result instead of the human view
         #[arg(long, global = true)]
         json: bool,

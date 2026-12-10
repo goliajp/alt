@@ -157,7 +157,7 @@ fn native_mutates(cmd: &Command) -> bool {
                 ..
             }
             | Command::Remote {
-                op: RemoteOp::List,
+                op: None | Some(RemoteOp::List | RemoteOp::GetUrl { .. }),
                 ..
             }
             | Command::Identity {

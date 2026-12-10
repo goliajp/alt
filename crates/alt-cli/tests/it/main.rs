@@ -208,6 +208,7 @@ mod recovery_checked;
 mod reflog;
 mod reflog_kept;
 mod remote;
+mod remote_get_url;
 mod remote_url_user;
 mod replay_refused;
 mod request_operations;

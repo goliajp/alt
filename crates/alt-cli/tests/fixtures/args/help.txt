@@ -48,7 +48,7 @@ Commands:
   undo          Undo the last branch/HEAD operation (inverts one op log entry)
   operation     Inspect and finish interrupted local operations
   workspace     Manage parallel workspaces (isolated HEAD/index/working tree)
-  remote        Manage git remotes (persisted as `<alt-dir>/remotes/<name>`)
+  remote        Manage git remotes (persisted as `<alt-dir>/remotes/<name>`); without a subcommand, list their names
   clone         Clone a remote repository: init + remote add origin + fetch + checkout
   fetch         Fetch refs + objects from a configured remote (git smart-http v2)
   ls-remote     List the refs a remote has
@@ -2317,16 +2317,18 @@ Options:
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
 ### alt remote
-Manage git remotes (persisted as `<alt-dir>/remotes/<name>`)
+Manage git remotes (persisted as `<alt-dir>/remotes/<name>`); without a subcommand, list their names
 
-Usage: alt remote [OPTIONS] <COMMAND>
+Usage: alt remote [OPTIONS] [COMMAND]
 
 Commands:
-  add     Register a git remote — typically `https://host/user/repo.git`
-  list    List configured remotes
-  remove  Drop a configured remote (refs/remotes/<name> are not touched)
+  add      Register a git remote — typically `https://host/user/repo.git`
+  list     List configured remotes
+  get-url  Print a remote's URL
+  remove   Drop a configured remote (refs/remotes/<name> are not touched)
 
 Options:
+  -v, --verbose                Without a subcommand, list each remote's URL beside its name, once to fetch from and once to push to
       --json                   Emit a structured JSON result instead of the human view
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
@@ -2351,6 +2353,21 @@ List configured remotes
 Usage: alt remote list [OPTIONS]
 
 Options:
+      --json                   Emit a structured JSON result instead of the human view
+      --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
+      --request-id <HEX>       Stable request identity for a write in an existing native repository
+  -h, --help                   Print help
+### alt remote get-url
+Print a remote's URL
+
+Usage: alt remote get-url [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  Remote name
+
+Options:
+      --push                   The URL pushed to rather than the one fetched from
+      --all                    Every URL rather than the first
       --json                   Emit a structured JSON result instead of the human view
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository

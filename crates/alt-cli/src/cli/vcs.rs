@@ -170,6 +170,18 @@ pub enum RemoteOp {
     },
     /// List configured remotes
     List,
+    /// Print a remote's URL
+    GetUrl {
+        /// The URL pushed to rather than the one fetched from
+        #[arg(long)]
+        push: bool,
+        /// Every URL rather than the first
+        #[arg(long)]
+        all: bool,
+        /// Remote name
+        #[arg(hint = "remote")]
+        name: String,
+    },
     /// Drop a configured remote (refs/remotes/<name> are not touched)
     Remove {
         /// Remote name

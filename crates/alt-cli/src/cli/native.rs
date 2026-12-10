@@ -113,10 +113,12 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
             WorkspaceOp::List { porcelain } => repo.workspace_list(*porcelain, *json, out)?,
             WorkspaceOp::Remove { name } => repo.workspace_remove(name, *json, out)?,
         },
-        Command::Remote { op, json } => match op {
-            RemoteOp::Add { name, url } => repo.remote_add(name, url, *json, out)?,
-            RemoteOp::List => repo.remote_list(*json, out)?,
-            RemoteOp::Remove { name } => repo.remote_remove(name, *json, out)?,
+        Command::Remote { op, verbose, json } => match op {
+            None => repo.remote_names(*verbose, *json, out)?,
+            Some(RemoteOp::Add { name, url }) => repo.remote_add(name, url, *json, out)?,
+            Some(RemoteOp::List) => repo.remote_list(*json, out)?,
+            Some(RemoteOp::GetUrl { name, .. }) => repo.remote_url(name, out)?,
+            Some(RemoteOp::Remove { name }) => repo.remote_remove(name, *json, out)?,
         },
         Command::Fetch(args) => repo.fetch(&args.remote, &args.refspecs, args.json, out)?,
         Command::LsRemote(args) => {

@@ -1,5 +1,5 @@
-//! `alt remote add`, `remove` and `list`. An address is stored as it is
-//! given, and shown without the password it may carry.
+//! `alt remote` and its `add`, `remove`, `list` and `get-url`. An address is
+//! stored as it is given, and shown without the password it may carry.
 
 use super::*;
 
@@ -67,6 +67,37 @@ impl NativeRepo<'_> {
 
     /// `alt remote list`: emit configured remotes (alphabetical). Empty
     /// when no `remotes/` dir exists — a fresh repo has no remotes.
+    /// `alt remote [-v]`: the name of each remote, with `verbose` its URL
+    /// beside it as git lists one to fetch from and one to push to.
+    pub fn remote_names(&self, verbose: bool, json: bool, out: &mut impl Write) -> Res<()> {
+        if json {
+            return self.remote_list(true, out);
+        }
+        for remote in self.read_remotes()? {
+            let (name, url) = (&remote.name, alt_wire_http::without_password(&remote.url));
+            match verbose {
+                true => writeln!(out, "{name}\t{url} (fetch)\n{name}\t{url} (push)")?,
+                false => writeln!(out, "{name}")?,
+            }
+        }
+        Ok(())
+    }
+
+    /// `alt remote get-url <name>`: the remote's URL, which it both
+    /// fetches from and pushes to; git's error where there is no such
+    /// remote.
+    pub fn remote_url(&self, name: &str, out: &mut impl Write) -> Res<()> {
+        let remotes = self.read_remotes()?;
+        let Some(remote) = remotes.iter().find(|remote| remote.name == name) else {
+            return Err(said::refused(
+                &format!("error: No such remote '{name}'\n"),
+                2,
+            ));
+        };
+        writeln!(out, "{}", alt_wire_http::without_password(&remote.url))?;
+        Ok(())
+    }
+
     pub fn remote_list(&self, json: bool, out: &mut impl Write) -> Res<()> {
         let mut remotes = self.read_remotes()?;
         for remote in &mut remotes {
