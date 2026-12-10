@@ -61,8 +61,10 @@ mod tests {
     use super::*;
     use std::os::fd::{AsRawFd, IntoRawFd};
 
-    /// A descriptor noted that was closed, and whose number another file
-    /// that is not closed on `exec` took: that one is handed to none.
+    /// A number noted that is another file's by now, not closed on
+    /// `exec`, as it is where the descriptor noted was closed and the
+    /// number taken again: that one is handed to none. The number is
+    /// never free meanwhile, for another test to take.
     #[test]
     fn a_number_another_file_took_again_is_not_taken_for_the_one_noted() {
         let (read, write) = std::io::pipe().unwrap();
@@ -71,14 +73,13 @@ mod tests {
         assert_eq!(unsafe { sys::fcntl(fd, sys::F_SETFD, 0) }, 0);
         let noted = [(fd, file(fd).unwrap())];
         assert_eq!(still(&noted).collect::<Vec<_>>(), [fd]);
-        // SAFETY: the descriptor is this test's own, and closed once
-        assert_eq!(unsafe { sys::close(fd) }, 0);
         let other = std::fs::File::open("/dev/null").unwrap();
-        // SAFETY: dup2 takes no pointers; `fd` is closed and taken again
+        // SAFETY: dup2 takes no pointers; it closes the pipe at `fd` and
+        // puts the other file there at once, not closed on `exec`
         assert_eq!(unsafe { sys::dup2(other.as_raw_fd(), fd) }, fd);
         assert!(handed(fd));
         assert_eq!(still(&noted).count(), 0);
-        // SAFETY: as above
+        // SAFETY: the descriptor is this test's own, and closed once
         unsafe { sys::close(fd) };
         drop(read);
     }
