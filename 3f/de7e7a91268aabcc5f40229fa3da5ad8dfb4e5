@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: name the repository directory alike for alt and git when comparing where rev-parse options hold
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/rev_parse_order.rs
