@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: chore
+summary: mark the oversized task delivery tests as a carve-out
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_delivery.rs
