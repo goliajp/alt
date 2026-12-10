@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: go on past what a run left that cannot be removed or that has this run's number
+author-type: human
+author: doracawl
+touched: scripts/gate-tmp.sh
