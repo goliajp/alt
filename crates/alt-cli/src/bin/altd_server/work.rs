@@ -7,9 +7,9 @@
 //! every temporary file of the process is made in it from then on. A
 //! server that was ended without a chance to remove what it wrote leaves
 //! its directory behind: the next one to start under the same parent
-//! removes it. A file in the directory is locked for as long as its
-//! process lives, which tells the directory of a server that runs from
-//! one that was left. A server ended between making its directory and
+//! removes it; one that ends by itself, or is asked to, removes its own.
+//! A file in the directory is locked for as long as its process lives,
+//! which tells the directory of a server that runs from one that was left. A server ended between making its directory and
 //! naming it leaves an empty one under another name, which stays.
 
 use std::ffi::OsString;
@@ -84,7 +84,22 @@ pub(super) fn open(parent: Option<OsString>) -> io::Result<PathBuf> {
     // SAFETY: nothing else reads or writes the environment yet: the caller
     // is the one thread there is
     unsafe { std::env::set_var("TMPDIR", &directory) };
+    OPENED.get_or_init(|| directory.clone());
     Ok(directory)
+}
+
+/// the directory [`open`] made, once it has
+static OPENED: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// Removes the directory of this process, where it was made, as the
+/// process ends with the chance to: a server that ended so leaves none
+/// for the next one to find.
+pub(crate) fn close() {
+    if let Some(directory) = OPENED.get()
+        && let Err(why) = removed(directory)
+    {
+        eprintln!("altd-server: removing {}: {why}", directory.display());
+    }
 }
 
 #[cfg(test)]

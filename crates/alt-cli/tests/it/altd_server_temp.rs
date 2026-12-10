@@ -69,3 +69,33 @@ fn a_server_has_a_directory_of_its_own_and_removes_the_one_an_ended_server_left(
     assert!(!of_two.contains(&of_first[0]));
     assert!(listed(&format!("http://{}/", second.addr)).is_some());
 }
+
+#[test]
+fn a_server_that_ends_by_itself_or_is_asked_to_removes_its_directory() {
+    let tmp = alt_os::temp::tempdir().unwrap();
+    let origin = tmp.path().join("origin");
+    repository(&origin);
+    let parent = tmp.path().join("temp");
+    std::fs::create_dir(&parent).unwrap();
+    let env = [
+        ("ALT_SERVER_REPO", origin.to_str().unwrap()),
+        ("ALT_SERVER_TEMP_DIR", parent.to_str().unwrap()),
+    ];
+    let mut first = spawn_server_with_env(&env);
+    let of_first = directories(&parent);
+    assert_eq!(of_first.len(), 1, "{of_first:?}");
+
+    // one that cannot listen where the first does ends at once
+    let second = crate::apart_command(env!("CARGO_BIN_EXE_altd-server"))
+        .args(["--bind", &first.addr])
+        .envs(env)
+        .output()
+        .unwrap();
+    assert_eq!(second.status.code(), Some(2), "{second:?}");
+    assert_eq!(directories(&parent), of_first);
+
+    let pid = first.child.id() as i32;
+    alt_os::sys::kill(pid, alt_os::sys::SIGTERM).unwrap();
+    assert!(first.child.wait().unwrap().success());
+    assert_eq!(directories(&parent), Vec::<PathBuf>::new());
+}
