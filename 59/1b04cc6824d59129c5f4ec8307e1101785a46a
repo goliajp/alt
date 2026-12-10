@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: list the variables of a remote where the configuration names it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/config_cmd/remotes.rs
