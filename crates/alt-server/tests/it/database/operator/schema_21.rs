@@ -181,7 +181,7 @@ fn a_schema_21_instance_upgrades_in_place_and_from_its_backup() {
     // where that group has no limit: at most three quarters of it.
     let written: alt_json::Value = alt_json::from_slice(&std::fs::read(&next).unwrap()).unwrap();
     let megabytes = written["http"]["indexing_megabytes"].as_u64();
-    let fits = (held_to() / 4 * 3 >> 20).min(4096);
+    let fits = ((held_to() / 4 * 3) >> 20).min(4096);
     assert!(
         megabytes.is_some_and(|megabytes| megabytes <= fits),
         "{megabytes:?} of {fits}"
