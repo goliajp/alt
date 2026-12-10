@@ -6,7 +6,7 @@ use std::io::Write;
 use super::Res;
 use crate::branch_args::Branch;
 use crate::machine::Failure;
-use crate::native::NativeRepo;
+use crate::native::{NativeRepo, Track};
 
 pub(super) fn run<W: Write>(repo: &mut NativeRepo, args: &Branch, out: &mut W) -> Res<u8> {
     let names = args.names();
@@ -38,9 +38,15 @@ pub(super) fn run<W: Write>(repo: &mut NativeRepo, args: &Branch, out: &mut W) -
             [name, start] => (name, Some(start.as_str())),
             _ => return Err(Failure::usage("too many arguments for a create operation").into()),
         };
+        let track = match (args.track.as_deref(), args.no_track) {
+            (Some("inherit"), _) => Track::Inherit,
+            (Some(_), _) => Track::Direct,
+            (None, true) => Track::Never,
+            (None, false) => Track::Auto,
+        };
         match args.force_move {
-            true => repo.branch_force(name, start, out)?,
-            false => repo.create_branch(name, start, out)?,
+            true => repo.branch_force(name, start, track, out)?,
+            false => repo.create_branch(name, start, track, out)?,
         }
     }
     Ok(0)

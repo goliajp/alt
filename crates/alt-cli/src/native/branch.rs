@@ -7,6 +7,7 @@ mod deleted;
 mod head;
 mod listed;
 mod moved;
+mod track;
 mod tracked;
 mod verbose;
 
@@ -17,24 +18,37 @@ pub(super) struct Followed {
     pub(super) branch: String,
 }
 
+/// What a new branch follows, as `--track` and `--no-track` ask.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Track {
+    /// the branch of a remote it starts at, as git's `branch.autoSetupMerge`
+    Auto,
+    Never,
+    /// the branch it starts at, of a remote or not
+    Direct,
+    /// what the branch it starts at follows
+    Inherit,
+}
+
 impl NativeRepo<'_> {
     /// `alt branch <name> [<start>]`: a new branch at `start`, HEAD where
-    /// none is given.
+    /// none is given, following what `track` asks.
     pub fn create_branch(
         &mut self,
         name: &str,
         start: Option<&str>,
+        track: Track,
         out: &mut impl Write,
     ) -> Res<()> {
         check_branch_name(name)?;
         let full = format!("refs/heads/{name}");
         self.ensure_no_branch(name)?;
-        let (commit, follows) = match start {
-            Some(start) => (self.branch_point(start)?, self.followed(start)?),
+        let follows = self.to_follow(start, track)?;
+        let commit = match start {
+            Some(start) => self.branch_point(start)?,
             None => {
                 let head = self.store.refs.resolve(&self.head_branch()?)?;
-                let head = head.ok_or("cannot create a branch before the first commit")?;
-                (head, None)
+                head.ok_or("cannot create a branch before the first commit")?
             }
         };
         self.commit_refs_only(
@@ -45,7 +59,6 @@ impl NativeRepo<'_> {
                 new: Some(RefTarget::Oid(commit)),
             }],
         )?;
-        writeln!(out, "branch '{name}' created at {commit}")?;
         if let Some(followed) = follows {
             writeln!(out, "{}", self.follow(name, &followed)?)?;
         }
@@ -188,9 +201,10 @@ impl NativeRepo<'_> {
         crate::config_cmd::set(&repo, &format!("branch.{name}.remote"), remote)?;
         let merge = format!("refs/heads/{branch}");
         crate::config_cmd::set(&repo, &format!("branch.{name}.merge"), &merge)?;
-        Ok(format!(
-            "branch '{name}' set up to track '{remote}/{branch}'."
-        ))
+        Ok(match remote.as_str() {
+            "." => format!("branch '{name}' set up to track '{branch}'."),
+            _ => format!("branch '{name}' set up to track '{remote}/{branch}'."),
+        })
     }
 }
 

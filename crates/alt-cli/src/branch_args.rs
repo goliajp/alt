@@ -52,6 +52,15 @@ pub struct Branch {
     /// and where another workspace has the branch
     #[arg(short = 'v', long = "verbose", id = "branch_verbose", action = count)]
     pub verbose: u8,
+    /// Have the new branch follow the branch it starts at, a local one as
+    /// well (`direct`, where no mode is given), or follow what that one
+    /// follows (`inherit`)
+    #[arg(short = 't', long = "track", value_name = "MODE", default_missing_value = "direct", value_parser = ["direct", "inherit"], conflicts_with = "no_track", hint = none)]
+    pub track: Option<String>,
+    /// Have the new branch follow nothing, though it starts at a branch
+    /// of a remote
+    #[arg(long = "no-track")]
+    pub no_track: bool,
 }
 
 impl Branch {

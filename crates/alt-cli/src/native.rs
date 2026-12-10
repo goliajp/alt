@@ -32,6 +32,7 @@ pub mod commit;
 mod complete;
 mod convert;
 mod coord;
+pub use branch::Track;
 pub use coord::{Coord, branch_at, discover_owned, owned, resolve_workspace};
 mod diff;
 pub use diff::{DiffRequest, Summary};
@@ -2329,7 +2330,8 @@ mod tests {
         repo.add(&[".".to_owned()], false, &mut sink).unwrap();
         repo.commit("first", Default::default(), false, &mut sink)
             .unwrap();
-        repo.create_branch("feat", None, &mut sink).unwrap();
+        repo.create_branch("feat", None, Track::Auto, &mut sink)
+            .unwrap();
 
         // a second workspace on `feat`, in its own working tree outside the repo
         let wt_tmp = alt_os::temp::tempdir().unwrap();
