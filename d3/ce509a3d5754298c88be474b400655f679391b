@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: tag -f beside git: refused without it, moved with it, and said where it was
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/tag_force.rs
