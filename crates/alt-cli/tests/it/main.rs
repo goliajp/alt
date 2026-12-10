@@ -218,6 +218,7 @@ mod reset_soft;
 mod reset_unborn;
 mod restore;
 mod rev_parse;
+mod rev_parse_in_git;
 mod rev_parse_order;
 mod revert;
 mod rewrite_authors;

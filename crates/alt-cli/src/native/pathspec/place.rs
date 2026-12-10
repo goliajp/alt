@@ -48,11 +48,8 @@ impl Place {
     /// there, for the workspace `named` or the one `cwd` is in: an alt
     /// repository, or else a plain git one.
     pub fn opened(cwd: &Path, named: Option<&str>, tz: Option<String>) -> Res<(Repository, Place)> {
-        match super::super::resolve_workspace(cwd, named) {
-            Ok((dir, coord)) => {
-                let repo = Repository::open_alt(dir, Some(coord.root().to_owned()))?;
-                Ok((repo, Place::at(coord, tz)))
-            }
+        match Place::of_alt(cwd, named, tz.clone()) {
+            Ok(opened) => Ok(opened),
             Err(error) if named.is_some() => Err(error),
             Err(_) => {
                 let repo = super::super::discover_owned(cwd)?;
@@ -60,6 +57,14 @@ impl Place {
                 Ok((repo, at))
             }
         }
+    }
+
+    /// [`opened`](Self::opened), for an alt repository alone: inside a
+    /// git one, as anywhere else, there is none.
+    pub fn of_alt(cwd: &Path, named: Option<&str>, tz: Option<String>) -> Res<(Repository, Place)> {
+        let (dir, coord) = super::super::resolve_workspace(cwd, named)?;
+        let repo = Repository::open_alt(dir, Some(coord.root().to_owned()))?;
+        Ok((repo, Place::at(coord, tz)))
     }
 
     /// For a command run in `cwd` of the plain git repository `repo`.

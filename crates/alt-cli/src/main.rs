@@ -230,7 +230,13 @@ fn attempt(mut args: Vec<OsString>, mut parsed: machine::Parsed) -> Response {
             } => return alt_cli::ci_cmd::ci_validate(&cwd, paths, *json, &mut out),
             command => {
                 let named = execution.parsed.cli.workspace.as_deref();
-                let (repo, at) = Place::opened(&cwd, named, std::env::var("TZ").ok())?;
+                let tz = std::env::var("TZ").ok();
+                // what a revision names is asked of an alt repository alone,
+                // as `status` is
+                let (repo, at) = match command {
+                    Command::RevParse(_) => Place::of_alt(&cwd, named, tz)?,
+                    _ => Place::opened(&cwd, named, tz)?,
+                };
                 let repo = native::view_for(repo, command);
                 cli::run_git(&repo, command, &at, &mut out)?;
                 if !execution.writing {

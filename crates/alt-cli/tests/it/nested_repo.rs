@@ -29,7 +29,7 @@ fn ok(o: Output) -> String {
 }
 
 #[test]
-fn commands_inside_a_nested_git_repo_read_that_repo() {
+fn the_nearest_repository_wins_and_a_nested_git_one_is_no_alt_one() {
     let dir = alt_os::temp::tempdir().unwrap();
     let outer = dir.path();
     let alt = env!("CARGO_BIN_EXE_alt");
@@ -47,7 +47,16 @@ fn commands_inside_a_nested_git_repo_read_that_repo() {
     ok(run("git", &inner, &["commit", "-qm", "inner"]));
     let inner_head = ok(run("git", &inner, &["rev-parse", "HEAD"]));
 
-    assert_eq!(ok(run(alt, &inner, &["rev-parse", "HEAD"])), inner_head);
+    // inside the nested one there is no alt repository: what a revision
+    // names is refused there as status is refused
+    let status = run(alt, &inner, &["status"]);
+    let asked = run(alt, &inner, &["rev-parse", "HEAD"]);
+    assert!(!status.status.success());
+    assert_eq!(asked.status.code(), status.status.code());
+    assert!(asked.stdout.is_empty());
+    assert_eq!(asked.stderr, status.stderr);
+    let said = String::from_utf8_lossy(&status.stderr);
+    assert!(said.contains("not an alt repository"), "{said}");
     assert_eq!(
         ok(run(alt, &inner.join(".."), &["rev-parse", "HEAD"])),
         outer_head
