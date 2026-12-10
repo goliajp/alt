@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use alt_os::lock::{Mode, acquire, release, try_acquire};
 
 /// The file beside `sock` whose lock the daemon that listens holds.
-fn lock_of(sock: &Path) -> PathBuf {
+pub(super) fn lock_of(sock: &Path) -> PathBuf {
     sock.with_extension("sock.lock")
 }
 
@@ -163,7 +163,7 @@ impl Place {
     /// Leaves the place at `sock`: takes its socket file away, where it is
     /// still the one this daemon put there, and lets go of the lock.
     pub fn left(self, sock: &Path) {
-        super::address::take_away(sock, Some(self.bound));
+        super::address::left(sock, self.bound, &self.lock);
         drop(self.lock);
     }
 }
@@ -187,7 +187,7 @@ pub fn clear_stranger(sock: &Path) -> bool {
     }
     let listens = !matches!(reach(sock), Reached::Nobody);
     if listens {
-        super::address::take_away(sock, None);
+        super::address::take_away(sock);
     }
     let _ = release(&file);
     listens
@@ -211,7 +211,7 @@ pub(super) fn clear_left(sock: &Path, named: u32) {
     let alt_dir = sock.parent().expect("a socket is in a directory");
     if super::process(alt_dir) == Some(named) && matches!(reach(sock), Reached::Nobody) {
         // one already gone is as good
-        super::address::take_away(sock, None);
+        super::address::take_away(sock);
         let _ = std::fs::remove_file(alt_dir.join("daemon.meta"));
         super::asked::clear(alt_dir);
     }
