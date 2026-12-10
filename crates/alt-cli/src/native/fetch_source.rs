@@ -14,7 +14,7 @@ use super::*;
 /// What a fetch reads the refs and the objects of a remote from.
 pub(super) enum Source {
     Wire {
-        transport: http_auth::Reached,
+        transport: Box<http_auth::Reached>,
         object_format: Option<String>,
         algo: HashAlgo,
     },
@@ -82,7 +82,7 @@ impl Source {
         }
         let algo = parse_object_format(ad.object_format.as_deref())?;
         Ok(Source::Wire {
-            transport,
+            transport: Box::new(transport),
             object_format: ad.object_format,
             algo,
         })

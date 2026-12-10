@@ -42,10 +42,9 @@ impl NativeRepo<'_> {
             .ok_or("commit missing from store")?;
         let parsed = alt_git_codec::Commit::parse(&object.data)?;
         let parent = parsed.parents().next();
-        let head = match branch.strip_prefix("refs/heads/") {
-            Some(short) => short,
-            None => "detached HEAD",
-        };
+        let head = branch
+            .strip_prefix("refs/heads/")
+            .unwrap_or("detached HEAD");
         let root = if parent.is_none() {
             " (root-commit)"
         } else {
