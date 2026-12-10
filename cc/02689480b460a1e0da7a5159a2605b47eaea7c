@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: branch --track with a mode it does not know says so as git says it and ends with 129
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/branch_args.rs
+touched: crates/alt-cli/src/cli/branch.rs
