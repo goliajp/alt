@@ -48,10 +48,15 @@ fn a_ref_the_server_has_is_reported_and_the_other_created() {
     alt(root, token, &["remote", "add", "origin", &url]);
     alt(root, token, &["push", "origin", "main"]);
 
+    // the one operation is the remote-tracking ref of older the push sets
     let stdout = alt(root, token, &["push", "origin", "main", "older", "--json"]);
     assert!(
+        stdout.contains(r#""objects":0,"operation_ids":[""#),
+        "{stdout}"
+    );
+    assert!(
         stdout.contains(concat!(
-            r#""objects":0,"operation_ids":[],"pack_bytes":32,"#,
+            r#""],"pack_bytes":32,"#,
             r#""refs":[{"name":"refs/heads/older","status":"ok"},"#,
             r#"{"name":"refs/heads/main","status":"up-to-date"}],"#
         )),
