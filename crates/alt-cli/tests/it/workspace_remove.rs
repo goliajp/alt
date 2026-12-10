@@ -213,7 +213,7 @@ fn what_stands_where_the_tree_was_is_never_removed() {
     // git refuses with the same words, forced or not, and touches nothing
     std::fs::remove_dir_all(&git_tree).unwrap();
     ok(git(
-        &git_tree.parent().unwrap(),
+        git_tree.parent().unwrap(),
         &["init", "-q", text(&git_tree)],
     ));
     for force in [false, true] {
