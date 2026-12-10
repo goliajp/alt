@@ -90,7 +90,7 @@ fn commit_on_feature_branch_passes() {
     ok(alt(tmp.path(), &["switch", "-c", "feature/my-work"], &[]));
 
     let out = ok(alt(tmp.path(), &["commit", "-m", "d on feature"], &[]));
-    assert!(out.contains("[feature/my-work]"), "got: {out}");
+    assert!(out.starts_with("[feature/my-work "), "got: {out}");
 }
 
 #[test]

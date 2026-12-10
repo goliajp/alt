@@ -205,7 +205,7 @@ pub(crate) fn render(files: &[FileStat]) -> Vec<u8> {
 
 /// The last line of a summary: how many files changed and by how many
 /// lines. Nothing but the count where only paths in conflict are listed.
-fn totals(count: usize, inserted: usize, deleted: usize) -> String {
+pub(crate) fn totals(count: usize, inserted: usize, deleted: usize) -> String {
     if count == 0 {
         return " 0 files changed\n".to_owned();
     }

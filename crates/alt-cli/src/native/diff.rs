@@ -1,5 +1,4 @@
-//! `alt diff`: index to working tree, a commit to either of them, or one
-//! commit to another.
+//! `alt diff`: index to working tree, a commit to either side, or two commits.
 
 use super::*;
 use crate::file_header::{FileHeader, Side, Style};
@@ -17,6 +16,7 @@ struct Pair<'a> {
 }
 
 mod between;
+mod committed;
 mod conflicted;
 mod filter;
 mod listed;
