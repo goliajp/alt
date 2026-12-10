@@ -120,9 +120,7 @@ mod unix {
         }
         // any thread still finishing its write-back ends before we tear down
         workers.finish();
-        if let Ok(bound) = alt_cli::daemon_meta::address(&sock_path) {
-            let _ = std::fs::remove_file(bound);
-        }
+        alt_cli::daemon_meta::take_away(&sock_path);
         // let go of as soon as the socket file is gone, not once the store
         // is closed: a client finds no daemon there from now on
         drop(owned);

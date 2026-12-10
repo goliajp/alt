@@ -166,9 +166,7 @@ pub(super) fn clear_left(sock: &Path, named: u32) {
     let alt_dir = sock.parent().expect("a socket is in a directory");
     if super::process(alt_dir) == Some(named) && matches!(reach(sock), Reached::Nobody) {
         // one already gone is as good
-        if let Ok(bound) = super::address(sock) {
-            let _ = std::fs::remove_file(bound);
-        }
+        super::address::take_away(sock);
         let _ = std::fs::remove_file(alt_dir.join("daemon.meta"));
         super::asked::clear(alt_dir);
     }

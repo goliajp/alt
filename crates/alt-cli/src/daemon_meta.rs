@@ -18,7 +18,7 @@ use std::path::Path;
 #[cfg(unix)]
 mod address;
 #[cfg(unix)]
-pub use address::address;
+pub use address::{address, take_away};
 #[cfg(unix)]
 mod asked;
 #[cfg(unix)]
