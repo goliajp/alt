@@ -3,59 +3,11 @@
 
 use std::io::{Read, Write};
 use std::net::TcpStream;
-use std::path::Path;
 use std::time::Duration;
 
 use crate::altd_server::spawn_server_with_env;
 use crate::altd_server_slow_peers::{listed, noise};
 use crate::altd_server_untrusted::repository;
-
-/// Bytes of the file the repositories here have, far more than the sockets of
-/// a connection hold between them.
-const BYTES: usize = 48 << 20;
-
-/// A repository at `origin` whose file is [`BYTES`] that compress to no fewer.
-pub(crate) fn noisy(origin: &Path) {
-    repository(origin);
-    std::fs::write(origin.join("noise"), noise(BYTES)).unwrap();
-    let alt = crate::altd_server::alt;
-    crate::altd_server::ok(alt(origin, &["add", "."]));
-    crate::altd_server::ok(alt(origin, &["commit", "-m", "noise"]));
-}
-
-/// A clone of the repository the server at `addr` serves, begun: the
-/// connection, and what came on it up to the first of the pack, which is
-/// being sent from then on.
-pub(crate) fn clone_begun(addr: &str) -> (TcpStream, Vec<u8>) {
-    let refs = listed(&format!("http://{addr}/")).unwrap();
-    let head = refs.split_whitespace().next().unwrap();
-    let pkt = |line: &str| format!("{:04x}{line}", line.len() + 4);
-    let want = pkt(&format!("want {head}\n"));
-    let command = [
-        &pkt("command=fetch\n"),
-        "0001",
-        &want,
-        &pkt("done\n"),
-        "0000",
-    ]
-    .concat();
-    let request = format!(
-        "POST /git-upload-pack HTTP/1.1\r\nHost: h\r\nGit-Protocol: version=2\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{command}",
-        command.len()
-    );
-    let mut socket = TcpStream::connect(addr).unwrap();
-    let wait = Some(Duration::from_secs(120));
-    socket.set_read_timeout(wait).unwrap();
-    socket.write_all(request.as_bytes()).unwrap();
-    let mut begun = Vec::new();
-    while !begun.windows(4).any(|w| w == b"PACK") {
-        let mut more = [0u8; 4096];
-        let count = socket.read(&mut more).unwrap();
-        assert_ne!(count, 0, "no pack in {}", String::from_utf8_lossy(&begun));
-        begun.extend_from_slice(&more[..count]);
-    }
-    (socket, begun)
-}
 
 /// How much of a clone comes when, from the first of the pack on, it is read
 /// `piece` bytes at a time with `rest` between two pieces for `slowly`, and then
@@ -71,14 +23,47 @@ pub(crate) fn cloned_slowly(
 ) -> (usize, usize) {
     let tmp = alt_os::temp::tempdir().unwrap();
     let origin = tmp.path().join("origin");
-    noisy(&origin);
+    repository(&origin);
+    // far more than the sockets of the connection hold between them
+    const BYTES: usize = 48 << 20;
+    std::fs::write(origin.join("noise"), noise(BYTES)).unwrap();
+    let alt = crate::altd_server::alt;
+    crate::altd_server::ok(alt(&origin, &["add", "."]));
+    crate::altd_server::ok(alt(&origin, &["commit", "-m", "noise"]));
     let keepalive = if kept { "1" } else { "3600000" };
     let server = spawn_server_with_env(&[
         ("ALT_SERVER_REPO", origin.to_str().unwrap()),
         ("ALT_SERVER_IO_WINDOW_MS", window_ms),
         ("ALT_SERVER_KEEPALIVE_MS", keepalive),
     ]);
-    let (mut socket, begun) = clone_begun(&server.addr);
+    let refs = listed(&format!("http://{}/", server.addr)).unwrap();
+    let head = refs.split_whitespace().next().unwrap();
+    let pkt = |line: &str| format!("{:04x}{line}", line.len() + 4);
+    let want = pkt(&format!("want {head}\n"));
+    let command = [
+        &pkt("command=fetch\n"),
+        "0001",
+        &want,
+        &pkt("done\n"),
+        "0000",
+    ]
+    .concat();
+    let request = format!(
+        "POST /git-upload-pack HTTP/1.1\r\nHost: h\r\nGit-Protocol: version=2\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{command}",
+        command.len()
+    );
+    let mut socket = TcpStream::connect(&server.addr).unwrap();
+    let wait = Some(Duration::from_secs(120));
+    socket.set_read_timeout(wait).unwrap();
+    socket.write_all(request.as_bytes()).unwrap();
+    // the pack is being sent from here on
+    let mut begun = Vec::new();
+    while !begun.windows(4).any(|w| w == b"PACK") {
+        let mut more = [0u8; 4096];
+        let count = socket.read(&mut more).unwrap();
+        assert_ne!(count, 0, "no pack in {}", String::from_utf8_lossy(&begun));
+        begun.extend_from_slice(&more[..count]);
+    }
     let chunked = begun
         .windows(26)
         .any(|w| w == b"Transfer-Encoding: chunked");

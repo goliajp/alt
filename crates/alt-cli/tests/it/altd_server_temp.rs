@@ -7,7 +7,6 @@ use std::path::{Path, PathBuf};
 
 use crate::altd_server::spawn_server_with_env;
 use crate::altd_server_slow_peers::listed;
-use crate::altd_server_slow_readers::{clone_begun, noisy};
 use crate::altd_server_untrusted::repository;
 
 /// the directories of servers under `parent`
@@ -101,26 +100,33 @@ fn a_server_that_ends_by_itself_or_is_asked_to_removes_its_directory() {
     assert_eq!(directories(&parent), Vec::<PathBuf>::new());
 }
 
-/// A server asked to end whose worker is held by a clone nobody reads ends
-/// once its time to end runs out, and removes its directory all the same.
+/// A server asked to end whose worker is held by a request whose body never
+/// comes ends once its time to end runs out, and removes its directory all
+/// the same.
 #[test]
 fn a_server_whose_time_to_end_runs_out_removes_its_directory() {
-    use std::io::Read;
+    use std::io::{Read, Write};
     let tmp = alt_os::temp::tempdir().unwrap();
     let origin = tmp.path().join("origin");
-    noisy(&origin);
+    repository(&origin);
     let parent = tmp.path().join("temp");
     std::fs::create_dir(&parent).unwrap();
     let mut server = spawn_server_with_env(&[
         ("ALT_SERVER_REPO", origin.to_str().unwrap()),
         ("ALT_SERVER_TEMP_DIR", parent.to_str().unwrap()),
+        ("ALT_SERVER_WORKERS", "2"),
+        ("ALT_SERVER_IO_TIMEOUT_MS", "600000"),
         ("ALT_SERVER_IO_WINDOW_MS", "600000"),
-        ("ALT_SERVER_KEEPALIVE_MS", "3600000"),
         ("ALT_SERVER_SHUTDOWN_DEADLINE_MS", "500"),
     ]);
     assert_eq!(directories(&parent).len(), 1);
-    // the pack is being sent, and is read no further
-    let (_held, _begun) = clone_begun(&server.addr);
+    // it says a body follows and sends none
+    let mut stalled = std::net::TcpStream::connect(&server.addr).unwrap();
+    let head = "POST /git-upload-pack HTTP/1.1\r\nHost: h\r\nContent-Length: 4096\r\n\r\n";
+    stalled.write_all(head.as_bytes()).unwrap();
+    // one that came after it is answered by the other worker: the first
+    // was taken up before
+    assert!(listed(&format!("http://{}/", server.addr)).is_some());
     let pid = server.child.id() as i32;
     alt_os::sys::kill(pid, alt_os::sys::SIGTERM).unwrap();
     assert!(server.child.wait().unwrap().success());
@@ -133,4 +139,5 @@ fn a_server_whose_time_to_end_runs_out_removes_its_directory() {
         .unwrap();
     assert!(said.contains("graceful shutdown timed out"), "{said}");
     assert_eq!(directories(&parent), Vec::<PathBuf>::new());
+    drop(stalled);
 }
