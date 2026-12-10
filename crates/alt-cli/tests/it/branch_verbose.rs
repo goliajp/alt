@@ -18,7 +18,8 @@ fn local_and_remote_branches_with_their_upstreams_are_listed_as_git_lists_them()
     // of its upstream, one that follows a branch the remote no longer has
     pair.write("a", "3\n");
     for (root, run) in [(&pair.alt, alt as Run), (&pair.git, git as Run)] {
-        ok(run(root, &["commit", "-q", "-am", "local\n\nbody"]));
+        ok(run(root, &["add", "a"]));
+        ok(run(root, &["commit", "-q", "-m", "local\n\nbody"]));
         ok(run(root, &["branch", "wide-ü", "HEAD~1"]));
         ok(run(root, &["branch", "topic", "origin/topic"]));
         ok(run(root, &["branch", "-dr", "origin/topic"]));

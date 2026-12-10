@@ -101,11 +101,13 @@ fn tags_and_branches_pushed_and_their_upstreams_are_as_git_has_them() {
     let followed = s.told(&["rev-parse", "--abbrev-ref", "feat@{u}"]);
     assert_eq!(followed, "origin/feat\n");
     s.same(&["push", "-n", "-u", "origin", "main"], 0);
-    assert!(
-        !alt(&s.pair.alt, &["rev-parse", "main@{u}"])
-            .status
-            .success()
-    );
+    // a dry run sets no upstream
+    for listed in [
+        s.told(&["config", "--list"]),
+        ok(git(&s.pair.git, &["config", "--list"])),
+    ] {
+        assert!(!listed.contains("branch.main.merge"), "{listed}");
+    }
     let said = s.same(&["push", "--set-upstream", "origin", "main"], 0);
     assert!(said.ends_with("  main -> main\n"), "{said}");
     for args in [&["branch", "-avv"][..], &["status", "-sb"]] {
