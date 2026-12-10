@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: hold the worker of an ending server by a body that never comes, as a clone is sent from a spool
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_slow_readers.rs
+touched: crates/alt-cli/tests/it/altd_server_temp.rs
