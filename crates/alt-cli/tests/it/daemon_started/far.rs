@@ -108,9 +108,10 @@ fn repositories_that_change_places_each_come_to_be_served_by_their_own() {
     let daemons = [daemon(&first), daemon(&second)];
     std::fs::rename(&one, &old).unwrap();
     std::fs::rename(&two, &one).unwrap();
+    std::fs::rename(&old, &two).unwrap();
     assert!(!daemons.iter().any(|&pid| alt_os::process::ended(pid)));
-    let moved = old.join(first.strip_prefix(&one).unwrap());
-    let repos = [(moved, "A  a\n"), (first, "A  b\n")];
+    // each where the other was
+    let repos = [(second, "A  a\n"), (first, "A  b\n")];
     let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
     let mut own = [false; 2];
     while own != [true; 2] {
