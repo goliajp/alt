@@ -9,6 +9,28 @@ use super::*;
 mod sequenced;
 mod served;
 
+/// The memory this process is held to: the least `memory.max` of its control
+/// group and the groups above it, or the 2 GiB the package gives its
+/// application container where none of them has a limit. The commands the test
+/// runs are in its group.
+fn held_to() -> u64 {
+    let root = std::path::Path::new("/sys/fs/cgroup");
+    let cgroup = std::fs::read_to_string("/proc/self/cgroup").unwrap_or_default();
+    let group = cgroup.lines().find_map(|line| line.strip_prefix("0::"));
+    let limited = |above: &std::path::Path| {
+        let told = std::fs::read_to_string(above.join("memory.max")).ok()?;
+        told.trim().parse::<u64>().ok()
+    };
+    let held = group.and_then(|group| {
+        let group = root.join(group.trim_start_matches('/'));
+        (group.ancestors())
+            .take_while(|above| above.starts_with(root))
+            .filter_map(limited)
+            .min()
+    });
+    held.unwrap_or(2 << 30)
+}
+
 /// makes the database the schema 23 one it stands in for
 fn as_schema_23(db: &OperatorDb) {
     super::accounts::as_schema_24(db);
@@ -155,12 +177,14 @@ fn a_schema_21_instance_upgrades_in_place_and_from_its_backup() {
     assert_eq!(copies(&source.dsn), (25, 0, 0));
     // The configuration from before had no memory for the packs of pushes told,
     // which is 4096 MiB. The next one has what goes with the memory of the
-    // container of the package, which this process is told no other than.
+    // control group it was migrated in, or of the container of the package
+    // where that group has no limit: at most three quarters of it.
     let written: alt_json::Value = alt_json::from_slice(&std::fs::read(&next).unwrap()).unwrap();
     let megabytes = written["http"]["indexing_megabytes"].as_u64();
+    let fits = (held_to() / 4 * 3 >> 20).min(4096);
     assert!(
-        megabytes.is_some_and(|megabytes| megabytes <= 1536),
-        "{megabytes:?}"
+        megabytes.is_some_and(|megabytes| megabytes <= fits),
+        "{megabytes:?} of {fits}"
     );
     // it named no proxy, and the next one names those it was told
     assert_eq!(
