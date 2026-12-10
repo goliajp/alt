@@ -108,7 +108,7 @@ fn alt_protected_override_unlocks_the_guard() {
         &["commit", "-m", "emergency on develop"],
         &[("ALT_PROTECTED_OVERRIDE", "1")],
     ));
-    assert!(out.contains("[develop]"), "got: {out}");
+    assert!(out.starts_with("[develop "), "got: {out}");
 }
 
 #[test]
@@ -121,5 +121,5 @@ fn unborn_main_initial_commit_is_allowed() {
     fs::write(tmp.path().join("a.txt"), "first\n").unwrap();
     ok(alt(tmp.path(), &["add", "a.txt"], &[]));
     let out = ok(alt(tmp.path(), &["commit", "-m", "first"], &[]));
-    assert!(out.contains("[main]"), "got: {out}");
+    assert!(out.starts_with("[main "), "got: {out}");
 }

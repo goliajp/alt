@@ -47,7 +47,7 @@ $ [repo] alt switch main --json
 exit 0
 out| {"branch":"main","operation_ids":["<id64:26>","<id64:27>"],"request_id":"<id32:28>","result":"switched","schema_version":1}
 $ [repo] alt switch missing --json
-exit 1
+exit 128
 err| {"error":{"details":{"operation_ids":[]},"kind":"precondition_failed","message":"invalid reference: missing","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:29>","retryable":false},"schema_version":1}
 $ [repo] alt branch side
 exit 0

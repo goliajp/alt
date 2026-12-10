@@ -41,14 +41,10 @@ exit 0
 out| {"objects":0,"operation_ids":[],"pack_bytes":<volatile>,"refs":[{"name":"refs/tags/v1","status":"ok"}],"remote":"origin","request_id":"<id32:11>","schema_version":1,"updated":true}
 $ alt clone <server> copy --json
 exit 0
-out| Initialized empty alt repository in copy/.alt
-out| added remote 'origin' → <server>
-out| fetch 'origin': 1 ref(s), <volatile> byte(s) of packfile
-out|          new  refs/heads/main -> refs/remotes/origin/main
 out| {"schema_version":1,"url":"<server>","dir":"copy","branch":"main","head":"<id40:9>"}
 $ alt clone <server> copy --json
 exit 128
-err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"copy/.alt already exists","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
+err| {"error":{"details":{"diagnostics":{"encoding":"utf-8","text":"fatal: destination path 'copy' already exists and is not an empty directory.\n","truncated":false},"operation_ids":[]},"kind":"refused_as_said","message":"destination path 'copy' already exists and is not an empty directory.","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
 $ [copy] alt status --json
 exit 0
 out| {"schema_version":2,"branch":"main","principal":{"kind":"human","id":"json-test","session":null},"staged":[],"unstaged":[],"untracked":[],"unmerged":[],"operation":null,"clean":true}
@@ -76,8 +72,8 @@ exit 0
 $ [repo] alt commit -m diverged
 exit 0
 $ [repo] alt push origin --json
-exit 75
-err| {"error":{"details":{"operation_ids":[]},"kind":"result_unknown","message":"non-fast-forward push to 'refs/heads/main'; pass -f to override","next_action":"Query the request and its operations before attempting another write","operation_id":null,"outcome":"unknown","request_id":"<id32:18>","retryable":false},"schema_version":1}
+exit 1
+err| {"error":{"details":{"command_output":{"encoding":"utf-8","text":"{\"schema_version\":1,\"remote\":\"origin\",\"objects\":0,\"pack_bytes\":0,\"refs\":[{\"name\":\"refs/heads/main\",\"status\":\"rejected\",\"reason\":\"non-fast-forward\"}],\"updated\":false}\n","truncated":false},"operation_ids":[]},"kind":"precondition_failed","message":"failed to push some refs to '<server>'","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:18>","retryable":false},"schema_version":1}
 $ [repo] alt push origin -f --json
 exit 0
 out| {"objects":3,"operation_ids":["<id64:19>"],"pack_bytes":<volatile>,"refs":[{"name":"refs/heads/main","status":"ok"}],"remote":"origin","request_id":"<id32:20>","schema_version":1,"updated":true}

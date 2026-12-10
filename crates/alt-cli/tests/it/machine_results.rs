@@ -69,13 +69,14 @@ fn same(first: &Output, second: &Output) {
     assert_eq!(first.stderr, second.stderr);
 }
 
+/// A switch to a branch that is not there ends with 128, as git's does.
 #[test]
 fn ordinary_refusal_is_unicode_json_and_replays_across_transports() {
     for daemon in [false, true] {
         let root = fixture();
         let args = ["--request-id", ID, "switch", "不存在-日本語", "--json"];
         let first = run(root.path(), &args, daemon);
-        let value = error(&first, 1, "precondition_failed");
+        let value = error(&first, 128, "precondition_failed");
         assert_eq!(value["error"]["outcome"], "not_applied");
         assert_eq!(value["error"]["request_id"], ID);
         assert!(
@@ -91,7 +92,7 @@ fn ordinary_refusal_is_unicode_json_and_replays_across_transports() {
             value["request"]["stderr"]["text"],
             String::from_utf8(first.stderr).unwrap()
         );
-        assert_eq!(value["request"]["exit_code"], 1);
+        assert_eq!(value["request"]["exit_code"], 128);
     }
 }
 

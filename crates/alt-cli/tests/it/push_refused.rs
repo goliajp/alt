@@ -211,8 +211,8 @@ fn push_u_as_json_writes_json_alone_on_stdout() {
     assert_eq!(followed, "origin/main\n");
 }
 
-/// A ref refused here is given on stdout with why, as JSON, and the
-/// error on stderr is one JSON object, with git's exit code.
+/// A ref refused here fails the push as JSON: one object on stderr, with
+/// git's exit code, that holds the refs and why each was refused.
 #[test]
 fn a_refusal_as_json_is_json_alone_on_each_stream() {
     let s = served();
@@ -226,7 +226,13 @@ fn a_refusal_as_json_is_json_alone_on_each_stream() {
     let (stdout, stderr) = (&out.stdout, &out.stderr);
     let said = String::from_utf8_lossy(stderr);
     assert_eq!(out.status.code(), Some(1), "{said}");
-    let parsed: alt_json::Value = alt_json::from_slice(stdout).unwrap();
+    // a failure as JSON is all on stderr, what was said of the refs in it
+    assert!(stdout.is_empty(), "{}", String::from_utf8_lossy(stdout));
+    let error: alt_json::Value =
+        alt_json::from_slice(stderr).unwrap_or_else(|e| panic!("{e}: {said}"));
+    assert_eq!(error["error"]["kind"], "precondition_failed", "{said}");
+    let told = error["error"]["details"]["command_output"]["text"].as_str();
+    let parsed: alt_json::Value = alt_json::from_str(told.unwrap()).unwrap();
     let refs = parsed["refs"].as_array().unwrap();
     let main = refs
         .iter()
@@ -239,9 +245,6 @@ fn a_refusal_as_json_is_json_alone_on_each_stream() {
         .find(|r| r["name"] == "refs/heads/feat")
         .unwrap();
     assert_eq!(feat["status"], "ok");
-    let error: alt_json::Value =
-        alt_json::from_slice(stderr).unwrap_or_else(|e| panic!("{e}: {said}"));
-    assert_eq!(error["error"]["kind"], "precondition_failed", "{said}");
     assert_eq!(said.lines().count(), 1, "{said}");
 }
 

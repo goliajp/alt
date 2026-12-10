@@ -50,7 +50,7 @@ Commands:
   operation     Inspect and finish interrupted local operations
   workspace     Manage parallel workspaces (isolated HEAD/index/working tree)
   remote        Manage git remotes (persisted as `<alt-dir>/remotes/<name>`); without a subcommand, list their names
-  clone         Clone a remote repository: init + remote add origin + fetch + checkout
+  clone         Clone a repository: init + remote add origin + fetch + checkout
   fetch         Fetch refs + objects from a configured remote (git smart-http v2)
   ls-remote     List the refs a remote has
   push          Push refs + objects to a configured remote (git smart-http v1)
@@ -1512,6 +1512,7 @@ Options:
   -m <MESSAGE>                 Commit message (with --amend, defaults to the amended commit's)
       --amend                  Replace the current branch tip with a new commit made from the index, keeping its parents and author
       --no-edit                Keep the amended commit's message (alt never opens an editor, so this is already the default without -m; accepted as in git)
+  -a, --all                    Stage what changed in the files the index has first, deletions too, as `add -u` stages it; new files stay untracked
       --allow-empty            Record the commit even when it changes nothing
   -n, --no-verify              Skip the pre-commit checks (secret scan, large-file warning)
       --validate               Only run the pre-commit checks on what is staged; commit nothing
@@ -1587,6 +1588,8 @@ Options:
       --json                   Emit the branch list as a stable JSON object
   -a, --all                    List the remote-tracking branches after the local ones
   -v, --verbose                List each branch with its commit and the subject of it, and how far it is from its upstream; given twice, with the upstream's name and where another workspace has the branch
+  -t, --track[=<MODE>]         Have the new branch follow the branch it starts at, a local one as well (`direct`, where no mode is given), or follow what that one follows (`inherit`)
+      --no-track               Have the new branch follow nothing, though it starts at a branch of a remote
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
@@ -1602,6 +1605,7 @@ Arguments:
 Options:
   -c                           Create the branch before switching
   -C                           Create the branch before switching, or put the one of that name at the start named
+  -q, --quiet                  Print nothing but errors and warnings
       --json                   Emit a structured JSON result instead of the human line
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
@@ -1638,6 +1642,7 @@ Options:
   -B                           Create the branch named before switching to it, or put the one of that name at the start named
       --ours                   For a path in conflict, check out the file of the current branch
       --theirs                 For a path in conflict, check out the file of the branch merged in
+  -q, --quiet                  Print nothing but errors and warnings
       --json                   Emit a structured JSON result instead of the human line
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
@@ -1997,6 +2002,7 @@ Options:
       --unset-all <UNSET_ALL>  Remove every value of a key that has several
       --replace-all            Leave the value given as the only one of a key that has several
       --add                    Add the value to those the key has
+      --get                    Read the key, as without it
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
@@ -2013,6 +2019,7 @@ Arguments:
 Options:
   -d, --delete <DELETE>        Delete a tag by name. Mutually exclusive with `name`
   -a, --annotate               Create an *annotated* tag (writes a tag object carrying the message + tagger ident, instead of a bare ref)
+  -f, --force                  Put the tag where it is asked though one of its name is there
   -m, --message <MESSAGE>      Annotated-tag message. Required when `-a` is set. Given more than once, each is a paragraph of its own
       --json                   JSON output for list mode (ignored otherwise)
   -l, --list                   List the tags; NAME, REV and what follows them are then patterns, and a tag is listed where one of them matches its name
@@ -2306,6 +2313,7 @@ Commands:
   add     Create a workspace with its own working tree, checked out on a branch
   list    List the workspaces
   remove  Remove a workspace and its working tree; the branch is kept
+  repair  Link the repository and the trees of its workspaces again after either was moved
 
 Options:
       --json                   Emit a structured JSON result instead of the human view
@@ -2352,6 +2360,19 @@ Options:
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
+### alt workspace repair
+Link the repository and the trees of its workspaces again after either was moved
+
+Usage: alt workspace repair [OPTIONS] [PATHS]...
+
+Arguments:
+  [PATHS]...  Trees of workspaces that were moved (default: where the command runs)
+
+Options:
+      --json                   Emit a structured JSON result instead of the human view
+      --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
+      --request-id <HEX>       Stable request identity for a write in an existing native repository
+  -h, --help                   Print help
 ### alt remote
 Manage git remotes (persisted as `<alt-dir>/remotes/<name>`); without a subcommand, list their names
 
@@ -2361,6 +2382,7 @@ Commands:
   add      Register a git remote — typically `https://host/user/repo.git`
   list     List configured remotes
   get-url  Print a remote's URL
+  set-url  Change a remote's URL, as git's `remote set-url`: `<name> <newurl> [<oldurl>]` puts `newurl` for the one URL, or for the one that matches the pattern `oldurl`; `--add <name> <newurl>` adds one; `--delete <name> <url>` drops each that matches the pattern `url`
   remove   Drop a configured remote (refs/remotes/<name> are not touched)
 
 Options:
@@ -2408,6 +2430,22 @@ Options:
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
+### alt remote set-url
+Change a remote's URL, as git's `remote set-url`: `<name> <newurl> [<oldurl>]` puts `newurl` for the one URL, or for the one that matches the pattern `oldurl`; `--add <name> <newurl>` adds one; `--delete <name> <url>` drops each that matches the pattern `url`
+
+Usage: alt remote set-url [OPTIONS] [WORDS]...
+
+Arguments:
+  [WORDS]...  The remote's name, then the URL, then the pattern of the URL it replaces
+
+Options:
+      --push                   The URLs pushed to rather than those fetched from
+      --add                    Add the URL
+      --delete                 Drop the URLs that match
+      --json                   Emit a structured JSON result instead of the human view
+      --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
+      --request-id <HEX>       Stable request identity for a write in an existing native repository
+  -h, --help                   Print help
 ### alt remote remove
 Drop a configured remote (refs/remotes/<name> are not touched)
 
@@ -2422,15 +2460,16 @@ Options:
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
 ### alt clone
-Clone a remote repository: init + remote add origin + fetch + checkout
+Clone a repository: init + remote add origin + fetch + checkout
 
 Usage: alt clone [OPTIONS] <URL> [DIR]
 
 Arguments:
-  <URL>  Remote URL (e.g. `https://github.com/user/repo.git`)
+  <URL>  The repository: a remote URL (e.g. `https://github.com/user/repo.git`), a path or a `file://` URL
   [DIR]  Destination directory (defaults to the URL's last path segment with any `.git` suffix stripped)
 
 Options:
+  -q, --quiet                  Print nothing but errors and warnings
       --json                   Emit a structured JSON result instead of the human view
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
@@ -2445,6 +2484,8 @@ Arguments:
   [REFSPECS]...  Refspecs to fetch (defaults to the remote's configured refspec)
 
 Options:
+  -p, --prune                  Delete the remote-tracking refs of branches the remote no longer has (default: `remote.<name>.prune`, then `fetch.prune`)
+      --no-prune               Keep the remote-tracking refs of branches the remote no longer has
       --json                   Emit a structured JSON result instead of the human view
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
