@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: fetch finds the ref of the remote a short source of a refspec names, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/fetch.rs
