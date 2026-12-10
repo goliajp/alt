@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: hand down a descriptor this process was started with only while it is still the file it was
+author-type: human
+author: doracawl
+touched: crates/alt-os/src/process/start/inherited.rs
+touched: crates/alt-os/src/sys.rs
