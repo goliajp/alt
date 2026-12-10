@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: push --json refuses with one json error on stderr where a ref is refused here, the refs and why given on stdout
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push.rs
+touched: crates/alt-cli/src/native/push_said.rs
+touched: crates/alt-cli/tests/it/push_refused.rs
