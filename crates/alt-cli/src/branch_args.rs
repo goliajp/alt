@@ -140,6 +140,13 @@ pub struct Fetch {
     /// Refspecs to fetch (defaults to the remote's configured refspec)
     #[arg(hint = none)]
     pub refspecs: Vec<String>,
+    /// Delete the remote-tracking refs of branches the remote no longer
+    /// has (default: `remote.<name>.prune`, then `fetch.prune`)
+    #[arg(short = 'p', long, conflicts_with = "no_prune")]
+    pub prune: bool,
+    /// Keep the remote-tracking refs of branches the remote no longer has
+    #[arg(long = "no-prune")]
+    pub no_prune: bool,
     /// Emit a structured JSON result instead of the human view
     #[arg(long)]
     pub json: bool,

@@ -150,7 +150,21 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
             })?,
             Some(RemoteOp::Remove { name }) => repo.remote_remove(name, *json, out)?,
         },
-        Command::Fetch(args) => repo.fetch(&args.remote, &args.refspecs, args.json, out)?,
+        Command::Fetch(args) => {
+            let prune = match (args.prune, args.no_prune) {
+                (true, _) => Some(true),
+                (_, true) => Some(false),
+                _ => None,
+            };
+            let fetching = crate::native::Fetching {
+                remote: &args.remote,
+                refspecs: &args.refspecs,
+                prune,
+                json: args.json,
+                quiet: false,
+            };
+            repo.fetch(&fetching, out)?
+        }
         Command::LsRemote(args) => {
             let listed = crate::native::Listed {
                 heads: args.heads,

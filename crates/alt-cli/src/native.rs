@@ -34,6 +34,7 @@ mod convert;
 mod coord;
 pub use branch::Track;
 pub use coord::{Coord, branch_at, discover_owned, owned, resolve_workspace};
+pub use fetch::Fetching;
 pub use remote_set_url::SetUrl;
 mod diff;
 pub use diff::{DiffRequest, Summary};
@@ -51,6 +52,8 @@ mod ls_files;
 mod ls_remote;
 pub use identity::{Identity, Principal, PrincipalKind};
 pub use ls_remote::Listed;
+mod fetch;
+mod fetch_said;
 mod fetched;
 mod merge;
 mod mv;
@@ -453,7 +456,14 @@ pub fn clone(
     let mut open = OpenRepo::discover(&target, None, id)?;
     let mut repo = open.repo();
     repo.remote_add("origin", stored, /*json=*/ false, out)?;
-    repo.fetch("origin", &[], /*json=*/ false, out)?;
+    let fetching = Fetching {
+        remote: "origin",
+        refspecs: &[],
+        prune: None,
+        json: false,
+        quiet: true,
+    };
+    repo.fetch(&fetching, out)?;
 
     // pick the local branch to materialise: prefer the remote's HEAD
     // symref target (mirrored as `refs/remotes/origin/HEAD` during fetch),
@@ -1021,205 +1031,6 @@ impl<'a> NativeRepo<'a> {
         Ok(())
     }
 
-    /// `alt fetch <remote> [refspecs…]`: ls-refs the remote, request the
-    /// objects reachable from each matched server ref, ingest the streamed
-    /// packfile into the native odb, and update `refs/remotes/<remote>/*`
-    /// in one ref transaction.
-    ///
-    /// The fetch is a self-contained round-trip — `done\n` short-circuits
-    /// negotiation, so the server sends acknowledgments-free and we always
-    /// receive a full (non-thin) pack. Incremental fetch (real haves) and
-    /// thin-pack ingest are follow-up steps once they buy real dogfood.
-    ///
-    /// Auth: per-remote env vars `ALT_HTTP_USER_<NAME>` +
-    /// `ALT_HTTP_TOKEN_<NAME>` (uppercased, hyphen→underscore), then the user
-    /// and password of the address, then a git credential helper.
-    pub fn fetch(
-        &mut self,
-        remote_name: &str,
-        refspecs: &[String],
-        json: bool,
-        out: &mut impl Write,
-    ) -> Res<()> {
-        let remotes = self.read_remotes()?;
-        let remote = remotes
-            .iter()
-            .find(|r| r.name == remote_name)
-            .ok_or_else(|| format!("no such remote '{remote_name}'"))?;
-
-        let specs: Vec<RefSpec> = if refspecs.is_empty() {
-            vec![RefSpec::parse(&remote.fetch)?]
-        } else {
-            refspecs
-                .iter()
-                .map(|s| RefSpec::parse(s))
-                .collect::<Result<_, _>>()?
-        };
-
-        // Apply `[url "X"] insteadOf = Y` rewrites from the repo's git
-        // config before handing the URL to the transport. The most
-        // common payoff is rewriting SSH-style URLs to HTTPS so alt's
-        // git-smart-http transport can take them.
-        let rewritten_url = {
-            let repo = self.store.git_view()?;
-            repo.rewrite_url(&remote.url)?
-        };
-        let mut transport = build_transport(Some(&remote.name), &rewritten_url)?;
-
-        // capability advertisement — surfaces the protocol version and the
-        // server's offered commands; we only need to know v2 is supported
-        let ad_bytes = transport.info_refs(alt_wire_http::Service::UploadPack, ANSWER)?;
-        let ad =
-            alt_wire::parse_capability_advertisement(&mut ad_bytes.as_slice(), "git-upload-pack")?;
-        if ad.version != 2 {
-            return Err(format!("server speaks protocol v{}, want v2", ad.version).into());
-        }
-        let object_format = ad.object_format.as_deref();
-        let algo = parse_object_format(object_format)?;
-
-        // ls-refs: get the server's full ref list (heads + tags + HEAD)
-        let mut ls_body = Vec::new();
-        alt_wire::encode_ls_refs_request(
-            &mut ls_body,
-            &alt_wire::LsRefsRequest {
-                symrefs: true,
-                peel: true,
-                ref_prefixes: vec!["refs/heads/".into(), "refs/tags/".into(), "HEAD".into()],
-            },
-            object_format,
-        )?;
-        let ls_resp = transport.command(alt_wire_http::Service::UploadPack, &ls_body, ANSWER)?;
-        let server_refs = alt_wire::parse_ls_refs_response(&mut ls_resp.as_slice(), algo)?;
-
-        // refspec match: server refs → local destinations + wants
-        let mut updates: Vec<RefUpdate> = Vec::new();
-        let mut wants: Vec<ObjectId> = Vec::new();
-        // capture the server's HEAD symref target so we can mirror it as
-        // `refs/remotes/<name>/HEAD` (what git clones do — a clone needs
-        // it to know which branch to check out)
-        let server_head_target: Option<String> = server_refs.iter().find_map(|r| {
-            if r.name == "HEAD" {
-                r.symref_target.clone()
-            } else {
-                None
-            }
-        });
-
-        for sref in &server_refs {
-            if sref.name == "HEAD" {
-                continue; // tracked via symref-target on the matched branch
-            }
-            for spec in &specs {
-                let Some(local_name) = spec.map(&sref.name) else {
-                    continue;
-                };
-                let old = match self.store.refs.get(&local_name) {
-                    Some(RefTarget::Oid(o)) => Some(*o),
-                    _ => None,
-                };
-                updates.push(RefUpdate {
-                    server_name: sref.name.clone(),
-                    local_name,
-                    new: sref.oid,
-                    old,
-                });
-                wants.push(sref.oid);
-                break;
-            }
-        }
-        // dedup wants (same oid may back several refs)
-        wants.sort_by(|a, b| a.as_bytes().cmp(b.as_bytes()));
-        wants.dedup();
-
-        if wants.is_empty() {
-            if json {
-                use crate::json::Json;
-                crate::json::emit(
-                    out,
-                    vec![
-                        ("remote", Json::str(remote_name)),
-                        ("objects", Json::Num(0)),
-                        ("refs", Json::Array(Vec::new())),
-                    ],
-                )?;
-            } else {
-                writeln!(
-                    out,
-                    "fetch '{remote_name}': nothing to do (no matching refs)"
-                )?;
-            }
-            return Ok(());
-        }
-
-        // haves: tips of every ref we already track for this remote. The
-        // server uses these to bound the pack it sends; with `done\n` it
-        // skips the negotiation round-trip but still trims unreachable
-        // objects from the pack.
-        let haves = self.collect_haves(remote_name)?;
-
-        let mut fetch_body = Vec::new();
-        alt_wire::encode_fetch_request(
-            &mut fetch_body,
-            &alt_wire::FetchRequest {
-                wants: wants.clone(),
-                haves,
-                done: true,
-                ofs_delta: true,
-                no_progress: true,
-                ..Default::default()
-            },
-            object_format,
-        )?;
-        let mut fetched =
-            transport.command_stream(alt_wire_http::Service::UploadPack, &fetch_body)?;
-        let bytes_written = self.fetched_pack(&mut fetched, algo)?;
-
-        // ref transaction: one tx for all the remote-tracking refs (plus
-        // the mirrored remote HEAD when the server advertised a symref)
-        let mut changes: Vec<RefChange> = updates
-            .iter()
-            .filter(|u| u.old != Some(u.new))
-            .map(|u| RefChange {
-                name: u.local_name.clone(),
-                old: u.old.map(RefTarget::Oid),
-                new: Some(RefTarget::Oid(u.new)),
-            })
-            .collect();
-        if let Some(target) = &server_head_target {
-            // map `refs/heads/main` → `refs/remotes/<name>/main`, using the
-            // first matching spec; skip when the server's HEAD points at a
-            // branch our refspec wouldn't have fetched
-            let local_target = specs.iter().find_map(|s| s.map(target));
-            if let Some(local_target) = local_target {
-                let remote_head_name = format!("refs/remotes/{remote_name}/HEAD");
-                let current = match self.store.refs.get(&remote_head_name) {
-                    Some(RefTarget::Symbolic(s)) => Some(RefTarget::Symbolic(s.clone())),
-                    Some(RefTarget::Oid(o)) => Some(RefTarget::Oid(*o)),
-                    None => None,
-                };
-                let new_target = RefTarget::Symbolic(local_target);
-                if current.as_ref() != Some(&new_target) {
-                    changes.push(RefChange {
-                        name: remote_head_name,
-                        old: current,
-                        new: Some(new_target),
-                    });
-                }
-            }
-        }
-        if !changes.is_empty() {
-            self.commit_refs_only("fetch", &changes)?;
-        }
-
-        fetched::render(
-            out,
-            json,
-            remote_name,
-            (wants.len(), bytes_written),
-            &updates,
-        )
-    }
-
     /// Tip oids of every `refs/remotes/<remote>/*` we already track — the
     /// `have` lines for an incremental fetch.
     fn collect_haves(&self, remote_name: &str) -> Res<Vec<ObjectId>> {
@@ -1706,7 +1517,6 @@ struct RefSpec {
     /// `+` allows non-fast-forward (mirrored from git; the local
     /// `commit_refs` force gate still applies for branches the policy
     /// covers).
-    #[allow(dead_code)]
     force: bool,
     src_prefix: String,
     src_suffix: String,
@@ -1761,6 +1571,18 @@ impl RefSpec {
             .strip_prefix(&self.src_prefix)?
             .strip_suffix(&self.src_suffix)?;
         Some(format!("{}{}{}", self.dst_prefix, mid, self.dst_suffix))
+    }
+
+    /// The server ref the local ref `local` would be fetched from by this
+    /// spec, or `None` if it is none this spec writes.
+    fn source_of(&self, local: &str) -> Option<String> {
+        if !self.wildcard {
+            return (local == self.dst_prefix).then(|| self.src_prefix.clone());
+        }
+        let mid = local
+            .strip_prefix(&self.dst_prefix)?
+            .strip_suffix(&self.dst_suffix)?;
+        Some(format!("{}{}{}", self.src_prefix, mid, self.src_suffix))
     }
 }
 

@@ -110,7 +110,7 @@ impl NativeRepo<'_> {
 
     /// The commit `oid` is or the tags it names lead to; `None` where they
     /// lead to anything else.
-    fn commit_peeled(&self, mut oid: ObjectId) -> Res<Option<ObjectId>> {
+    pub(super) fn commit_peeled(&self, mut oid: ObjectId) -> Res<Option<ObjectId>> {
         loop {
             let Some(object) = self.store.odb.get(&oid)? else {
                 return Ok(None);

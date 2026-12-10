@@ -86,6 +86,8 @@ const LATER: &[&str] = &[
     "get",
     "track",
     "no_track",
+    "prune",
+    "no_prune",
 ];
 
 /// The argument values a durable request is bound to. Stored bindings are
