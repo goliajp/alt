@@ -259,6 +259,7 @@ fn a_removal_run_where_the_tree_was_removed_is_refused_as_git_refuses_it() {
     assert_eq!((told(&said), git_said.as_str()), (unread, unread));
     // from the repository the workspace whose tree is gone is let go
     ok(alt(&pair.alt, &["workspace", "remove", "wt"]));
+    ok(git(&pair.git, &["worktree", "prune"]));
 
     let (tree, git_tree) = second_tree(&pair);
     ok(alt(&tree, &["workspace", "remove", "wt"]));
