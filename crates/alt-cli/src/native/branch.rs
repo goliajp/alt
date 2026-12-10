@@ -4,8 +4,10 @@
 use super::*;
 
 mod deleted;
+mod head;
 mod listed;
 mod moved;
+mod tracked;
 
 /// The branch of a remote that a local branch follows.
 pub(super) struct Followed {

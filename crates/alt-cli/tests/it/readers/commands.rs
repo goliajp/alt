@@ -32,6 +32,8 @@ pub(super) const COMMANDS: &[&[&str]] = &[
     &["show", "--format=", "--name-only"],
     &["status", "--porcelain"],
     &["status", "-s", "--", "a.txt"],
+    &["status", "-sb"],
+    &["status", "--porcelain", "--branch"],
     &["ls-files"],
     &["ls-files", "-s", "-z", "--others", "--exclude-standard"],
     &["ls-files", "--deleted", "--modified", "a.txt"],

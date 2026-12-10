@@ -1562,6 +1562,7 @@ Options:
       --porcelain[=<VERSION>]     One line for each path, as git's porcelain format `v1` has it: two letters for the index and the files, then its name from the root [possible values: v1, 1]
   -s, --short                     One line for each path, as git's short format has it: two letters for the index and the files, then its name from where the command runs
       --no-stat                   Read every tracked file and compare what it holds, instead of taking a file for unchanged while its size and times are those last recorded for it; what is recorded is made anew from what is read
+  -b, --branch                    With -s or --porcelain, a first line for the branch and how far it is from its upstream, as git gives it
       --workspace <WORKSPACE>     Operate in the named parallel workspace instead of the default one
       --request-id <HEX>          Stable request identity for a write in an existing native repository
   -h, --help                      Print help

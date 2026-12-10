@@ -831,7 +831,7 @@ impl<'a> NativeRepo<'a> {
 
     /// The HEAD commit's tree flattened to entries (empty when unborn).
     fn head_entries(&self) -> Res<Vec<WorkEntry>> {
-        match self.store.refs.resolve(&self.head_branch()?)? {
+        match self.store.refs.resolve(&self.head_ref)? {
             Some(commit) => self.commit_entries(commit),
             None => Ok(Vec::new()),
         }

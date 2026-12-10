@@ -83,6 +83,13 @@ impl SymbolicRef {
 /// shortens a ref: the first of git's ways of naming a ref, tried from
 /// the last, by which no ref tried before names another.
 fn shortened<'a>(repo: &Repository, full: &'a str) -> Res<&'a str> {
+    shortened_by(full, |name| {
+        Ok(repo.resolve_ref(name)?.is_some() || repo.symbolic_target(name)?.is_some())
+    })
+}
+
+/// [`shortened`], where `is_ref` tells whether there is a ref of a name.
+pub(crate) fn shortened_by<'a>(full: &'a str, is_ref: impl Fn(&str) -> Res<bool>) -> Res<&'a str> {
     let ways: [(&str, &str); 6] = [
         ("", ""),
         ("refs/", ""),
@@ -91,9 +98,6 @@ fn shortened<'a>(repo: &Repository, full: &'a str) -> Res<&'a str> {
         ("refs/remotes/", ""),
         ("refs/remotes/", "/HEAD"),
     ];
-    let is_ref = |name: &str| -> Res<bool> {
-        Ok(repo.resolve_ref(name)?.is_some() || repo.symbolic_target(name)?.is_some())
-    };
     for (at, (front, back)) in ways.iter().enumerate().skip(1).rev() {
         let Some(short) = full
             .strip_prefix(front)

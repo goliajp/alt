@@ -77,6 +77,7 @@ const LATER: &[&str] = &[
     "push_dry_run",
     "remote_verbose",
     "force_remove",
+    "status_branch",
 ];
 
 /// The argument values a durable request is bound to. Stored bindings are

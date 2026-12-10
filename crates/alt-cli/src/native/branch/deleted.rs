@@ -156,7 +156,7 @@ impl NativeRepo<'_> {
 
     /// The ref of the upstream `branch.<name>.remote` and
     /// `branch.<name>.merge` give the branch `name`, as git names it.
-    fn upstream_ref(&self, name: &str) -> Res<Option<String>> {
+    pub(in crate::native) fn upstream_ref(&self, name: &str) -> Res<Option<String>> {
         let settings = self.settings()?;
         let said = |key: &str| settings.get_str("branch", Some(name.as_bytes()), key);
         let (Some(remote), Some(merge)) = (said("remote"), said("merge")) else {

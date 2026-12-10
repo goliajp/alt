@@ -66,7 +66,8 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
         Command::Prompt(args) => repo.prompt(args, out)?,
         Command::Status { args } => {
             let (view, paths) = (args.view(), &args.paths);
-            repo.status_by(args.untracked(), view, paths, args.no_stat, out)?
+            let asked = (args.no_stat, args.branch);
+            repo.status_by(args.untracked(), view, paths, asked, out)?
         }
         Command::Branch(_) => return super::worktree::run(repo, cmd, out),
         Command::Tag(tag) => repo.tag(

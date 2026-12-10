@@ -4,6 +4,7 @@ use alt_worktree::Untracked;
 
 use super::*;
 
+mod header;
 mod long;
 mod porcelain;
 mod within;
@@ -66,24 +67,29 @@ impl NativeRepo<'_> {
             (false, true) => View::Porcelain,
             (false, false) => View::Long,
         };
-        self.status_by(untracked, view, &[], false, out)
+        self.status_by(untracked, view, &[], (false, false), out)
     }
 
     /// [`status`](Self::status), shown as `view` has it, of the paths
     /// `given` or the whole tree where none are; with `reread`, of every
     /// tracked file as it is read now, whatever its stat was last
-    /// recorded with.
+    /// recorded with; with `branch`, the short views after a line for the
+    /// branch, as git's.
     pub fn status_by(
         &self,
         untracked: Option<&str>,
         view: View,
         given: &[String],
-        reread: bool,
+        (reread, branch_line): (bool, bool),
         out: &mut impl Write,
     ) -> Res<()> {
         let json = view == View::Json;
         let untracked = self.untracked_mode(untracked)?;
-        let branch = self.head_branch()?;
+        let detached = self.detached_head();
+        let branch = match detached {
+            Some(_) => String::new(),
+            None => self.head_branch()?,
+        };
         let state = match reread {
             true => self.tree_state_reread(untracked)?,
             false => self.tree_state(untracked)?,
@@ -107,6 +113,7 @@ impl NativeRepo<'_> {
         if json {
             let operation = self.operation()?;
             let who = &self.id.principal;
+            let short = detached.is_none().then_some(short);
             return render_status_json(out, short, who, &st, &unmerged, operation.as_ref());
         }
         // as git shows them: from where the command was run, unless
@@ -117,12 +124,22 @@ impl NativeRepo<'_> {
             Some(Ok(false)) => "",
             _ => self.prefix.as_str(),
         };
+        if branch_line && matches!(view, View::Porcelain | View::Short) {
+            self.branch_header(short, detached.is_some(), out)?;
+        }
         match view {
             View::Porcelain => return self.status_porcelain(out, "", &st, &conflicts),
             View::Short => return self.status_porcelain(out, prefix, &st, &conflicts),
             View::Long | View::Json => {}
         }
-        writeln!(out, "On branch {short}")?;
+        match detached {
+            None => writeln!(out, "On branch {short}")?,
+            Some(head) => match self.detached_from(head)? {
+                Some((from, true)) => writeln!(out, "HEAD detached at {from}")?,
+                Some((from, false)) => writeln!(out, "HEAD detached from {from}")?,
+                None => writeln!(out, "Not currently on any branch.")?,
+            },
+        }
         let quote = settings.get_bool("core", None, "quotepath").transpose()?;
         let renamed = self.renamed_among(&st)?;
         let shown = Shown {
@@ -168,12 +185,13 @@ fn say_unwatched(root: &std::path::Path) {
 /// `added`/`modified`/`deleted`/`typechange`; version 1 had no
 /// `typechange` and reported such a path as `modified`. A path that is
 /// not UTF-8 has its bytes in hex beside it: as `path_bytes` in an entry,
-/// in `untracked_bytes` and `unmerged_bytes` by its place in the list. `principal` is
+/// in `untracked_bytes` and `unmerged_bytes` by its place in the list.
+/// `branch` is null where HEAD is on no branch. `principal` is
 /// the structured actor, so an agent can self-check "who am I to this
 /// repo" via the same machine-first surface it uses for everything else.
 fn render_status_json(
     out: &mut impl Write,
-    branch: &str,
+    branch: Option<&str>,
     principal: &Principal,
     st: &alt_worktree::Status,
     unmerged: &std::collections::BTreeSet<BString>,
@@ -203,7 +221,7 @@ fn render_status_json(
         && st.untracked.is_empty();
     let mut doc = vec![
         ("schema_version", Json::Num(2)),
-        ("branch", Json::str(branch)),
+        ("branch", branch.map_or(Json::Null, Json::str)),
         ("principal", principal_json(principal)),
         ("staged", entries(&st.staged)),
         ("unstaged", entries(&st.unstaged)),

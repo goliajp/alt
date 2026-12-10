@@ -251,6 +251,7 @@ mod stash_concurrent;
 mod stash_matrix;
 mod stash_paths;
 mod stash_roundtrip;
+mod status_branch;
 mod status_exact;
 mod status_json;
 mod status_labels;

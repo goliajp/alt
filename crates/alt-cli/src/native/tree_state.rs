@@ -210,7 +210,7 @@ impl NativeRepo<'_> {
 
     /// The tree of the commit HEAD names; `None` when there is no commit yet.
     pub(super) fn head_tree(&self) -> Res<Option<ObjectId>> {
-        let Some(commit) = self.store.refs.resolve(&self.head_branch()?)? else {
+        let Some(commit) = self.store.refs.resolve(&self.head_ref)? else {
             return Ok(None);
         };
         let obj = self

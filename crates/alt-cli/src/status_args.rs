@@ -35,6 +35,10 @@ pub struct Status {
     /// for it; what is recorded is made anew from what is read
     #[arg(long = "no-stat")]
     pub no_stat: bool,
+    /// With -s or --porcelain, a first line for the branch and how far it
+    /// is from its upstream, as git gives it
+    #[arg(short = 'b', long = "branch", id = "status_branch")]
+    pub branch: bool,
 }
 
 impl Status {
