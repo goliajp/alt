@@ -210,7 +210,7 @@ pub(super) fn nothing_specified(settings: &alt_git_config::Config) -> Res<String
 
 const EMPTY_ADVICE: &str = "\
 hint: Maybe you wanted to say 'alt add .'?
-hint: Disable this message with \"alt config advice.addEmptyPathspec false\"
+hint: Disable this message with \"alt config set advice.addEmptyPathspec false\"
 ";
 
 /// What `add` says of the `paths` it left alone because an ignore rule
@@ -267,7 +267,7 @@ pub(super) fn ended(hidden: &[BString], failed: bool) -> Res<()> {
 
 const ADVICE: &str = "\
 hint: Use -f if you really want to add them.
-hint: Disable this message with \"alt config advice.addIgnoredFile false\"
+hint: Disable this message with \"alt config set advice.addIgnoredFile false\"
 ";
 
 #[cfg(test)]

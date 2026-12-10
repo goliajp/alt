@@ -165,5 +165,5 @@ hint: that staged it, which takes back every path it staged, with:
 hint:
 hint: \talt undo
 hint:
-hint: Disable this message with \"alt config advice.addEmbeddedRepo false\"
+hint: Disable this message with \"alt config set advice.addEmbeddedRepo false\"
 ";
