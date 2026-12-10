@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a respelling the system refuses is told as git tells it, naming both spellings
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mv_rename/on_casefold.rs
