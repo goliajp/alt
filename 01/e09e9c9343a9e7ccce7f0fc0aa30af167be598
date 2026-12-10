@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: bound the memory of a migrated configuration by the control group the migration runs in
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/operator/schema_21.rs
