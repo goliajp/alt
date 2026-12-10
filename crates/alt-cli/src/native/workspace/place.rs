@@ -42,6 +42,13 @@ impl NativeRepo<'_> {
         // the working tree must live outside the repository: a tree nested
         // under another workspace's would show up there as untracked files.
         let abs = resolved(worktree)?;
+        // as git: a tree goes only where nothing is, or an empty directory;
+        // so never over the repository or a directory above it
+        let empty = || std::fs::read_dir(&abs).map(|mut names| names.next().is_none());
+        if abs.symlink_metadata().is_ok() && !empty().unwrap_or(false) {
+            let said = format!("'{}' already exists", worktree.display());
+            return Err(settings::fatal(said));
+        }
         let repo_root =
             std::fs::canonicalize(self.store.alt_dir.parent().unwrap_or(&self.store.alt_dir))?;
         if abs.starts_with(&repo_root) {
@@ -52,10 +59,6 @@ impl NativeRepo<'_> {
         if ws_dir.exists() {
             let why =
                 "workspace registry already exists; inspect incomplete creation before retrying";
-            return Err(refused(why.to_owned()));
-        }
-        if abs.join(".alt").exists() || abs.join(".git").exists() {
-            let why = "workspace destination already contains repository metadata";
             return Err(refused(why.to_owned()));
         }
         Ok((abs, repo_root, ws_dir))

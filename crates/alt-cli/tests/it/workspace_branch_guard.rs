@@ -200,12 +200,7 @@ fn a_workspace_that_is_refused_makes_no_directory() {
         ),
         ("new", &deep, "absent", "invalid reference: absent"),
         ("new", &within, "other", "must be outside the repository"),
-        (
-            "new",
-            &theirs,
-            "other",
-            "already contains repository metadata",
-        ),
+        ("new", &theirs, "other", "' already exists"),
     ] {
         let out = alt(
             &root,
