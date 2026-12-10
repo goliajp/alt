@@ -39,7 +39,7 @@ pub fn parse(args: Vec<OsString>) -> Result<Parsed, Response> {
             stdout: error.to_string().into_bytes(),
             stderr: Vec::new(),
         },
-        ErrorKind::Usage => misread(error.to_string(), json_mode),
+        ErrorKind::Usage => misread(&error, json_mode),
     })?;
     Ok(Parsed {
         cli: Cli::from_matches(&matches),
@@ -51,8 +51,17 @@ pub fn parse(args: Vec<OsString>) -> Result<Parsed, Response> {
 /// What a command line the parser cannot read ends with: the parser's
 /// words and the usage as they are, as git writes its own, or the usage
 /// failure as JSON.
-fn misread(said: String, json_mode: bool) -> Response {
-    let failure = Failure::usage(said);
+fn misread(error: &alt_args::Error, json_mode: bool) -> Response {
+    let failure = match &error.unknown {
+        Some(unknown) if walks(&unknown.command) => Failure {
+            exit_code: 128,
+            ..Failure::usage(format!(
+                "fatal: unrecognized argument: {}\n",
+                unknown.option
+            ))
+        },
+        _ => Failure::usage(error.to_string()),
+    };
     if json_mode {
         return failure.response(true, None);
     }
@@ -65,6 +74,14 @@ fn misread(said: String, json_mode: bool) -> Response {
         stdout: Vec::new(),
         stderr,
     }
+}
+
+/// Whether `command` is one git hands the options it does not know to its
+/// walk of the history, which ends with 128 and names the option.
+fn walks(command: &str) -> bool {
+    let mut names = command.split(' ').skip(1);
+    let first = names.next();
+    names.next().is_none() && matches!(first, Some("log" | "show" | "reflog"))
 }
 
 pub(super) fn matches_json(matches: &Matches) -> bool {

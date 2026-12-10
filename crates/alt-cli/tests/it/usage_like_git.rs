@@ -24,21 +24,29 @@ fn a_command_line_not_taken_ends_with_129_and_an_error_line() {
     }
 }
 
-/// An option `log` does not know is refused by the parser as any other
-/// command's is. git hands it to the revision walk instead, which ends
-/// with 128 and `fatal: unrecognized argument: --nope`.
+/// An option `log`, `show` or `reflog` does not know is handed by git to
+/// its walk of the history, which ends with 128 and names the option: the
+/// whole word of a long one, the letter of a short one.
 #[test]
-fn an_option_log_does_not_know_is_refused_by_the_parser() {
+fn an_option_a_walk_of_the_history_does_not_know_ends_as_git_ends_it() {
     let pair = Pair::new();
     pair.write("a", "a\n");
     pair.commit_all("first");
-    let (said, git_said) = pair.run(&["log", "--nope"]);
-    assert_eq!(said.status.code(), Some(129));
-    let text = String::from_utf8_lossy(&said.stderr);
-    assert!(
-        text.starts_with("error: unexpected argument '--nope' found\n"),
-        "{text}"
-    );
-    assert!(!text.contains("fatal:"), "{text}");
-    assert_eq!(git_said.status.code(), Some(128));
+    for args in [
+        &["log", "--nope"][..],
+        &["log", "--oneline", "--nope=3"],
+        &["log", "-pQ"],
+        &["show", "--nope"],
+        &["reflog", "-Q"],
+    ] {
+        let (said, git_said) = pair.run(args);
+        assert_eq!(git_said.status.code(), Some(128), "{args:?}");
+        assert_eq!(said.status.code(), Some(128), "{args:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&said.stderr),
+            String::from_utf8_lossy(&git_said.stderr),
+            "{args:?}"
+        );
+        assert!(said.stdout.is_empty(), "{args:?}");
+    }
 }

@@ -20,7 +20,19 @@ pub enum ErrorKind {
 #[derive(Debug)]
 pub struct Error {
     pub kind: ErrorKind,
+    /// where the command line failed on an option its command does not
+    /// take: that command and the option
+    pub unknown: Option<Unknown>,
     message: String,
+}
+
+/// An option a command does not take, as the command line gave it.
+#[derive(Debug)]
+pub struct Unknown {
+    /// the program name and the subcommand names down to the command
+    pub command: String,
+    /// the option: the whole word of a long one, the letter of a short one
+    pub option: String,
 }
 
 impl fmt::Display for Error {
@@ -45,7 +57,21 @@ impl Error {
     }
 
     pub(crate) fn new(kind: ErrorKind, message: String) -> Self {
-        Error { kind, message }
+        Error {
+            kind,
+            unknown: None,
+            message,
+        }
+    }
+
+    /// This error, as one of the option `option` the command of `scope`
+    /// does not take.
+    pub(crate) fn unknown_option(mut self, scope: &Scope, option: &str) -> Self {
+        self.unknown = Some(Unknown {
+            command: scope.path.clone(),
+            option: option.to_owned(),
+        });
+        self
     }
 
     fn usage(body: String, tips: &[String], usage: Option<String>) -> Self {

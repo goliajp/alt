@@ -18,7 +18,9 @@ impl Level<'_> {
         let Some(at) = self.scope.long(name) else {
             return match self.takes_hyphen_values() {
                 true => Ok(false),
-                false => Err(self.unknown_long(name, rest)),
+                false => Err(self
+                    .unknown_long(name, rest)
+                    .unknown_option(self.scope, word)),
             };
         };
         let arg = &self.scope.slots[at].arg;
@@ -86,11 +88,8 @@ impl Level<'_> {
                     let _ = self.settle();
                     let word = format!("-{letter}");
                     let tips: Vec<String> = self.pass_as_value(&word).into_iter().collect();
-                    return Err(Error::unknown_argument(
-                        &word,
-                        &tips,
-                        usage::full(self.scope),
-                    ));
+                    let error = Error::unknown_argument(&word, &tips, usage::full(self.scope));
+                    return Err(error.unknown_option(self.scope, &word));
                 }
                 Letter::Flag(at) | Letter::Attached(at, _) | Letter::Valued(at, _) => at,
             };
