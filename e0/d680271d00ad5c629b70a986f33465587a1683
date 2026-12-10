@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: rev-parse <branch>@{u} fails where the branch follows nothing, as git does, and names a branch that is not there or a HEAD on none
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/tests/it/like_git.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/upstream_none.rs
+touched: crates/alt-repo/src/revspec.rs
