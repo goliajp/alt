@@ -21,6 +21,10 @@ pub struct Commit {
     /// this is already the default without -m; accepted as in git)
     #[arg(long, requires = "amend")]
     pub no_edit: bool,
+    /// Stage what changed in the files the index has first, deletions
+    /// too, as `add -u` stages it; new files stay untracked
+    #[arg(short = 'a', long = "all", conflicts_with = "validate")]
+    pub all: bool,
     /// Record the commit even when it changes nothing
     #[arg(long)]
     pub allow_empty: bool,

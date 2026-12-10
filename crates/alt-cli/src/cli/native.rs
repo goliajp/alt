@@ -52,6 +52,17 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
                 true => &mut quiet,
                 false => out,
             };
+            if args.all {
+                let tracked = crate::worktree_args::Add {
+                    paths: Vec::new(),
+                    renormalize: false,
+                    forced: false,
+                    update: true,
+                    all: false,
+                    json: false,
+                };
+                repo.add_paths(&tracked, &mut std::io::sink())?;
+            }
             let opts = crate::native::commit::CommitOptions::of(args);
             if args.amend {
                 repo.amend(args.message.as_deref(), opts, args.json, &mut out)?
