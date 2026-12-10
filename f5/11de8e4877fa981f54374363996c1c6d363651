@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: read the upstream of a detached HEAD in a git repository and revisions in a nested git repository, and name a repository that is there in a foreign workspace marker
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/nested_repo.rs
+touched: crates/alt-cli/tests/it/upstream_none.rs
+touched: crates/alt-cli/tests/it/workspace_remove.rs
