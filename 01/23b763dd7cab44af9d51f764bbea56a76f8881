@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: leave TMPDIR as given on macos, where a directory more makes the sockets of the tests too long
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
