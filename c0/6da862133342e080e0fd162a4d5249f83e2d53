@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: tell the daemon that answers by the meta it wrote before answering, not by one read before
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/src/daemon_meta/greet.rs
