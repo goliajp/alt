@@ -10,27 +10,7 @@ use crate::worktree_args;
 
 pub(super) fn run<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<u8> {
     match cmd {
-        Command::Branch(args) if args.rename || args.rename_over => {
-            let Some(name) = &args.name else {
-                return Err(fatal("branch name required"));
-            };
-            let (old, new) = match &args.start {
-                Some(new) => (Some(name.as_str()), new),
-                None => (None, name),
-            };
-            repo.branch_rename(old, new, args.rename_over, out)?
-        }
-        Command::Branch(args) if args.force_move => {
-            let Some(name) = &args.name else {
-                return Err(fatal("branch name required"));
-            };
-            repo.branch_force(name, args.start.as_deref(), out)?
-        }
-        Command::Branch(args) => {
-            let (name, start, delete) =
-                (args.name.clone(), args.start.clone(), args.delete.clone());
-            repo.branch(name, start, delete, args.remotes, args.json, out)?
-        }
+        Command::Branch(args) => return super::branch::run(repo, args, out),
         Command::Switch(args) => {
             let start = args.start.as_deref();
             let (make, over) = (args.create || args.create_over, args.create_over);

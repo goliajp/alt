@@ -101,7 +101,7 @@ fn a_ref_created_without_objects_is_held_to_the_policy_for_what_it_adds() {
     ok(alt(root, &["commit", "-m", "unreferenced"]));
     let unreferenced = tip(root, "refs/heads/gone");
     ok(alt(root, &["switch", "main"]));
-    ok(alt(root, &["branch", "-d", "gone"]));
+    ok(alt(root, &["branch", "-D", "gone"]));
     require_signed_commits(root);
     let server = spawn_server(root);
     let url = format!("http://{}/", server.addr);

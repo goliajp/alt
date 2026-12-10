@@ -70,6 +70,9 @@ const LATER: &[&str] = &[
     "first_parent",
     "more_patterns",
     "no_stat",
+    "delete",
+    "delete_force",
+    "list_branches",
 ];
 
 /// The argument values a durable request is bound to. Stored bindings are

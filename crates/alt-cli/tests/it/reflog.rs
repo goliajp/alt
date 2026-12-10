@@ -79,7 +79,7 @@ fn the_log_of_a_ref_is_the_one_git_keeps_of_the_same_commands() {
     pair.same(&["reflog", "-n", "2", "main"]);
 
     // a branch deleted and made again has a log that begins anew
-    ok(alt(&pair.alt, &["branch", "-d", "on"]));
+    ok(alt(&pair.alt, &["branch", "-D", "on"]));
     ok(git(&pair.git, &["branch", "-q", "-D", "on"]));
     pair.both(&["branch", "on", &id(&pair, "side")]);
     assert_eq!(pair.same(&["reflog", "on"]).lines().count(), 1);

@@ -98,7 +98,7 @@ fn branch_switch_materializes_tree_and_exports_clean() {
 
     // delete a non-current branch
     ok(alt(root, &["switch", "main"]));
-    ok(alt(root, &["branch", "-d", "feat2"]));
+    ok(alt(root, &["branch", "-D", "feat2"]));
     assert!(!ok(alt(root, &["branch"])).contains("feat2"));
     // deleting the current branch is refused
     assert!(!alt(root, &["branch", "-d", "main"]).status.success());

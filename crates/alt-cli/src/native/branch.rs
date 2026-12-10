@@ -1,8 +1,10 @@
-//! `alt branch`: the branches listed, one made, one deleted; and what a
-//! new branch follows where it starts at a branch of a remote.
+//! `alt branch`: a branch made; and what a new branch follows where it
+//! starts at a branch of a remote.
 
 use super::*;
 
+mod deleted;
+mod listed;
 mod moved;
 
 /// The branch of a remote that a local branch follows.
@@ -13,69 +15,9 @@ pub(super) struct Followed {
 }
 
 impl NativeRepo<'_> {
-    /// `alt branch`: list branches (no args), create one (`name`) at
-    /// `start`, HEAD where none is given, or delete one (`delete`).
-    pub fn branch(
-        &mut self,
-        name: Option<String>,
-        start: Option<String>,
-        delete: Option<String>,
-        remotes: bool,
-        json: bool,
-        out: &mut impl Write,
-    ) -> Res<()> {
-        match (name, delete) {
-            (_, Some(target)) if remotes => self.delete_ref(&format!("refs/remotes/{target}"), out),
-            (_, Some(target)) => self.delete_branch(&target, out),
-            (Some(new), None) => self.create_branch(&new, start.as_deref(), out),
-            (None, None) => self.list_branches(json, out),
-        }
-    }
-
-    fn list_branches(&self, json: bool, out: &mut impl Write) -> Res<()> {
-        let current = self.head_branch()?;
-        if json {
-            return self.list_branches_json(&current, out);
-        }
-        for (name, _) in self.store.refs.iter() {
-            if let Some(short) = name.strip_prefix("refs/heads/") {
-                let mark = if name == current { "* " } else { "  " };
-                writeln!(out, "{mark}{short}")?;
-            }
-        }
-        Ok(())
-    }
-
-    /// `branch --json`: `{schema_version, current, branches:[{name,current,oid}]}`
-    /// — every local branch with its tip oid and which one HEAD is on.
-    fn list_branches_json(&self, current: &str, out: &mut impl Write) -> Res<()> {
-        use crate::json::Json;
-        let mut branches = Vec::new();
-        for (name, _) in self.store.refs.iter() {
-            if let Some(short) = name.strip_prefix("refs/heads/") {
-                let oid = match self.store.refs.resolve(name)? {
-                    Some(o) => Json::str(o.to_string()),
-                    None => Json::Null,
-                };
-                branches.push(Json::Object(vec![
-                    ("name", Json::str(short)),
-                    ("current", Json::Bool(name == current)),
-                    ("oid", oid),
-                ]));
-            }
-        }
-        let short = current.strip_prefix("refs/heads/").unwrap_or(current);
-        let doc = Json::Object(vec![
-            ("schema_version", Json::Num(1)),
-            ("current", Json::str(short)),
-            ("branches", Json::Array(branches)),
-        ]);
-        doc.write(out)?;
-        out.write_all(b"\n")?;
-        Ok(())
-    }
-
-    pub(super) fn create_branch(
+    /// `alt branch <name> [<start>]`: a new branch at `start`, HEAD where
+    /// none is given.
+    pub fn create_branch(
         &mut self,
         name: &str,
         start: Option<&str>,
@@ -246,45 +188,6 @@ impl NativeRepo<'_> {
         Ok(format!(
             "branch '{name}' set up to track '{remote}/{branch}'."
         ))
-    }
-
-    fn delete_branch(&mut self, name: &str, out: &mut impl Write) -> Res<()> {
-        let full = format!("refs/heads/{name}");
-        if full == self.head_branch()? {
-            return Err(format!("cannot delete branch '{name}': it is the current branch").into());
-        }
-        if let Some((at, _)) = self.busy_at(&full, true)? {
-            let at = at.display();
-            let said = format!("error: cannot delete branch '{name}' used by worktree at '{at}'\n");
-            return Err(said::refused(&said, 1));
-        }
-        self.delete_ref(&full, out)?;
-        // what the branch followed goes with it, as with git
-        crate::config_cmd::drop_section(&self.store.git_view()?, "branch", name)
-    }
-
-    /// Deletes `full` (a branch or remote-tracking ref) in one undoable op.
-    fn delete_ref(&mut self, full: &str, out: &mut impl Write) -> Res<()> {
-        let short = full
-            .strip_prefix("refs/heads/")
-            .or_else(|| full.strip_prefix("refs/remotes/"))
-            .unwrap_or(full);
-        let old = self
-            .store
-            .refs
-            .get(full)
-            .cloned()
-            .ok_or_else(|| format!("branch '{short}' not found"))?;
-        self.commit_refs_only(
-            "branch",
-            &[RefChange {
-                name: full.to_owned(),
-                old: Some(old),
-                new: None,
-            }],
-        )?;
-        writeln!(out, "deleted branch '{short}'")?;
-        Ok(())
     }
 }
 

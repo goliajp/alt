@@ -59,6 +59,7 @@ mod amend_empty;
 mod argument_bindings;
 mod bisect;
 mod blame;
+mod branch_delete;
 mod branch_moved;
 mod branch_start;
 mod branch_switch;

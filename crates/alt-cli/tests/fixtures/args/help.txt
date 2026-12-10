@@ -1534,18 +1534,21 @@ Options:
 ### alt branch
 List, create, or delete branches
 
-Usage: alt branch [OPTIONS] [NAME] [START]
+Usage: alt branch [OPTIONS] [NAME] [START] [NAME]...
 
 Arguments:
-  [NAME]   Branch name to create (omit to list branches)
-  [START]  Where the new branch starts: a branch, a tag or a commit (HEAD where none is given)
+  [NAME]     The branch to create; with -d or -D the first branch to delete; with --list the first pattern of the branches listed; with -m or -M the old name, or the new one where it is alone
+  [START]    Where the new branch starts: a branch, a tag or a commit (HEAD where none is given); with -m or -M the new name; with -d, -D or --list a second name or pattern
+  [NAME]...  With -d, -D or --list, the names or patterns past the second
 
 Options:
-  -d <DELETE>                  Delete the named branch
-  -r, --remotes                With -d, the branch is a remote-tracking one (`<remote>/<branch>`)
-  -f, --force                  Put the branch at the start named, or at HEAD, though there is one of the name already
+  -d, --delete                 Delete the branches named, each only where it is merged into its upstream, or into HEAD where it has none
+  -D                           Delete the branches named, merged or not
+  -r, --remotes                With -d, the branches are remote-tracking ones (`<remote>/<branch>`); without, list the remote-tracking branches
+  -f, --force                  Put the branch at the start named, or at HEAD, though there is one of the name already; with -d, delete it though it is not merged
   -m, --move                   Rename a branch: `-m [<old>] <new>`, the current one where one name is given
   -M                           Rename as -m does, though there is a branch of the new name
+  -l, --list                   List the branches, those a pattern matches where patterns are given
       --json                   Emit the branch list as a stable JSON object
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository

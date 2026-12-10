@@ -128,8 +128,10 @@ pub fn mutates_command(cmd: &Command) -> bool {
 
 /// Whether a native command writes: all of them do but the pure reads.
 fn native_mutates(cmd: &Command) -> bool {
-    if let Command::Stash(args) = cmd {
-        return !args.reads();
+    match cmd {
+        Command::Stash(args) => return !args.reads(),
+        Command::Branch(args) => return !args.lists(),
+        _ => {}
     }
     !matches!(
         cmd,
@@ -143,11 +145,6 @@ fn native_mutates(cmd: &Command) -> bool {
             | Command::Complete(_)
             | Command::Prompt(_)
             | Command::Commit(crate::commit_args::Commit { validate: true, .. })
-            | Command::Branch(crate::branch_args::Branch {
-                name: None,
-                delete: None,
-                ..
-            })
             | Command::Tag(crate::sequence_args::Tag {
                 name: None,
                 delete: None,

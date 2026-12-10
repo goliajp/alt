@@ -113,12 +113,7 @@ mod imp {
                 | Cmd::Reflog(_)
                 | Cmd::Complete(_)
                 | Cmd::Prompt(_)
-                | Cmd::Branch(crate::branch_args::Branch {
-                    name: None,
-                    delete: None,
-                    ..
-                })
-        )
+        ) || matches!(cmd, Cmd::Branch(args) if args.lists())
     }
 
     /// `ALT_NO_DAEMON` (any value) forces the direct path — the escape hatch the

@@ -49,13 +49,16 @@ impl NativeRepo<'_> {
         match asked.kind {
             "branch" => answer.listed(group::BRANCHES, &self.refs_under("refs/heads/")),
             "tag" => answer.listed(group::TAGS, &self.refs_under("refs/tags/")),
-            "branch-delete" => {
-                let remote = |word: &str| word == "--remotes" || word.starts_with("-r");
-                match asked.others().any(remote) {
-                    true => answer.listed(group::REMOTE_BRANCHES, &self.remote_branches()),
-                    false => answer.listed(group::BRANCHES, &self.refs_under("refs/heads/")),
+            "branch-word" => match branch_word(asked) {
+                BranchWord::Deleted { remote: true } => {
+                    answer.listed(group::REMOTE_BRANCHES, &self.remote_branches())
                 }
-            }
+                BranchWord::Deleted { remote: false } => {
+                    answer.listed(group::BRANCHES, &self.refs_under("refs/heads/"))
+                }
+                BranchWord::Start => self.revisions(asked.typed, answer)?,
+                BranchWord::New => {}
+            },
             "rev" => self.revisions(asked.typed, answer)?,
             "remote" => {
                 let remotes = self.read_remotes()?;
@@ -256,5 +259,40 @@ impl NativeRepo<'_> {
             answer.listed(group, &directories);
             answer.nospace();
         }
+    }
+}
+
+/// What a word of `alt branch` that is no option names.
+enum BranchWord {
+    /// a branch `-d` or `-D` deletes, a remote-tracking one with `-r`
+    Deleted { remote: bool },
+    /// where a new branch starts
+    Start,
+    /// the name of a new branch
+    New,
+}
+
+fn branch_word(asked: &Asked) -> BranchWord {
+    let short = |word: &str, letters: &[char]| {
+        let cluster = word.strip_prefix('-').filter(|rest| !rest.starts_with('-'));
+        cluster.is_some_and(|rest| rest.contains(letters))
+    };
+    let mut others = asked.others();
+    let deleted = |word: &str| word == "--delete" || short(word, &['d', 'D']);
+    if others.any(deleted) {
+        let remote = |word: &str| word == "--remotes" || short(word, &['r']);
+        return BranchWord::Deleted {
+            remote: asked.others().any(remote),
+        };
+    }
+    let before = &asked.words[..asked.current];
+    let at = before.iter().position(|word| word == "branch");
+    let named = at.map_or(0, |at| {
+        let words = before[at + 1..].iter();
+        words.filter(|word| !word.starts_with('-')).count()
+    });
+    match named {
+        0 => BranchWord::New,
+        _ => BranchWord::Start,
     }
 }

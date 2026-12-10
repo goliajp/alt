@@ -7,6 +7,7 @@
 
 use alt_args::Parser;
 
+mod branch;
 mod classify;
 mod command;
 mod git;

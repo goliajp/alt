@@ -62,7 +62,7 @@ exit 0
 out| {"commit":null,"conflicts":[],"operation_ids":[],"request_id":"<id32:34>","result":"up_to_date","schema_version":1}
 $ [repo] alt branch -d side --json
 exit 0
-out| {"command_output":{"encoding":"utf-8","text":"deleted branch 'side'\n","truncated":false},"operation_ids":["<id64:35>"],"request_id":"<id32:36>","schema_version":1}
+out| {"command_output":{"encoding":"utf-8","text":"Deleted branch side (was <short7:19>).\n","truncated":false},"operation_ids":["<id64:35>"],"request_id":"<id32:36>","schema_version":1}
 $ [repo] alt tag v1 --json
 exit 0
 out| {"command_output":{"encoding":"utf-8","text":"","truncated":false},"operation_ids":["<id64:37>"],"request_id":"<id32:38>","schema_version":1}

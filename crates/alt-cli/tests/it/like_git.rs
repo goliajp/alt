@@ -114,6 +114,18 @@ pub fn fails(o: Output, code: i32) -> String {
     String::from_utf8(o.stderr).unwrap()
 }
 
+/// What a write alt refused says, without the line naming its request.
+pub fn told(said: &str) -> &str {
+    let line = said
+        .trim_end_matches('\n')
+        .rfind('\n')
+        .map_or(0, |at| at + 1);
+    match said[line..].starts_with("request: ") {
+        true => &said[..line],
+        false => said,
+    }
+}
+
 /// A directory with a repository of each kind in it, both empty.
 pub struct Pair {
     _dir: crate::scene::Scene,

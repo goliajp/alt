@@ -2610,8 +2610,7 @@ mod tests {
         repo.add(&[".".to_owned()], false, &mut sink).unwrap();
         repo.commit("first", Default::default(), false, &mut sink)
             .unwrap();
-        repo.branch(Some("feat".to_owned()), None, None, false, false, &mut sink)
-            .unwrap();
+        repo.create_branch("feat", None, &mut sink).unwrap();
 
         // a second workspace on `feat`, in its own working tree outside the repo
         let wt_tmp = alt_os::temp::tempdir().unwrap();

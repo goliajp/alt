@@ -2,33 +2,62 @@
 
 #[derive(alt_args::Args)]
 pub struct Branch {
-    /// Branch name to create (omit to list branches)
-    #[arg(hint = none)]
+    /// The branch to create; with -d or -D the first branch to delete;
+    /// with --list the first pattern of the branches listed; with -m or
+    /// -M the old name, or the new one where it is alone
+    #[arg(hint = "branch-word")]
     pub name: Option<String>,
     /// Where the new branch starts: a branch, a tag or a commit (HEAD
-    /// where none is given)
-    #[arg(hint = "rev")]
+    /// where none is given); with -m or -M the new name; with -d, -D or
+    /// --list a second name or pattern
+    #[arg(hint = "branch-word")]
     pub start: Option<String>,
-    /// Delete the named branch
-    #[arg(short = 'd', hint = "branch-delete")]
-    pub delete: Option<String>,
-    /// With -d, the branch is a remote-tracking one (`<remote>/<branch>`)
-    #[arg(short = 'r', long = "remotes", requires = "delete")]
+    /// With -d, -D or --list, the names or patterns past the second
+    #[arg(value_name = "NAME", hint = "branch-word")]
+    pub more: Vec<String>,
+    /// Delete the branches named, each only where it is merged into its
+    /// upstream, or into HEAD where it has none
+    #[arg(short = 'd', long = "delete", conflicts_with_all = ["rename", "rename_over", "list_branches"])]
+    pub delete: bool,
+    /// Delete the branches named, merged or not
+    #[arg(short = 'D', conflicts_with_all = ["rename", "rename_over", "list_branches"])]
+    pub delete_force: bool,
+    /// With -d, the branches are remote-tracking ones (`<remote>/<branch>`);
+    /// without, list the remote-tracking branches
+    #[arg(short = 'r', long = "remotes")]
     pub remotes: bool,
     /// Put the branch at the start named, or at HEAD, though there is
-    /// one of the name already
-    #[arg(short = 'f', long = "force", conflicts_with_all = ["delete", "rename", "rename_over"])]
+    /// one of the name already; with -d, delete it though it is not merged
+    #[arg(short = 'f', long = "force", conflicts_with_all = ["rename", "rename_over"])]
     pub force_move: bool,
     /// Rename a branch: `-m [<old>] <new>`, the current one where one
     /// name is given
-    #[arg(short = 'm', long = "move", conflicts_with_all = ["delete", "rename_over"])]
+    #[arg(short = 'm', long = "move", conflicts_with_all = ["rename_over", "list_branches"])]
     pub rename: bool,
     /// Rename as -m does, though there is a branch of the new name
-    #[arg(short = 'M', conflicts_with = "delete")]
+    #[arg(short = 'M', conflicts_with = "list_branches")]
     pub rename_over: bool,
+    /// List the branches, those a pattern matches where patterns are given
+    #[arg(short = 'l', long = "list", id = "list_branches")]
+    pub list: bool,
     /// Emit the branch list as a stable JSON object
     #[arg(long)]
     pub json: bool,
+}
+
+impl Branch {
+    /// The names given, in their order.
+    pub fn names(&self) -> Vec<String> {
+        let given = self.name.iter().chain(&self.start).chain(&self.more);
+        given.cloned().collect()
+    }
+
+    /// Whether the branches are listed, and nothing is changed.
+    pub fn lists(&self) -> bool {
+        let deletes = self.delete || self.delete_force;
+        let renames = self.rename || self.rename_over;
+        !deletes && !renames && (self.list || self.name.is_none())
+    }
 }
 
 #[derive(alt_args::Args)]
