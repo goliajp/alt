@@ -9,9 +9,11 @@ use super::{Daemon, HELLO, Patience, Reached, reach, told};
 
 /// What came of asking the daemon on a socket what it is.
 pub enum Greeted {
-    /// a connection to a daemon that said it is [`Daemon::Ours`]
+    /// a connection to a daemon that said it is [`Daemon::Ours`], and is
+    /// the process it was to be
     Ours(UnixStream),
-    /// a daemon answers there that said anything else, or hung up
+    /// a daemon answers there that said anything else, or hung up, or
+    /// another process than the one it was to be
     Other,
     /// one listens there that did not say what it is in the time given,
     /// or that takes no connection ([`Reached::Full`])
@@ -41,19 +43,23 @@ impl std::io::Read for Patient<'_> {
 
 /// Connects to the daemon on `sock` and asks it what it is, waiting no
 /// longer than `within`, all told, for it to have said. The connection
-/// does not wait for room in a queue that is full.
-pub fn greet(sock: &Path, within: Duration) -> Greeted {
-    greeted(sock, &Patience::Until(Instant::now() + within))
+/// does not wait for room in a queue that is full. Where it is to be the
+/// process `named`, as `daemon.meta` names it, one that is not answers
+/// as another's: where the socket is bound away from its name, the
+/// daemon of a repository that was at the same path before listens
+/// there until it ends.
+pub fn greet(sock: &Path, named: Option<u32>, within: Duration) -> Greeted {
+    greeted(sock, named, &Patience::Until(Instant::now() + within))
 }
 
 /// Asks the daemon on `sock` what it is, where it is the process
 /// `started`, which this one started and which said it listens: for as
 /// long as that has not spent the time a daemon is given to start.
 pub fn greet_started(sock: &Path, started: u32) -> Greeted {
-    greeted(sock, &Patience::started(started))
+    greeted(sock, Some(started), &Patience::started(started))
 }
 
-fn greeted(sock: &Path, patience: &Patience) -> Greeted {
+fn greeted(sock: &Path, named: Option<u32>, patience: &Patience) -> Greeted {
     let mut stream = match reach(sock) {
         Reached::Taken(stream) => stream,
         Reached::Full => return Greeted::Mute,
@@ -65,8 +71,11 @@ fn greeted(sock: &Path, patience: &Patience) -> Greeted {
         stream.set_read_timeout(None)?;
         Ok::<_, std::io::Error>(String::from_utf8(said).ok())
     })();
+    let answered = alt_os::socket::peer_process(&stream).ok();
     match said.map(|said| said.map(|said| told(&said))) {
-        Ok(Some(Daemon::Ours)) => Greeted::Ours(stream),
+        Ok(Some(Daemon::Ours)) if named.is_none_or(|named| answered == Some(named)) => {
+            Greeted::Ours(stream)
+        }
         Err(e) if matches!(e.kind(), TimedOut | WouldBlock) => Greeted::Mute,
         _ => Greeted::Other,
     }

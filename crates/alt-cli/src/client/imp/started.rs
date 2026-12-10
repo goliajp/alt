@@ -36,14 +36,16 @@ pub(super) fn started(alt_dir: &Path, sock: &Path) -> Option<UnixStream> {
         },
         Came::Spent => None,
         // one that found a daemon there before it is gone at once
-        Came::Gone => match daemon_meta::greet(sock, super::STARTS_WITHIN) {
-            Greeted::Ours(stream) => Some(stream),
-            Greeted::Other | Greeted::Mute => None,
-            Greeted::Silent => {
-                CANNOT_START.store(true, Ordering::Relaxed);
-                None
+        Came::Gone => {
+            match daemon_meta::greet(sock, daemon_meta::process(alt_dir), super::STARTS_WITHIN) {
+                Greeted::Ours(stream) => Some(stream),
+                Greeted::Other | Greeted::Mute => None,
+                Greeted::Silent => {
+                    CANNOT_START.store(true, Ordering::Relaxed);
+                    None
+                }
             }
-        },
+        }
     }
 }
 
@@ -98,6 +100,8 @@ pub(super) fn make_way(alt_dir: &Path, sock: &Path, running: &Daemon, mute: bool
         // one that takes no connection listens all the same
         return match daemon_meta::reach(sock) {
             daemon_meta::Reached::Nobody => Way::Clear,
+            // the daemon of a repository that was at the same path before
+            _ if daemon_meta::clear_stranger(sock) => Way::Clear,
             _ => Way::Held,
         };
     };

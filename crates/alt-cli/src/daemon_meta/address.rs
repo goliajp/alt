@@ -99,16 +99,35 @@ pub fn made_room(sock: &Path) -> io::Result<PathBuf> {
     Ok(at)
 }
 
-/// Takes away the socket named `sock`, and where it is bound away from its
-/// name, the directory of its own once nothing else is in it: only by one
-/// that holds the lock of the daemon, so that no daemon is binding in it
-/// meanwhile.
-pub fn take_away(sock: &Path) {
+/// Whether the socket named `sock` is bound away from its name.
+pub(super) fn away(sock: &Path) -> bool {
+    of(sock).1.is_some()
+}
+
+/// The device and the inode of a file.
+pub(super) type Bound = (u64, u64);
+
+/// What a socket file at `at` is, where there is one.
+pub(super) fn bound(at: &Path) -> io::Result<Bound> {
+    let meta = std::fs::symlink_metadata(at)?;
+    Ok((meta.dev(), meta.ino()))
+}
+
+/// Takes away the socket named `sock`, where given only as long as it is
+/// the file `only`, and where it is bound away from its name, the
+/// directory of its own once nothing else is in it: only by one that
+/// holds the lock of the daemon, so that no daemon is binding in it
+/// meanwhile. A daemon ends by taking away only its own: the place may
+/// be another's by then, where its repository went and another came to
+/// be at the same path.
+pub(super) fn take_away(sock: &Path, only: Option<Bound>) {
     let (at, away) = of(sock);
     if away.is_some() && address(sock).is_err() {
         return;
     }
-    let _ = std::fs::remove_file(&at);
+    if only.is_none_or(|only| bound(&at).is_ok_and(|there| there == only)) {
+        let _ = std::fs::remove_file(&at);
+    }
     let Some(away) = away else {
         return;
     };
@@ -256,13 +275,13 @@ mod tests {
         std::fs::write(&bound, "").unwrap();
         let other = made_room(&deep.join("sk.1")).unwrap();
         std::fs::write(&other, "").unwrap();
-        take_away(&sock);
+        take_away(&sock, None);
         assert!(!bound.exists() && own.join(AT).exists());
         std::fs::remove_file(&other).unwrap();
         // once the repository has gone, as a daemon that ends by itself
         std::fs::write(&bound, "").unwrap();
         std::fs::remove_dir_all(&top).unwrap();
-        take_away(&sock);
+        take_away(&sock, None);
         assert!(!own.exists());
     }
 }

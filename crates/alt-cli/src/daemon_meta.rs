@@ -18,7 +18,7 @@ use std::path::Path;
 #[cfg(unix)]
 mod address;
 #[cfg(unix)]
-pub use address::{address, take_away};
+pub use address::address;
 #[cfg(unix)]
 mod asked;
 #[cfg(unix)]
@@ -36,7 +36,7 @@ pub use greet::{Greeted, greet, greet_started};
 #[cfg(unix)]
 mod owned;
 #[cfg(unix)]
-pub use owned::{Reached, listen, owned, reach};
+pub use owned::{Place, Reached, clear_stranger, listen, owned, reach};
 #[cfg(unix)]
 mod ready;
 #[cfg(unix)]
@@ -235,7 +235,7 @@ mod tests {
             }
         });
         let began = std::time::Instant::now();
-        let greeted = greet(&sock, std::time::Duration::from_millis(300));
+        let greeted = greet(&sock, None, std::time::Duration::from_millis(300));
         assert!(matches!(greeted, Greeted::Mute));
         assert!(began.elapsed() < std::time::Duration::from_millis(1500));
         slow.join().unwrap();
@@ -298,7 +298,7 @@ mod tests {
         let sock = dir.path().join("s");
         let _full = full(&sock);
         let asked = sock.clone();
-        let greeted = bounded(move || greet(&asked, std::time::Duration::from_secs(5)));
+        let greeted = bounded(move || greet(&asked, None, std::time::Duration::from_secs(5)));
         assert!(matches!(greeted, Greeted::Mute));
     }
 }

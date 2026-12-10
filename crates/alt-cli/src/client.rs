@@ -230,7 +230,7 @@ mod imp {
         let running = daemon_meta::read(alt_dir);
         let mut mute = false;
         if running == Daemon::Ours {
-            match daemon_meta::greet(sock, STARTS_WITHIN) {
+            match daemon_meta::greet(sock, daemon_meta::process(alt_dir), STARTS_WITHIN) {
                 Greeted::Ours(stream) => return Some(stream),
                 greeted => mute = matches!(greeted, Greeted::Mute),
             }

@@ -45,7 +45,6 @@ fn main() -> std::process::ExitCode {
 
 #[cfg(unix)]
 mod unix {
-    use std::fs::File;
     use std::io;
     use std::os::fd::AsRawFd;
     use std::os::unix::net::{UnixListener, UnixStream};
@@ -53,7 +52,7 @@ mod unix {
     use std::sync::Arc;
 
     use alt_cli::daemon::{self, Request};
-    use alt_cli::daemon_meta::Ready;
+    use alt_cli::daemon_meta::{Place, Ready};
     use alt_cli::execution::Execution;
     use alt_cli::group_commit::GroupCommit;
     use alt_cli::held::Held;
@@ -120,17 +119,16 @@ mod unix {
         }
         // any thread still finishing its write-back ends before we tear down
         workers.finish();
-        alt_cli::daemon_meta::take_away(&sock_path);
         // let go of as soon as the socket file is gone, not once the store
         // is closed: a client finds no daemon there from now on
-        drop(owned);
+        owned.left(&sock_path);
         Ok(())
     }
 
     /// Listens at `sock`, says so to the client that started this daemon,
     /// and tells clients in the meta which `altd` this is: one whose own
     /// is another build stops it. One that cannot tell does not serve.
-    fn listening(alt_dir: &Path, sock: &Path, ready: Ready) -> Res<(UnixListener, File)> {
+    fn listening(alt_dir: &Path, sock: &Path, ready: Ready) -> Res<(UnixListener, Place)> {
         let (listener, owned) = alt_cli::daemon_meta::listen(sock)?;
         ready.say();
         let told = alt_cli::daemon_meta::write(alt_dir);
