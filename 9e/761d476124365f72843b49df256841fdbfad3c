@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: wait out the part of a millisecond left for a stopped daemon's queue to hang up
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/left.rs
