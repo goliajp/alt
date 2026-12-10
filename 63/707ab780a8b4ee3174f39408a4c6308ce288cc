@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: fix
+summary: start a new daemon for a repository moved while one served it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/daemon_meta/greet.rs
+touched: crates/alt-cli/src/daemon_meta/place.rs
+touched: crates/alt-cli/src/daemon_wait.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/tests/it/daemon_moved.rs
+touched: crates/alt-cli/tests/it/daemon_said.rs
+touched: crates/alt-cli/tests/it/daemon_started.rs
+touched: crates/alt-cli/tests/it/daemon_started/full.rs
+touched: crates/alt-cli/tests/it/daemon_started/gone.rs
+touched: crates/alt-cli/tests/it/daemon_started/mute.rs
+touched: crates/alt-cli/tests/it/daemon_started/queued.rs
+touched: crates/alt-cli/tests/it/main.rs
