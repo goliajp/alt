@@ -1311,7 +1311,7 @@ Options:
       --git-dir                Print the directory this working tree is kept in, `.alt` from the root of the tree and else in full: that of the repository, or in a workspace its own directory under `.alt/workspaces`
       --absolute-git-dir       Print the directory this working tree is kept in, in full
       --git-common-dir         Print the directory the repository is kept in, the one every workspace shares: from where the command runs, and in full from a workspace
-      --path-format <FORMAT>   Print the directories asked for in full (`absolute`) or from where the command runs (`relative`) [possible values: absolute, relative]
+      --path-format <FORMAT>   Print the directories asked for after it in full (`absolute`) or from where the command runs (`relative`) [possible values: absolute, relative]
       --show-prefix            Print where the command runs, from the root of the tree
       --is-inside-work-tree    Print `true`: the command runs in a working tree
       --abbrev-ref             Print the short name of the branch or ref a revision is, where it is one: `main` for `HEAD`, `origin/main` for `@{u}`
