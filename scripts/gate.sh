@@ -272,14 +272,15 @@ run_package() {
 # The tests make what they bring in a directory of this run under TMPDIR,
 # removed when the run ends, interrupted or not, after what was left in it
 # is named. One a run killed outright left is removed by the next run that
-# finds its process gone.
+# finds its process gone. The name is short: a socket the tests make
+# deep in it is to fit in the 104 bytes macOS gives its path.
 tmp_root=${TMPDIR:-/tmp}
-for left in "$tmp_root"/alt-gate.*; do
+for left in "$tmp_root"/ag.*; do
     case "${left##*.}" in ''|*[!0-9]*) continue ;; esac
     [ -d "$left" ] || continue
     ps -p "${left##*.}" >/dev/null 2>&1 || rm -rf "${left:?}"
 done
-run_tmp=$tmp_root/alt-gate.$$
+run_tmp=$tmp_root/ag.$$
 mkdir "$run_tmp"
 ended() {
     left=$(ls -A "$run_tmp")
