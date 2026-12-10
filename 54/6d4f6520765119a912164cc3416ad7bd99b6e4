@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count the operation of the remote-tracking ref a push to alt-server moves
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/alt_server_push.rs
