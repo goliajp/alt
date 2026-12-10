@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: delete a branch merged to its upstream while head is unborn as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/branch_delete.rs
