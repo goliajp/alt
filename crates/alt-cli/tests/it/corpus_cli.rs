@@ -37,7 +37,6 @@ fn assert_same_split(alt_cwd: &Path, git_cwd: &Path, args: &[&str]) {
 
 /// One repo's command sweep, alt reading `alt_cwd`, git reading `git_cwd`.
 fn sweep(alt_cwd: &Path, git_cwd: &Path, head: &str) {
-    assert_same_split(alt_cwd, git_cwd, &["rev-parse", "HEAD"]);
     for flag in ["-t", "-s", "-p"] {
         assert_same_split(alt_cwd, git_cwd, &["cat-file", flag, head]);
     }
@@ -80,6 +79,8 @@ fn corpus_cli_matches_git() {
             "alt import {repo:?}: {}",
             String::from_utf8_lossy(&import.stderr)
         );
+        // rev-parse answers in an alt repository only, as status does
+        assert_same_split(alt_root.path(), &repo, &["rev-parse", "HEAD"]);
         sweep(alt_root.path(), &repo, head);
         println!("{}: full-history log byte-exact (.alt)", repo.display());
         swept += 1;
