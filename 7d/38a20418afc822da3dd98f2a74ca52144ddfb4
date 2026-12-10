@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: keep add_paths and machine_results at their length
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/add_paths.rs
+touched: crates/alt-cli/tests/it/machine_results.rs
