@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: rev-parse refuses a git repository only for where the repository is, and reads the revisions of one as log does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/tests/it/cli_matrix.rs
+touched: crates/alt-cli/tests/it/corpus_cli.rs
+touched: crates/alt-cli/tests/it/rev_parse_in_git.rs
