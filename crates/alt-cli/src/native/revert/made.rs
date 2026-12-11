@@ -55,29 +55,27 @@ impl NativeRepo<'_> {
         )
     }
 
+    /// Says that the revert `commit` was made, as git's sequencer says it,
+    /// when it was written with it where `dated`.
     pub(in crate::native) fn report_revert(
         &self,
         commit: ObjectId,
-        msg: &str,
+        dated: bool,
         json: bool,
         out: &mut impl Write,
     ) -> Res<()> {
         let branch = self.head_branch()?;
-        let short = branch.strip_prefix("refs/heads/").unwrap_or(&branch);
-        if json {
-            use crate::json::Json;
-            crate::json::emit(
-                out,
-                vec![
-                    ("branch", Json::str(short)),
-                    ("commit", Json::str(commit.to_string())),
-                ],
-            )?;
-        } else {
-            let title = msg.lines().next().unwrap_or("");
-            writeln!(out, "[{short} {}] {title}", &commit.to_string()[..7])?;
+        if !json {
+            let said = self.committed_said(&branch, commit, dated)?;
+            return Ok(out.write_all(said.as_bytes())?);
         }
-        Ok(())
+        use crate::json::Json;
+        // a detached HEAD is on no branch
+        let short = branch
+            .strip_prefix("refs/heads/")
+            .map_or(Json::Null, Json::str);
+        let fields = vec![("branch", short), ("commit", Json::str(commit.to_string()))];
+        Ok(crate::json::emit(out, fields)?)
     }
 
     /// Says, as git's commit does where a revert of `target` leaves the

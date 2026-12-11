@@ -76,8 +76,7 @@ impl NativeRepo<'_> {
             let reverted = self.revert_one(target, waits(i + 1), dirty);
             match reverted.map_err(|refused| self.still_reverting(refused))? {
                 Reverted::Committed(commit) => {
-                    let msg = self.revert_message(target, mainline)?;
-                    self.report_revert(commit, &msg, json, out)?;
+                    self.report_revert(commit, true, json, out)?;
                 }
                 Reverted::Conflicted(conflicts) => {
                     self.say_revert_stopped(target, &conflicts, json, out)?;

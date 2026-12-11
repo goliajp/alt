@@ -12,6 +12,17 @@ impl NativeRepo<'_> {
         }
     }
 
+    /// `branch --show-current`: the branch HEAD is on, unborn or not;
+    /// nothing where HEAD is on no branch.
+    pub fn say_current_branch(&self, out: &mut impl Write) -> Res<()> {
+        if let Some(RefTarget::Symbolic(full)) = self.store.refs.get(&self.head_ref)
+            && let Some(short) = full.strip_prefix("refs/heads/")
+        {
+            writeln!(out, "{short}")?;
+        }
+        Ok(())
+    }
+
     /// What git calls a HEAD at `head` that is on no branch: `(HEAD
     /// detached at <name>)` while it is where it was last checked out,
     /// `(HEAD detached from <name>)` once it moved on, `(no branch)`

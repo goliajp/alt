@@ -11,7 +11,9 @@ use crate::native::{NativeRepo, Track};
 pub(super) fn run<W: Write>(repo: &mut NativeRepo, args: &Branch, out: &mut W) -> Res<u8> {
     let names = args.names();
     let names = names.as_slice();
-    if args.delete || args.delete_force {
+    if args.show_current {
+        repo.say_current_branch(out)?;
+    } else if args.delete || args.delete_force {
         if names.is_empty() {
             return Err(fatal("branch name required"));
         }

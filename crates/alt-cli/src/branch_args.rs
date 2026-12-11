@@ -44,6 +44,10 @@ pub struct Branch {
     /// Emit the branch list as a stable JSON object
     #[arg(long)]
     pub json: bool,
+    /// Print the name of the branch HEAD is on, nothing where HEAD is
+    /// detached at a commit
+    #[arg(long = "show-current", conflicts_with_all = ["delete", "delete_force", "rename", "rename_over", "list_branches"])]
+    pub show_current: bool,
     /// List the remote-tracking branches after the local ones
     #[arg(short = 'a', long = "all", id = "all_branches")]
     pub all: bool,

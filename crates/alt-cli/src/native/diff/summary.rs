@@ -8,9 +8,9 @@ use super::*;
 use crate::diffstat::{self, Change, FileStat};
 
 impl NativeRepo<'_> {
-    /// Each file staged as renamed: where HEAD has it and where the
-    /// index has it.
-    pub(in crate::native) fn staged_renames(&self) -> Res<Vec<(BString, BString)>> {
+    /// Each file staged as renamed: where HEAD has it, where the index
+    /// has it, and how alike the two are, in percent.
+    pub(in crate::native) fn staged_renames(&self) -> Res<Vec<(BString, BString, u32)>> {
         let staged = self.staged_changes()?;
         let old: Vec<WorkEntry> = staged.iter().filter_map(|s| s.old.clone()).collect();
         let new: Vec<WorkEntry> = staged.iter().filter_map(|s| s.new.clone()).collect();
@@ -18,7 +18,10 @@ impl NativeRepo<'_> {
         let pairs = self.pairs(&changes, true)?;
         let renamed = pairs.iter().filter(|pair| pair.old_path != pair.new_path);
         Ok(renamed
-            .map(|pair| (pair.old_path.clone(), pair.new_path.clone()))
+            .map(|pair| {
+                let similarity = pair.similarity.unwrap_or(100);
+                (pair.old_path.clone(), pair.new_path.clone(), similarity)
+            })
             .collect())
     }
 

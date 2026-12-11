@@ -105,7 +105,7 @@ impl NativeRepo<'_> {
         self.store.odb.flush()?;
         self.advance_branch_checkout("cherry-pick", &head_ref, head_oid, commit, &old, &entries)?;
 
-        report_picked(&target_commit, target_oid, commit, json, out)?;
+        self.report_picked(target_oid, commit, json, out)?;
         Ok(false)
     }
 }
@@ -122,30 +122,28 @@ fn picked_identity(
     Ok((author, picked_message(message.as_slice(), picked, noted)))
 }
 
-/// Says that `source`, the commit `picked`, was applied as `commit`.
-fn report_picked(
-    source: &alt_git_codec::Commit,
-    picked: ObjectId,
-    commit: ObjectId,
-    json: bool,
-    out: &mut impl Write,
-) -> Res<()> {
-    if json {
+impl NativeRepo<'_> {
+    /// Says that the commit `picked` was applied as `commit`, as git's
+    /// sequencer says it, with when the commit was first written.
+    fn report_picked(
+        &self,
+        picked: ObjectId,
+        commit: ObjectId,
+        json: bool,
+        out: &mut impl Write,
+    ) -> Res<()> {
+        if !json {
+            let said = self.committed_said(&self.head_branch()?, commit, true)?;
+            return Ok(out.write_all(said.as_bytes())?);
+        }
         use crate::json::Json;
-        crate::json::emit(
-            out,
-            vec![
-                ("result", Json::str("applied")),
-                ("source", Json::str(picked.to_string())),
-                ("commit", Json::str(commit.to_string())),
-            ],
-        )?;
-    } else {
-        let message = source.message().as_slice();
-        let subject = message.split(|&b| b == b'\n').next().unwrap_or_default();
-        writeln!(out, "[{commit}] {}", String::from_utf8_lossy(subject))?;
+        let fields = vec![
+            ("result", Json::str("applied")),
+            ("source", Json::str(picked.to_string())),
+            ("commit", Json::str(commit.to_string())),
+        ];
+        Ok(crate::json::emit(out, fields)?)
     }
-    Ok(())
 }
 
 /// The message a pick of `picked` is committed with, byte for byte as

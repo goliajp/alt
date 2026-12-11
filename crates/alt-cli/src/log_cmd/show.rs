@@ -40,6 +40,8 @@ impl LogArgs {
             patch: !(show.json || show.no_patch || names),
             combined: true,
             oneline: false,
+            decorate: None,
+            no_decorate: false,
             format: show.format.clone(),
             first_parent: false,
             name_only: show.name_only,

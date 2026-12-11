@@ -110,7 +110,7 @@ impl NativeRepo<'_> {
             &opts.meta(None),
         )?;
         self.settle_state()?;
-        let dated = opts.by.date.is_some();
+        let dated = opts.by.date.is_some() || picked.is_some();
         self.report_commit((&branch, commit, tree), dated, json, out)
     }
 

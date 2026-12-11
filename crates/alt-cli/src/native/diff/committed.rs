@@ -19,12 +19,15 @@ impl NativeRepo<'_> {
         if !json {
             return Ok(out.write_all(self.committed_said(branch, commit, dated)?.as_bytes())?);
         }
-        let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
         use crate::json::Json;
+        // a detached HEAD is on no branch
+        let short = branch
+            .strip_prefix("refs/heads/")
+            .map_or(Json::Null, Json::str);
         crate::json::emit(
             out,
             vec![
-                ("branch", Json::str(short)),
+                ("branch", short),
                 ("commit", Json::str(commit.to_string())),
                 ("tree", Json::str(tree.to_string())),
             ],
@@ -34,7 +37,12 @@ impl NativeRepo<'_> {
 
     /// git's words for the commit `commit` just made on `branch`; with
     /// `dated`, as for an amend or a date given, when it was written.
-    fn committed_said(&self, branch: &str, commit: ObjectId, dated: bool) -> Res<String> {
+    pub(in crate::native) fn committed_said(
+        &self,
+        branch: &str,
+        commit: ObjectId,
+        dated: bool,
+    ) -> Res<String> {
         let object = self
             .store
             .odb

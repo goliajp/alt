@@ -26,6 +26,15 @@ impl NativeRepo<'_> {
     pub fn push(&mut self, args: &crate::branch_args::Push, out: &mut impl Write) -> Res<()> {
         let remote_name = args.remote.as_str();
         let remote = self.remote_named(remote_name)?;
+        let current = args.refspecs.is_empty() && !args.tags && !args.delete;
+        if current && self.detached_head().is_some() {
+            let said = format!(
+                "fatal: You are not currently on a branch.\n\
+                 To push the history leading to the current (detached HEAD)\n\
+                 state now, use\n\n    git push {remote_name} HEAD:<name-of-remote-branch>\n\n"
+            );
+            return Err(said::refused(&said, 128));
+        }
         let mut refused = None;
         for url in remote.pushed_to() {
             match self.push_to(args, &remote, url, out) {

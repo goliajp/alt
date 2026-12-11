@@ -30,7 +30,8 @@ impl NativeRepo<'_> {
             .refs
             .resolve(&cur)?
             .ok_or("cannot merge into an unborn branch")?;
-        let into = cur.strip_prefix("refs/heads/").unwrap_or(&cur).to_owned();
+        // a detached HEAD is merged into as `HEAD`, in any workspace
+        let into = cur.strip_prefix("refs/heads/").unwrap_or("HEAD").to_owned();
         let plan = self.plan_merge(ours, &brought, ff)?;
         let old = index_entries(&self.index()?);
         let Some(landing) = self.landing(&plan, ours, &old)? else {

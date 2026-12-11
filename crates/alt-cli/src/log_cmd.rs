@@ -40,6 +40,15 @@ pub struct LogArgs {
     /// each commit as its abbreviated id and its subject
     #[arg(long)]
     oneline: bool,
+    /// after the id of each commit, the refs that name it: by their short
+    /// names (`short`, where no style is given), their full ones (`full`),
+    /// or `short` where the log is shown on a terminal (`auto`); none with
+    /// `no`
+    #[arg(long, value_name = "STYLE", default_missing_value = "short", value_parser = ["short", "full", "auto", "no"], hint = none)]
+    decorate: Option<String>,
+    /// name no refs after the ids, though --decorate is given
+    #[arg(long = "no-decorate")]
+    no_decorate: bool,
     /// each commit as FORMAT with git's placeholders filled in: `%H` and
     /// `%h` the id, `%T` the tree, `%P` the parents, `%an %ae %ad %at`
     /// the author, `%cn %ce %cd %ct` the committer, `%s` the subject,
@@ -123,6 +132,18 @@ impl LogArgs {
     fn rev(&self) -> &str {
         &self.words[0]
     }
+
+    /// Whether the refs that name a commit follow its id, and by their
+    /// full names; `None` where they do not.
+    fn decorated(&self) -> Option<bool> {
+        use std::io::IsTerminal;
+        match self.decorate.as_deref().filter(|_| !self.no_decorate) {
+            Some("short") => Some(false),
+            Some("full") => Some(true),
+            Some("auto") if std::io::stdout().is_terminal() => Some(false),
+            _ => None,
+        }
+    }
 }
 
 impl LogArgs {
@@ -139,14 +160,14 @@ impl LogArgs {
         self
     }
 
-    /// One commit on one line: its id, abbreviated with `--oneline`, and
-    /// its subject, that of `note` where a note has one for it.
+    /// One commit on one line: its id, abbreviated with `--oneline`, the
+    /// refs `named` that name it, and its subject, that of `note` where a
+    /// note has one for it.
     fn write_line(
         &self,
         out: &mut impl Write,
-        repo: &Repository,
-        oid: &ObjectId,
-        note: Option<String>,
+        (repo, oid): (&Repository, &ObjectId),
+        (note, named): (Option<String>, &str),
         payload: &[u8],
     ) -> Res<()> {
         let shown = match (self.oneline, repo.abbrev()?) {
@@ -155,6 +176,7 @@ impl LogArgs {
             // a plain git repository is not asked how many it holds
             (true, None) => oid.to_string()[..7].to_owned(),
         };
+        let shown = format!("{shown}{named}");
         match note {
             Some(message) => write_oneline(out, &shown, format!("\n\n{message}").as_bytes()),
             None => write_oneline(out, &shown, payload),

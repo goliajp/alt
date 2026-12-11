@@ -373,6 +373,7 @@ mod scene;
 mod scene_ends;
 mod status_paths;
 mod status_porcelain;
+mod status_porcelain_v2;
 mod tag_force;
 mod tag_git;
 mod twin;

@@ -8,6 +8,7 @@ use crate::like_git::{Pair, alt, git, ok, told};
 
 mod entered;
 mod left;
+mod ops;
 mod refused;
 
 /// A clone of a repository and the alt repository imported from it: c1,

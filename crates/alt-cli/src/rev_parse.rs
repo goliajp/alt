@@ -9,9 +9,11 @@ use crate::native::pathspec::Place;
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
+mod full;
 mod places;
 mod staged;
 
+use full::{full_name, no_upstream};
 use staged::{Named, staged};
 
 #[derive(alt_args::Args)]
@@ -105,62 +107,6 @@ pub(crate) fn no_commits(repo: &Repository, at: &Place) -> Res<Box<dyn std::erro
     let on = repo.branch_of(&at.at_head("HEAD"))?.unwrap_or_default();
     let said = format!("your current branch '{on}' does not have any commits yet");
     Ok(fatal(said))
-}
-
-/// The full name of the ref `spec` is, where it is one: a symbolic ref
-/// for the branch it names, an upstream for the branch that is followed.
-fn full_name(repo: &Repository, at: &Place, spec: &str) -> Res<Option<String>> {
-    let mapped = at.at_head(spec);
-    if let Some(named) = ["@{u}", "@{upstream}"]
-        .iter()
-        .find_map(|u| mapped.strip_suffix(u))
-    {
-        return Ok(repo.upstream_of(named)?);
-    }
-    if mapped.contains("@{-") {
-        return Ok(repo.full_name(&mapped)?);
-    }
-    if let Some(branch) = repo.branch_of(&mapped)? {
-        return Ok(Some(format!("refs/heads/{branch}")));
-    }
-    let candidates = [
-        mapped.clone(),
-        format!("refs/{mapped}"),
-        format!("refs/tags/{mapped}"),
-        format!("refs/heads/{mapped}"),
-        format!("refs/remotes/{mapped}"),
-    ];
-    for name in candidates
-        .into_iter()
-        .filter(|name| name.starts_with("refs/"))
-    {
-        if repo.resolve_ref(&name)?.is_some() {
-            return Ok(Some(name));
-        }
-    }
-    Ok(None)
-}
-
-/// git's words for the upstream of `named` that is not there: of a
-/// branch there is none of, of a HEAD on no branch, or of a branch that
-/// follows none.
-fn no_upstream(repo: &Repository, named: &str) -> Box<dyn std::error::Error> {
-    let branch = match repo.branch_of(named) {
-        Ok(Some(branch)) => branch.to_string(),
-        Ok(None) if named == "HEAD" || named.ends_with("/HEAD") => {
-            return fatal("HEAD does not point to a branch".to_owned());
-        }
-        Ok(None) => named
-            .strip_prefix("refs/heads/")
-            .unwrap_or(named)
-            .to_owned(),
-        Err(e) => return e.into(),
-    };
-    match repo.resolve_ref(&format!("refs/heads/{branch}")) {
-        Ok(Some(_)) => fatal(format!("no upstream configured for branch '{branch}'")),
-        Ok(None) => fatal(format!("no such branch: '{branch}'")),
-        Err(e) => e.into(),
-    }
 }
 
 /// How the options given so far have a revision printed: git reads them

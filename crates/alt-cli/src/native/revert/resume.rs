@@ -96,7 +96,7 @@ impl NativeRepo<'_> {
             };
             self.save_revert_rest(&rest)?;
             let commit = self.commit_revert(head, tree, &msg)?;
-            self.report_revert(commit, &msg, json, out)?;
+            self.report_revert(commit, false, json, out)?;
         }
         let dirty = &waiting.unstaged;
         self.run_reverts(state.todo, state.mainline, state.orig, dirty, json, out)
