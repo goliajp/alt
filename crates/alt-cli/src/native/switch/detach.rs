@@ -52,9 +52,9 @@ impl NativeRepo<'_> {
             say_left(&self.left_at(commit)?, json, out)?;
         } else {
             let head_ref = self.head_ref.clone();
-            self.head_to = Some(name.to_owned());
-            let switched = self.switch_to(&head_ref, &current, Some(commit));
-            self.head_to = None;
+            let to = super::super::head::HeadTo::Detached(name.to_owned());
+            let switched =
+                self.heading_to(to, |repo| repo.switch_to(&head_ref, &current, Some(commit)));
             say_left(&switched?, json, out)?;
             if say && !on_branch {
                 self.say_left_behind(before, Some(commit))?;

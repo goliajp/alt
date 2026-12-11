@@ -2,6 +2,34 @@
 
 use super::*;
 
+/// The name typed for where HEAD goes, which its log tells it by. A
+/// checkout that detaches HEAD keeps it in the context of its ref
+/// transaction; a reset or a merge in a key of the actor, which an older
+/// build passes over where it refuses a field of the context it does not
+/// know.
+pub(super) enum HeadTo {
+    Detached(String),
+    Moved(String),
+}
+
+impl HeadTo {
+    /// What the context of the transaction keeps.
+    pub(super) fn detached(&self) -> Option<String> {
+        match self {
+            HeadTo::Detached(name) => Some(name.clone()),
+            HeadTo::Moved(_) => None,
+        }
+    }
+
+    /// What the actor of the transaction ends with.
+    pub(super) fn of_actor(&self) -> Option<String> {
+        match self {
+            HeadTo::Moved(name) => Some(alt_repo::reflog::typed::to_key(name)),
+            HeadTo::Detached(_) => None,
+        }
+    }
+}
+
 impl NativeRepo<'_> {
     /// Whether the advice `advice.<key>` is to be given: unless set false.
     pub fn advises(&self, key: &str) -> Res<bool> {
@@ -34,6 +62,19 @@ impl NativeRepo<'_> {
             Some(RefTarget::Oid(_)) => Ok(self.head_ref.clone()),
             None => Ok("refs/heads/main".to_owned()),
         }
+    }
+
+    /// Runs `then` with its ref transactions telling HEAD's log the name
+    /// `to` typed for where HEAD goes.
+    pub(super) fn heading_to<T>(
+        &mut self,
+        to: HeadTo,
+        then: impl FnOnce(&mut Self) -> Res<T>,
+    ) -> Res<T> {
+        self.head_to = Some(to);
+        let done = then(self);
+        self.head_to = None;
+        done
     }
 
     /// Moves HEAD's symbolic target from `from` to `to` in one ref op.

@@ -12,6 +12,7 @@ mod again;
 mod asked;
 mod derived;
 mod said;
+pub mod typed;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -66,7 +67,7 @@ enum Said {
         onto: Option<ObjectId>,
         /// for a merge, the one branch that was at the commit moved to
         tip: Option<String>,
-        /// for a checkout that left HEAD at a commit, the name it was given
+        /// the name typed for where HEAD went, where the operation kept one
         head_to: Option<String>,
     },
 }
@@ -125,7 +126,7 @@ fn op_id(hex: &str) -> Option<OpId> {
 }
 
 /// Whether `name` is the head of a workspace.
-fn is_head(name: &str) -> bool {
+pub(super) fn is_head(name: &str) -> bool {
     name == "HEAD" || (name.starts_with("workspaces/") && name.ends_with("/HEAD"))
 }
 

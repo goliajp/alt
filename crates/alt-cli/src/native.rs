@@ -470,8 +470,8 @@ pub struct NativeRepo<'a> {
     request_id: Option<IdemKey>,
     write_lock: Option<crate::locked::Lock>,
     inverse_of: Option<String>,
-    /// the name a checkout that detaches HEAD was given, for its log
-    head_to: Option<String>,
+    /// the name typed for where HEAD goes, for its log
+    head_to: Option<head::HeadTo>,
     checkout_intent: Option<checkout_recovery::CheckoutIntent>,
     /// the files a checkout wrote, each with its stat right after
     written: std::cell::RefCell<Vec<(BString, alt_worktree::FileStat)>>,

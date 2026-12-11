@@ -118,11 +118,8 @@ fn a_merge_and_a_reset_move_head_and_log_as_git_does() {
     both.same_head(&["merge", "origin/old"]);
     let (ours, theirs) = commit(&["rev-parse", "HEAD"]);
     assert_eq!(ours, theirs);
-    let (_, c1) = commit(&["rev-parse", "HEAD~1"]);
-    both.exact(&["reset", "--hard", c1.trim_end()], 0);
-    // the word typed for the commit is logged by the commit's id
-    let (a, g) = both.run(&["reset", "--hard", "v1"]);
-    assert_eq!(ended(&a), ended(&g));
+    both.exact(&["reset", "--hard", "HEAD~1"], 0);
+    both.exact(&["reset", "--hard", "v1"], 0);
     both.both(&["checkout", "HEAD~1"]);
     let (a, g) = both.run(&["merge", "--no-ff", "--no-edit", "v1"]);
     assert_eq!((a.status.code(), g.status.code()), (Some(0), Some(0)));
@@ -248,8 +245,7 @@ fn nothing_said_in_another_workspace_names_its_head() {
     exact(&["commit", "-m", "in ws"], 0);
     exact(&["cherry-pick", "main"], 0);
     exact(&["revert", "--no-edit", "HEAD"], 0);
-    let back = ok(git(&theirs, &["rev-parse", "HEAD~1"]));
-    exact(&["reset", "--hard", back.trim_end()], 0);
+    exact(&["reset", "--hard", "HEAD~1"], 0);
     for root in [&ours, &theirs] {
         std::fs::write(root.join("b"), "stashed\n").unwrap();
     }

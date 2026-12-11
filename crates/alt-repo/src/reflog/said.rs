@@ -1,8 +1,8 @@
 //! What git would have logged of a move a native store recorded, as far
-//! as the operation tells: where git writes the word typed for a commit,
-//! the id of the commit stands. A merge is told with the branch merged
-//! where the message of its commit names it, or where one branch alone
-//! was at the commit the merge moved on to.
+//! as the operation tells: where git writes the word typed for a commit
+//! and the operation kept none, the id of the commit stands. A merge is
+//! told with the branch merged where the message of its commit names it,
+//! or where one branch alone was at the commit the merge moved on to.
 
 use alt_bytes::ByteSlice;
 use alt_git_codec::ObjectId;
@@ -120,7 +120,10 @@ impl Repository {
             ("commit-cherry-pick", ..) => return with_subject("commit (cherry-pick)"),
             ("cherry-pick", ..) => return with_subject("cherry-pick"),
             ("revert", ..) => return with_subject("revert"),
-            ("reset", ..) => format!("reset: moving to {new}"),
+            ("reset", ..) => match head_to {
+                Some(typed) => format!("reset: moving to {typed}"),
+                None => format!("reset: moving to {new}"),
+            },
             ("merge" | "flow", ..) if moved.old.is_some() => {
                 return self.merged(moved.old.expect("a move from a commit"), new, tip);
             }

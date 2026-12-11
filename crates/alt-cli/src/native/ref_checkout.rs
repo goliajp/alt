@@ -69,6 +69,9 @@ impl NativeRepo<'_> {
         if self.passed_protection.get() {
             actor.push_str(identity::PASSED_PROTECTION);
         }
+        if let Some(to) = self.head_to.as_ref().and_then(head::HeadTo::of_actor) {
+            actor.push_str(&to);
+        }
         let context = self.ref_context(effects)?;
         self.step_effect()?;
         crash_point!("ref-transaction:before");
@@ -103,7 +106,7 @@ impl NativeRepo<'_> {
             inverse_of: self.inverse_of.clone(),
             checkout: self.checkout_intent.clone(),
             request_id: self.request_id.map(|id| crate::machine::hex(&id)),
-            head_to: self.head_to.clone(),
+            head_to: self.head_to.as_ref().and_then(head::HeadTo::detached),
         })?)
     }
 

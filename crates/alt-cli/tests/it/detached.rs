@@ -8,6 +8,7 @@ use crate::like_git::{Pair, alt, git, ok, told};
 
 mod entered;
 mod left;
+mod named;
 mod ops;
 mod refused;
 mod served;

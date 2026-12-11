@@ -10,6 +10,7 @@ mod abort;
 mod cherry_pick;
 mod config_layers;
 mod detached;
+mod named;
 mod new_imports;
 mod overridden;
 mod scan_version;
