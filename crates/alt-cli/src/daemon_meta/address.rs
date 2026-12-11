@@ -12,6 +12,9 @@
 //! for. A daemon killed outright leaves its socket there, which the next
 //! command of its repository takes away; where the repository has gone
 //! too, the next daemon to make room for its own takes the directory away.
+//! It does so holding `lock` in the directory of all of them, which one
+//! that makes room holds too: a repository made again at the path, whose
+//! daemon makes room meanwhile, finds the directory gone and makes it anew.
 
 use std::io;
 use std::os::unix::ffi::OsStrExt;
@@ -27,6 +30,10 @@ const LONGEST: &str = "daemon.sock";
 
 /// The file in a directory of its own that names the directory it stands for.
 const AT: &str = "at";
+
+/// The file in the directory of all repositories that one making room holds
+/// locked.
+const LOCK: &str = "lock";
 
 /// Where a socket is bound away from its name.
 #[derive(Debug, PartialEq)]
@@ -119,6 +126,10 @@ fn made_room_in(sock: &Path, base: &Path) -> io::Result<PathBuf> {
         return Ok(at);
     };
     made_alone(&away.base)?;
+    #[cfg(test)]
+    tests::paused(&away.base, "locking");
+    let lock = std::fs::File::create(away.base.join(LOCK))?;
+    alt_os::lock::acquire(&lock, alt_os::lock::Mode::Exclusive)?;
     clear_gone(&away.base);
     made_alone(&away.own)?;
     if !away.own.join(AT).exists() {
@@ -199,7 +210,9 @@ fn left_in(sock: &Path, own: Bound, lock: &std::fs::File, base: &Path) {
 }
 
 /// Takes away the directories in `base` of repositories that are no longer
-/// there, with what their daemons left in them.
+/// there, with what their daemons left in them: only by one that holds the
+/// lock in `base`, so that none makes room in a directory between it being
+/// found gone and taken away.
 fn clear_gone(base: &Path) {
     let Ok(entries) = std::fs::read_dir(base) else {
         return;
@@ -213,6 +226,8 @@ fn clear_gone(base: &Path) {
         let gone = std::fs::symlink_metadata(stands_for)
             .is_err_and(|e| e.kind() == io::ErrorKind::NotFound);
         if gone {
+            #[cfg(test)]
+            tests::paused(base, "judged");
             let _ = std::fs::remove_dir_all(&own);
         }
     }
@@ -241,6 +256,30 @@ fn own_alone(dir: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::{Mutex, mpsc};
+
+    type Pause = Box<dyn FnOnce() + Send>;
+
+    /// What a test asked to be done at a point of what is done in a base.
+    static PAUSES: Mutex<Vec<(PathBuf, &str, Pause)>> = Mutex::new(Vec::new());
+
+    /// Does, once, what a test asked to be done at the point `name` of what
+    /// is done in `base`.
+    pub(super) fn paused(base: &Path, name: &str) {
+        let mut pauses = PAUSES.lock().unwrap();
+        let Some(at) = pauses.iter().position(|(b, n, _)| b == base && *n == name) else {
+            return;
+        };
+        let (_, _, pause) = pauses.remove(at);
+        drop(pauses);
+        pause();
+    }
+
+    /// Has `pause` done at the point `name` of what is done in `base`.
+    fn on(base: &Path, name: &'static str, pause: impl FnOnce() + Send + 'static) {
+        let pause: Pause = Box::new(pause);
+        PAUSES.lock().unwrap().push((base.to_owned(), name, pause));
+    }
 
     #[test]
     fn a_socket_is_bound_at_its_name_where_that_has_room_and_else_by_a_hash() {
@@ -381,5 +420,53 @@ mod tests {
         let third = bound(&at).unwrap();
         left_in(&sock, third, &std::fs::File::open(&beside).unwrap(), &base);
         assert!(!own.exists());
+    }
+
+    /// A daemon finds the directory of a repository that has gone and stops
+    /// before it takes it away. The repository is made again meanwhile, and
+    /// its daemon makes room and binds: it does so only once the directory
+    /// is taken away, and its socket stays.
+    #[test]
+    fn a_directory_found_gone_is_not_taken_away_from_a_daemon_that_made_room_since() {
+        let tmp = alt_os::temp::tempdir().unwrap();
+        let base = tmp.path().join("base");
+        let top = std::fs::canonicalize(tmp.path())
+            .unwrap()
+            .join("d".repeat(60));
+        let again = top.join("a".repeat(60));
+        let clearing = top.join("c".repeat(60));
+        std::fs::create_dir_all(&again).unwrap();
+        std::fs::create_dir_all(&clearing).unwrap();
+        let sock = again.join("daemon.sock");
+        let at = made_room_in(&sock, &base).unwrap();
+        std::fs::remove_dir_all(&again).unwrap();
+        let (handed, hand) = mpsc::channel();
+        let (b, s) = (base.clone(), sock.clone());
+        on(&base, "judged", move || {
+            std::fs::create_dir_all(s.parent().unwrap()).unwrap();
+            let (told, heard) = mpsc::channel();
+            let waits = told.clone();
+            on(&b, "locking", move || {
+                waits.send("waits for the lock").unwrap()
+            });
+            let made = std::thread::spawn(move || {
+                let at = made_room_in(&s, &b).unwrap();
+                std::fs::write(at, "").unwrap();
+                let _ = told.send("bound");
+            });
+            // the other daemon waits for the lock, or has bound its socket
+            heard.recv().unwrap();
+            handed.send(made).unwrap();
+        });
+        made_room_in(&clearing.join("daemon.sock"), &base).unwrap();
+        hand.recv().unwrap().join().unwrap();
+        assert!(
+            at.exists(),
+            "the socket of a daemon that made room was taken away"
+        );
+        assert_eq!(
+            std::fs::read(at.parent().unwrap().join(AT)).unwrap(),
+            again.as_os_str().as_bytes()
+        );
     }
 }
