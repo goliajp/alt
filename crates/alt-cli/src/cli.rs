@@ -8,6 +8,7 @@
 use alt_args::Parser;
 
 mod branch;
+mod checkout;
 mod classify;
 mod command;
 mod git;
@@ -16,6 +17,7 @@ mod platform;
 mod prepare;
 mod sequence;
 mod stash;
+mod switch;
 mod task;
 mod task_remote;
 mod vcs;

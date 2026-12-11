@@ -85,6 +85,13 @@ impl NativeRepo<'_> {
                 found.push((full, oid));
             }
         }
+        // FETCH_HEAD is a file beside the index, not a ref of the store
+        if name == "FETCH_HEAD" {
+            let spec = pathspec::at_head(&self.head_ref, name);
+            if let Some(oid) = self.store.git_view()?.rev_parse(&spec)? {
+                found.push((name.to_owned(), oid));
+            }
+        }
         Ok(match found.len() {
             1 => found.pop(),
             _ => None,

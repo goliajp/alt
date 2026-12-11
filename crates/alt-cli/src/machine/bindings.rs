@@ -15,6 +15,7 @@ impl Parsed {
 
 /// The flags that came after bindings were first recorded.
 const LATER: &[&str] = &[
+    "detach",
     "renormalize",
     "forced",
     "update",

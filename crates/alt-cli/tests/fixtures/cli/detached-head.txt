@@ -1,0 +1,36 @@
+$ [repo] alt init .
+exit 0
+$ [repo] alt add a.txt
+exit 0
+$ [repo] alt commit -m first
+exit 0
+$ [repo] alt add a.txt
+exit 0
+$ [repo] alt commit -m second
+exit 0
+$ [repo] alt tag v1 HEAD~1
+exit 0
+$ [repo] alt checkout v1 --json
+exit 0
+out| {"branch":null,"commit":"<id40:0>","operation_ids":["<id64:1>","<id64:2>"],"request_id":"<id32:3>","result":"detached","schema_version":1}
+$ [repo] alt switch --detach --json
+exit 0
+out| {"branch":null,"commit":"<id40:0>","operation_ids":[],"request_id":"<id32:4>","result":"detached","schema_version":1}
+$ [repo] alt switch main --json
+exit 0
+out| {"branch":"main","operation_ids":["<id64:5>","<id64:6>"],"request_id":"<id32:7>","result":"switched","schema_version":1}
+$ [repo] alt switch --detach HEAD~1 --json
+exit 0
+out| {"branch":null,"commit":"<id40:0>","operation_ids":["<id64:8>","<id64:9>"],"request_id":"<id32:10>","result":"detached","schema_version":1}
+$ [repo] alt checkout main --json
+exit 0
+out| {"branch":"main","operation_ids":["<id64:11>","<id64:12>"],"request_id":"<id32:13>","result":"switched","schema_version":1}
+$ [repo] alt switch v1 --json
+exit 128
+err| {"error":{"details":{"diagnostics":{"encoding":"utf-8","text":"fatal: a branch is expected, got tag 'v1'\nhint: If you want to detach HEAD at the commit, try again with the --detach option.\n","truncated":false},"operation_ids":[]},"kind":"refused_as_said","message":"a branch is expected, got tag 'v1'","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:14>","retryable":false},"schema_version":1}
+$ [repo] alt switch --json
+exit 128
+err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"missing branch or commit argument","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:15>","retryable":false},"schema_version":1}
+$ [repo] alt checkout HEAD --json
+exit 0
+out| {"branch":"main","operation_ids":[],"request_id":"<id32:16>","result":"already_on","schema_version":1}

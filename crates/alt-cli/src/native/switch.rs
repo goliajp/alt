@@ -5,6 +5,8 @@
 use super::*;
 
 mod carried;
+mod detach;
+mod limited;
 mod made;
 pub(super) use carried::{MERGE, SWITCH, Words};
 
@@ -33,15 +35,21 @@ impl NativeRepo<'_> {
         &mut self,
         name: &str,
         create: Option<Create>,
-        json: bool,
+        said: Said,
         out: &mut impl Write,
     ) -> Res<()> {
+        self.ensure_may_switch()?;
+        self.switch(name, create, said, out)
+    }
+
+    /// Refuses a switch while a cherry-pick is under way, as git does.
+    pub fn ensure_may_switch(&self) -> Res<()> {
         if let Some(in_progress::OperationKind::CherryPick) = self.operation_kind()? {
             let said = "fatal: cannot switch branch while cherry-picking\n\
                             Consider \"git cherry-pick --quit\" or \"git worktree add\".\n";
             return Err(said::refused(said, 128));
         }
-        self.switch(name, create, json, out)
+        Ok(())
     }
 
     /// `alt switch <name>`: point HEAD at branch `name` and materialize its
@@ -49,20 +57,23 @@ impl NativeRepo<'_> {
     /// current commit or at the one named for it to start at. Staged
     /// and unstaged changes are kept where the commit switched to has the
     /// path as the current one has it; a change it would write over
-    /// refuses the switch, with the paths named.
+    /// refuses the switch, with the paths named. Leaving a detached HEAD
+    /// says what is left behind, unless quiet.
     pub fn switch(
         &mut self,
         name: &str,
         create: Option<Create>,
-        json: bool,
+        said: Said,
         out: &mut impl Write,
     ) -> Res<()> {
+        let json = said.json;
         let full = format!("refs/heads/{name}");
         self.ensure_may_switch_to(name, &full)?;
         // as git: a pick that waits for its commit is given up with the
         // branch it was begun on
         self.clear_cherry_pick()?;
         let current = self.head_branch()?;
+        let before = self.store.refs.resolve(&current)?;
         let mut follows = None;
         let there = self.store.refs.get(&full).is_some();
         let (result, human) = if let Some(create) = create.filter(|c| c.over && there) {
@@ -101,6 +112,9 @@ impl NativeRepo<'_> {
             say_left(&changes, json, out)?;
             ("switched", format!("Switched to branch '{name}'"))
         };
+        if current == self.head_ref && !said.quiet && !json {
+            self.say_left_behind(before, self.store.refs.resolve(&full)?)?;
+        }
         // emit either the human line or `{schema_version, branch, result}`
         if json {
             use crate::json::Json;
@@ -139,15 +153,7 @@ impl NativeRepo<'_> {
             Some(commit) => tree_of(self, Some(commit))?,
             None => tree_of(self, self.store.refs.resolve(full)?)?,
         };
-        let index = self.index()?;
-        if let Some(unmerged) = index.entries.iter().find(|e| e.stage() > 0) {
-            let said = format!(
-                "{}: needs merge\nerror: you need to resolve your current index first\n",
-                unmerged.path
-            );
-            return Err(said::refused(&said, 1));
-        }
-        let old = index_entries(&index);
+        let old = self.merged_index()?;
         let (kept, changes) = self.carry(&head, &target, &old, &carried::SWITCH)?;
         let head_ref = self.head_ref.clone();
         let head_old = self.store.refs.get(&head_ref).cloned();
@@ -158,14 +164,38 @@ impl NativeRepo<'_> {
             new: Some(RefTarget::Oid(commit)),
         });
         let made = made.filter(|change| change.new != was);
+        // HEAD detached at a commit is moved by `made` alone
+        let detached = full == head_ref;
         let moved = RefChange {
             name: head_ref,
             old: head_old,
             new: Some(RefTarget::Symbolic(full.to_owned())),
         };
-        let moved = Some(moved).filter(|change| change.new != change.old);
+        let moved = Some(moved).filter(|change| change.new != change.old && !detached);
         let refs: Vec<RefChange> = made.into_iter().chain(moved).collect();
         self.commit_refs_checkout("switch", &refs, &old, &kept)?;
         Ok(changes)
+    }
+
+    /// The entries of the index, refused as git refuses a checkout where
+    /// one is in conflict.
+    fn merged_index(&self) -> Res<Vec<WorkEntry>> {
+        let index = self.index()?;
+        if let Some(unmerged) = index.entries.iter().find(|e| e.stage() > 0) {
+            let said = format!(
+                "{}: needs merge\nerror: you need to resolve your current index first\n",
+                unmerged.path
+            );
+            return Err(said::refused(&said, 1));
+        }
+        Ok(index_entries(&index))
+    }
+
+    /// What is left that differs from `commit` where a checkout keeps
+    /// HEAD at it, as a switch there would say it.
+    fn left_at(&self, commit: ObjectId) -> Res<Vec<(char, BString)>> {
+        let tree = self.commit_entries(commit)?;
+        let old = self.merged_index()?;
+        Ok(self.carry(&tree, &tree, &old, &carried::SWITCH)?.1)
     }
 }

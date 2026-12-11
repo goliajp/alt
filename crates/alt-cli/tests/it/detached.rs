@@ -1,6 +1,120 @@
 //! A detached HEAD beside git's: how it is read and moved.
 
-use crate::like_git::{Pair, told};
+use std::cell::Cell;
+use std::path::{Path, PathBuf};
+use std::process::Output;
+
+use crate::like_git::{Pair, alt, git, ok, told};
+
+mod entered;
+mod left;
+mod refused;
+
+/// A clone of a repository and the alt repository imported from it: c1,
+/// c2 and c3 on `main`, the tag `v1` at c2 and the annotated tag `v2` at
+/// c3, `origin/main` at c3 and `origin/old` at c2. `main` follows
+/// nothing, so that git says nothing of an upstream where alt does not.
+pub(super) struct Both {
+    _dir: crate::scene::Scene,
+    pub alt: PathBuf,
+    pub git: PathBuf,
+    advised: Cell<bool>,
+}
+
+impl Both {
+    pub fn new() -> Self {
+        let dir = crate::scene::Scene::new();
+        let at = |name: &str| dir.path().join(name);
+        let (up, clone, imported) = (at("up"), at("clone"), at("imported"));
+        std::fs::create_dir_all(&up).unwrap();
+        ok(git(&up, &["init", "-q", "."]));
+        std::fs::write(up.join("b"), "b\n").unwrap();
+        for i in 1..=3 {
+            std::fs::write(up.join("a"), format!("{i}\n")).unwrap();
+            ok(git(&up, &["add", "."]));
+            ok(git(&up, &["commit", "-q", "-m", &format!("c{i}")]));
+        }
+        ok(git(&up, &["tag", "v1", "HEAD~1"]));
+        ok(git(&up, &["tag", "-a", "-m", "v2", "v2"]));
+        ok(git(&up, &["branch", "old", "HEAD~1"]));
+        let (source, to) = (up.to_str().unwrap(), clone.to_str().unwrap());
+        ok(git(dir.path(), &["clone", "-q", source, to]));
+        ok(git(&clone, &["branch", "--unset-upstream"]));
+        ok(alt(&clone, &["import", imported.to_str().unwrap()]));
+        let both = Both {
+            _dir: dir,
+            alt: imported,
+            git: clone,
+            advised: Cell::new(false),
+        };
+        both.advise(false);
+        both
+    }
+
+    /// Has both give the advice on a detached HEAD, or not.
+    pub fn advise(&self, on: bool) {
+        ok(alt(
+            &self.alt,
+            &["config", "advice.detachedHead", &on.to_string()],
+        ));
+        self.advised.set(on);
+    }
+
+    pub fn run(&self, args: &[&str]) -> (Output, Output) {
+        let advice = format!("advice.detachedHead={}", self.advised.get());
+        let given: Vec<&str> = ["-c", advice.as_str()]
+            .into_iter()
+            .chain(args.iter().copied())
+            .collect();
+        (alt(&self.alt, args), git(&self.git, &given))
+    }
+
+    /// Runs the same command in both, each of which must succeed.
+    pub fn both(&self, args: &[&str]) {
+        let (a, g) = self.run(args);
+        ok(a);
+        ok(g);
+    }
+
+    /// The same command in both ends with `code` and writes the same on
+    /// stdout and stderr, but for alt's line naming its request; after
+    /// it, HEAD's log and the first line of `status` are the same too.
+    pub fn exact(&self, args: &[&str], code: i32) {
+        let (a, g) = self.run(args);
+        assert_eq!(ended(&a), ended(&g), "{args:?}");
+        assert_eq!(a.status.code(), Some(code), "{args:?}");
+        self.same_head(args);
+    }
+
+    /// HEAD's last log line and the first line of `status` are the same
+    /// in both.
+    pub fn same_head(&self, after: &[&str]) {
+        assert_eq!(
+            last_logged(&self.alt),
+            last_logged(&self.git),
+            "after {after:?}"
+        );
+        let first = |o: Output| ok(o).lines().next().unwrap_or_default().to_owned();
+        let (a, g) = (alt(&self.alt, &["status"]), git(&self.git, &["status"]));
+        assert_eq!(first(a), first(g), "after {after:?}");
+    }
+}
+
+/// The status a command ended with and what it wrote, alt's line naming
+/// its request left out.
+pub(crate) fn ended(o: &Output) -> (Option<i32>, String, String) {
+    let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+    let said = text(&o.stderr);
+    (o.status.code(), text(&o.stdout), told(&said).to_owned())
+}
+
+/// The last line of HEAD's log.
+pub(crate) fn last_logged(repo: &Path) -> String {
+    ok(match repo.join(".alt").exists() {
+        true => alt(repo, &["reflog", "-n", "1"]),
+        false => git(repo, &["reflog", "-n", "1"]),
+    })
+}
 
 /// What each read of HEAD gives in both, where the two differ.
 fn reads_differ(pair: &Pair, state: &str) -> Vec<String> {

@@ -80,9 +80,10 @@ impl Branch {
 
 #[derive(alt_args::Args)]
 pub struct Switch {
-    /// Branch to switch to; `-` for the one left last
+    /// Branch to switch to; `-` for the one left last; with --detach, a
+    /// commit (the current one where none is given)
     #[arg(hint = "branch")]
-    pub name: String,
+    pub name: Option<String>,
     /// With -c, where the new branch starts: a branch, a tag or a
     /// commit (the current commit where none is given)
     #[arg(hint = "rev")]
@@ -94,6 +95,9 @@ pub struct Switch {
     /// at the start named
     #[arg(short = 'C', conflicts_with = "create")]
     pub create_over: bool,
+    /// Leave HEAD at the commit named, on no branch
+    #[arg(short = 'd', long)]
+    pub detach: bool,
     /// Print nothing but errors and warnings
     #[arg(short = 'q', long)]
     pub quiet: bool,

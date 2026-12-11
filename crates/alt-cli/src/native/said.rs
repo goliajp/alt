@@ -44,17 +44,6 @@ pub(crate) fn hinted(error: Box<dyn std::error::Error>, hint: &str) -> Box<dyn s
     refusal
 }
 
-/// Why `alt checkout <name>` checks nothing out where `name` is a commit
-/// and no branch: git leaves HEAD at the commit itself, on no branch,
-/// which a store does not have. Says how a branch is made there.
-pub(crate) fn no_branch_at(name: &str) -> Box<dyn std::error::Error> {
-    let said = format!(
-        "invalid reference: {name}: it names a commit and no branch, and a commit is checked \
-         out on a branch only; `alt switch -c <new-branch> {name}` makes one at it"
-    );
-    crate::machine::Failure::refusal("precondition_failed", said).into()
-}
-
 /// git's lines for the files at `paths` that a command it calls `verb`
 /// would write over, with `advice` on what to do first.
 pub(super) fn overwritten(what: &str, paths: &[BString], verb: &str, advice: &str) -> String {

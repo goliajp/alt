@@ -72,6 +72,9 @@ pub struct Checkout {
     /// of that name at the start named
     #[arg(short = 'B', conflicts_with = "create")]
     pub create_over: bool,
+    /// Leave HEAD at the commit named, on no branch
+    #[arg(long)]
+    pub detach: bool,
     /// For a path in conflict, check out the file of the current branch
     #[arg(long, conflicts_with = "theirs")]
     pub ours: bool,

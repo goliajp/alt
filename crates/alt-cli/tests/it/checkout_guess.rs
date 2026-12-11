@@ -3,6 +3,7 @@
 //! path of a file that has its name.
 
 use crate::branch_start::cloned;
+use crate::detached::{ended, last_logged};
 use crate::like_git::{alt, git, ok};
 
 #[test]
@@ -50,26 +51,34 @@ fn a_word_that_is_a_branch_of_one_remote_alone_becomes_a_branch_that_follows_it(
 fn a_word_that_names_a_commit_is_not_restored_as_the_file_of_that_name() {
     let both = cloned();
     // the tag `v1`, and a file of that name with a change not staged
-    std::fs::write(both.alt.join("v1"), "committed\n").unwrap();
+    both.write("v1", "committed\n");
     ok(alt(&both.alt, &["add", "v1"]));
+    ok(git(&both.git, &["add", "v1"]));
     ok(alt(&both.alt, &["commit", "-m", "a file"]));
-    std::fs::write(both.alt.join("v1"), "committed\nnot staged\n").unwrap();
-    let refused = alt(&both.alt, &["checkout", "v1"]);
-    assert!(!refused.status.success());
+    ok(git(&both.git, &["commit", "-q", "-m", "a file"]));
+    both.write("v1", "committed\nnot staged\n");
+    // as git: HEAD goes to the commit, which the change is in the way of
+    for args in [&["checkout", "v1"][..], &["checkout", "v1", "--"]] {
+        let (a, g) = (alt(&both.alt, args), git(&both.git, args));
+        assert_eq!(ended(&a), ended(&g), "{args:?}");
+        assert_eq!(a.status.code(), Some(1), "{args:?}");
+    }
     let kept = std::fs::read_to_string(both.alt.join("v1")).unwrap();
     assert_eq!(kept, "committed\nnot staged\n");
-    assert!(ok(alt(&both.alt, &["status"])).contains("On branch main"));
-    // git leaves HEAD at the commit, on no branch; here the refusal says
-    // how to have a branch at it, and that works
-    let said = String::from_utf8_lossy(&refused.stderr).into_owned();
-    assert!(said.contains("`alt switch -c <new-branch> v1`"), "{said}");
-    let refused = alt(&both.alt, &["checkout", "v1", "--"]);
-    let said = String::from_utf8_lossy(&refused.stderr).into_owned();
-    assert!(said.contains("`alt switch -c <new-branch> v1`"), "{said}");
-    std::fs::write(both.alt.join("v1"), "committed\n").unwrap();
-    ok(alt(&both.alt, &["switch", "-c", "at-v1", "v1"]));
+    both.assert_same_state();
+    // with the file as committed, HEAD is detached at the commit; the
+    // advice is off, as for the git beside it
+    both.write("v1", "committed\n");
+    ok(alt(&both.alt, &["config", "advice.detachedHead", "false"]));
+    let (a, g) = (
+        alt(&both.alt, &["checkout", "v1"]),
+        git(&both.git, &["checkout", "v1"]),
+    );
+    assert_eq!(ended(&a), ended(&g));
+    assert_eq!(a.status.code(), Some(0));
     let at = |rev: &str| ok(alt(&both.alt, &["rev-parse", rev]));
     assert_eq!(at("HEAD"), at("v1^{commit}"));
+    assert_eq!(last_logged(&both.alt), last_logged(&both.git));
 }
 
 #[test]
