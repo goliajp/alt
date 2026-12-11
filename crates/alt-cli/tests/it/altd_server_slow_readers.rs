@@ -56,7 +56,7 @@ fn begun(window_ms: &str, kept: bool) -> (alt_os::temp::TempDir, Server, TcpStre
     let mut begun = Vec::new();
     while !begun.windows(4).any(|w| w == b"PACK") {
         let mut more = [0u8; 4096];
-        let count = socket.read(&mut more).unwrap();
+        let count = read_on(&mut socket, &mut more).unwrap();
         assert_ne!(count, 0, "no pack in {}", String::from_utf8_lossy(&begun));
         begun.extend_from_slice(&more[..count]);
     }
@@ -65,6 +65,17 @@ fn begun(window_ms: &str, kept: bool) -> (alt_os::temp::TempDir, Server, TcpStre
         .any(|w| w == b"Transfer-Encoding: chunked");
     assert!(begun.starts_with(b"HTTP/1.1 200") && chunked == kept);
     (tmp, server, socket, begun.len())
+}
+
+/// A read of `from` that a signal breaking into it does not end: the system
+/// does not read on by itself where the socket has a time to read in.
+fn read_on(from: &mut TcpStream, into: &mut [u8]) -> std::io::Result<usize> {
+    loop {
+        match from.read(into) {
+            Err(error) if error.kind() == ErrorKind::Interrupted => {}
+            read => return read,
+        }
+    }
 }
 
 /// How much of a clone comes when, from the first of the pack on, a third of
@@ -79,7 +90,7 @@ fn cloned_slowly(window_ms: &str, rest: Duration, slowly: Duration) -> (usize, u
         let mut wanted = taken_in(&socket) / 3;
         while wanted > 0 {
             let most = wanted.min(buffer.len());
-            match socket.read(&mut buffer[..most]) {
+            match read_on(&mut socket, &mut buffer[..most]) {
                 Ok(0) | Err(_) => return (read, BYTES),
                 Ok(count) => (read, wanted) = (read + count, wanted - count),
             }
@@ -138,13 +149,7 @@ fn a_clone_read_slowly_and_evenly_goes_on_for_many_windows() {
 /// three seconds. And the bytes of the file cloned.
 fn cloned_until_let_go(kept: bool) -> (usize, usize) {
     let (_tmp, mut server, mut socket, read) = begun("3000", kept);
-    let mut one = [0u8; 1];
-    loop {
-        match socket.read(&mut one) {
-            Err(error) if error.kind() == ErrorKind::Interrupted => {}
-            count => break assert_eq!(count.unwrap(), 1),
-        }
-    }
+    assert_eq!(read_on(&mut socket, &mut [0u8; 1]).unwrap(), 1);
     server.log_until(|log| log.contains("let go of"));
     let mut rest = Vec::new();
     let _ = socket.read_to_end(&mut rest);
