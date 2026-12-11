@@ -9,6 +9,7 @@ mod reset;
 mod run;
 pub(super) use named::Brought;
 mod state;
+mod upstream;
 pub use run::FastForward;
 pub(super) use run::{MergeOutcome, Plan};
 mod write;

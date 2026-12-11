@@ -186,6 +186,7 @@ mod merge_criss_cross;
 mod merge_ff;
 mod merge_modes;
 mod merge_named;
+mod merge_upstream;
 mod mixed_versions;
 mod monorepo_bench;
 mod mv;

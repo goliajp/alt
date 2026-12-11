@@ -22,7 +22,16 @@ pub(super) fn merge<W: Write>(repo: &mut NativeRepo, args: &Merge, out: &mut W) 
         return Ok(0);
     }
     repo.ensure_no_pick_to_conclude()?;
-    let branch = args.branch.as_deref().unwrap_or_default();
+    // as git: with no commit named, the branch the current one follows
+    let upstream = match &args.branch {
+        Some(_) => None,
+        None => Some(repo.merged_upstream()?),
+    };
+    let branch = args
+        .branch
+        .as_deref()
+        .or(upstream.as_deref())
+        .unwrap_or_default();
     let ff = match args.fast_forward() {
         Some(ff) => ff,
         None => repo.configured_ff()?,

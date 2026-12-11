@@ -59,8 +59,9 @@ pub struct Revert {
 
 #[derive(alt_args::Args)]
 pub struct Merge {
-    /// Branch, or any other commit, to merge into the current branch
-    #[arg(required_unless_present_any = ["abort_merge", "continue_merge", "quit_merge"], hint = "branch")]
+    /// Branch, or any other commit, to merge into the current branch;
+    /// the branch it follows where none is given
+    #[arg(hint = "branch")]
     pub branch: Option<String>,
     /// Put the index and the files back as they were before the merge
     #[arg(long = "abort", conflicts_with = "branch")]

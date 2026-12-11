@@ -2061,7 +2061,7 @@ Join another branch into the current one
 Usage: alt merge [OPTIONS] [BRANCH]
 
 Arguments:
-  [BRANCH]  Branch, or any other commit, to merge into the current branch
+  [BRANCH]  Branch, or any other commit, to merge into the current branch; the branch it follows where none is given
 
 Options:
       --abort                  Put the index and the files back as they were before the merge

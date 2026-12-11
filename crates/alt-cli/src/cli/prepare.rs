@@ -68,8 +68,11 @@ pub(super) fn prepare(repo: &mut NativeRepo, cmd: &Command) -> Res<Option<&'stat
     match cmd {
         // one under way is ended or gone on with all the same
         Merge { args } => {
-            if let Some(branch) = &args.branch {
-                repo.ensure_exclude_files_to_merge(branch)?;
+            let ends = args.abort_merge || args.continue_merge || args.quit_merge;
+            match &args.branch {
+                Some(branch) => repo.ensure_exclude_files_to_merge(branch)?,
+                None if !ends => repo.ensure_exclude_files_to_merge(&repo.merged_upstream()?)?,
+                None => {}
             }
         }
         CherryPick { args } => {
