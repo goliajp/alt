@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: title a commit on one line by its whole first paragraph, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/reset.rs
+touched: crates/alt-cli/src/native/stash/save.rs
+touched: crates/alt-cli/src/native/switch/detach.rs
+touched: crates/alt-cli/tests/it/commit_titles.rs
+touched: crates/alt-cli/tests/it/main.rs
