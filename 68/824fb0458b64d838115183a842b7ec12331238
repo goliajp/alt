@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: leave the index as it was when commit -a fails
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/native/index_file.rs
+touched: crates/alt-cli/tests/it/commit_all.rs
