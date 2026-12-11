@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: read a head that a rebase or a bisect holds beside git
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/detached.rs
+touched: crates/alt-cli/tests/it/main.rs
