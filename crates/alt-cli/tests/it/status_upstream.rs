@@ -122,3 +122,25 @@ fn a_branch_is_shown_beside_its_upstream_as_git_shows_it() {
     let said = alike(clones, &["status"], 0);
     assert!(said.contains("but the upstream is gone.\n\n"), "{said}");
 }
+
+/// With `status.aheadBehind` off, a commit with nothing to commit, as a
+/// status, tells only that the branch and its upstream are apart.
+#[test]
+fn a_branch_apart_from_its_upstream_is_told_as_git_tells_it_without_counting() {
+    let pair = Pair::new();
+    pair.write("a", "a\n");
+    pair.commit_all_at("first", 1_700_000_001);
+    let dir = pair.alt.parent().unwrap();
+    ok(alt(dir, &["clone", "-q", "git", "a"]));
+    ok(git(dir, &["clone", "-q", "git", "g"]));
+    let (a, g) = (dir.join("a"), dir.join("g"));
+    let clones = (a.as_path(), g.as_path());
+    committed(clones, "ahead");
+    ok(alt(clones.0, &["config", "status.aheadBehind", "false"]));
+    ok(git(clones.1, &["config", "status.aheadBehind", "false"]));
+    let said = alike(clones, &["commit", "-m", "nothing"], 1);
+    let apart = "Your branch and 'origin/main' refer to different commits.\n  \
+                 (use \"git status --ahead-behind\" for details)\n";
+    assert!(said.contains(apart), "{said}");
+    alike(clones, &["status"], 0);
+}

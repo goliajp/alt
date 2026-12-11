@@ -46,9 +46,9 @@ impl NativeRepo<'_> {
     /// git's lines of how the branch `short` at `ours` stands beside its
     /// upstream, as the long status shows them, with the advice of what
     /// to do unless `advice.statusHints` is off; `None` where the branch
-    /// follows nothing. `of_status` for `status`, which goes by
-    /// `status.aheadBehind` and advises a pull of diverged branches, where
-    /// `commit` does neither.
+    /// follows nothing; with `status.aheadBehind` off, only whether the
+    /// two are at one commit. `of_status` for `status`, which advises a
+    /// pull of diverged branches, where `commit` does not.
     pub(in crate::native) fn tracking_said(
         &self,
         short: &str,
@@ -82,7 +82,7 @@ impl NativeRepo<'_> {
             .get_bool("status", None, "aheadbehind")
             .transpose()?
             == Some(false);
-        if quick && of_status {
+        if quick {
             let said = format!("Your branch and '{shown}' refer to different commits.\n");
             return Ok(Some(
                 said + &hint("git status --ahead-behind\" for details)"),
