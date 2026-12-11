@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: let go of a response when its window ends while its peer takes a little now and then
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/http/paced/tests.rs
