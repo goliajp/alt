@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: read the access log line of a fetch as the server writes it, not what it wrote within a settle window
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server/served.rs
+touched: crates/alt-cli/tests/it/altd_server_keepalive.rs
