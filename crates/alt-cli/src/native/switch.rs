@@ -112,7 +112,7 @@ impl NativeRepo<'_> {
     ) -> Res<()> {
         let json = said.json;
         let full = format!("refs/heads/{name}");
-        self.ensure_may_switch_to(name, &full)?;
+        self.ensure_may_switch_to(name, &full, create.is_some_and(|c| !c.over))?;
         // as git: a pick that waits for its commit is given up with the
         // branch it was begun on
         self.clear_cherry_pick()?;

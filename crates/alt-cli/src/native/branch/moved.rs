@@ -130,10 +130,20 @@ impl NativeRepo<'_> {
     }
 
     /// A switch to the branch `name`, `full`, may begin: nothing is under
-    /// way here, and no other workspace rebases or bisects the branch.
-    pub(in crate::native) fn ensure_may_switch_to(&self, name: &str, full: &str) -> Res<()> {
+    /// way here, and no other workspace has the branch checked out,
+    /// rebases or bisects it. A branch the switch is to make is refused
+    /// later for being there, as by git.
+    pub(in crate::native) fn ensure_may_switch_to(
+        &self,
+        name: &str,
+        full: &str,
+        made: bool,
+    ) -> Res<()> {
         self.ensure_no_merge_in_progress("switch")?;
-        if let Some((at, _)) = self.busy_at(full, false)? {
+        if made {
+            return Ok(());
+        }
+        if let Some(at) = self.held_at(full, false)? {
             let said = format!("'{name}' is already used by worktree at '{}'", at.display());
             return Err(settings::fatal(said));
         }

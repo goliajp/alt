@@ -115,7 +115,7 @@ fn a_branch_cannot_be_checked_out_twice_or_deleted_from_elsewhere() {
 
     // the default workspace switching onto it
     let err = refused(alt(root, &["switch", "feat"]));
-    assert!(err.contains("checked out in workspace 'ws2'"), "{err}");
+    assert!(err.contains(&used), "{err}");
 
     // ws2 deleting the branch the default workspace is on
     let err = refused(alt(&ws2, &["branch", "-d", "main"]));

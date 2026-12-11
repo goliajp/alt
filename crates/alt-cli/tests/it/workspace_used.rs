@@ -60,3 +60,50 @@ fn a_branch_checked_out_in_another_tree_is_refused_in_git_words() {
         assert!(!ours.exists(), "{branch}");
     }
 }
+
+#[test]
+fn a_switch_to_a_branch_another_tree_has_is_refused_in_git_words() {
+    let pair = Pair::new();
+    pair.write("f", "1\n");
+    pair.commit_all("base");
+    pair.both(&["branch", "topic"]);
+    let trees = crate::scene::Scene::new();
+    let made = (trees.path().join("a"), trees.path().join("g"));
+    ok(alt(
+        &pair.alt,
+        &["workspace", "add", "one", made.0.to_str().unwrap(), "topic"],
+    ));
+    ok(git(
+        &pair.git,
+        &["worktree", "add", made.1.to_str().unwrap(), "topic"],
+    ));
+    let own = (pair.alt.clone(), pair.git.clone());
+    // from the repository's own tree onto the branch of the one made
+    // here, and back the other way
+    let cases: [(&(_, _), &(_, _), &[&str], i32); 10] = [
+        (&own, &made, &["switch", "topic"], 128),
+        (&own, &made, &["checkout", "topic"], 128),
+        (&own, &made, &["switch", "-q", "topic"], 128),
+        (&own, &made, &["checkout", "-q", "topic"], 128),
+        (&own, &made, &["switch", "-C", "topic", "main"], 128),
+        (&own, &made, &["checkout", "-B", "topic", "main"], 128),
+        (&made, &own, &["switch", "main"], 128),
+        (&made, &own, &["checkout", "main"], 128),
+        // a branch to be made is refused for being there
+        (&own, &made, &["checkout", "-b", "topic", "main"], 128),
+        (&made, &made, &["switch", "topic"], 0),
+    ];
+    for (from, holder, args, code) in cases {
+        let (a, g) = (alt(&from.0, args), git(&from.1, args));
+        let (a, g) = (refused(a, &holder.0), refused(g, &holder.1));
+        assert_eq!(a, g, "{args:?}");
+        assert_eq!(a.0, Some(code), "{args:?}");
+    }
+    // nothing moved in either
+    for (tree, head) in [(&own, "main"), (&made, "topic")] {
+        let at = |o| ok(o).trim().to_owned();
+        let ours = at(alt(&tree.0, &["branch", "--show-current"]));
+        assert_eq!(ours, at(git(&tree.1, &["branch", "--show-current"])));
+        assert_eq!(ours, head);
+    }
+}
