@@ -14,10 +14,11 @@ fn said(o: &Output) -> (Option<i32>, String) {
     (o.status.code(), told(&text).to_owned())
 }
 
-/// `text` added at the end of the settings file `file`; the number of
-/// its last line.
+/// `text` added at the end of the settings file `file`, which a tree of
+/// alt has none of until something is set; the number of its last line.
 fn appended(file: &Path, text: &str) -> usize {
-    let mut kept = std::fs::read_to_string(file).unwrap();
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let mut kept = std::fs::read_to_string(file).unwrap_or_default();
     kept.push_str(text);
     std::fs::write(file, &kept).unwrap();
     kept.lines().count()
