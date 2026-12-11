@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: move the upstream and fetch head lookups of a revision out of revspec.rs
+author-type: human
+author: doracawl
+touched: crates/alt-repo/src/revspec.rs
+touched: crates/alt-repo/src/revspec/named.rs
