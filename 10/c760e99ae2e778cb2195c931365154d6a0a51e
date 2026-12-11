@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a switch to a branch another tree has checked out in git words
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/branch/moved.rs
+touched: crates/alt-cli/src/native/switch.rs
+touched: crates/alt-cli/tests/it/workspace_branch_guard.rs
+touched: crates/alt-cli/tests/it/workspace_used.rs
