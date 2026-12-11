@@ -145,7 +145,11 @@ impl NativeRepo<'_> {
         }
         if let Some(at) = self.held_at(full, false)? {
             let said = format!("'{name}' is already used by worktree at '{}'", at.display());
-            return Err(settings::fatal(said));
+            let refusal = crate::machine::Failure::refusal("precondition_failed", said);
+            return Err(Box::new(crate::machine::Failure {
+                exit_code: 128,
+                ..refusal
+            }));
         }
         Ok(())
     }
