@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: log a merge by the name it was given, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/merge/run.rs
+touched: crates/alt-cli/tests/it/detached/named.rs
+touched: crates/alt-cli/tests/it/detached/ops.rs
+touched: crates/alt-cli/tests/it/mixed_versions/named.rs
+touched: crates/alt-repo/src/reflog/said.rs
