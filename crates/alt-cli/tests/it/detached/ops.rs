@@ -111,11 +111,11 @@ fn a_merge_and_a_reset_move_head_and_log_as_git_does() {
     both.both(&["checkout", "HEAD~2"]);
     let branches = heads(&both);
     let commit = |args: &[&str]| (ok(alt(&both.alt, args)), ok(git(&both.git, args)));
-    // what a fast-forward says is alt's own; where it goes and its log
-    // are git's
-    let (a, g) = both.run(&["merge", "origin/old"]);
+    // what a fast-forward says is alt's own; where it goes and its log,
+    // by the name typed where `origin/old` is at the commit too, are git's
+    let (a, g) = both.run(&["merge", "v1"]);
     assert_eq!((a.status.code(), g.status.code()), (Some(0), Some(0)));
-    both.same_head(&["merge", "origin/old"]);
+    both.same_head(&["merge", "v1"]);
     let (ours, theirs) = commit(&["rev-parse", "HEAD"]);
     assert_eq!(ours, theirs);
     both.exact(&["reset", "--hard", "HEAD~1"], 0);

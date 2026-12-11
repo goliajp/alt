@@ -1,8 +1,9 @@
 //! What git would have logged of a move a native store recorded, as far
 //! as the operation tells: where git writes the word typed for a commit
-//! and the operation kept none, the id of the commit stands. A merge is
-//! told with the branch merged where the message of its commit names it,
-//! or where one branch alone was at the commit the merge moved on to.
+//! and the operation kept none, the id of the commit stands. A merge that
+//! kept none is told with the branch merged where the message of its
+//! commit names it, or where one branch alone was at the commit the merge
+//! moved on to.
 
 use alt_bytes::ByteSlice;
 use alt_git_codec::ObjectId;
@@ -27,12 +28,13 @@ impl Repository {
         Ok(false)
     }
 
-    /// The line git logs of a merge that took `old` to `new`.
+    /// The line git logs of a merge that took `old` to `new`, asked with
+    /// the name `typed` where the log kept it.
     fn merged(
         &self,
-        old: ObjectId,
-        new: ObjectId,
+        (old, new): (ObjectId, ObjectId),
         tip: &Option<String>,
+        typed: &Option<String>,
     ) -> Result<Vec<u8>, RepoError> {
         let parents: Vec<ObjectId> = self.read_commit(&new)?.parents().collect();
         let (of, how) = match parents[..] {
@@ -49,11 +51,13 @@ impl Repository {
                     .iter()
                     .find_map(|kind| subject.strip_prefix(*kind))
                     .and_then(|rest| rest.find_byte(b'\'').map(|end| rest[..end].to_vec()));
+                let named = typed.as_ref().map(|t| t.as_bytes().to_vec()).or(named);
                 let of = named.unwrap_or_else(|| second.to_string().into_bytes());
                 (of, "Merge made by the 'ort' strategy.")
             }
             _ => {
-                let of = tip.clone().unwrap_or_else(|| new.to_string());
+                let of = typed.as_ref().or(tip.as_ref()).cloned();
+                let of = of.unwrap_or_else(|| new.to_string());
                 (of.into_bytes(), "Fast-forward")
             }
         };
@@ -125,7 +129,8 @@ impl Repository {
                 None => format!("reset: moving to {new}"),
             },
             ("merge" | "flow", ..) if moved.old.is_some() => {
-                return self.merged(moved.old.expect("a move from a commit"), new, tip);
+                let old = moved.old.expect("a move from a commit");
+                return self.merged((old, new), tip, head_to);
             }
             ("fetch", ..) if name.starts_with("refs/remotes/") => {
                 let rest = &name["refs/remotes/".len()..];

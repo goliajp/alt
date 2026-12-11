@@ -41,12 +41,12 @@ impl NativeRepo<'_> {
         match self.conclude_merge(plan, ours, &brought, &into)? {
             MergeOutcome::UpToDate => unreachable!("answered above"),
             MergeOutcome::FastForward(commit) => {
-                self.advance_branch_checkout("merge", &cur, ours, commit, &old, &landing)?;
+                self.land_merge(branch_name, (&cur, ours, commit), (&old, &landing))?;
                 let said = format!("Fast-forward to {commit}");
                 self.report_merge(json, out, "fast_forward", Some(commit), &[], &said)?;
             }
             MergeOutcome::Merged { commit, entries } => {
-                self.advance_branch_checkout("merge", &cur, ours, commit, &old, &entries)?;
+                self.land_merge(branch_name, (&cur, ours, commit), (&old, &entries))?;
                 let said = "Merge made by the 'ort' strategy.";
                 self.report_merge(json, out, "merged", Some(commit), &[], said)?;
             }
@@ -61,6 +61,20 @@ impl NativeRepo<'_> {
             }
         }
         Ok(false)
+    }
+
+    /// Moves `cur` from `ours` to `commit` and the files from `old` to
+    /// `new`, logged by the name `asked` the merge was asked with.
+    fn land_merge(
+        &mut self,
+        asked: &str,
+        (cur, ours, commit): (&str, ObjectId, ObjectId),
+        (old, new): (&[WorkEntry], &[WorkEntry]),
+    ) -> Res<()> {
+        let to = head::HeadTo::Moved(asked.to_owned());
+        self.heading_to(to, |repo| {
+            repo.advance_branch_checkout("merge", cur, ours, commit, old, new)
+        })
     }
 
     /// The index a fast-forward of `plan` leaves, with what is staged
