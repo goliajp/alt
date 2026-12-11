@@ -121,6 +121,7 @@ mod daemon_server;
 mod daemon_started;
 mod daemon_stop;
 mod damage_messages;
+mod detached;
 mod diff;
 mod diff_between;
 mod diff_git;
