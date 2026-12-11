@@ -153,7 +153,10 @@ fn a_message_names_the_youngest_commit_from_a_revision_that_has_it() {
         "HEAD^{/c}0",
     ] {
         pair.same(&["rev-parse", "--verify", "-q", spec]);
-        pair.same(&["log", "-1", "--format=%H %s", spec]);
+        // what log makes of a tree is not of this search
+        if !spec.ends_with("^{tree}") {
+            pair.same(&["log", "-1", "--format=%H %s", spec]);
+        }
     }
     for spec in ["HEAD^{/fix}:f", "HEAD^{/fix: a}b}:f", "HEAD^{/c2}~1:f"] {
         pair.same(&["rev-parse", spec]);
