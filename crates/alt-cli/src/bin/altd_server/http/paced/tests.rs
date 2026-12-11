@@ -74,3 +74,52 @@ fn a_read_a_signal_breaks_into_is_gone_on_with() {
     assert_eq!(source.more().unwrap(), 1);
     drop(sender.join().unwrap());
 }
+
+/// A response is let go of at the end of the window in which its peer took
+/// too little, while the peer goes on taking a little now and then: on
+/// macOS a write with a timeout of the socket waits it again from each time
+/// it is woken and finds too little room, and would hold the response for
+/// as long as the peer goes on.
+#[test]
+fn a_response_is_let_go_of_when_its_window_ends_while_its_peer_takes_a_little() {
+    const WINDOW: Duration = Duration::from_secs(1);
+    // how late a thread whose wait is over may run on a loaded machine:
+    // some slices of a scheduler, far short of the windows the peer goes on
+    const LATE: Duration = Duration::from_millis(100);
+    let limits = Limits {
+        window: WINDOW,
+        floor: u64::MAX,
+        ..LIMITS
+    };
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut peer = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let mut source = Source::new(listener.accept().unwrap().0, limits, None).unwrap();
+    let (over, told) = std::sync::mpsc::channel::<()>();
+    let reader = std::thread::spawn(move || {
+        let until = Instant::now() + 5 * WINDOW;
+        let mut taken = vec![0; 64 << 10];
+        while Instant::now() < until {
+            match told.recv_timeout(Duration::from_millis(20)) {
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+                _ => return,
+            }
+            if peer.read(&mut taken).unwrap() == 0 {
+                return;
+            }
+        }
+        // the peer stops taking, and keeps the connection
+        let _ = told.recv();
+    });
+    let mut sent = source.sent().unwrap();
+    let begun = Instant::now();
+    let given_up = source.send(&mut sent, &vec![0; 32 << 20]).unwrap_err();
+    let took = begun.elapsed();
+    drop(source);
+    drop(over);
+    reader.join().unwrap();
+    assert!(
+        took <= WINDOW + LATE,
+        "let go of {took:?} after the response began, in a window of {WINDOW:?}"
+    );
+    assert_eq!(given_up.kind(), io::ErrorKind::TimedOut);
+}
