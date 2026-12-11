@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: write the settings file a fresh tree of alt has none of
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/commit_given.rs
