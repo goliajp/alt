@@ -17,6 +17,7 @@ alt-git-pack.workspace = true
 alt-git-refs.workspace = true
 alt-bytes.workspace = true
 alt-os.workspace = true
+alt-json.workspace = true
 
 [dev-dependencies]
 alt-import.workspace = true

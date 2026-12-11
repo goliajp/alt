@@ -66,6 +66,8 @@ enum Said {
         onto: Option<ObjectId>,
         /// for a merge, the one branch that was at the commit moved to
         tip: Option<String>,
+        /// for a checkout that left HEAD at a commit, the name it was given
+        head_to: Option<String>,
     },
 }
 
@@ -269,10 +271,29 @@ impl Repository {
                 from: Some(from),
                 to: Some(to),
                 ..
-            } => short(from).filter(|_| to.starts_with("refs/heads/")),
+            } if to.starts_with("refs/heads/") => short(from),
+            // a checkout that detached HEAD, or left it detached: git
+            // goes back to where HEAD was, a commit by its id
+            Said::Of {
+                verb,
+                from,
+                to,
+                head_to,
+                ..
+            } if matches!(verb.as_str(), "switch" | "checkout")
+                && (from.is_some() || to.is_some() || head_to.is_some()) =>
+            {
+                match from {
+                    Some(from) => short(from),
+                    None => moved.old.map(|old| old.to_string()),
+                }
+            }
             _ => None,
         };
         let moves = self.moves(head)?;
         Ok(moves.iter().rev().filter_map(left).nth(nth))
     }
 }
+
+#[cfg(test)]
+mod tests;

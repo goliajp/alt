@@ -67,6 +67,7 @@ impl Repository {
             to,
             onto,
             tip,
+            head_to,
         } = &moved.said
         else {
             return Ok(Vec::new());
@@ -81,8 +82,24 @@ impl Repository {
         let with_subject = |what: &str| -> Result<Vec<u8>, RepoError> {
             Ok([what.as_bytes(), b": ", &self.subject(new)?[..]].concat())
         };
+        let checkout = matches!(verb.as_str(), "switch" | "checkout");
         let said = match (verb.as_str(), branch(from), branch(to)) {
             (_, Some(from), Some(to)) => format!("checkout: moving from {from} to {to}"),
+            // as git: a commit HEAD was detached at goes by its full id,
+            // the commit it goes to by the name it was given
+            (_, from_branch, to_branch)
+                if checkout && (from.is_some() || to.is_some() || head_to.is_some()) =>
+            {
+                let old = moved.old.map(|old| old.to_string());
+                let from = from_branch
+                    .or(old)
+                    .unwrap_or_else(|| "(invalid)".to_owned());
+                let to = to_branch.or_else(|| head_to.clone());
+                format!(
+                    "checkout: moving from {from} to {}",
+                    to.unwrap_or(new.to_string())
+                )
+            }
             ("rebase", Some(_), None) => format!("rebase (start): checkout {new}"),
             ("rebase", None, Some(_)) => {
                 let to = to.as_deref().unwrap_or_default();

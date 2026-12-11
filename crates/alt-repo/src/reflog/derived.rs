@@ -75,6 +75,13 @@ fn at(state: &HashMap<String, RefTarget>, head: &str) -> At {
     }
 }
 
+/// What the transaction `tx` says a checkout that detached HEAD was
+/// asked to go to, where it says so.
+fn head_to(tx: &alt_refs::ParsedTx) -> Option<String> {
+    let context: alt_json::Value = alt_json::from_slice(tx.context.as_deref()?).ok()?;
+    context.get("head_to")?.as_str().map(str::to_owned)
+}
+
 /// Whether `name` is the head ref of a workspace.
 fn is_head(name: &str) -> bool {
     name == "HEAD" || (name.starts_with("workspaces/") && name.ends_with("/HEAD"))
@@ -162,6 +169,7 @@ pub(super) fn derived(
             matches!(verb, "switch" | "checkout") && !tx.changes.iter().any(|c| is_head(&c.name));
         apply(&mut state, &tx.changes);
         let onto = rebase_onto(&mut bases, verb, &tx.changes);
+        let head_to = head_to(&tx).filter(|_| head);
         if verb == "import" {
             continue;
         }
@@ -176,6 +184,7 @@ pub(super) fn derived(
                 to,
                 onto,
                 tip: tips.as_ref().and_then(|tips| only(tips, new)),
+                head_to: head_to.clone(),
             },
         };
         if head {
