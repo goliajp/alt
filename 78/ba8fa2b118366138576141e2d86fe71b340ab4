@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: show the upstream comparison in status as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/branch/tracked.rs
+touched: crates/alt-cli/src/native/status.rs
+touched: crates/alt-cli/tests/it/status_upstream.rs
