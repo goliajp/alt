@@ -46,31 +46,7 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
             // exit 1 when a check fails, like a refused commit
             return Ok(if repo.validate(args.json, out)? { 1 } else { 0 });
         }
-        Command::Commit(args) => {
-            let mut quiet = std::io::sink();
-            let mut out: &mut dyn Write = match args.quiet && !args.json {
-                true => &mut quiet,
-                false => out,
-            };
-            if args.all {
-                let tracked = crate::worktree_args::Add {
-                    paths: Vec::new(),
-                    renormalize: false,
-                    forced: false,
-                    update: true,
-                    all: false,
-                    json: false,
-                };
-                repo.add_paths(&tracked, &mut std::io::sink())?;
-            }
-            let opts = crate::native::commit::CommitOptions::of(args);
-            if args.amend {
-                repo.amend(args.message.as_deref(), opts, args.json, &mut out)?
-            } else {
-                let message = args.message.as_deref().unwrap_or_default();
-                repo.commit(message, opts, args.json, &mut out)?
-            }
-        }
+        Command::Commit(args) => commit(repo, args, out)?,
         Command::Complete(args) => repo.complete(args, out)?,
         Command::LsFiles(args) => repo.ls_files(args, out)?,
         Command::SymbolicRef(args) => repo.symbolic_ref(args)?,
@@ -161,7 +137,8 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
                 refspecs: &args.refspecs,
                 prune,
                 json: args.json,
-                quiet: false,
+                quiet: args.quiet,
+                head: false,
             };
             repo.fetch(&fetching, out)?
         }
@@ -246,4 +223,39 @@ fn run_sequence<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> 
         Command::Merge { args } => sequence::merge(repo, args, out),
         _ => Err("not a native command".into()),
     }
+}
+
+/// `alt commit`, with `-a` what changed in tracked files staged first.
+fn commit(
+    repo: &mut NativeRepo,
+    args: &crate::commit_args::Commit,
+    out: &mut dyn Write,
+) -> Res<()> {
+    let mut quiet = std::io::sink();
+    let mut out: &mut dyn Write = match args.quiet && !args.json {
+        true => &mut quiet,
+        false => out,
+    };
+    // what `-a` stages goes again where no commit is made, as
+    // git's index is left as it was
+    repo.index_kept_on_failure(|repo| {
+        if args.all {
+            let tracked = crate::worktree_args::Add {
+                paths: Vec::new(),
+                renormalize: false,
+                forced: false,
+                update: true,
+                all: false,
+                json: false,
+            };
+            repo.add_paths(&tracked, &mut std::io::sink())?;
+        }
+        let opts = crate::native::commit::CommitOptions::of(args);
+        if args.amend {
+            repo.amend(args.message.as_deref(), opts, args.json, &mut out)
+        } else {
+            let message = args.message.as_deref().unwrap_or_default();
+            repo.commit(message, opts, args.json, &mut out)
+        }
+    })
 }

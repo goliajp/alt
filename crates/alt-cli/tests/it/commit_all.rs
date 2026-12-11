@@ -26,3 +26,30 @@ fn commit_a_takes_in_what_changed_in_tracked_files_as_git_does() {
     assert_eq!(pair.exact(&["log", "--format=%H %s"], 0).lines().count(), 3);
     pair.exact(&["status", "--porcelain"], 0);
 }
+
+/// A commit that fails after `-a` has staged what changed leaves the
+/// index as it was before, as git's does: refused for its author in
+/// both, and by the guard of a flow branch in alt.
+#[test]
+fn a_commit_a_that_fails_leaves_the_index_as_it_was() {
+    let pair = Pair::new();
+    pair.write("a", "a\n");
+    pair.write("b", "b\n");
+    pair.commit_all_at("first", 1_700_000_001);
+    pair.write("a", "a2\n");
+    pair.write("b", "b2\n");
+    pair.both(&["add", "b"]);
+    pair.exact(&["commit", "-a", "-m", "second", "--author", "nobody"], 128);
+    assert_eq!(pair.exact(&["status", "--porcelain"], 0), " M a\nM  b\n");
+    pair.exact(&["ls-files", "-s"], 0);
+
+    crate::like_git::ok(crate::like_git::alt(&pair.alt, &["flow", "init"]));
+    let refused = crate::like_git::alt(&pair.alt, &["commit", "-am", "second"]);
+    let said = String::from_utf8_lossy(&refused.stderr).into_owned();
+    assert!(
+        !refused.status.success() && said.contains("refusing to commit"),
+        "{said}"
+    );
+    let status = crate::like_git::ok(crate::like_git::alt(&pair.alt, &["status", "--porcelain"]));
+    assert_eq!(status, " M a\nM  b\n");
+}
