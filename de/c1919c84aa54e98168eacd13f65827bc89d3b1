@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: leave cherry-pick -n and rebase -q, which alt does not take, out of what says Auto-merging
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/merge_auto.rs
