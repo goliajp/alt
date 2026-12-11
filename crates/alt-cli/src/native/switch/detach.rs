@@ -135,7 +135,7 @@ impl NativeRepo<'_> {
             Ok("yes") => "...",
             _ => "",
         };
-        let subject = self.subject_of(commit)?;
+        let subject = self.title_of(commit)?;
         Ok(format!("{what} {short}{dots} {subject}\n"))
     }
 
@@ -181,7 +181,7 @@ impl NativeRepo<'_> {
         }
         let mut list = String::new();
         for commit in listed {
-            let subject = self.subject_of(*commit)?;
+            let subject = self.title_of(*commit)?;
             list.push_str(&format!("  {} {subject}\n", abbrev.of(commit)?));
         }
         if more > 1 {

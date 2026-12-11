@@ -52,7 +52,7 @@ impl NativeRepo<'_> {
         }
         let short = branch.strip_prefix("refs/heads/").unwrap_or("(no branch)");
         let at = self.store.odb.abbrev()?.of(&head)?;
-        let on = format!("{short}: {at} {}", self.subject_of(head)?);
+        let on = format!("{short}: {at} {}", self.title_of(head)?);
         let subject = match push.message {
             Some(message) => format!("On {short}: {message}"),
             None => format!("WIP on {on}"),

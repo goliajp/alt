@@ -95,6 +95,7 @@ mod commit_batch;
 mod commit_ids;
 mod commit_loop;
 mod commit_meta;
+mod commit_titles;
 mod complete;
 mod config;
 mod config_layers;

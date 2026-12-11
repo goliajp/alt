@@ -223,17 +223,30 @@ impl NativeRepo<'_> {
         }
         if let (ResetMode::Hard, Some(commit)) = (mode, target) {
             let short = self.store.odb.abbrev()?.of(&commit)?;
-            writeln!(out, "HEAD is now at {short} {}", self.subject_of(commit)?)?;
+            writeln!(out, "HEAD is now at {short} {}", self.title_of(commit)?)?;
         }
         Ok(())
     }
 
     /// The first line of the message of `commit`.
     pub(super) fn subject_of(&self, commit: ObjectId) -> Res<String> {
+        let message = self.message_of(commit)?;
+        let message = String::from_utf8_lossy(&message);
+        Ok(message.lines().next().unwrap_or_default().to_owned())
+    }
+
+    /// The first paragraph of the message of `commit`, its lines joined
+    /// by spaces, as git titles a commit on one line.
+    pub(super) fn title_of(&self, commit: ObjectId) -> Res<String> {
+        let message = self.message_of(commit)?;
+        let (title, _) = crate::pretty::subject(&message);
+        Ok(String::from_utf8_lossy(&title).into_owned())
+    }
+
+    fn message_of(&self, commit: ObjectId) -> Res<Vec<u8>> {
         let object = self.store.odb.get(&commit)?;
         let object = object.ok_or("commit missing from store")?;
         let commit = alt_git_codec::Commit::parse(&object.data)?;
-        let message = String::from_utf8_lossy(commit.message());
-        Ok(message.lines().next().unwrap_or_default().to_owned())
+        Ok(commit.message().to_vec())
     }
 }
