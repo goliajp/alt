@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the index of a commit -a once the branch has moved
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/index_file.rs
+touched: crates/alt-cli/tests/it/commit_all.rs
