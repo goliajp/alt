@@ -2,6 +2,16 @@
 
 use super::*;
 
+/// Refuses `-m` with `-F`, as git does before it reads the cleanup the
+/// command line names.
+pub(super) fn one_source(args: &crate::commit_args::Commit) -> Res<()> {
+    if args.file.is_some() && !args.message.is_empty() {
+        let said = "options '-m' and '-F' cannot be used together";
+        return Err(crate::git_settings::fatal(said.to_owned()));
+    }
+    Ok(())
+}
+
 /// The message the command line gives, as git puts it together: the text
 /// of `-F`, or each `-m` as a paragraph of its own; `None` where neither
 /// is given.
@@ -19,10 +29,6 @@ pub(super) fn given(args: &crate::commit_args::Commit) -> Res<Option<String>> {
         }
         return Ok((!args.message.is_empty()).then_some(message));
     };
-    if !args.message.is_empty() {
-        let said = "options '-m' and '-F' cannot be used together";
-        return Err(crate::git_settings::fatal(said.to_owned()));
-    }
     let read = match file.as_str() {
         "-" => {
             let mut text = Vec::new();

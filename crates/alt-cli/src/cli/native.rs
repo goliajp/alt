@@ -235,9 +235,12 @@ fn commit(
     args: &crate::commit_args::Commit,
     out: &mut dyn Write,
 ) -> Res<()> {
-    let given = super::message::given(args)?;
+    // as git: the settings are read first, then the options checked
+    let set = repo.cleanup_set()?;
+    super::message::one_source(args)?;
     let mut opts = crate::native::commit::CommitOptions::of(args);
-    opts.cleanup = repo.cleanup_mode(args.cleanup.as_deref())?;
+    opts.cleanup = repo.cleanup_mode(args.cleanup.as_deref(), set)?;
+    let given = super::message::given(args)?;
     let mut quiet = std::io::sink();
     let mut out: &mut dyn Write = match args.quiet && !args.json {
         true => &mut quiet,

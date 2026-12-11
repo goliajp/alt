@@ -17,7 +17,7 @@ mod files;
 pub use applying::forget;
 pub(crate) use applying::{Applying, applying};
 
-pub(crate) use files::{outer_attributes, read_if_file, user_attributes, user_excludes};
+pub(crate) use files::{no_value, outer_attributes, read_if_file, user_attributes, user_excludes};
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 

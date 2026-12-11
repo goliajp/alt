@@ -133,12 +133,24 @@ fn picked_comment(text: &str) -> Res<String> {
 }
 
 impl NativeRepo<'_> {
-    /// The cleanup `given` names, else the one `commit.cleanup` names, else
-    /// whitespace; a name git does not know is refused as git refuses it.
-    pub fn cleanup_mode(&self, given: Option<&str>) -> Res<Cleanup> {
+    /// The cleanup `commit.cleanup` names, refused as git refuses the
+    /// setting without a value.
+    pub fn cleanup_set(&self) -> Res<Option<String>> {
         let settings = self.settings()?;
-        let set = settings.get_str("commit", None, "cleanup");
-        let Some(name) = given.map(str::to_owned).or(set.map(|set| set.to_string())) else {
+        match settings.get("commit", None, "cleanup") {
+            Some(None) => Err(crate::git_settings::no_value(
+                &settings, "commit", "cleanup",
+            )?),
+            set => Ok(set
+                .flatten()
+                .map(|set| String::from_utf8_lossy(set).into_owned())),
+        }
+    }
+
+    /// The cleanup `given` names, else the one `set` names, else
+    /// whitespace; a name git does not know is refused as git refuses it.
+    pub fn cleanup_mode(&self, given: Option<&str>, set: Option<String>) -> Res<Cleanup> {
+        let Some(name) = given.map(str::to_owned).or(set) else {
             return Ok(Cleanup::Whitespace);
         };
         named(&name).ok_or_else(|| settings::fatal(format!("Invalid cleanup mode {name}")))
