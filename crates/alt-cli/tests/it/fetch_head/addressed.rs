@@ -1,5 +1,6 @@
 //! The address FETCH_HEAD, a merge of it and push name beside git's: the
-//! one insteadOf gives, with no user or password.
+//! one insteadOf gives, with no user or password, and FETCH_HEAD emptied
+//! where the remote is not there.
 
 use std::path::Path;
 use std::process::Output;
@@ -89,4 +90,22 @@ fn an_address_insteadof_rewrites_is_named_as_git_names_it() {
     for shown in [said, head, pushed] {
         assert!(!shown.contains("tok-") && !shown.contains("gh:"), "{shown}");
     }
+}
+
+#[test]
+fn a_fetch_from_no_such_remote_empties_fetch_head_as_git_does() {
+    let c = cloned();
+    c.source_commit("b");
+    c.source(&["branch", "side"]);
+    c.fetched(&["fetch", "origin", "side"], 0);
+    assert_ne!(c.heads().0, "");
+    for out in [
+        alt(&c.a, &["fetch", "upstream", "main"]),
+        git(&c.g, &["fetch", "upstream", "main"]),
+    ] {
+        assert!(!out.status.success());
+    }
+    assert_eq!(c.heads(), (String::new(), String::new()));
+    let missing = alt(&c.a, &["rev-parse", "--verify", "-q", "FETCH_HEAD"]);
+    assert_eq!(missing.status.code(), Some(1));
 }

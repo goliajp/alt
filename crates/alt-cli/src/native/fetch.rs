@@ -45,8 +45,13 @@ impl NativeRepo<'_> {
         out: &mut impl Write,
     ) -> Res<Vec<alt_wire::RefRecord>> {
         let remote_name = asked.remote;
+        let explicit = RefSpec::all(asked.refspecs)?;
+        // emptied before the remote is looked up, as git empties it
+        if asked.fetch_head {
+            self.fetch_head_emptied()?;
+        }
         let remote = self.remote_named(remote_name)?;
-        let (configured, explicit) = (RefSpec::all(&remote.fetch)?, RefSpec::all(asked.refspecs)?);
+        let configured = RefSpec::all(&remote.fetch)?;
         let prune = match asked.prune {
             Some(prune) => prune,
             None => self.prunes(remote_name)?,
@@ -54,9 +59,6 @@ impl NativeRepo<'_> {
         // `[url "X"] insteadOf = Y` rewrites from the repository's git
         // configuration, as git applies them before it connects
         let url = self.store.git_view()?.rewrite_url(&remote.url)?;
-        if asked.fetch_head {
-            self.fetch_head_emptied()?;
-        }
         let mut source = Source::open(Some(&remote.name), &url)?;
         let server_refs = source.refs()?;
         let explicit: Vec<RefSpec> = explicit
