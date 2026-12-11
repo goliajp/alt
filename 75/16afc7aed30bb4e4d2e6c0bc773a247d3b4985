@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: empty FETCH_HEAD before looking up the remote
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/fetch.rs
+touched: crates/alt-cli/tests/it/fetch_head/addressed.rs
