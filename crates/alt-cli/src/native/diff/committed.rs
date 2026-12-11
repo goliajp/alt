@@ -8,16 +8,18 @@ use crate::diffstat::{self, Change};
 
 impl NativeRepo<'_> {
     /// What a commit made says: its ids as JSON, or git's words for it,
-    /// `dated` where git names when it was written.
+    /// `dated` where git names when it was written, `first` where no
+    /// commit was there before it.
     pub(in crate::native) fn report_commit(
         &self,
         (branch, commit, tree): (&str, ObjectId, ObjectId),
-        dated: bool,
+        (dated, first): (bool, bool),
         json: bool,
         out: &mut impl Write,
     ) -> Res<()> {
         if !json {
-            return Ok(out.write_all(self.committed_said(branch, commit, dated)?.as_bytes())?);
+            let said = self.committed_said(branch, commit, (dated, first))?;
+            return Ok(out.write_all(said.as_bytes())?);
         }
         use crate::json::Json;
         // a detached HEAD is on no branch
@@ -36,12 +38,14 @@ impl NativeRepo<'_> {
     }
 
     /// git's words for the commit `commit` just made on `branch`; with
-    /// `dated`, as for an amend or a date given, when it was written.
+    /// `dated`, as for an amend or a date given, when it was written, and
+    /// with `first` that it is a root commit, which an amended one is not
+    /// said to be.
     pub(in crate::native) fn committed_said(
         &self,
         branch: &str,
         commit: ObjectId,
-        dated: bool,
+        (dated, first): (bool, bool),
     ) -> Res<String> {
         let object = self
             .store
@@ -53,11 +57,7 @@ impl NativeRepo<'_> {
         let head = branch
             .strip_prefix("refs/heads/")
             .unwrap_or("detached HEAD");
-        let root = if parent.is_none() {
-            " (root-commit)"
-        } else {
-            ""
-        };
+        let root = if first { " (root-commit)" } else { "" };
         let short = self.store.odb.abbrev()?.of(&commit)?;
         let (subject, _) = crate::pretty::subject(parsed.message());
         let mut said = format!(

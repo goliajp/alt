@@ -182,8 +182,7 @@ fn a_message_is_read_from_a_file_or_standard_input() {
 fn an_amended_message_is_cleaned_up_too() {
     let pair = Pair::new();
     let n = &mut 0;
-    // alt says an amended root commit is one, which git does not
-    alike(&pair, n, &["-m", "base"], 0);
+    // a root commit amended is not said to be one
     alike(
         &pair,
         n,
@@ -200,6 +199,8 @@ fn an_amended_message_is_cleaned_up_too() {
     amend(&["--no-edit"]);
     amend(&["-m", "amended  "]);
     amend(&["--cleanup=verbatim", "-m", "amended  "]);
+    alike(&pair, n, &["-m", "second"], 0);
+    amend(&["-m", "second amended  "]);
     let (a, g) = pair.run(&["commit", "--amend", "-m", " "]);
     assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
 }

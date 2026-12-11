@@ -121,8 +121,8 @@ impl NativeRepo<'_> {
             &opts.meta(None),
         )?;
         self.settle_state()?;
-        let dated = opts.by.date.is_some() || picked.is_some();
-        self.report_commit((&branch, commit, tree), dated, json, out)
+        let told = (opts.by.date.is_some() || picked.is_some(), parent.is_none());
+        self.report_commit((&branch, commit, tree), told, json, out)
     }
 
     /// `alt commit --validate`: run the pre-commit checks on what is staged

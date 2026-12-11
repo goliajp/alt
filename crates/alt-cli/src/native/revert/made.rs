@@ -67,7 +67,7 @@ impl NativeRepo<'_> {
     ) -> Res<()> {
         let branch = self.head_branch()?;
         if !json {
-            let said = self.committed_said(&branch, commit, dated)?;
+            let said = self.committed_said(&branch, commit, (dated, false))?;
             return Ok(out.write_all(said.as_bytes())?);
         }
         use crate::json::Json;

@@ -137,7 +137,7 @@ impl NativeRepo<'_> {
         out: &mut impl Write,
     ) -> Res<()> {
         if !json {
-            let said = self.committed_said(&self.head_branch()?, commit, true)?;
+            let said = self.committed_said(&self.head_branch()?, commit, (true, false))?;
             return Ok(out.write_all(said.as_bytes())?);
         }
         use crate::json::Json;

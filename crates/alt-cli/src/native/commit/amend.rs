@@ -111,6 +111,6 @@ impl NativeRepo<'_> {
         // git names when an amended commit was written, unless it is
         // written anew by whoever amends it
         let dated = !opts.by.reset || opts.by.date.is_some();
-        self.report_commit((&branch, commit, tree), dated, json, out)
+        self.report_commit((&branch, commit, tree), (dated, false), json, out)
     }
 }
