@@ -13,8 +13,7 @@ mod refused;
 
 /// A clone of a repository and the alt repository imported from it: c1,
 /// c2 and c3 on `main`, the tag `v1` at c2 and the annotated tag `v2` at
-/// c3, `origin/main` at c3 and `origin/old` at c2. `main` follows
-/// nothing, so that git says nothing of an upstream where alt does not.
+/// c3, `origin/main` at c3, which `main` follows, and `origin/old` at c2.
 pub(super) struct Both {
     _dir: crate::scene::Scene,
     pub alt: PathBuf,
@@ -40,7 +39,6 @@ impl Both {
         ok(git(&up, &["branch", "old", "HEAD~1"]));
         let (source, to) = (up.to_str().unwrap(), clone.to_str().unwrap());
         ok(git(dir.path(), &["clone", "-q", source, to]));
-        ok(git(&clone, &["branch", "--unset-upstream"]));
         ok(alt(&clone, &["import", imported.to_str().unwrap()]));
         let both = Both {
             _dir: dir,

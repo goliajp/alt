@@ -96,10 +96,10 @@ impl NativeRepo<'_> {
                 ];
                 Ok(crate::json::emit(out, fields)?)
             }
-            (Some(short), false) if !quiet => {
-                let said = self.tracking_said(short, commit, true)?;
-                Ok(out.write_all(said.unwrap_or_default().as_bytes())?)
-            }
+            (Some(short), false) if !quiet => match self.upstream_ref(short)? {
+                Some(upstream) => self.say_beside(&upstream, commit, out),
+                None => Ok(()),
+            },
             _ => Ok(()),
         }
     }

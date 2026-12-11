@@ -38,10 +38,14 @@ fn a_word_that_is_a_branch_of_a_remote_and_a_file_is_refused_as_by_git() {
 #[test]
 fn a_word_that_is_a_branch_of_one_remote_alone_becomes_a_branch_that_follows_it() {
     let both = cloned();
-    let said = ok(alt(&both.alt, &["checkout", "topic"]));
-    let git_said = ok(git(&both.git, &["checkout", "topic"]));
+    let said = alt(&both.alt, &["checkout", "topic"]);
+    let theirs = git(&both.git, &["checkout", "topic"]);
+    let told = String::from_utf8_lossy(&theirs.stderr).into_owned();
+    assert_eq!(told, "Switched to a new branch 'topic'\n");
+    assert_eq!(said.stderr, theirs.stderr);
+    let git_said = ok(theirs);
     assert_eq!(git_said, "branch 'topic' set up to track 'origin/topic'.\n");
-    assert!(said.ends_with(&git_said), "{said}");
+    assert_eq!(ok(said), git_said);
     both.assert_same_state();
     assert_eq!(both.same_upstream("topic"), "origin/topic\n");
     assert!(both.alt.join("t").exists());

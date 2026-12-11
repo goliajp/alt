@@ -24,8 +24,7 @@ fn detached_with(made: usize) -> Pair {
 }
 
 /// `args` in both, git with the advice on a detached HEAD on or off as
-/// alt has it: what each ended with, git's line of the switch, which alt
-/// writes on stdout, moved there.
+/// alt has it: what each ended with.
 fn left(pair: &Pair, args: &[&str], advised: bool) -> [(Option<i32>, String, String); 2] {
     ok(alt(
         &pair.alt,
@@ -36,11 +35,7 @@ fn left(pair: &Pair, args: &[&str], advised: bool) -> [(Option<i32>, String, Str
         .into_iter()
         .chain(args.iter().copied())
         .collect();
-    let a = ended(&alt(&pair.alt, args));
-    let (code, out, mut said) = ended(&git(&pair.git, &given));
-    let switched = said.rfind("Switched to").unwrap_or(said.len());
-    let line = said.split_off(switched);
-    [a, (code, out + &line, said)]
+    [ended(&alt(&pair.alt, args)), ended(&git(&pair.git, &given))]
 }
 
 #[test]
@@ -76,7 +71,7 @@ fn nothing_is_said_where_the_commit_stays_quiet_or_json() {
     let pair = detached_with(2);
     let [a, g] = left(&pair, &["switch", "-c", "nb"], true);
     assert_eq!(a, g);
-    assert_eq!(a.2, "");
+    assert_eq!(a.2, "Switched to a new branch 'nb'\n");
     let pair = detached_with(2);
     let [a, g] = left(&pair, &["checkout", "-q", "main"], true);
     assert_eq!(a, g);

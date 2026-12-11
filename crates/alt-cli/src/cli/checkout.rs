@@ -65,7 +65,7 @@ fn checkout_new<W: Write>(
         return Err(fatal(&format!("'{start}' is not a commit and {whose}")));
     }
     let over = args.create_over;
-    repo.switch(name, Some(Create { start, over }), said, out)
+    repo.switch(name, Some(Create::by_checkout(start, over)), said, out)
 }
 
 /// git's refusal of `--detach` beside a branch to make.
@@ -164,7 +164,7 @@ pub(super) fn checkout<W: Write>(
                 return Err(crate::native::said::refused(&said, 128));
             }
             let start = Some(tracking.as_str());
-            let create = Create { start, over: false };
+            let create = Create::by_checkout(start, false);
             return repo.switch(name, Some(create), said, out);
         }
     }

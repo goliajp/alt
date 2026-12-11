@@ -60,8 +60,12 @@ fn branch_switch_materializes_tree_and_exports_clean() {
     assert!(root.join("b.txt").exists());
 
     // switch to main: b.txt must vanish, a.txt stays
-    let sw = ok(alt(root, &["switch", "main"]));
-    assert!(sw.contains("Switched to branch 'main'"), "{sw}");
+    let sw = alt(root, &["switch", "main"]);
+    assert_eq!(
+        String::from_utf8_lossy(&sw.stderr),
+        "Switched to branch 'main'\n"
+    );
+    assert_eq!(ok(sw), "");
     assert!(
         !root.join("b.txt").exists(),
         "feat-only file removed on main"
@@ -88,11 +92,11 @@ fn branch_switch_materializes_tree_and_exports_clean() {
     );
 
     // -c creates and switches in one step, carrying the staged b.txt over
-    let created = ok(alt(root, &["switch", "-c", "feat2"]));
-    assert!(
-        created.contains("Switched to a new branch 'feat2'"),
-        "{created}"
-    );
+    let created = alt(root, &["switch", "-c", "feat2"]);
+    let told = String::from_utf8_lossy(&created.stderr).into_owned();
+    assert_eq!(told, "Switched to a new branch 'feat2'\n");
+    // as git: a branch made where HEAD is merges nothing and lists nothing
+    assert_eq!(ok(created), "");
     assert!(ok(alt(root, &["branch"])).contains("* feat2"));
     ok(alt(root, &["commit", "-m", "third"])); // commit so the tree is clean
 

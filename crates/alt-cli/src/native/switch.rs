@@ -17,6 +17,32 @@ pub struct Create<'a> {
     pub start: Option<&'a str>,
     /// a branch of the name is put there, as by `-C`
     pub over: bool,
+    /// the files are merged, and what is left that differs said, also
+    /// where no start is named, as `checkout -B` does and `switch -C`
+    /// does not
+    pub merged: bool,
+}
+
+impl<'a> Create<'a> {
+    /// A branch made by `switch -c` or `switch -C`.
+    pub fn by_switch(start: Option<&'a str>, over: bool) -> Self {
+        let merged = false;
+        Create {
+            start,
+            over,
+            merged,
+        }
+    }
+
+    /// A branch made by `checkout -b` or `checkout -B`.
+    pub fn by_checkout(start: Option<&'a str>, over: bool) -> Self {
+        let merged = true;
+        Create {
+            start,
+            over,
+            merged,
+        }
+    }
 }
 
 /// Says of each path what is left at it that differs from the commit
@@ -24,6 +50,24 @@ pub struct Create<'a> {
 fn say_left(changes: &[(char, BString)], json: bool, out: &mut impl Write) -> Res<()> {
     for (letter, path) in changes.iter().filter(|_| !json) {
         writeln!(out, "{letter}\t{path}")?;
+    }
+    Ok(())
+}
+
+/// Says that HEAD is at the branch `name`: `human`, as git does on its
+/// standard error, or `{schema_version, branch, result}`.
+fn say_switched(
+    name: &str,
+    (result, human): (&str, &str),
+    said: Said,
+    out: &mut impl Write,
+) -> Res<()> {
+    if said.json {
+        use crate::json::Json;
+        let fields = vec![("branch", Json::str(name)), ("result", Json::str(result))];
+        crate::json::emit(out, fields)?;
+    } else if !said.quiet {
+        crate::diagnostics::emit(format!("{human}\n").as_bytes())?;
     }
     Ok(())
 }
@@ -76,9 +120,15 @@ impl NativeRepo<'_> {
         let before = self.store.refs.resolve(&current)?;
         let mut follows = None;
         let there = self.store.refs.get(&full).is_some();
+        // as git: the upstream told of is the one the branch had before
+        let upstream = self.upstream_ref(name)?.filter(|_| there);
         let (result, human) = if let Some(create) = create.filter(|c| c.over && there) {
             let changes = self.switch_reset(name, &full, &current, create.start)?;
-            say_left(&changes, json, out)?;
+            say_left(
+                &changes,
+                json || !(create.merged || create.start.is_some()),
+                out,
+            )?;
             // as git: put at a branch of a remote, it follows that one
             if let Some(start) = create.start {
                 follows = self.followed(start)?;
@@ -115,23 +165,28 @@ impl NativeRepo<'_> {
         if current == self.head_ref && !said.quiet && !json {
             self.say_left_behind(before, self.store.refs.resolve(&full)?)?;
         }
-        // emit either the human line or `{schema_version, branch, result}`
-        if json {
-            use crate::json::Json;
-            crate::json::emit(
-                out,
-                vec![("branch", Json::str(name)), ("result", Json::str(result))],
-            )?;
-        } else {
-            writeln!(out, "{human}")?;
-        }
+        say_switched(name, (result, &human), said, out)?;
         if let Some(followed) = follows {
             let said = self.follow(name, &followed)?;
             if !json {
                 writeln!(out, "{said}")?;
             }
         }
-        Ok(())
+        match (upstream, self.store.refs.resolve(&full)?) {
+            (Some(upstream), Some(ours)) if !json => self.say_beside(&upstream, ours, out),
+            _ => Ok(()),
+        }
+    }
+
+    /// git's lines of how the branch switched to, at `ours`, stands
+    /// beside its `upstream`.
+    fn say_beside(&self, upstream: &str, ours: ObjectId, out: &mut impl Write) -> Res<()> {
+        let counted = super::branch::Counted {
+            of_status: true,
+            in_full: true,
+        };
+        let said = self.said_beside(upstream, ours, counted)?;
+        Ok(out.write_all(said.as_bytes())?)
     }
 
     /// Moves HEAD from the branch `current` to the branch `full`, which

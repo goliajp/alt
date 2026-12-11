@@ -24,7 +24,7 @@ pub(super) fn switch<W: Write>(
     if start.is_some() && !make {
         return Err(fatal("only one reference expected"));
     }
-    let create = make.then_some(Create { start, over });
+    let create = make.then_some(Create::by_switch(start, over));
     let named = args.name.as_deref();
     let left = match (named, create) {
         (Some("-"), None) => Some(

@@ -60,7 +60,7 @@ fn a_switch_away_from_a_submodule_entry_takes_its_empty_directory_as_git_does() 
         std::fs::write(root.join("full/file"), "kept\n").unwrap();
     }
     let theirs = git(g, &["switch", "-q", "main"]);
-    let ours = alt(a, &["switch", "main"]);
+    let ours = alt(a, &["switch", "-q", "main"]);
     assert!(theirs.status.success() && ours.status.success());
     // the empty ones are gone, with the directories only they were in
     assert_eq!(paths(g), ["a.txt", "full", "full/file"]);

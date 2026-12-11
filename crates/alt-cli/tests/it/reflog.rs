@@ -225,8 +225,9 @@ fn an_undo_is_a_move_the_log_tells_of() {
     ok(alt(&pair.alt, &["undo"]));
     let left = ok(alt(&pair.alt, &["rev-parse", "--abbrev-ref", "@{-1}"]));
     assert_eq!(left, "side\n");
-    let said = ok(alt(&pair.alt, &["switch", "-"]));
-    assert!(said.ends_with("Switched to branch 'side'\n"), "{said}");
+    let said = alt(&pair.alt, &["switch", "-"]);
+    let told = String::from_utf8_lossy(&said.stderr).into_owned();
+    assert!(told.ends_with("Switched to branch 'side'\n"), "{told}");
 }
 
 #[test]
@@ -251,9 +252,10 @@ fn the_daemon_and_a_parallel_workspace_read_the_log_alike() {
         json.contains("\"message\":\"revert: Revert \\\"amended\\\"\""),
         "{json}"
     );
-    let said = ok(alt_daemon(&pair.alt, &["switch", "-"]));
-    ok(git(&pair.git, &["switch", "-"]));
-    assert_eq!(said, "Switched to branch 'on'\n");
+    let said = alt_daemon(&pair.alt, &["switch", "-"]);
+    let theirs = git(&pair.git, &["switch", "-"]);
+    assert_eq!(said.stderr, theirs.stderr);
+    assert_eq!(ok(said), ok(theirs));
     pair.assert_same_state();
 
     // a workspace has the log of its own head
@@ -287,7 +289,12 @@ fn the_daemon_and_a_parallel_workspace_read_the_log_alike() {
         lines[1].ends_with("HEAD@{1}: checkout: moving from third to side"),
         "{log}"
     );
-    assert_eq!(there(&["switch", "-"]), "Switched to branch 'side'\n");
+    let said = alt(&pair.alt, &["--workspace", "ws", "switch", "-"]);
+    assert_eq!(
+        String::from_utf8_lossy(&said.stderr),
+        "Switched to branch 'side'\n"
+    );
+    assert_eq!(ok(said), "");
     assert_eq!(ok(alt(&pair.alt, &["reflog"])), before);
     assert_eq!(
         ok(alt(&pair.alt, &["rev-parse", "--abbrev-ref", "@{-1}"])),

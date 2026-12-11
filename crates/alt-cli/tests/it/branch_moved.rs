@@ -155,9 +155,9 @@ fn a_switch_puts_the_branch_it_goes_to_where_it_is_told() {
         ] {
             let (ours, theirs) = pair.run(args);
             let told = String::from_utf8_lossy(&theirs.stderr).into_owned();
-            assert!(told.contains(said), "{args:?}: {told}");
-            assert!(ok(ours).contains(said), "{args:?}");
-            ok(theirs);
+            assert_eq!(told, format!("{said}\n"), "{args:?}");
+            assert_eq!(ours.stderr, theirs.stderr, "{args:?}");
+            assert_eq!(ok(ours), ok(theirs), "{args:?}");
             pair.assert_same_state();
         }
         // a change the move would write over refuses it, and nothing moves

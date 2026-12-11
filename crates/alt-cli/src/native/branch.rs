@@ -9,6 +9,7 @@ mod listed;
 mod moved;
 mod track;
 mod tracked;
+pub(in crate::native) use tracked::Counted;
 mod verbose;
 
 /// The branch of a remote that a local branch follows.

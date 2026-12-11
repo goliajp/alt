@@ -299,6 +299,7 @@ mod submission_records;
 mod switch_carry;
 mod switch_kinds;
 mod switch_picking;
+mod switch_upstream;
 mod symbolic_refs;
 mod sync_order;
 #[cfg(target_os = "linux")]
