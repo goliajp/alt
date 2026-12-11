@@ -135,14 +135,7 @@ impl NativeRepo<'_> {
             View::Short => return self.status_porcelain(out, prefix, &st, &conflicts),
             View::Long | View::Json | View::Hinted => {}
         }
-        match detached {
-            None => writeln!(out, "On branch {short}")?,
-            Some(head) => match self.detached_from(head)? {
-                Some((from, true)) => writeln!(out, "HEAD detached at {from}")?,
-                Some((from, false)) => writeln!(out, "HEAD detached from {from}")?,
-                None => writeln!(out, "Not currently on any branch.")?,
-            },
-        }
+        self.say_head(detached, (branch.as_str(), view), out)?;
         let quote = settings.get_bool("core", None, "quotepath").transpose()?;
         let renamed = self.renamed_among(&st)?;
         let shown = Shown {
@@ -151,6 +144,33 @@ impl NativeRepo<'_> {
             hinted: view == View::Hinted,
         };
         render_status(out, &shown, &st, &renamed, &conflicts)
+    }
+
+    /// The head of the long status: the branch HEAD is on, with how it
+    /// stands beside its upstream, or where HEAD is on no branch.
+    fn say_head(
+        &self,
+        detached: Option<ObjectId>,
+        (branch, view): (&str, View),
+        out: &mut impl Write,
+    ) -> Res<()> {
+        let Some(head) = detached else {
+            let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
+            writeln!(out, "On branch {short}")?;
+            let Some(ours) = self.store.refs.resolve(branch)? else {
+                return Ok(());
+            };
+            if let Some(said) = self.tracking_said(short, ours, view == View::Long)? {
+                writeln!(out, "{said}")?;
+            }
+            return Ok(());
+        };
+        match self.detached_from(head)? {
+            Some((from, true)) => writeln!(out, "HEAD detached at {from}")?,
+            Some((from, false)) => writeln!(out, "HEAD detached from {from}")?,
+            None => writeln!(out, "Not currently on any branch.")?,
+        }
+        Ok(())
     }
 
     /// The staged renames both of whose paths `st` holds, by the new path:
