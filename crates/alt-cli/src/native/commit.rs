@@ -106,7 +106,7 @@ impl NativeRepo<'_> {
             },
             &branch,
             parent,
-            "commit",
+            picked.as_ref().map_or("commit", |_| cherry_pick::CONCLUDED),
             &opts.meta(None),
         )?;
         self.settle_state()?;

@@ -117,6 +117,7 @@ impl Repository {
                 });
             }
             ("amend", ..) => return with_subject("commit (amend)"),
+            ("commit-cherry-pick", ..) => return with_subject("commit (cherry-pick)"),
             ("cherry-pick", ..) => return with_subject("cherry-pick"),
             ("revert", ..) => return with_subject("revert"),
             ("reset", ..) => format!("reset: moving to {new}"),

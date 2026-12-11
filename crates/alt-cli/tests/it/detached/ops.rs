@@ -14,8 +14,8 @@ fn write(both: &Both, path: &str, content: &str) {
 
 /// `args` in both ends with `code` and says the same, and the first
 /// line of `status` is the same after it. HEAD's log is not compared:
-/// git logs a commit that concludes a pick as `commit (cherry-pick)`,
-/// which alt's log, told from its operations, does not tell apart.
+/// git logs the commit `revert --continue` makes as `commit`, alt as
+/// `revert`.
 fn said_alike(both: &Both, args: &[&str], code: i32) {
     let (a, g) = both.run(args);
     assert_eq!(ended(&a), ended(&g), "{args:?}");
@@ -69,34 +69,47 @@ fn a_pick_and_a_revert_say_detached_head() {
     assert_eq!(heads(&both), branches);
 }
 
-#[test]
-fn a_pick_that_stopped_is_concluded_on_the_detached_head() {
-    let both = Both::new();
-    both.both(&["checkout", "v1"]);
-    write(&both, "a", "ours\n");
+/// Stops two picks and a revert where HEAD is, and concludes them as
+/// git does: by `--continue` or by a commit.
+fn stop_and_conclude(both: &Both) {
+    write(both, "a", "ours\n");
     both.both(&["add", "a"]);
     both.exact(&["commit", "-m", "ours"], 0);
     // the change of `main` to `a` meets this one
     let (a, g) = both.run(&["cherry-pick", "main"]);
     assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
-    write(&both, "a", "resolved\n");
+    write(both, "a", "resolved\n");
     both.both(&["add", "a"]);
-    said_alike(&both, &["cherry-pick", "--continue"], 0);
+    both.exact(&["cherry-pick", "--continue"], 0);
     // and by a commit
-    write(&both, "b", "apart\n");
+    write(both, "b", "apart\n");
     both.both(&["add", "b"]);
     both.exact(&["commit", "-m", "apart"], 0);
     let (a, g) = both.run(&["cherry-pick", "main"]);
     assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
-    write(&both, "a", "again\n");
+    write(both, "a", "again\n");
     both.both(&["add", "a"]);
-    said_alike(&both, &["commit", "-m", "picked"], 0);
+    both.exact(&["commit", "-m", "picked"], 0);
     // a revert that stopped, concluded with no date said
     let (a, g) = both.run(&["revert", "--no-edit", "HEAD~2"]);
     assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
-    write(&both, "a", "reverted\n");
+    write(both, "a", "reverted\n");
     both.both(&["add", "a"]);
-    said_alike(&both, &["revert", "--continue"], 0);
+    said_alike(both, &["revert", "--continue"], 0);
+}
+
+#[test]
+fn a_pick_that_stopped_is_concluded_on_the_detached_head() {
+    let both = Both::new();
+    both.both(&["checkout", "v1"]);
+    stop_and_conclude(&both);
+}
+
+#[test]
+fn a_pick_that_stopped_is_concluded_on_a_branch() {
+    let both = Both::new();
+    both.both(&["switch", "-c", "topic", "v1"]);
+    stop_and_conclude(&both);
 }
 
 #[test]

@@ -53,7 +53,7 @@ impl NativeRepo<'_> {
             },
             &branch,
             Some(head),
-            "cherry-pick",
+            super::CONCLUDED,
             &Default::default(),
         )?;
         self.report_picked(picked, commit, json, out)?;

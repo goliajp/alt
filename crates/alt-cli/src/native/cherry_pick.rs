@@ -5,6 +5,10 @@ use super::*;
 mod resume;
 mod state;
 
+/// The verb of the commit that concludes a pick that stopped, which git
+/// logs as `commit (cherry-pick)`.
+pub(super) const CONCLUDED: &str = "commit-cherry-pick";
+
 impl NativeRepo<'_> {
     /// `alt cherry-pick <rev>`: take the changes introduced by commit
     /// `<rev>` (the diff between it and its first parent) and apply
