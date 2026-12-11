@@ -25,13 +25,14 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
-    /// Records a revert commit on top of `head`, refusing one that changes
-    /// nothing (git stops there too).
+    /// Records a revert commit on top of `head` as the command `verb`,
+    /// refusing one that changes nothing (git stops there too).
     pub(in crate::native) fn commit_revert(
         &mut self,
         head: ObjectId,
         tree: ObjectId,
         msg: &str,
+        verb: &str,
     ) -> Res<ObjectId> {
         let head_tree = self.commit_tree(head)?;
         if head_tree == tree {
@@ -50,7 +51,7 @@ impl NativeRepo<'_> {
             },
             &branch,
             Some(head),
-            "revert",
+            verb,
             &Default::default(),
         )
     }

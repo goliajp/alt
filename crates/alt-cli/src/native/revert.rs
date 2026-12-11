@@ -172,7 +172,7 @@ impl NativeRepo<'_> {
         let msg = self.revert_message(target, mainline)?;
         self.save_revert_rest(&rest)?;
         self.checkout_intent = Some(intent);
-        let result = self.commit_revert(head, tree, &msg);
+        let result = self.commit_revert(head, tree, &msg, "revert");
         self.checkout_intent = None;
         Ok(Reverted::Committed(result?))
     }

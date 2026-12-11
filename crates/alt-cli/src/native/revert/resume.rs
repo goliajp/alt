@@ -95,7 +95,8 @@ impl NativeRepo<'_> {
                 ..state
             };
             self.save_revert_rest(&rest)?;
-            let commit = self.commit_revert(head, tree, &msg)?;
+            // git logs the revert that stopped, once resolved, as a commit
+            let commit = self.commit_revert(head, tree, &msg, "commit")?;
             self.report_revert(commit, false, json, out)?;
         }
         let dirty = &waiting.unstaged;

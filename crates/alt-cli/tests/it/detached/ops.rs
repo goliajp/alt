@@ -12,19 +12,6 @@ fn write(both: &Both, path: &str, content: &str) {
     }
 }
 
-/// `args` in both ends with `code` and says the same, and the first
-/// line of `status` is the same after it. HEAD's log is not compared:
-/// git logs the commit `revert --continue` makes as `commit`, alt as
-/// `revert`.
-fn said_alike(both: &Both, args: &[&str], code: i32) {
-    let (a, g) = both.run(args);
-    assert_eq!(ended(&a), ended(&g), "{args:?}");
-    assert_eq!(a.status.code(), Some(code), "{args:?}");
-    let first = |o: std::process::Output| ok(o).lines().next().unwrap_or_default().to_owned();
-    let status = |root| first(alt(root, &["status"]));
-    assert_eq!(status(&both.alt), first(git(&both.git, &["status"])));
-}
-
 /// The branch heads, which nothing done on a detached HEAD moves.
 fn heads(both: &Both) -> String {
     ok(alt(&both.alt, &["for-each-ref", "refs/heads"]))
@@ -69,7 +56,7 @@ fn a_pick_and_a_revert_say_detached_head() {
     assert_eq!(heads(&both), branches);
 }
 
-/// Stops two picks and a revert where HEAD is, and concludes them as
+/// Stops two picks and two reverts where HEAD is, and concludes them as
 /// git does: by `--continue` or by a commit.
 fn stop_and_conclude(both: &Both) {
     write(both, "a", "ours\n");
@@ -95,7 +82,13 @@ fn stop_and_conclude(both: &Both) {
     assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
     write(both, "a", "reverted\n");
     both.both(&["add", "a"]);
-    said_alike(both, &["revert", "--continue"], 0);
+    both.exact(&["revert", "--continue"], 0);
+    // and one concluded by a commit
+    let (a, g) = both.run(&["revert", "--no-edit", "HEAD~1"]);
+    assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
+    write(both, "a", "unpicked\n");
+    both.both(&["add", "a"]);
+    both.exact(&["commit", "-m", "unpicked"], 0);
 }
 
 #[test]
