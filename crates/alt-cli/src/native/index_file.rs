@@ -51,15 +51,17 @@ pub(super) fn save_index(path: &Path, index: &Index, algo: HashAlgo) -> Res<()> 
 
 impl super::NativeRepo<'_> {
     /// Runs `step`, putting the index back as it was before it where it
-    /// fails.
+    /// fails before it moves the workspace's HEAD: a commit made stays
+    /// made, with the index it was made of.
     pub fn index_kept_on_failure<T>(&mut self, step: impl FnOnce(&mut Self) -> Res<T>) -> Res<T> {
         let before = match std::fs::read(&self.index_path) {
             Ok(bytes) => Some(bytes),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
             Err(e) => return Err(e.into()),
         };
+        let head = self.store.refs.resolve(&self.head_ref)?;
         let done = step(self);
-        if done.is_ok() {
+        if done.is_ok() || self.store.refs.resolve(&self.head_ref)? != head {
             return done;
         }
         match before {

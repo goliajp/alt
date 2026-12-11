@@ -53,3 +53,24 @@ fn a_commit_a_that_fails_leaves_the_index_as_it_was() {
     let status = crate::like_git::ok(crate::like_git::alt(&pair.alt, &["status", "--porcelain"]));
     assert_eq!(status, " M a\nM  b\n");
 }
+
+/// A commit `-a` makes stays made with the index it was made of where
+/// what follows it fails: here the signing of its operation, whose log
+/// cannot be written.
+#[test]
+fn a_commit_a_that_fails_once_made_keeps_the_index_it_was_made_of() {
+    use crate::like_git::{alt, ok};
+    let pair = Pair::new();
+    pair.write("a", "a\n");
+    pair.commit_all_at("first", 1_700_000_001);
+    ok(alt(&pair.alt, &["identity", "init", "p"]));
+    let alt_dir = pair.alt.join(".alt");
+    std::fs::write(alt_dir.join("sign-policy"), "enabled=true\nprincipal=p\n").unwrap();
+    std::fs::create_dir_all(alt_dir.join("oplog/sigs.log")).unwrap();
+    pair.write("a", "a2\n");
+    let failed = alt(&pair.alt, &["commit", "-am", "second"]);
+    assert!(!failed.status.success());
+    let subject = ok(alt(&pair.alt, &["log", "-1", "--format=%s"]));
+    assert_eq!(subject, "second\n");
+    assert_eq!(ok(alt(&pair.alt, &["status", "--porcelain"])), "");
+}
