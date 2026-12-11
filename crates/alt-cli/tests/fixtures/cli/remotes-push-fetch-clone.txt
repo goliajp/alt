@@ -81,8 +81,8 @@ $ [repo] alt push origin nonesuch --json
 exit 75
 err| {"error":{"details":{"operation_ids":[]},"kind":"result_unknown","message":"local ref 'refs/heads/nonesuch' does not exist","next_action":"Query the request and its operations before attempting another write","operation_id":null,"outcome":"unknown","request_id":"<id32:21>","retryable":false},"schema_version":1}
 $ [repo] alt fetch origin refs/heads/nonesuch --json
-exit 75
-err| {"error":{"details":{"operation_ids":[]},"kind":"result_unknown","message":"malformed refspec 'refs/heads/nonesuch': missing ':'","next_action":"Query the request and its operations before attempting another write","operation_id":null,"outcome":"unknown","request_id":"<id32:22>","retryable":false},"schema_version":1}
+exit 128
+err| {"error":{"details":{"diagnostics":{"encoding":"utf-8","text":"fatal: couldn't find remote ref refs/heads/nonesuch\n","truncated":false},"operation_ids":[]},"kind":"refused_as_said","message":"couldn't find remote ref refs/heads/nonesuch","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:22>","retryable":false},"schema_version":1}
 $ [repo] alt branch -d origin/main -r --json
 exit 0
 out| {"command_output":{"encoding":"utf-8","text":"Deleted remote-tracking branch origin/main (was <short7:25>).\n","truncated":false},"operation_ids":["<id64:23>"],"request_id":"<id32:24>","schema_version":1}
