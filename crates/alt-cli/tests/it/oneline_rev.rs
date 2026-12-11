@@ -1,5 +1,6 @@
 //! `:/<text>` names the youngest commit whose message matches, beside
-//! git: searched from HEAD and every ref, by the date of each commit.
+//! git: searched from HEAD and every ref, by the date of each commit, or
+//! with `<rev>^{/<text>}` from that revision alone.
 
 use crate::detached::ended;
 use crate::like_git::{Pair, alt, git, ok};
@@ -113,4 +114,58 @@ fn a_workspace_searches_from_its_own_head() {
     let (a, g) = pair.run(&args);
     assert_eq!(ended(&a).0, ended(&g).0);
     assert_eq!(ended(&a).0, Some(128));
+}
+
+#[test]
+fn a_message_names_the_youngest_commit_from_a_revision_that_has_it() {
+    let pair = history();
+    let commit = |message: &str, time: u64| {
+        pair.write("f", &format!("{message}\n"));
+        pair.commit_all_at(message, time);
+    };
+    commit("fix: a}b", 1_700_000_500);
+    commit("x~1 c7", 1_700_000_600);
+    pair.both(&["tag", "-a", "-m", "tagged", "t", "HEAD~1"]);
+    for spec in [
+        "HEAD^{/c}",
+        "HEAD^{/fix}",
+        "HEAD^{/fix: a}b}",
+        "HEAD^{/x~1}",
+        "HEAD^{/}",
+        "HEAD^{/!-c7}",
+        "HEAD^{/!!bang}",
+        "HEAD^{/^c[0-9] (first|main)}",
+        "HEAD^{/c7$}",
+        "HEAD~2^{/c}",
+        "HEAD^{/c2}~1",
+        "HEAD^{/c2}^",
+        "HEAD^{/c2}^{tree}",
+        "HEAD^{/c4}^{/c1}",
+        "t^{/fix}",
+        "t^{tree}^{/fix}",
+        // from the branch and not from HEAD or any other ref
+        "side^{/c}",
+        "side^{/c4}",
+        // none, as for git
+        "HEAD^{/nomatch}",
+        "HEAD^{/!bang}",
+        "HEAD^{/(}",
+        "HEAD^{/c}0",
+    ] {
+        pair.same(&["rev-parse", "--verify", "-q", spec]);
+        pair.same(&["log", "-1", "--format=%H %s", spec]);
+    }
+    for spec in ["HEAD^{/fix}:f", "HEAD^{/fix: a}b}:f", "HEAD^{/c2}~1:f"] {
+        pair.same(&["rev-parse", spec]);
+        pair.exact(&["show", spec], 0);
+        pair.exact(&["cat-file", "-p", spec], 0);
+    }
+    pair.exact(&["show", "-s", "--format=%s", "HEAD^{/fix: a}b}"], 0);
+    pair.same(&["log", "--format=%s", "HEAD^{/c2}~1..HEAD"]);
+    pair.exact(&["reset", "--hard", "HEAD^{/c2}"], 0);
+    let logged = |o| ok(o);
+    assert_eq!(
+        logged(alt(&pair.alt, &["reflog", "-n", "1"])),
+        logged(git(&pair.git, &["reflog", "-n", "1"]))
+    );
 }

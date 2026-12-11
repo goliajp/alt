@@ -16,11 +16,15 @@
 //! - `@{-N}`: the branch that was left the N-th last time one was
 //!   switched from
 //!
+//! - `<rev>^{/<text>}`: the youngest commit from the one `<rev>` names
+//!   whose message `<text>` matches, as `:/<text>` matches
+//!
 //! and last `<rev>:<path>`, the file or directory the tree of the
-//! revision has at the path, the tree itself for an empty path. A
-//! revision of its own is `:/<text>`, the youngest commit whose message
-//! the extended regular expression `<text>` matches.
-//! They compose from left to right: `HEAD~2^^~3`, `main@{u}~1:src`.
+//! revision has at the path, the tree itself for an empty path; a colon
+//! between braces is not the one. A revision of its own is `:/<text>`,
+//! the youngest commit whose message the extended regular expression
+//! `<text>` matches. They compose from left to right: `HEAD~2^^~3`,
+//! `main@{u}~1:src`.
 
 use alt_git_codec::{Commit, ObjectId, ObjectKind, Tree};
 
@@ -28,6 +32,21 @@ use crate::{RepoError, Repository};
 
 /// What follows `@{` in a revision that asks for an upstream.
 const UPSTREAM: [&str; 2] = ["@{u}", "@{upstream}"];
+
+/// `spec` cut at its first colon that is not between braces: the
+/// revision and the path in it.
+pub fn split_rev_path(spec: &str) -> Option<(&str, &str)> {
+    let mut depth = 0usize;
+    for (at, b) in spec.bytes().enumerate() {
+        match b {
+            b'{' => depth += 1,
+            b'}' if depth > 0 => depth -= 1,
+            b':' if depth == 0 => return Some((&spec[..at], &spec[at + 1..])),
+            _ => {}
+        }
+    }
+    None
+}
 
 /// The number written at `bytes[*at..]`, which `at` is left behind: 1
 /// where there is none, `None` where it is too large to be one.
@@ -47,8 +66,15 @@ impl Repository {
         if let Some((head, text)) = crate::oneline::searched(spec) {
             return self.oneline(head, text);
         }
+        // as git, the whole is taken for a search before a colon in it
+        // is taken for that of a path
+        if let Some((rev, text, after)) = crate::oneline::searched_from(spec)
+            && let Some(found) = self.searched_after(rev, text)?
+        {
+            return self.followed(found, after);
+        }
         // a path is all that follows the first colon
-        if let Some((rev, path)) = spec.split_once(':') {
+        if let Some((rev, path)) = split_rev_path(spec) {
             let Some(named) = self.rev_parse(rev)? else {
                 return Ok(None);
             };
@@ -62,9 +88,15 @@ impl Repository {
             None => (spec, ""),
             Some(i) => (&spec[..i], &spec[i..]),
         };
-        let Some(mut oid) = self.resolve_base(base)? else {
-            return Ok(None);
-        };
+        match self.resolve_base(base)? {
+            Some(oid) => self.followed(oid, suffix),
+            None => Ok(None),
+        }
+    }
+
+    /// What the `~<n>`, `^<n>` and `^{<kind>}` of `suffix` lead to from
+    /// `oid`, read from the left.
+    fn followed(&self, mut oid: ObjectId, suffix: &str) -> Result<Option<ObjectId>, RepoError> {
         let bytes = suffix.as_bytes();
         let mut i = 0;
         while i < bytes.len() {

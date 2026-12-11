@@ -151,7 +151,7 @@ impl RevParse {
             return Ok(named);
         }
         let mapped = at.at_head(spec);
-        let named = match mapped.split_once(':') {
+        let named = match alt_repo::split_rev_path(&mapped) {
             // only a path that starts with `./` or `../` is read from
             // where the command runs, as for git
             Some((rev, path)) if path.starts_with("./") || path.starts_with("../") => {
@@ -168,7 +168,7 @@ impl RevParse {
                 named.split('@').next().unwrap_or_default(),
             ));
         }
-        match spec.split_once(':') {
+        match alt_repo::split_rev_path(spec) {
             Some((rev, path)) if repo.rev_parse(&at.at_head(rev))?.is_some() => Ok(Named::NoPath(
                 format!("path '{path}' does not exist in '{rev}'"),
             )),
