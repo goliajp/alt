@@ -30,7 +30,7 @@ fn named(name: &str) -> Option<Cleanup> {
 }
 
 /// git's whitespace: space, tab, line feed and carriage return
-const SPACE: [u8; 4] = [b' ', b'\t', b'\n', b'\r'];
+const SPACE: [u8; 4] = *b" \t\n\r";
 
 const SIGNED_OFF: &[u8] = b"Signed-off-by: ";
 
