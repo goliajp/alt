@@ -2,7 +2,7 @@
 //! the current branch. Each type has the name of its command and each
 //! field the name a durable request records it under.
 
-use crate::native::FastForward;
+use crate::native::{FastForward, Stat};
 
 #[derive(alt_args::Args)]
 pub struct CherryPick {
@@ -88,12 +88,36 @@ pub struct Merge {
     /// The message of the merge commit, where one is made
     #[arg(short = 'm', long, value_name = "MESSAGE", hint = none, conflicts_with_all = ["abort_merge", "continue_merge", "quit_merge"])]
     pub message: Option<String>,
+    /// Print nothing of the merge but a conflict it stops in
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
+    /// Tell how much the merge changed, whatever `merge.stat` says
+    #[arg(long, visible_alias = "summary", conflicts_with_all = ["no_stat", "compact_summary"])]
+    pub stat: bool,
+    /// Tell nothing of how much the merge changed
+    #[arg(short = 'n', long = "no-stat", conflicts_with = "compact_summary")]
+    pub no_stat: bool,
+    /// Tell how much the merge changed, with what was made, deleted or
+    /// changed in mode beside each name
+    #[arg(long = "compact-summary")]
+    pub compact_summary: bool,
     /// Emit a structured JSON result instead of the human lines
     #[arg(long)]
     pub json: bool,
 }
 
 impl Merge {
+    /// What the command line says of how much a merge changed; `None`
+    /// where it says nothing, and `merge.stat` decides.
+    pub fn stat(&self) -> Option<Stat> {
+        match (self.stat, self.no_stat, self.compact_summary) {
+            (true, ..) => Some(Stat::Full),
+            (_, true, _) => Some(Stat::Off),
+            (.., true) => Some(Stat::Compact),
+            _ => None,
+        }
+    }
+
     /// What the command line says of a fast-forward; `None` where it
     /// says nothing, and `merge.ff` decides.
     pub fn fast_forward(&self) -> Option<FastForward> {

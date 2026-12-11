@@ -94,6 +94,7 @@ const LATER: &[&str] = &[
     "tag_force",
     "set_upstream_to",
     "unset_upstream",
+    "compact_summary",
 ];
 
 /// The argument values a durable request is bound to. Stored bindings are

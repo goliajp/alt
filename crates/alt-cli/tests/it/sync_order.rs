@@ -249,7 +249,11 @@ fn the_index_of_a_stopped_merge_is_written_after_its_blobs_are_synced() {
         .merge(
             ("theirs", None),
             alt_cli::native::FastForward::Allowed,
-            false,
+            alt_cli::native::Told {
+                json: false,
+                quiet: false,
+                stat: alt_cli::native::Stat::Full,
+            },
             &mut Vec::new(),
         )
         .unwrap();

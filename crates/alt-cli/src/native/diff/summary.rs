@@ -111,4 +111,93 @@ impl NativeRepo<'_> {
         let change = Change::Lines(added, removed);
         Ok(FileStat { name, change })
     }
+
+    /// What a merge from `old` to `new` tells of how much changed: git's
+    /// `--stat` of the two trees with renames found, and its summary or
+    /// its compact summary.
+    pub(in crate::native) fn merged_stat(
+        &self,
+        (old, new): (ObjectId, ObjectId),
+        compact: bool,
+    ) -> Res<Vec<u8>> {
+        let (old, new) = (self.commit_entries(old)?, self.commit_entries(new)?);
+        let changes = alt_worktree::changes(&old, &new);
+        let pairs = self.pairs(&changes, true)?;
+        let style = self.diff_style()?;
+        let mut files = Vec::with_capacity(pairs.len());
+        for pair in &pairs {
+            let mut file = self.file_stat(pair, None, &style)?;
+            let renamed = pair.old_path != pair.new_path;
+            if let (true, Some(told)) = (compact, compact_said(pair.old, pair.new, renamed)) {
+                file.name.extend_from_slice(format!(" ({told})").as_bytes());
+            }
+            files.push(file);
+        }
+        let mut said = diffstat::render(&files);
+        if !compact {
+            said.extend_from_slice(self.summary_said(&pairs, &style).as_bytes());
+        }
+        Ok(said)
+    }
+}
+
+/// What git's compact summary says beside the name of a file that is
+/// made, deleted or changed in mode; `None` for anything else.
+fn compact_said(
+    old: Option<&WorkEntry>,
+    new: Option<&WorkEntry>,
+    renamed: bool,
+) -> Option<&'static str> {
+    let link = |mode: u32| mode & 0o170000 == 0o120000;
+    match (old, new) {
+        (None, Some(new)) if !renamed && link(new.mode) => Some("new +l"),
+        (None, Some(new)) if !renamed && new.mode & 0o777 == 0o755 => Some("new +x"),
+        (None, Some(_)) if !renamed => Some("new"),
+        (Some(_), None) if !renamed => Some("gone"),
+        (Some(old), Some(new)) if link(old.mode) && !link(new.mode) => Some("mode -l"),
+        (Some(old), Some(new)) if !link(old.mode) && link(new.mode) => Some("mode +l"),
+        (Some(old), Some(new)) if old.mode & 0o777 == 0o644 && new.mode & 0o777 == 0o755 => {
+            Some("mode +x")
+        }
+        (Some(old), Some(new)) if old.mode & 0o777 == 0o755 && new.mode & 0o777 == 0o644 => {
+            Some("mode -x")
+        }
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(mode: u32) -> WorkEntry {
+        WorkEntry {
+            path: "f".into(),
+            oid: ObjectId::from_hex(b"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391").unwrap(),
+            mode,
+        }
+    }
+
+    #[test]
+    fn the_compact_summary_says_what_git_says() {
+        let (file, exe, link) = (entry(0o100644), entry(0o100755), entry(0o120000));
+        assert_eq!(compact_said(None, Some(&file), false), Some("new"));
+        assert_eq!(compact_said(None, Some(&exe), false), Some("new +x"));
+        assert_eq!(compact_said(None, Some(&link), false), Some("new +l"));
+        assert_eq!(compact_said(Some(&file), None, false), Some("gone"));
+        assert_eq!(
+            compact_said(Some(&file), Some(&exe), false),
+            Some("mode +x")
+        );
+        assert_eq!(compact_said(Some(&exe), Some(&file), true), Some("mode -x"));
+        assert_eq!(
+            compact_said(Some(&link), Some(&file), false),
+            Some("mode -l")
+        );
+        assert_eq!(
+            compact_said(Some(&file), Some(&link), false),
+            Some("mode +l")
+        );
+        assert_eq!(compact_said(Some(&file), Some(&file), true), None);
+    }
 }

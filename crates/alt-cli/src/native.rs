@@ -67,7 +67,7 @@ mod fetch_source;
 mod fetched;
 mod merge;
 mod mv;
-pub use merge::FastForward;
+pub use merge::{FastForward, Stat, Told};
 pub use mv::{Mv, Renamed};
 mod op_log;
 mod operation;

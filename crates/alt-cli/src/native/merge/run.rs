@@ -17,9 +17,10 @@ impl NativeRepo<'_> {
         &mut self,
         (branch_name, message): (&str, Option<&str>),
         ff: FastForward,
-        json: bool,
+        told: Told,
         out: &mut impl Write,
     ) -> Res<bool> {
+        let json = told.json;
         self.ensure_topic_branch_or_unborn("merge")?;
         self.ensure_merge_concluded()?;
         let mut brought = self.brought(branch_name)?;
@@ -33,22 +34,30 @@ impl NativeRepo<'_> {
         // a detached HEAD is merged into as `HEAD`, in any workspace
         let into = cur.strip_prefix("refs/heads/").unwrap_or("HEAD").to_owned();
         let plan = self.plan_merge(ours, &brought, ff)?;
+        if let Plan::FastForward(theirs) = plan {
+            self.say_updating(told, (ours, theirs), out)?;
+        }
         let old = index_entries(&self.index()?);
         let Some(landing) = self.landing(&plan, ours, &old)? else {
-            self.report_merge(json, out, "up_to_date", None, &[], "Already up to date.")?;
+            if !told.quiet || json {
+                self.report_merge(json, out, "up_to_date", None, &[], "Already up to date.")?;
+            }
             return Ok(false);
         };
         match self.conclude_merge(plan, ours, &brought, &into)? {
             MergeOutcome::UpToDate => unreachable!("answered above"),
             MergeOutcome::FastForward(commit) => {
                 self.land_merge(branch_name, (&cur, ours, commit), (&old, &landing))?;
-                let said = format!("Fast-forward to {commit}");
-                self.report_merge(json, out, "fast_forward", Some(commit), &[], &said)?;
+                let said = match message {
+                    Some(_) => "Fast-forward (no commit created; -m option ignored)",
+                    None => "Fast-forward",
+                };
+                self.say_landed(told, ("fast_forward", said), (ours, commit), out)?;
             }
             MergeOutcome::Merged { commit, entries } => {
                 self.land_merge(branch_name, (&cur, ours, commit), (&old, &entries))?;
                 let said = "Merge made by the 'ort' strategy.";
-                self.report_merge(json, out, "merged", Some(commit), &[], said)?;
+                self.say_landed(told, ("merged", said), (ours, commit), out)?;
             }
             MergeOutcome::Conflicted(resolved) => {
                 let theirs = brought.commit;
@@ -102,47 +111,6 @@ impl NativeRepo<'_> {
                 Vec::new()
             }
         }))
-    }
-
-    /// What a merge says that stopped in conflict at paths of `resolved`.
-    fn say_stopped(&self, resolved: &[Resolved], json: bool, out: &mut impl Write) -> Res<()> {
-        let conflicted = resolved.iter().filter(|r| r.conflicted);
-        let conflicts: Vec<BString> = conflicted.map(|r| r.path.clone()).collect();
-        if json {
-            return self.report_merge(true, out, "conflicted", None, &conflicts, "");
-        }
-        cherry_pick::say_conflicts(out, "Merge", &conflicts)?;
-        let fix = "Automatic merge failed; fix conflicts and then commit the result.";
-        Ok(writeln!(out, "{fix}")?)
-    }
-
-    /// Emits one merge outcome: the human line, or `{schema_version, result,
-    /// commit?, conflicts}` for `--json`, with `conflicts_bytes` where a
-    /// conflicted path is not UTF-8.
-    pub(in crate::native) fn report_merge(
-        &self,
-        json: bool,
-        out: &mut impl Write,
-        result: &'static str,
-        commit: Option<ObjectId>,
-        conflicts: &[BString],
-        human: &str,
-    ) -> Res<()> {
-        if json {
-            use crate::json::Json;
-            let commit = commit.map_or(Json::Null, |c| Json::str(c.to_string()));
-            let mut fields = vec![("result", Json::str(result)), ("commit", commit)];
-            let conflicts = conflicts.iter().map(|path| path.as_slice());
-            fields.extend(crate::json::paths(
-                "conflicts",
-                "conflicts_bytes",
-                conflicts,
-            ));
-            crate::json::emit(out, fields)?;
-        } else {
-            writeln!(out, "{human}")?;
-        }
-        Ok(())
     }
 
     /// What merging `brought` into `ours` comes to, before any commit is

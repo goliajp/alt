@@ -36,8 +36,17 @@ pub(super) fn merge<W: Write>(repo: &mut NativeRepo, args: &Merge, out: &mut W) 
         Some(ff) => ff,
         None => repo.configured_ff()?,
     };
+    let stat = match args.stat() {
+        Some(stat) => stat,
+        None => repo.configured_stat()?,
+    };
+    let told = crate::native::Told {
+        json: args.json,
+        quiet: args.quiet,
+        stat,
+    };
     let said = (branch, args.message.as_deref());
-    Ok(u8::from(repo.merge(said, ff, args.json, out)?))
+    Ok(u8::from(repo.merge(said, ff, told, out)?))
 }
 
 /// git exits 1 when a cherry-pick stops, in conflict or with nothing to commit

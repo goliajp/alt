@@ -107,7 +107,15 @@ impl NativeRepo<'_> {
             }
         }
         let mut said = diffstat::totals(pairs.len(), inserted, deleted);
-        for pair in &pairs {
+        said += &self.summary_said(&pairs, &style);
+        Ok(said)
+    }
+
+    /// git's `--summary` of `pairs`: each file made, deleted, renamed or
+    /// changed in mode, a line each.
+    pub(super) fn summary_said(&self, pairs: &[Pair<'_>], style: &Style<'_>) -> String {
+        let mut said = String::new();
+        for pair in pairs {
             let name = |path: &BString| String::from_utf8_lossy(&style.name("", path)).into_owned();
             match (pair.old, pair.new) {
                 (None, Some(new)) => {
@@ -138,6 +146,6 @@ impl NativeRepo<'_> {
                 _ => {}
             }
         }
-        Ok(said)
+        said
     }
 }
