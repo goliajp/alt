@@ -68,7 +68,7 @@ impl NativeRepo<'_> {
         let branch = self.head_branch()?;
         if !json {
             let said = self.committed_said(&branch, commit, (dated, false))?;
-            return Ok(out.write_all(said.as_bytes())?);
+            return Ok(out.write_all(&said)?);
         }
         use crate::json::Json;
         // a detached HEAD is on no branch

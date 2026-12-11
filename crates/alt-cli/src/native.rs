@@ -15,8 +15,7 @@ use alt_refs::{IdemKey, OpId, RefChange, RefPolicy, RefStore, RefTarget};
 use crate::policy::{Capabilities, Policy};
 use alt_bytes::{BString, ByteSlice};
 use alt_worktree::{
-    ChangeKind, Sig, WorkEntry, build_commit_bytes, flatten_tree, index_entries, write_commit,
-    write_tree,
+    ChangeKind, Sig, WorkEntry, build_commit_bytes, flatten_tree, index_entries, write_tree,
 };
 use http_auth::{ANSWER, build_transport};
 

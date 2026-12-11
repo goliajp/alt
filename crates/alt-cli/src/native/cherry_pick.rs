@@ -97,15 +97,8 @@ impl NativeRepo<'_> {
 
         let (author_sig, msg) = picked_identity(&target_commit, target_oid, noted)?;
 
-        let commit = write_commit(
-            &mut self.store.odb,
-            tree,
-            &[head_oid],
-            &author_sig,
-            &committer.sig(),
-            &msg,
-            algo,
-        )?;
+        let by = (&author_sig, &committer.sig());
+        let commit = self.write_encoded((tree, &[head_oid]), by, &msg)?;
         self.store.odb.flush()?;
         self.advance_branch_checkout("cherry-pick", &head_ref, head_oid, commit, &old, &entries)?;
 
@@ -138,7 +131,7 @@ impl NativeRepo<'_> {
     ) -> Res<()> {
         if !json {
             let said = self.committed_said(&self.head_branch()?, commit, (true, false))?;
-            return Ok(out.write_all(said.as_bytes())?);
+            return Ok(out.write_all(&said)?);
         }
         use crate::json::Json;
         let fields = vec![

@@ -19,7 +19,7 @@ impl NativeRepo<'_> {
     ) -> Res<()> {
         if !json {
             let said = self.committed_said(branch, commit, (dated, first))?;
-            return Ok(out.write_all(said.as_bytes())?);
+            return Ok(out.write_all(&said)?);
         }
         use crate::json::Json;
         // a detached HEAD is on no branch
@@ -40,13 +40,14 @@ impl NativeRepo<'_> {
     /// git's words for the commit `commit` just made on `branch`; with
     /// `dated`, as for an amend or a date given, when it was written, and
     /// with `first` that it is a root commit, which an amended one is not
-    /// said to be.
+    /// said to be. The subject is as its bytes are, as git writes it in
+    /// the encoding the commit has.
     pub(in crate::native) fn committed_said(
         &self,
         branch: &str,
         commit: ObjectId,
         (dated, first): (bool, bool),
-    ) -> Res<String> {
+    ) -> Res<Vec<u8>> {
         let object = self
             .store
             .odb
@@ -60,10 +61,9 @@ impl NativeRepo<'_> {
         let root = if first { " (root-commit)" } else { "" };
         let short = self.store.odb.abbrev()?.of(&commit)?;
         let (subject, _) = crate::pretty::subject(parsed.message());
-        let mut said = format!(
-            "[{head}{root} {short}] {}\n",
-            String::from_utf8_lossy(&subject)
-        );
+        let mut said = format!("[{head}{root} {short}] ").into_bytes();
+        said.extend_from_slice(&subject);
+        said.push(b'\n');
         let ident =
             |name: &[u8]| alt_git_codec::Ident::line(&object.data, name).unwrap_or_default();
         let (author, committer) = (ident(b"author"), ident(b"committer"));
@@ -77,12 +77,12 @@ impl NativeRepo<'_> {
             String::from_utf8_lossy(&named).into_owned()
         };
         if who(author) != who(committer) {
-            said += &format!(" Author: {}\n", who(author));
+            said.extend_from_slice(format!(" Author: {}\n", who(author)).as_bytes());
         }
         if dated && let Some(date) = crate::pretty::Ident::of(author).date(b'd') {
-            said += &format!(" Date: {date}\n");
+            said.extend_from_slice(format!(" Date: {date}\n").as_bytes());
         }
-        said += &self.changed_said(parent, commit)?;
+        said.extend_from_slice(self.changed_said(parent, commit)?.as_bytes());
         Ok(said)
     }
 

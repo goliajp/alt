@@ -114,3 +114,111 @@ fn a_file_that_cannot_be_read_is_named_from_the_top_of_the_tree() {
     let shown = ["log", "-1", "--format=%B"];
     assert_eq!(ok(alt(&pair.alt, &shown)), ok(git(&pair.git, &shown)));
 }
+
+/// What follows the committer in the commit HEAD names: the encoding it
+/// names, if any, and the message, as their bytes are.
+fn after_committer(pair: &Pair) -> (Vec<u8>, Vec<u8>) {
+    let shown = ["cat-file", "-p", "HEAD"];
+    let tail = |o: Output| {
+        let raw = o.stdout;
+        let at = raw.windows(11).position(|w| w == b"\ncommitter ").unwrap() + 1;
+        let end = at + raw[at..].iter().position(|b| *b == b'\n').unwrap() + 1;
+        raw[end..].to_vec()
+    };
+    (tail(alt(&pair.alt, &shown)), tail(git(&pair.git, &shown)))
+}
+
+#[test]
+fn a_message_that_is_not_utf8_is_taken_as_git_takes_it() {
+    let pair = Pair::new();
+    let outside = pair.alt.parent().unwrap();
+    let latin = outside.join("latin");
+    std::fs::write(&latin, b"caf\xe9 latin1\n\nbody \xe9\n").unwrap();
+    let utf8 = outside.join("utf8");
+    std::fs::write(&utf8, "café utf8\n").unwrap();
+    let bad = outside.join("bad");
+    std::fs::write(&bad, b"x \xff\xfe bad\n").unwrap();
+    let path = |file: &Path| file.to_str().unwrap().to_owned();
+    let (latin, utf8, bad) = (path(&latin), path(&utf8), path(&bad));
+    let n = &mut 0;
+    // with no encoding set, or UTF-8, what is not UTF-8 is taken for
+    // Latin-1 and warned of; with another, the bytes stay and it is named
+    for (encoding, args) in [
+        (None, vec!["-F", &latin]),
+        (None, vec!["--cleanup=strip", "-F", &bad]),
+        (Some("ISO-8859-1"), vec!["-F", &latin]),
+        (Some("latin1"), vec!["-F", &utf8]),
+        (Some("latin1"), vec!["-m", "ascii"]),
+        (Some("UTF-8"), vec!["-F", &latin]),
+        (Some("utf8"), vec!["--cleanup=verbatim", "-F", &bad]),
+    ] {
+        if let Some(encoding) = encoding {
+            pair.both(&["config", "i18n.commitEncoding", encoding]);
+        }
+        *n += 1;
+        pair.write("f", &format!("x{n}\n"));
+        pair.both(&["add", "f"]);
+        let commit: Vec<&str> = ["commit"]
+            .iter()
+            .copied()
+            .chain(args.iter().map(|a| &a[..]))
+            .collect();
+        let (a, g) = pair.run(&commit);
+        assert_eq!(
+            (a.status.code(), &a.stdout),
+            (g.status.code(), &g.stdout),
+            "{args:?}"
+        );
+        assert_eq!(said(&a), said(&g), "{args:?}");
+        assert_eq!(a.status.code(), Some(0), "{args:?}");
+        let (ours, theirs) = after_committer(&pair);
+        assert_eq!(ours, theirs, "{args:?}");
+        // an amend that keeps the message keeps its bytes
+        let (a, g) = pair.run(&["commit", "--amend", "--no-edit"]);
+        assert_eq!(
+            (a.status.code(), &a.stdout),
+            (g.status.code(), &g.stdout),
+            "{args:?}"
+        );
+        assert_eq!(said(&a), said(&g), "{args:?}");
+        let (ours, theirs) = after_committer(&pair);
+        assert_eq!(ours, theirs, "{args:?}");
+        if encoding.is_some() {
+            pair.both(&["config", "--unset-all", "i18n.commitEncoding"]);
+        }
+    }
+}
+
+#[test]
+fn the_commits_other_commands_make_name_the_encoding_set() {
+    let pair = Pair::new();
+    pair.write("f", "1\n");
+    pair.commit_all("base");
+    pair.both(&["switch", "-c", "side"]);
+    pair.write("g", "g\n");
+    pair.commit_all("side");
+    pair.both(&["switch", "main"]);
+    pair.both(&["config", "i18n.commitEncoding", "latin1"]);
+    let named = |pair: &Pair, rev: &str| {
+        let shown = ["cat-file", "-p", rev];
+        let header = |o: Output| {
+            let raw = ok(o);
+            let line = raw.lines().find(|line| line.starts_with("encoding "));
+            line.map(str::to_owned)
+        };
+        let (ours, theirs) = (
+            header(alt(&pair.alt, &shown)),
+            header(git(&pair.git, &shown)),
+        );
+        assert_eq!(ours, theirs, "{rev}");
+        assert_eq!(ours.as_deref(), Some("encoding latin1"), "{rev}");
+    };
+    pair.both(&["cherry-pick", "side"]);
+    named(&pair, "HEAD");
+    pair.both(&["merge", "-q", "--no-ff", "-m", "merged", "side"]);
+    named(&pair, "HEAD");
+    pair.write("f", "2\n");
+    pair.both(&["stash", "-q"]);
+    named(&pair, "stash@{0}");
+    named(&pair, "stash@{0}^2");
+}

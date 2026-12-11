@@ -30,68 +30,72 @@ fn named(name: &str) -> Option<Cleanup> {
 }
 
 /// git's whitespace: space, tab, line feed and carriage return
-const SPACE: [char; 4] = [' ', '\t', '\n', '\r'];
+const SPACE: [u8; 4] = [b' ', b'\t', b'\n', b'\r'];
 
-const SIGNED_OFF: &str = "Signed-off-by: ";
+const SIGNED_OFF: &[u8] = b"Signed-off-by: ";
 
 /// The line git cuts a message at, after its comment string and a space.
 const SCISSORS: &str = "------------------------ >8 ------------------------\n";
 
+/// Where `needle` is first found in `text`.
+fn find(text: &[u8], needle: &[u8]) -> Option<usize> {
+    text.windows(needle.len()).position(|at| at == needle)
+}
+
 /// git's `stripspace`: each line without its trailing whitespace, runs of
 /// empty lines as one, none at the start or the end, every line ended;
-/// where `comment` is given, the lines that begin with it go.
-fn stripspace(text: &str, comment: Option<&str>) -> String {
-    let mut kept = String::with_capacity(text.len() + 1);
+/// where `comment` is given, the lines that begin with it go. The bytes
+/// are any: only those of git's whitespace and the comment are read.
+fn stripspace(text: &[u8], comment: Option<&[u8]>) -> Vec<u8> {
+    let mut kept = Vec::with_capacity(text.len() + 1);
     let mut empties = 0;
-    for line in text.split_inclusive('\n') {
+    for line in text.split_inclusive(|b| *b == b'\n') {
         if comment.is_some_and(|comment| line.starts_with(comment)) {
             continue;
         }
-        let line = line.trim_end_matches(SPACE);
-        if line.is_empty() {
+        let end = line.iter().rposition(|b| !SPACE.contains(b));
+        let Some(end) = end else {
             empties += 1;
             continue;
-        }
+        };
         if empties > 0 && !kept.is_empty() {
-            kept.push('\n');
+            kept.push(b'\n');
         }
         empties = 0;
-        kept.push_str(line);
-        kept.push('\n');
+        kept.extend_from_slice(&line[..=end]);
+        kept.push(b'\n');
     }
     kept
 }
 
 /// Whether git takes `text` for no message: nothing in it but whitespace
 /// and sign-offs.
-fn is_empty(text: &str) -> bool {
-    text.split('\n')
+fn is_empty(text: &[u8]) -> bool {
+    text.split(|b| *b == b'\n')
         .filter(|line| !line.starts_with(SIGNED_OFF))
-        .all(|line| line.trim_matches(SPACE).is_empty())
+        .all(|line| line.iter().all(|b| SPACE.contains(b)))
 }
 
 /// How many bytes at the end of `text` git leaves out when it picks a
 /// comment character: from the scissors line on, or the comments and
 /// empty lines it ends with, with an old `Conflicts:` list among them.
-fn ignored_at_end(text: &str) -> usize {
+fn ignored_at_end(text: &[u8]) -> usize {
     let cut = format!("# {SCISSORS}");
-    let cutoff = match text.starts_with(&cut) {
+    let cutoff = match text.starts_with(cut.as_bytes()) {
         true => 0,
-        false => text
-            .find(&format!("\n{cut}"))
-            .map_or(text.len(), |at| at + 1),
+        false => find(text, format!("\n{cut}").as_bytes()).map_or(text.len(), |at| at + 1),
     };
     let (mut begun, mut conflicts) = (None, false);
     let mut at = 0;
     while at < cutoff {
         let line = &text[at..];
-        let next = line.find('\n').map_or(text.len(), |end| at + end + 1);
-        if text[at..cutoff].starts_with('#') || line.starts_with('\n') {
+        let next = find(line, b"\n").map_or(text.len(), |end| at + end + 1);
+        if text[at..cutoff].starts_with(b"#") || line.starts_with(b"\n") {
             begun.get_or_insert(at);
-        } else if line.starts_with("Conflicts:\n") {
+        } else if line.starts_with(b"Conflicts:\n") {
             conflicts = true;
             begun.get_or_insert(at);
-        } else if conflicts && line.starts_with('\t') {
+        } else if conflicts && line.starts_with(b"\t") {
             // a path in the old list of conflicts
         } else {
             begun = None;
@@ -104,12 +108,12 @@ fn ignored_at_end(text: &str) -> usize {
 
 /// The comment character `core.commentChar=auto` takes for `text`: the
 /// first of git's candidates that begins no line of it.
-fn picked_comment(text: &str) -> Res<String> {
+fn picked_comment(text: &[u8]) -> Res<String> {
     let mut candidates = b"#;@!$%^&|:".map(|c| (c, true));
-    if !text.contains('#') {
+    if !text.contains(&b'#') {
         return Ok("#".to_owned());
     }
-    let bytes = text.as_bytes();
+    let bytes = text;
     let mut take = |c: u8| {
         if let Some(candidate) = candidates.iter_mut().find(|(at, _)| *at == c) {
             candidate.1 = false;
@@ -167,15 +171,21 @@ impl NativeRepo<'_> {
 
     /// `message` cleaned up as `cleanup` says, and whether git takes what
     /// is left for no message.
-    pub(super) fn cleaned(&self, message: &str, cleanup: Cleanup) -> Res<(String, bool)> {
+    pub(super) fn cleaned(&self, message: &[u8], cleanup: Cleanup) -> Res<(Vec<u8>, bool)> {
         let text = match cleanup {
-            Cleanup::Composed => return Ok((with_newline(message), false)),
-            Cleanup::Verbatim => return Ok((message.to_owned(), message.is_empty())),
+            Cleanup::Composed => {
+                let mut text = message.to_vec();
+                if !text.ends_with(b"\n") {
+                    text.push(b'\n');
+                }
+                return Ok((text, false));
+            }
+            Cleanup::Verbatim => return Ok((message.to_vec(), message.is_empty())),
             Cleanup::Whitespace => stripspace(message, None),
             Cleanup::Strip => {
                 let spaced = stripspace(message, None);
                 let comment = self.comment_string(&spaced)?;
-                stripspace(&spaced, Some(&comment))
+                stripspace(&spaced, Some(comment.as_bytes()))
             }
         };
         let empty = is_empty(&text);
@@ -185,7 +195,7 @@ impl NativeRepo<'_> {
     /// What a line of a comment in `text` begins with: the last of
     /// `core.commentChar` and `core.commentString` set, picked for the
     /// text where it is `auto`, else `#`.
-    fn comment_string(&self, text: &str) -> Res<String> {
+    fn comment_string(&self, text: &[u8]) -> Res<String> {
         let settings = self.settings()?;
         let set = settings.entries.iter().rev().find(|entry| {
             let named = matches!(entry.key.as_str(), "commentchar" | "commentstring");
@@ -213,34 +223,43 @@ mod tests {
 
     #[test]
     fn a_message_is_cleaned_as_git_cleans_it() {
+        let strip = |text: &str, comment: Option<&str>| {
+            let kept = stripspace(text.as_bytes(), comment.map(str::as_bytes));
+            String::from_utf8(kept).unwrap()
+        };
         let given = "  \n\nsubject  \t\n\n\n\nbody line \n# comment\n\t\n\n";
         let spaced = "subject\n\nbody line\n# comment\n";
-        assert_eq!(stripspace(given, None), spaced);
-        assert_eq!(stripspace(given, Some("#")), "subject\n\nbody line\n");
-        assert_eq!(stripspace("a\n// gone\n/ kept", Some("//")), "a\n/ kept\n");
-        assert_eq!(stripspace(" \n\t\n", None), "");
-        // only git's whitespace goes
-        assert_eq!(stripspace("a\u{a0}\x0b\n", None), "a\u{a0}\x0b\n");
+        assert_eq!(strip(given, None), spaced);
+        assert_eq!(strip(given, Some("#")), "subject\n\nbody line\n");
+        assert_eq!(strip("a\n// gone\n/ kept", Some("//")), "a\n/ kept\n");
+        assert_eq!(strip(" \n\t\n", None), "");
+        // only git's whitespace goes, and what is not UTF-8 stays
+        assert_eq!(strip("a\u{a0}\x0b\n", None), "a\u{a0}\x0b\n");
+        assert_eq!(
+            stripspace(b"caf\xe9 \n\n\n\xff", None),
+            b"caf\xe9\n\n\xff\n"
+        );
     }
 
     #[test]
     fn whitespace_and_sign_offs_are_no_message() {
-        assert!(is_empty(""));
-        assert!(is_empty(" \n\t\n"));
-        assert!(is_empty("Signed-off-by: x <x@y>\n\nSigned-off-by: z\n"));
-        assert!(!is_empty("Signed-off-by:\n"));
-        assert!(!is_empty("a\n"));
+        assert!(is_empty(b""));
+        assert!(is_empty(b" \n\t\n"));
+        assert!(is_empty(b"Signed-off-by: x <x@y>\n\nSigned-off-by: z\n"));
+        assert!(!is_empty(b"Signed-off-by:\n"));
+        assert!(!is_empty(b"a\n"));
+        assert!(!is_empty(b"\xe9\n"));
     }
 
     #[test]
     fn auto_picks_a_character_no_line_begins_with() {
-        assert_eq!(picked_comment("a\n; b\n").unwrap(), "#");
-        assert_eq!(picked_comment("a\n# gone?\n; kept?\n").unwrap(), "@");
-        assert_eq!(picked_comment("# a\n").unwrap(), ";");
+        assert_eq!(picked_comment(b"a\n; b\n").unwrap(), "#");
+        assert_eq!(picked_comment(b"a\n# gone?\n; kept?\n").unwrap(), "@");
+        assert_eq!(picked_comment(b"# a\n").unwrap(), ";");
         // comments at the end are left out of the choice
-        assert_eq!(picked_comment("a\n;b\n# c\n\n#d\n").unwrap(), "#");
-        assert_eq!(picked_comment("a\n#b\nc\n").unwrap(), ";");
-        let every = "#\n;\n@\n!\n$\n%\n^\n&\n|\n:\nend\n";
+        assert_eq!(picked_comment(b"a\n;b\n# c\n\n#d\n").unwrap(), "#");
+        assert_eq!(picked_comment(b"a\n#b\nc\n").unwrap(), ";");
+        let every = b"#\n;\n@\n!\n$\n%\n^\n&\n|\n:\nend\n";
         assert!(picked_comment(every).is_err());
     }
 

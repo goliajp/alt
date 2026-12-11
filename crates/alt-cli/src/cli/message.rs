@@ -13,12 +13,12 @@ pub(super) fn one_source(args: &crate::commit_args::Commit) -> Res<()> {
 }
 
 /// The message the command line gives, as git puts it together: the text
-/// of `-F`, or each `-m` as a paragraph of its own; `None` where neither
-/// is given.
+/// of `-F`, whatever its bytes, or each `-m` as a paragraph of its own;
+/// `None` where neither is given.
 pub(super) fn given(
     args: &crate::commit_args::Commit,
     repo: &crate::native::NativeRepo,
-) -> Res<Option<String>> {
+) -> Res<Option<Vec<u8>>> {
     let Some(file) = &args.file else {
         let mut message = String::new();
         for given in &args.message {
@@ -30,7 +30,7 @@ pub(super) fn given(
                 message.push('\n');
             }
         }
-        return Ok((!args.message.is_empty()).then_some(message));
+        return Ok((!args.message.is_empty()).then_some(message.into_bytes()));
     };
     let read = match file.as_str() {
         "-" => {
@@ -46,6 +46,5 @@ pub(super) fn given(
         let named = repo.named_from_top(file);
         crate::git_settings::fatal(format!("could not read log file '{named}': {error}"))
     })?;
-    let text = String::from_utf8(text).map_err(|_| "the commit message is not UTF-8")?;
     Ok(Some(text))
 }

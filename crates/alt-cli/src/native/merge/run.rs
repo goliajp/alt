@@ -208,15 +208,8 @@ impl NativeRepo<'_> {
         let (author, committer) = (self.author()?, self.committer()?);
         let algo = self.store.algo()?;
         let tree = write_tree(&mut self.store.odb, entries, algo)?;
-        let commit = write_commit(
-            &mut self.store.odb,
-            tree,
-            &[ours, theirs],
-            &author.sig(),
-            &committer.sig(),
-            msg.as_bytes(),
-            algo,
-        )?;
+        let by = (&author.sig(), &committer.sig());
+        let commit = self.write_encoded((tree, &[ours, theirs]), by, msg.as_bytes())?;
         self.store.odb.flush()?;
         Ok(commit)
     }
