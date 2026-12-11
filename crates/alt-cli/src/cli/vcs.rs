@@ -123,16 +123,29 @@ pub enum WorkspaceOp {
     /// List the workspaces
     List {
         /// As `git worktree list --porcelain` lists working trees: for
-        /// each a line `worktree <path>`, `HEAD <commit>` and `branch
-        /// <ref>`, then an empty line; the repository's own tree first
+        /// each a line `worktree <path>`, `name <name>`, `HEAD <commit>`
+        /// and `branch <ref>`, then an empty line; the repository's own
+        /// tree first
         #[arg(long, conflicts_with = "json")]
         porcelain: bool,
     },
-    /// Remove a workspace (its HEAD ref and control dir; files are kept)
+    /// Remove a workspace and its working tree; the branch is kept
     Remove {
-        /// Workspace name
+        /// Workspace name, or the path of its working tree
         #[arg(hint = "workspace")]
         name: String,
+        /// Remove it even where its tree holds changes not committed or
+        /// untracked files
+        #[arg(short = 'f', long = "force")]
+        force_remove: bool,
+    },
+    /// Link the repository and the trees of its workspaces again after
+    /// either was moved
+    Repair {
+        /// Trees of workspaces that were moved (default: where the
+        /// command runs)
+        #[arg(hint = dir)]
+        paths: Vec<std::path::PathBuf>,
     },
 }
 
@@ -170,6 +183,37 @@ pub enum RemoteOp {
     },
     /// List configured remotes
     List,
+    /// Print a remote's URL
+    GetUrl {
+        /// The URL pushed to rather than the one fetched from
+        #[arg(long)]
+        push: bool,
+        /// Every URL rather than the first
+        #[arg(long)]
+        all: bool,
+        /// Remote name
+        #[arg(hint = "remote")]
+        name: String,
+    },
+    /// Change a remote's URL, as git's `remote set-url`: `<name> <newurl>
+    /// [<oldurl>]` puts `newurl` for the one URL, or for the one that
+    /// matches the pattern `oldurl`; `--add <name> <newurl>` adds one;
+    /// `--delete <name> <url>` drops each that matches the pattern `url`
+    SetUrl {
+        /// The URLs pushed to rather than those fetched from
+        #[arg(long)]
+        push: bool,
+        /// Add the URL
+        #[arg(long)]
+        add: bool,
+        /// Drop the URLs that match
+        #[arg(long)]
+        delete: bool,
+        /// The remote's name, then the URL, then the pattern of the URL
+        /// it replaces
+        #[arg(hint = none)]
+        words: Vec<String>,
+    },
     /// Drop a configured remote (refs/remotes/<name> are not touched)
     Remove {
         /// Remote name

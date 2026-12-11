@@ -1,7 +1,8 @@
 //! Revisions as git spells them.
 //!
-//! A revision is a full or shortened id or a ref name found through
-//! git's lookup order (`@` alone is `HEAD`), then any of:
+//! A revision is a full or shortened id, `FETCH_HEAD` (the object of
+//! the first line the last fetch wrote there), or a ref name found
+//! through git's lookup order (`@` alone is `HEAD`), then any of:
 //!
 //! - `<rev>~N`: N steps along first parents, one where N is left out
 //! - `<rev>^N`: the N-th parent, the first where N is left out; `^0` is
@@ -166,8 +167,8 @@ impl Repository {
     /// The remote-tracking branch `named` follows, as a full ref name:
     /// `named` is a branch, or a symbolic ref such as `HEAD` for the
     /// branch it is on. It is what `branch.<name>.remote` and
-    /// `branch.<name>.merge` say; where they say nothing, the branch of
-    /// the same name of the one remote that has such a branch.
+    /// `branch.<name>.merge` say, and none where they say nothing, as for
+    /// git: a script asks it to tell whether a branch follows one.
     pub fn upstream_of(&self, named: &str) -> Result<Option<String>, RepoError> {
         let branch = match self.branch_of(named)? {
             Some(short) => short.to_string(),
@@ -188,17 +189,7 @@ impl Repository {
                 remote => format!("refs/remotes/{remote}/{short}"),
             }));
         }
-        let follows = |name: &str| {
-            let rest = name.strip_prefix("refs/remotes/")?;
-            let (_, short) = rest.split_once('/')?;
-            (short == branch).then(|| name.to_owned())
-        };
-        let refs = self.list_refs()?;
-        let mut found = refs.iter().filter_map(|(name, ..)| follows(name));
-        match (found.next(), found.next()) {
-            (Some(only), None) => Ok(Some(only)),
-            _ => Ok(None),
-        }
+        Ok(None)
     }
 
     /// The non-suffix portion of `rev_parse`: full hex, or a ref name
@@ -235,6 +226,9 @@ impl Repository {
         {
             return Ok(Some(oid));
         }
+        if let Some(oid) = self.fetch_head(spec)? {
+            return Ok(Some(oid));
+        }
         for candidate in [
             spec.to_owned(),
             format!("refs/{spec}"),
@@ -260,5 +254,29 @@ impl Repository {
             return Ok(Some(oid));
         }
         Ok(None)
+    }
+
+    /// What `name` names where it is a FETCH_HEAD, `FETCH_HEAD` or that
+    /// of a workspace, `workspaces/<name>/FETCH_HEAD`: the object of its
+    /// first line, as git reads it; `None` where there is none.
+    fn fetch_head(&self, name: &str) -> Result<Option<ObjectId>, RepoError> {
+        let of_workspace = name
+            .strip_prefix("workspaces/")
+            .and_then(|rest| rest.strip_suffix("/FETCH_HEAD"))
+            .is_some_and(|ws| !ws.is_empty() && !ws.contains('/') && ws != "." && ws != "..");
+        if name != "FETCH_HEAD" && !(of_workspace && self.is_native()) {
+            return Ok(None);
+        }
+        let text = match std::fs::read(self.repo_dir.join(name)) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e.into()),
+        };
+        let hex = self.algo()?.hex_len();
+        let ends = text.get(hex).is_none_or(|b| b.is_ascii_whitespace());
+        match text.get(..hex).filter(|_| ends) {
+            Some(oid) => Ok(ObjectId::from_hex(oid).ok()),
+            None => Ok(None),
+        }
     }
 }

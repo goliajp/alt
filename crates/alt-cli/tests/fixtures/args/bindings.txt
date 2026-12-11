@@ -31,9 +31,9 @@ alt branch
 alt branch new
 {"subcommand":{"arguments":{"subcommand":null,"values":{"Branch":["6e616d65"],"json":["66616c7365"],"name":["6e6577"],"remotes":["66616c7365"]}},"name":"branch"},"values":{}}
 alt branch -d old -r
-{"subcommand":{"arguments":{"subcommand":null,"values":{"Branch":["64656c657465","72656d6f746573"],"delete":["6f6c64"],"json":["66616c7365"],"remotes":["74727565"]}},"name":"branch"},"values":{}}
+{"subcommand":{"arguments":{"subcommand":null,"values":{"Branch":["64656c657465","6e616d65","72656d6f746573"],"delete":["74727565"],"json":["66616c7365"],"name":["6f6c64"],"remotes":["74727565"]}},"name":"branch"},"values":{}}
 alt branch -rd old
-{"subcommand":{"arguments":{"subcommand":null,"values":{"Branch":["72656d6f746573","64656c657465"],"delete":["6f6c64"],"json":["66616c7365"],"remotes":["74727565"]}},"name":"branch"},"values":{}}
+{"subcommand":{"arguments":{"subcommand":null,"values":{"Branch":["72656d6f746573","64656c657465","6e616d65"],"delete":["74727565"],"json":["66616c7365"],"name":["6f6c64"],"remotes":["74727565"]}},"name":"branch"},"values":{}}
 alt switch -c topic --json
 {"subcommand":{"arguments":{"subcommand":null,"values":{"Switch":["637265617465","6e616d65","6a736f6e"],"create":["74727565"],"json":["74727565"],"name":["746f706963"]}},"name":"switch"},"values":{}}
 alt show
@@ -408,8 +408,8 @@ alt bisect run x --help
 {"subcommand":{"arguments":{"subcommand":{"arguments":{"subcommand":null,"values":{"Run":["636d64"],"cmd":["78","2d2d68656c70"]}},"name":"run"},"values":{}},"name":"bisect"},"values":{}}
 alt bisect run -x
 {"subcommand":{"arguments":{"subcommand":{"arguments":{"subcommand":null,"values":{"Run":["636d64"],"cmd":["2d78"]}},"name":"run"},"values":{}},"name":"bisect"},"values":{}}
-alt branch -d=x
-{"subcommand":{"arguments":{"subcommand":null,"values":{"Branch":["64656c657465"],"delete":["78"],"json":["66616c7365"],"remotes":["66616c7365"]}},"name":"branch"},"values":{}}
+alt branch -D x
+{"subcommand":{"arguments":{"subcommand":null,"values":{"Branch":["64656c6574655f666f726365","6e616d65"],"delete_force":["74727565"],"json":["66616c7365"],"name":["78"],"remotes":["66616c7365"]}},"name":"branch"},"values":{}}
 alt --workspace=w status --json
 {"subcommand":{"arguments":{"subcommand":null,"values":{"Status":["6a736f6e"],"json":["74727565"]}},"name":"status"},"values":{"Cli":["776f726b7370616365"]}}
 alt --workspace= status

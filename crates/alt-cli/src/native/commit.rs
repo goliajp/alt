@@ -110,7 +110,8 @@ impl NativeRepo<'_> {
             &opts.meta(None),
         )?;
         self.settle_state()?;
-        report_commit(&branch, commit, tree, json, out)
+        let dated = opts.by.date.is_some();
+        self.report_commit((&branch, commit, tree), dated, json, out)
     }
 
     /// `alt commit --validate`: run the pre-commit checks on what is staged
@@ -277,30 +278,6 @@ pub(super) fn parse_sig(line: &str) -> Res<Sig<'_>> {
         when: when.parse().map_err(|_| bad())?,
         tz,
     })
-}
-
-pub(super) fn report_commit(
-    branch: &str,
-    commit: ObjectId,
-    tree: ObjectId,
-    json: bool,
-    out: &mut impl Write,
-) -> Res<()> {
-    let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
-    if json {
-        use crate::json::Json;
-        crate::json::emit(
-            out,
-            vec![
-                ("branch", Json::str(short)),
-                ("commit", Json::str(commit.to_string())),
-                ("tree", Json::str(tree.to_string())),
-            ],
-        )?;
-    } else {
-        writeln!(out, "[{short}] {commit}")?;
-    }
-    Ok(())
 }
 
 #[cfg(test)]

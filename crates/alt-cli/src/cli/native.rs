@@ -46,27 +46,22 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
             // exit 1 when a check fails, like a refused commit
             return Ok(if repo.validate(args.json, out)? { 1 } else { 0 });
         }
-        Command::Commit(args) => {
-            let opts = crate::native::commit::CommitOptions::of(args);
-            if args.amend {
-                repo.amend(args.message.as_deref(), opts, args.json, out)?
-            } else {
-                let message = args.message.as_deref().unwrap_or_default();
-                repo.commit(message, opts, args.json, out)?
-            }
-        }
+        Command::Commit(args) => commit(repo, args, out)?,
         Command::Complete(args) => repo.complete(args, out)?,
+        Command::LsFiles(args) => repo.ls_files(args, out)?,
+        Command::SymbolicRef(args) => repo.symbolic_ref(args)?,
         Command::Prompt(args) => repo.prompt(args, out)?,
         Command::Status { args } => {
-            let shape = (args.json, args.porcelain.is_some());
-            repo.status_by(args.untracked(), shape, args.no_stat, out)?
+            let (view, paths) = (args.view(), &args.paths);
+            let asked = (args.no_stat, args.branch);
+            repo.status_by(args.untracked(), view, paths, asked, out)?
         }
         Command::Branch(_) => return super::worktree::run(repo, cmd, out),
         Command::Tag(tag) => repo.tag(
             tag.name.clone(),
             tag.rev.clone(),
             tag.delete.clone(),
-            tag.annotate,
+            (tag.annotate, tag.force),
             (!tag.message.is_empty()).then(|| tag.message.join("\n\n")),
             (tag.patterns().as_deref(), tag.json),
             out,
@@ -106,14 +101,48 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
                 repo.workspace_add(name, path, branch.as_deref(), *json, out)?
             }
             WorkspaceOp::List { porcelain } => repo.workspace_list(*porcelain, *json, out)?,
-            WorkspaceOp::Remove { name } => repo.workspace_remove(name, *json, out)?,
+            WorkspaceOp::Remove { name, force_remove } => {
+                repo.workspace_remove(name, *force_remove, *json, out)?
+            }
+            WorkspaceOp::Repair { paths } => repo.workspace_repair(paths)?,
         },
-        Command::Remote { op, json } => match op {
-            RemoteOp::Add { name, url } => repo.remote_add(name, url, *json, out)?,
-            RemoteOp::List => repo.remote_list(*json, out)?,
-            RemoteOp::Remove { name } => repo.remote_remove(name, *json, out)?,
+        Command::Remote { op, verbose, json } => match op {
+            None => repo.remote_names(*verbose, *json, out)?,
+            Some(RemoteOp::Add { name, url }) => repo.remote_add(name, url, *json, out)?,
+            Some(RemoteOp::List) => repo.remote_list(*json, out)?,
+            Some(RemoteOp::GetUrl { name, push, all }) => {
+                repo.remote_url(name, *push, *all, out)?
+            }
+            Some(RemoteOp::SetUrl {
+                push,
+                add,
+                delete,
+                words,
+            }) => repo.remote_set_url(&crate::native::SetUrl {
+                push: *push,
+                add: *add,
+                delete: *delete,
+                words,
+            })?,
+            Some(RemoteOp::Remove { name }) => repo.remote_remove(name, *json, out)?,
         },
-        Command::Fetch(args) => repo.fetch(&args.remote, &args.refspecs, args.json, out)?,
+        Command::Fetch(args) => {
+            let prune = match (args.prune, args.no_prune) {
+                (true, _) => Some(true),
+                (_, true) => Some(false),
+                _ => None,
+            };
+            let fetching = crate::native::Fetching {
+                remote: &args.remote,
+                refspecs: &args.refspecs,
+                prune,
+                json: args.json,
+                quiet: args.quiet,
+                head: false,
+                fetch_head: true,
+            };
+            repo.fetch(&fetching, out)?
+        }
         Command::LsRemote(args) => {
             let listed = crate::native::Listed {
                 heads: args.heads,
@@ -123,12 +152,7 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
             };
             repo.ls_remote(&args.remote, &listed, out)?
         }
-        Command::Push {
-            remote,
-            refspecs,
-            force,
-            json,
-        } => repo.push(remote, refspecs, *force, *json, out)?,
+        Command::Push(args) => repo.push(args, out)?,
         Command::Identity { op, json } => match op {
             IdentityOp::Init { principal } => {
                 repo.identity_init(principal.as_deref(), *json, out)?
@@ -200,4 +224,39 @@ fn run_sequence<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> 
         Command::Merge { args } => sequence::merge(repo, args, out),
         _ => Err("not a native command".into()),
     }
+}
+
+/// `alt commit`, with `-a` what changed in tracked files staged first.
+fn commit(
+    repo: &mut NativeRepo,
+    args: &crate::commit_args::Commit,
+    out: &mut dyn Write,
+) -> Res<()> {
+    let mut quiet = std::io::sink();
+    let mut out: &mut dyn Write = match args.quiet && !args.json {
+        true => &mut quiet,
+        false => out,
+    };
+    // what `-a` stages goes again where no commit is made, as
+    // git's index is left as it was
+    repo.index_kept_on_failure(|repo| {
+        if args.all {
+            let tracked = crate::worktree_args::Add {
+                paths: Vec::new(),
+                renormalize: false,
+                forced: false,
+                update: true,
+                all: false,
+                json: false,
+            };
+            repo.add_paths(&tracked, &mut std::io::sink())?;
+        }
+        let opts = crate::native::commit::CommitOptions::of(args);
+        if args.amend {
+            repo.amend(args.message.as_deref(), opts, args.json, &mut out)
+        } else {
+            let message = args.message.as_deref().unwrap_or_default();
+            repo.commit(message, opts, args.json, &mut out)
+        }
+    })
 }

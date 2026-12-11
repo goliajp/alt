@@ -87,10 +87,16 @@ impl NativeRepo<'_> {
         json: bool,
         out: &mut impl Write,
     ) -> Res<Box<dyn std::error::Error>> {
-        if json || self.stopped_cherry_pick()?.is_none() {
+        if json {
             let said = "nothing to commit: the index matches HEAD (use --allow-empty to record \
                         an empty commit)";
             return Ok(crate::machine::Failure::refusal("precondition_failed", said).into());
+        }
+        // git shows the status as `git commit` shows it, with its hints
+        if self.stopped_cherry_pick()?.is_none() {
+            self.status_by(None, status::View::Hinted, &[], (false, false), out)?;
+            out.flush()?;
+            return Ok(said::refused("", 1));
         }
         self.status(None, (false, false), out)?;
         out.flush()?;

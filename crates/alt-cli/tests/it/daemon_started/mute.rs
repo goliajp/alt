@@ -56,8 +56,11 @@ fn a_daemon_of_this_program_that_answers_nothing_is_stopped_by_the_command_that_
     let bin = programs(&dir, STARTED);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
     let mut stuck = mute(&dir, &alt_dir.join("daemon.sock"));
-    let declared =
-        declared(&bin).replacen(&std::process::id().to_string(), &stuck.id().to_string(), 1);
+    let declared = declared(&bin, &alt_dir).replacen(
+        &std::process::id().to_string(),
+        &stuck.id().to_string(),
+        1,
+    );
     std::fs::write(alt_dir.join("daemon.meta"), declared).unwrap();
     let timed = || {
         let began = Instant::now();
@@ -101,8 +104,11 @@ fn a_process_that_listens_in_the_place_of_this_programs_daemon_is_left_alone() {
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
     let mut listens = mute(&dir, &alt_dir.join("daemon.sock"));
     let mut named = sleeper();
-    let declared =
-        declared(&bin).replacen(&std::process::id().to_string(), &named.id().to_string(), 1);
+    let declared = declared(&bin, &alt_dir).replacen(
+        &std::process::id().to_string(),
+        &named.id().to_string(),
+        1,
+    );
     std::fs::write(alt_dir.join("daemon.meta"), declared).unwrap();
     let said = through_daemon(&bin, &root, &["rev-parse", "HEAD"]);
     assert_eq!(String::from_utf8_lossy(&said.stdout), head);
@@ -117,9 +123,10 @@ fn a_process_that_listens_in_the_place_of_this_programs_daemon_is_left_alone() {
     dir.ended();
 }
 
-/// The meta of the daemon of `bin` as the process `daemon` would write it.
-fn claimed_by(bin: &Path, daemon: u32) -> String {
-    declared(bin).replacen(&std::process::id().to_string(), &daemon.to_string(), 1)
+/// The meta of the daemon of `bin` serving `alt_dir` as the process
+/// `daemon` would write it.
+fn claimed_by(bin: &Path, alt_dir: &Path, daemon: u32) -> String {
+    declared(bin, alt_dir).replacen(&std::process::id().to_string(), &daemon.to_string(), 1)
 }
 
 /// Stopped, the daemon of this program is started in its place, and the
@@ -132,7 +139,11 @@ fn a_daemon_is_started_in_the_place_of_one_that_answered_nothing() {
     let bin = real_programs(&dir);
     let head = ok(alt(&root, &["rev-parse", "HEAD"]));
     let mut stuck = mute(&dir, &alt_dir.join("daemon.sock"));
-    std::fs::write(alt_dir.join("daemon.meta"), claimed_by(&bin, stuck.id())).unwrap();
+    std::fs::write(
+        alt_dir.join("daemon.meta"),
+        claimed_by(&bin, &alt_dir, stuck.id()),
+    )
+    .unwrap();
     let started = format!(
         "{UNANSWERED}process {} was stopped and another started\n",
         stuck.id()
@@ -198,7 +209,11 @@ fn a_daemon_that_answers_nothing_and_does_not_stop_is_left_no_queue_of_connectio
                   \x20       open(sys.argv[1] + '.counted%d' % told, 'w').write(str(waiting))\n\
                   time.sleep(600)";
     let mut stuck = listening(&dir, &sock, counts);
-    std::fs::write(alt_dir.join("daemon.meta"), claimed_by(&bin, stuck.id())).unwrap();
+    std::fs::write(
+        alt_dir.join("daemon.meta"),
+        claimed_by(&bin, &alt_dir, stuck.id()),
+    )
+    .unwrap();
     let stays = format!(
         "{UNANSWERED}process {} was sent SIGTERM and has not stopped\n",
         stuck.id()

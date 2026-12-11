@@ -109,7 +109,7 @@ fn what_cannot_be_reset_is_refused_as_git_refuses_it() {
     assert_eq!(said, "fatal: Cannot do hard reset with paths.\n");
     pair.same_failure(&["reset", "--soft", "--", "a"], 128);
     pair.assert_same_state();
-    fails(alt(&pair.alt, &["reset", "--soft", "--hard"]), 2);
+    fails(alt(&pair.alt, &["reset", "--soft", "--hard"]), 129);
 }
 
 #[test]

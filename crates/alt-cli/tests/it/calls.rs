@@ -74,8 +74,19 @@ impl Places<'_> {
         let said = call(alt, &self.there(place, &self.pair.alt, alt_tree), first);
         let git_said = call(git, &self.there(place, &self.pair.git, git_tree), &args[0]);
         let out = |o: &Output| placed(self.pair, &String::from_utf8_lossy(&o.stdout));
+        // a workspace's lines name it, a line git has no counterpart of
+        let alt_out = |o: &Output| {
+            let unnamed = out(o)
+                .split_inclusive('\n')
+                .filter(|l| !l.starts_with("name "))
+                .collect();
+            match first {
+                "workspace" => unnamed,
+                _ => out(o),
+            }
+        };
         let same = said.status.code() == git_said.status.code()
-            && (compared == "code" || out(&said) == out(&git_said));
+            && (compared == "code" || alt_out(&said) == out(&git_said));
         (!same).then(|| {
             format!(
                 "{line}\n  alt {:?} {:?}\n  git {:?} {:?}\n  alt said: {}",

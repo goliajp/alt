@@ -108,22 +108,24 @@ impl NativeRepo<'_> {
     }
 
     pub(in crate::native) fn ensure_writable(&mut self, verb: &str) -> Res<()> {
-        if self.caps.read_only {
-            return Err(crate::machine::Failure::refusal(
-                "capability_denied",
-                format!("capability denied: principal cannot {verb} (read-only)"),
-            )
-            .into());
-        }
+        self.ensure_not_read_only(verb)?;
         self.lock_workspace()?;
-        if self.caps.read_only {
-            return Err(crate::machine::Failure::refusal(
+        self.ensure_not_read_only(verb)?;
+        self.ensure_no_pending_recovery()
+    }
+
+    /// Fails where the principal may only read: what a command that
+    /// would `verb` is refused before it writes anything, and what a dry
+    /// run of it is refused for, though it writes nothing.
+    pub(in crate::native) fn ensure_not_read_only(&self, verb: &str) -> Res<()> {
+        match self.caps.read_only {
+            true => Err(crate::machine::Failure::refusal(
                 "capability_denied",
                 format!("capability denied: principal cannot {verb} (read-only)"),
             )
-            .into());
+            .into()),
+            false => Ok(()),
         }
-        self.ensure_no_pending_recovery()
     }
 
     /// Fails where an operation of this workspace was interrupted and is

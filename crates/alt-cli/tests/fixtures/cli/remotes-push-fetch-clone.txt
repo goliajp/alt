@@ -24,31 +24,27 @@ exit 0
 out| {"objects":0,"operation_ids":[],"refs":[],"remote":"origin","request_id":"<id32:4>","schema_version":1}
 $ [repo] alt push origin --json
 exit 0
-out| {"objects":5,"operation_ids":[],"pack_bytes":<volatile>,"refs":[{"name":"refs/heads/main","status":"ok"}],"remote":"origin","request_id":"<id32:5>","schema_version":1,"updated":true}
+out| {"objects":5,"operation_ids":["<id64:5>"],"pack_bytes":<volatile>,"refs":[{"name":"refs/heads/main","status":"ok"}],"remote":"origin","request_id":"<id32:6>","schema_version":1,"updated":true}
 $ [repo] alt push origin --json
 exit 0
-out| {"objects":0,"operation_ids":[],"pack_bytes":<volatile>,"refs":[{"name":"refs/heads/main","status":"up-to-date"}],"remote":"origin","request_id":"<id32:6>","schema_version":1,"updated":false}
+out| {"objects":0,"operation_ids":[],"pack_bytes":<volatile>,"refs":[{"name":"refs/heads/main","status":"up-to-date"}],"remote":"origin","request_id":"<id32:7>","schema_version":1,"updated":false}
 $ [repo] alt fetch origin --json
 exit 0
-out| {"objects":1,"operation_ids":["<id64:7>"],"pack_bytes":<volatile>,"refs":[{"local":"refs/remotes/origin/main","oid":"<id40:8>","old":null,"server":"refs/heads/main"}],"remote":"origin","request_id":"<id32:9>","schema_version":1}
+out| {"objects":1,"operation_ids":["<id64:8>"],"pack_bytes":<volatile>,"refs":[{"local":"refs/remotes/origin/main","oid":"<id40:9>","old":"<id40:9>","server":"refs/heads/main"}],"remote":"origin","request_id":"<id32:10>","schema_version":1}
 $ [repo] alt branch --json
 exit 0
-out| {"schema_version":1,"current":"main","branches":[{"name":"main","current":true,"oid":"<id40:8>"}]}
+out| {"schema_version":1,"current":"main","branches":[{"name":"main","current":true,"oid":"<id40:9>"}]}
 $ [repo] alt tag v1
 exit 0
 $ [repo] alt push origin refs/tags/v1:refs/tags/v1 --json
 exit 0
-out| {"objects":0,"operation_ids":[],"pack_bytes":<volatile>,"refs":[{"name":"refs/tags/v1","status":"ok"}],"remote":"origin","request_id":"<id32:10>","schema_version":1,"updated":true}
+out| {"objects":0,"operation_ids":[],"pack_bytes":<volatile>,"refs":[{"name":"refs/tags/v1","status":"ok"}],"remote":"origin","request_id":"<id32:11>","schema_version":1,"updated":true}
 $ alt clone <server> copy --json
 exit 0
-out| Initialized empty alt repository in copy/.alt
-out| added remote 'origin' → <server>
-out| fetch 'origin': 1 ref(s), <volatile> byte(s) of packfile
-out|          new  refs/heads/main -> refs/remotes/origin/main
-out| {"schema_version":1,"url":"<server>","dir":"copy","branch":"main","head":"<id40:8>"}
+out| {"schema_version":1,"url":"<server>","dir":"copy","branch":"main","head":"<id40:9>"}
 $ alt clone <server> copy --json
 exit 128
-err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"copy/.alt already exists","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
+err| {"error":{"details":{"diagnostics":{"encoding":"utf-8","text":"fatal: destination path 'copy' already exists and is not an empty directory.\n","truncated":false},"operation_ids":[]},"kind":"refused_as_said","message":"destination path 'copy' already exists and is not an empty directory.","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
 $ [copy] alt status --json
 exit 0
 out| {"schema_version":2,"branch":"main","principal":{"kind":"human","id":"json-test","session":null},"staged":[],"unstaged":[],"untracked":[],"unmerged":[],"operation":null,"clean":true}
@@ -61,35 +57,35 @@ $ [copy] alt commit -m second
 exit 0
 $ [copy] alt push origin --json
 exit 0
-out| {"objects":3,"operation_ids":[],"pack_bytes":<volatile>,"refs":[{"name":"refs/heads/main","status":"ok"}],"remote":"origin","request_id":"<id32:11>","schema_version":1,"updated":true}
+out| {"objects":3,"operation_ids":["<id64:12>"],"pack_bytes":<volatile>,"refs":[{"name":"refs/heads/main","status":"ok"}],"remote":"origin","request_id":"<id32:13>","schema_version":1,"updated":true}
 $ [repo] alt fetch origin --json
 exit 0
-out| {"objects":1,"operation_ids":["<id64:12>"],"pack_bytes":<volatile>,"refs":[{"local":"refs/remotes/origin/main","oid":"<id40:13>","old":"<id40:8>","server":"refs/heads/main"}],"remote":"origin","request_id":"<id32:14>","schema_version":1}
+out| {"objects":1,"operation_ids":["<id64:14>"],"pack_bytes":<volatile>,"refs":[{"local":"refs/remotes/origin/main","oid":"<id40:15>","old":"<id40:9>","server":"refs/heads/main"}],"remote":"origin","request_id":"<id32:16>","schema_version":1}
 $ [repo] alt fetch origin --json
 exit 0
-out| {"objects":1,"operation_ids":[],"pack_bytes":<volatile>,"refs":[{"local":"refs/remotes/origin/main","oid":"<id40:13>","old":"<id40:13>","server":"refs/heads/main"}],"remote":"origin","request_id":"<id32:15>","schema_version":1}
+out| {"objects":1,"operation_ids":[],"pack_bytes":<volatile>,"refs":[{"local":"refs/remotes/origin/main","oid":"<id40:15>","old":"<id40:15>","server":"refs/heads/main"}],"remote":"origin","request_id":"<id32:17>","schema_version":1}
 $ [repo] alt branch --json
 exit 0
-out| {"schema_version":1,"current":"main","branches":[{"name":"main","current":true,"oid":"<id40:8>"}]}
+out| {"schema_version":1,"current":"main","branches":[{"name":"main","current":true,"oid":"<id40:9>"}]}
 $ [repo] alt add .
 exit 0
 $ [repo] alt commit -m diverged
 exit 0
 $ [repo] alt push origin --json
-exit 75
-err| {"error":{"details":{"operation_ids":[]},"kind":"result_unknown","message":"non-fast-forward push to 'refs/heads/main'; pass -f to override","next_action":"Query the request and its operations before attempting another write","operation_id":null,"outcome":"unknown","request_id":"<id32:16>","retryable":false},"schema_version":1}
+exit 1
+err| {"error":{"details":{"command_output":{"encoding":"utf-8","text":"{\"schema_version\":1,\"remote\":\"origin\",\"objects\":0,\"pack_bytes\":0,\"refs\":[{\"name\":\"refs/heads/main\",\"status\":\"rejected\",\"reason\":\"non-fast-forward\"}],\"updated\":false}\n","truncated":false},"operation_ids":[]},"kind":"precondition_failed","message":"failed to push some refs to '<server>'","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:18>","retryable":false},"schema_version":1}
 $ [repo] alt push origin -f --json
 exit 0
-out| {"objects":3,"operation_ids":[],"pack_bytes":<volatile>,"refs":[{"name":"refs/heads/main","status":"ok"}],"remote":"origin","request_id":"<id32:17>","schema_version":1,"updated":true}
+out| {"objects":3,"operation_ids":["<id64:19>"],"pack_bytes":<volatile>,"refs":[{"name":"refs/heads/main","status":"ok"}],"remote":"origin","request_id":"<id32:20>","schema_version":1,"updated":true}
 $ [repo] alt push origin nonesuch --json
 exit 75
-err| {"error":{"details":{"operation_ids":[]},"kind":"result_unknown","message":"local ref 'refs/heads/nonesuch' does not exist","next_action":"Query the request and its operations before attempting another write","operation_id":null,"outcome":"unknown","request_id":"<id32:18>","retryable":false},"schema_version":1}
+err| {"error":{"details":{"operation_ids":[]},"kind":"result_unknown","message":"local ref 'refs/heads/nonesuch' does not exist","next_action":"Query the request and its operations before attempting another write","operation_id":null,"outcome":"unknown","request_id":"<id32:21>","retryable":false},"schema_version":1}
 $ [repo] alt fetch origin refs/heads/nonesuch --json
-exit 75
-err| {"error":{"details":{"operation_ids":[]},"kind":"result_unknown","message":"malformed refspec 'refs/heads/nonesuch': missing ':'","next_action":"Query the request and its operations before attempting another write","operation_id":null,"outcome":"unknown","request_id":"<id32:19>","retryable":false},"schema_version":1}
+exit 128
+err| {"error":{"details":{"diagnostics":{"encoding":"utf-8","text":"fatal: couldn't find remote ref refs/heads/nonesuch\n","truncated":false},"operation_ids":[]},"kind":"refused_as_said","message":"couldn't find remote ref refs/heads/nonesuch","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:22>","retryable":false},"schema_version":1}
 $ [repo] alt branch -d origin/main -r --json
 exit 0
-out| {"command_output":{"encoding":"utf-8","text":"deleted branch 'origin/main'\n","truncated":false},"operation_ids":["<id64:20>"],"request_id":"<id32:21>","schema_version":1}
+out| {"command_output":{"encoding":"utf-8","text":"Deleted remote-tracking branch origin/main (was <short7:25>).\n","truncated":false},"operation_ids":["<id64:23>"],"request_id":"<id32:24>","schema_version":1}
 $ [repo] alt op-log -n 4 --json
 exit 0
-out| {"schema_version":1,"ops":[{"id":"<id64:20>","request_id":"<id32:21>","timestamp_ms":<digits>,"principal":{"kind":"human","id":"json-test","session":null},"verb":"branch","ref_changes":[{"name":"refs/remotes/origin/main","old":"<id40:13>","new":null}],"workspace":{"name":"default","instance":"<id64:22>"},"inverse_of":null},{"id":"<id64:23>","request_id":"<id32:24>","timestamp_ms":<digits>,"principal":{"kind":"human","id":"json-test","session":null},"verb":"commit","ref_changes":[{"name":"refs/heads/main","old":"<id40:8>","new":"<id40:25>"},{"name":"refs/notes/alt/meta","old":"<id40:26>","new":"<id40:27>"}],"workspace":{"name":"default","instance":"<id64:22>"},"inverse_of":null},{"id":"<id64:28>","request_id":"<id32:29>","timestamp_ms":<digits>,"principal":{"kind":"human","id":"json-test","session":null},"verb":"add","ref_changes":null,"recovery":{"phase":"completed","prepared":"<id64:30>"}},{"id":"<id64:30>","request_id":"<id32:29>","timestamp_ms":<digits>,"principal":{"kind":"human","id":"json-test","session":null},"verb":"add","ref_changes":null,"recovery":{"phase":"prepared","before":"<id64:31>","after":"<id64:32>","workspace":{"name":"default","instance":"<id64:22>"}}}]}
+out| {"schema_version":1,"ops":[{"id":"<id64:23>","request_id":"<id32:24>","timestamp_ms":<digits>,"principal":{"kind":"human","id":"json-test","session":null},"verb":"branch","ref_changes":[{"name":"refs/remotes/origin/main","old":"<id40:25>","new":null}],"workspace":{"name":"default","instance":"<id64:26>"},"inverse_of":null},{"id":"<id64:19>","request_id":"<id32:20>","timestamp_ms":<digits>,"principal":{"kind":"human","id":"json-test","session":null},"verb":"push","ref_changes":[{"name":"refs/remotes/origin/main","old":"<id40:15>","new":"<id40:25>"}],"workspace":{"name":"default","instance":"<id64:26>"},"inverse_of":null},{"id":"<id64:27>","request_id":"<id32:28>","timestamp_ms":<digits>,"principal":{"kind":"human","id":"json-test","session":null},"verb":"commit","ref_changes":[{"name":"refs/heads/main","old":"<id40:9>","new":"<id40:25>"},{"name":"refs/notes/alt/meta","old":"<id40:29>","new":"<id40:30>"}],"workspace":{"name":"default","instance":"<id64:26>"},"inverse_of":null},{"id":"<id64:31>","request_id":"<id32:32>","timestamp_ms":<digits>,"principal":{"kind":"human","id":"json-test","session":null},"verb":"add","ref_changes":null,"recovery":{"phase":"completed","prepared":"<id64:33>"}}]}

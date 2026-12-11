@@ -104,6 +104,10 @@ impl Entry<'_> {
                 text(short.unwrap_or(&self.name))
             }
             "HEAD" => text(if self.current { "*" } else { " " }),
+            "symref" => Ok(match self.repo.symbolic_target(&self.name)? {
+                Some(target) => target.to_vec(),
+                None => Vec::new(),
+            }),
             _ => match self.object()? {
                 Some(object) => self.of_object(field, &self.oid, object),
                 None => Err(format!("missing object {} for {}", self.oid, self.name).into()),

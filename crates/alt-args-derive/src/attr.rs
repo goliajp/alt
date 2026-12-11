@@ -30,6 +30,23 @@ impl Entry {
         }
     }
 
+    /// The version text `version` gives, as an expression: the version
+    /// of the package for `version` alone or `version = true`, none for
+    /// `version = false`, and any other value as it is written.
+    pub(crate) fn version(&self) -> Result<String, Error> {
+        let package = "::core::env!(\"CARGO_PKG_VERSION\")";
+        Ok(match self.enabled() {
+            Ok(true) => package.to_owned(),
+            Ok(false) => "\"\"".to_owned(),
+            Err(_) => self
+                .value
+                .iter()
+                .cloned()
+                .collect::<TokenStream>()
+                .to_string(),
+        })
+    }
+
     pub(crate) fn string(&self) -> Result<String, Error> {
         match self.value.as_slice() {
             [TokenTree::Literal(literal)] => {

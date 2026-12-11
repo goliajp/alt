@@ -188,6 +188,30 @@ fn a_scan_limited_to_a_path_inside_a_repository_of_its_own_finds_the_repository(
     );
 }
 
+/// A directory holding an alt repository of its own, or the `.alt` file
+/// of a workspace of one, is one untracked path, as one holding a `.git`
+/// is for git: even with nothing else in it, and never looked into.
+#[test]
+fn a_directory_holding_an_alt_repository_of_its_own_is_one_untracked_path() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = dir.path();
+    tree(root);
+    write(root, "store/.alt/HEAD", "ref: refs/heads/main\n");
+    write(root, "marked/.alt", "/elsewhere\nwt\n");
+    write(root, "marked/deep/file.txt", "the other repository's\n");
+    for untracked in [Untracked::Normal, Untracked::All] {
+        let found = scanned(root, untracked);
+        for one in ["store/", "marked/"] {
+            assert!(found.contains(&one.to_owned()), "{untracked:?}: {found:?}");
+            let inside = |p: &&String| p.starts_with(one) && p.as_str() != one;
+            assert!(
+                !found.iter().any(|p| inside(&p)),
+                "{untracked:?}: {found:?}"
+            );
+        }
+    }
+}
+
 /// A directory a command makes in the tree to ask the file system in is
 /// no part of the tree while its note tells of it: a scan by another
 /// process passes over it. What has such a name and no note is the

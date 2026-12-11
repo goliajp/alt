@@ -124,7 +124,11 @@ fn a_branch_takes_another_name_with_the_head_on_it() {
         ok(alt(&pair.alt, &["config", "branch.final.merge"])),
         "refs/heads/x\n"
     );
-    fails(alt(&pair.alt, &["config", "branch.last.remote"]), 128);
+    // a key that is not set: nothing said, and 1, as git has it
+    assert_eq!(
+        fails(alt(&pair.alt, &["config", "branch.last.remote"]), 1),
+        ""
+    );
 }
 
 #[test]

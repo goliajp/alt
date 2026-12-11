@@ -102,7 +102,7 @@ impl NativeRepo<'_> {
         name: Option<String>,
         rev: Option<String>,
         delete: Option<String>,
-        annotate: bool,
+        (annotate, force): (bool, bool),
         message: Option<String>,
         (list, json): (Option<&[String]>, bool),
         out: &mut impl Write,
@@ -113,15 +113,22 @@ impl NativeRepo<'_> {
         match (name, delete) {
             (_, Some(target)) => self.delete_tag(&target, out),
             (Some(new), None) => {
-                if annotate {
-                    let msg = message.ok_or("annotated tag (-a) needs a message (-m \"…\")")?;
-                    self.create_annotated_tag(&new, rev.as_deref(), &msg)
-                } else if let Some(msg) = message {
-                    // git treats `-m` without `-a` as implicit `-a`.
-                    self.create_annotated_tag(&new, rev.as_deref(), &msg)
-                } else {
-                    self.create_tag(&new, rev.as_deref())
+                self.ensure_tag_name(&new)?;
+                let full = format!("refs/tags/{new}");
+                let was = self.store.refs.get(&full).cloned();
+                if was.is_some() && !force {
+                    return Err(settings::fatal(format!("tag '{new}' already exists")));
                 }
+                let target = self.tagged(rev.as_deref())?;
+                // git takes `-m` without `-a` for `-a`
+                let tagged = match (annotate, message) {
+                    (true, None) => {
+                        return Err("annotated tag (-a) needs a message (-m \"…\")".into());
+                    }
+                    (_, Some(msg)) => self.store_tag(&new, target, &msg)?,
+                    (false, None) => target,
+                };
+                self.place_tag(&new, was, tagged, out)
             }
             (None, None) => self.list_tags(&[], json, out),
         }
@@ -171,21 +178,31 @@ impl NativeRepo<'_> {
         found.ok_or_else(nothing)
     }
 
-    fn create_tag(&mut self, name: &str, rev: Option<&str>) -> Res<()> {
-        self.ensure_tag_name(name)?;
-        let full = format!("refs/tags/{name}");
-        if self.store.refs.get(&full).is_some() {
-            return Err(settings::fatal(format!("tag '{name}' already exists")));
+    /// Points the tag `name` at `tagged`; where it pointed elsewhere,
+    /// says so as git does.
+    fn place_tag(
+        &mut self,
+        name: &str,
+        was: Option<RefTarget>,
+        tagged: ObjectId,
+        out: &mut impl Write,
+    ) -> Res<()> {
+        let new = RefTarget::Oid(tagged);
+        if was.as_ref() == Some(&new) {
+            return Ok(());
         }
-        let target = self.tagged(rev)?;
-        self.commit_refs_only(
-            "tag",
-            &[RefChange {
-                name: full,
-                old: None,
-                new: Some(RefTarget::Oid(target)),
-            }],
-        )?;
+        let full = format!("refs/tags/{name}");
+        let before = self.store.refs.resolve(&full)?;
+        let change = RefChange {
+            name: full,
+            old: was,
+            new: Some(new),
+        };
+        self.commit_refs_only("tag", &[change])?;
+        if let Some(before) = before {
+            let short = self.store.odb.abbrev()?.of(&before)?;
+            writeln!(out, "Updated tag '{name}' (was {short})")?;
+        }
         Ok(())
     }
 
@@ -207,32 +224,6 @@ impl NativeRepo<'_> {
             let short = self.store.odb.abbrev()?.of(&was)?;
             writeln!(out, "Deleted tag '{name}' (was {short})")?;
         }
-        Ok(())
-    }
-
-    /// `alt tag -a <name> -m <msg> [<rev>]`. Creates an annotated tag:
-    /// builds a git-canonical tag object (`object` + `type` + `tag` +
-    /// `tagger` + message), stores it under its sha1, and points
-    /// `refs/tags/<name>` at the tag object's oid (not the underlying
-    /// commit's). Unlike a lightweight tag, the ref target is a tag
-    /// object reachable via `cat-file -p`.
-    fn create_annotated_tag(&mut self, name: &str, rev: Option<&str>, message: &str) -> Res<()> {
-        self.ensure_tag_name(name)?;
-        let full = format!("refs/tags/{name}");
-        if self.store.refs.get(&full).is_some() {
-            return Err(settings::fatal(format!("tag '{name}' already exists")));
-        }
-        let target = self.tagged(rev)?;
-        let tag_oid = self.store_tag(name, target, message)?;
-
-        self.commit_refs_only(
-            "tag",
-            &[RefChange {
-                name: full,
-                old: None,
-                new: Some(RefTarget::Oid(tag_oid)),
-            }],
-        )?;
         Ok(())
     }
 }

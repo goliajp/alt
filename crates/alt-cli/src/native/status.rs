@@ -4,7 +4,31 @@ use alt_worktree::Untracked;
 
 use super::*;
 
+mod header;
+mod long;
 mod porcelain;
+mod within;
+
+use std::collections::BTreeMap;
+
+use long::{Shown, render_status};
+
+/// How `status` shows what it finds.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum View {
+    /// sections, as `git status` has them
+    Long,
+    /// the stable JSON schema
+    Json,
+    /// two letters for each path and its name from the root, as git's
+    /// first porcelain format has them
+    Porcelain,
+    /// the same, its names from where the command runs, as `git status -s`
+    Short,
+    /// the long view with git's hints, as `git commit` shows it where
+    /// there is nothing to commit
+    Hinted,
+}
 
 impl NativeRepo<'_> {
     /// The mode named `given`, or without one what `status.showUntrackedFiles`
@@ -41,20 +65,34 @@ impl NativeRepo<'_> {
         shape: (bool, bool),
         out: &mut impl Write,
     ) -> Res<()> {
-        self.status_by(untracked, shape, false, out)
+        let view = match shape {
+            (true, _) => View::Json,
+            (false, true) => View::Porcelain,
+            (false, false) => View::Long,
+        };
+        self.status_by(untracked, view, &[], (false, false), out)
     }
 
-    /// [`status`](Self::status); with `reread`, of every tracked file as
-    /// it is read now, whatever its stat was last recorded with.
+    /// [`status`](Self::status), shown as `view` has it, of the paths
+    /// `given` or the whole tree where none are; with `reread`, of every
+    /// tracked file as it is read now, whatever its stat was last
+    /// recorded with; with `branch`, the short views after a line for the
+    /// branch, as git's.
     pub fn status_by(
         &self,
         untracked: Option<&str>,
-        (json, porcelain): (bool, bool),
-        reread: bool,
+        view: View,
+        given: &[String],
+        (reread, branch_line): (bool, bool),
         out: &mut impl Write,
     ) -> Res<()> {
+        let json = view == View::Json;
         let untracked = self.untracked_mode(untracked)?;
-        let branch = self.head_branch()?;
+        let detached = self.detached_head();
+        let branch = match detached {
+            Some(_) => String::new(),
+            None => self.head_branch()?,
+        };
         let state = match reread {
             true => self.tree_state_reread(untracked)?,
             false => self.tree_state(untracked)?,
@@ -62,9 +100,12 @@ impl NativeRepo<'_> {
         if !json {
             say_unwatched(&self.root);
         }
-        let conflicts = state.conflicts();
-        let unmerged: std::collections::BTreeSet<BString> = conflicts.keys().cloned().collect();
+        let mut conflicts = state.conflicts();
         let mut st = state.status();
+        if !given.is_empty() {
+            self.status_within(given, &mut st, &mut conflicts)?;
+        }
+        let unmerged: std::collections::BTreeSet<BString> = conflicts.keys().cloned().collect();
         // unmerged paths are reported in their own section, not as
         // staged/unstaged/untracked noise driven by the missing stage-0 entry
         st.staged.retain(|(p, _)| !unmerged.contains(p));
@@ -72,12 +113,10 @@ impl NativeRepo<'_> {
         st.untracked.retain(|p| !unmerged.contains(p));
 
         let short = branch.strip_prefix("refs/heads/").unwrap_or(&branch);
-        if porcelain {
-            return self.status_porcelain(out, &st, &conflicts);
-        }
         if json {
             let operation = self.operation()?;
             let who = &self.id.principal;
+            let short = detached.is_none().then_some(short);
             return render_status_json(out, short, who, &st, &unmerged, operation.as_ref());
         }
         // as git shows them: from where the command was run, unless
@@ -88,9 +127,66 @@ impl NativeRepo<'_> {
             Some(Ok(false)) => "",
             _ => self.prefix.as_str(),
         };
-        writeln!(out, "On branch {short}")?;
+        if branch_line && matches!(view, View::Porcelain | View::Short) {
+            self.branch_header(short, detached.is_some(), out)?;
+        }
+        match view {
+            View::Porcelain => return self.status_porcelain(out, "", &st, &conflicts),
+            View::Short => return self.status_porcelain(out, prefix, &st, &conflicts),
+            View::Long | View::Json | View::Hinted => {}
+        }
+        self.say_head(detached, (branch.as_str(), view), out)?;
         let quote = settings.get_bool("core", None, "quotepath").transpose()?;
-        render_status(out, prefix, quote.unwrap_or(true), &st, &conflicts)
+        let renamed = self.renamed_among(&st)?;
+        let shown = Shown {
+            prefix,
+            quote: quote.unwrap_or(true),
+            hinted: view == View::Hinted,
+        };
+        render_status(out, &shown, &st, &renamed, &conflicts)
+    }
+
+    /// The head of the long status: the branch HEAD is on, with how it
+    /// stands beside its upstream, or where HEAD is on no branch.
+    fn say_head(
+        &self,
+        detached: Option<ObjectId>,
+        (branch, view): (&str, View),
+        out: &mut impl Write,
+    ) -> Res<()> {
+        let Some(head) = detached else {
+            let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
+            writeln!(out, "On branch {short}")?;
+            let Some(ours) = self.store.refs.resolve(branch)? else {
+                return Ok(());
+            };
+            if let Some(said) = self.tracking_said(short, ours, view == View::Long)? {
+                writeln!(out, "{said}")?;
+            }
+            return Ok(());
+        };
+        match self.detached_from(head)? {
+            Some((from, true)) => writeln!(out, "HEAD detached at {from}")?,
+            Some((from, false)) => writeln!(out, "HEAD detached from {from}")?,
+            None => writeln!(out, "Not currently on any branch.")?,
+        }
+        Ok(())
+    }
+
+    /// The staged renames both of whose paths `st` holds, by the new path:
+    /// a rename only one path of which is shown is shown as git shows it,
+    /// as a file added or deleted.
+    fn renamed_among(&self, st: &alt_worktree::Status) -> Res<BTreeMap<BString, BString>> {
+        let staged = |kind: ChangeKind| st.staged.iter().any(|(_, staged)| *staged == kind);
+        if !(staged(ChangeKind::Added) && staged(ChangeKind::Deleted)) {
+            return Ok(BTreeMap::new());
+        }
+        let has = |path: &BString| st.staged.iter().any(|(staged, _)| staged == path);
+        let renames = self.staged_renames()?.into_iter();
+        Ok(renames
+            .filter(|(old, new)| has(old) && has(new))
+            .map(|(old, new)| (new, old))
+            .collect())
     }
 }
 
@@ -107,88 +203,19 @@ fn say_unwatched(root: &std::path::Path) {
     }
 }
 
-/// One path of `status` after its `mark`: the bytes of its name as they
-/// are, or quoted as git quotes them.
-fn path_line(out: &mut impl Write, mark: &str, shown: &[u8], quote: bool) -> Res<()> {
-    write!(out, "\t{mark}")?;
-    crate::quote::write_path(out, shown, quote)?;
-    Ok(out.write_all(b"\n")?)
-}
-
-/// The long form of `status`: its paths as they are named from `prefix`,
-/// the conflicted ones after the staged ones, as for git.
-fn render_status(
-    out: &mut impl Write,
-    prefix: &str,
-    quote: bool,
-    st: &alt_worktree::Status,
-    conflicts: &std::collections::BTreeMap<BString, u8>,
-) -> Res<()> {
-    let shown = |p: &BString| pathspec::shown_from(prefix, p);
-    let mark = |k: ChangeKind| match k {
-        ChangeKind::Added => "new file:   ",
-        ChangeKind::Modified => "modified:   ",
-        ChangeKind::Deleted => "deleted:    ",
-        ChangeKind::TypeChanged => "typechange: ",
-    };
-    if !st.staged.is_empty() {
-        writeln!(out, "Changes to be committed:")?;
-        for (p, k) in &st.staged {
-            path_line(out, mark(*k), &shown(p), quote)?;
-        }
-    }
-    if !conflicts.is_empty() {
-        writeln!(out, "Unmerged paths:")?;
-        for (p, stages) in conflicts {
-            path_line(out, conflict_mark(*stages), &shown(p), quote)?;
-        }
-    }
-    if !st.unstaged.is_empty() {
-        writeln!(out, "Changes not staged for commit:")?;
-        for (p, k) in &st.unstaged {
-            path_line(out, mark(*k), &shown(p), quote)?;
-        }
-    }
-    if !st.untracked.is_empty() {
-        writeln!(out, "Untracked files:")?;
-        for p in &st.untracked {
-            path_line(out, "", &shown(p), quote)?;
-        }
-    }
-    let changed = st.staged.len() + st.unstaged.len() + st.untracked.len();
-    if conflicts.is_empty() && changed == 0 {
-        writeln!(out, "nothing to commit, working tree clean")?;
-    }
-    Ok(())
-}
-
-/// What git calls a conflicted path by the stages the index has for it:
-/// 1 for the base, 2 for ours, 4 for theirs. Padded to one width, as the
-/// marks of the other sections are to theirs.
-fn conflict_mark(stages: u8) -> &'static str {
-    match stages {
-        1 => "both deleted:    ",
-        2 => "added by us:     ",
-        3 => "deleted by them: ",
-        4 => "added by them:   ",
-        5 => "deleted by us:   ",
-        6 => "both added:      ",
-        _ => "both modified:   ",
-    }
-}
-
 /// Renders `status` as the stable JSON schema (version 2):
 /// `{schema_version, branch, principal:{kind,id,session?}, staged:[…],
 /// unstaged:[…], untracked:[…], unmerged:[…], clean}`. `change` ∈
 /// `added`/`modified`/`deleted`/`typechange`; version 1 had no
 /// `typechange` and reported such a path as `modified`. A path that is
 /// not UTF-8 has its bytes in hex beside it: as `path_bytes` in an entry,
-/// in `untracked_bytes` and `unmerged_bytes` by its place in the list. `principal` is
+/// in `untracked_bytes` and `unmerged_bytes` by its place in the list.
+/// `branch` is null where HEAD is on no branch. `principal` is
 /// the structured actor, so an agent can self-check "who am I to this
 /// repo" via the same machine-first surface it uses for everything else.
 fn render_status_json(
     out: &mut impl Write,
-    branch: &str,
+    branch: Option<&str>,
     principal: &Principal,
     st: &alt_worktree::Status,
     unmerged: &std::collections::BTreeSet<BString>,
@@ -218,7 +245,7 @@ fn render_status_json(
         && st.untracked.is_empty();
     let mut doc = vec![
         ("schema_version", Json::Num(2)),
-        ("branch", Json::str(branch)),
+        ("branch", branch.map_or(Json::Null, Json::str)),
         ("principal", principal_json(principal)),
         ("staged", entries(&st.staged)),
         ("unstaged", entries(&st.unstaged)),

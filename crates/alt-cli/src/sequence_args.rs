@@ -121,6 +121,9 @@ pub struct Tag {
     /// message + tagger ident, instead of a bare ref).
     #[arg(short = 'a', long)]
     pub annotate: bool,
+    /// Put the tag where it is asked though one of its name is there
+    #[arg(short = 'f', long, id = "tag_force")]
+    pub force: bool,
     /// Annotated-tag message. Required when `-a` is set. Given more
     /// than once, each is a paragraph of its own.
     #[arg(short = 'm', long, hint = none)]

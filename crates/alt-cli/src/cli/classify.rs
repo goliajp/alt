@@ -5,6 +5,9 @@ use super::*;
 /// Whether a command runs against the native `.alt` store (vs the git layer or
 /// repo creation). `init` is neither — it creates a fresh repo.
 pub fn is_native(cmd: &Command) -> bool {
+    if let Command::SymbolicRef(args) = cmd {
+        return args.writes();
+    }
     matches!(
         cmd,
         Command::Task { .. }
@@ -14,6 +17,7 @@ pub fn is_native(cmd: &Command) -> bool {
             | Command::Add { .. }
             | Command::Commit(_)
             | Command::Status { .. }
+            | Command::LsFiles(_)
             | Command::Branch { .. }
             | Command::Tag { .. }
             | Command::CherryPick { .. }
@@ -38,7 +42,7 @@ pub fn is_native(cmd: &Command) -> bool {
             | Command::Remote { .. }
             | Command::Fetch(_)
             | Command::LsRemote(_)
-            | Command::Push { .. }
+            | Command::Push(_)
             | Command::Identity { .. }
             | Command::OpLog { .. }
             | Command::Verify { .. }
@@ -117,7 +121,7 @@ pub fn mutates_command(cmd: &Command) -> bool {
         return matches!(
             cmd,
             Command::Init(_)
-                | Command::Clone { .. }
+                | Command::Clone(_)
                 | Command::Import { .. }
                 | Command::Intake { .. }
                 | Command::Export { .. }
@@ -128,14 +132,17 @@ pub fn mutates_command(cmd: &Command) -> bool {
 
 /// Whether a native command writes: all of them do but the pure reads.
 fn native_mutates(cmd: &Command) -> bool {
-    if let Command::Stash(args) = cmd {
-        return !args.reads();
+    match cmd {
+        Command::Stash(args) => return !args.reads(),
+        Command::Branch(args) => return !args.lists(),
+        _ => {}
     }
     !matches!(
         cmd,
         Command::Request { .. }
             | Command::Operation { .. }
             | Command::Status { .. }
+            | Command::LsFiles(_)
             | Command::Diff { .. }
             | Command::OpLog { .. }
             | Command::Verify { .. }
@@ -143,11 +150,6 @@ fn native_mutates(cmd: &Command) -> bool {
             | Command::Complete(_)
             | Command::Prompt(_)
             | Command::Commit(crate::commit_args::Commit { validate: true, .. })
-            | Command::Branch(crate::branch_args::Branch {
-                name: None,
-                delete: None,
-                ..
-            })
             | Command::Tag(crate::sequence_args::Tag {
                 name: None,
                 delete: None,
@@ -155,12 +157,13 @@ fn native_mutates(cmd: &Command) -> bool {
             })
             | Command::Tag(crate::sequence_args::Tag { list: true, .. })
             | Command::LsRemote(_)
+            | Command::Push(crate::branch_args::Push { dry_run: true, .. })
             | Command::Workspace {
                 op: WorkspaceOp::List { .. },
                 ..
             }
             | Command::Remote {
-                op: RemoteOp::List,
+                op: None | Some(RemoteOp::List | RemoteOp::GetUrl { .. }),
                 ..
             }
             | Command::Identity {

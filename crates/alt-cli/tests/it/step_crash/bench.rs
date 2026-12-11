@@ -204,7 +204,7 @@ fn killed_everywhere(
     restore(&began, &repo);
     let before = bench.shape();
     // all it says is that it found nothing to write
-    let nothing = |o: &Output| said(o).starts_with("fatal: branch 'no-such-branch' not found\n");
+    let nothing = |o: &Output| said(o).starts_with("error: branch 'no-such-branch' not found\n");
 
     let list = bench.kept("points");
     let _ = std::fs::remove_file(&list);

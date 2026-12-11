@@ -1,12 +1,12 @@
 //! Generated trait implementations.
 
-use crate::field::{ArgField, Hint, Member, Preset, Shape, kebab};
+use crate::field::{self, ArgField, Hint, Member, Preset, Shape, kebab};
 use crate::parse::{Data, Field, Input, Shape as VariantShape, text};
 use proc_macro::Span;
 
 use crate::describe::{
-    HELP_SUBCOMMAND, HIDDEN, Named, command, items, lines, long, one, quote, short, table, three,
-    two,
+    HELP_SUBCOMMAND, HIDDEN, Named, SUBCOMMAND_OPTIONAL, command, items, lines, long, one, quote,
+    short, table, three, two,
 };
 use crate::{Error, attr};
 
@@ -119,6 +119,8 @@ struct Members {
     values: String,
     /// the part that describes the subcommands, if there is a field of them
     subcommand: Option<usize>,
+    /// whether the field of the subcommands is an `Option`
+    subcommand_optional: bool,
     /// whether another type's arguments are spliced in
     flattened: bool,
 }
@@ -128,6 +130,7 @@ fn members(fields: &[Field], named: &mut Named) -> Result<Members, Error> {
         items: Vec::new(),
         values: String::new(),
         subcommand: None,
+        subcommand_optional: false,
         flattened: false,
     };
     for field in fields {
@@ -135,8 +138,14 @@ fn members(fields: &[Field], named: &mut Named) -> Result<Members, Error> {
         let value = match Member::parse(field)? {
             Member::Subcommand => {
                 members.items.push(one(3));
-                members.subcommand = Some(named.part(&ty));
-                format!("<{ty} as ::alt_args::Subcommand>::from_matches(m.sub())")
+                let (of, optional) = field::subcommands_of(&field.ty);
+                (members.subcommand, members.subcommand_optional) =
+                    (Some(named.part(&of)), optional);
+                let from = format!("<{of} as ::alt_args::Subcommand>::from_matches");
+                match optional {
+                    true => format!("m.subcommand().map({from})"),
+                    false => format!("{from}(m.sub())"),
+                }
             }
             Member::Flatten => {
                 members.flattened = true;
@@ -178,14 +187,13 @@ pub(crate) fn parser(input: &Input) -> Result<String, Error> {
     let members = members(fields(input)?, &mut named)?;
     let mut name = kebab(&input.name);
     let mut about = attr::doc(&input.attributes)?;
-    let mut version = "\"\"";
+    let mut version = "\"\"".to_owned();
     let mut help_subcommand = true;
     for entry in attr::entries(&input.attributes, "command")? {
         match entry.name.as_str() {
             "name" => name = entry.string()?,
             "about" => about = entry.string()?,
-            "version" if entry.enabled()? => version = "::core::env!(\"CARGO_PKG_VERSION\")",
-            "version" => {}
+            "version" => version = entry.version()?,
             "disable_help_subcommand" => help_subcommand = !entry.enabled()?,
             other => {
                 return Err(Error::new(
@@ -198,7 +206,8 @@ pub(crate) fn parser(input: &Input) -> Result<String, Error> {
     let group = group(&input.name, &members, input.span)?;
     let command = command(
         // as in clap, `help` is a subcommand only beside others
-        HELP_SUBCOMMAND * usize::from(help_subcommand && members.subcommand.is_some()),
+        HELP_SUBCOMMAND * usize::from(help_subcommand && members.subcommand.is_some())
+            + SUBCOMMAND_OPTIONAL * usize::from(members.subcommand_optional),
         members.subcommand,
         &about,
         &group,
@@ -210,7 +219,7 @@ pub(crate) fn parser(input: &Input) -> Result<String, Error> {
         spec = named.spec(
             &input.name,
             &table(&[(name, command)], input.span)?,
-            version
+            &version
         ),
         ty = input.name,
         values = members.values,
@@ -257,24 +266,26 @@ pub(crate) fn subcommand(input: &Input) -> Result<String, Error> {
                 }
             }
         }
-        let (items, subcommand, value) = match &variant.shape {
-            VariantShape::Unit => (items(&[]), None, String::new()),
+        let (items, subcommand, optional, value) = match &variant.shape {
+            VariantShape::Unit => (items(&[]), None, false, String::new()),
             VariantShape::Named(fields) => {
                 let members = members(fields, &mut named)?;
                 (
                     group(&variant.name, &members, variant.span)?,
                     members.subcommand,
+                    members.subcommand_optional,
                     format!(" {{ {} }}", members.values),
                 )
             }
             VariantShape::Newtype(ty) => (
                 items(&[one(2) + &two(named.part(ty))]),
                 None,
+                false,
                 format!("(<{ty} as ::alt_args::Args>::from_matches(m))"),
             ),
         };
         let about = attr::doc(&variant.attributes)?;
-        let flags = HIDDEN * usize::from(hidden);
+        let flags = HIDDEN * usize::from(hidden) + SUBCOMMAND_OPTIONAL * usize::from(optional);
         let command = command(flags, subcommand, &about, &items, variant.span)?;
         arms += &format!("{} => Self::{}{value}, ", quote(&name), variant.name);
         commands.push((name, command));

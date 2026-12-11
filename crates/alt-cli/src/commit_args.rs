@@ -21,6 +21,10 @@ pub struct Commit {
     /// this is already the default without -m; accepted as in git)
     #[arg(long, requires = "amend")]
     pub no_edit: bool,
+    /// Stage what changed in the files the index has first, deletions
+    /// too, as `add -u` stages it; new files stay untracked
+    #[arg(short = 'a', long = "all", conflicts_with = "validate")]
+    pub all: bool,
     /// Record the commit even when it changes nothing
     #[arg(long)]
     pub allow_empty: bool,
@@ -46,6 +50,9 @@ pub struct Commit {
     /// With --amend, the commit is by whoever amends it, as of now
     #[arg(long = "reset-author")]
     pub reset_author: bool,
+    /// Print nothing of the commit made, only errors and warnings
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
     /// Emit the new commit/tree oids (or, with --validate, the findings)
     /// as a JSON object
     #[arg(long)]

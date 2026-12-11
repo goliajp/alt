@@ -396,7 +396,9 @@ mod tests {
     }
 }
 
+mod anonymized;
 pub mod device;
 pub mod native;
 mod userinfo;
+pub use anonymized::anonymized;
 pub use userinfo::{UrlUser, UserinfoError, escaped, split_userinfo, without_password};

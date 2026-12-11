@@ -54,7 +54,9 @@ pub(in crate::native) fn one_workspace_per_branch(
     Ok(())
 }
 
-fn is_workspace_head(name: &str) -> bool {
+/// Whether `name` is the HEAD of a workspace: `HEAD`, or the HEAD of a
+/// named one in the store.
+pub(in crate::native) fn is_workspace_head(name: &str) -> bool {
     name == "HEAD" || (name.starts_with("workspaces/") && name.ends_with("/HEAD"))
 }
 

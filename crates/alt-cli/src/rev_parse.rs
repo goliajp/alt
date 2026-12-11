@@ -70,6 +70,22 @@ pub struct RevParse {
     pub order: Vec<String>,
 }
 
+impl RevParse {
+    /// Whether an option asks where the repository or the working tree
+    /// is, which only an alt repository answers.
+    pub fn asks_where(&self) -> bool {
+        let asked = [
+            self.show_toplevel,
+            self.git_dir,
+            self.absolute_git_dir,
+            self.git_common_dir,
+            self.show_prefix,
+            self.is_inside_work_tree,
+        ];
+        asked.iter().any(|&given| given > 0)
+    }
+}
+
 fn fatal(said: String) -> Box<dyn std::error::Error> {
     crate::git_settings::fatal(said)
 }
@@ -123,6 +139,28 @@ fn full_name(repo: &Repository, at: &Place, spec: &str) -> Res<Option<String>> {
         }
     }
     Ok(None)
+}
+
+/// git's words for the upstream of `named` that is not there: of a
+/// branch there is none of, of a HEAD on no branch, or of a branch that
+/// follows none.
+fn no_upstream(repo: &Repository, named: &str) -> Box<dyn std::error::Error> {
+    let branch = match repo.branch_of(named) {
+        Ok(Some(branch)) => branch.to_string(),
+        Ok(None) if named == "HEAD" || named.ends_with("/HEAD") => {
+            return fatal("HEAD does not point to a branch".to_owned());
+        }
+        Ok(None) => named
+            .strip_prefix("refs/heads/")
+            .unwrap_or(named)
+            .to_owned(),
+        Err(e) => return e.into(),
+    };
+    match repo.resolve_ref(&format!("refs/heads/{branch}")) {
+        Ok(Some(_)) => fatal(format!("no upstream configured for branch '{branch}'")),
+        Ok(None) => fatal(format!("no such branch: '{branch}'")),
+        Err(e) => e.into(),
+    }
 }
 
 /// How the options given so far have a revision printed: git reads them
@@ -179,13 +217,10 @@ impl RevParse {
             return Ok(Named::Object(oid));
         }
         if spec.ends_with("@{u}") || spec.ends_with("@{upstream}") {
-            let branch = named.split('@').next().unwrap_or_default();
-            let branch = repo
-                .branch_of(branch)?
-                .map_or(branch.to_owned(), |b| b.to_string());
-            return Err(fatal(format!(
-                "no upstream configured for branch '{branch}'"
-            )));
+            return Err(no_upstream(
+                repo,
+                named.split('@').next().unwrap_or_default(),
+            ));
         }
         match spec.split_once(':') {
             Some((rev, path)) if repo.rev_parse(&at.at_head(rev))?.is_some() => Ok(Named::NoPath(

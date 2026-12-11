@@ -88,58 +88,40 @@ fn stale_removed(pack_dir: &std::path::Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Writes what a fetch of `(objects, bytes_written)` did to the refs in `updates`.
+/// Writes as JSON what a fetch of `(objects, bytes_written)` did to the
+/// refs in `updates`; where it asked for nothing, no pack is named.
 pub(super) fn render(
     out: &mut impl Write,
-    json: bool,
     remote_name: &str,
     (objects, bytes_written): (usize, u64),
     updates: &[RefUpdate],
 ) -> Res<()> {
-    if json {
-        use crate::json::Json;
-        let refs_json: Vec<Json> = updates
-            .iter()
-            .map(|u| {
-                Json::Object(vec![
-                    ("server", Json::str(&u.server_name)),
-                    ("local", Json::str(&u.local_name)),
-                    ("oid", Json::str(u.new.to_string())),
-                    (
-                        "old",
-                        match u.old {
-                            Some(o) => Json::str(o.to_string()),
-                            None => Json::Null,
-                        },
-                    ),
-                ])
-            })
-            .collect();
-        crate::json::emit(
-            out,
-            vec![
-                ("remote", Json::str(remote_name)),
-                ("objects", Json::Num(objects as i64)),
-                ("pack_bytes", Json::Num(bytes_written as i64)),
-                ("refs", Json::Array(refs_json)),
-            ],
-        )?;
-    } else {
-        writeln!(
-            out,
-            "fetch '{}': {} ref(s), {} byte(s) of packfile",
-            remote_name,
-            updates.len(),
-            bytes_written
-        )?;
-        for u in updates {
-            let status = match u.old {
-                None => "new",
-                Some(o) if o == u.new => "up-to-date",
-                Some(_) => "updated",
-            };
-            writeln!(out, "  {status:>10}  {} -> {}", u.server_name, u.local_name)?;
-        }
+    use crate::json::Json;
+    let refs_json: Vec<Json> = updates
+        .iter()
+        .map(|u| {
+            Json::Object(vec![
+                ("server", Json::str(&u.server_name)),
+                ("local", Json::str(&u.local_name)),
+                ("oid", Json::str(u.new.to_string())),
+                (
+                    "old",
+                    match u.old {
+                        Some(o) => Json::str(o.to_string()),
+                        None => Json::Null,
+                    },
+                ),
+            ])
+        })
+        .collect();
+    let mut fields = vec![
+        ("remote", Json::str(remote_name)),
+        ("objects", Json::Num(objects as i64)),
+    ];
+    if objects > 0 {
+        fields.push(("pack_bytes", Json::Num(bytes_written as i64)));
     }
+    fields.push(("refs", Json::Array(refs_json)));
+    crate::json::emit(out, fields)?;
     Ok(())
 }

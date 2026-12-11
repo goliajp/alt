@@ -109,10 +109,12 @@ pub enum Command {
     },
     /// Record staged changes as a new commit
     Commit(crate::commit_args::Commit),
+    /// List the paths of the index and of the working tree
+    LsFiles(crate::ls_files::LsFiles),
     /// Show the working tree status
     Status {
         #[command(flatten)]
-        args: worktree_args::Status,
+        args: crate::status_args::Status,
     },
     /// List, create, or delete branches
     Branch(branch_args::Branch),
@@ -205,48 +207,27 @@ pub enum Command {
         #[arg(long, global = true)]
         json: bool,
     },
-    /// Manage git remotes (persisted as `<alt-dir>/remotes/<name>`)
+    /// Manage git remotes (persisted as `<alt-dir>/remotes/<name>`); without
+    /// a subcommand, list their names
     Remote {
         #[command(subcommand)]
-        op: RemoteOp,
+        op: Option<RemoteOp>,
+        /// Without a subcommand, list each remote's URL beside its name,
+        /// once to fetch from and once to push to
+        #[arg(short = 'v', long, id = "remote_verbose")]
+        verbose: bool,
         /// Emit a structured JSON result instead of the human view
         #[arg(long, global = true)]
         json: bool,
     },
-    /// Clone a remote repository: init + remote add origin + fetch + checkout
-    Clone {
-        /// Remote URL (e.g. `https://github.com/user/repo.git`)
-        #[arg(hint = none)]
-        url: String,
-        /// Destination directory (defaults to the URL's last path
-        /// segment with any `.git` suffix stripped)
-        #[arg(hint = dir)]
-        dir: Option<std::path::PathBuf>,
-        /// Emit a structured JSON result instead of the human view
-        #[arg(long)]
-        json: bool,
-    },
+    /// Clone a repository: init + remote add origin + fetch + checkout
+    Clone(crate::branch_args::Clone),
     /// Fetch refs + objects from a configured remote (git smart-http v2)
     Fetch(crate::branch_args::Fetch),
     /// List the refs a remote has
     LsRemote(crate::branch_args::LsRemote),
     /// Push refs + objects to a configured remote (git smart-http v1)
-    Push {
-        /// Remote name (defaults to `origin`)
-        #[arg(default_value = "origin", hint = "remote")]
-        remote: String,
-        /// Refspecs to push (`<src>:<dst>` or just `<src>` — defaults to
-        /// the current branch onto its same-named remote branch)
-        #[arg(hint = "refspec")]
-        refspecs: Vec<String>,
-        /// Force the update (allow non-fast-forward); the server still
-        /// enforces its own policy
-        #[arg(short = 'f', long)]
-        force: bool,
-        /// Emit a structured JSON result instead of the human view
-        #[arg(long)]
-        json: bool,
-    },
+    Push(crate::branch_args::Push),
     /// Manage local identities + trusted public keys
     Identity {
         #[command(subcommand)]

@@ -1,5 +1,6 @@
-//! `alt status --porcelain`: one line for each path, two letters and its
-//! name from the root of the tree, as git's first porcelain format has it.
+//! `alt status --porcelain` and `-s`: one line for each path, two letters
+//! and its name, from the root of the tree as git's first porcelain format
+//! has it or from where the command runs as git's short format has it.
 
 use std::collections::BTreeMap;
 
@@ -47,6 +48,7 @@ impl NativeRepo<'_> {
     pub(super) fn status_porcelain(
         &self,
         out: &mut impl Write,
+        prefix: &str,
         st: &alt_worktree::Status,
         conflicts: &BTreeMap<BString, u8>,
     ) -> Res<()> {
@@ -78,15 +80,15 @@ impl NativeRepo<'_> {
             out.write_all(letters)?;
             out.write_all(b" ")?;
             if let Some(from) = from {
-                name(out, from, quotepath)?;
+                name(out, &pathspec::shown_from(prefix, from), quotepath)?;
                 out.write_all(b" -> ")?;
             }
-            name(out, path, quotepath)?;
+            name(out, &pathspec::shown_from(prefix, path), quotepath)?;
             out.write_all(b"\n")?;
         }
         for path in &st.untracked {
             out.write_all(b"?? ")?;
-            name(out, path, quotepath)?;
+            name(out, &pathspec::shown_from(prefix, path), quotepath)?;
             out.write_all(b"\n")?;
         }
         Ok(())

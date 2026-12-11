@@ -51,6 +51,7 @@ mod log_format;
 mod log_json;
 mod log_names;
 mod log_range;
+pub mod ls_files;
 pub mod machine;
 pub mod merge_base;
 pub mod meta;
@@ -74,6 +75,7 @@ pub mod rev_parse;
 pub mod runner;
 pub mod sequence_args;
 pub mod shell;
+pub mod status_args;
 pub mod symbolic_ref;
 mod tree_changes;
 pub mod workers;
@@ -89,3 +91,7 @@ mod git_settings;
 pub use git_settings::forget as begin_command;
 
 pub mod durable;
+
+/// The version `--version` prints: the package's, with the commit the
+/// source was at and the day it was built where those were known.
+pub const VERSION: &str = env!("ALT_VERSION");

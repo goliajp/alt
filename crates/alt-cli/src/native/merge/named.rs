@@ -15,6 +15,9 @@ pub(in crate::native) struct Brought {
     pub note: Option<String>,
     /// the message given for the merge commit, in place of all of that
     pub said: Option<String>,
+    /// what `merge.log` heads the commits brought with, where it is not
+    /// the name the title quotes
+    pub listed: Option<String>,
 }
 
 impl Brought {
@@ -26,6 +29,7 @@ impl Brought {
             title: format!("Merge branch '{name}'"),
             note: None,
             said: None,
+            listed: None,
         }
     }
 
@@ -66,6 +70,9 @@ impl NativeRepo<'_> {
     /// What `word` brings to a merge, as git reads it: any revision that
     /// names a commit, `-` being the branch left last.
     pub(in crate::native) fn brought(&self, word: &str) -> Res<Brought> {
+        if word == "FETCH_HEAD" {
+            return self.brought_fetched();
+        }
         let word = if word == "-" { "@{-1}" } else { word };
         let refuse = |why: String| {
             let said = format!("{why}merge: {word} - not something we can merge\n");
@@ -91,6 +98,7 @@ impl NativeRepo<'_> {
             title,
             note,
             said: None,
+            listed: None,
         })
     }
 }
@@ -117,9 +125,7 @@ impl NativeRepo<'_> {
             Some(full) if full.starts_with("refs/heads/") => format!("Merge branch '{word}'"),
             Some(full) if full.starts_with("refs/tags/") => {
                 if named != commit {
-                    let tag = repo.read_object(&named)?.ok_or("tag missing from store")?;
-                    let tag = alt_git_codec::Tag::parse(&tag.data)?;
-                    note = Some(unsigned(&String::from_utf8_lossy(tag.message())).to_owned());
+                    note = Some(self.tag_note(named)?);
                 }
                 format!("Merge tag '{word}'")
             }
@@ -141,6 +147,14 @@ impl NativeRepo<'_> {
 }
 
 impl NativeRepo<'_> {
+    /// The message of the annotated tag `tag` without its signature,
+    /// which the message of a merge of it carries.
+    pub(in crate::native) fn tag_note(&self, tag: ObjectId) -> Res<String> {
+        let object = self.store.odb.get(&tag)?.ok_or("tag missing from store")?;
+        let tag = alt_git_codec::Tag::parse(&object.data)?;
+        Ok(unsigned(&String::from_utf8_lossy(tag.message())).to_owned())
+    }
+
     /// How a merge treats a branch that is behind what it brings where
     /// the command line does not say: `merge.ff`, as git reads it.
     pub fn configured_ff(&self) -> Res<FastForward> {
@@ -232,9 +246,10 @@ impl NativeRepo<'_> {
             .title
             .strip_prefix("Merge ")
             .unwrap_or(&brought.title);
-        let name = match title.starts_with("tag ") || title.starts_with("commit ") {
-            true => title,
-            false => title.split('\'').nth(1).unwrap_or(title),
+        let name = match &brought.listed {
+            Some(listed) => listed,
+            None if title.starts_with("tag ") || title.starts_with("commit ") => title,
+            None => title.split('\'').nth(1).unwrap_or(title),
         };
         let mut listed = match count > limit {
             true => format!("\n* {name}: ({count} commits)\n"),

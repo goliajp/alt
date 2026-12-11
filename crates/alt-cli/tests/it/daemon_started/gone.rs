@@ -50,7 +50,7 @@ fn a_client_whose_daemon_gave_way_to_another_build_does_not_wait_for_it() {
 /// until the test has its answer.
 fn answers(listener: &UnixListener, bin: &Path, alt_dir: &Path) {
     while let Some(mut client) = next(listener, alt_dir) {
-        if asked(&mut client, &declared(bin)).is_some() {
+        if asked(&mut client, &declared(bin, alt_dir)).is_some() {
             let answer = Response {
                 exit_code: 0,
                 stdout: b"answered by the daemon\n".to_vec(),

@@ -39,7 +39,7 @@ fn a_command_runs_where_the_directories_before_it_lead() {
         "fatal: cannot change to 'nowhere': No such file or directory\n"
     );
     // after the command it is the command's own
-    fails(alt(&pair.alt, &["rev-parse", "-C", "d"]), 2);
+    fails(alt(&pair.alt, &["rev-parse", "-C", "d"]), 129);
 }
 
 #[test]

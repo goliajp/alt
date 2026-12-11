@@ -28,11 +28,18 @@ mod checkout_files;
 mod checkout_plan;
 mod checkout_recovery;
 mod cherry_pick;
+mod clone;
+mod clone_head;
 pub mod commit;
 mod complete;
 mod convert;
 mod coord;
+pub use branch::Track;
+pub use clone::clone;
 pub use coord::{Coord, branch_at, discover_owned, owned, resolve_workspace};
+pub use fetch::Fetching;
+pub use remote_set_url::SetUrl;
+pub(crate) use remote_set_url::with_values;
 mod diff;
 pub use diff::{DiffRequest, Summary};
 mod flow;
@@ -45,9 +52,17 @@ mod in_progress;
 mod index_file;
 use index_file::{empty_index, save_index};
 mod lfs;
+mod ls_files;
 mod ls_remote;
 pub use identity::{Identity, Principal, PrincipalKind};
 pub use ls_remote::Listed;
+mod fetch;
+mod fetch_head;
+mod fetch_local;
+mod fetch_prune;
+mod fetch_said;
+mod fetch_select;
+mod fetch_source;
 mod fetched;
 mod merge;
 mod mv;
@@ -58,9 +73,13 @@ mod operation;
 mod path_gate;
 pub mod pathspec;
 mod prompt;
+mod push;
+mod push_after;
 mod push_pack;
 mod push_report;
+mod push_said;
 mod push_signed;
+mod push_spec;
 use op_log::render_op_log_json;
 pub mod notes;
 mod object_format;
@@ -71,6 +90,9 @@ mod ref_checkout;
 pub use reading::{only_reads, open_for_command, view_for};
 mod rebase;
 mod recovery;
+mod refspec;
+use refspec::RefSpec;
+mod remote_set_url;
 mod remotes;
 pub use recovery::{export_git, prepared_blobs};
 mod requests;
@@ -88,8 +110,9 @@ mod signature;
 mod stash;
 mod tags;
 pub use stash::{StashPush, Stashing};
-mod status;
+pub mod status;
 mod switch;
+mod symbolic;
 pub use switch::Create;
 mod task;
 mod tree_edit;
@@ -305,16 +328,6 @@ impl OpenRepo {
     }
 }
 
-/// `alt init [dir]`: create an empty native repo with an unborn HEAD → main.
-/// `alt clone <url> [<dir>]`: init + remote add origin + fetch + switch
-/// to the server's HEAD branch. The destination directory defaults
-/// to the URL's last path segment with any `.git` suffix stripped — same
-/// convention as `git clone`.
-///
-/// The composition lives at the top level (not on [`NativeRepo`]) because
-/// clone starts before any repository exists: it creates the working
-/// directory, runs init, then opens the repo to drive fetch/switch
-/// in-process.
 /// `alt task intake`: a store for tasks made of the git repository at
 /// `source`, which is refused, as git refuses it, where it belongs to
 /// another user and `safe.directory` does not name it.
@@ -421,94 +434,6 @@ fn work_tree_is_empty(target: &Path) -> bool {
         return false;
     }
     true
-}
-
-pub fn clone(
-    url: &str,
-    dir: Option<&Path>,
-    json: bool,
-    cwd: &Path,
-    id: Identity,
-    out: &mut impl Write,
-) -> Res<()> {
-    let (stored, url) = (url, &alt_wire_http::without_password(url));
-    let target = remotes::clone_target(stored, dir, cwd)?;
-    init::made_for_clone(&target)?;
-
-    // init: same control-dir layout as `alt init`, so subsequent commands
-    // can discover this clone like any local repo
-    init(Some(target.clone()), out)?;
-
-    // everything from here on routes through NativeRepo against the
-    // freshly-created store
-    let mut open = OpenRepo::discover(&target, None, id)?;
-    let mut repo = open.repo();
-    repo.remote_add("origin", stored, /*json=*/ false, out)?;
-    repo.fetch("origin", &[], /*json=*/ false, out)?;
-
-    // pick the local branch to materialise: prefer the remote's HEAD
-    // symref target (mirrored as `refs/remotes/origin/HEAD` during fetch),
-    // falling back to `main` / `master` / the first remote-tracking head
-    let pick = remotes::pick_clone_branch(&repo)?;
-    if let Some((branch, oid)) = pick {
-        let local_ref = format!("refs/heads/{branch}");
-        if repo.store_refs_get(&local_ref).is_none() {
-            repo.create_branch_at(&local_ref, oid)?;
-        }
-        // init pointed HEAD at refs/heads/main symbolically; if the
-        // remote's default isn't 'main' we need to retarget HEAD too
-        let head_target = format!("refs/heads/{branch}");
-        let current_head = repo.store_refs_get("HEAD");
-        if !matches!(&current_head, Some(RefTarget::Symbolic(s)) if s == &head_target) {
-            repo.point_head_at(&head_target)?;
-        }
-        repo.materialise_told(json, out)?;
-        if json {
-            use crate::json::Json;
-            crate::json::emit(
-                out,
-                vec![
-                    ("url", Json::str(url)),
-                    ("dir", Json::str(target.display().to_string())),
-                    ("branch", Json::str(&branch)),
-                    ("head", Json::str(oid.to_string())),
-                ],
-            )?;
-        } else {
-            writeln!(
-                out,
-                "Cloned '{url}' into {} (HEAD → refs/heads/{branch})",
-                target.display()
-            )?;
-        }
-    } else if json {
-        use crate::json::Json;
-        crate::json::emit(
-            out,
-            vec![
-                ("url", Json::str(url)),
-                ("dir, no branches", Json::str(target.display().to_string())),
-                ("branch", Json::Null),
-            ],
-        )?;
-    } else {
-        writeln!(
-            out,
-            "Cloned '{url}' into {} (remote has no branches — HEAD unset)",
-            target.display()
-        )?;
-    }
-    Ok(())
-}
-
-fn derive_clone_dir(url: &str) -> Option<String> {
-    let last = url.trim_end_matches('/').rsplit('/').next()?;
-    let stripped = last.strip_suffix(".git").unwrap_or(last);
-    if stripped.is_empty() {
-        None
-    } else {
-        Some(stripped.to_owned())
-    }
 }
 
 /// The default workspace's name — its HEAD stays the bare `HEAD` ref and its
@@ -642,58 +567,6 @@ impl<'a> NativeRepo<'a> {
         Ok(())
     }
 
-    /// Git-default "non-fast-forward needs `-f`" gate, independent
-    /// of the capability policy. Force (`-f`) skips this; the policy's `forbid_force` is the deeper
-    /// gate that even `-f` cannot bypass (handled separately by
-    /// [`ensure_no_force`]).
-    fn ensure_fast_forward(&self, changes: &[RefChange]) -> Res<()> {
-        for c in changes {
-            let nff = match (&c.old, &c.new) {
-                // delete a ref that exists on the remote
-                (Some(_), None) => true,
-                // create / symref — nothing on the remote to overwrite
-                (None, _) => false,
-                (Some(RefTarget::Symbolic(_)), _) | (_, Some(RefTarget::Symbolic(_))) => false,
-                (Some(RefTarget::Oid(old)), Some(RefTarget::Oid(new))) => {
-                    // The remote-side `old` must be present locally for an
-                    // ancestor check; if it isn't, the user needs to fetch
-                    // first — surface that as a clear precondition error.
-                    match self.try_is_ancestor(*old, *new)? {
-                        Some(is_anc) => !is_anc,
-                        None => {
-                            return Err(format!(
-                                "remote ref '{}' is at {old} which is not in the local odb; \
-                                 run `alt fetch <remote>` and re-try",
-                                c.name
-                            )
-                            .into());
-                        }
-                    }
-                }
-            };
-            if nff {
-                return Err(
-                    format!("non-fast-forward push to '{}'; pass -f to override", c.name).into(),
-                );
-            }
-        }
-        Ok(())
-    }
-
-    /// Like [`is_ancestor`] but `Ok(None)` when one of the commits is
-    /// missing from the local odb instead of erroring — lets the caller
-    /// surface a precise "fetch first" message for the push pre-check.
-    fn try_is_ancestor(&self, old: ObjectId, new: ObjectId) -> Res<Option<bool>> {
-        if old == new {
-            return Ok(Some(true));
-        }
-        let repo = self.store.git_view()?;
-        if repo.read_object(&old)?.is_none() || repo.read_object(&new)?.is_none() {
-            return Ok(None);
-        }
-        Ok(Some(self.is_ancestor(old, new)?))
-    }
-
     /// Reject a ref change that would be a non-fast-forward (or branch
     /// deletion) when the policy sets `forbid_force`. A new ref pointing at a
     /// commit that is *not* a descendant of the old one (or `new = None` for
@@ -807,7 +680,7 @@ impl<'a> NativeRepo<'a> {
 
     /// Whether `old` is `new` or leads to it, read from the repository's
     /// git object graph no further than where the two part. Used by
-    /// [`ensure_no_force`] for the non-fast-forward check.
+    /// [`ensure_no_force`] and by push for the non-fast-forward check.
     fn is_ancestor(&self, old: ObjectId, new: ObjectId) -> Res<bool> {
         crate::merge_base::is_ancestor(&self.store.git_view()?, old, new)
     }
@@ -828,7 +701,7 @@ impl<'a> NativeRepo<'a> {
 
     /// The HEAD commit's tree flattened to entries (empty when unborn).
     fn head_entries(&self) -> Res<Vec<WorkEntry>> {
-        match self.store.refs.resolve(&self.head_branch()?)? {
+        match self.store.refs.resolve(&self.head_ref)? {
             Some(commit) => self.commit_entries(commit),
             None => Ok(Vec::new()),
         }
@@ -1060,423 +933,6 @@ impl<'a> NativeRepo<'a> {
                 "Trusted '{principal}' (fingerprint {})",
                 fingerprint(&key)
             )?;
-        }
-        Ok(())
-    }
-
-    fn read_remotes(&self) -> Res<Vec<Remote>> {
-        let dir = self.store.alt_dir.join("remotes");
-        let mut out = Vec::new();
-        let entries = match std::fs::read_dir(&dir) {
-            Ok(e) => e,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(out),
-            Err(e) => return Err(e.into()),
-        };
-        let mut paths: Vec<_> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
-        paths.sort();
-        for p in paths {
-            let name = p
-                .file_name()
-                .and_then(|n| n.to_str())
-                .map(str::to_owned)
-                .ok_or("non-utf8 remote name")?;
-            let body = std::fs::read_to_string(&p)?;
-            let mut url = String::new();
-            let mut fetch = default_fetch_refspec(&name);
-            for line in body.lines() {
-                let Some((k, v)) = line.split_once('=') else {
-                    continue;
-                };
-                match k.trim() {
-                    "url" => url = v.trim().to_owned(),
-                    "fetch" => fetch = v.trim().to_owned(),
-                    _ => {} // forward-compat: unknown keys ignored
-                }
-            }
-            out.push(Remote { name, url, fetch });
-        }
-        Ok(out)
-    }
-
-    /// `alt fetch <remote> [refspecs…]`: ls-refs the remote, request the
-    /// objects reachable from each matched server ref, ingest the streamed
-    /// packfile into the native odb, and update `refs/remotes/<remote>/*`
-    /// in one ref transaction.
-    ///
-    /// The fetch is a self-contained round-trip — `done\n` short-circuits
-    /// negotiation, so the server sends acknowledgments-free and we always
-    /// receive a full (non-thin) pack. Incremental fetch (real haves) and
-    /// thin-pack ingest are follow-up steps once they buy real dogfood.
-    ///
-    /// Auth: per-remote env vars `ALT_HTTP_USER_<NAME>` +
-    /// `ALT_HTTP_TOKEN_<NAME>` (uppercased, hyphen→underscore), then the user
-    /// and password of the address, then a git credential helper.
-    pub fn fetch(
-        &mut self,
-        remote_name: &str,
-        refspecs: &[String],
-        json: bool,
-        out: &mut impl Write,
-    ) -> Res<()> {
-        let remotes = self.read_remotes()?;
-        let remote = remotes
-            .iter()
-            .find(|r| r.name == remote_name)
-            .ok_or_else(|| format!("no such remote '{remote_name}'"))?;
-
-        let specs: Vec<RefSpec> = if refspecs.is_empty() {
-            vec![RefSpec::parse(&remote.fetch)?]
-        } else {
-            refspecs
-                .iter()
-                .map(|s| RefSpec::parse(s))
-                .collect::<Result<_, _>>()?
-        };
-
-        // Apply `[url "X"] insteadOf = Y` rewrites from the repo's git
-        // config before handing the URL to the transport. The most
-        // common payoff is rewriting SSH-style URLs to HTTPS so alt's
-        // git-smart-http transport can take them.
-        let rewritten_url = {
-            let repo = self.store.git_view()?;
-            repo.rewrite_url(&remote.url)?
-        };
-        let mut transport = build_transport(Some(&remote.name), &rewritten_url)?;
-
-        // capability advertisement — surfaces the protocol version and the
-        // server's offered commands; we only need to know v2 is supported
-        let ad_bytes = transport.info_refs(alt_wire_http::Service::UploadPack, ANSWER)?;
-        let ad =
-            alt_wire::parse_capability_advertisement(&mut ad_bytes.as_slice(), "git-upload-pack")?;
-        if ad.version != 2 {
-            return Err(format!("server speaks protocol v{}, want v2", ad.version).into());
-        }
-        let object_format = ad.object_format.as_deref();
-        let algo = parse_object_format(object_format)?;
-
-        // ls-refs: get the server's full ref list (heads + tags + HEAD)
-        let mut ls_body = Vec::new();
-        alt_wire::encode_ls_refs_request(
-            &mut ls_body,
-            &alt_wire::LsRefsRequest {
-                symrefs: true,
-                peel: true,
-                ref_prefixes: vec!["refs/heads/".into(), "refs/tags/".into(), "HEAD".into()],
-            },
-            object_format,
-        )?;
-        let ls_resp = transport.command(alt_wire_http::Service::UploadPack, &ls_body, ANSWER)?;
-        let server_refs = alt_wire::parse_ls_refs_response(&mut ls_resp.as_slice(), algo)?;
-
-        // refspec match: server refs → local destinations + wants
-        let mut updates: Vec<RefUpdate> = Vec::new();
-        let mut wants: Vec<ObjectId> = Vec::new();
-        // capture the server's HEAD symref target so we can mirror it as
-        // `refs/remotes/<name>/HEAD` (what git clones do — a clone needs
-        // it to know which branch to check out)
-        let server_head_target: Option<String> = server_refs.iter().find_map(|r| {
-            if r.name == "HEAD" {
-                r.symref_target.clone()
-            } else {
-                None
-            }
-        });
-
-        for sref in &server_refs {
-            if sref.name == "HEAD" {
-                continue; // tracked via symref-target on the matched branch
-            }
-            for spec in &specs {
-                let Some(local_name) = spec.map(&sref.name) else {
-                    continue;
-                };
-                let old = match self.store.refs.get(&local_name) {
-                    Some(RefTarget::Oid(o)) => Some(*o),
-                    _ => None,
-                };
-                updates.push(RefUpdate {
-                    server_name: sref.name.clone(),
-                    local_name,
-                    new: sref.oid,
-                    old,
-                });
-                wants.push(sref.oid);
-                break;
-            }
-        }
-        // dedup wants (same oid may back several refs)
-        wants.sort_by(|a, b| a.as_bytes().cmp(b.as_bytes()));
-        wants.dedup();
-
-        if wants.is_empty() {
-            if json {
-                use crate::json::Json;
-                crate::json::emit(
-                    out,
-                    vec![
-                        ("remote", Json::str(remote_name)),
-                        ("objects", Json::Num(0)),
-                        ("refs", Json::Array(Vec::new())),
-                    ],
-                )?;
-            } else {
-                writeln!(
-                    out,
-                    "fetch '{remote_name}': nothing to do (no matching refs)"
-                )?;
-            }
-            return Ok(());
-        }
-
-        // haves: tips of every ref we already track for this remote. The
-        // server uses these to bound the pack it sends; with `done\n` it
-        // skips the negotiation round-trip but still trims unreachable
-        // objects from the pack.
-        let haves = self.collect_haves(remote_name)?;
-
-        let mut fetch_body = Vec::new();
-        alt_wire::encode_fetch_request(
-            &mut fetch_body,
-            &alt_wire::FetchRequest {
-                wants: wants.clone(),
-                haves,
-                done: true,
-                ofs_delta: true,
-                no_progress: true,
-                ..Default::default()
-            },
-            object_format,
-        )?;
-        let mut fetched =
-            transport.command_stream(alt_wire_http::Service::UploadPack, &fetch_body)?;
-        let bytes_written = self.fetched_pack(&mut fetched, algo)?;
-
-        // ref transaction: one tx for all the remote-tracking refs (plus
-        // the mirrored remote HEAD when the server advertised a symref)
-        let mut changes: Vec<RefChange> = updates
-            .iter()
-            .filter(|u| u.old != Some(u.new))
-            .map(|u| RefChange {
-                name: u.local_name.clone(),
-                old: u.old.map(RefTarget::Oid),
-                new: Some(RefTarget::Oid(u.new)),
-            })
-            .collect();
-        if let Some(target) = &server_head_target {
-            // map `refs/heads/main` → `refs/remotes/<name>/main`, using the
-            // first matching spec; skip when the server's HEAD points at a
-            // branch our refspec wouldn't have fetched
-            let local_target = specs.iter().find_map(|s| s.map(target));
-            if let Some(local_target) = local_target {
-                let remote_head_name = format!("refs/remotes/{remote_name}/HEAD");
-                let current = match self.store.refs.get(&remote_head_name) {
-                    Some(RefTarget::Symbolic(s)) => Some(RefTarget::Symbolic(s.clone())),
-                    Some(RefTarget::Oid(o)) => Some(RefTarget::Oid(*o)),
-                    None => None,
-                };
-                let new_target = RefTarget::Symbolic(local_target);
-                if current.as_ref() != Some(&new_target) {
-                    changes.push(RefChange {
-                        name: remote_head_name,
-                        old: current,
-                        new: Some(new_target),
-                    });
-                }
-            }
-        }
-        if !changes.is_empty() {
-            self.commit_refs_only("fetch", &changes)?;
-        }
-
-        fetched::render(
-            out,
-            json,
-            remote_name,
-            (wants.len(), bytes_written),
-            &updates,
-        )
-    }
-
-    /// `alt push <remote> [<refspec>…]`: send the objects reachable from
-    /// the local tips the refspec selects, ask the server to update the
-    /// matching refs (git smart-http v1 receive-pack).
-    ///
-    /// Refspec forms (no wildcards yet):
-    /// - `<src>` → push local `refs/heads/<src>` to remote `refs/heads/<src>`.
-    /// - `<src>:<dst>` → push local `<src>` to remote `<dst>`. `<src>` is
-    ///   resolved through the same DWIM order as `alt switch`: branch
-    ///   short-name, then full ref.
-    /// - empty refspec list → push the current branch onto itself.
-    ///
-    /// Force (`-f`): adds the `+` semantics; the server's own policy
-    /// (e.g. branch protection) still decides whether to accept.
-    pub fn push(
-        &mut self,
-        remote_name: &str,
-        refspecs: &[String],
-        force: bool,
-        json: bool,
-        out: &mut impl Write,
-    ) -> Res<()> {
-        let remotes = self.read_remotes()?;
-        let remote = remotes
-            .iter()
-            .find(|r| r.name == remote_name)
-            .ok_or_else(|| format!("no such remote '{remote_name}'"))?;
-
-        // Apply `[url "X"] insteadOf = Y` rewrites from the repo's git
-        // config before handing the URL to the transport. The most
-        // common payoff is rewriting SSH-style URLs to HTTPS so alt's
-        // git-smart-http transport can take them.
-        let rewritten_url = {
-            let repo = self.store.git_view()?;
-            repo.rewrite_url(&remote.url)?
-        };
-        let mut transport = build_transport(Some(&remote.name), &rewritten_url)?;
-
-        // v1 ref advertisement: the receive-pack endpoint speaks v1 even
-        // when we ask for v2 (push isn't in protocol v2 in upstream git)
-        let ad_bytes = transport.info_refs(alt_wire_http::Service::ReceivePack, ANSWER)?;
-        let ad =
-            alt_wire::parse_v1_ref_advertisement(&mut ad_bytes.as_slice(), self.store.algo()?)?;
-        if !ad.supports("report-status") {
-            return Err("remote does not support report-status".into());
-        }
-        // what a signature of this push is over: the nonce the server gave for
-        // it, and where the server takes them, the repository as it is named here
-        let server_nonce: Option<String> = ad.cap_value(alt_wire::CAP_ALT_NONCE).map(str::to_owned);
-        let pushee = push_signed::pushee(&ad, &transport.wire, self.signs_pushes()?)?;
-        let signed_for = server_nonce.as_deref().zip(pushee.as_deref());
-
-        // resolve the refspecs to (local oid, remote ref name) pairs
-        let parsed = if refspecs.is_empty() {
-            let branch = self.head_branch()?;
-            vec![PushSpec {
-                src: branch.clone(),
-                dst: branch,
-                force,
-            }]
-        } else {
-            refspecs
-                .iter()
-                .map(|s| PushSpec::parse(s, force))
-                .collect::<Result<_, _>>()?
-        };
-
-        let mut updates: Vec<alt_wire::RefUpdate> = Vec::new();
-        for spec in &parsed {
-            let src_full = canonicalise_local_ref(&spec.src);
-            let dst_full = canonicalise_remote_ref(&spec.dst);
-            let new = match self.store.refs.get(&src_full) {
-                Some(RefTarget::Oid(o)) => *o,
-                Some(RefTarget::Symbolic(_)) => {
-                    return Err(format!("'{src_full}' is symbolic; resolve it first").into());
-                }
-                None => {
-                    return Err(format!("local ref '{src_full}' does not exist").into());
-                }
-            };
-            let old = ad.refs.get(&dst_full).copied();
-            updates.push(alt_wire::RefUpdate {
-                old,
-                new: Some(new),
-                name: dst_full,
-            });
-        }
-
-        // a ref the server already has at the pushed value is left out of
-        // the request, as git leaves it out, and reported with the rest
-        let (current, updates): (Vec<_>, Vec<_>) =
-            updates.into_iter().partition(|u| u.old == u.new);
-        if updates.is_empty() {
-            return push_report::render(out, json, remote_name, (0, 0), &[], &current);
-        }
-        let local_tips: Vec<ObjectId> = updates.iter().filter_map(|u| u.new).collect();
-
-        // cross-party pre-check: run the local capability
-        // policy against the would-be ref changes BEFORE going to the
-        // wire. The server enforces its own policy (which we can't always
-        // know up-front), but the local gate stops a forbidden push from
-        // leaking the pack body onto the network at all.
-        let pseudo_changes: Vec<RefChange> = updates
-            .iter()
-            .map(|u| RefChange {
-                name: u.name.clone(),
-                old: u.old.map(RefTarget::Oid),
-                new: u.new.map(RefTarget::Oid),
-            })
-            .collect();
-        self.ensure_writable("push")?;
-        self.ensure_no_force(&pseudo_changes)?;
-        self.ensure_push_branch_allowed(&pseudo_changes)?;
-        if !force {
-            self.ensure_fast_forward(&pseudo_changes)?;
-        }
-
-        // compute outgoing object set: reachable(local tips) \ reachable(server tips)
-        let repo = self.store.git_view()?;
-        let excludes: Vec<ObjectId> = ad.refs.values().copied().collect();
-        let outgoing = repo.reachable_objects(&local_tips, &excludes)?;
-
-        let pack_bytes = self.push_pack(&repo, remote_name, &updates, &outgoing)?;
-
-        // capabilities to declare on the push request
-        let agent = format!("agent=alt/{}", env!("CARGO_PKG_VERSION"));
-        let mut caps_owned: Vec<String> = vec![
-            "report-status".into(),
-            "ofs-delta".into(),
-            "side-band-64k".into(),
-            agent,
-        ];
-        // alt-to-alt private extension: when local signing policy
-        // is enabled and we have a sec key on disk, sign the canonical
-        // push payload and attach `alt-principal=<id>` +
-        // `alt-sig=alt-sig-ed25519:<sig>` to the cap list. Git's
-        // receive-pack silently ignores unknown caps; an alt server
-        // looks for the pair and verifies it against its trust store.
-        let nonce = server_nonce.as_deref();
-        if let Some((principal, sig_text)) = self.maybe_sign_push(&updates, nonce, signed_for)? {
-            caps_owned.push(format!("{}={principal}", alt_wire::CAP_ALT_PRINCIPAL));
-            caps_owned.push(format!("{}={sig_text}", alt_wire::CAP_ALT_SIG));
-            if let Some(n) = &server_nonce {
-                caps_owned.push(format!("{}={n}", alt_wire::CAP_ALT_NONCE));
-            }
-            if let Some(pushee) = &pushee {
-                caps_owned.push(format!("{}={pushee}", alt_wire::CAP_ALT_PUSHEE));
-            }
-        }
-        let caps_refs: Vec<&str> = caps_owned.iter().map(String::as_str).collect();
-
-        let mut body = Vec::new();
-        alt_wire::encode_push_request(
-            &mut body,
-            &updates,
-            &caps_refs,
-            self.store.algo()?,
-            &pack_bytes,
-        )?;
-        let resp = transport.command(alt_wire_http::Service::ReceivePack, &body, ANSWER)?;
-
-        // we requested side-band-64k, so the report rides on band 1
-        let report = alt_wire::parse_report_status_sideband(&mut resp.as_slice(), |_| {})?;
-
-        // surface failures: an unpack error or any ng line fails the
-        // command (non-zero exit), so the caller knows nothing on the
-        // server moved
-        if let Err(reason) = &report.unpack {
-            return Err(format!("server rejected push: unpack {reason}").into());
-        }
-        push_report::render(
-            out,
-            json,
-            remote_name,
-            (outgoing.len(), pack_bytes.len()),
-            &report.commands,
-            &current,
-        )?;
-        let ng = |s: &alt_wire::CommandStatus| matches!(s, alt_wire::CommandStatus::Ng { .. });
-        if report.commands.iter().any(ng) {
-            return Err("server rejected one or more refs".into());
         }
         Ok(())
     }
@@ -1927,8 +1383,25 @@ fn check_branch_name(name: &str) -> Res<()> {
 /// One configured git remote (parsed from `<alt-dir>/remotes/<name>`).
 struct Remote {
     name: String,
+    /// the first of `urls`: the one fetched from
     url: String,
-    fetch: String,
+    /// every `url=`, in order: pushed to where there is no `pushurl=`
+    urls: Vec<String>,
+    /// every `pushurl=`, in order
+    push_urls: Vec<String>,
+    /// every `fetch=`, in order: the refspecs a fetch goes by
+    fetch: Vec<String>,
+}
+
+impl Remote {
+    /// The addresses a push goes to: those to push to, or where none is
+    /// set, those to fetch from.
+    fn pushed_to(&self) -> &[String] {
+        match self.push_urls.is_empty() {
+            true => &self.urls,
+            false => &self.push_urls,
+        }
+    }
 }
 
 /// One server-ref → local-ref mapping that the fetch will write.
@@ -1941,123 +1414,6 @@ struct RefUpdate {
     new: ObjectId,
     /// Currently-tracked oid, or `None` if this ref is new locally.
     old: Option<ObjectId>,
-}
-
-/// A parsed refspec: `[+]<src>:<dst>` with optional `*` wildcard segments.
-/// Only the wildcard form `<prefix>*<suffix>:<prefix>*<suffix>` and exact
-/// forms are supported — enough for the canonical default
-/// `+refs/heads/*:refs/remotes/<name>/*` plus user-provided exact pairs.
-struct RefSpec {
-    /// `+` allows non-fast-forward (mirrored from git; the local
-    /// `commit_refs` force gate still applies for branches the policy
-    /// covers).
-    #[allow(dead_code)]
-    force: bool,
-    src_prefix: String,
-    src_suffix: String,
-    dst_prefix: String,
-    dst_suffix: String,
-    /// `true` iff this is a wildcard refspec (`*` appears in both sides).
-    wildcard: bool,
-}
-
-impl RefSpec {
-    fn parse(s: &str) -> Res<Self> {
-        let (force, rest) = match s.strip_prefix('+') {
-            Some(r) => (true, r),
-            None => (false, s),
-        };
-        let (src, dst) = rest
-            .split_once(':')
-            .ok_or_else(|| format!("malformed refspec '{s}': missing ':'"))?;
-        let src_star = src.find('*');
-        let dst_star = dst.find('*');
-        match (src_star, dst_star) {
-            (Some(si), Some(di)) => Ok(RefSpec {
-                force,
-                src_prefix: src[..si].to_owned(),
-                src_suffix: src[si + 1..].to_owned(),
-                dst_prefix: dst[..di].to_owned(),
-                dst_suffix: dst[di + 1..].to_owned(),
-                wildcard: true,
-            }),
-            (None, None) => Ok(RefSpec {
-                force,
-                src_prefix: src.to_owned(),
-                src_suffix: String::new(),
-                dst_prefix: dst.to_owned(),
-                dst_suffix: String::new(),
-                wildcard: false,
-            }),
-            _ => Err(format!("malformed refspec '{s}': wildcard must be on both sides").into()),
-        }
-    }
-
-    /// Map a server ref name to its local destination, or `None` if the
-    /// ref doesn't match this spec.
-    fn map(&self, server_ref: &str) -> Option<String> {
-        if !self.wildcard {
-            if server_ref == self.src_prefix {
-                return Some(self.dst_prefix.clone());
-            }
-            return None;
-        }
-        let mid = server_ref
-            .strip_prefix(&self.src_prefix)?
-            .strip_suffix(&self.src_suffix)?;
-        Some(format!("{}{}{}", self.dst_prefix, mid, self.dst_suffix))
-    }
-}
-
-/// A single `<src>[:<dst>]` push spec, optionally prefixed with `+` (or
-/// pushed under `-f`) to allow a non-fast-forward server-side update.
-/// Wildcards aren't supported yet — explicit refspecs only.
-struct PushSpec {
-    src: String,
-    dst: String,
-    #[allow(dead_code)]
-    force: bool,
-}
-
-impl PushSpec {
-    fn parse(s: &str, force_flag: bool) -> Res<Self> {
-        let (force, rest) = match s.strip_prefix('+') {
-            Some(r) => (true, r),
-            None => (false, s),
-        };
-        let (src, dst) = match rest.split_once(':') {
-            Some((s, d)) => (s, d),
-            None => (rest, rest),
-        };
-        if src.is_empty() || dst.is_empty() {
-            return Err(format!("malformed push refspec '{s}'").into());
-        }
-        Ok(PushSpec {
-            src: src.to_owned(),
-            dst: dst.to_owned(),
-            force: force || force_flag,
-        })
-    }
-}
-
-/// Expand a short ref name to its full local form: `main` →
-/// `refs/heads/main`. Already-qualified names pass through.
-fn canonicalise_local_ref(name: &str) -> String {
-    if name.starts_with("refs/") || name == "HEAD" {
-        name.to_owned()
-    } else {
-        format!("refs/heads/{name}")
-    }
-}
-
-/// Same DWIM but for the destination side: a remote `<branch>` becomes
-/// `refs/heads/<branch>` (push never targets `refs/remotes/...`).
-fn canonicalise_remote_ref(name: &str) -> String {
-    if name.starts_with("refs/") {
-        name.to_owned()
-    } else {
-        format!("refs/heads/{name}")
-    }
 }
 
 /// Map the server-advertised `object-format=<algo>` to a [`HashAlgo`].
@@ -2408,7 +1764,7 @@ fn fingerprint(key: &alt_sign::PublicKey) -> String {
 /// A remote name: a single path segment (it becomes a file name). Same
 /// shape rules as a workspace name, minus the workspace-specific reserved
 /// default — so `origin`, `upstream`, `my-fork` are fine.
-fn check_remote_name(name: &str) -> Res<()> {
+pub(crate) fn check_remote_name(name: &str) -> Res<()> {
     let bad = name.is_empty()
         || name.starts_with('.')
         || name.contains('/')
@@ -2424,7 +1780,7 @@ fn check_remote_name(name: &str) -> Res<()> {
 /// remote lands under `refs/remotes/<name>/*` locally. The `+` marker
 /// allows non-fast-forward updates of the remote-tracking ref (matching
 /// git's default behavior).
-fn default_fetch_refspec(name: &str) -> String {
+pub(crate) fn default_fetch_refspec(name: &str) -> String {
     format!("+refs/heads/*:refs/remotes/{name}/*")
 }
 
@@ -2525,74 +1881,6 @@ mod tests {
         OpenRepo::discover(root, ws, by).unwrap()
     }
 
-    /// The canonical wildcard refspec maps `refs/heads/<X>` →
-    /// `refs/remotes/<remote>/<X>` for any branch name `<X>`.
-    #[test]
-    fn refspec_wildcard_maps_heads_to_remote_tracking() {
-        let spec = RefSpec::parse("+refs/heads/*:refs/remotes/origin/*").unwrap();
-        assert!(spec.wildcard);
-        assert_eq!(
-            spec.map("refs/heads/main").as_deref(),
-            Some("refs/remotes/origin/main")
-        );
-        assert_eq!(
-            spec.map("refs/heads/feature/x").as_deref(),
-            Some("refs/remotes/origin/feature/x")
-        );
-        // out of scope: tags don't match a heads-only spec
-        assert_eq!(spec.map("refs/tags/v1"), None);
-        // out of scope: a ref that doesn't share the prefix
-        assert_eq!(spec.map("HEAD"), None);
-    }
-
-    /// An exact (non-wildcard) refspec maps exactly one ref name; anything
-    /// else returns `None`.
-    #[test]
-    fn refspec_exact_match_is_one_to_one() {
-        let spec = RefSpec::parse("refs/heads/main:refs/remotes/origin/main").unwrap();
-        assert!(!spec.wildcard);
-        assert_eq!(
-            spec.map("refs/heads/main").as_deref(),
-            Some("refs/remotes/origin/main")
-        );
-        assert_eq!(spec.map("refs/heads/dev"), None);
-    }
-
-    /// A malformed refspec (missing `:` or one-sided wildcard) is a typed
-    /// error, not a silent miss.
-    #[test]
-    fn refspec_malformed_input_is_rejected() {
-        assert!(RefSpec::parse("refs/heads/main").is_err());
-        assert!(RefSpec::parse("refs/heads/*:refs/remotes/origin/main").is_err());
-        assert!(RefSpec::parse("refs/heads/main:refs/remotes/origin/*").is_err());
-    }
-
-    /// `alt clone` derives the target directory from the URL's last path
-    /// segment, mirroring git's behaviour: strip `.git`, strip trailing
-    /// slashes. Empty / unusable URLs → `None` (caller errors out).
-    #[test]
-    fn derive_clone_dir_strips_git_suffix_and_slashes() {
-        assert_eq!(
-            derive_clone_dir("https://github.com/user/repo.git").as_deref(),
-            Some("repo")
-        );
-        assert_eq!(
-            derive_clone_dir("https://github.com/user/repo.git/").as_deref(),
-            Some("repo")
-        );
-        assert_eq!(
-            derive_clone_dir("https://example.com/myproj").as_deref(),
-            Some("myproj")
-        );
-        // ssh-like form: the part after the last `/`
-        assert_eq!(
-            derive_clone_dir("git@github.com:user/repo.git").as_deref(),
-            Some("repo")
-        );
-        // empty URL has no segment to derive from
-        assert_eq!(derive_clone_dir(""), None);
-    }
-
     /// A named workspace gets its own HEAD, index, and working tree, while the
     /// odb and branch refs stay shared — so work in one does not disturb the
     /// other.
@@ -2610,7 +1898,7 @@ mod tests {
         repo.add(&[".".to_owned()], false, &mut sink).unwrap();
         repo.commit("first", Default::default(), false, &mut sink)
             .unwrap();
-        repo.branch(Some("feat".to_owned()), None, None, false, false, &mut sink)
+        repo.create_branch("feat", None, Track::Auto, &mut sink)
             .unwrap();
 
         // a second workspace on `feat`, in its own working tree outside the repo
@@ -2659,7 +1947,10 @@ mod tests {
             .collect();
         assert!(names.contains(&"default".to_owned()));
         assert!(names.contains(&"ws2".to_owned()));
-        open(root, None).repo().remove_workspace("ws2").unwrap();
+        open(root, None)
+            .repo()
+            .remove_workspace("ws2", true)
+            .unwrap();
         assert!(OpenRepo::discover(root, Some("ws2"), Identity::from_env()).is_err());
     }
 
@@ -2676,7 +1967,7 @@ mod tests {
         repo.commit("c", Default::default(), false, &mut sink)
             .unwrap();
 
-        assert!(repo.remove_workspace("default").is_err());
+        assert!(repo.remove_workspace("default", false).is_err());
         let wt = root.join("bad");
         assert!(repo.create_workspace("with/slash", &wt, "main").is_err());
         assert!(repo.create_workspace("default", &wt, "main").is_err());

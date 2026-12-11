@@ -97,20 +97,20 @@ impl NativeRepo<'_> {
         &mut self,
         name: &str,
         start: Option<&str>,
+        track: Track,
         out: &mut impl Write,
     ) -> Res<()> {
         let full = format!("refs/heads/{name}");
         let Some(old) = self.store.refs.get(&full).cloned() else {
-            return self.create_branch(name, start, out);
+            return self.create_branch(name, start, track, out);
         };
         self.ensure_not_held(name)?;
-        let (commit, follows) = match start {
-            Some(start) => (self.branch_point(start)?, self.followed(start)?),
+        let follows = self.to_follow(start, track)?;
+        let commit = match start {
+            Some(start) => self.branch_point(start)?,
             None => {
                 let head = self.store.refs.resolve(&self.head_branch()?)?;
-                let head = head
-                    .ok_or_else(|| settings::fatal("not a valid object name: 'HEAD'".to_owned()))?;
-                (head, None)
+                head.ok_or_else(|| settings::fatal("not a valid object name: 'HEAD'".to_owned()))?
             }
         };
         let new = RefTarget::Oid(commit);
@@ -123,7 +123,6 @@ impl NativeRepo<'_> {
             };
             self.commit_refs_only("branch", &[moved])?;
         }
-        writeln!(out, "branch '{name}' reset to {commit}")?;
         if let Some(followed) = follows {
             writeln!(out, "{}", self.follow(name, &followed)?)?;
         }

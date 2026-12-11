@@ -162,7 +162,10 @@ impl NativeRepo<'_> {
         };
         let head = |dir: &Path| get().and_then(|(_, attrs)| attrs.submodule_head(dir));
         let control = self.index_path.parent().ok_or("index has no directory")?;
-        let clock = alt_worktree::Clock::read(control).unwrap_or(alt_worktree::Clock::UNREADABLE);
+        // a store opened for a check has nothing written under it
+        use alt_worktree::Clock;
+        let read = (!self.store.odb.is_check()).then(|| Clock::read(control));
+        let clock = read.and_then(Result::ok).unwrap_or(Clock::UNREADABLE);
         let inputs = self.scan_inputs()?;
         let excludes: Vec<&Path> = inputs.excludes.iter().map(PathBuf::as_path).collect();
         let files: Vec<&Path> = inputs.files.iter().map(PathBuf::as_path).collect();
@@ -207,7 +210,7 @@ impl NativeRepo<'_> {
 
     /// The tree of the commit HEAD names; `None` when there is no commit yet.
     pub(super) fn head_tree(&self) -> Res<Option<ObjectId>> {
-        let Some(commit) = self.store.refs.resolve(&self.head_branch()?)? else {
+        let Some(commit) = self.store.refs.resolve(&self.head_ref)? else {
             return Ok(None);
         };
         let obj = self

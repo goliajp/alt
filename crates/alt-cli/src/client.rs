@@ -113,12 +113,7 @@ mod imp {
                 | Cmd::Reflog(_)
                 | Cmd::Complete(_)
                 | Cmd::Prompt(_)
-                | Cmd::Branch(crate::branch_args::Branch {
-                    name: None,
-                    delete: None,
-                    ..
-                })
-        )
+        ) || matches!(cmd, Cmd::Branch(args) if args.lists())
     }
 
     /// `ALT_NO_DAEMON` (any value) forces the direct path — the escape hatch the
@@ -242,7 +237,7 @@ mod imp {
         let unasked =
             |named| alt_os::process::ended(named) && !daemon_meta::was_asked(alt_dir, named);
         let left = daemon_meta::address(sock).is_ok_and(|at| at.exists());
-        if left && named.is_some_and(unasked) {
+        if left && named.is_some_and(unasked) && !daemon_meta::left_behind(alt_dir) {
             started::say_ended(alt_dir, "ended without being asked to");
         }
         let way = started::make_way(alt_dir, sock, &running, mute);

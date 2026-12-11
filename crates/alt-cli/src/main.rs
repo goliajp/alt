@@ -107,7 +107,7 @@ fn attempt(mut args: Vec<OsString>, mut parsed: machine::Parsed) -> Response {
     }
     let cwd = match std::env::current_dir() {
         Ok(cwd) => cwd,
-        Err(error) => return machine::from_error(&error, false).response(parsed.json, None),
+        Err(error) => return Failure::no_cwd(&error).response(parsed.json, None),
     };
     if cwd.to_str().is_none() {
         let mut error = Failure::usage("non-UTF-8 working directories are not supported");
@@ -199,15 +199,13 @@ fn attempt(mut args: Vec<OsString>, mut parsed: machine::Parsed) -> Response {
     let mut out = Vec::new();
     let result = (|| -> Result<u8, Box<dyn std::error::Error>> {
         match &execution.parsed.cli.command {
+            Command::Init(args) if args.quiet => {
+                native::init(args.dir.clone(), &mut std::io::sink())?
+            }
             Command::Init(args) => native::init(args.dir.clone(), &mut out)?,
-            Command::Clone { url, dir, json } => native::clone(
-                url,
-                dir.as_deref(),
-                *json,
-                &cwd,
-                execution.identity.clone(),
-                &mut out,
-            )?,
+            Command::Clone(args) => {
+                native::clone(args, &cwd, execution.identity.clone(), &mut out)?
+            }
             Command::Intake {
                 source,
                 target,
@@ -227,7 +225,16 @@ fn attempt(mut args: Vec<OsString>, mut parsed: machine::Parsed) -> Response {
             } => return alt_cli::ci_cmd::ci_validate(&cwd, paths, *json, &mut out),
             command => {
                 let named = execution.parsed.cli.workspace.as_deref();
-                let (repo, at) = Place::opened(&cwd, named, std::env::var("TZ").ok())?;
+                let tz = std::env::var("TZ").ok();
+                // where the repository is is asked of an alt repository
+                // alone, as `status` is; what a revision names is read from
+                // a git repository too, as `log` reads it
+                let (repo, at) = match command {
+                    Command::RevParse(asked) if asked.asks_where() => {
+                        Place::of_alt(&cwd, named, tz)?
+                    }
+                    _ => Place::opened(&cwd, named, tz)?,
+                };
                 let repo = native::view_for(repo, command);
                 cli::run_git(&repo, command, &at, &mut out)?;
                 if !execution.writing {

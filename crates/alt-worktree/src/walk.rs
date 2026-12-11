@@ -254,11 +254,12 @@ impl Walk<'_> {
     }
 }
 
+/// Whether a directory listing `names` holds a repository of its own: a
+/// `.git` or a `.alt`, a directory or a file pointing at one.
 pub(crate) fn holds_repository(names: &Listing) -> bool {
-    names
-        .find(b".git", false)
-        .or(names.find(b".git", true))
-        .is_some()
+    [&b".git"[..], b".alt"]
+        .iter()
+        .any(|name| names.find(name, false).or(names.find(name, true)).is_some())
 }
 
 /// Calls `f` with `path` extended by `name`, then puts `path` back.

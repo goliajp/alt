@@ -87,11 +87,13 @@ impl NativeRepo<'_> {
             }
             ("created", format!("Switched to a new branch '{name}'"))
         } else if self.store.refs.get(&full).is_none() {
-            return Err(crate::machine::Failure::refusal(
-                "precondition_failed",
-                format!("invalid reference: {name}"),
-            )
-            .into());
+            // git ends with 128 here, as it does for any fatal error
+            let said = format!("invalid reference: {name}");
+            let refusal = crate::machine::Failure::refusal("precondition_failed", said);
+            return Err(Box::new(crate::machine::Failure {
+                exit_code: 128,
+                ..refusal
+            }));
         } else if full == current {
             ("already_on", format!("Already on '{name}'"))
         } else {

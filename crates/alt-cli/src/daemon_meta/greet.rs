@@ -91,7 +91,8 @@ fn greeted(
     // a daemon writes its meta before it answers anyone
     let answered = alt_os::socket::peer_process(&stream).ok();
     let named = alt_dir.map(super::process);
-    match said.map(|said| said.map(|said| told(&said))) {
+    let served = sock.parent().unwrap_or(sock);
+    match said.map(|said| said.map(|said| told(&said, served))) {
         Ok(Some(Daemon::Ours))
             if named.is_none_or(|named| named.is_some() && named == answered) =>
         {

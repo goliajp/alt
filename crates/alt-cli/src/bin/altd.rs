@@ -51,7 +51,7 @@ mod unix {
 
     use alt_cli::daemon::{self, Request};
     use alt_cli::daemon_idle::Idle;
-    use alt_cli::daemon_meta::{Place, Ready};
+    use alt_cli::daemon_meta::{self, Place, Ready};
     use alt_cli::execution::Execution;
     use alt_cli::group_commit::GroupCommit;
     use alt_cli::held::Held;
@@ -72,12 +72,16 @@ mod unix {
     const DEFAULT_IDLE_MS: u64 = 10 * 60 * 1000;
 
     pub fn run() -> Res<()> {
-        // before any thread is started
-        let ready = Ready::taken();
         let alt_dir = std::env::args_os()
             .nth(1)
             .map(PathBuf::from)
             .ok_or("usage: altd <alt-dir>")?;
+        if alt_dir.as_os_str() == "--version" {
+            println!("alt {}", alt_cli::VERSION);
+            return Ok(());
+        }
+        // before any thread is started
+        let ready = Ready::taken();
         alt_cli::daemon_log::logged(&alt_dir.clone(), || served(alt_dir, ready))
     }
 
@@ -87,6 +91,7 @@ mod unix {
             return Err("altd holds its store open for writers: unset ALT_READ_PAST_DAMAGE".into());
         }
         alt_cli::native::owned::ensure_store_owned(&alt_dir)?;
+        daemon_meta::serving(&alt_dir).ok_or("altd could not read what it serves")?;
         // written out, so that the place of a socket bound away from its
         // name is found again however soon the directory goes
         let sock_path = std::fs::canonicalize(&alt_dir)?.join("daemon.sock");
@@ -111,6 +116,11 @@ mod unix {
         // connection is counted as in flight from here, in this thread, so
         // that an idle window right after cannot pass it by
         while let Some(stream) = idle.next(&listener, || workers.unserved() != 0)? {
+            // a repository moved away is served by the daemon that
+            // starts where it is now
+            if daemon_meta::moved() {
+                break;
+            }
             workers.give(stream);
         }
         // any thread still finishing its write-back ends before we tear down
@@ -127,7 +137,7 @@ mod unix {
     fn listening(alt_dir: &Path, sock: &Path, ready: Ready) -> Res<(UnixListener, Place)> {
         let (listener, owned) = alt_cli::daemon_meta::listen(sock)?;
         ready.say();
-        let told = alt_cli::daemon_meta::write(alt_dir);
+        let told = daemon_meta::write(alt_dir);
         told.ok_or("altd could not write its daemon.meta")?;
         Ok((listener, owned))
     }

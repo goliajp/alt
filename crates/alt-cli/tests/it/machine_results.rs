@@ -75,7 +75,7 @@ fn ordinary_refusal_is_unicode_json_and_replays_across_transports() {
         let root = fixture();
         let args = ["--request-id", ID, "switch", "不存在-日本語", "--json"];
         let first = run(root.path(), &args, daemon);
-        let value = error(&first, 1, "precondition_failed");
+        let value = error(&first, 128, "precondition_failed");
         assert_eq!(value["error"]["outcome"], "not_applied");
         assert_eq!(value["error"]["request_id"], ID);
         assert!(
@@ -91,7 +91,7 @@ fn ordinary_refusal_is_unicode_json_and_replays_across_transports() {
             value["request"]["stderr"]["text"],
             String::from_utf8(first.stderr).unwrap()
         );
-        assert_eq!(value["request"]["exit_code"], 1);
+        assert_eq!(value["request"]["exit_code"], 128);
     }
 }
 
@@ -104,7 +104,7 @@ fn usage_errors_have_a_single_machine_result() {
             &["switch", "--does-not-exist", "--json"],
             false,
         ),
-        2,
+        129,
         "usage",
     );
     assert_eq!(value["error"]["outcome"], "not_applied");
@@ -114,7 +114,7 @@ fn usage_errors_have_a_single_machine_result() {
             &["--request-id", "bad", "add", ".", "--json"],
             false,
         ),
-        2,
+        129,
         "usage",
     );
 }
@@ -217,7 +217,7 @@ fn non_utf8_argument_has_exact_bytes_without_creating_a_request() {
         .arg("--json")
         .output()
         .unwrap();
-    let value = error(&output, 2, "unsupported_path");
+    let value = error(&output, 129, "unsupported_path");
     assert_eq!(value["error"]["details"]["bytes_hex"], "61ff");
 }
 

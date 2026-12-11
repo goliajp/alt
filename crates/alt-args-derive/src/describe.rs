@@ -134,6 +134,8 @@ pub(crate) fn items(items: &[String]) -> String {
 pub(crate) const HELP_SUBCOMMAND: usize = 1;
 /// set in the flags of a command that is not shown
 pub(crate) const HIDDEN: usize = 2;
+/// set in the flags of a command that runs without a subcommand
+pub(crate) const SUBCOMMAND_OPTIONAL: usize = 4;
 
 /// One command of a description whose arguments are `items`.
 pub(crate) fn command(

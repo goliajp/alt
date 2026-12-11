@@ -92,8 +92,8 @@ $ [repo] alt workspace remove side --json
 exit 0
 out| {"operation_ids":["<id64:51>"],"removed":"side","request_id":"<id32:52>","schema_version":1}
 $ [repo] alt workspace remove side --json
-exit 75
-err| {"error":{"details":{"operation_ids":[]},"kind":"result_unknown","message":"no such workspace 'side'","next_action":"Query the request and its operations before attempting another write","operation_id":null,"outcome":"unknown","request_id":"<id32:53>","retryable":false},"schema_version":1}
+exit 128
+err| {"error":{"details":{"operation_ids":[]},"kind":"execution_error","message":"'side' is not a working tree","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:53>","retryable":false},"schema_version":1}
 $ [repo] alt workspace list --json
 exit 0
 out| {"schema_version":1,"workspaces":[{"name":"default","path":"<root>/repo","current":true,"branch":"develop","head":"<id40:23>"}]}

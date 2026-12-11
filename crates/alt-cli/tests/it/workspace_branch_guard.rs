@@ -114,7 +114,12 @@ fn a_branch_cannot_be_checked_out_twice_or_deleted_from_elsewhere() {
 
     // ws2 deleting the branch the default workspace is on
     let err = refused(alt(&ws2, &["branch", "-d", "main"]));
-    assert!(err.contains("checked out in workspace 'default'"), "{err}");
+    let at = root.file_name().unwrap().to_str().unwrap();
+    assert!(
+        err.starts_with("error: cannot delete branch 'main' used by worktree at '"),
+        "{err}"
+    );
+    assert!(err.contains(&format!("{at}'\n")), "{err}");
     assert!(ok(alt(root, &["branch"])).contains("main"));
 
     // ws2's own branch still moves freely
@@ -195,12 +200,7 @@ fn a_workspace_that_is_refused_makes_no_directory() {
         ),
         ("new", &deep, "absent", "invalid reference: absent"),
         ("new", &within, "other", "must be outside the repository"),
-        (
-            "new",
-            &theirs,
-            "other",
-            "already contains repository metadata",
-        ),
+        ("new", &theirs, "other", "' already exists"),
     ] {
         let out = alt(
             &root,

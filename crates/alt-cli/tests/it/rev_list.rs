@@ -188,5 +188,5 @@ fn a_revision_that_names_nothing_is_refused_as_git_refuses_it() {
     let said = pair.same_failure(&["rev-list", "^nosuch", "HEAD"], 128);
     assert_eq!(said, "fatal: bad revision '^nosuch'\n");
     pair.same_failure(&["rev-list", "nosuch"], 128);
-    fails(alt(&pair.alt, &["rev-list"]), 2);
+    fails(alt(&pair.alt, &["rev-list"]), 129);
 }

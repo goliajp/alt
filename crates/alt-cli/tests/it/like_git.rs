@@ -120,6 +120,18 @@ pub fn fails(o: Output, code: i32) -> String {
     String::from_utf8(o.stderr).unwrap()
 }
 
+/// What a write alt refused says, without the line naming its request.
+pub fn told(said: &str) -> &str {
+    let line = said
+        .trim_end_matches('\n')
+        .rfind('\n')
+        .map_or(0, |at| at + 1);
+    match said[line..].starts_with("request: ") {
+        true => &said[..line],
+        false => said,
+    }
+}
+
 /// A directory with a repository of each kind in it, both empty.
 pub struct Pair {
     _dir: crate::scene::Scene,
@@ -257,11 +269,7 @@ impl Pair {
     pub fn differs(&self, args: &[&str]) -> Option<String> {
         let (a, g) = self.run(args);
         let text = |o: &Output| String::from_utf8_lossy(&o.stdout).into_owned();
-        // git ends a command it cannot read with 129, and alt with 2
-        let ended = match (a.status.code(), g.status.code()) {
-            (Some(2), Some(129)) => true,
-            (alt, git) => alt == git,
-        };
+        let ended = a.status.code() == g.status.code();
         let same = ended && (!g.status.success() || text(&a) == text(&g));
         let told = || {
             format!(
@@ -273,6 +281,20 @@ impl Pair {
             )
         };
         (!same).then(told)
+    }
+
+    /// The same command in both ends with `code`, writes the same on
+    /// stdout, and says on stderr just what git says, but for alt's line
+    /// naming its request; what it wrote on stdout.
+    pub fn exact(&self, args: &[&str], code: i32) -> String {
+        let (a, g) = self.run(args);
+        let said = |o: &Output| String::from_utf8_lossy(&o.stderr).into_owned();
+        let text = |o: &Output| String::from_utf8_lossy(&o.stdout).into_owned();
+        assert_eq!(a.status.code(), Some(code), "{args:?}: {}", said(&a));
+        assert_eq!(g.status.code(), Some(code), "{args:?}: {}", said(&g));
+        assert_eq!(text(&a), text(&g), "{args:?}");
+        assert_eq!(told(&said(&a)), said(&g), "{args:?}");
+        text(&g)
     }
 
     /// Runs the same command in both, whatever it ends with.

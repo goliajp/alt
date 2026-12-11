@@ -181,15 +181,12 @@ fn a_ref_the_server_has_is_left_out_of_a_push_that_brings_objects() {
     ok("alt commit", alt(root, &["commit", "-m", "third"]));
     let after = tip(root, "refs/heads/main");
     let received = record_commands(p.server.path());
-    let stdout = ok(
-        "alt push main older",
-        alt(root, &["push", "origin", "older", "main"]),
-    );
-    assert!(stdout.contains(": 3 object(s), "), "{stdout}");
-    assert!(
-        stdout.ends_with("  ok       refs/heads/main\n  up-to-date refs/heads/older\n"),
-        "{stdout}"
-    );
+    let pushed = alt(root, &["push", "origin", "older", "main"]);
+    let said = String::from_utf8_lossy(&pushed.stderr).into_owned();
+    assert_eq!(ok("alt push main older", pushed), "");
+    // as git says it: the ref the server had is not listed
+    let moved = format!("   {}..{}  main -> main\n", &before[..7], &after[..7]);
+    assert_eq!(said, format!("To {}\n{moved}", p.url));
     assert_eq!(
         commands(&received),
         [format!("{before} {after} refs/heads/main")]
@@ -219,11 +216,10 @@ fn a_push_of_refs_the_server_all_has_sends_no_request() {
         "{stdout}"
     );
     assert!(stdout.contains(r#""updated":false"#), "{stdout}");
-    let stdout = ok(
-        "alt push main older",
-        alt(root, &["push", "origin", "main", "older"]),
-    );
-    assert_eq!(stdout, "push 'origin': everything up to date\n");
+    let pushed = alt(root, &["push", "origin", "main", "older"]);
+    let said = String::from_utf8_lossy(&pushed.stderr).into_owned();
+    assert_eq!(ok("alt push main older", pushed), "");
+    assert_eq!(said, "Everything up-to-date\n");
     assert_eq!(commands(&received), Vec::<String>::new());
 }
 

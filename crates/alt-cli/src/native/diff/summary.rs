@@ -72,7 +72,7 @@ impl NativeRepo<'_> {
 
     /// How much one file changed: lines added and removed, or the size of
     /// a binary file before and after.
-    fn file_stat(
+    pub(super) fn file_stat(
         &self,
         pair: &Pair<'_>,
         disk: Option<&Worktree>,

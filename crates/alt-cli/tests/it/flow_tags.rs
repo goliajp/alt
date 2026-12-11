@@ -220,7 +220,7 @@ fn a_finish_whose_tag_cannot_be_made_changes_nothing() {
     );
     unchanged();
     let both = ["flow", "release", "finish", "--tag", "--notag", "1.0"];
-    fails(alt(&pair.alt, &both), 2);
+    fails(alt(&pair.alt, &both), 129);
     let both = [
         "flow",
         "release",
@@ -231,7 +231,7 @@ fn a_finish_whose_tag_cannot_be_made_changes_nothing() {
         "y",
         "1.0",
     ];
-    fails(alt(&pair.alt, &both), 2);
+    fails(alt(&pair.alt, &both), 129);
     let absent = [
         "flow",
         "release",

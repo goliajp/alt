@@ -67,7 +67,7 @@ fn the_summaries_are_git_s() {
     pair.same(&["diff", "--stat", "HEAD~1", "HEAD", "--", "a", "mode"]);
     pair.same(&["diff", "--name-status", "HEAD~1..HEAD", "--", "d"]);
     assert_eq!(pair.same(&["diff", "--stat", "HEAD", "HEAD"]), "");
-    fails(alt(&pair.alt, &["diff", "--stat", "--name-only"]), 2);
+    fails(alt(&pair.alt, &["diff", "--stat", "--name-only"]), 129);
 }
 
 #[test]
