@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: style
+summary: write the whitespace git strips from a message as a byte string
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/commit/message.rs
