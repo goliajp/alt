@@ -28,7 +28,7 @@ pub(super) fn run<W: Write>(repo: &mut NativeRepo, args: &Branch, out: &mut W) -
             [old, new] => (Some(old.as_str()), new),
             _ => return Err(fatal("too many arguments for a rename operation")),
         };
-        repo.branch_rename(old, new, args.rename_over, out)?;
+        repo.branch_rename(old, new, args.rename_over)?;
     } else if args.remotes || args.all {
         return Err(fatal(
             "the -a, and -r, options to 'alt branch' do not take a branch name.\n\

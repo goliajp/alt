@@ -85,7 +85,8 @@ fn a_branch_takes_another_name_with_the_head_on_it() {
         &["branch", "-M", "moved", "other"],
         &["branch", "--move", "other", "last"],
     ] {
-        pair.both(args);
+        // as git: nothing said
+        assert_eq!(pair.exact(args, 0), "", "{args:?}");
         assert_eq!(heads(&pair.alt), heads(&pair.git), "{args:?}");
     }
     assert_eq!(on(&pair.alt), "renamed\n");

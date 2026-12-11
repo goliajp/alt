@@ -93,11 +93,11 @@ fn a_branch_being_rebased_or_bisected_stays_as_it_is() {
     assert_eq!(branches(&pair.alt), before);
     // a branch that is not in it moves and takes a name as ever
     pair.both(&["branch", "-f", "other", "main"]);
-    pair.both(&["branch", "-m", "other", "o2"]);
+    pair.exact(&["branch", "-m", "other", "o2"], 0);
     // once the rebase is over the branch is free
     pair.both(&["rebase", "--abort"]);
-    pair.both(&["branch", "-m", "topic", "t9"]);
-    pair.both(&["branch", "-m", "t9", "topic"]);
+    pair.exact(&["branch", "-m", "topic", "t9"], 0);
+    pair.exact(&["branch", "-m", "t9", "topic"], 0);
     assert_eq!(heads(&pair.alt), heads(&pair.git));
 
     pair.both(&["bisect", "start"]);
@@ -114,7 +114,7 @@ fn a_branch_being_rebased_or_bisected_stays_as_it_is() {
         before
     );
     pair.both(&["bisect", "reset"]);
-    pair.both(&["branch", "-m", "topic", "t9"]);
+    pair.exact(&["branch", "-m", "topic", "t9"], 0);
 }
 
 #[test]

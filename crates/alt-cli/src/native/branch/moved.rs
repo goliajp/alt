@@ -191,13 +191,7 @@ impl NativeRepo<'_> {
     /// under another name, with what it follows, in every workspace
     /// that has it checked out. `-M` takes the place of a branch of the
     /// new name.
-    pub fn branch_rename(
-        &mut self,
-        old: Option<&str>,
-        new: &str,
-        over: bool,
-        out: &mut impl Write,
-    ) -> Res<()> {
+    pub fn branch_rename(&mut self, old: Option<&str>, new: &str, over: bool) -> Res<()> {
         check_branch_name(new)?;
         let (from, old, at) = self.renamed_from(old)?;
         if old == new {
@@ -236,7 +230,6 @@ impl NativeRepo<'_> {
         }));
         self.commit_refs_only("branch", &changes)?;
         crate::config_cmd::rename_section(&self.store.git_view()?, "branch", &old, new)?;
-        writeln!(out, "branch '{old}' renamed to '{new}'")?;
         Ok(())
     }
 }

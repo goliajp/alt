@@ -10,7 +10,7 @@ fn a_branch_renamed_under_the_head_is_no_branch_left() {
     pair.commit_all("one");
     pair.both(&["switch", "-c", "side"]);
     pair.both(&["switch", "main"]);
-    pair.both(&["branch", "-m", "main2"]);
+    pair.exact(&["branch", "-m", "main2"], 0);
     let last = ["reflog", "-n", "1"];
     assert_eq!(ok(alt(&pair.alt, &last)), ok(git(&pair.git, &last)));
     let left = ["rev-parse", "--abbrev-ref", "@{-1}"];
@@ -34,13 +34,13 @@ fn a_branch_that_is_renamed_takes_its_log_along() {
     pair.both(&["switch", "main"]);
     let same = |args: &[&str]| assert_eq!(ok(alt(&pair.alt, args)), ok(git(&pair.git, args)));
     // one that is not checked out, then the one that is, twice
-    pair.both(&["branch", "-m", "side", "side2"]);
+    pair.exact(&["branch", "-m", "side", "side2"], 0);
     same(&["reflog", "-n", "2", "side2"]);
     pair.both(&["switch", "side2"]);
-    pair.both(&["branch", "-m", "side3"]);
+    pair.exact(&["branch", "-m", "side3"], 0);
     pair.write("f", "h\n");
     pair.commit_all("three");
-    pair.both(&["branch", "-m", "side4"]);
+    pair.exact(&["branch", "-m", "side4"], 0);
     same(&["reflog", "-n", "5", "side4"]);
     same(&["rev-parse", "side4@{1}", "side4@{2}", "side4@{4}"]);
     // nothing is logged under the names it had
