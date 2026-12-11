@@ -10,6 +10,9 @@ mod entered;
 mod left;
 mod ops;
 mod refused;
+mod served;
+mod tasks;
+mod workspaces;
 
 /// A clone of a repository and the alt repository imported from it: c1,
 /// c2 and c3 on `main`, the tag `v1` at c2 and the annotated tag `v2` at

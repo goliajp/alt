@@ -6,7 +6,7 @@ use crate::like_git::{Pair, alt, git, ok};
 
 /// c1, c2 and c3 on `main`, HEAD detached at c2 and `made` commits on
 /// it, each made later than the one before.
-fn detached_with(made: usize) -> Pair {
+pub(super) fn detached_with(made: usize) -> Pair {
     let pair = Pair::new();
     let mut time = 1_700_000_000;
     for i in 1..=3 {

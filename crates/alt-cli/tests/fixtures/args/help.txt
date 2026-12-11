@@ -2316,7 +2316,7 @@ Manage parallel workspaces (isolated HEAD/index/working tree)
 Usage: alt workspace [OPTIONS] <COMMAND>
 
 Commands:
-  add     Create a workspace with its own working tree, checked out on a branch
+  add     Create a workspace with its own working tree, checked out on a branch or at a commit
   list    List the workspaces
   remove  Remove a workspace and its working tree; the branch is kept
   repair  Link the repository and the trees of its workspaces again after either was moved
@@ -2327,16 +2327,17 @@ Options:
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
 ### alt workspace add
-Create a workspace with its own working tree, checked out on a branch
+Create a workspace with its own working tree, checked out on a branch or at a commit
 
 Usage: alt workspace add [OPTIONS] <NAME> <PATH> [BRANCH]
 
 Arguments:
   <NAME>    Workspace name
   <PATH>    Working-tree directory for the workspace
-  [BRANCH]  Branch to check out (defaults to a new branch named after the workspace, at the current commit)
+  [BRANCH]  Branch to check out, or a commit to leave the workspace's HEAD at (defaults to a new branch named after the workspace, at the current commit)
 
 Options:
+  -d, --detach                 Leave the workspace's HEAD at the commit, on no branch
       --json                   Emit a structured JSON result instead of the human view
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository

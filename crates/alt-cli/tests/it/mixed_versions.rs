@@ -9,6 +9,7 @@ mod abandoned_add;
 mod abort;
 mod cherry_pick;
 mod config_layers;
+mod detached;
 mod new_imports;
 mod overridden;
 mod scan_version;

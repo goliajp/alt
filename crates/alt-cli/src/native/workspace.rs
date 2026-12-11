@@ -18,36 +18,34 @@ fn refused(why: String) -> Box<dyn std::error::Error> {
     crate::machine::Failure::refusal("precondition_failed", why).into()
 }
 
+/// What the HEAD of a workspace being made is put on.
+#[derive(Clone, Copy)]
+pub(in crate::native) enum Start<'a> {
+    /// a branch there is
+    Branch(&'a str),
+    /// a branch made at the commit in the same ref transaction
+    Made(&'a str, ObjectId),
+    /// the commit, on no branch
+    Detached(ObjectId),
+}
+
 impl NativeRepo<'_> {
     /// `alt workspace add <name> <path>`: create a parallel workspace whose
     /// working tree is `worktree`, checked out on `branch`. The HEAD is a
     /// per-workspace ref in the shared store, so it is transactional and
     /// undoable; the index and working tree are this workspace's alone.
     pub fn create_workspace(&mut self, name: &str, worktree: &Path, branch: &str) -> Res<()> {
-        self.create_workspace_with(name, worktree, branch, None)
+        self.create_workspace_with(name, worktree, Start::Branch(branch))?;
+        Ok(())
     }
 
-    /// [`create_workspace`](Self::create_workspace), optionally creating
-    /// `branch` at `new_branch_at` in the same ref transaction.
-    fn create_workspace_with(
-        &mut self,
-        name: &str,
-        worktree: &Path,
-        branch: &str,
-        new_branch_at: Option<ObjectId>,
-    ) -> Res<()> {
-        self.ensure_writable("workspace add")?;
-        check_workspace_name(name)?;
-        let head_ref = format!("workspaces/{name}/HEAD");
-        if self.store.refs.get(&head_ref).is_some() {
-            return Err(refused(format!(
-                "a workspace named '{name}' already exists"
-            )));
-        }
-        let branch_ref = format!("refs/heads/{branch}");
+    /// The ref changes that make the HEAD `head_ref` of a new workspace
+    /// as `start` has it, and the commit it is at.
+    fn started(&self, head_ref: &str, start: Start) -> Res<(Vec<RefChange>, ObjectId)> {
         let mut changes = Vec::new();
-        let commit = match new_branch_at {
-            Some(at) => {
+        let (target, commit) = match start {
+            Start::Made(branch, at) => {
+                let branch_ref = format!("refs/heads/{branch}");
                 if self.store.refs.get(&branch_ref).is_some() {
                     return Err(refused(format!("a branch named '{branch}' already exists")));
                 }
@@ -56,23 +54,46 @@ impl NativeRepo<'_> {
                     old: None,
                     new: Some(RefTarget::Oid(at)),
                 });
-                at
+                (RefTarget::Symbolic(branch_ref), at)
             }
-            None => {
+            Start::Branch(branch) => {
+                let branch_ref = format!("refs/heads/{branch}");
                 if let Some((at, _)) = self.busy_at(&branch_ref, true)? {
                     let at = at.display();
                     let said = format!("'{branch}' is already used by worktree at '{at}'");
                     return Err(settings::fatal(said));
                 }
                 let known = self.store.refs.resolve(&branch_ref)?;
-                known.ok_or_else(|| refused(format!("invalid reference: {branch}")))?
+                let at = known.ok_or_else(|| refused(format!("invalid reference: {branch}")))?;
+                (RefTarget::Symbolic(branch_ref), at)
             }
+            Start::Detached(at) => (RefTarget::Oid(at), at),
         };
         changes.push(RefChange {
-            name: head_ref.clone(),
+            name: head_ref.to_owned(),
             old: None,
-            new: Some(RefTarget::Symbolic(branch_ref)),
+            new: Some(target),
         });
+        Ok((changes, commit))
+    }
+
+    /// [`create_workspace`](Self::create_workspace), with the HEAD put
+    /// on what `start` names: the commit the workspace is made at.
+    fn create_workspace_with(
+        &mut self,
+        name: &str,
+        worktree: &Path,
+        start: Start,
+    ) -> Res<ObjectId> {
+        self.ensure_writable("workspace add")?;
+        check_workspace_name(name)?;
+        let head_ref = format!("workspaces/{name}/HEAD");
+        if self.store.refs.get(&head_ref).is_some() {
+            return Err(refused(format!(
+                "a workspace named '{name}' already exists"
+            )));
+        }
+        let (changes, commit) = self.started(&head_ref, start)?;
         // fail before touching the disk; the ref store re-checks under its lock
         let refs: std::collections::BTreeMap<_, _> = self
             .store
@@ -110,8 +131,9 @@ impl NativeRepo<'_> {
             ),
         )?;
 
-        // point this workspace's HEAD at the branch (one ref transaction);
-        // if the store refuses it, the markers above must not outlive it
+        // point this workspace's HEAD at the branch or the commit (one ref
+        // transaction); if the store refuses it, the markers above must not
+        // outlive it
         if let Err(error) = self.commit_refs("workspace", &changes) {
             let cleanup = crate::durable::remove_file(abs.join(".alt"))
                 .and_then(|()| crate::durable::remove_dir_all(&ws_dir));
@@ -130,7 +152,7 @@ impl NativeRepo<'_> {
         let mut ws = NativeRepo::attach(&mut *self.store, child, self.id.clone(), self.request_id);
         let target = ws.commit_entries(commit)?;
         ws.checkout(&[], &target)?;
-        Ok(())
+        Ok(commit)
     }
 
     /// All workspaces: the default plus every registered named one, as
@@ -164,51 +186,91 @@ impl NativeRepo<'_> {
         Ok(out)
     }
 
-    /// `alt workspace add <name> <path> [branch]`: create the workspace on
-    /// `branch`, or on a new branch `<name>` at the current commit, and
-    /// report it.
+    /// `alt workspace add <name> <path> [<rev>] [--detach]`: create the
+    /// workspace on the branch `rev` names, or on a new branch `<name>` at
+    /// the current commit where no `rev` is given; on no branch, at the
+    /// commit, where `detach` or where `rev` names a commit and no branch.
+    /// Said as `git worktree add` says it.
     pub fn workspace_add(
         &mut self,
         name: &str,
         path: &Path,
-        branch: Option<&str>,
+        rev: Option<&str>,
+        detach: bool,
         json: bool,
         out: &mut impl Write,
     ) -> Res<()> {
-        let branch = match branch {
-            Some(b) => {
-                self.create_workspace(name, path, b)?;
-                b.to_owned()
-            }
-            // like `git worktree add`: the current branch is checked out here
-            // already, so the new workspace gets its own, at this commit
-            None => {
-                let at = self
-                    .store
-                    .refs
-                    .resolve(&self.head_branch()?)?
-                    .ok_or("no commit to start the workspace from")?;
-                self.create_workspace_with(name, path, name, Some(at))?;
-                name.to_owned()
-            }
-        };
+        let start = self.start_of(name, rev, detach)?;
+        if !json {
+            let preparing = match start {
+                Start::Branch(branch) => format!("checking out '{branch}'"),
+                Start::Made(branch, _) => format!("new branch '{branch}'"),
+                Start::Detached(at) => {
+                    format!("detached HEAD {}", self.store.odb.abbrev()?.of(&at)?)
+                }
+            };
+            let said = format!("Preparing worktree ({preparing})\n");
+            crate::diagnostics::emit(said.as_bytes())?;
+        }
+        let commit = self.create_workspace_with(name, path, start)?;
         if json {
             use crate::json::Json;
+            let branch = match start {
+                Start::Branch(branch) | Start::Made(branch, _) => Json::str(branch),
+                Start::Detached(_) => Json::Null,
+            };
             crate::json::emit(
                 out,
                 vec![
                     ("workspace", Json::str(name)),
-                    ("branch", Json::str(&branch)),
+                    ("branch", branch),
                     ("path", Json::str(path.to_string_lossy().as_bytes())),
                 ],
             )?;
         } else {
-            writeln!(
-                out,
-                "Created workspace '{name}' at {} on {branch}",
-                path.display()
-            )?;
+            // as the `reset --hard` git runs in the new tree says it
+            let short = self.store.odb.abbrev()?.of(&commit)?;
+            writeln!(out, "HEAD is now at {short} {}", self.title_of(commit)?)?;
         }
         Ok(())
+    }
+
+    /// What the HEAD of the workspace `name` being made is put on: the
+    /// local branch `rev` names unless told to `detach`, else the commit
+    /// it names; with no `rev`, a new branch `name` at the current commit,
+    /// or that commit where told to `detach`.
+    fn start_of<'a>(&self, name: &'a str, rev: Option<&'a str>, detach: bool) -> Res<Start<'a>> {
+        let current = || -> Res<ObjectId> {
+            let at = self.store.refs.resolve(&self.head_branch()?)?;
+            Ok(at.ok_or("no commit to start the workspace from")?)
+        };
+        let branch_named = |rev: &str| {
+            let full = format!("refs/heads/{rev}");
+            !detach && self.store.refs.get(&full).is_some()
+        };
+        Ok(match rev {
+            Some(branch) if branch_named(branch) => Start::Branch(branch),
+            Some(rev) => Start::Detached(self.commit_to_start(rev, detach)?),
+            // like `git worktree add`: the current branch is checked out here
+            // already, so the new workspace gets its own, at this commit
+            None if !detach => Start::Made(name, current()?),
+            None => Start::Detached(current()?),
+        })
+    }
+
+    /// The commit `rev` names, for a workspace to start at; refused as
+    /// `git worktree add` refuses a name that is no commit, which looks the
+    /// name up twice where it is not told to detach and says so each time.
+    fn commit_to_start(&self, rev: &str, detach: bool) -> Res<ObjectId> {
+        match self.object_named(rev)? {
+            Some((commit, ObjectKind::Commit)) => Ok(commit),
+            Some((object, kind)) => {
+                let said = format!("error: object {object} is a {kind}, not a commit\n");
+                let said = said.repeat(if detach { 1 } else { 2 });
+                crate::diagnostics::emit(said.as_bytes())?;
+                Err(settings::fatal(format!("invalid reference: {rev}")))
+            }
+            None => Err(settings::fatal(format!("invalid reference: {rev}"))),
+        }
     }
 }
