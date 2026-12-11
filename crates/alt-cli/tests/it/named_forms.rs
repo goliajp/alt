@@ -1,6 +1,7 @@
 //! Forms a script moved over from git names refs by: `push <remote> HEAD`,
 //! a tag pushed by name and by `--tags` at once, a destination named
-//! twice, and `fetch <remote> <branch>`, beside git's.
+//! twice, and `fetch <remote> <branch>`, beside git's; on a branch and
+//! on no branch.
 
 use std::path::Path;
 use std::process::Output;
@@ -26,6 +27,53 @@ fn a_push_of_head_goes_where_git_sends_it() {
     s.assert_same_servers();
 }
 
+/// On no branch, HEAD goes where a name the remote has says, and to a
+/// name it has not, or none, is refused in git's words: in a clone of a
+/// repository whose HEAD is on a commit no branch has.
+#[test]
+fn a_push_of_head_on_no_branch_goes_where_git_sends_it() {
+    let s = served();
+    ok(git(&s.pair.git, &["switch", "-q", "--detach"]));
+    s.pair.write("a", "a\nb\nc\n");
+    ok(git(&s.pair.git, &["commit", "-q", "-am", "third"]));
+    let dir = s.pair.alt.parent().unwrap();
+    ok(alt(dir, &["clone", "-q", "git", "da"]));
+    ok(git(dir, &["clone", "-q", "git", "dg"]));
+    let (da, dg) = (dir.join("da"), dir.join("dg"));
+    ok(alt(&da, &["remote", "set-url", "origin", &s.urls[0]]));
+    ok(git(&dg, &["remote", "set-url", "origin", &s.urls[1]]));
+    let same = |args: &[&str], code: i32| {
+        let (a, g) = (alt(&da, args), git(&dg, args));
+        let text = |bytes: &[u8], url: &str| String::from_utf8_lossy(bytes).replace(url, "<url>");
+        let (a_said, g_said) = (text(&a.stderr, &s.urls[0]), text(&g.stderr, &s.urls[1]));
+        assert_eq!(a.status.code(), Some(code), "{args:?}: {a_said}");
+        assert_eq!(g.status.code(), Some(code), "{args:?}: {g_said}");
+        assert!(
+            a_said.starts_with(&g_said),
+            "{args:?}\nalt: {a_said}\ngit: {g_said}"
+        );
+        g_said
+    };
+    let on_branch = alt(&da, &["symbolic-ref", "-q", "HEAD"]);
+    assert_eq!(on_branch.status.code(), Some(1));
+    let refused = same(&["push", "origin", "HEAD"], 1);
+    let not_full = "error: The destination you provided is not a full refname (i.e.,\n";
+    assert!(refused.starts_with(not_full), "{refused}");
+    assert!(
+        refused.contains("hint: 'HEAD:refs/heads/HEAD'?\n"),
+        "{refused}"
+    );
+    let refused = same(&["push", "origin", "HEAD:det"], 1);
+    assert!(refused.starts_with(not_full), "{refused}");
+    assert!(
+        refused.ends_with("error: failed to push some refs to '<url>'\n"),
+        "{refused}"
+    );
+    let said = same(&["push", "origin", "HEAD:main"], 0);
+    assert!(said.ends_with("  HEAD -> main\n"), "{said}");
+    s.assert_same_servers();
+}
+
 #[test]
 fn a_tag_named_and_pushed_by_tags_goes_once_and_a_ref_named_twice_is_refused() {
     let s = served();
@@ -39,20 +87,6 @@ fn a_tag_named_and_pushed_by_tags_goes_once_and_a_ref_named_twice_is_refused() {
         format!("{twice}error: failed to push some refs to '<url>'\n")
     );
     s.assert_same_servers();
-}
-
-/// What git said of a fetch, but for the lines of what went to
-/// FETCH_HEAD, which alt does not write, and the line of where it was
-/// fetched from where nothing else is left.
-fn without_fetch_head(said: &str) -> String {
-    let lines: Vec<&str> = said
-        .split_inclusive('\n')
-        .filter(|line| !line.ends_with("-> FETCH_HEAD\n"))
-        .collect();
-    match lines[..] {
-        [from] if from.starts_with("From ") => String::new(),
-        _ => lines.concat(),
-    }
 }
 
 #[test]
@@ -75,12 +109,16 @@ fn a_fetch_of_a_branch_by_name_takes_it_as_git_does() {
         assert_eq!(made.status.code(), Some(code), "{args:?} {}", said(&made));
         assert_eq!(given.status.code(), Some(code), "{args:?} {}", said(&given));
         let mine = crate::like_git::told(&said(&made)).to_owned();
-        assert_eq!(mine, without_fetch_head(&said(&given)), "{args:?}");
+        assert_eq!(mine, said(&given), "{args:?}");
         mine
     };
     let said = fetched(&["fetch", "origin", "main"], 0);
     assert!(said.ends_with("  main       -> origin/main\n"), "{said}");
-    assert_eq!(fetched(&["fetch", "origin", "main"], 0), "");
+    let said = fetched(&["fetch", "origin", "main"], 0);
+    assert!(
+        said.ends_with(" * branch            main       -> FETCH_HEAD\n"),
+        "{said}"
+    );
     let said = fetched(&["fetch", "origin", "late"], 0);
     assert!(
         said.ends_with(" * [new branch]      late       -> origin/late\n"),

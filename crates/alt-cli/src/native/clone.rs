@@ -132,6 +132,7 @@ fn cloned_into(target: &Path, stored: &str, id: Identity) -> Res<Picked> {
         json: false,
         quiet: true,
         head: true,
+        fetch_head: false,
     };
     let server_refs = repo.fetch_from(&fetching, &mut std::io::sink())?;
     if let Some(head) = server_refs

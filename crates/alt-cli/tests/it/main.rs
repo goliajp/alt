@@ -137,6 +137,8 @@ mod failed_sync;
 #[cfg(target_os = "linux")]
 mod failed_sync_put_aside;
 mod fetch;
+mod fetch_followed;
+mod fetch_head;
 mod fetch_prune;
 mod file_mode;
 mod flow;

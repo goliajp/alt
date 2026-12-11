@@ -81,6 +81,7 @@ pub(super) fn refcol<'a>(shown: impl Iterator<Item = (&'a String, &'a String)>) 
 /// All a fetch says: the refs it deleted and the symbolic refs they
 /// leave pointing at nothing, then the refs it wrote, under the address.
 pub(super) struct Said<'a> {
+    /// the address, as [`shown_url`] has it
     pub(super) url: &'a str,
     pub(super) refcol: usize,
     pub(super) deleted: (&'a [(String, alt_git_codec::ObjectId)], usize),
@@ -124,13 +125,14 @@ impl Said<'_> {
         if said.is_empty() {
             return said;
         }
-        format!("From {}\n{said}", shown_url(self.url))
+        format!("From {}\n{said}", self.url)
     }
 }
 
-/// The address as git heads what a fetch says: without the `/`s it ends
-/// with, then without a `.git` it ends with.
-fn shown_url(url: &str) -> &str {
+/// The address as git heads what a fetch says and writes it in
+/// FETCH_HEAD: without the `/`s it ends with, then without a `.git` it
+/// ends with.
+pub(super) fn shown_url(url: &str) -> &str {
     let trimmed = url.trim_end_matches('/');
     let last = trimmed.len() as isize - 1;
     match last > 4 && trimmed.ends_with(".git") {

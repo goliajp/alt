@@ -139,6 +139,7 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
                 json: args.json,
                 quiet: args.quiet,
                 head: false,
+                fetch_head: true,
             };
             repo.fetch(&fetching, out)?
         }

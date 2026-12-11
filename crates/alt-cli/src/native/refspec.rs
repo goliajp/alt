@@ -31,11 +31,11 @@ impl RefSpec {
             None => (rest, None),
         };
         let src_star = src.find('*');
-        let dst = match dst {
+        let dst = match dst.filter(|dst| !dst.is_empty()) {
             None => None,
             Some(dst) => match (src_star.is_some(), dst.find('*')) {
                 (true, Some(di)) => Some((dst[..di].to_owned(), dst[di + 1..].to_owned())),
-                (false, None) => Some((dst.to_owned(), String::new())),
+                (false, None) => Some((local_name(dst), String::new())),
                 _ => {
                     let said = format!("malformed refspec '{s}': wildcard must be on both sides");
                     return Err(said.into());
@@ -58,6 +58,17 @@ impl RefSpec {
     /// Each of `given`, parsed.
     pub(super) fn all(given: &[String]) -> Res<Vec<Self>> {
         given.iter().map(|s| Self::parse(s)).collect()
+    }
+
+    /// Whether the spec writes a ref here of what it fetches: git follows
+    /// the tags of a fetch where one does.
+    pub(super) fn writes(&self) -> bool {
+        self.dst.is_some()
+    }
+
+    /// Whether the spec has a `*`.
+    pub(super) fn is_wildcard(&self) -> bool {
+        self.wildcard
     }
 
     /// The spec with a short name of its source made the full name of
@@ -83,6 +94,10 @@ impl RefSpec {
     fn matched<'a>(&self, server_ref: &'a str) -> Option<&'a str> {
         if !self.wildcard {
             return (server_ref == self.src_prefix).then_some("");
+        }
+        // a pattern stands for refs, which HEAD is not
+        if server_ref == "HEAD" {
+            return None;
         }
         server_ref
             .strip_prefix(&self.src_prefix)?
@@ -120,6 +135,29 @@ impl RefSpec {
             .strip_suffix(suffix.as_str())?;
         Some(format!("{}{}{}", self.src_prefix, mid, self.src_suffix))
     }
+}
+
+/// The ref here a destination with no `*` names, as git reads it: a
+/// full name as it is, `heads/`, `tags/` and `remotes/` under `refs/`,
+/// anything else a branch.
+fn local_name(dst: &str) -> String {
+    let under_refs = ["heads/", "tags/", "remotes/"];
+    match () {
+        _ if dst.starts_with("refs/") => dst.to_owned(),
+        _ if under_refs.iter().any(|at| dst.starts_with(at)) => format!("refs/{dst}"),
+        _ => format!("refs/heads/{dst}"),
+    }
+}
+
+/// Whether `short` names the ref `full` by git's rules of what a short
+/// name stands for.
+pub(super) fn names(short: &str, full: &str) -> bool {
+    let rules = ["", "refs/", "refs/tags/", "refs/heads/", "refs/remotes/"];
+    rules.iter().any(|at| format!("{at}{short}") == full)
+        || full
+            .strip_suffix("/HEAD")
+            .and_then(|r| r.strip_prefix("refs/remotes/"))
+            == Some(short)
 }
 
 #[cfg(test)]
@@ -172,6 +210,36 @@ mod tests {
         assert_eq!(spec.source_of("refs/heads/main"), None);
         let spec = RefSpec::parse("+refs/heads/*").unwrap();
         assert!(spec.force && spec.selects("refs/heads/x"));
+    }
+
+    /// A destination with no `*` is the ref git makes of it.
+    #[test]
+    fn refspec_destination_is_the_ref_git_makes_of_it() {
+        let map = |spec: &str| RefSpec::parse(spec).unwrap().map("refs/heads/main");
+        assert_eq!(
+            map("refs/heads/main:main").as_deref(),
+            Some("refs/heads/main")
+        );
+        assert_eq!(
+            map("refs/heads/main:tags/t").as_deref(),
+            Some("refs/tags/t")
+        );
+        assert_eq!(
+            map("refs/heads/main:remotes/o/m").as_deref(),
+            Some("refs/remotes/o/m")
+        );
+        assert_eq!(map("refs/heads/main:refs/x").as_deref(), Some("refs/x"));
+        assert_eq!(map("refs/heads/main:"), None);
+        assert!(!RefSpec::parse("refs/heads/main:").unwrap().writes());
+        assert!(!RefSpec::parse("+refs/*:refs/r/*").unwrap().selects("HEAD"));
+    }
+
+    /// A short name stands for the refs git's rules make of it.
+    #[test]
+    fn a_short_name_names_what_git_finds_by_it() {
+        assert!(names("main", "refs/heads/main") && names("refs/heads/main", "refs/heads/main"));
+        assert!(names("heads/main", "refs/heads/main") && names("o", "refs/remotes/o/HEAD"));
+        assert!(!names("main", "refs/heads/mainline") && !names("ain", "refs/heads/main"));
     }
 
     /// A wildcard on one side only is a typed error, not a silent miss.
