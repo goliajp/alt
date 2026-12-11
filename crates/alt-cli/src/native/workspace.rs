@@ -35,7 +35,7 @@ impl NativeRepo<'_> {
     /// per-workspace ref in the shared store, so it is transactional and
     /// undoable; the index and working tree are this workspace's alone.
     pub fn create_workspace(&mut self, name: &str, worktree: &Path, branch: &str) -> Res<()> {
-        self.create_workspace_with(name, worktree, Start::Branch(branch))?;
+        self.create_workspace_with(name, worktree, Start::Branch(branch), false)?;
         Ok(())
     }
 
@@ -77,22 +77,36 @@ impl NativeRepo<'_> {
         Ok((changes, commit))
     }
 
+    /// The HEAD of a new workspace `name`, refused where the repository
+    /// takes no writes or the name is no name or taken.
+    fn free_workspace_head(&mut self, name: &str) -> Res<String> {
+        self.ensure_writable("workspace add")?;
+        check_workspace_name(name)?;
+        let head_ref = format!("workspaces/{name}/HEAD");
+        if self.store.refs.get(&head_ref).is_some() {
+            let said = format!("a workspace named '{name}' already exists");
+            return Err(refused(said));
+        }
+        Ok(head_ref)
+    }
+
     /// [`create_workspace`](Self::create_workspace), with the HEAD put
-    /// on what `start` names: the commit the workspace is made at.
+    /// on what `start` names: the commit the workspace is made at. Where
+    /// told to `prepare`, says so as `git worktree add` does once what
+    /// git has no word for is found free.
     fn create_workspace_with(
         &mut self,
         name: &str,
         worktree: &Path,
         start: Start,
+        prepare: bool,
     ) -> Res<ObjectId> {
-        self.ensure_writable("workspace add")?;
-        check_workspace_name(name)?;
-        let head_ref = format!("workspaces/{name}/HEAD");
-        if self.store.refs.get(&head_ref).is_some() {
-            return Err(refused(format!(
-                "a workspace named '{name}' already exists"
-            )));
+        let head_ref = self.free_workspace_head(name)?;
+        if prepare {
+            self.say_preparing(start)?;
         }
+        // as git: where the tree goes is looked at before what it is on
+        let (abs, repo_root, ws_dir) = self.workspace_place(name, worktree)?;
         let (changes, commit) = self.started(&head_ref, start)?;
         // fail before touching the disk; the ref store re-checks under its lock
         let refs: std::collections::BTreeMap<_, _> = self
@@ -103,7 +117,6 @@ impl NativeRepo<'_> {
             .collect();
         one_workspace_per_branch(&self.head_ref, &refs, &changes)?;
 
-        let (abs, repo_root, ws_dir) = self.workspace_place(name, worktree)?;
         // Check the destination before publishing either its marker or HEAD.
         let target = self.commit_entries(commit)?;
         let child = Coord {
@@ -201,18 +214,7 @@ impl NativeRepo<'_> {
         out: &mut impl Write,
     ) -> Res<()> {
         let start = self.start_of(name, rev, detach)?;
-        if !json {
-            let preparing = match start {
-                Start::Branch(branch) => format!("checking out '{branch}'"),
-                Start::Made(branch, _) => format!("new branch '{branch}'"),
-                Start::Detached(at) => {
-                    format!("detached HEAD {}", self.store.odb.abbrev()?.of(&at)?)
-                }
-            };
-            let said = format!("Preparing worktree ({preparing})\n");
-            crate::diagnostics::emit(said.as_bytes())?;
-        }
-        let commit = self.create_workspace_with(name, path, start)?;
+        let commit = self.create_workspace_with(name, path, start, !json)?;
         if json {
             use crate::json::Json;
             let branch = match start {
@@ -232,6 +234,21 @@ impl NativeRepo<'_> {
             let short = self.store.odb.abbrev()?.of(&commit)?;
             writeln!(out, "HEAD is now at {short} {}", self.title_of(commit)?)?;
         }
+        Ok(())
+    }
+
+    /// `Preparing worktree (…)` on stderr, naming what the HEAD of the
+    /// workspace being made is put on.
+    fn say_preparing(&self, start: Start) -> Res<()> {
+        let preparing = match start {
+            Start::Branch(branch) => format!("checking out '{branch}'"),
+            Start::Made(branch, _) => format!("new branch '{branch}'"),
+            Start::Detached(at) => {
+                format!("detached HEAD {}", self.store.odb.abbrev()?.of(&at)?)
+            }
+        };
+        let said = format!("Preparing worktree ({preparing})\n");
+        crate::diagnostics::emit(said.as_bytes())?;
         Ok(())
     }
 

@@ -185,22 +185,32 @@ fn a_workspace_that_is_refused_makes_no_directory() {
     let theirs = dir.path().join("theirs");
     std::fs::create_dir_all(theirs.join(".git")).unwrap();
     let within = root.join("within/it");
-    for (name, tree, branch, why) in [
+    // said to be prepared where git would say so before it refuses: past
+    // the commit it is to be at, and past what git has no word for
+    for (name, tree, branch, why, prepared) in [
         (
             "side",
             &deep,
             "other",
             "a workspace named 'side' already exists",
+            false,
         ),
         (
             "new",
             &deep,
             "side",
             "branch 'side' is checked out in workspace 'side'",
+            true,
         ),
-        ("new", &deep, "absent", "invalid reference: absent"),
-        ("new", &within, "other", "must be outside the repository"),
-        ("new", &theirs, "other", "' already exists"),
+        ("new", &deep, "absent", "invalid reference: absent", false),
+        (
+            "new",
+            &within,
+            "other",
+            "must be outside the repository",
+            true,
+        ),
+        ("new", &theirs, "other", "' already exists", true),
     ] {
         let out = alt(
             &root,
@@ -208,6 +218,8 @@ fn a_workspace_that_is_refused_makes_no_directory() {
         );
         let said = refused(out);
         assert!(said.contains(why), "{why}: {said}");
+        let preparing = format!("Preparing worktree (checking out '{branch}')\n");
+        assert_eq!(said.starts_with(&preparing), prepared, "{why}: {said}");
         assert!(
             !dir.path().join("not").exists() && !root.join("within").exists(),
             "{why}"
