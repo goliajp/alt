@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep a switch to a branch another tree has a precondition failure, and record its json transcript again
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/branch/moved.rs
+touched: crates/alt-cli/tests/fixtures/cli/flow-workspaces.txt
