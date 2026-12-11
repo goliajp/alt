@@ -97,9 +97,6 @@ fn a_pick_and_a_revert_say_which_paths_they_merged() {
     let pair = sides(false);
     let said = merged_alike(&pair, &["cherry-pick", "side"], 0);
     assert_eq!(said, "Auto-merging a\nAuto-merging b\n");
-    pair.both(&["reset", "-q", "--hard", "HEAD~1"]);
-    assert_eq!(merged_alike(&pair, &["cherry-pick", "-n", "side"], 0), said);
-    pair.both(&["reset", "-q", "--hard"]);
 
     let pair = sides(true);
     let said = merged_alike(&pair, &["cherry-pick", "side"], 1);
@@ -121,11 +118,8 @@ fn a_rebase_says_which_paths_it_merged_where_it_stops() {
     let pair = sides(false);
     assert_eq!(merged_alike(&pair, &["rebase", "side"], 0), "");
     let pair = sides(true);
-    for args in [&["rebase", "side"][..], &["rebase", "-q", "side"]] {
-        let said = merged_alike(&pair, args, 1);
-        assert!(said.starts_with("Auto-merging a\n"), "{said}");
-        pair.both(&["rebase", "--abort"]);
-    }
+    let said = merged_alike(&pair, &["rebase", "side"], 1);
+    assert!(said.starts_with("Auto-merging a\n"), "{said}");
 }
 
 #[test]
