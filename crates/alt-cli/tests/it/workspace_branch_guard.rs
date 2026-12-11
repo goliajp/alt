@@ -147,17 +147,30 @@ fn workspace_add_without_a_branch_makes_its_own() {
     assert_eq!(tip(root, "side"), main, "the new branch starts at HEAD");
     assert_eq!(std::fs::read_to_string(ws.join("a.txt")).unwrap(), "a\n");
 
-    // the name is taken now: a second workspace of that name has no branch to make
+    // the branch of that name is there now: a second workspace of the name
+    // checks it out, as git takes the branch a tree is named after
     ok(alt(root, &["workspace", "remove", "side"]));
     let again = trees.path().join("again");
+    let made = alt(root, &["workspace", "add", "side", again.to_str().unwrap()]);
+    let said = String::from_utf8_lossy(&made.stderr).into_owned();
+    assert_eq!(said, "Preparing worktree (checking out 'side')\n");
+    ok(made);
+    assert_eq!(tip(root, "side"), main);
+    let head = ok(alt(&again, &["symbolic-ref", "HEAD"]));
+    assert_eq!(head, "refs/heads/side\n");
+
+    // and one another workspace has is not taken from it
+    let third = trees.path().join("main");
     let err = refused(alt(
         root,
-        &["workspace", "add", "side", again.to_str().unwrap()],
+        &["workspace", "add", "main", third.to_str().unwrap()],
     ));
     assert!(
-        err.contains("a branch named 'side' already exists"),
+        err.starts_with("Preparing worktree (checking out 'main')\n"),
         "{err}"
     );
+    assert!(err.contains("checked out in workspace 'default'"), "{err}");
+    assert!(!third.exists());
 }
 
 /// A repository with the branches `side`, checked out in the workspace

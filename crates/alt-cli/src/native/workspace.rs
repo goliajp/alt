@@ -254,8 +254,9 @@ impl NativeRepo<'_> {
 
     /// What the HEAD of the workspace `name` being made is put on: the
     /// local branch `rev` names unless told to `detach`, else the commit
-    /// it names; with no `rev`, a new branch `name` at the current commit,
-    /// or that commit where told to `detach`.
+    /// it names; with no `rev`, the branch `name` where there is one, else
+    /// a new branch `name` at the current commit, or that commit where
+    /// told to `detach`.
     fn start_of<'a>(&self, name: &'a str, rev: Option<&'a str>, detach: bool) -> Res<Start<'a>> {
         let current = || -> Res<ObjectId> {
             let at = self.store.refs.resolve(&self.head_branch()?)?;
@@ -268,8 +269,10 @@ impl NativeRepo<'_> {
         Ok(match rev {
             Some(branch) if branch_named(branch) => Start::Branch(branch),
             Some(rev) => Start::Detached(self.commit_to_start(rev, detach)?),
-            // like `git worktree add`: the current branch is checked out here
-            // already, so the new workspace gets its own, at this commit
+            // as `git worktree add` takes the branch the tree is named after
+            None if branch_named(name) => Start::Branch(name),
+            // the current branch is checked out here already, so the new
+            // workspace gets its own, at this commit
             None if !detach => Start::Made(name, current()?),
             None => Start::Detached(current()?),
         })

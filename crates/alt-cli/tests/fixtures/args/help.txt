@@ -2334,7 +2334,7 @@ Usage: alt workspace add [OPTIONS] <NAME> <PATH> [BRANCH]
 Arguments:
   <NAME>    Workspace name
   <PATH>    Working-tree directory for the workspace
-  [BRANCH]  Branch to check out, or a commit to leave the workspace's HEAD at (defaults to a new branch named after the workspace, at the current commit)
+  [BRANCH]  Branch to check out, or a commit to leave the workspace's HEAD at (defaults to the branch named after the workspace, made at the current commit where there is none)
 
 Options:
   -d, --detach                 Leave the workspace's HEAD at the commit, on no branch

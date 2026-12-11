@@ -249,7 +249,11 @@ fn a_workspace_is_made_detached_as_git_makes_a_working_tree() {
     added(&both, &scene, "d10", &["--detach", "side"]);
     added(&both, &scene, "b1", &["side"]);
     added(&both, &scene, "b2", &[]);
-    for name in ["d1", "d2", "d3", "d4", "d5", "d6", "d10", "b1", "b2"] {
+    // a branch named as the tree is there: it is checked out
+    ok(alt(&both.alt, &["branch", "b3", "v1"]));
+    ok(git(&both.git, &["branch", "b3", "v1"]));
+    added(&both, &scene, "b3", &[]);
+    for name in ["d1", "d2", "d3", "d4", "d5", "d6", "d10", "b1", "b2", "b3"] {
         let (ours, theirs) = (
             scene.path().join("a").join(name),
             scene.path().join("g").join(name),
@@ -284,7 +288,7 @@ fn a_workspace_is_made_detached_as_git_makes_a_working_tree() {
     );
     assert_eq!(
         ok(alt(&both.alt, &["workspace", "list"])).lines().count(),
-        10
+        11
     );
     let listed = ok(alt(&both.alt, &["workspace", "list", "--json"]));
     let d1 = listed

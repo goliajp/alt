@@ -117,8 +117,8 @@ pub enum WorkspaceOp {
         #[arg(hint = dir)]
         path: std::path::PathBuf,
         /// Branch to check out, or a commit to leave the workspace's HEAD
-        /// at (defaults to a new branch named after the workspace, at the
-        /// current commit)
+        /// at (defaults to the branch named after the workspace, made at
+        /// the current commit where there is none)
         #[arg(hint = "branch")]
         branch: Option<String>,
         /// Leave the workspace's HEAD at the commit, on no branch
