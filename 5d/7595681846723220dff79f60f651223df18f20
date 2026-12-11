@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: take away the directory of a repository that has gone only under the lock that making room takes
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/address.rs
