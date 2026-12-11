@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: record fetch of a missing remote ref in the json transcript
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/remotes-push-fetch-clone.txt
