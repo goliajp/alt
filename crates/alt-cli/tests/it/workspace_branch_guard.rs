@@ -98,7 +98,12 @@ fn a_branch_cannot_be_checked_out_twice_or_deleted_from_elsewhere() {
         root,
         &["workspace", "add", "ws3", ws3.to_str().unwrap(), "feat"],
     ));
-    assert!(err.contains("checked out in workspace 'ws2'"), "{err}");
+    let at = ws2.canonicalize().unwrap();
+    let used = format!(
+        "fatal: 'feat' is already used by worktree at '{}'\n",
+        at.display()
+    );
+    assert!(err.contains(&used), "{err}");
     assert!(
         !ws3.join(".alt").exists(),
         "no workspace marker may be left"
@@ -169,7 +174,12 @@ fn workspace_add_without_a_branch_makes_its_own() {
         err.starts_with("Preparing worktree (checking out 'main')\n"),
         "{err}"
     );
-    assert!(err.contains("checked out in workspace 'default'"), "{err}");
+    let at = root.canonicalize().unwrap();
+    let used = format!(
+        "fatal: 'main' is already used by worktree at '{}'\n",
+        at.display()
+    );
+    assert!(err.contains(&used), "{err}");
     assert!(!third.exists());
 }
 
@@ -214,7 +224,7 @@ fn a_workspace_that_is_refused_makes_no_directory() {
             "new",
             &deep,
             "side",
-            "branch 'side' is checked out in workspace 'side'",
+            "fatal: 'side' is already used by worktree at '",
             true,
         ),
         ("new", &deep, "absent", "invalid reference: absent", false),

@@ -58,7 +58,7 @@ impl NativeRepo<'_> {
             }
             Start::Branch(branch) => {
                 let branch_ref = format!("refs/heads/{branch}");
-                if let Some((at, _)) = self.busy_at(&branch_ref, true)? {
+                if let Some(at) = self.held_at(&branch_ref, true)? {
                     let at = at.display();
                     let said = format!("'{branch}' is already used by worktree at '{at}'");
                     return Err(settings::fatal(said));

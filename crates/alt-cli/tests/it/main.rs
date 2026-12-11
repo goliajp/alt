@@ -330,6 +330,7 @@ mod workspace_head;
 mod workspace_remove;
 mod workspace_repair;
 mod workspace_target;
+mod workspace_used;
 mod write_json;
 mod written_again;
 mod written_converted;
