@@ -15,7 +15,10 @@ pub(super) fn one_source(args: &crate::commit_args::Commit) -> Res<()> {
 /// The message the command line gives, as git puts it together: the text
 /// of `-F`, or each `-m` as a paragraph of its own; `None` where neither
 /// is given.
-pub(super) fn given(args: &crate::commit_args::Commit) -> Res<Option<String>> {
+pub(super) fn given(
+    args: &crate::commit_args::Commit,
+    repo: &crate::native::NativeRepo,
+) -> Res<Option<String>> {
     let Some(file) = &args.file else {
         let mut message = String::new();
         for given in &args.message {
@@ -40,7 +43,8 @@ pub(super) fn given(args: &crate::commit_args::Commit) -> Res<Option<String>> {
         // git's words for the error, without the number rust adds
         let error = error.to_string();
         let error = error.split(" (os error").next().unwrap_or_default();
-        crate::git_settings::fatal(format!("could not read log file '{file}': {error}"))
+        let named = repo.named_from_top(file);
+        crate::git_settings::fatal(format!("could not read log file '{named}': {error}"))
     })?;
     let text = String::from_utf8(text).map_err(|_| "the commit message is not UTF-8")?;
     Ok(Some(text))

@@ -240,7 +240,7 @@ fn commit(
     super::message::one_source(args)?;
     let mut opts = crate::native::commit::CommitOptions::of(args);
     opts.cleanup = repo.cleanup_mode(args.cleanup.as_deref(), set)?;
-    let given = super::message::given(args)?;
+    let given = super::message::given(args, repo)?;
     let mut quiet = std::io::sink();
     let mut out: &mut dyn Write = match args.quiet && !args.json {
         true => &mut quiet,

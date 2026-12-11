@@ -133,6 +133,15 @@ fn picked_comment(text: &str) -> Res<String> {
 }
 
 impl NativeRepo<'_> {
+    /// The file `file` given on the command line, as git names it: from
+    /// the top of the tree where it is not absolute.
+    pub fn named_from_top(&self, file: &str) -> String {
+        match self.prefix.is_empty() || file.starts_with('/') {
+            true => file.to_owned(),
+            false => format!("{}/{file}", self.prefix),
+        }
+    }
+
     /// The cleanup `commit.cleanup` names, refused as git refuses the
     /// setting without a value.
     pub fn cleanup_set(&self) -> Res<Option<String>> {
