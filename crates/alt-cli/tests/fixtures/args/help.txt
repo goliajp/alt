@@ -2487,6 +2487,7 @@ Arguments:
 Options:
   -p, --prune                  Delete the remote-tracking refs of branches the remote no longer has (default: `remote.<name>.prune`, then `fetch.prune`)
       --no-prune               Keep the remote-tracking refs of branches the remote no longer has
+  -q, --quiet                  Say nothing of what was fetched
       --json                   Emit a structured JSON result instead of the human view
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository

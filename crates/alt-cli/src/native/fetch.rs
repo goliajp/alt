@@ -4,6 +4,7 @@
 //! has, said as git says them.
 
 use super::fetch_said::{self, Told};
+use super::fetch_select::{Wanted, ensure_found, fetched_alone};
 use super::fetch_source::Source;
 use super::*;
 
@@ -17,17 +18,8 @@ pub struct Fetching<'a> {
     pub json: bool,
     /// nothing said, as by a clone
     pub quiet: bool,
-}
-
-/// A ref a fetch writes, with how git orders and forces it.
-struct Wanted {
-    update: RefUpdate,
-    /// `+` of the refspec that selected it
-    force: bool,
-    /// 0 for a ref the command line or the current branch's upstream
-    /// names, 1 for the rest, 2 for one updated only because the command
-    /// line fetched its branch: git lists them in that order
-    rank: u8,
+    /// the commit the remote's HEAD is at taken as well, as by a clone
+    pub head: bool,
 }
 
 impl NativeRepo<'_> {
@@ -40,18 +32,22 @@ impl NativeRepo<'_> {
     /// `ALT_HTTP_TOKEN_<NAME>` (uppercased, hyphen→underscore), then the user
     /// and password of the address, then a git credential helper.
     pub fn fetch(&mut self, asked: &Fetching, out: &mut impl Write) -> Res<()> {
+        self.fetch_from(asked, out).map(drop)
+    }
+
+    /// [`Self::fetch`], giving the refs the remote listed.
+    pub(super) fn fetch_from(
+        &mut self,
+        asked: &Fetching,
+        out: &mut impl Write,
+    ) -> Res<Vec<alt_wire::RefRecord>> {
         let remote_name = asked.remote;
         let remotes = self.read_remotes()?;
         let remote = remotes
             .iter()
             .find(|r| r.name == remote_name)
             .ok_or_else(|| format!("no such remote '{remote_name}'"))?;
-        let configured = RefSpec::parse(&remote.fetch)?;
-        let explicit: Vec<RefSpec> = asked
-            .refspecs
-            .iter()
-            .map(|s| RefSpec::parse(s))
-            .collect::<Res<_>>()?;
+        let (configured, explicit) = (RefSpec::all(&remote.fetch)?, RefSpec::all(asked.refspecs)?);
         let prune = match asked.prune {
             Some(prune) => prune,
             None => self.prunes(remote_name)?,
@@ -65,14 +61,15 @@ impl NativeRepo<'_> {
             .into_iter()
             .map(|spec| spec.named_in(&server_refs))
             .collect();
-
+        ensure_found(&explicit, &server_refs)?;
         let wanted = self.wanted(remote_name, &server_refs, &explicit, &configured)?;
         self.ensure_not_fetched_into_head(&wanted)?;
         let mut wants: Vec<ObjectId> = wanted.iter().map(|w| w.update.new).collect();
+        wants.extend(fetched_alone(&server_refs, &explicit, asked.head));
         wants.sort_by(|a, b| a.as_bytes().cmp(b.as_bytes()));
         wants.dedup();
         let specs = match explicit.is_empty() {
-            true => std::slice::from_ref(&configured),
+            true => &configured[..],
             false => &explicit[..],
         };
         let stale = match prune {
@@ -138,220 +135,46 @@ impl NativeRepo<'_> {
         if asked.json {
             let mut updates: Vec<RefUpdate> = wanted.into_iter().map(|w| w.update).collect();
             updates.extend(tags);
-            return fetched::render(out, remote_name, (wants.len(), bytes_written), &updates);
+            fetched::render(out, remote_name, (wants.len(), bytes_written), &updates)?;
+            return Ok(server_refs);
         }
         if !asked.quiet {
-            let summary = match rejected {
-                // git leaves the width unset when a ref is refused
-                true => 0,
-                false => self.summary_width(wanted.iter().map(|w| &w.update.new))?,
-            };
-            let stale_width = self.summary_width(stale.iter().map(|(_, oid)| oid))?;
-            let shown = wanted.iter().filter(|w| w.update.old != Some(w.update.new));
-            let refcol =
-                fetch_said::refcol(shown.map(|w| (&w.update.server_name, &w.update.local_name)));
-            let said = fetch_said::Said {
-                url: &alt_wire_http::without_password(&url),
-                refcol,
-                deleted: (&stale, stale_width),
-                dangling: &self.dangling(&stale),
-                told: (&told, summary),
-            };
-            crate::diagnostics::emit(said.text().as_bytes())?;
+            self.say_fetched(&url, &wanted, &stale, (&told[..], rejected))?;
         }
         match rejected {
             true => Err(said::refused("", 1)),
-            false => Ok(()),
+            false => Ok(server_refs),
         }
     }
 
-    /// The refs of `server_refs` the refspecs select, `explicit` where the
-    /// command line gives any, else `configured`, in git's order; where
-    /// `explicit` selects a branch, `configured` updates its
-    /// remote-tracking ref as well.
-    fn wanted(
+    /// Says on stderr, as git does, what a fetch from `url` wrote: the
+    /// refs of `wanted` with the lines `told` of them, `rejected` where
+    /// one was refused, and the refs of `stale` it took away.
+    fn say_fetched(
         &self,
-        remote_name: &str,
-        server_refs: &[alt_wire::RefRecord],
-        explicit: &[RefSpec],
-        configured: &RefSpec,
-    ) -> Res<Vec<Wanted>> {
-        let merged = match explicit.is_empty() {
-            true => self.merged_from(remote_name)?,
-            false => None,
+        url: &str,
+        wanted: &[Wanted],
+        stale: &[(String, ObjectId)],
+        (told, rejected): (&[Told], bool),
+    ) -> Res<()> {
+        let summary = match rejected {
+            // git leaves the width unset when a ref is refused
+            true => 0,
+            false => self.summary_width(wanted.iter().map(|w| &w.update.new))?,
         };
-        let specs = match explicit.is_empty() {
-            true => std::slice::from_ref(configured),
-            false => explicit,
+        let stale_width = self.summary_width(stale.iter().map(|(_, oid)| oid))?;
+        let shown = wanted.iter().filter(|w| w.update.old != Some(w.update.new));
+        let refcol =
+            fetch_said::refcol(shown.map(|w| (&w.update.server_name, &w.update.local_name)));
+        let said = fetch_said::Said {
+            url: &alt_wire_http::without_password(url),
+            refcol,
+            deleted: (stale, stale_width),
+            dangling: &self.dangling(stale),
+            told: (told, summary),
         };
-        let mut wanted: Vec<Wanted> = Vec::new();
-        let mut take = |sref: &alt_wire::RefRecord, spec: &RefSpec, rank: u8| {
-            let Some(local_name) = spec.map(&sref.name) else {
-                return;
-            };
-            if wanted.iter().any(|w| w.update.local_name == local_name) {
-                return;
-            }
-            let old = match self.store.refs.get(&local_name) {
-                Some(RefTarget::Oid(o)) => Some(*o),
-                _ => None,
-            };
-            let rank = match merged.as_deref() == Some(sref.name.as_str()) {
-                true => 0,
-                false => rank,
-            };
-            wanted.push(Wanted {
-                update: RefUpdate {
-                    server_name: sref.name.clone(),
-                    local_name,
-                    new: sref.oid,
-                    old,
-                },
-                force: spec.force,
-                rank,
-            });
-        };
-        let listed = server_refs.iter().filter(|r| r.name != "HEAD");
-        for spec in specs {
-            let rank = if explicit.is_empty() { 1 } else { 0 };
-            for sref in listed.clone() {
-                take(sref, spec, rank);
-            }
-        }
-        if !explicit.is_empty() {
-            let named: Vec<_> = listed
-                .filter(|r| explicit.iter().any(|spec| spec.map(&r.name).is_some()))
-                .collect();
-            for sref in named {
-                take(sref, configured, 2);
-            }
-        }
-        Ok(wanted)
-    }
-
-    /// The branch of `remote_name` the current branch is set to merge, by
-    /// the remote's name for it: git fetches it first.
-    fn merged_from(&self, remote_name: &str) -> Res<Option<String>> {
-        let Some(RefTarget::Symbolic(head)) = self.store.refs.get(&self.head_ref) else {
-            return Ok(None);
-        };
-        let Some(branch) = head.strip_prefix("refs/heads/") else {
-            return Ok(None);
-        };
-        let settings = self.settings()?;
-        let said = |key| settings.get_str("branch", Some(branch.as_bytes()), key);
-        let from_here =
-            said("remote").is_some_and(|remote| remote.as_bytes() == remote_name.as_bytes());
-        Ok(said("merge")
-            .filter(|_| from_here)
-            .map(|merge| merge.to_string()))
-    }
-
-    /// Refused in git's words where a ref fetched is a branch a workspace
-    /// has checked out.
-    fn ensure_not_fetched_into_head(&self, wanted: &[Wanted]) -> Res<()> {
-        let branches = wanted.iter().map(|w| &w.update.local_name);
-        for local in branches.filter(|local| local.starts_with("refs/heads/")) {
-            if let Some(at) = self.held_at(local, true)? {
-                let said = format!(
-                    "fatal: refusing to fetch into branch '{local}' checked out at '{}'\n",
-                    at.display()
-                );
-                return Err(said::refused(&said, 128));
-            }
-        }
+        crate::diagnostics::emit(said.text().as_bytes())?;
         Ok(())
-    }
-
-    /// Whether a fetch from `remote_name` prunes where neither `--prune`
-    /// nor `--no-prune` is given: `remote.<name>.prune`, then
-    /// `fetch.prune`.
-    fn prunes(&self, remote_name: &str) -> Res<bool> {
-        let settings = self.settings()?;
-        let set = settings
-            .get_bool("remote", Some(remote_name.as_bytes()), "prune")
-            .or_else(|| settings.get_bool("fetch", None, "prune"));
-        Ok(set.transpose()?.unwrap_or(false))
-    }
-
-    /// The refs here that `specs` write and that no ref of `wanted` comes
-    /// from, with what each points at; a symbolic one is never stale.
-    fn stale(&self, specs: &[RefSpec], wanted: &[Wanted]) -> Res<Vec<(String, ObjectId)>> {
-        let mut stale = Vec::new();
-        for (name, target) in self.store.refs.iter() {
-            let RefTarget::Oid(oid) = target else {
-                continue;
-            };
-            let mut sources = specs
-                .iter()
-                .filter_map(|spec| spec.source_of(name))
-                .peekable();
-            if sources.peek().is_none() {
-                continue;
-            }
-            let fetched = |source: &String| wanted.iter().any(|w| &w.update.server_name == source);
-            if !sources.any(|source| fetched(&source)) {
-                stale.push((name.to_owned(), *oid));
-            }
-        }
-        Ok(stale)
-    }
-
-    /// The symbolic refs here that point at a ref of `stale`, with it.
-    fn dangling(&self, stale: &[(String, ObjectId)]) -> Vec<(String, String)> {
-        let refs = self.store.refs.iter();
-        let symbolic = refs.filter_map(|(name, target)| match target {
-            RefTarget::Symbolic(to) if stale.iter().any(|(gone, _)| gone == to) => {
-                Some((name.to_owned(), to.clone()))
-            }
-            _ => None,
-        });
-        symbolic.collect()
-    }
-
-    /// The tags of `server_refs` there are none of here and whose object,
-    /// or what it points at, is here: git follows them into a fetch.
-    fn followed_tags(&self, server_refs: &[alt_wire::RefRecord]) -> Res<Vec<RefUpdate>> {
-        let mut tags = Vec::new();
-        for sref in server_refs
-            .iter()
-            .filter(|r| r.name.starts_with("refs/tags/"))
-        {
-            if self.store.refs.get(&sref.name).is_some() {
-                continue;
-            }
-            let pointed = sref.peeled.unwrap_or(sref.oid);
-            if self.store.odb.contains(&sref.oid)? || self.store.odb.contains(&pointed)? {
-                tags.push(RefUpdate {
-                    server_name: sref.name.clone(),
-                    local_name: sref.name.clone(),
-                    new: sref.oid,
-                    old: None,
-                });
-            }
-        }
-        Ok(tags)
-    }
-
-    /// `refs/remotes/<remote>/HEAD` made to point where the remote's HEAD
-    /// does, where there is none yet: git makes it and leaves it after.
-    fn remote_head_made(
-        &self,
-        remote_name: &str,
-        configured: &RefSpec,
-        server_refs: &[alt_wire::RefRecord],
-    ) -> Option<RefChange> {
-        let name = format!("refs/remotes/{remote_name}/HEAD");
-        if self.store.refs.get(&name).is_some() {
-            return None;
-        }
-        let head = server_refs.iter().find(|r| r.name == "HEAD")?;
-        let target = configured.map(head.symref_target.as_deref()?)?;
-        Some(RefChange {
-            name,
-            old: None,
-            new: Some(RefTarget::Symbolic(target)),
-        })
     }
 
     /// git's line of the ref `update` writes, `force` where its refspec

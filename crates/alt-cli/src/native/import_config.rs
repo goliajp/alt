@@ -8,10 +8,10 @@
 
 use super::*;
 
-/// The remotes `config` has: each with its URL and the first refspec it
+/// The remotes `config` has: each with its URL and the refspecs it
 /// fetches by, in the order they are first named.
-fn remotes_of(config: &alt_git_config::Config) -> Vec<(String, String, Option<String>)> {
-    let mut remotes: Vec<(String, String, Option<String>)> = Vec::new();
+fn remotes_of(config: &alt_git_config::Config) -> Vec<(String, String, Vec<String>)> {
+    let mut remotes: Vec<(String, String, Vec<String>)> = Vec::new();
     for entry in config.entries.iter().filter(|e| e.section == "remote") {
         let (Some(name), Some(value)) = (&entry.subsection, &entry.value) else {
             continue;
@@ -19,13 +19,13 @@ fn remotes_of(config: &alt_git_config::Config) -> Vec<(String, String, Option<St
         let (name, value) = (name.to_string(), value.to_string());
         let at = remotes.iter().position(|(known, ..)| *known == name);
         let at = at.unwrap_or_else(|| {
-            remotes.push((name, String::new(), None));
+            remotes.push((name, String::new(), Vec::new()));
             remotes.len() - 1
         });
         match entry.key.as_str() {
             // as for git, the last URL given is the one in force
             "url" => remotes[at].1 = value,
-            "fetch" if remotes[at].2.is_none() => remotes[at].2 = Some(value),
+            "fetch" => remotes[at].2.push(value),
             _ => {}
         }
     }
@@ -61,8 +61,12 @@ impl NativeRepo<'_> {
                 continue;
             }
             std::fs::create_dir_all(path.parent().ok_or("remote path has no parent")?)?;
-            let fetch = fetch.unwrap_or_else(|| default_fetch_refspec(&name));
-            crate::durable::write(&path, format!("url={url}\nfetch={fetch}\n"))?;
+            let fetch = match fetch.is_empty() {
+                true => vec![default_fetch_refspec(&name)],
+                false => fetch,
+            };
+            let fetch: String = fetch.iter().map(|f| format!("fetch={f}\n")).collect();
+            crate::durable::write(&path, format!("url={url}\n{fetch}"))?;
             taken.push(name);
         }
         Ok(taken)
@@ -270,7 +274,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn remotes_are_read_with_their_last_url_and_first_refspec() {
+    fn remotes_are_read_with_their_last_url_and_every_refspec() {
         let text = b"[remote \"origin\"]\n\turl = https://one\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n\
             [core]\n\tbare = false\n[remote \"mirror\"]\n\tpushurl = https://push\n\
             [remote \"origin\"]\n\turl = https://two\n\tfetch = +refs/tags/*:refs/tags/*\n\
@@ -279,12 +283,16 @@ mod tests {
             entries: alt_git_config::parse_file(text).unwrap(),
         };
         let read = remotes_of(&config);
-        let origin = "+refs/heads/*:refs/remotes/origin/*".to_owned();
+        let origin = [
+            "+refs/heads/*:refs/remotes/origin/*",
+            "+refs/tags/*:refs/tags/*",
+        ];
+        let origin = origin.map(str::to_owned).to_vec();
         assert_eq!(
             read,
             [
-                ("origin".to_owned(), "https://two".to_owned(), Some(origin)),
-                ("up".to_owned(), "https://up".to_owned(), None),
+                ("origin".to_owned(), "https://two".to_owned(), origin),
+                ("up".to_owned(), "https://up".to_owned(), Vec::new()),
             ]
         );
     }

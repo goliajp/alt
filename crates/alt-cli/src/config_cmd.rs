@@ -17,8 +17,14 @@ use alt_git_config::Name;
 use alt_repo::Repository;
 
 mod remotes;
+mod sections;
+
+pub(crate) use sections::{drop_section, rename_section};
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
+
+/// A key told apart: its section, its subsection, its name.
+type Key = (String, Option<Vec<u8>>, String);
 
 /// The arguments of `alt config`, under the name its requests record.
 #[derive(alt_args::Args)]
@@ -164,7 +170,11 @@ pub(crate) fn set(repo: &Repository, key: &str, value: &str) -> Res<()> {
 /// Sets `key` to `value` in the store's own file, where the file has
 /// several values for it as `how` says.
 fn set_as(repo: &Repository, key: &str, value: &str, how: Several) -> Res<()> {
-    let (section, subsection, name) = split_key(key)?;
+    let parts = split_key(key)?;
+    if let Some(file) = remotes::file_of(repo, &parts, true) {
+        return remotes::set(&file, &parts.2, value, how, key);
+    }
+    let (section, subsection, name) = parts;
     let named = Name {
         section: &section,
         subsection: subsection.as_deref(),
@@ -187,42 +197,13 @@ fn set_as(repo: &Repository, key: &str, value: &str, how: Several) -> Res<()> {
     Ok(())
 }
 
-/// Both files a section of a branch is written in: the store's own, and
-/// the copy an import kept of git's, which git would have written.
-fn rewrite_both(repo: &Repository, edit: impl Fn(&[u8]) -> Res<Option<Vec<u8>>>) -> Res<()> {
-    rewrite(repo, &edit)?;
-    alt_repo::kept_config::rewrite_copy(repo.git_dir(), &edit)?;
-    crate::git_settings::forget();
-    Ok(())
-}
-
-/// Takes what is set in `[<section> "<subsection>"]` out of the store's
-/// own file and out of the copy of git's.
-pub(crate) fn drop_section(repo: &Repository, section: &str, subsection: &str) -> Res<()> {
-    rewrite_both(repo, |file| {
-        let removed = alt_git_config::remove_section(file, section, subsection.as_bytes());
-        Ok(removed?)
-    })
-}
-
-/// Has what is set in `[<section> "<from>"]` set in `[<section> "<to>"]`
-/// instead, in the store's own file and in the copy of git's; what was
-/// set for `to` goes from both.
-pub(crate) fn rename_section(repo: &Repository, section: &str, from: &str, to: &str) -> Res<()> {
-    let (from, to) = (from.as_bytes(), to.as_bytes());
-    rewrite_both(repo, |file| {
-        let cleared = alt_git_config::remove_section(file, section, to)?;
-        let renamed = {
-            let file = cleared.as_deref().unwrap_or(file);
-            alt_git_config::rename_section(file, section, from, to)?
-        };
-        Ok(renamed.or(cleared))
-    })
-}
-
 fn unset_one(repo: &Repository, key: &str, how: Several) -> Res<()> {
     ensure_settable(key)?;
-    let (section, subsection, name) = split_key(key)?;
+    let parts = split_key(key)?;
+    if let Some(file) = remotes::file_of(repo, &parts, false) {
+        return remotes::unset(&file, &parts.2, how, key);
+    }
+    let (section, subsection, name) = parts;
     let named = Name {
         section: &section,
         subsection: subsection.as_deref(),
@@ -275,7 +256,7 @@ fn list_all(cfg: &alt_git_config::Config, out: &mut impl Write) -> Res<()> {
 /// and so is what git takes for no key: a section or a name with
 /// anything but letters, digits and `-` in it, a name that begins with
 /// no letter, a subsection with a newline in it.
-fn split_key(key: &str) -> Res<(String, Option<Vec<u8>>, String)> {
+fn split_key(key: &str) -> Res<Key> {
     let parts: Vec<&str> = key.split('.').collect();
     if parts.len() < 2 || parts.iter().any(|p| p.is_empty()) {
         return Err(format!("bad config key '{key}'").into());

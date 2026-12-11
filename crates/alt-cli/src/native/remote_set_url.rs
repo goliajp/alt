@@ -130,7 +130,7 @@ fn check_url(url: &str) -> Res<()> {
 /// The file of a remote, `body`, with a line `<key>=<value>` for each of
 /// `values` where the first line of `key` was, or at its end where there
 /// was none, and every other line as it was.
-fn with_values(body: &str, key: &str, values: &[String]) -> String {
+pub(crate) fn with_values(body: &str, key: &str, values: &[String]) -> String {
     let ours = |line: &str| line.split_once('=').is_some_and(|(k, _)| k.trim() == key);
     let lines = values.iter().map(|value| format!("{key}={value}\n"));
     let new: String = lines.collect();

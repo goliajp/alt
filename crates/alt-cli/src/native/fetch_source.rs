@@ -4,8 +4,6 @@
 
 use std::path::{Path, PathBuf};
 
-use alt_git_codec::{Commit, Tag, Tree};
-use alt_hash::KeyedIdSet;
 use alt_repo::Repository;
 use alt_wire::RefRecord;
 
@@ -162,7 +160,7 @@ impl NativeRepo<'_> {
         haves: &[ObjectId],
     ) -> Res<u64> {
         let (transport, object_format, algo) = match source {
-            Source::Local(repo) => return self.copied_from(repo, wants),
+            Source::Local(repo) => return self.copied_from(repo, wants, haves),
             Source::Wire {
                 transport,
                 object_format,
@@ -186,44 +184,5 @@ impl NativeRepo<'_> {
         let mut fetched =
             transport.command_stream(alt_wire_http::Service::UploadPack, &fetch_body)?;
         self.fetched_pack(&mut fetched, algo)
-    }
-
-    /// Copies `wants` and all they reach that is not here from the
-    /// repository `from`; what is here already has all it reaches here.
-    fn copied_from(&mut self, from: &Repository, wants: &[ObjectId]) -> Res<u64> {
-        let algo = from.algo()?;
-        if algo != self.store.algo()? {
-            return Err(format!("the repository fetched from has {algo:?} object names").into());
-        }
-        let mut seen: KeyedIdSet<ObjectId> = KeyedIdSet::default();
-        let mut ahead = wants.to_vec();
-        let mut copied = 0;
-        while let Some(oid) = ahead.pop() {
-            if !seen.insert(oid) || self.store.odb.contains(&oid)? {
-                continue;
-            }
-            let object = from
-                .read_object(&oid)?
-                .ok_or_else(|| format!("object {oid} missing from the repository fetched from"))?;
-            match object.kind {
-                ObjectKind::Commit => {
-                    let commit = Commit::parse(&object.data)?;
-                    ahead.extend(commit.tree());
-                    ahead.extend(commit.parents());
-                }
-                ObjectKind::Tag => ahead.extend(Tag::parse(&object.data)?.object()),
-                ObjectKind::Tree => {
-                    let entries = Tree::parse(&object.data, algo)?.entries.into_iter();
-                    // a submodule's commit is not in this repository
-                    let held = entries.filter(|e| e.mode.object_kind() != ObjectKind::Commit);
-                    ahead.extend(held.map(|e| e.oid));
-                }
-                ObjectKind::Blob => {}
-            }
-            copied += object.data.len() as u64;
-            self.store.odb.put(oid, object.kind, &object.data)?;
-        }
-        self.store.odb.flush()?;
-        Ok(copied)
     }
 }

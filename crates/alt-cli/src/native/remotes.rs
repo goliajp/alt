@@ -83,7 +83,7 @@ impl NativeRepo<'_> {
                 .ok_or("non-utf8 remote name")?;
             let body = std::fs::read_to_string(&p)?;
             let mut remote = Remote {
-                fetch: default_fetch_refspec(&name),
+                fetch: Vec::new(),
                 name,
                 url: String::new(),
                 urls: Vec::new(),
@@ -93,7 +93,7 @@ impl NativeRepo<'_> {
                 match key.trim() {
                     "url" => remote.urls.push(value.trim().to_owned()),
                     "pushurl" => remote.push_urls.push(value.trim().to_owned()),
-                    "fetch" => remote.fetch = value.trim().to_owned(),
+                    "fetch" => remote.fetch.push(value.trim().to_owned()),
                     _ => {}
                 }
             }
@@ -171,7 +171,10 @@ impl NativeRepo<'_> {
                     Json::Object(vec![
                         ("name", Json::str(&r.name)),
                         ("url", Json::str(&r.url)),
-                        ("fetch", Json::str(&r.fetch)),
+                        (
+                            "fetch",
+                            Json::str(r.fetch.first().map_or("", String::as_str)),
+                        ),
                     ])
                 })
                 .collect();

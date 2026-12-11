@@ -147,6 +147,9 @@ pub struct Fetch {
     /// Keep the remote-tracking refs of branches the remote no longer has
     #[arg(long = "no-prune")]
     pub no_prune: bool,
+    /// Say nothing of what was fetched
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
     /// Emit a structured JSON result instead of the human view
     #[arg(long)]
     pub json: bool,

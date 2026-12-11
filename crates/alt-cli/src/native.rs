@@ -29,6 +29,7 @@ mod checkout_plan;
 mod checkout_recovery;
 mod cherry_pick;
 mod clone;
+mod clone_head;
 pub mod commit;
 mod complete;
 mod convert;
@@ -38,6 +39,7 @@ pub use clone::clone;
 pub use coord::{Coord, branch_at, discover_owned, owned, resolve_workspace};
 pub use fetch::Fetching;
 pub use remote_set_url::SetUrl;
+pub(crate) use remote_set_url::with_values;
 mod diff;
 pub use diff::{DiffRequest, Summary};
 mod flow;
@@ -55,7 +57,9 @@ mod ls_remote;
 pub use identity::{Identity, Principal, PrincipalKind};
 pub use ls_remote::Listed;
 mod fetch;
+mod fetch_local;
 mod fetch_said;
+mod fetch_select;
 mod fetch_source;
 mod fetched;
 mod merge;
@@ -84,6 +88,8 @@ mod ref_checkout;
 pub use reading::{only_reads, open_for_command, view_for};
 mod rebase;
 mod recovery;
+mod refspec;
+use refspec::RefSpec;
 mod remote_set_url;
 mod remotes;
 pub use recovery::{export_git, prepared_blobs};
@@ -1381,7 +1387,8 @@ struct Remote {
     urls: Vec<String>,
     /// every `pushurl=`, in order
     push_urls: Vec<String>,
-    fetch: String,
+    /// every `fetch=`, in order: the refspecs a fetch goes by
+    fetch: Vec<String>,
 }
 
 impl Remote {
@@ -1405,101 +1412,6 @@ struct RefUpdate {
     new: ObjectId,
     /// Currently-tracked oid, or `None` if this ref is new locally.
     old: Option<ObjectId>,
-}
-
-/// A parsed refspec: `[+]<src>:<dst>` with optional `*` wildcard segments.
-/// Only the wildcard form `<prefix>*<suffix>:<prefix>*<suffix>` and exact
-/// forms are supported — enough for the canonical default
-/// `+refs/heads/*:refs/remotes/<name>/*` plus user-provided exact pairs.
-struct RefSpec {
-    /// `+` allows non-fast-forward (mirrored from git; the local
-    /// `commit_refs` force gate still applies for branches the policy
-    /// covers).
-    force: bool,
-    src_prefix: String,
-    src_suffix: String,
-    dst_prefix: String,
-    dst_suffix: String,
-    /// `true` iff this is a wildcard refspec (`*` appears in both sides).
-    wildcard: bool,
-}
-
-impl RefSpec {
-    fn parse(s: &str) -> Res<Self> {
-        let (force, rest) = match s.strip_prefix('+') {
-            Some(r) => (true, r),
-            None => (false, s),
-        };
-        let (src, dst) = rest
-            .split_once(':')
-            .ok_or_else(|| format!("malformed refspec '{s}': missing ':'"))?;
-        let src_star = src.find('*');
-        let dst_star = dst.find('*');
-        match (src_star, dst_star) {
-            (Some(si), Some(di)) => Ok(RefSpec {
-                force,
-                src_prefix: src[..si].to_owned(),
-                src_suffix: src[si + 1..].to_owned(),
-                dst_prefix: dst[..di].to_owned(),
-                dst_suffix: dst[di + 1..].to_owned(),
-                wildcard: true,
-            }),
-            (None, None) => Ok(RefSpec {
-                force,
-                src_prefix: src.to_owned(),
-                src_suffix: String::new(),
-                dst_prefix: dst.to_owned(),
-                dst_suffix: String::new(),
-                wildcard: false,
-            }),
-            _ => Err(format!("malformed refspec '{s}': wildcard must be on both sides").into()),
-        }
-    }
-
-    /// The spec with a short name of its source made the full name of
-    /// the ref of `server_refs` it names, as git finds it.
-    fn named_in(self, server_refs: &[alt_wire::RefRecord]) -> Self {
-        let short = &self.src_prefix;
-        if self.wildcard || short.starts_with("refs/") || short == "HEAD" {
-            return self;
-        }
-        let rules = ["refs/", "refs/tags/", "refs/heads/", "refs/remotes/"];
-        let named = rules.iter().map(|at| format!("{at}{short}"));
-        let found = named
-            .chain([format!("refs/remotes/{short}/HEAD")])
-            .find(|full| server_refs.iter().any(|r| &r.name == full));
-        match found {
-            Some(src_prefix) => Self { src_prefix, ..self },
-            None => self,
-        }
-    }
-
-    /// Map a server ref name to its local destination, or `None` if the
-    /// ref doesn't match this spec.
-    fn map(&self, server_ref: &str) -> Option<String> {
-        if !self.wildcard {
-            if server_ref == self.src_prefix {
-                return Some(self.dst_prefix.clone());
-            }
-            return None;
-        }
-        let mid = server_ref
-            .strip_prefix(&self.src_prefix)?
-            .strip_suffix(&self.src_suffix)?;
-        Some(format!("{}{}{}", self.dst_prefix, mid, self.dst_suffix))
-    }
-
-    /// The server ref the local ref `local` would be fetched from by this
-    /// spec, or `None` if it is none this spec writes.
-    fn source_of(&self, local: &str) -> Option<String> {
-        if !self.wildcard {
-            return (local == self.dst_prefix).then(|| self.src_prefix.clone());
-        }
-        let mid = local
-            .strip_prefix(&self.dst_prefix)?
-            .strip_suffix(&self.dst_suffix)?;
-        Some(format!("{}{}{}", self.src_prefix, mid, self.src_suffix))
-    }
 }
 
 /// Map the server-advertised `object-format=<algo>` to a [`HashAlgo`].
@@ -1850,7 +1762,7 @@ fn fingerprint(key: &alt_sign::PublicKey) -> String {
 /// A remote name: a single path segment (it becomes a file name). Same
 /// shape rules as a workspace name, minus the workspace-specific reserved
 /// default — so `origin`, `upstream`, `my-fork` are fine.
-fn check_remote_name(name: &str) -> Res<()> {
+pub(crate) fn check_remote_name(name: &str) -> Res<()> {
     let bad = name.is_empty()
         || name.starts_with('.')
         || name.contains('/')
@@ -1965,48 +1877,6 @@ mod tests {
             _ => std::env::var(key).ok(),
         });
         OpenRepo::discover(root, ws, by).unwrap()
-    }
-
-    /// The canonical wildcard refspec maps `refs/heads/<X>` →
-    /// `refs/remotes/<remote>/<X>` for any branch name `<X>`.
-    #[test]
-    fn refspec_wildcard_maps_heads_to_remote_tracking() {
-        let spec = RefSpec::parse("+refs/heads/*:refs/remotes/origin/*").unwrap();
-        assert!(spec.wildcard);
-        assert_eq!(
-            spec.map("refs/heads/main").as_deref(),
-            Some("refs/remotes/origin/main")
-        );
-        assert_eq!(
-            spec.map("refs/heads/feature/x").as_deref(),
-            Some("refs/remotes/origin/feature/x")
-        );
-        // out of scope: tags don't match a heads-only spec
-        assert_eq!(spec.map("refs/tags/v1"), None);
-        // out of scope: a ref that doesn't share the prefix
-        assert_eq!(spec.map("HEAD"), None);
-    }
-
-    /// An exact (non-wildcard) refspec maps exactly one ref name; anything
-    /// else returns `None`.
-    #[test]
-    fn refspec_exact_match_is_one_to_one() {
-        let spec = RefSpec::parse("refs/heads/main:refs/remotes/origin/main").unwrap();
-        assert!(!spec.wildcard);
-        assert_eq!(
-            spec.map("refs/heads/main").as_deref(),
-            Some("refs/remotes/origin/main")
-        );
-        assert_eq!(spec.map("refs/heads/dev"), None);
-    }
-
-    /// A malformed refspec (missing `:` or one-sided wildcard) is a typed
-    /// error, not a silent miss.
-    #[test]
-    fn refspec_malformed_input_is_rejected() {
-        assert!(RefSpec::parse("refs/heads/main").is_err());
-        assert!(RefSpec::parse("refs/heads/*:refs/remotes/origin/main").is_err());
-        assert!(RefSpec::parse("refs/heads/main:refs/remotes/origin/*").is_err());
     }
 
     /// A named workspace gets its own HEAD, index, and working tree, while the
