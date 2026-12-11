@@ -187,3 +187,87 @@ fn what_is_no_tree_is_said_and_fails_the_repair_as_git_fails_it() {
     // naming the repository's own root does nothing
     assert_eq!(fails(alt(&pair.alt, &["workspace", "repair", "."]), 0), "");
 }
+
+/// The repository was moved and another made where it was, with no
+/// workspace of the tree's name and then with one: either way the tree
+/// keeps all it has and its workspace stays, as git keeps them, until a
+/// repair links it again.
+#[test]
+fn a_tree_whose_old_repository_place_holds_another_is_kept_as_git_keeps_it() {
+    let pair = history();
+    let (tree, git_tree) = second_tree(&pair);
+    for t in [&tree, &git_tree] {
+        std::fs::write(t.join("new"), "new\n").unwrap();
+    }
+    ok(alt(&tree, &["add", "new"]));
+    ok(git(&git_tree, &["add", "new"]));
+    let roots = moved(&[pair.alt.as_path(), pair.git.as_path()], ".moved");
+    let (root, git_root) = (&roots[0], &roots[1]);
+    let (tree, git_tree) = (
+        std::fs::canonicalize(&tree).unwrap(),
+        std::fs::canonicalize(&git_tree).unwrap(),
+    );
+    let scene = root.parent().unwrap().to_owned();
+    ok(alt(&scene, &["clone", "-q", root.to_str().unwrap(), "alt"]));
+    ok(git(
+        &scene,
+        &["clone", "-q", git_root.to_str().unwrap(), "git"],
+    ));
+    let names = [(tree.as_path(), "<tree>"), (git_tree.as_path(), "<tree>")];
+    let refused = |why: String| {
+        for force in [&[][..], &["--force"]] {
+            let args = [
+                &["workspace", "remove"][..],
+                force,
+                &[tree.to_str().unwrap()],
+            ];
+            let said = fails(alt(root, &args.concat()), 128);
+            let head = "fatal: validation failed, cannot remove working tree: ";
+            assert_eq!(told(&said), format!("{head}{why}\n"));
+            let args = [
+                &["worktree", "remove"][..],
+                force,
+                &[git_tree.to_str().unwrap()],
+            ];
+            let git_said = fails(git(git_root, &args.concat()), 128);
+            let said = alike(told(&said), &names).replace("workspaces/wt", "worktrees/git.wt");
+            assert_eq!(said, alike(&git_said, &names));
+        }
+        assert!(root.join(".alt/workspaces/wt/index").is_file());
+        assert!(tree.join("new").is_file());
+        assert!(git_root.join(".git/worktrees/git.wt/index").is_file());
+    };
+    refused(format!(
+        "'{}/.alt' is not a .alt file, error code 7",
+        tree.display()
+    ));
+
+    // the repository there now has a workspace of the same name
+    let other = scene.join("other");
+    std::fs::create_dir(&other).unwrap();
+    let (at, git_at) = (other.join("alt.wt"), other.join("git.wt"));
+    ok(alt(&scene.join("alt"), &["branch", "x"]));
+    ok(alt(
+        &scene.join("alt"),
+        &["workspace", "add", "wt", at.to_str().unwrap(), "x"],
+    ));
+    ok(git(
+        &scene.join("git"),
+        &["worktree", "add", "-q", git_at.to_str().unwrap(), "-b", "x"],
+    ));
+    refused(format!(
+        "'{}' does not point back to '.alt/workspaces/wt'",
+        tree.display()
+    ));
+
+    ok(alt(root, &["workspace", "repair", tree.to_str().unwrap()]));
+    ok(git(
+        git_root,
+        &["worktree", "repair", git_tree.to_str().unwrap()],
+    ));
+    assert_eq!(
+        ok(alt(&tree, &["status", "-s"])),
+        ok(git(&git_tree, &["status", "-s"]))
+    );
+    assert_eq!(ok(alt(&tree, &["status", "-s"])), "A  new\n");
+}

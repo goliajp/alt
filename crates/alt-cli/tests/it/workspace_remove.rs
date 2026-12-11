@@ -152,9 +152,10 @@ fn a_repository_of_its_own_in_the_tree_keeps_it_unless_forced() {
 }
 
 /// Where the tree of a workspace was, something else stands: a
-/// repository of its own, or the tree of another repository's
-/// workspace. Neither is touched, forced or not; the workspace is let
-/// go, and the removal refused with git's words.
+/// repository of its own, or a tree that names this workspace of a
+/// repository somewhere else. Neither is touched, forced or not, and the
+/// removal is refused with git's words; the workspace is let go for the
+/// first, and kept for the second, to be linked again.
 #[test]
 fn what_stands_where_the_tree_was_is_never_removed() {
     let pair = history();
@@ -191,7 +192,7 @@ fn what_stands_where_the_tree_was_is_never_removed() {
             _ => {
                 let marker = format!("{}\nwt\n", text(&elsewhere));
                 std::fs::write(tree.join(".alt"), marker).unwrap();
-                format!("'{at}' does not point back to '{}'", text(&ws))
+                format!("'{at}/.alt' is not a .alt file, error code 7")
             }
         };
         let args = match force {
@@ -205,11 +206,18 @@ fn what_stands_where_the_tree_was_is_never_removed() {
         if stand == "own" {
             assert_eq!(ok(alt(&tree, &["log", "--format=%s"])), "own\n");
         }
-        // the workspace is let go: its name is free and the store keeps nothing of it
-        assert!(!pair.alt.join(".alt/workspaces/wt").exists());
         let listed = ok(alt(&pair.alt, &["workspace", "list"]));
-        assert_eq!(listed.lines().count(), 1, "{listed}");
+        if stand == "own" {
+            // the workspace is let go: its name is free and the store keeps nothing of it
+            assert!(!pair.alt.join(".alt/workspaces/wt").exists());
+            assert_eq!(listed.lines().count(), 1, "{listed}");
+            std::fs::remove_dir_all(&tree).unwrap();
+            continue;
+        }
+        assert!(pair.alt.join(".alt/workspaces/wt/index").is_file());
+        assert_eq!(listed.lines().count(), 2, "{listed}");
         std::fs::remove_dir_all(&tree).unwrap();
+        ok(alt(&pair.alt, &["workspace", "remove", "--force", "wt"]));
     }
 
     // git refuses with the same words, forced or not, and touches nothing

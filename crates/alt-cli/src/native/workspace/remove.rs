@@ -73,7 +73,14 @@ impl NativeRepo<'_> {
         if !meta.is_file() {
             return other(format!("'{shown}' is not a .alt file"));
         }
-        let ws_dir = std::fs::canonicalize(self.store.alt_dir.join("workspaces").join(name))?;
+        let ours =
+            std::fs::canonicalize(self.store.alt_dir.parent().unwrap_or(&self.store.alt_dir))?;
+        // git names the store as it has it: from the default tree, by
+        // where it is in that tree
+        let ws_dir = match std::fs::canonicalize(&self.root).ok() == Some(ours.clone()) {
+            true => Path::new(".alt/workspaces").join(name),
+            false => std::fs::canonicalize(self.store.alt_dir.join("workspaces").join(name))?,
+        };
         let back = || {
             format!(
                 "'{}' does not point back to '{}'",
@@ -84,16 +91,16 @@ impl NativeRepo<'_> {
         let Ok((root, named)) = parse_workspace_marker(&marker) else {
             return other(back());
         };
-        let ours =
-            std::fs::canonicalize(self.store.alt_dir.parent().unwrap_or(&self.store.alt_dir))?;
+        // the tree of this workspace once the repository was moved, with
+        // its old place empty or another repository there now: it keeps
+        // all it has, and `workspace repair` links it again
+        let kept = |why: String| Ok(Some(Foreign { why, ours: true }));
         match std::fs::canonicalize(&root) {
             Ok(root) if named == name && root == ours => Ok(None),
-            // the tree of this workspace once the repository was moved:
-            // `workspace repair` links it again
-            Err(_) if named == name => Ok(Some(Foreign {
-                why: format!("'{shown}' is not a .alt file, error code 7"),
-                ours: true,
-            })),
+            Ok(root) if named == name && root.join(".alt/workspaces").join(name).is_dir() => {
+                kept(back())
+            }
+            _ if named == name => kept(format!("'{shown}' is not a .alt file, error code 7")),
             _ => other(back()),
         }
     }
