@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: fix
+summary: write and read FETCH_HEAD, fetch head and follow tags as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/clone.rs
+touched: crates/alt-cli/src/native/fetch.rs
+touched: crates/alt-cli/src/native/fetch_head.rs
+touched: crates/alt-cli/src/native/fetch_prune.rs
+touched: crates/alt-cli/src/native/fetch_said.rs
+touched: crates/alt-cli/src/native/fetch_select.rs
+touched: crates/alt-cli/src/native/merge/named.rs
+touched: crates/alt-cli/src/native/pathspec/head.rs
+touched: crates/alt-cli/src/native/refspec.rs
+touched: crates/alt-cli/tests/it/fetch_followed.rs
+touched: crates/alt-cli/tests/it/fetch_head.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/named_forms.rs
+touched: crates/alt-repo/src/revspec.rs
