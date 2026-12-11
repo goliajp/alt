@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: log the commit revert --continue makes as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/revert.rs
+touched: crates/alt-cli/src/native/revert/made.rs
+touched: crates/alt-cli/src/native/revert/resume.rs
+touched: crates/alt-cli/tests/it/detached/ops.rs
