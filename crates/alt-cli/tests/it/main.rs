@@ -65,6 +65,7 @@ mod branch_moved;
 mod branch_start;
 mod branch_switch;
 mod branch_track;
+mod branch_upstream;
 mod branch_verbose;
 mod byte_names;
 mod calls;

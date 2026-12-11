@@ -65,6 +65,17 @@ pub struct Branch {
     /// of a remote
     #[arg(long = "no-track")]
     pub no_track: bool,
+    /// Have the branch named, the current one where none is, follow the
+    /// branch given
+    #[arg(short = 'u', long = "set-upstream-to", value_name = "UPSTREAM", conflicts_with_all = ["delete", "delete_force", "rename", "rename_over", "list_branches", "show_current", "unset_upstream"], hint = "branch")]
+    pub set_upstream_to: Option<String>,
+    /// Have the branch named, the current one where none is, follow
+    /// nothing
+    #[arg(long = "unset-upstream", conflicts_with_all = ["delete", "delete_force", "rename", "rename_over", "list_branches", "show_current"])]
+    pub unset_upstream: bool,
+    /// Print nothing of what was done, only errors and warnings
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
 }
 
 impl Branch {
@@ -78,7 +89,8 @@ impl Branch {
     pub fn lists(&self) -> bool {
         let deletes = self.delete || self.delete_force;
         let renames = self.rename || self.rename_over;
-        !deletes && !renames && (self.list || self.verbose > 0 || self.name.is_none())
+        let upstream = self.set_upstream_to.is_some() || self.unset_upstream;
+        !deletes && !renames && !upstream && (self.list || self.verbose > 0 || self.name.is_none())
     }
 }
 

@@ -11,8 +11,18 @@ use crate::native::{NativeRepo, Track};
 pub(super) fn run<W: Write>(repo: &mut NativeRepo, args: &Branch, out: &mut W) -> Res<u8> {
     let names = args.names();
     let names = names.as_slice();
+    let mut quiet = std::io::sink();
+    let mut told: &mut dyn Write = match args.quiet && !args.lists() {
+        true => &mut quiet,
+        false => out,
+    };
+    let out = &mut told;
     if args.show_current {
         repo.say_current_branch(out)?;
+    } else if let Some(upstream) = &args.set_upstream_to {
+        repo.set_upstream(upstream, names, out)?;
+    } else if args.unset_upstream {
+        repo.unset_upstream(names)?;
     } else if args.delete || args.delete_force {
         if names.is_empty() {
             return Err(fatal("branch name required"));

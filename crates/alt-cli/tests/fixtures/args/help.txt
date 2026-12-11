@@ -1580,22 +1580,25 @@ Arguments:
   [NAME]...  With -d, -D or --list, the names or patterns past the second
 
 Options:
-  -d, --delete                 Delete the branches named, each only where it is merged into its upstream, or into HEAD where it has none
-  -D                           Delete the branches named, merged or not
-  -r, --remotes                With -d, the branches are remote-tracking ones (`<remote>/<branch>`); without, list the remote-tracking branches
-  -f, --force                  Put the branch at the start named, or at HEAD, though there is one of the name already; with -d, delete it though it is not merged
-  -m, --move                   Rename a branch: `-m [<old>] <new>`, the current one where one name is given
-  -M                           Rename as -m does, though there is a branch of the new name
-  -l, --list                   List the branches, those a pattern matches where patterns are given
-      --json                   Emit the branch list as a stable JSON object
-      --show-current           Print the name of the branch HEAD is on, nothing where HEAD is detached at a commit
-  -a, --all                    List the remote-tracking branches after the local ones
-  -v, --verbose                List each branch with its commit and the subject of it, and how far it is from its upstream; given twice, with the upstream's name and where another workspace has the branch
-  -t, --track[=<MODE>]         Have the new branch follow the branch it starts at, a local one as well (`direct`, where no mode is given), or follow what that one follows (`inherit`)
-      --no-track               Have the new branch follow nothing, though it starts at a branch of a remote
-      --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
-      --request-id <HEX>       Stable request identity for a write in an existing native repository
-  -h, --help                   Print help
+  -d, --delete                      Delete the branches named, each only where it is merged into its upstream, or into HEAD where it has none
+  -D                                Delete the branches named, merged or not
+  -r, --remotes                     With -d, the branches are remote-tracking ones (`<remote>/<branch>`); without, list the remote-tracking branches
+  -f, --force                       Put the branch at the start named, or at HEAD, though there is one of the name already; with -d, delete it though it is not merged
+  -m, --move                        Rename a branch: `-m [<old>] <new>`, the current one where one name is given
+  -M                                Rename as -m does, though there is a branch of the new name
+  -l, --list                        List the branches, those a pattern matches where patterns are given
+      --json                        Emit the branch list as a stable JSON object
+      --show-current                Print the name of the branch HEAD is on, nothing where HEAD is detached at a commit
+  -a, --all                         List the remote-tracking branches after the local ones
+  -v, --verbose                     List each branch with its commit and the subject of it, and how far it is from its upstream; given twice, with the upstream's name and where another workspace has the branch
+  -t, --track[=<MODE>]              Have the new branch follow the branch it starts at, a local one as well (`direct`, where no mode is given), or follow what that one follows (`inherit`)
+      --no-track                    Have the new branch follow nothing, though it starts at a branch of a remote
+  -u, --set-upstream-to <UPSTREAM>  Have the branch named, the current one where none is, follow the branch given
+      --unset-upstream              Have the branch named, the current one where none is, follow nothing
+  -q, --quiet                       Print nothing of what was done, only errors and warnings
+      --workspace <WORKSPACE>       Operate in the named parallel workspace instead of the default one
+      --request-id <HEX>            Stable request identity for a write in an existing native repository
+  -h, --help                        Print help
 ### alt switch
 Switch branches, materializing the target tree into the work tree
 

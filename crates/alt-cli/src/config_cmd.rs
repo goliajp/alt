@@ -19,7 +19,7 @@ use alt_repo::Repository;
 mod remotes;
 mod sections;
 
-pub(crate) use sections::{drop_section, rename_section};
+pub(crate) use sections::{drop_section, rename_section, unset_everywhere};
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
