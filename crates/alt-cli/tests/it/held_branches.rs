@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use crate::like_git::{Pair, alt, fails, git, heads, ok, workspaces};
+use crate::like_git::{Pair, alt, fails, git, heads, ok, told, workspaces};
 use crate::of_late;
 
 /// `main` gone one commit on from where `topic`, with two commits of its
@@ -41,17 +41,25 @@ fn held(pair: &Pair, args: &[&str], code: i32, said: &str) {
     assert!(theirs.starts_with(said), "{args:?}: {theirs}");
 }
 
+/// What `git worktree add` says as it refuses a second tree of `topic`,
+/// the tree that has it at `at`.
+fn used_at(at: &Path) -> String {
+    let at = at.canonicalize().unwrap();
+    let preparing = "Preparing worktree (checking out 'topic')\n";
+    let used = "fatal: 'topic' is already used by worktree at";
+    format!("{preparing}{used} '{}'\n", at.display())
+}
+
 /// A working tree of `topic` beside the one that has it is refused by
 /// both in git's words, and none is made.
 fn no_second_tree(pair: &Pair) {
     let trees = alt_os::temp::tempdir().unwrap();
-    let said = "fatal: 'topic' is already used by worktree at '";
     let tree = trees.path().join("theirs");
     let theirs = git(
         &pair.git,
         &["worktree", "add", tree.to_str().unwrap(), "topic"],
     );
-    assert!(fails(theirs, 128).contains(said));
+    assert_eq!(fails(theirs, 128), used_at(&pair.git));
     let tree = trees.path().join("ours");
     let args = [
         "workspace",
@@ -61,11 +69,7 @@ fn no_second_tree(pair: &Pair) {
         "topic",
     ];
     let ours = fails(alt(&pair.alt, &args), 128);
-    let at = pair.alt.canonicalize().unwrap();
-    assert!(
-        ours.starts_with(&format!("{said}{}'\n", at.display())),
-        "{ours}"
-    );
+    assert_eq!(told(&ours), used_at(&pair.alt));
     assert!(!tree.join(".alt").exists());
     let listed = ok(alt(&pair.alt, &["workspace", "list"]));
     assert_eq!(workspaces(&listed), ["default"], "{listed}");
@@ -166,10 +170,7 @@ fn a_branch_another_workspace_rebases_is_not_taken_from_it() {
         "topic",
     ];
     let said = fails(alt(&pair.alt, &args), 128);
-    assert!(
-        said.starts_with(&format!("fatal: 'topic' is already {at}")),
-        "{said}"
-    );
+    assert_eq!(told(&said), used_at(&tree));
     assert!(!third.join(".alt").exists());
     assert_eq!(branches(&pair.alt), before);
     // once the rebase is given up and the workspace elsewhere, the branch is free

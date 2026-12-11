@@ -136,12 +136,14 @@ fn workspace_add_without_a_branch_makes_its_own() {
     seed(root);
     let main = tip(root, "main");
 
+    // said as `git worktree add` says it
     let ws = trees.path().join("side");
-    let out = ok(alt(
-        root,
-        &["workspace", "add", "side", ws.to_str().unwrap()],
-    ));
-    assert!(out.contains("on side"), "{out}");
+    let made = alt(root, &["workspace", "add", "side", ws.to_str().unwrap()]);
+    let said = String::from_utf8_lossy(&made.stderr).into_owned();
+    assert_eq!(said, "Preparing worktree (new branch 'side')\n");
+    let short = ok(alt(root, &["rev-parse", "--short", "main"]));
+    let out = ok(made);
+    assert_eq!(out, format!("HEAD is now at {} seed\n", short.trim_end()));
     assert_eq!(tip(root, "side"), main, "the new branch starts at HEAD");
     assert_eq!(std::fs::read_to_string(ws.join("a.txt")).unwrap(), "a\n");
 
