@@ -277,17 +277,12 @@ impl NativeRepo<'_> {
                 });
                 continue;
             }
-            let src_full = self.local_ref(&spec.src);
-            let dst_full = push_spec::remote_ref(&spec.dst, &src_full, |r| ad.refs.contains_key(r));
-            let new = match self.store.refs.get(&src_full) {
-                Some(RefTarget::Oid(o)) => *o,
-                Some(RefTarget::Symbolic(_)) => {
-                    return Err(format!("'{src_full}' is symbolic; resolve it first").into());
-                }
-                None => {
-                    return Err(format!("local ref '{src_full}' does not exist").into());
-                }
-            };
+            let (dst_full, new) = self.pushed_to(spec, ad, url)?;
+            if updates.iter().any(|u| u.name == dst_full) {
+                let said = format!("error: dst ref {dst_full} receives from more than one src\n");
+                crate::diagnostics::emit(said.as_bytes())?;
+                return Err(push_said::failed_to_push(url));
+            }
             let old = ad.refs.get(&dst_full).copied();
             updates.push(alt_wire::RefUpdate {
                 old,

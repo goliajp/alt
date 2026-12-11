@@ -13,10 +13,10 @@ impl NativeRepo<'_> {
         remote: &Remote,
         taken: &[alt_wire::RefUpdate],
     ) -> Res<()> {
-        let spec = RefSpec::parse(&remote.fetch)?;
+        let specs = RefSpec::all(&remote.fetch)?;
         let mut changes = Vec::new();
         for update in taken {
-            let Some(local) = spec.map(&update.name) else {
+            let Some(local) = specs.iter().find_map(|spec| spec.map(&update.name)) else {
                 continue;
             };
             let old = self.store.refs.get(&local).cloned();
@@ -48,6 +48,10 @@ impl NativeRepo<'_> {
         out: &mut impl Write,
     ) -> Res<()> {
         for (src, update) in asked {
+            let src = match src.as_str() {
+                "HEAD" => &self.head_ref,
+                _ => src,
+            };
             let local = match self.store.refs.get(src) {
                 Some(RefTarget::Symbolic(to)) if to.starts_with("refs/heads/") => to.clone(),
                 _ => src.clone(),

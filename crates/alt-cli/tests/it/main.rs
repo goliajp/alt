@@ -185,6 +185,7 @@ mod mixed_versions;
 mod monorepo_bench;
 mod mv;
 mod mv_rename;
+mod named_forms;
 mod nested_repo;
 mod never_synced_runs;
 mod of_late;
@@ -268,6 +269,7 @@ mod status_labels;
 mod status_no_stat;
 mod status_replaced;
 mod status_untracked;
+mod status_upstream;
 // the points to be killed at are in a debug build only
 #[cfg(debug_assertions)]
 mod step_changed;
