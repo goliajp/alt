@@ -12,6 +12,7 @@ mod checkout;
 mod classify;
 mod command;
 mod git;
+mod message;
 mod native;
 mod platform;
 mod prepare;

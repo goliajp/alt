@@ -93,6 +93,7 @@ mod closed_fds;
 mod commit_all;
 mod commit_author;
 mod commit_batch;
+mod commit_cleanup;
 mod commit_ids;
 mod commit_loop;
 mod commit_meta;

@@ -235,6 +235,9 @@ fn commit(
     args: &crate::commit_args::Commit,
     out: &mut dyn Write,
 ) -> Res<()> {
+    let given = super::message::given(args)?;
+    let mut opts = crate::native::commit::CommitOptions::of(args);
+    opts.cleanup = repo.cleanup_mode(args.cleanup.as_deref())?;
     let mut quiet = std::io::sink();
     let mut out: &mut dyn Write = match args.quiet && !args.json {
         true => &mut quiet,
@@ -254,11 +257,11 @@ fn commit(
             };
             repo.add_paths(&tracked, &mut std::io::sink())?;
         }
-        let opts = crate::native::commit::CommitOptions::of(args);
+        let opts = opts.clone();
         if args.amend {
-            repo.amend(args.message.as_deref(), opts, args.json, &mut out)
+            repo.amend(given.as_deref(), opts, args.json, &mut out)
         } else {
-            let message = args.message.as_deref().unwrap_or_default();
+            let message = given.as_deref().unwrap_or_default();
             repo.commit(message, opts, args.json, &mut out)
         }
     })

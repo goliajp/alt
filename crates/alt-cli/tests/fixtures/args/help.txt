@@ -1511,7 +1511,10 @@ Record staged changes as a new commit
 Usage: alt commit [OPTIONS]
 
 Options:
-  -m <MESSAGE>                 Commit message (with --amend, defaults to the amended commit's)
+  -m, --message <MESSAGE>      Commit message (with --amend, defaults to the amended commit's); each one given more is a paragraph of it
+  -F, --file <FILE>            Take the commit message from a file, `-` for standard input
+      --cleanup <MODE>         How the message is cleaned up: `strip`, `whitespace`, `verbatim`, `scissors` or `default`
+      --allow-empty-message    Record the commit even when its message is nothing once cleaned up
       --amend                  Replace the current branch tip with a new commit made from the index, keeping its parents and author
       --no-edit                Keep the amended commit's message (alt never opens an editor, so this is already the default without -m; accepted as in git)
   -a, --all                    Stage what changed in the files the index has first, deletions too, as `add -u` stages it; new files stay untracked

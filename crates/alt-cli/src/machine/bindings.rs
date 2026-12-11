@@ -95,6 +95,7 @@ const LATER: &[&str] = &[
     "set_upstream_to",
     "unset_upstream",
     "compact_summary",
+    "allow_empty_message",
 ];
 
 /// The argument values a durable request is bound to. Stored bindings are

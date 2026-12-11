@@ -6,7 +6,9 @@ use crate::precommit::{self, Change, Severity};
 
 mod amend;
 mod authored;
+mod message;
 pub use authored::Authored;
+pub use message::Cleanup;
 
 /// How `alt commit` was asked to behave.
 #[derive(Debug, Default, Clone)]
@@ -21,6 +23,10 @@ pub struct CommitOptions {
     pub extra: Vec<(String, String)>,
     /// What the command line says of the author.
     pub by: Authored,
+    /// How the message is cleaned up.
+    pub cleanup: Cleanup,
+    /// Record the commit even when its message is nothing once cleaned up.
+    pub allow_empty_message: bool,
 }
 
 impl CommitOptions {
@@ -35,6 +41,8 @@ impl CommitOptions {
                 date: args.author_date.clone(),
                 reset: args.reset_author,
             },
+            cleanup: Cleanup::default(),
+            allow_empty_message: args.allow_empty_message,
         }
     }
 
@@ -92,7 +100,10 @@ impl NativeRepo<'_> {
         let parents: Vec<ObjectId> = parent.into_iter().chain(merging).collect();
 
         let me = committer.sig();
-        let msg = with_newline(message);
+        let (msg, empty) = self.cleaned(message, opts.cleanup)?;
+        if empty && !opts.allow_empty_message {
+            return Err(self.refuse_empty_message());
+        }
         let picked = self.concluding()?;
         let by = self.authored(&opts.by, picked.as_ref())?;
         let commit = self.record_commit(

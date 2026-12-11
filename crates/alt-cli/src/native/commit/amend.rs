@@ -79,17 +79,20 @@ impl NativeRepo<'_> {
             .to_owned();
         let author = self.authored(&opts.by, Some(&parse_sig(&author_line)?))?;
         let msg = match message {
-            Some(m) => with_newline(m),
+            Some(m) => m,
             None => prev
                 .message()
                 .to_str()
-                .map_err(|_| "commit --amend: the message is not UTF-8; pass -m")?
-                .to_owned(),
+                .map_err(|_| "commit --amend: the message is not UTF-8; pass -m")?,
         };
 
         let tree = self.amended_tree(&parents, prev.tree(), opts.allow_empty)?;
         if !opts.no_verify {
             self.run_precommit()?;
+        }
+        let (msg, empty) = self.cleaned(msg, opts.cleanup)?;
+        if empty && !opts.allow_empty_message {
+            return Err(self.refuse_empty_message());
         }
         let commit = self.record_commit(
             NewCommit {
