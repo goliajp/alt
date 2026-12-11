@@ -48,6 +48,11 @@ fn base() -> PathBuf {
 /// the directories that hold it. The names in one directory are all bound
 /// beside themselves or none is, so that one is renamed to another.
 fn of(sock: &Path) -> (PathBuf, Option<Away>) {
+    of_in(sock, &base())
+}
+
+/// [`of`], with the directories of all repositories in `base`.
+fn of_in(sock: &Path, base: &Path) -> (PathBuf, Option<Away>) {
     let (Some(dir), Some(name)) = (sock.parent(), sock.file_name()) else {
         return (sock.to_owned(), None);
     };
@@ -58,10 +63,9 @@ fn of(sock: &Path) -> (PathBuf, Option<Away>) {
     }
     let hash = alt_hash::sha256::sha256(dir.as_os_str().as_bytes());
     let hex: String = hash[..12].iter().map(|b| format!("{b:02x}")).collect();
-    let base = base();
     let own = base.join(hex);
     let away = Away {
-        base,
+        base: base.to_owned(),
         own: own.clone(),
         stands_for: dir,
     };
@@ -72,7 +76,12 @@ fn of(sock: &Path) -> (PathBuf, Option<Away>) {
 /// in a directory that is not this user's alone: what listens there may
 /// be anyone's.
 pub fn address(sock: &Path) -> io::Result<PathBuf> {
-    let (at, away) = of(sock);
+    address_in(sock, &base())
+}
+
+/// [`address`], with the directories of all repositories in `base`.
+fn address_in(sock: &Path, base: &Path) -> io::Result<PathBuf> {
+    let (at, away) = of_in(sock, base);
     if let Some(away) = away {
         own_alone(&away.base)?;
     }
@@ -100,7 +109,12 @@ fn tmp_open() -> bool {
 /// there yet, for a daemon to bind its socket in. Those of repositories
 /// that have gone are taken away first.
 pub fn made_room(sock: &Path) -> io::Result<PathBuf> {
-    let (at, away) = of(sock);
+    made_room_in(sock, &base())
+}
+
+/// [`made_room`], with the directories of all repositories in `base`.
+fn made_room_in(sock: &Path, base: &Path) -> io::Result<PathBuf> {
+    let (at, away) = of_in(sock, base);
     let Some(away) = away else {
         return Ok(at);
     };
@@ -135,8 +149,13 @@ pub(super) fn bound(at: &Path) -> io::Result<Bound> {
 /// by one that holds the lock beside `sock`, so that no daemon is
 /// binding in it meanwhile.
 pub(super) fn take_away(sock: &Path) {
-    let (at, away) = of(sock);
-    if away.is_some() && address(sock).is_err() {
+    take_away_in(sock, &base())
+}
+
+/// [`take_away`], with the directories of all repositories in `base`.
+fn take_away_in(sock: &Path, base: &Path) {
+    let (at, away) = of_in(sock, base);
+    if away.is_some() && address_in(sock, base).is_err() {
         return;
     }
     let _ = std::fs::remove_file(&at);
@@ -160,14 +179,19 @@ pub(super) fn take_away(sock: &Path) {
 /// takes the lock beside `sock` before it makes room in the directory and
 /// binds there: the directory goes only while that lock is not another's.
 pub(super) fn left(sock: &Path, own: Bound, lock: &std::fs::File) {
-    let at = of(sock).0;
+    left_in(sock, own, lock, &base())
+}
+
+/// [`left`], with the directories of all repositories in `base`.
+fn left_in(sock: &Path, own: Bound, lock: &std::fs::File, base: &Path) {
+    let at = of_in(sock, base).0;
     if bound(&at).ok() != Some(own) {
         return;
     }
     let held = lock.metadata().map(|meta| (meta.dev(), meta.ino()));
     match bound(&super::owned::lock_of(sock)) {
-        Err(e) if e.kind() == io::ErrorKind::NotFound => take_away(sock),
-        Ok(beside) if held.is_ok_and(|held| held == beside) => take_away(sock),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => take_away_in(sock, base),
+        Ok(beside) if held.is_ok_and(|held| held == beside) => take_away_in(sock, base),
         _ => {
             let _ = std::fs::remove_file(&at);
         }
@@ -292,6 +316,8 @@ mod tests {
     #[test]
     fn a_socket_bound_away_is_taken_away_with_its_directory_once_that_is_empty() {
         let tmp = alt_os::temp::tempdir().unwrap();
+        // one of its own: another clears a directory whose repository is not there
+        let base = tmp.path().join("base");
         // written out, as a daemon names its socket
         let top = std::fs::canonicalize(tmp.path())
             .unwrap()
@@ -299,28 +325,30 @@ mod tests {
         let deep = top.join("e".repeat(60));
         std::fs::create_dir_all(&deep).unwrap();
         let sock = deep.join("daemon.sock");
-        let bound = made_room(&sock).unwrap();
+        let bound = made_room_in(&sock, &base).unwrap();
         let own = bound.parent().unwrap().to_owned();
         assert_eq!(
             std::fs::read(own.join(AT)).unwrap(),
             std::fs::canonicalize(&deep).unwrap().as_os_str().as_bytes()
         );
         std::fs::write(&bound, "").unwrap();
-        let other = made_room(&deep.join("sk.1")).unwrap();
+        let other = made_room_in(&deep.join("sk.1"), &base).unwrap();
         std::fs::write(&other, "").unwrap();
-        take_away(&sock);
+        take_away_in(&sock, &base);
         assert!(!bound.exists() && own.join(AT).exists());
         std::fs::remove_file(&other).unwrap();
         // once the repository has gone, as a daemon that ends by itself
         std::fs::write(&bound, "").unwrap();
         std::fs::remove_dir_all(&top).unwrap();
-        take_away(&sock);
+        take_away_in(&sock, &base);
         assert!(!own.exists());
     }
 
     #[test]
     fn a_daemon_that_ends_takes_away_only_what_is_still_its_own() {
         let tmp = alt_os::temp::tempdir().unwrap();
+        // one of its own: another clears a directory whose repository is not there
+        let base = tmp.path().join("base");
         let top = std::fs::canonicalize(tmp.path())
             .unwrap()
             .join("d".repeat(60));
@@ -329,7 +357,7 @@ mod tests {
         let sock = deep.join("daemon.sock");
         let beside = super::super::owned::lock_of(&sock);
         let lock = std::fs::File::create(&beside).unwrap();
-        let at = made_room(&sock).unwrap();
+        let at = made_room_in(&sock, &base).unwrap();
         let own = at.parent().unwrap().to_owned();
         std::fs::write(&at, "").unwrap();
         let first = bound(&at).unwrap();
@@ -338,7 +366,7 @@ mod tests {
         let other = own.join("sk.1");
         std::fs::write(&other, "").unwrap();
         std::fs::rename(&other, &at).unwrap();
-        left(&sock, first, &lock);
+        left_in(&sock, first, &lock, &base);
         assert!(at.exists() && own.join(AT).exists());
         // the repository made again at the same path, whose daemon holds
         // the lock beside it and is about to bind
@@ -346,12 +374,12 @@ mod tests {
         std::fs::remove_dir_all(&top).unwrap();
         std::fs::create_dir_all(&deep).unwrap();
         std::fs::File::create(&beside).unwrap();
-        left(&sock, second, &lock);
+        left_in(&sock, second, &lock, &base);
         assert!(!at.exists() && own.join(AT).exists());
         // its own repository still there
         std::fs::write(&at, "").unwrap();
         let third = bound(&at).unwrap();
-        left(&sock, third, &std::fs::File::open(&beside).unwrap());
+        left_in(&sock, third, &std::fs::File::open(&beside).unwrap(), &base);
         assert!(!own.exists());
     }
 }
