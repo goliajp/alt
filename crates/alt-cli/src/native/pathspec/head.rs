@@ -5,6 +5,12 @@
 /// `<head>@{.N}`.
 pub fn at_head(head: &str, spec: &str) -> String {
     let follows = |rest: &str| rest.is_empty() || rest.starts_with(['~', '^', ':']);
+    // the commits searched begin at the head of the workspace
+    if let Some(text) = spec.strip_prefix(":/").filter(|text| !text.is_empty())
+        && head != "HEAD"
+    {
+        return format!("{head}@{{:/{text}}}");
+    }
     // what a fetch of this workspace took lies beside its head
     if let Some(rest) = spec.strip_prefix("FETCH_HEAD").filter(|rest| follows(rest)) {
         let at = head.strip_suffix("HEAD").unwrap_or_default();
@@ -53,5 +59,9 @@ mod tests {
         assert_eq!(at("@{2}~1"), "workspaces/w/HEAD@{.2}~1");
         assert_eq!(at("main@{1}"), "main@{1}");
         assert_eq!(at("HEADS"), "HEADS");
+        // a search from the head of the workspace
+        assert_eq!(at(":/fix it"), "workspaces/w/HEAD@{:/fix it}");
+        assert_eq!(at(":/"), ":/");
+        assert_eq!(at_head("HEAD", ":/fix"), ":/fix");
     }
 }

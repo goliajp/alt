@@ -33,7 +33,7 @@ fn resets(both: &Both, branch: Option<&str>) {
         &["reset", "--hard", "v1"][..],
         &["reset", "--hard", "HEAD@{1}"],
         &["reset", "--soft", "HEAD~1"],
-        &["reset", "--hard", "v2~1"],
+        &["reset", "--hard", ":/c2"],
         &["reset", "--hard"],
         &["reset"],
         &["reset", "--soft", "HEAD"],

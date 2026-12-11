@@ -194,6 +194,7 @@ mod nested_repo;
 mod never_synced_runs;
 mod of_late;
 mod old_daemon;
+mod oneline_rev;
 mod op_log;
 mod operation_state;
 mod pack_repeated;

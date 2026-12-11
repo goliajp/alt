@@ -12,6 +12,7 @@ pub mod kept_config;
 pub mod met;
 mod object_format;
 mod odb;
+mod oneline;
 pub mod owned;
 mod reach;
 pub mod reflog;

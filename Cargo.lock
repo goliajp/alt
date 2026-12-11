@@ -563,6 +563,7 @@ dependencies = [
  "alt-oplog",
  "alt-os",
  "alt-refs",
+ "alt-regex",
  "alt-testutil",
 ]
 

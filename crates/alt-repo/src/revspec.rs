@@ -17,7 +17,9 @@
 //!   switched from
 //!
 //! and last `<rev>:<path>`, the file or directory the tree of the
-//! revision has at the path, the tree itself for an empty path.
+//! revision has at the path, the tree itself for an empty path. A
+//! revision of its own is `:/<text>`, the youngest commit whose message
+//! the extended regular expression `<text>` matches.
 //! They compose from left to right: `HEAD~2^^~3`, `main@{u}~1:src`.
 
 use alt_git_codec::{Commit, ObjectId, ObjectKind, Tree};
@@ -42,6 +44,9 @@ fn count(bytes: &[u8], at: &mut usize) -> Option<usize> {
 impl Repository {
     /// The object `spec` names; `None` where it names nothing.
     pub fn rev_parse(&self, spec: &str) -> Result<Option<ObjectId>, RepoError> {
+        if let Some((head, text)) = crate::oneline::searched(spec) {
+            return self.oneline(head, text);
+        }
         // a path is all that follows the first colon
         if let Some((rev, path)) = spec.split_once(':') {
             let Some(named) = self.rev_parse(rev)? else {
