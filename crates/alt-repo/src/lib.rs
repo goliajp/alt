@@ -203,37 +203,35 @@ impl Repository {
     /// in the repo's git config (or `~/.gitconfig`) and the SSH URL
     /// is rewritten to HTTPS before the transport ever sees it.
     pub fn rewrite_url(&self, url: &str) -> Result<String, RepoError> {
-        let mut best: Option<(usize, String, String)> = None;
+        Ok(match self.instead_of(url)? {
+            Some(named) => named,
+            None => builtin_ssh_to_https(url).unwrap_or_else(|| url.to_owned()),
+        })
+    }
+
+    /// `url` as git has the remote: with the longest matching
+    /// `[url "X"] insteadOf = Y` applied and not the built-in rewrite, as
+    /// git shows and records where it fetched from or pushed to.
+    pub fn named_url(&self, url: &str) -> Result<String, RepoError> {
+        Ok(self.instead_of(url)?.unwrap_or_else(|| url.to_owned()))
+    }
+
+    fn instead_of(&self, url: &str) -> Result<Option<String>, RepoError> {
+        let mut best: Option<(usize, String)> = None;
         for entry in &self.config()?.entries {
-            if entry.section != "url" {
+            if entry.section != "url" || entry.key != "insteadof" {
                 continue;
             }
-            if entry.key != "insteadof" {
-                continue;
-            }
-            let Some(sub) = &entry.subsection else {
+            let (Some(sub), Some(value)) = (&entry.subsection, &entry.value) else {
                 continue;
             };
-            let Some(value) = &entry.value else {
-                continue;
-            };
-            let trigger = String::from_utf8_lossy(value.as_ref()).into_owned();
-            if !url.starts_with(&trigger) {
-                continue;
-            }
-            let replacement = String::from_utf8_lossy(sub.as_ref()).into_owned();
+            let trigger = String::from_utf8_lossy(value.as_ref());
             let len = trigger.len();
-            if best.as_ref().map(|(l, _, _)| len > *l).unwrap_or(true) {
-                best = Some((len, trigger, replacement));
+            if url.starts_with(&*trigger) && best.as_ref().is_none_or(|(l, _)| len > *l) {
+                best = Some((len, String::from_utf8_lossy(sub.as_ref()).into_owned()));
             }
         }
-        if let Some((tlen, _trigger, replacement)) = best {
-            return Ok(format!("{replacement}{}", &url[tlen..]));
-        }
-        if let Some(rewritten) = builtin_ssh_to_https(url) {
-            return Ok(rewritten);
-        }
-        Ok(url.to_owned())
+        Ok(best.map(|(len, replacement)| format!("{replacement}{}", &url[len..])))
     }
 
     pub fn rewrite_url_static(url: &str) -> Option<String> {

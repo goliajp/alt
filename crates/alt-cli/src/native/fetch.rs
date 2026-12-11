@@ -45,11 +45,7 @@ impl NativeRepo<'_> {
         out: &mut impl Write,
     ) -> Res<Vec<alt_wire::RefRecord>> {
         let remote_name = asked.remote;
-        let remotes = self.read_remotes()?;
-        let remote = remotes
-            .iter()
-            .find(|r| r.name == remote_name)
-            .ok_or_else(|| format!("no such remote '{remote_name}'"))?;
+        let remote = self.remote_named(remote_name)?;
         let (configured, explicit) = (RefSpec::all(&remote.fetch)?, RefSpec::all(asked.refspecs)?);
         let prune = match asked.prune {
             Some(prune) => prune,
@@ -112,7 +108,8 @@ impl NativeRepo<'_> {
             }
         }
         wanted.sort_by_key(|w| w.mark);
-        let shown_url = fetch_said::shown_url(&alt_wire_http::without_password(&url)).to_owned();
+        let named = alt_wire_http::anonymized(&self.store.git_view()?.named_url(&remote.url)?);
+        let shown_url = fetch_said::shown_url(&named).to_owned();
         if asked.fetch_head {
             self.fetch_head_written(&wanted, &shown_url)?;
         }

@@ -25,14 +25,10 @@ impl NativeRepo<'_> {
     /// being pushed to.
     pub fn push(&mut self, args: &crate::branch_args::Push, out: &mut impl Write) -> Res<()> {
         let remote_name = args.remote.as_str();
-        let remotes = self.read_remotes()?;
-        let remote = remotes
-            .iter()
-            .find(|r| r.name == remote_name)
-            .ok_or_else(|| format!("no such remote '{remote_name}'"))?;
+        let remote = self.remote_named(remote_name)?;
         let mut refused = None;
         for url in remote.pushed_to() {
-            match self.push_to(args, remote, url, out) {
+            match self.push_to(args, &remote, url, out) {
                 Ok(()) => {}
                 Err(said) if said::changed_nothing(said.as_ref()) => {
                     refused.get_or_insert(said);
@@ -53,13 +49,12 @@ impl NativeRepo<'_> {
     ) -> Res<()> {
         let (remote_name, json) = (args.remote.as_str(), args.json);
 
-        // Apply `[url "X"] insteadOf = Y` rewrites from the repo's git
-        // config before handing the URL to the transport. The most
-        // common payoff is rewriting SSH-style URLs to HTTPS so alt's
-        // git-smart-http transport can take them.
-        let rewritten_url = {
+        // the transport takes the URL with `[url "X"] insteadOf = Y` applied,
+        // else SSH-style ones rewritten to HTTPS; shown is the one git has,
+        // insteadOf applied only, with the user and password taken off
+        let (rewritten_url, named) = {
             let repo = self.store.git_view()?;
-            repo.rewrite_url(pushed_url)?
+            (repo.rewrite_url(pushed_url)?, repo.named_url(pushed_url)?)
         };
         let mut transport = build_transport(Some(&remote.name), &rewritten_url)?;
 
@@ -77,7 +72,7 @@ impl NativeRepo<'_> {
         let pushee = push_signed::pushee(&ad, &transport.wire, self.signs_pushes()?)?;
         let signed_for = server_nonce.as_deref().zip(pushee.as_deref());
 
-        let url = alt_wire_http::without_password(pushed_url);
+        let url = alt_wire_http::anonymized(&named);
         let tags = self.store.refs.iter().map(|(name, _)| name);
         let tags = tags
             .filter(|name| name.starts_with("refs/tags/"))

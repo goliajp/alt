@@ -8,6 +8,8 @@ use std::process::Output;
 
 use crate::like_git::{Pair, alt, git, ok, told};
 
+mod addressed;
+
 /// A clone of the git side of `pair` by each, and the source.
 struct Clones {
     pair: Pair,

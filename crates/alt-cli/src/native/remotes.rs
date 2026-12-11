@@ -103,6 +103,12 @@ impl NativeRepo<'_> {
         Ok(out)
     }
 
+    /// The remote `name`, or the error that there is none.
+    pub(super) fn remote_named(&self, name: &str) -> Res<Remote> {
+        let found = self.read_remotes()?.into_iter().find(|r| r.name == name);
+        found.ok_or_else(|| format!("no such remote '{name}'").into())
+    }
+
     pub(super) fn remote_path(&self, name: &str) -> PathBuf {
         self.store.alt_dir.join("remotes").join(name)
     }
