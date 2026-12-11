@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: name a commit by what its message says from a revision with <rev>^{/<text>} as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/rev_parse.rs
+touched: crates/alt-cli/tests/it/oneline_rev.rs
+touched: crates/alt-repo/src/lib.rs
+touched: crates/alt-repo/src/oneline.rs
+touched: crates/alt-repo/src/revspec.rs
