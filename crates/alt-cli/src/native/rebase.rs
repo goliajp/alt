@@ -24,7 +24,7 @@ use state::Step;
 
 enum Picked {
     Clean(ObjectId),
-    Conflicted(Vec<BString>),
+    Conflicted(merge::Said),
 }
 
 impl NativeRepo<'_> {
@@ -151,13 +151,7 @@ impl NativeRepo<'_> {
         if resolved.iter().any(|r| r.conflicted) {
             self.plan_state("REBASE_STATE", Some(stopped))?;
             self.write_conflicted(&resolved)?;
-            return Ok(Picked::Conflicted(
-                resolved
-                    .iter()
-                    .filter(|r| r.conflicted)
-                    .map(|r| r.path.clone())
-                    .collect(),
-            ));
+            return Ok(Picked::Conflicted(merge::Said::of(&resolved)));
         }
         let entries: Vec<WorkEntry> = resolved.into_iter().filter_map(|r| r.entry).collect();
         let tree = self.store_tree(&entries)?;
@@ -236,18 +230,20 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
-    /// Says that the rebase stopped on `conflicts` at the step `what`.
+    /// Says that the rebase stopped in conflict at the step `what`, with
+    /// how its paths were merged, as `said` tells; a step that did not
+    /// stop says nothing of that, as for git.
     fn report_rebase_stop(
         &self,
         what: &str,
-        conflicts: &[BString],
+        said: &merge::Said,
         json: bool,
         out: &mut impl Write,
     ) -> Res<()> {
         if json {
-            return self.report_merge(true, out, "conflicted", None, conflicts, "");
+            return self.report_merge(true, out, "conflicted", None, &said.conflicts, "");
         }
-        cherry_pick::say_conflicts(out, "Merge", conflicts)?;
+        out.write_all(&said.text)?;
         writeln!(
             out,
             "error: could not apply {what}\nResolve the conflicts, `alt add` them and run \

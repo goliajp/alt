@@ -115,10 +115,11 @@ fn a_merge_that_stops_says_so_though_quiet() {
     let (alt_loud, git_loud) = said(&["merge", "side"]);
     assert_eq!(alt_quiet, alt_loud);
     assert_eq!(git_quiet, git_loud);
-    assert_eq!((alt_quiet.0, git_quiet.0), (Some(1), Some(1)));
+    assert_eq!(alt_quiet, git_quiet);
+    assert_eq!(alt_quiet.0, Some(1));
     assert!(
         alt_quiet
             .1
-            .contains("CONFLICT (content): Merge conflict in f\n")
+            .starts_with("Auto-merging f\nCONFLICT (content): Merge conflict in f\n")
     );
 }

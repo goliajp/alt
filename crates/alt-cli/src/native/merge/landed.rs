@@ -92,6 +92,20 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
+    /// What a merge that made a commit says: how its paths were merged,
+    /// `said`, quiet or not, then the strategy that made it.
+    pub(super) fn say_merged(
+        &self,
+        told: Told,
+        said: &[u8],
+        (ours, commit): (ObjectId, ObjectId),
+        out: &mut impl Write,
+    ) -> Res<()> {
+        say(said, told.json, out)?;
+        let made = "Merge made by the 'ort' strategy.";
+        self.say_landed(told, ("merged", made), (ours, commit), out)
+    }
+
     /// What a merge says that stopped in conflict at paths of `resolved`.
     pub(super) fn say_stopped(
         &self,
@@ -99,12 +113,11 @@ impl NativeRepo<'_> {
         json: bool,
         out: &mut impl Write,
     ) -> Res<()> {
-        let conflicted = resolved.iter().filter(|r| r.conflicted);
-        let conflicts: Vec<BString> = conflicted.map(|r| r.path.clone()).collect();
+        let said = Said::of(resolved);
         if json {
-            return self.report_merge(true, out, "conflicted", None, &conflicts, "");
+            return self.report_merge(true, out, "conflicted", None, &said.conflicts, "");
         }
-        cherry_pick::say_conflicts(out, "Merge", &conflicts)?;
+        out.write_all(&said.text)?;
         let fix = "Automatic merge failed; fix conflicts and then commit the result.";
         Ok(writeln!(out, "{fix}")?)
     }

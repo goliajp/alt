@@ -54,10 +54,13 @@ impl NativeRepo<'_> {
                 };
                 self.say_landed(told, ("fast_forward", said), (ours, commit), out)?;
             }
-            MergeOutcome::Merged { commit, entries } => {
+            MergeOutcome::Merged {
+                commit,
+                entries,
+                said,
+            } => {
                 self.land_merge(branch_name, (&cur, ours, commit), (&old, &entries))?;
-                let said = "Merge made by the 'ort' strategy.";
-                self.say_landed(told, ("merged", said), (ours, commit), out)?;
+                self.say_merged(told, &said, (ours, commit), out)?;
             }
             MergeOutcome::Conflicted(resolved) => {
                 let theirs = brought.commit;
@@ -182,18 +185,25 @@ impl NativeRepo<'_> {
         brought: &Brought,
         into: &str,
     ) -> Res<MergeOutcome> {
-        let entries: Vec<WorkEntry> = match plan {
+        let (entries, said) = match plan {
             Plan::UpToDate => return Ok(MergeOutcome::UpToDate),
             Plan::FastForward(theirs) => return Ok(MergeOutcome::FastForward(theirs)),
-            Plan::Theirs(entries) => entries,
+            Plan::Theirs(entries) => (entries, Vec::new()),
             Plan::Resolved(resolved) if resolved.iter().any(|r| r.conflicted) => {
                 return Ok(MergeOutcome::Conflicted(resolved));
             }
-            Plan::Resolved(resolved) => resolved.into_iter().filter_map(|r| r.entry).collect(),
+            Plan::Resolved(resolved) => {
+                let said = Said::of(&resolved).text;
+                (resolved.into_iter().filter_map(|r| r.entry).collect(), said)
+            }
         };
         let message = self.merge_message(brought, ours, into)?;
         let commit = self.write_merge_commit(ours, brought.commit, &entries, &message)?;
-        Ok(MergeOutcome::Merged { commit, entries })
+        Ok(MergeOutcome::Merged {
+            commit,
+            entries,
+            said,
+        })
     }
 
     /// Stores the commit that merges `theirs` into `ours` with the tree of
@@ -247,10 +257,12 @@ pub(in crate::native) enum MergeOutcome {
     UpToDate,
     /// `ours` is an ancestor of `theirs`; advance to this commit.
     FastForward(ObjectId),
-    /// A clean three-way merge: this merge commit and its flattened tree.
+    /// A clean three-way merge: this merge commit and its flattened tree,
+    /// and what git says of how its paths were merged.
     Merged {
         commit: ObjectId,
         entries: Vec<WorkEntry>,
+        said: Vec<u8>,
     },
     /// At least one path conflicts; the per-path resolutions to write out.
     Conflicted(Vec<Resolved>),

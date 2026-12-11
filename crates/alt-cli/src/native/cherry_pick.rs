@@ -55,19 +55,15 @@ impl NativeRepo<'_> {
         let resolved = self.merge_trees(&base_entries, &ours_entries, &theirs_entries, &theirs)?;
         self.ensure_resolved_free(&ours_entries, &resolved, "fatal: cherry-pick failed\n", 128)?;
         self.store.odb.flush()?;
+        let said = merge::Said::of(&resolved);
+        merge::say(&said.text, json, out)?;
 
-        if resolved.iter().any(|r| r.conflicted) {
+        if !said.conflicts.is_empty() {
             self.start_cherry_pick(target_oid, head_oid, noted)?;
             self.write_conflicted(&resolved)?;
-            let conflicts: Vec<BString> = resolved
-                .iter()
-                .filter(|r| r.conflicted)
-                .map(|r| r.path.clone())
-                .collect();
             if json {
-                self.report_merge(true, out, "conflicted", None, &conflicts, "")?;
+                self.report_merge(true, out, "conflicted", None, &said.conflicts, "")?;
             } else {
-                say_conflicts(out, "cherry-pick", &conflicts)?;
                 writeln!(
                     out,
                     "error: could not apply {label_short}; fix the conflicts, `alt add` them \
@@ -250,15 +246,4 @@ fn parse_ident(raw: Vec<u8>) -> Res<Sig<'static>> {
         when,
         tz: Box::leak(tz.into_boxed_str()),
     })
-}
-
-/// git's line for each of the `conflicts` a `kind` of merge left, the path
-/// as its bytes are.
-pub(super) fn say_conflicts(out: &mut impl Write, kind: &str, conflicts: &[BString]) -> Res<()> {
-    for path in conflicts {
-        write!(out, "CONFLICT (content): {kind} conflict in ")?;
-        out.write_all(path)?;
-        out.write_all(b"\n")?;
-    }
-    Ok(())
 }

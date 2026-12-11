@@ -4,18 +4,19 @@ use super::super::commit::NewCommit;
 use super::super::*;
 
 impl NativeRepo<'_> {
-    /// What a revert of `target` says that stopped in `conflicts`.
+    /// What a revert of `target` says that stopped in conflict, as `said`
+    /// tells.
     pub(super) fn say_revert_stopped(
         &self,
         target: ObjectId,
-        conflicts: &[BString],
+        said: &merge::Said,
         json: bool,
         out: &mut impl Write,
     ) -> Res<()> {
         if json {
-            return self.report_merge(true, out, "conflicted", None, conflicts, "");
+            return self.report_merge(true, out, "conflicted", None, &said.conflicts, "");
         }
-        cherry_pick::say_conflicts(out, "Merge", conflicts)?;
+        out.write_all(&said.text)?;
         let short = &target.to_string()[..7];
         writeln!(
             out,

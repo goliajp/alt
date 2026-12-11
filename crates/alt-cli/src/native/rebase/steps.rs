@@ -77,10 +77,10 @@ impl NativeRepo<'_> {
         let stopped = state.text();
         state.current = None;
         match self.pick(head, commit, stopped)? {
-            Picked::Conflicted(conflicts) => {
+            Picked::Conflicted(said) => {
                 let subject = self.read_commit_parts(commit)?.subject();
                 let what = format!("{} {subject}", &commit.to_string()[..7]);
-                self.report_rebase_stop(&what, &conflicts, json, out)?;
+                self.report_rebase_stop(&what, &said, json, out)?;
                 return Ok(Some(true));
             }
             Picked::Clean(tree) if tree == self.commit_tree(head)? && !action.melds() => {
@@ -131,11 +131,9 @@ impl NativeRepo<'_> {
             state.merging = Some((commit, theirs));
             self.plan_state("REBASE_STATE", Some(state.text()))?;
             self.write_conflicted(&resolved)?;
-            let conflicted = resolved.iter().filter(|r| r.conflicted);
-            let conflicts: Vec<BString> = conflicted.map(|r| r.path.clone()).collect();
             let subject = self.read_commit_parts(commit)?.subject();
             let what = format!("{}... {word} # {subject}", &commit.to_string()[..7]);
-            self.report_rebase_stop(&what, &conflicts, json, out)?;
+            self.report_rebase_stop(&what, &merge::Said::of(&resolved), json, out)?;
             return Ok(Some(true));
         }
         let entries: Vec<WorkEntry> = resolved.into_iter().filter_map(|r| r.entry).collect();
