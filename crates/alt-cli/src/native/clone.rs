@@ -6,6 +6,7 @@
 //! The composition lives at the top level, not on [`NativeRepo`]: a clone
 //! begins before any repository is there.
 
+use super::clone_head::{detach_advice, guessed_branch};
 use super::fetch_source::{local_path, repository_at};
 use super::*;
 
@@ -42,8 +43,8 @@ pub fn clone(
     };
     say(&format!("Cloning into '{shown}'...\n"))?;
     let cloned = cloned_into(&target, &stored, id.clone());
-    let branch = match cloned {
-        Ok(branch) => branch,
+    let picked = match cloned {
+        Ok(picked) => picked,
         Err(e) => {
             // git takes away what the clone made, and nothing else
             let made_here = match made {
@@ -58,13 +59,23 @@ pub fn clone(
     };
     let mut open = OpenRepo::discover(&target, None, id)?;
     let mut repo = open.repo();
-    if branch.is_none() {
+    if picked == Picked::Empty {
         say("warning: You appear to have cloned an empty repository.\n")?;
     }
     if local.is_some_and(|_| !url.starts_with("file://")) {
         say("done.\n")?;
     }
-    if branch.is_some() {
+    if let Picked::Detached(oid) = picked
+        && !asked.json
+        && repo
+            .settings()?
+            .get_bool("advice", None, "detachedhead")
+            .transpose()?
+            != Some(false)
+    {
+        crate::diagnostics::emit(detach_advice(oid).as_bytes())?;
+    }
+    if picked != Picked::Empty {
         repo.materialise_told(asked.json, out)?;
     }
     if asked.json {
@@ -78,23 +89,38 @@ pub fn clone(
                 Json::str(asked.dir.as_ref().unwrap_or(&target).display().to_string()),
             ),
         ];
-        match branch {
-            Some((branch, oid)) => {
+        match picked {
+            Picked::Branch(branch, oid) => {
                 fields.push(("branch", Json::str(&branch)));
                 fields.push(("head", Json::str(oid.to_string())));
             }
-            None => fields.push(("branch", Json::Null)),
+            Picked::Detached(oid) => {
+                fields.push(("branch", Json::Null));
+                fields.push(("head", Json::str(oid.to_string())));
+            }
+            Picked::Empty => fields.push(("branch", Json::Null)),
         }
         crate::json::emit(out, fields)?;
     }
     Ok(())
 }
 
+/// What a clone checks out.
+#[derive(PartialEq)]
+enum Picked {
+    /// a branch, which follows the remote's of that name, with its commit
+    Branch(String, ObjectId),
+    /// the commit the remote's HEAD is at where no branch of it is there
+    Detached(ObjectId),
+    /// nothing: the remote has no commit
+    Empty,
+}
+
 /// Makes the store of a clone of `stored` at `target`, fetches into it
 /// and points HEAD at the branch the remote's HEAD names, which follows
-/// that of the remote; that branch with its commit, `None` for a remote
-/// with no commit.
-fn cloned_into(target: &Path, stored: &str, id: Identity) -> Res<Option<(String, ObjectId)>> {
+/// that of the remote, or at the commit of a HEAD that names no branch;
+/// what it points HEAD at.
+fn cloned_into(target: &Path, stored: &str, id: Identity) -> Res<Picked> {
     init(Some(target.to_owned()), &mut std::io::sink())?;
     let mut open = OpenRepo::discover(target, None, id)?;
     let mut repo = open.repo();
@@ -105,8 +131,35 @@ fn cloned_into(target: &Path, stored: &str, id: Identity) -> Res<Option<(String,
         prune: None,
         json: false,
         quiet: true,
+        head: true,
     };
-    repo.fetch(&fetching, &mut std::io::sink())?;
+    let server_refs = repo.fetch_from(&fetching, &mut std::io::sink())?;
+    if let Some(head) = server_refs
+        .iter()
+        .find(|r| r.name == "HEAD" && r.symref_target.is_none())
+    {
+        match guessed_branch(&repo, head.oid, &server_refs)? {
+            Some(branch) => repo.commit_refs_only(
+                "clone",
+                &[RefChange {
+                    name: "refs/remotes/origin/HEAD".to_owned(),
+                    old: None,
+                    new: Some(RefTarget::Symbolic(format!("refs/remotes/origin/{branch}"))),
+                }],
+            )?,
+            None => {
+                let old = repo.store_refs_get("HEAD");
+                let new = Some(RefTarget::Oid(head.oid));
+                let detached = RefChange {
+                    name: "HEAD".to_owned(),
+                    old,
+                    new,
+                };
+                repo.commit_refs("clone", &[detached])?;
+                return Ok(Picked::Detached(head.oid));
+            }
+        };
+    }
     let picked = pick_clone_branch(&repo)?;
     let branch = match &picked {
         Some((branch, oid)) => {
@@ -137,7 +190,10 @@ fn cloned_into(target: &Path, stored: &str, id: Identity) -> Res<Option<(String,
         branch: branch.clone(),
     };
     repo.follow(&branch, &followed)?;
-    Ok(picked)
+    Ok(match picked {
+        Some((branch, oid)) => Picked::Branch(branch, oid),
+        None => Picked::Empty,
+    })
 }
 
 /// Makes the directory `target`, shown as `shown`, for a clone where it
