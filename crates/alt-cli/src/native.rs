@@ -43,6 +43,7 @@ pub(crate) use remote_set_url::with_values;
 mod diff;
 pub use diff::{DiffRequest, Summary};
 mod flow;
+mod head;
 mod http_auth;
 mod identity;
 mod import_config;
@@ -762,31 +763,6 @@ impl<'a> NativeRepo<'a> {
         Ok(())
     }
 
-    /// Retarget HEAD to a symbolic ref (e.g. `refs/heads/develop`) — one
-    /// ref tx, no working-tree touch. Used by clone when the remote's
-    /// default branch isn't the init-default `main`.
-    pub fn point_head_at(&mut self, target: &str) -> Res<()> {
-        let head_ref = self.head_ref.clone();
-        let old = self.store.refs.get(&head_ref).cloned();
-        self.commit_refs(
-            "switch",
-            &[RefChange {
-                name: head_ref,
-                old,
-                new: Some(RefTarget::Symbolic(target.to_owned())),
-            }],
-        )?;
-        Ok(())
-    }
-
-    fn head_branch(&self) -> Res<String> {
-        match self.store.refs.get(&self.head_ref) {
-            Some(RefTarget::Symbolic(b)) => Ok(b.clone()),
-            Some(RefTarget::Oid(_)) => Err("detached HEAD is not supported yet".into()),
-            None => Ok("refs/heads/main".to_owned()),
-        }
-    }
-
     /// Materializes `target` into the working tree, removing tracked files in
     /// `old` that are absent from `target`, and rewrites the index to match.
     fn checkout(&mut self, old: &[WorkEntry], target: &[WorkEntry]) -> Res<()> {
@@ -795,21 +771,6 @@ impl<'a> NativeRepo<'a> {
 
     fn abs(&self, rel: &BString) -> Res<PathBuf> {
         Ok(self.root.join(rel.to_path().map_err(|_| "non-utf8 path")?))
-    }
-
-    /// Moves HEAD's symbolic target from `from` to `to` in one ref op.
-    fn move_head(&mut self, from: &str, to: &str) -> Res<()> {
-        let old = self.store.refs.get(&self.head_ref).cloned();
-        let head_ref = self.head_ref.clone();
-        self.commit_refs_only(
-            "switch",
-            &[RefChange {
-                name: head_ref,
-                old: old.or_else(|| Some(RefTarget::Symbolic(from.to_owned()))),
-                new: Some(RefTarget::Symbolic(to.to_owned())),
-            }],
-        )?;
-        Ok(())
     }
 
     /// `alt identity init [<principal>]`: generate a fresh Ed25519

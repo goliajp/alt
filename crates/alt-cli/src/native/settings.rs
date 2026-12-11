@@ -30,7 +30,8 @@ impl NativeRepo<'_> {
             let asks = |cond: &BString| cond.starts_with(b"onbranch:");
             e.section == "includeif" && e.subsection.as_ref().is_some_and(asks)
         });
-        let branch = match by_branch {
+        // a detached HEAD is on no branch an `onbranch:` names
+        let branch = match by_branch && self.detached_head().is_none() {
             true => self.head_branch()?.into_bytes(),
             false => Vec::new(),
         };
