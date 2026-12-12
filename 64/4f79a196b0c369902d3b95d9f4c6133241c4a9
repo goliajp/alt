@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: log the start of a rebase by the name its base was given, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/rebase.rs
+touched: crates/alt-cli/tests/it/rebase_logged.rs
+touched: crates/alt-cli/tests/it/reflog.rs
+touched: crates/alt-repo/src/reflog/said.rs
