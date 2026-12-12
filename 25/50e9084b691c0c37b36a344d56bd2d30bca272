@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read a bisect in progress beside git where both test the same commit
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/detached.rs
