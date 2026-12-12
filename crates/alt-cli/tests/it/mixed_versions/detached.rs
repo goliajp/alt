@@ -193,7 +193,11 @@ fn an_older_build_does_not_end_a_bisect_this_build_began_on_a_detached_head() {
     let gone = "fatal: bisect reset: the branch is gone\n";
     assert_eq!((code, said.as_str()), (Some(75), gone));
     let left = changed(&before, &stored(&repo));
-    assert_eq!(left, answered(&request.unwrap(), true));
+    // the older build reads the tree before it refuses, and leaves its own
+    // version of the snapshot beside the index, which this build remakes
+    let mut written = vec![".alt/index.scan".to_owned()];
+    written.extend(answered(&request.unwrap(), true));
+    assert_eq!(left, written);
     assert_eq!(read_by_new(&repo), read);
 
     ok(run(&new, &repo, &["bisect", "reset"]));
