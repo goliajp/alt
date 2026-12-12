@@ -10,6 +10,7 @@ mod entered;
 mod left;
 mod named;
 mod ops;
+mod rebased;
 mod refused;
 mod sequences;
 mod served;

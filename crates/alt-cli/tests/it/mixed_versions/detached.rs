@@ -9,7 +9,7 @@ use std::path::Path;
 use super::{new_bin, ok, old_bin, run};
 
 /// Every file under `.alt` with its content, as the repository stands.
-fn stored(repo: &Path) -> Vec<(String, Vec<u8>)> {
+pub(super) fn stored(repo: &Path) -> Vec<(String, Vec<u8>)> {
     let mut found = Vec::new();
     let mut stack = vec![repo.join(".alt")];
     while let Some(dir) = stack.pop() {
@@ -30,7 +30,7 @@ fn stored(repo: &Path) -> Vec<(String, Vec<u8>)> {
 }
 
 /// The files of `now` not in `was` as they were there, and those gone.
-fn changed(was: &[(String, Vec<u8>)], now: &[(String, Vec<u8>)]) -> Vec<String> {
+pub(super) fn changed(was: &[(String, Vec<u8>)], now: &[(String, Vec<u8>)]) -> Vec<String> {
     let mut names: Vec<String> = now
         .iter()
         .filter(|file| !was.contains(file))
@@ -43,7 +43,7 @@ fn changed(was: &[(String, Vec<u8>)], now: &[(String, Vec<u8>)]) -> Vec<String> 
 
 /// What this build reads of the repository: the commits checked, the
 /// state, the history, the refs and the operations.
-fn read_by_new(repo: &Path) -> Vec<String> {
+pub(super) fn read_by_new(repo: &Path) -> Vec<String> {
     let new = new_bin();
     [
         &["verify"][..],
@@ -60,7 +60,11 @@ fn read_by_new(repo: &Path) -> Vec<String> {
 
 /// The status and stderr `bin` ends `args` with, and the request it
 /// names where it is a write.
-fn ended(bin: &Path, repo: &Path, args: &[&str]) -> (Option<i32>, String, Option<String>) {
+pub(super) fn ended(
+    bin: &Path,
+    repo: &Path,
+    args: &[&str],
+) -> (Option<i32>, String, Option<String>) {
     let o = run(bin, repo, args);
     let said = String::from_utf8_lossy(&o.stderr);
     let request = said.lines().find_map(|l| l.strip_prefix("request: "));

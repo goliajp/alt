@@ -41,7 +41,9 @@ impl NativeRepo<'_> {
         self.ensure_clean("rebase")?;
         self.committer()?;
         let branch = self.head_branch()?;
-        if !branch.starts_with("refs/heads/") {
+        // a detached HEAD is rebased as git rebases it, and stays detached
+        let detached = branch == self.head_ref;
+        if !detached && !branch.starts_with("refs/heads/") {
             return Err("rebase: HEAD is not on a branch".into());
         }
         let repo = self.store.git_view()?;
@@ -74,13 +76,17 @@ impl NativeRepo<'_> {
             },
             RefChange {
                 name: self.head_ref.clone(),
-                old: Some(RefTarget::Symbolic(branch.clone())),
+                old: Some(match detached {
+                    true => RefTarget::Oid(orig),
+                    false => RefTarget::Symbolic(branch.clone()),
+                }),
                 new: Some(RefTarget::Symbolic(scratch)),
             },
         ];
         let state = RebaseState {
             recovery,
             branch,
+            detached: detached.then_some(orig),
             orig,
             onto,
             current: None,
@@ -116,23 +122,31 @@ impl NativeRepo<'_> {
         // HEAD goes back to the branch and the branch to the commits made
         let new = self.rebase_head()?;
         let moved = (new != state.orig).then_some((state.orig, new));
-        let moved = self.scratch_left(&state.branch, moved)?;
+        let moved = match state.detached {
+            Some(_) => self.scratch_left_for(RefTarget::Oid(new))?,
+            None => self.scratch_left(&state.branch, moved)?,
+        };
         self.clear_rebase_state()?;
         self.commit_refs("rebase", &moved)?;
         if json {
             use crate::json::Json;
             let branch = &state.branch;
             let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
+            let short = state.detached.map_or(Json::str(short), |_| Json::Null);
             crate::json::emit(
                 out,
                 vec![
-                    ("branch", Json::str(short)),
+                    ("branch", short),
                     ("commit", Json::str(new.to_string())),
                     ("onto", Json::str(state.onto.to_string())),
                 ],
             )?;
         } else {
-            writeln!(out, "Successfully rebased and updated {}.", state.branch)?;
+            let updated = match state.detached {
+                Some(_) => "detached HEAD",
+                None => &state.branch,
+            };
+            writeln!(out, "Successfully rebased and updated {updated}.")?;
         }
         Ok(false)
     }

@@ -31,7 +31,13 @@ impl NativeRepo<'_> {
     pub(in crate::native) fn detached_said(&self, head: ObjectId) -> Res<String> {
         if let Some(rebase) = self.rebase_state()? {
             let branch = &rebase.branch;
-            let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
+            let short = match rebase.detached {
+                Some(at) => format!("detached HEAD {}", self.store.odb.abbrev()?.of(&at)?),
+                None => branch
+                    .strip_prefix("refs/heads/")
+                    .unwrap_or(branch)
+                    .to_owned(),
+            };
             return Ok(format!("(no branch, rebasing {short})"));
         }
         if let Some(bisect) = self.bisect_state()? {

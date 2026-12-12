@@ -105,7 +105,7 @@ impl NativeRepo<'_> {
                 let done = self.commits_since(self.rebase_head()?, state.onto)?;
                 let stopped = usize::from(state.stopped());
                 operation.step = Some((done + stopped, done + stopped + state.replays_left()));
-                operation.branch = Some(state.branch);
+                operation.branch = state.detached.is_none().then_some(state.branch);
             }
             OperationKind::Revert => {
                 let state = self.revert_state()?.ok_or("corrupt REVERT_STATE")?;

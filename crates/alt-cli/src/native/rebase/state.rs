@@ -9,8 +9,13 @@ pub(in crate::native) use super::super::sequence_editor::Step;
 /// What a stopped or running rebase remembers.
 pub(in crate::native) struct RebaseState {
     pub(super) recovery: Option<String>,
-    /// The branch being rebased (`refs/heads/…`).
+    /// The branch being rebased (`refs/heads/…`), or HEAD itself where
+    /// it was `detached`.
     pub(in crate::native) branch: String,
+    /// The commit HEAD was detached at where the rebase began so: the
+    /// rebase leaves HEAD detached, and its state says so in a line an
+    /// alt that rebases only branches refuses to read.
+    pub(in crate::native) detached: Option<ObjectId>,
     /// Where the branch pointed before the rebase.
     pub(super) orig: ObjectId,
     /// The base the commits go onto.
@@ -47,10 +52,11 @@ pub(super) fn listed(step: &Step) -> String {
 impl RebaseState {
     /// The state file that says this.
     pub(super) fn text(&self) -> String {
-        let mut text = format!(
-            "branch {}\norig {}\nonto {}\n",
-            self.branch, self.orig, self.onto
-        );
+        let mut text = match self.detached {
+            Some(at) => format!("detached {at}\n"),
+            None => format!("branch {}\n", self.branch),
+        };
+        text.push_str(&format!("orig {}\nonto {}\n", self.orig, self.onto));
         if let Some(recovery) = &self.recovery {
             text.push_str(&format!("recovery {recovery}\n"));
         }
@@ -130,7 +136,7 @@ impl NativeRepo<'_> {
         let corrupt = || "corrupt REBASE_STATE";
         let oid = |v: &str| v.parse::<ObjectId>().map_err(|_| corrupt());
         let (mut branch, mut orig, mut onto, mut current) = (None, None, None, None);
-        let mut todo = Vec::new();
+        let (mut todo, mut detached) = (Vec::new(), None);
         let (mut recovery, mut fresh_dates, mut ran) = (None, false, false);
         let (mut labels, mut merging, mut concluded) = (Vec::new(), None, None);
         for line in text.lines() {
@@ -138,6 +144,10 @@ impl NativeRepo<'_> {
             match key {
                 "recovery" => recovery = Some(value.to_owned()),
                 "branch" => branch = Some(value.to_owned()),
+                "detached" => {
+                    detached = Some(oid(value)?);
+                    branch = Some(self.head_ref.clone());
+                }
                 "orig" => orig = Some(oid(value)?),
                 "onto" => onto = Some(oid(value)?),
                 "current" => current = Some(parse_step_line(value, &oid)?),
@@ -159,6 +169,7 @@ impl NativeRepo<'_> {
         Ok(Some(RebaseState {
             recovery,
             branch: branch.ok_or_else(corrupt)?,
+            detached,
             orig: orig.ok_or_else(corrupt)?,
             onto: onto.ok_or_else(corrupt)?,
             current,

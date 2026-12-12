@@ -63,7 +63,10 @@ impl NativeRepo<'_> {
         let anew = !args.exec.is_empty() || args.reset_author_date || args.rebase_merges;
         let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
         if !args.interactive && !anew && self.merge_bases(&[orig], &[onto])? == [onto] {
-            writeln!(out, "Current branch {short} is up to date.")?;
+            match branch == self.head_ref {
+                true => writeln!(out, "HEAD is up to date.")?,
+                false => writeln!(out, "Current branch {short} is up to date.")?,
+            }
             return Ok(None);
         }
         let todo = match args.rebase_merges {

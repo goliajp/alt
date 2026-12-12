@@ -115,12 +115,7 @@ impl NativeRepo<'_> {
         };
         self.ensure_none_stands_back(state.orig)?;
         self.clear_rebase_state()?;
-        // HEAD is on the branch already where an older alt was cut short
-        // between leaving the scratch ref and removing the state
-        let moved = match self.head_branch()? != state.branch {
-            true => self.scratch_left(&state.branch, None)?,
-            false => Vec::new(),
-        };
+        let moved = self.way_back(&state)?;
         let still = "the rebase is still in progress: `alt rebase --quit` leaves it with the \
                      index and the files as they are";
         let reset = self.reset_hard_with(state.orig, ABORTED, &moved);

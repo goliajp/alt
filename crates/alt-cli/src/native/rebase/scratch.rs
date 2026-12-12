@@ -1,6 +1,7 @@
 //! The ref a rebase carries the commits it makes on, and the way off it.
 
 use super::super::*;
+use super::RebaseState;
 
 impl NativeRepo<'_> {
     /// The ref carrying the replayed commits while this workspace rebases.
@@ -48,5 +49,21 @@ impl NativeRepo<'_> {
                 new: None,
             },
         ])
+    }
+
+    /// The way back where `state` began: HEAD on its branch again, or
+    /// detached at the commit it was detached at; none where HEAD is
+    /// there already, as an older alt cut short between leaving the
+    /// scratch ref and removing the state leaves it.
+    pub(super) fn way_back(&self, state: &RebaseState) -> Res<Vec<RefChange>> {
+        let held = matches!(
+            self.store.refs.get(&self.head_ref),
+            Some(RefTarget::Symbolic(on)) if *on == self.scratch_ref()
+        );
+        match (held, state.detached) {
+            (false, _) => Ok(Vec::new()),
+            (true, Some(at)) => self.scratch_left_for(RefTarget::Oid(at)),
+            (true, None) => self.scratch_left(&state.branch, None),
+        }
     }
 }

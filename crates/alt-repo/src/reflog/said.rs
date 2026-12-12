@@ -87,6 +87,9 @@ impl Repository {
             Ok([what.as_bytes(), b": ", &self.subject(new)?[..]].concat())
         };
         let checkout = matches!(verb.as_str(), "switch" | "checkout");
+        // the ref a rebase carries its commits on while it holds HEAD
+        let held =
+            |name: &Option<String>| name.as_deref().is_some_and(|n| n.starts_with("rebase/"));
         let said = match (verb.as_str(), branch(from), branch(to)) {
             (_, Some(from), Some(to)) => format!("checkout: moving from {from} to {to}"),
             // as git: a commit HEAD was detached at goes by its full id,
@@ -104,7 +107,7 @@ impl Repository {
                     to.unwrap_or(new.to_string())
                 )
             }
-            ("rebase", Some(_), None) => match head_to {
+            ("rebase", ..) if held(to) => match head_to {
                 Some(typed) => format!("rebase (start): checkout {typed}"),
                 None => format!("rebase (start): checkout {new}"),
             },
@@ -116,6 +119,8 @@ impl Repository {
                 let to = to.as_deref().unwrap_or_default();
                 format!("rebase (abort): returning to {to}")
             }
+            // a rebase of a detached HEAD goes back to its commit
+            ("rebase-abort", _, None) => format!("rebase (abort): returning to {new}"),
             ("rebase-reset", ..) => {
                 let label = head_to.as_deref().unwrap_or_default();
                 format!("rebase (reset): '{label}'")

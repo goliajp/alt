@@ -63,7 +63,7 @@ fn verb_of(actor: &str) -> &str {
 }
 
 /// The ref a head ref is on, where it is on one, and the commit it is at.
-type At = (Option<String>, Option<ObjectId>);
+pub(super) type At = (Option<String>, Option<ObjectId>);
 
 fn at(state: &HashMap<String, RefTarget>, head: &str) -> At {
     let commit = |name: &str| match state.get(name) {
@@ -183,7 +183,7 @@ pub(super) fn derived(
                     .extend(bisecting.logged(&tx.changes, (&before, &now), at_ms));
                 continue;
             }
-            if unlogged(verb) {
+            if unlogged(verb, &before, &now) {
                 continue;
             }
             if let (true, Some(new)) = (before != now, now.1) {
