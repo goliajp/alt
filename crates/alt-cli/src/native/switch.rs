@@ -163,39 +163,17 @@ impl NativeRepo<'_> {
     /// branch of a remote the branch is to follow.
     fn switch_moved(
         &mut self,
-        (name, full, current): (&str, &str, &str),
+        at: (&str, &str, &str),
         create: Option<Create>,
         local: Local,
         json: bool,
         out: &mut impl Write,
     ) -> Res<((&'static str, String), Option<branch::Followed>)> {
-        let there = self.store.refs.get(full).is_some();
-        // as git: `switch -c` with no start does not touch the files
-        let local = match create {
-            Some(c) if c.start.is_none() && !c.merged => Local::Carried,
-            _ => local,
-        };
-        let mut follows = None;
-        let done = if let Some(create) = create.filter(|c| c.over && there) {
-            let changes = self.switch_reset(name, full, current, create.start, local)?;
-            let quiet = json || !(create.merged || create.start.is_some());
-            say_left(&changes, quiet, out)?;
-            // as git: put at a branch of a remote, it follows that one
-            if let Some(start) = create.start {
-                follows = self.followed(start)?;
-            }
-            match full == current {
-                true => ("reset", format!("Reset branch '{name}'")),
-                false => ("reset", format!("Switched to and reset branch '{name}'")),
-            }
-        } else if let Some(create) = create {
-            let changes = self.switch_create_at(name, full, current, create.start, local)?;
-            say_left(&changes, json, out)?;
-            if let Some(start) = create.start {
-                follows = self.followed(start)?;
-            }
-            ("created", format!("Switched to a new branch '{name}'"))
-        } else if !there {
+        if let Some(create) = create {
+            return self.switch_made(at, create, local, json, out);
+        }
+        let (name, full, current) = at;
+        if self.store.refs.get(full).is_none() {
             // git ends with 128 here, as it does for any fatal error
             let said = format!("invalid reference: {name}");
             let refusal = crate::machine::Failure::refusal("precondition_failed", said);
@@ -203,7 +181,8 @@ impl NativeRepo<'_> {
                 exit_code: 128,
                 ..refusal
             }));
-        } else if full == current {
+        }
+        let done = if full == current {
             if local != Local::Carried {
                 self.switch_to(full, current, None, local)?;
             }
@@ -213,7 +192,7 @@ impl NativeRepo<'_> {
             say_left(&changes, json, out)?;
             ("switched", format!("Switched to branch '{name}'"))
         };
-        Ok((done, follows))
+        Ok((done, None))
     }
 
     /// git's lines of how the branch switched to, at `ours`, stands

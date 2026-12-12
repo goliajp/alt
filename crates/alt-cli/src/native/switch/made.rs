@@ -3,6 +3,45 @@
 use super::*;
 
 impl NativeRepo<'_> {
+    /// The moves of a switch that makes the branch `name`, or puts it
+    /// where it is to start where it is there and may be put elsewhere:
+    /// what it did, the line git says of it, and the branch of a remote
+    /// the branch is to follow.
+    pub(super) fn switch_made(
+        &mut self,
+        (name, full, current): (&str, &str, &str),
+        create: Create,
+        local: Local,
+        json: bool,
+        out: &mut impl Write,
+    ) -> Res<((&'static str, String), Option<branch::Followed>)> {
+        let there = self.store.refs.get(full).is_some();
+        // as git: `switch -c` with no start does not touch the files
+        let local = match create.start.is_none() && !create.merged {
+            true => Local::Carried,
+            false => local,
+        };
+        let done = if create.over && there {
+            let changes = self.switch_reset(name, full, current, create.start, local)?;
+            let quiet = json || !(create.merged || create.start.is_some());
+            say_left(&changes, quiet, out)?;
+            match full == current {
+                true => ("reset", format!("Reset branch '{name}'")),
+                false => ("reset", format!("Switched to and reset branch '{name}'")),
+            }
+        } else {
+            let changes = self.switch_create_at(name, full, current, create.start, local)?;
+            say_left(&changes, json, out)?;
+            ("created", format!("Switched to a new branch '{name}'"))
+        };
+        // as git: put at a branch of a remote, it follows that one
+        let follows = match create.start {
+            Some(start) => self.followed(start)?,
+            None => None,
+        };
+        Ok((done, follows))
+    }
+
     /// Creates the branch `full` at the commit `start` names, the current
     /// one where nothing is named, and moves HEAD to it as a switch to a
     /// branch there would, what is not committed going as `local` says;
