@@ -30,15 +30,15 @@ fn is_step(cmd: &Command) -> bool {
 }
 
 /// The state file of the operation `cmd` gives up, and what it says once
-/// that is given up.
+/// that is given up: nothing for a rebase, as git.
 fn gives_up(cmd: &Command) -> Option<(&'static str, &'static str)> {
     match cmd {
-        Command::Merge { args } if args.abort_merge => Some(("MERGE_HEAD", "Merge aborted.")),
+        Command::Merge { args } if args.abort_merge => Some(("MERGE_HEAD", "Merge aborted.\n")),
         Command::CherryPick { args } if args.abort_pick => {
-            Some(("CHERRY_PICK_HEAD", "Cherry-pick aborted."))
+            Some(("CHERRY_PICK_HEAD", "Cherry-pick aborted.\n"))
         }
-        Command::Revert { args } if args.abort => Some(("REVERT_STATE", "Revert aborted.")),
-        Command::Rebase(args) if args.abort => Some(("REBASE_STATE", "Rebase aborted.")),
+        Command::Revert { args } if args.abort => Some(("REVERT_STATE", "Revert aborted.\n")),
+        Command::Rebase(args) if args.abort => Some(("REBASE_STATE", "")),
         _ => None,
     }
 }

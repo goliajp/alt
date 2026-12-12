@@ -123,9 +123,7 @@ impl NativeRepo<'_> {
         let reset = self.reset_hard_with(state.orig, ABORTED, &moved);
         reset.map_err(|refused| said::hinted(refused, still))?;
         self.settle_state()?;
-        self.forget_step_refused()?;
-        writeln!(out, "Rebase aborted.")?;
-        Ok(())
+        self.forget_step_refused()
     }
 
     /// Refuses, as git does, to give a rebase up where a file nothing

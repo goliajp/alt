@@ -60,8 +60,9 @@ fn reads(repo: &std::path::Path, git_side: bool) -> Vec<(Option<i32>, String, St
 }
 
 /// The step ends alike in both, each saying `said` on stdout or stderr,
-/// or nothing at all where it is empty, and HEAD reads alike after it.
-fn step(both: &Both, args: &[&str], said: Option<&str>) {
+/// or nothing at all where it is empty, and HEAD reads alike after it;
+/// what each printed on stdout, alt's first.
+fn step(both: &Both, args: &[&str], said: Option<&str>) -> (String, String) {
     let mut ours = crate::alt_command();
     ours.current_dir(&both.alt).env("ALT_NO_DAEMON", "1");
     let mut theirs = alt_testutil::git_command();
@@ -90,6 +91,8 @@ fn step(both: &Both, args: &[&str], said: Option<&str>) {
         reads(&both.git, true),
         "after {args:?}"
     );
+    let text = |o: &std::process::Output| String::from_utf8_lossy(&o.stdout).into_owned();
+    (text(&a), text(&g))
 }
 
 const UPDATED: &str = "Successfully rebased and updated detached HEAD.\n";
@@ -113,7 +116,11 @@ fn a_detached_head_is_rebased_and_stays_detached() {
 fn a_detached_head_on_top_of_its_base_is_up_to_date() {
     let both = detached(false);
     step(&both, &["rebase", "main"], Some(UPDATED));
-    step(&both, &["rebase", "main"], Some("HEAD is up to date.\n"));
+    let (ours, theirs) = step(&both, &["rebase", "main"], None);
+    assert_eq!(
+        (ours.as_str(), theirs.as_str()),
+        ("HEAD is up to date.\n", "HEAD is up to date.\n")
+    );
 }
 
 #[test]
@@ -132,7 +139,8 @@ fn a_rebase_of_a_detached_head_stopped_on_a_conflict_goes_on_detached() {
 fn a_rebase_of_a_detached_head_given_up_goes_back_to_its_commit() {
     let both = detached(true);
     step(&both, &["rebase", "main"], None);
-    step(&both, &["rebase", "--abort"], None);
+    let printed = step(&both, &["rebase", "--abort"], None);
+    assert_eq!(printed, (String::new(), String::new()));
 }
 
 #[test]

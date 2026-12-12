@@ -35,7 +35,7 @@ exit 1
 err| {"error":{"details":{"operation_ids":[]},"kind":"precondition_failed","message":"You must edit all merge conflicts and then\nmark them as resolved using git add","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:10>","retryable":false},"schema_version":1}
 $ [repo] alt rebase --abort --json
 exit 0
-out| {"command_output":{"encoding":"utf-8","text":"Rebase aborted.\n","truncated":false},"operation_ids":["<id64:11>","<id64:12>","<id64:13>","<id64:14>","<id64:15>","<id64:16>"],"request_id":"<id32:17>","schema_version":1}
+out| {"command_output":{"encoding":"utf-8","text":"","truncated":false},"operation_ids":["<id64:11>","<id64:12>","<id64:13>","<id64:14>","<id64:15>","<id64:16>"],"request_id":"<id32:17>","schema_version":1}
 $ [repo] alt status --json
 exit 0
 out| {"schema_version":2,"branch":"feat","principal":{"kind":"human","id":"json-test","session":null},"staged":[],"unstaged":[],"untracked":[],"unmerged":[],"operation":null,"clean":true}

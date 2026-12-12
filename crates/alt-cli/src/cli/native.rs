@@ -10,7 +10,7 @@ use crate::native::NativeRepo;
 /// code (1 when a merge stops in conflict, else 0).
 pub fn run_native<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<u8> {
     let done = prepare(repo, cmd).and_then(|given_up| match given_up {
-        Some(said) => Ok(writeln!(out, "{said}").map(|()| 0)?),
+        Some(said) => Ok(out.write_all(said.as_bytes()).map(|()| 0)?),
         None => dispatch(repo, cmd, out),
     });
     // what a command did before it failed is its step all the same, but
