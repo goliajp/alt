@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: feat
+summary: checkout -f and switch -f or --discard-changes throw local changes away, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/branch_args.rs
+touched: crates/alt-cli/src/cli/checkout.rs
+touched: crates/alt-cli/src/cli/switch.rs
+touched: crates/alt-cli/src/machine/bindings.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/branch/moved.rs
+touched: crates/alt-cli/src/native/switch.rs
+touched: crates/alt-cli/src/native/switch/carried.rs
+touched: crates/alt-cli/src/native/switch/detach.rs
+touched: crates/alt-cli/src/native/switch/forced.rs
+touched: crates/alt-cli/src/native/switch/made.rs
+touched: crates/alt-cli/src/worktree_args.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/detached.rs
+touched: crates/alt-cli/tests/it/detached/forced.rs
