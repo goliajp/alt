@@ -73,8 +73,9 @@ fn say_switched(
 }
 
 impl NativeRepo<'_> {
-    /// `alt switch` as the command of that name: refused while a
-    /// cherry-pick is under way, as by git, which `checkout` is not.
+    /// `alt switch` as the command of that name: refused while a merge,
+    /// a rebase, a cherry-pick or a revert is under way, as by git, which
+    /// `checkout` is not.
     pub fn switch_command(
         &mut self,
         name: &str,
@@ -86,14 +87,22 @@ impl NativeRepo<'_> {
         self.switch(name, create, said, out)
     }
 
-    /// Refuses a switch while a cherry-pick is under way, as git does.
+    /// Refuses a switch while a merge, a rebase, a cherry-pick or a
+    /// revert is under way, as git does.
     pub fn ensure_may_switch(&self) -> Res<()> {
-        if let Some(in_progress::OperationKind::CherryPick) = self.operation_kind()? {
-            let said = "fatal: cannot switch branch while cherry-picking\n\
-                            Consider \"git cherry-pick --quit\" or \"git worktree add\".\n";
-            return Err(said::refused(said, 128));
-        }
-        Ok(())
+        use in_progress::OperationKind;
+        let (doing, command) = match self.operation_kind()? {
+            Some(OperationKind::Merge) => ("merging", "merge"),
+            Some(OperationKind::Rebase) => ("rebasing", "rebase"),
+            Some(OperationKind::CherryPick) => ("cherry-picking", "cherry-pick"),
+            Some(OperationKind::Revert) => ("reverting", "revert"),
+            Some(OperationKind::Bisect) | None => return Ok(()),
+        };
+        let said = format!(
+            "fatal: cannot switch branch while {doing}\n\
+             Consider \"git {command} --quit\" or \"git worktree add\".\n"
+        );
+        Err(said::refused(&said, 128))
     }
 
     /// `alt switch <name>`: point HEAD at branch `name` and materialize its
