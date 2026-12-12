@@ -18,6 +18,12 @@ impl NativeRepo<'_> {
         self.ensure_flow_branch_free(&flow.branch)?;
         let base = self.store.refs.resolve(&base_ref)?.ok_or(missing)?;
         self.ensure_clean("flow start")?;
+        // as git's `checkout -b` from a detached HEAD: what is left behind
+        let current = self.head_branch()?;
+        let detached_at = match current == self.head_ref {
+            true => self.store.refs.resolve(&current)?,
+            false => None,
+        };
 
         let target = self.commit_entries(base)?;
         let old = index_entries(&self.index()?);
@@ -41,6 +47,9 @@ impl NativeRepo<'_> {
             &old,
             &target,
         )?;
+        if !json {
+            self.say_left_behind(detached_at, Some(base))?;
+        }
         if json {
             use crate::json::Json;
             crate::json::emit(
