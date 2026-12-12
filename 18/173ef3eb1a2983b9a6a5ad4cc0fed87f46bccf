@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a bisect steps away from a skipped commit as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/bisect_like_git.rs
