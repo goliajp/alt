@@ -12,6 +12,7 @@ mod again;
 mod asked;
 mod bisected;
 mod derived;
+mod rebased;
 mod said;
 pub mod typed;
 

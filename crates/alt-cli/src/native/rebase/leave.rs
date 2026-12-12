@@ -5,7 +5,7 @@ use super::super::in_progress::{Entry, Sequence, Stands};
 use super::super::sequence_editor::Action;
 use super::super::*;
 use super::RebaseState;
-use super::steps::{ABORTED, Made};
+use super::steps::{ABORTED, Made, QUIT};
 
 impl NativeRepo<'_> {
     /// The rebase under way with what it remembers, once `entry` may go
@@ -157,46 +157,17 @@ impl NativeRepo<'_> {
     }
 
     /// `alt rebase --quit`: the rebase is forgotten, with the index and
-    /// the files as they are. Git leaves HEAD at the commits made so
-    /// far, on no branch; a store has no such HEAD, so HEAD goes back to
-    /// the branch, which never moved, and the commits made are named.
+    /// the files as they are, and HEAD where it got to, detached, as git
+    /// leaves it; the branch never moved.
     pub fn rebase_quit(&mut self, out: &mut impl Write) -> Res<()> {
-        let Some((state, _)) = self.entered_rebase(Entry::Quit, out)? else {
+        let Some(_) = self.entered_rebase(Entry::Quit, out)? else {
             return Ok(());
         };
         let made = self.rebase_head()?;
-        let moved = self.scratch_left(&state.branch, None)?;
+        let moved = self.scratch_left_for(RefTarget::Oid(made))?;
         self.clear_rebase_state()?;
-        self.commit_refs("rebase", &moved)?;
+        self.commit_refs(QUIT, &moved)?;
         self.forget_step_refused()?;
-        let branch = &state.branch;
-        let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
-        writeln!(
-            out,
-            "The rebase is forgotten: HEAD is back on {short}, which did not move, and the \
-             index and the files are as the rebase left them.\nThe commits it made end at \
-             {made}; `alt branch <name> {made}` keeps them on a branch."
-        )?;
-        if self.index_apart_from(state.orig)? {
-            writeln!(
-                out,
-                "The index is not that of {short}: it holds what the rebase made of the commits \
-                 it went through and nothing of those it had yet to make, so a commit made now \
-                 takes what they changed out of {short} again.\n`alt reset` puts the index back \
-                 to {short} and leaves the files; `alt reset --hard` puts back the files as well."
-            )?;
-        }
         Ok(())
-    }
-
-    /// Whether the index holds anything but the files of `commit`.
-    fn index_apart_from(&self, commit: ObjectId) -> Res<bool> {
-        let held = self.commit_entries(commit)?;
-        let index = self.index()?;
-        let same = |(staged, held): (&IndexEntry, &WorkEntry)| {
-            staged.stage() == 0
-                && (&staged.path, staged.oid, staged.mode) == (&held.path, held.oid, held.mode)
-        };
-        Ok(index.entries.len() != held.len() || !index.entries.iter().zip(&held).all(same))
     }
 }

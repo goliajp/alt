@@ -8,6 +8,7 @@ use alt_git_codec::ObjectId;
 use alt_oplog::OpId;
 use alt_refs::{RefStore, RefTarget};
 
+use super::rebased::{rebase_onto, unlogged};
 use super::{Move, Said, is_head};
 use crate::RepoError;
 
@@ -88,7 +89,7 @@ fn stayed(verb: &str, tx: &alt_refs::ParsedTx, head: &str, now: &At) -> bool {
     verb == "reset" && now.0.is_some() && tx.changes.iter().any(|c| c.name == head)
 }
 
-fn oid(target: &Option<RefTarget>) -> Option<ObjectId> {
+pub(super) fn oid(target: &Option<RefTarget>) -> Option<ObjectId> {
     match target {
         Some(RefTarget::Oid(oid)) => Some(*oid),
         _ => None,
@@ -100,24 +101,6 @@ fn read_from(ops: &[alt_oplog::Op], after: Option<Option<OpId>>) -> usize {
     let Some(Some(last)) = after else { return 0 };
     let at = ops.iter().position(|op| op.id == last);
     at.map_or(0, |at| at + 1)
-}
-
-/// The new base of the rebase `changes` end, where they end one: it
-/// ends where its scratch ref goes. One they begin is kept in `bases`.
-fn rebase_onto(
-    bases: &mut HashMap<String, ObjectId>,
-    verb: &str,
-    changes: &[alt_refs::RefChange],
-) -> Option<ObjectId> {
-    let ended = changes.iter().filter(|c| c.new.is_none());
-    let onto = ended.fold(None, |onto, c| onto.or(bases.remove(&c.name)));
-    let begun = changes.iter().filter(|c| !c.name.starts_with("refs/"));
-    for c in begun.filter(|_| verb == "rebase") {
-        if let (None, Some(base)) = (&c.old, oid(&c.new)) {
-            bases.insert(c.name.clone(), base);
-        }
-    }
-    onto
 }
 
 /// Reads the moves of `want` from the ops after `after`, from all of them
@@ -198,6 +181,9 @@ pub(super) fn derived(
                 found
                     .moves
                     .extend(bisecting.logged(&tx.changes, (&before, &now), at_ms));
+                continue;
+            }
+            if unlogged(verb) {
                 continue;
             }
             if let (true, Some(new)) = (before != now, now.1) {

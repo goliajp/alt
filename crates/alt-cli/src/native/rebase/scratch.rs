@@ -23,25 +23,30 @@ impl NativeRepo<'_> {
         branch: &str,
         moved: Option<(ObjectId, ObjectId)>,
     ) -> Res<Vec<RefChange>> {
-        let scratch = self.scratch_ref();
-        let at = self.store.refs.resolve(&scratch)?;
-        let mut changes = vec![
-            RefChange {
-                name: self.head_ref.clone(),
-                old: Some(RefTarget::Symbolic(scratch.clone())),
-                new: Some(RefTarget::Symbolic(branch.to_owned())),
-            },
-            RefChange {
-                name: scratch,
-                old: at.map(RefTarget::Oid),
-                new: None,
-            },
-        ];
+        let mut changes = self.scratch_left_for(RefTarget::Symbolic(branch.to_owned()))?;
         changes.extend(moved.map(|(old, new)| RefChange {
             name: branch.to_owned(),
             old: Some(RefTarget::Oid(old)),
             new: Some(RefTarget::Oid(new)),
         }));
         Ok(changes)
+    }
+
+    /// The ref changes that point HEAD at `head` and drop the scratch ref.
+    pub(super) fn scratch_left_for(&self, head: RefTarget) -> Res<Vec<RefChange>> {
+        let scratch = self.scratch_ref();
+        let at = self.store.refs.resolve(&scratch)?;
+        Ok(vec![
+            RefChange {
+                name: self.head_ref.clone(),
+                old: Some(RefTarget::Symbolic(scratch.clone())),
+                new: Some(head),
+            },
+            RefChange {
+                name: scratch,
+                old: at.map(RefTarget::Oid),
+                new: None,
+            },
+        ])
     }
 }

@@ -198,18 +198,6 @@ fn cell(command: &str, entry: &str, resolved: Resolved, waits: Waits) {
         assert!(in_progress(&pair).0, "{cell}");
         return;
     }
-    if command == "rebase" && entry == "quit" {
-        // git leaves HEAD at the commits made, on no branch; alt has no
-        // such HEAD and goes back to the branch, which did not move
-        assert_eq!(ours.status.code(), Some(0), "{cell}: {said}");
-        assert_eq!(in_progress(&pair), (false, false), "{cell}");
-        same_tree(&pair, &cell);
-        let branch = ok(git(&pair.git, &["rev-parse", "topic"]));
-        assert_eq!(at(&pair).0, branch, "{cell}");
-        let told = String::from_utf8_lossy(&ours.stdout).into_owned();
-        assert!(told.contains(before.2.trim()), "{cell}: {told}");
-        return;
-    }
     same(&pair, &cell, &ours, &theirs);
 }
 
@@ -249,7 +237,7 @@ entries! {
     a_rebase_is_gone_on_with_as_by_git: "rebase", "continue";
     a_rebase_is_skipped_as_by_git_but_for_what_is_not_staged: "rebase", "skip";
     a_rebase_is_given_up_as_by_git: "rebase", "abort";
-    a_rebase_is_forgotten_on_its_branch: "rebase", "quit";
+    a_rebase_is_forgotten_as_by_git: "rebase", "quit";
     a_merge_is_gone_on_with_as_by_git: "merge", "continue";
     a_merge_is_given_up_as_by_git: "merge", "abort";
     a_merge_is_forgotten_as_by_git: "merge", "quit";

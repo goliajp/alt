@@ -7,9 +7,10 @@ use super::Picked;
 use super::state::{RebaseState, Step};
 
 /// The verbs the log of a rebase tells a commit `--continue` makes, and
-/// the move back to the branch of one given up, by.
+/// the move back of one given up, by; one forgotten git does not log.
 pub(super) const CONTINUED: &str = "rebase-continue";
 pub(super) const ABORTED: &str = "rebase-abort";
+pub(super) const QUIT: &str = "rebase-quit";
 
 /// What a commit the rebase makes is recorded as: dated afresh or not,
 /// and the verb its log tells it by.
