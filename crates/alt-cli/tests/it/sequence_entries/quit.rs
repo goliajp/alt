@@ -23,17 +23,21 @@ fn topic() -> Pair {
     pair
 }
 
-/// The reads of HEAD after the rebase is forgotten are alike in both.
-fn forgotten_alike(pair: &Pair) {
+/// The reads of HEAD after the rebase is forgotten are alike in both,
+/// HEAD's log among them where `logged`.
+fn forgotten_alike(pair: &Pair, logged: bool) {
     let tip = ok(git(&pair.git, &["rev-parse", "topic"]));
     pair.exact(&["rebase", "--quit"], 0);
-    for args in [
+    let mut reads = vec![
         &["status"][..],
         &["branch"],
-        &["reflog", "-n", "3"],
         &["rev-parse", "HEAD"],
         &["rev-parse", "--abbrev-ref", "HEAD"],
-    ] {
+    ];
+    if logged {
+        reads.push(&["reflog", "-n", "3"]);
+    }
+    for args in reads {
         pair.same(args);
     }
     assert_eq!(ok(alt(&pair.alt, &["rev-parse", "topic"])), tip);
@@ -45,13 +49,14 @@ fn a_rebase_forgotten_midway_leaves_head_where_it_got_to() {
     let pair = topic();
     let (a, g) = pair.run(&["rebase", "-x", "test -f ok", "main"]);
     assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
-    forgotten_alike(&pair);
+    forgotten_alike(&pair, true);
 }
 
 #[test]
 fn a_rebase_forgotten_where_it_began_leaves_head_on_the_commit_of_its_branch() {
     // one commit, replayed onto the commit it was made on: stopped
-    // after it, HEAD is at the branch, detached
+    // after it, HEAD is at the branch, detached; git begins the rebase
+    // past the commit, where alt logs it replayed
     let pair = Pair::new();
     pair.write("f", "base\n");
     pair.commit_all("base");
@@ -60,5 +65,5 @@ fn a_rebase_forgotten_where_it_began_leaves_head_on_the_commit_of_its_branch() {
     pair.commit_all("t1");
     let (a, g) = pair.run(&["rebase", "-x", "test -f ok", "main"]);
     assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
-    forgotten_alike(&pair);
+    forgotten_alike(&pair, false);
 }

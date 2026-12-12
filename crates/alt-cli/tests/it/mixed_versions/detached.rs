@@ -60,11 +60,7 @@ pub(super) fn read_by_new(repo: &Path) -> Vec<String> {
 
 /// The status and stderr `bin` ends `args` with, and the request it
 /// names where it is a write.
-pub(super) fn ended(
-    bin: &Path,
-    repo: &Path,
-    args: &[&str],
-) -> (Option<i32>, String, Option<String>) {
+fn ended(bin: &Path, repo: &Path, args: &[&str]) -> (Option<i32>, String, Option<String>) {
     let o = run(bin, repo, args);
     let said = String::from_utf8_lossy(&o.stderr);
     let request = said.lines().find_map(|l| l.strip_prefix("request: "));

@@ -19,9 +19,16 @@ fn detached(conflicting: bool) -> Both {
     both
 }
 
-/// The first paragraph of `text`, to the first empty line.
+/// The head of a status: its first paragraph, to the first empty line
+/// or the first list of paths, whose hints alt gives only when asked.
 fn paragraph(text: &str) -> String {
-    let lines = text.lines().take_while(|line| !line.is_empty());
+    let paths = [
+        "Unmerged paths:",
+        "Changes to be committed:",
+        "Changes not staged",
+    ];
+    let head = |line: &&str| !line.is_empty() && !paths.iter().any(|p| line.starts_with(p));
+    let lines = text.lines().take_while(head);
     lines.map(|line| format!("{line}\n")).collect()
 }
 

@@ -4,26 +4,26 @@
 
 use crate::like_git::{Pair, alt, git, ok};
 
-/// The first paragraph of the status in both, with `config` given.
-fn heading(pair: &Pair, config: &[&str]) -> (String, String) {
+/// The first paragraph of the status in both.
+fn heading(pair: &Pair) -> (String, String) {
     let first = |text: String| {
         let lines = text.lines().take_while(|line| !line.is_empty());
         lines.map(|line| format!("{line}\n")).collect::<String>()
     };
-    let args: Vec<&str> = config.iter().copied().chain(["status"]).collect();
     (
-        first(ok(alt(&pair.alt, &args))),
-        first(ok(git(&pair.git, &args))),
+        first(ok(alt(&pair.alt, &["status"]))),
+        first(ok(git(&pair.git, &["status"]))),
     )
 }
 
 /// The heading is alike in both, with git's hints and without them.
 fn alike(pair: &Pair) -> String {
-    let (ours, theirs) = heading(pair, &[]);
+    let (ours, theirs) = heading(pair);
     assert_eq!(ours, theirs);
-    let quiet = ["-c", "advice.statusHints=false"];
-    let (quiet_ours, quiet_theirs) = heading(pair, &quiet);
+    pair.both(&["config", "advice.statusHints", "false"]);
+    let (quiet_ours, quiet_theirs) = heading(pair);
     assert_eq!(quiet_ours, quiet_theirs);
+    pair.both(&["config", "advice.statusHints", "true"]);
     theirs
 }
 

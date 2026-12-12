@@ -1,12 +1,20 @@
 //! `bisect` beside git: which commit it tests, what it says at each step
 //! and where it ends, and the code it exits with.
 
-use crate::like_git::Pair;
+use crate::like_git::{Pair, told};
 
-/// How a command ended: its code, what it printed and what it said.
+/// What alt adds of a write that ends with a code other than 0, before
+/// the line naming its request.
+const REPORTED: &str = "fatal: command reported a conflict or failed validation\n";
+
+/// How a command ended: its code, what it printed and what it said, but
+/// for what alt adds of a write that ends so.
 fn ended(o: &std::process::Output) -> (Option<i32>, String, String) {
     let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
-    (o.status.code(), text(&o.stdout), text(&o.stderr))
+    let said = text(&o.stderr);
+    let said = told(&said);
+    let said = said.strip_suffix(REPORTED).unwrap_or(said);
+    (o.status.code(), text(&o.stdout), said.to_owned())
 }
 
 /// The command ends alike in both.
