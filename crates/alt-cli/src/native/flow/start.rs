@@ -19,17 +19,11 @@ impl NativeRepo<'_> {
         let base = self.store.refs.resolve(&base_ref)?.ok_or(missing)?;
         self.ensure_clean("flow start")?;
         // as git's `checkout -b` from a detached HEAD: what is left behind
-        let current = self.head_branch()?;
-        let detached_at = match current == self.head_ref {
-            true => self.store.refs.resolve(&current)?,
-            false => None,
-        };
+        let detached_at = self.detached_commit()?;
 
         let target = self.commit_entries(base)?;
         let old = index_entries(&self.index()?);
 
-        let head_old = self.store.refs.get(&self.head_ref).cloned();
-        let head_ref = self.head_ref.clone();
         self.commit_refs_checkout(
             "flow",
             &[
@@ -38,11 +32,7 @@ impl NativeRepo<'_> {
                     old: None,
                     new: Some(RefTarget::Oid(base)),
                 },
-                RefChange {
-                    name: head_ref,
-                    old: head_old,
-                    new: Some(RefTarget::Symbolic(topic_ref.clone())),
-                },
+                self.head_moved_to(&topic_ref),
             ],
             &old,
             &target,
@@ -64,5 +54,23 @@ impl NativeRepo<'_> {
             writeln!(out, "Switched to a new branch '{}'", flow.branch)?;
         }
         Ok(())
+    }
+
+    /// The commit HEAD is detached at, none where it is on a branch.
+    pub(super) fn detached_commit(&self) -> Res<Option<ObjectId>> {
+        let current = self.head_branch()?;
+        match current == self.head_ref {
+            true => Ok(self.store.refs.resolve(&current)?),
+            false => Ok(None),
+        }
+    }
+
+    /// HEAD moved to the branch `full`.
+    pub(super) fn head_moved_to(&self, full: &str) -> RefChange {
+        RefChange {
+            name: self.head_ref.clone(),
+            old: self.store.refs.get(&self.head_ref).cloned(),
+            new: Some(RefTarget::Symbolic(full.to_owned())),
+        }
     }
 }

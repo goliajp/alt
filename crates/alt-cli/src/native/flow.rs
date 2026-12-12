@@ -42,6 +42,8 @@ impl NativeRepo<'_> {
             .resolve(&dev_ref)?
             .ok_or("develop branch missing; run 'alt flow init' first")?;
         let at_dev = self.switched_to(dev)?;
+        // as git's `checkout develop` from a detached HEAD: what is left behind
+        let detached_at = self.detached_commit()?;
 
         // merge the feature into develop without yet touching refs/work tree
         let names = (flow.branch.as_str(), flow.target.as_str());
@@ -54,8 +56,6 @@ impl NativeRepo<'_> {
         })?;
 
         // one atomic op: advance develop, delete the feature, move HEAD
-        let head_old = self.store.refs.get(&self.head_ref).cloned();
-        let head_ref = self.head_ref.clone();
         let (new_dev, _, old, entries) = self.flow_landed((merge, feat), None, kept)?;
         let mut changes = vec![
             RefChange {
@@ -63,11 +63,7 @@ impl NativeRepo<'_> {
                 old: Some(RefTarget::Oid(feat)),
                 new: None,
             },
-            RefChange {
-                name: head_ref,
-                old: head_old,
-                new: Some(RefTarget::Symbolic(dev_ref.clone())),
-            },
+            self.head_moved_to(&dev_ref),
         ];
         // a feature without a commit of its own leaves develop where it is
         if new_dev != dev {
@@ -79,6 +75,9 @@ impl NativeRepo<'_> {
         }
         changes.extend(self.finish_tagged(tag.as_ref(), new_dev)?);
         self.commit_refs_checkout("flow", &changes, &old, &entries)?;
+        if !json {
+            self.say_left_behind(detached_at, Some(dev))?;
+        }
 
         use crate::json::Json;
         let fields = vec![
