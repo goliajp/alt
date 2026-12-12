@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: a rebase abort takes HEAD back to where the rebase began after a forced checkout moved it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/rebase/scratch.rs
+touched: crates/alt-cli/tests/it/detached/forced.rs
+touched: crates/alt-repo/src/reflog/said.rs
