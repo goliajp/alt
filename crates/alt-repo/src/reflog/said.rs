@@ -88,10 +88,11 @@ impl Repository {
         };
         let checkout = matches!(verb.as_str(), "switch" | "checkout");
         // the ref a rebase carries its commits on while it holds HEAD
-        let held =
-            |name: &Option<String>| name.as_deref().is_some_and(|n| n.starts_with("rebase/"));
+        let held = |at: &Option<String>| at.as_deref().is_some_and(|n| n.starts_with("rebase/"));
         let said = match (verb.as_str(), branch(from), branch(to)) {
-            (_, Some(from), Some(to)) => format!("checkout: moving from {from} to {to}"),
+            (v, Some(from), Some(to)) if v != "rebase-abort" => {
+                format!("checkout: moving from {from} to {to}")
+            }
             // as git: a commit HEAD was detached at goes by its full id,
             // the commit it goes to by the name it was given
             (_, from_branch, to_branch)
@@ -115,15 +116,13 @@ impl Repository {
                 let to = to.as_deref().unwrap_or_default();
                 format!("rebase (finish): returning to {to}")
             }
-            ("rebase-abort", _, Some(_)) => {
-                let to = to.as_deref().unwrap_or_default();
+            // back to its branch, from wherever, or to a detached HEAD's commit
+            ("rebase-abort", _, back) => {
+                let to = back.and(to.clone()).unwrap_or_else(|| new.to_string());
                 format!("rebase (abort): returning to {to}")
             }
-            // a rebase of a detached HEAD goes back to its commit
-            ("rebase-abort", _, None) => format!("rebase (abort): returning to {new}"),
             ("rebase-reset", ..) => {
-                let label = head_to.as_deref().unwrap_or_default();
-                format!("rebase (reset): '{label}'")
+                format!("rebase (reset): '{}'", head_to.as_deref().unwrap_or(""))
             }
             (verb, ..) if verb.starts_with("rebase-") => {
                 return with_subject(&format!("rebase ({})", &verb["rebase-".len()..]));

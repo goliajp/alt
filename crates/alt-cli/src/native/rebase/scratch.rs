@@ -54,16 +54,32 @@ impl NativeRepo<'_> {
     /// The way back where `state` began: HEAD on its branch again, or
     /// detached at the commit it was detached at; none where HEAD is
     /// there already, as an older alt cut short between leaving the
-    /// scratch ref and removing the state leaves it.
+    /// scratch ref and removing the state leaves it. HEAD that a forced
+    /// checkout took off the scratch ref goes back too, as by git.
     pub(super) fn way_back(&self, state: &RebaseState) -> Res<Vec<RefChange>> {
-        let held = matches!(
-            self.store.refs.get(&self.head_ref),
-            Some(RefTarget::Symbolic(on)) if *on == self.scratch_ref()
-        );
-        match (held, state.detached) {
-            (false, _) => Ok(Vec::new()),
-            (true, Some(at)) => self.scratch_left_for(RefTarget::Oid(at)),
-            (true, None) => self.scratch_left(&state.branch, None),
+        let back = match state.detached {
+            Some(at) => RefTarget::Oid(at),
+            None => RefTarget::Symbolic(state.branch.clone()),
+        };
+        let head = self.store.refs.get(&self.head_ref).cloned();
+        let scratch = self.scratch_ref();
+        match head {
+            Some(RefTarget::Symbolic(on)) if on == scratch => self.scratch_left_for(back),
+            head if head.as_ref() == Some(&back) => Ok(Vec::new()),
+            head => {
+                let moved = RefChange {
+                    name: self.head_ref.clone(),
+                    old: head,
+                    new: Some(back),
+                };
+                let at = self.store.refs.resolve(&scratch)?;
+                let dropped = at.map(|at| RefChange {
+                    name: scratch,
+                    old: Some(RefTarget::Oid(at)),
+                    new: None,
+                });
+                Ok([moved].into_iter().chain(dropped).collect())
+            }
         }
     }
 }

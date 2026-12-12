@@ -173,6 +173,18 @@ fn a_forced_checkout_gives_up_a_merge_a_pick_or_a_revert() {
 }
 
 #[test]
+fn a_forced_checkout_leaves_a_rebase_under_way() {
+    let pair = stopped(&["rebase", "main"]);
+    pair.exact(&["checkout", "-f", "main"], 0);
+    pair.assert_same_state();
+    pair.same(&["status", "--short"]);
+    // what the two say of an abort differs whatever came before it
+    let (a, g) = pair.run(&["rebase", "--abort"]);
+    assert_eq!((a.status.code(), g.status.code()), (Some(0), Some(0)));
+    same_after(&pair, &["rebase", "--abort"]);
+}
+
+#[test]
 fn a_forced_switch_is_refused_while_anything_is_under_way() {
     let cases: [(&[&str], &[&str]); 5] = [
         (&["merge", "side"], &["switch", "--discard-changes", "side"]),
