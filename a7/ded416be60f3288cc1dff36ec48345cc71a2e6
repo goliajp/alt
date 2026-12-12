@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: a switch during a merge is refused in git's words and applies nothing
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/merge-conflict.txt
+touched: crates/alt-cli/tests/fixtures/cli/request-receipts.txt
+touched: crates/alt-cli/tests/it/merge_criss_cross.rs
