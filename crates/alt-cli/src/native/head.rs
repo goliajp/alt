@@ -54,6 +54,12 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
+    /// Where HEAD stands as git reads it: one a rebase or a bisect holds
+    /// is where git has HEAD then.
+    pub(in crate::native) fn head_at(&self) -> Res<Option<alt_repo::symbolic::HeadAt>> {
+        Ok(self.store.git_view()?.head_at(&self.head_ref)?)
+    }
+
     /// The ref a commit made here moves: the branch HEAD is on, or HEAD
     /// itself where it is detached at a commit.
     pub(super) fn head_branch(&self) -> Res<String> {

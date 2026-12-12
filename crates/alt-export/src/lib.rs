@@ -20,6 +20,7 @@ use alt_git_codec::{HashAlgo, ObjectId};
 use alt_git_pack::PackWriter;
 use alt_odb::{NativeOdb, OdbError};
 use alt_refs::{AlsoNamed, RefError, RefStore, RefTarget};
+use alt_repo::symbolic::{HeadAt, stands_apart};
 
 mod config;
 mod logs;
@@ -226,12 +227,6 @@ fn named_objects(refs: &RefStore) -> Result<HashSet<ObjectId>, ExportError> {
     Ok(refs.iter().filter_map(named).collect())
 }
 
-/// Whether `name` is the ref a rebase or a bisect of a workspace keeps
-/// the commit it stands on under, while HEAD is off its branch.
-pub(crate) fn stands_apart(name: &str) -> bool {
-    name.starts_with("rebase/") || name.starts_with("bisect/")
-}
-
 fn write_git(
     alt_dir: &Path,
     git_dir: &Path,
@@ -262,10 +257,13 @@ fn write_git(
         let converted = match target {
             RefTarget::Oid(oid) => alt_git_refs::RefTarget::Direct(*oid),
             // git follows HEAD only into refs/: where a rebase or a bisect
-            // has it, HEAD is the commit they stand on, as git has it then
+            // has it, HEAD is where git has it then
             RefTarget::Symbolic(sym) if name == "HEAD" && stands_apart(sym) => {
-                match refs.resolve(sym)? {
-                    Some(oid) => alt_git_refs::RefTarget::Direct(oid),
+                match alt_repo::symbolic::head_at(&refs, name)? {
+                    Some(HeadAt::Detached(oid)) => alt_git_refs::RefTarget::Direct(oid),
+                    Some(HeadAt::Branch(on)) => {
+                        alt_git_refs::RefTarget::Symbolic(BString::from(on.as_str()))
+                    }
                     None => continue,
                 }
             }

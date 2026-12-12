@@ -15,7 +15,7 @@ impl NativeRepo<'_> {
     /// `branch --show-current`: the branch HEAD is on, unborn or not;
     /// nothing where HEAD is on no branch.
     pub fn say_current_branch(&self, out: &mut impl Write) -> Res<()> {
-        if let Some(RefTarget::Symbolic(full)) = self.store.refs.get(&self.head_ref)
+        if let Some(alt_repo::symbolic::HeadAt::Branch(full)) = self.head_at()?
             && let Some(short) = full.strip_prefix("refs/heads/")
         {
             writeln!(out, "{short}")?;
@@ -23,11 +23,21 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
-    /// What git calls a HEAD at `head` that is on no branch: `(HEAD
-    /// detached at <name>)` while it is where it was last checked out,
-    /// `(HEAD detached from <name>)` once it moved on, `(no branch)`
-    /// where the log of HEAD tells of no checkout.
+    /// What git calls a HEAD at `head` that is on no branch: the rebase
+    /// or the bisect that has it there, else `(HEAD detached at <name>)`
+    /// while it is where it was last checked out, `(HEAD detached from
+    /// <name>)` once it moved on, `(no branch)` where the log of HEAD
+    /// tells of no checkout.
     pub(in crate::native) fn detached_said(&self, head: ObjectId) -> Res<String> {
+        if let Some(rebase) = self.rebase_state()? {
+            let branch = &rebase.branch;
+            let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
+            return Ok(format!("(no branch, rebasing {short})"));
+        }
+        if let Some(bisect) = self.bisect_state()? {
+            let from = self.bisect_started_on(&bisect)?;
+            return Ok(format!("(no branch, bisect started on {from})"));
+        }
         Ok(match self.detached_from(head)? {
             Some((from, true)) => format!("(HEAD detached at {from})"),
             Some((from, false)) => format!("(HEAD detached from {from})"),

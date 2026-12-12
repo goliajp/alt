@@ -19,7 +19,7 @@ pub mod reflog;
 mod revspec;
 mod revwalk;
 mod ssh_url;
-mod symbolic;
+pub mod symbolic;
 
 use std::fs;
 use std::path::{Path, PathBuf};

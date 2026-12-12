@@ -150,9 +150,9 @@ fn reads_differ(pair: &Pair, state: &str) -> Vec<String> {
     differ
 }
 
-#[test]
-#[ignore = "rebase and bisect in progress read as detached only after the d6 change"]
-fn in_progress_reads() {
+/// `main` with c1 to c4, and `side` off c1 with s1, which changes what
+/// c2 to c4 change.
+fn sides() -> Pair {
     let pair = Pair::new();
     pair.write("a", "1\n");
     pair.commit_all("c1");
@@ -164,16 +164,26 @@ fn in_progress_reads() {
     pair.both(&["switch", "side"]);
     pair.write("a", "side\n");
     pair.commit_all("s1");
+    pair
+}
 
+#[test]
+#[ignore = "git's status names the steps a rebase has done, which the rebase state does not keep"]
+fn in_progress_reads_of_a_rebase() {
+    let pair = sides();
     let (a, g) = pair.run(&["rebase", "main"]);
     assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
-    let mut differ = reads_differ(&pair, "rebase stopped on a conflict");
-    pair.both(&["rebase", "--abort"]);
+    let differ = reads_differ(&pair, "rebase stopped on a conflict");
+    assert!(differ.is_empty(), "{}", differ.join("\n"));
+}
 
+#[test]
+fn in_progress_reads_of_a_bisect() {
+    let pair = sides();
     pair.both(&["switch", "main"]);
     pair.both(&["bisect", "start"]);
     pair.both(&["bisect", "bad"]);
     pair.both(&["bisect", "good", "HEAD~3"]);
-    differ.extend(reads_differ(&pair, "bisect in progress"));
+    let differ = reads_differ(&pair, "bisect in progress");
     assert!(differ.is_empty(), "{}", differ.join("\n"));
 }

@@ -2,6 +2,8 @@
 //! them, local ones, with `-r` the remote-tracking ones, with `-a` both;
 //! a HEAD on no branch first among the local ones.
 
+use alt_repo::symbolic::HeadAt;
+
 use super::verbose::Row;
 use super::*;
 
@@ -26,12 +28,13 @@ impl NativeRepo<'_> {
                     .iter()
                     .any(|pattern| tags::glob(pattern.as_bytes(), short.as_bytes()))
         };
-        let current = match self.store.refs.get(&self.head_ref) {
-            Some(RefTarget::Symbolic(on)) => Some(on.clone()),
+        let at = self.head_at()?;
+        let current = match &at {
+            Some(HeadAt::Branch(on)) => Some(on.clone()),
             _ => None,
         };
         let mut rows = Vec::new();
-        if let Some(head) = self.detached_head().filter(|_| local && matched("HEAD")) {
+        if let Some(HeadAt::Detached(head)) = at.filter(|_| local && matched("HEAD")) {
             rows.push(Row::detached(self.detached_said(head)?, head));
         }
         let elsewhere = self.checked_out_elsewhere()?;

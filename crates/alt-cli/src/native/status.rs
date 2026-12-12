@@ -1,10 +1,12 @@
 //! `alt status`.
 
+use alt_repo::symbolic::HeadAt;
 use alt_worktree::Untracked;
 
 use super::*;
 
 mod header;
+mod heading;
 mod long;
 mod porcelain;
 mod porcelain_v2;
@@ -91,10 +93,10 @@ impl NativeRepo<'_> {
     ) -> Res<()> {
         let json = view == View::Json;
         let untracked = self.untracked_mode(untracked)?;
-        let detached = self.detached_head();
-        let branch = match detached {
-            Some(_) => String::new(),
-            None => self.head_branch()?,
+        let (detached, branch) = match self.head_at()? {
+            Some(HeadAt::Detached(head)) => (Some(head), String::new()),
+            Some(HeadAt::Branch(on)) => (None, on),
+            None => (None, self.head_branch()?),
         };
         let state = match reread {
             true => self.tree_state_reread(untracked)?,
@@ -151,33 +153,6 @@ impl NativeRepo<'_> {
             hinted: view == View::Hinted,
         };
         render_status(out, &shown, &st, &renamed, &conflicts)
-    }
-
-    /// The head of the long status: the branch HEAD is on, with how it
-    /// stands beside its upstream, or where HEAD is on no branch.
-    fn say_head(
-        &self,
-        detached: Option<ObjectId>,
-        (branch, view): (&str, View),
-        out: &mut impl Write,
-    ) -> Res<()> {
-        let Some(head) = detached else {
-            let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
-            writeln!(out, "On branch {short}")?;
-            let Some(ours) = self.store.refs.resolve(branch)? else {
-                return Ok(());
-            };
-            if let Some(said) = self.tracking_said(short, ours, view == View::Long)? {
-                writeln!(out, "{said}")?;
-            }
-            return Ok(());
-        };
-        match self.detached_from(head)? {
-            Some((from, true)) => writeln!(out, "HEAD detached at {from}")?,
-            Some((from, false)) => writeln!(out, "HEAD detached from {from}")?,
-            None => writeln!(out, "Not currently on any branch.")?,
-        }
-        Ok(())
     }
 
     /// The staged renames both of whose paths `st` holds, by the new path:

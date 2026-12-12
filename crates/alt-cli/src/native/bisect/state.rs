@@ -6,14 +6,38 @@ use super::super::*;
 /// What a bisect session knows so far.
 #[derive(Default)]
 pub(in crate::native) struct BisectState {
-    /// The branch HEAD was on when the session started.
+    /// The branch HEAD was on when the session started, or the commit it
+    /// was detached at.
     pub(in crate::native) branch: String,
     pub(super) bad: Option<ObjectId>,
     pub(super) good: Vec<ObjectId>,
     pub(super) skip: Vec<ObjectId>,
 }
 
+impl BisectState {
+    /// The commit HEAD was detached at when the session started, which
+    /// stands in place of a branch, as git's `BISECT_START` has it.
+    pub(in crate::native) fn detached_at(&self) -> Option<ObjectId> {
+        self.branch.parse().ok()
+    }
+}
+
 impl NativeRepo<'_> {
+    /// Where the bisect `state` started, as git names it: the branch, or
+    /// the commit HEAD was detached at, abbreviated.
+    pub(in crate::native) fn bisect_started_on(&self, state: &BisectState) -> Res<String> {
+        Ok(match state.detached_at() {
+            Some(commit) => self.store.odb.abbrev()?.of(&commit)?,
+            None => {
+                let branch = &state.branch;
+                branch
+                    .strip_prefix("refs/heads/")
+                    .unwrap_or(branch)
+                    .to_owned()
+            }
+        })
+    }
+
     pub(super) fn bisect_ref(&self) -> String {
         format!("bisect/{}", self.workspace)
     }

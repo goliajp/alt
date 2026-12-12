@@ -9,7 +9,9 @@ use alt_refs::RefStore;
 /// with that one.
 pub(crate) fn beneath_another(refs: &RefStore) -> Option<(String, String)> {
     let written = |name: &&str| {
-        *name != "HEAD" && crate::stash::entry_number(name).is_none() && !crate::stands_apart(name)
+        *name != "HEAD"
+            && crate::stash::entry_number(name).is_none()
+            && !alt_repo::symbolic::stands_apart(name)
     };
     let mut names: Vec<&str> = refs.iter().map(|(name, _)| name).filter(written).collect();
     names.sort_unstable();
