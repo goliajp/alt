@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read the head a stopped rebase holds beside git up to the steps it names
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/detached.rs
