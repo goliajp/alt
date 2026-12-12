@@ -16,10 +16,7 @@ fn stopped() -> Pair {
     pair.both(&["switch", "side"]);
     pair.write("a", "s\n");
     pair.commit_all("s1");
-    // git logs the name the rebase was given, which alt keeps no record
-    // of: the commit itself reads the same in both
-    let onto = ok(git(&pair.git, &["rev-parse", "main"]));
-    let (a, g) = pair.run(&["rebase", onto.trim_end()]);
+    let (a, g) = pair.run(&["rebase", "main"]);
     assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
     pair.write("a", "x\n");
     pair.both(&["add", "a"]);
@@ -66,6 +63,10 @@ fn the_commit_continue_makes_is_logged_as_git_logs_it() {
     let (ours, theirs) = logged(&pair, "3");
     assert_eq!(ours, theirs);
     assert!(theirs.contains("rebase (continue): s1\n"), "{theirs}");
+    assert!(
+        theirs.ends_with("rebase (start): checkout main\n"),
+        "{theirs}"
+    );
 }
 
 #[test]

@@ -96,16 +96,14 @@ fn a_rebase_is_told_step_by_step_as_git_tells_it() {
     let pair = branches();
     pair.write("m", "m\n");
     pair.commit_all_at("main moves on", T + 3);
-    let onto = id(&pair, "main");
     pair.both(&["switch", "side"]);
-    pair.both(&["rebase", &onto]);
+    pair.both(&["rebase", "main"]);
     for args in [&["reflog", "-n", "4"][..], &["reflog", "side", "-n", "2"]] {
         let (ours, theirs) = (ok(alt(&pair.alt, args)), ok(git(&pair.git, args)));
         assert_eq!(told(&ours), told(&theirs), "{args:?}");
     }
     let log = ok(alt(&pair.alt, &["reflog", "-n", "3"]));
-    let started = format!("HEAD@{{2}}: rebase (start): checkout {onto}");
-    assert_eq!(told(&log)[2], started);
+    assert_eq!(told(&log)[2], "HEAD@{2}: rebase (start): checkout main");
     // the steps of a rebase are no branches left
     assert_eq!(
         ok(alt(&pair.alt, &["rev-parse", "--abbrev-ref", "@{-1}"])),

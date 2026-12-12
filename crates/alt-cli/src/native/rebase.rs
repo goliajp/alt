@@ -92,7 +92,11 @@ impl NativeRepo<'_> {
             concluded: None,
         };
         self.save_rebase_state(&state)?;
-        self.commit_refs_checkout("rebase", &moved, &old, &target)?;
+        // HEAD's log names the base as it was typed, as git's does
+        let typed = head::HeadTo::Moved(upstream.to_owned());
+        self.heading_to(typed, |repo| {
+            repo.commit_refs_checkout("rebase", &moved, &old, &target)
+        })?;
         self.run_rebase(state, json, out)
     }
 

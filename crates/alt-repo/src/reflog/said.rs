@@ -104,7 +104,10 @@ impl Repository {
                     to.unwrap_or(new.to_string())
                 )
             }
-            ("rebase", Some(_), None) => format!("rebase (start): checkout {new}"),
+            ("rebase", Some(_), None) => match head_to {
+                Some(typed) => format!("rebase (start): checkout {typed}"),
+                None => format!("rebase (start): checkout {new}"),
+            },
             ("rebase", None, Some(_)) => {
                 let to = to.as_deref().unwrap_or_default();
                 format!("rebase (finish): returning to {to}")
