@@ -114,3 +114,15 @@ fn commits_skipped_are_stepped_over_as_by_git_until_only_they_are_left() {
     marked(&pair, &["skip", "skip", "skip"]);
     alike(&pair, &["bisect", "reset"]);
 }
+
+#[test]
+fn a_skipped_commit_is_stepped_away_from_as_by_git() {
+    // six candidates, the middle one skipped: git takes the second of the
+    // five left, by its fixed sequence of numbers
+    for apart in [false, true] {
+        let pair = line(7, apart);
+        alike(&pair, &["bisect", "start", "main", "main~6"]);
+        marked(&pair, &["skip", "skip"]);
+        alike(&pair, &["bisect", "reset"]);
+    }
+}
