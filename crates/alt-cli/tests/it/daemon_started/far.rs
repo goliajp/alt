@@ -105,6 +105,10 @@ fn repositories_that_change_places_each_come_to_be_served_by_their_own() {
     let [one, two, old] = ["one", "two", "old"].map(|name| tmp.path().join(name));
     let first = deep_with(&one, "a", "5000");
     let second = deep_with(&two, "b", "5000");
+    // the first's window runs from what it was last asked, and making the
+    // second can take longer than the window on a loaded machine: asked
+    // again now, both listen as their directories change places
+    ok(alt_served_idle(&first, &["status", "--porcelain"], "5000"));
     let daemons = [daemon(&first), daemon(&second)];
     std::fs::rename(&one, &old).unwrap();
     std::fs::rename(&two, &one).unwrap();
