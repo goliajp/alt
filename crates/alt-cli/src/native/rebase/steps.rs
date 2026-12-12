@@ -20,9 +20,22 @@ pub(super) struct Made {
 }
 
 impl Made {
-    /// A commit of a step the rebase makes as it goes.
-    pub(super) fn step(fresh_date: bool) -> Made {
-        let verb = "rebase";
+    /// A commit the rebase makes as it goes, for a step of `action`,
+    /// which git logs by its word.
+    pub(super) fn step(fresh_date: bool, action: Action) -> Made {
+        let verb = match action {
+            Action::Reword => "rebase-reword",
+            Action::Squash => "rebase-squash",
+            Action::Fixup => "rebase-fixup",
+            Action::Pick | Action::Drop => "rebase",
+        };
+        Made { fresh_date, verb }
+    }
+
+    /// A merge commit the rebase makes again, which git logs as
+    /// `rebase (merge)`.
+    pub(super) fn merged(fresh_date: bool) -> Made {
+        let verb = "rebase-merge";
         Made { fresh_date, verb }
     }
 
@@ -60,11 +73,13 @@ impl NativeRepo<'_> {
                 state.labels.push((name, at));
                 Ok(None)
             }
-            Step::Reset(to) => {
-                let (head, to) = (self.rebase_head()?, self.named_in(state, &to)?);
+            Step::Reset(word) => {
+                let (head, to) = (self.rebase_head()?, self.named_in(state, &word)?);
                 if to != head {
                     self.save_rebase_state(state)?;
-                    self.step_onto(head, to)?;
+                    // git logs where it resets to by the label's name
+                    let label = head::HeadTo::Moved(word.clone());
+                    self.heading_to(label, |repo| repo.step_onto((head, to), "rebase-reset"))?;
                 }
                 Ok(None)
             }
@@ -97,7 +112,7 @@ impl NativeRepo<'_> {
         let head = self.rebase_head()?;
         if action == Action::Pick && !state.fresh_dates && self.stands_on(commit, head)? {
             self.save_rebase_state(state)?;
-            self.step_onto(head, commit)?;
+            self.step_onto((head, commit), "rebase")?;
             return Ok(None);
         }
         // that it stopped at this step holds with the conflict it writes
@@ -117,7 +132,8 @@ impl NativeRepo<'_> {
             Picked::Clean(tree) => {
                 // that the step is done holds with its commit
                 self.save_rebase_state(state)?;
-                self.apply_step(action, commit, tree, Made::step(state.fresh_dates))?;
+                let made = Made::step(state.fresh_dates, action);
+                self.apply_step(action, commit, tree, made)?;
             }
         }
         Ok(None)
@@ -139,7 +155,7 @@ impl NativeRepo<'_> {
         let (head, theirs) = (self.rebase_head()?, self.named_in(state, word)?);
         if !state.fresh_dates && self.commit_parents(commit)? == [head, theirs] {
             self.save_rebase_state(state)?;
-            self.step_onto(head, commit)?;
+            self.step_onto((head, commit), "rebase")?;
             return Ok(None);
         }
         let bases = self.merge_bases(&[head], &[theirs])?;
@@ -169,7 +185,7 @@ impl NativeRepo<'_> {
         let old = index_entries(&self.index()?);
         self.checkout(&old, &entries)?;
         self.save_rebase_state(state)?;
-        self.record_merge_again(commit, theirs, tree, Made::step(state.fresh_dates))?;
+        self.record_merge_again(commit, theirs, tree, Made::merged(state.fresh_dates))?;
         Ok(None)
     }
 

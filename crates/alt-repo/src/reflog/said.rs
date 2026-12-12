@@ -116,7 +116,13 @@ impl Repository {
                 let to = to.as_deref().unwrap_or_default();
                 format!("rebase (abort): returning to {to}")
             }
-            ("rebase-continue", ..) => return with_subject("rebase (continue)"),
+            ("rebase-reset", ..) => {
+                let label = head_to.as_deref().unwrap_or_default();
+                format!("rebase (reset): '{label}'")
+            }
+            (verb, ..) if verb.starts_with("rebase-") => {
+                return with_subject(&format!("rebase ({})", &verb["rebase-".len()..]));
+            }
             ("rebase", ..) => match onto {
                 Some(onto) => format!("rebase (finish): {name} onto {onto}"),
                 None => return with_subject("rebase (pick)"),

@@ -78,8 +78,13 @@ impl NativeRepo<'_> {
 
     /// Has the rebase stand on `commit` in place of `head`, with its
     /// files: a commit replayed onto its own parent is the commit itself,
-    /// as git fast-forwards to it, and a reset goes where it names.
-    pub(super) fn step_onto(&mut self, head: ObjectId, commit: ObjectId) -> Res<()> {
+    /// as git fast-forwards to it, and a reset goes where it names; the
+    /// log tells the move by `verb`.
+    pub(super) fn step_onto(
+        &mut self,
+        (head, commit): (ObjectId, ObjectId),
+        verb: &str,
+    ) -> Res<()> {
         let onto = RefChange {
             name: self.scratch_ref(),
             old: Some(RefTarget::Oid(head)),
@@ -87,7 +92,7 @@ impl NativeRepo<'_> {
         };
         let old = index_entries(&self.index()?);
         let target = self.commit_entries(commit)?;
-        self.commit_refs_checkout("rebase", &[onto], &old, &target)?;
+        self.commit_refs_checkout(verb, &[onto], &old, &target)?;
         Ok(())
     }
 
