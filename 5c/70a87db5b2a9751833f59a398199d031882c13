@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: record the json status of a stopped rebase again, now that it reads as no branch
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/rebase.txt
+touched: crates/alt-cli/tests/fixtures/cli/state-rebase-stopped.txt
