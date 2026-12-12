@@ -31,8 +31,12 @@ impl NativeRepo<'_> {
     pub(in crate::native) fn detached_said(&self, head: ObjectId) -> Res<String> {
         if let Some(rebase) = self.rebase_state()? {
             let branch = &rebase.branch;
+            // git names a detached HEAD by where it was last checked out
             let short = match rebase.detached {
-                Some(at) => format!("detached HEAD {}", self.store.odb.abbrev()?.of(&at)?),
+                Some(at) => match self.detached_from(at)? {
+                    Some((from, _)) => format!("detached HEAD {from}"),
+                    None => format!("detached HEAD {}", self.store.odb.abbrev()?.of(&at)?),
+                },
                 None => branch
                     .strip_prefix("refs/heads/")
                     .unwrap_or(branch)
