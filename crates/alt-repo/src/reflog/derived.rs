@@ -132,6 +132,7 @@ pub(super) fn derived(
     let mut state: HashMap<String, RefTarget> = HashMap::new();
     // where each rebase under way began: its scratch ref and the new base
     let mut bases: HashMap<String, ObjectId> = HashMap::new();
+    let mut bisecting = super::bisected::Bisecting::default();
     let mut counting = !matches!(after, Some(Some(_)));
     let ops = refs.oplog().ops()?;
     let read = read_from(ops, after);
@@ -192,6 +193,13 @@ pub(super) fn derived(
         };
         if head {
             let now = at(&state, want);
+            if verb == "bisect" {
+                let at_ms = op.timestamp_ms;
+                found
+                    .moves
+                    .extend(bisecting.logged(&tx.changes, (&before, &now), at_ms));
+                continue;
+            }
             if let (true, Some(new)) = (before != now, now.1) {
                 // a branch that takes another name takes the head along:
                 // nothing was left, and git says what was renamed
