@@ -12,10 +12,10 @@ exit 129
 err| {"error":{"details":{},"kind":"usage","message":"request id must be 32 hexadecimal digits","next_action":"Correct the arguments and submit a new request","operation_id":null,"outcome":"not_applied","request_id":"bad","retryable":false},"schema_version":1}
 $ [repo] alt commit --json
 exit 129
-err| {"error":{"details":{},"kind":"usage","message":"error: the following required arguments were not provided:\n  -m <MESSAGE>\n\nUsage: alt commit --json -m <MESSAGE>\n\nFor more information, try '--help'.\n","next_action":"Correct the arguments and submit a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
+err| {"error":{"details":{},"kind":"usage","message":"error: the following required arguments were not provided:\n  --message <MESSAGE>\n\nUsage: alt commit --json --message <MESSAGE>\n\nFor more information, try '--help'.\n","next_action":"Correct the arguments and submit a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
 $ [repo] alt commit --no-edit -m x --json
 exit 129
-err| {"error":{"details":{},"kind":"usage","message":"error: the following required arguments were not provided:\n  --amend\n\nUsage: alt commit --amend --no-edit -m <MESSAGE> --json\n\nFor more information, try '--help'.\n","next_action":"Correct the arguments and submit a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
+err| {"error":{"details":{},"kind":"usage","message":"error: the following required arguments were not provided:\n  --amend\n\nUsage: alt commit --amend --no-edit --message <MESSAGE> --json\n\nFor more information, try '--help'.\n","next_action":"Correct the arguments and submit a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
 $ [repo] alt rebase --json
 exit 129
 err| {"error":{"details":{},"kind":"usage","message":"error: the following required arguments were not provided:\n  <UPSTREAM>\n\nUsage: alt rebase --json <UPSTREAM>\n\nFor more information, try '--help'.\n","next_action":"Correct the arguments and submit a new request","operation_id":null,"outcome":"not_applied","request_id":null,"retryable":false},"schema_version":1}
