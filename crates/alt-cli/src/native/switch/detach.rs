@@ -27,14 +27,14 @@ impl NativeRepo<'_> {
         let (name, commit) = self.detached_at(rev, before)?;
         let busy = self.operation_kind()?;
         self.ensure_resolved(local, json, out)?;
-        self.clear_cherry_pick()?;
+        self.end_with_checkout(busy)?;
         if name == "HEAD" && !forced {
             // as git: HEAD named is where it is, on a branch or not
             if local != Local::Carried {
                 self.switch_to(&current, &current, None, local)?;
             }
             self.stay(&current, commit, json, quiet, out)?;
-            return self.end_merge(busy);
+            return self.settle_state();
         }
         let say = !quiet && !json;
         if !on_branch && before == Some(commit) && local == Local::Carried {
@@ -60,7 +60,7 @@ impl NativeRepo<'_> {
         if json {
             self.say_detached(commit, out)?;
         }
-        self.end_merge(busy)
+        self.settle_state()
     }
 
     /// git's `HEAD is now at`, after its advice on a detached HEAD where
@@ -74,9 +74,12 @@ impl NativeRepo<'_> {
         Ok(crate::diagnostics::emit(said.as_bytes())?)
     }
 
-    /// Ends the merge `busy` says is under way, as any checkout of git's
-    /// does; `-f` has ended it already.
-    pub(super) fn end_merge(&self, busy: Option<in_progress::OperationKind>) -> Res<()> {
+    /// Ends, with the record the checkout comes to or at its end where it
+    /// comes to none, a pick that waits for its commit, as git gives it up
+    /// with the branch it was begun on, and the merge `busy` says is under
+    /// way, as any checkout of git's does.
+    pub(super) fn end_with_checkout(&self, busy: Option<in_progress::OperationKind>) -> Res<()> {
+        self.clear_cherry_pick()?;
         match busy {
             Some(in_progress::OperationKind::Merge) => self.finish_merge(),
             _ => Ok(()),

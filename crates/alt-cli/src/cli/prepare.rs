@@ -24,7 +24,9 @@ fn is_step(cmd: &Command) -> bool {
         | Command::CherryPick { .. }
         | Command::Revert { .. }
         | Command::Rebase(_)
-        | Command::Reset(_) => true,
+        | Command::Reset(_)
+        | Command::Switch(_)
+        | Command::Checkout(_) => true,
         _ => false,
     }
 }

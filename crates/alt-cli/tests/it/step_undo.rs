@@ -103,6 +103,30 @@ fn a_merge_that_stopped_given_up_or_committed_comes_back_whole() {
 }
 
 #[test]
+fn a_checkout_that_ends_a_merge_comes_back_with_the_merge() {
+    let trees = diverged();
+    assert_eq!(every(&trees, &["branch", "other"]), [Some(0); 3]);
+    for tree in ["direct", "served"] {
+        let at = trees.at(tree);
+        assert_eq!(code(&at, &["merge", "side"]), Some(1));
+        resolve(&at, &["f.txt", "both.txt"]);
+        // to another branch, to the one HEAD is on, and to no branch
+        for checkout in [
+            &["checkout", "other"][..],
+            &["checkout", "main"],
+            &["checkout", "HEAD"],
+            &["checkout", "--detach"],
+            &["checkout", "-q", "--detach", "other"],
+        ] {
+            taken_back(&trees, tree, checkout, 0);
+        }
+        // the merge is still one: the commit that concludes it has both parents
+        assert_eq!(code(&at, &["commit", "-m", "merged"]), Some(0));
+        assert_eq!(parents(&at), 2, "{tree}");
+    }
+}
+
+#[test]
 fn a_cherry_pick_given_up_gone_on_with_or_committed_comes_back_whole() {
     let trees = diverged();
     for tree in ["direct", "served"] {

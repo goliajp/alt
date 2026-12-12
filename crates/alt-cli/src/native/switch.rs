@@ -131,9 +131,7 @@ impl NativeRepo<'_> {
         }
         self.ensure_may_switch_to(name, &full, create.is_some_and(|c| !c.over))?;
         self.ensure_resolved(local, json, out)?;
-        // as git: a pick that waits for its commit is given up with the
-        // branch it was begun on
-        self.clear_cherry_pick()?;
+        self.end_with_checkout(busy)?;
         let current = self.head_branch()?;
         let before = self.store.refs.resolve(&current)?;
         // as git: the upstream told of is the one the branch had before
@@ -141,7 +139,7 @@ impl NativeRepo<'_> {
         let upstream = self.upstream_ref(name)?.filter(|_| there);
         let at = (name, full.as_str(), current.as_str());
         let ((result, human), follows) = self.switch_moved(at, create, local, json, out)?;
-        self.end_merge(busy)?;
+        self.settle_state()?;
         if current == self.head_ref && !said.quiet && !json {
             self.say_left_behind(before, self.store.refs.resolve(&full)?)?;
         }
