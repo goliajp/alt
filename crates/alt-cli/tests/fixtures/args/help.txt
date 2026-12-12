@@ -1615,6 +1615,10 @@ Options:
   -c                           Create the branch before switching
   -C                           Create the branch before switching, or put the one of that name at the start named
   -d, --detach                 Leave HEAD at the commit named, on no branch
+  -f, --force                  Throw away what is not committed, and files nothing tracks that stand where the commit switched to has some
+      --discard-changes        Throw away what is not committed
+      --progress               Report progress; taken, and nothing is reported
+      --no-progress            Report no progress
   -q, --quiet                  Print nothing but errors and warnings
       --json                   Emit a structured JSON result instead of the human line
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
@@ -1651,6 +1655,9 @@ Options:
   -b                           Create the branch named before switching to it
   -B                           Create the branch named before switching to it, or put the one of that name at the start named
       --detach                 Leave HEAD at the commit named, on no branch
+  -f, --force                  Throw away what is not committed, and files nothing tracks that stand where the commit switched to has some
+      --progress               Report progress; taken, and nothing is reported
+      --no-progress            Report no progress
       --ours                   For a path in conflict, check out the file of the current branch
       --theirs                 For a path in conflict, check out the file of the branch merged in
   -q, --quiet                  Print nothing but errors and warnings

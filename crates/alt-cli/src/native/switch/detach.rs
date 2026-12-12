@@ -11,12 +11,12 @@ impl NativeRepo<'_> {
     /// `switch --detach [<rev>]`, `checkout --detach [<rev>]` (`forced`),
     /// and `checkout <rev>` where `rev` names a commit and no branch: HEAD
     /// at that commit, the current one where none is named, with what is
-    /// not committed carried as a switch carries it; said as git says it,
-    /// nothing of it where `quiet`.
+    /// not committed going as `local` says; said as git says it, nothing
+    /// of it where `quiet`.
     pub fn detach(
         &mut self,
         rev: Option<&str>,
-        forced: bool,
+        (forced, local): (bool, Local),
         json: bool,
         quiet: bool,
         out: &mut impl Write,
@@ -24,7 +24,55 @@ impl NativeRepo<'_> {
         let current = self.head_branch()?;
         let on_branch = current != self.head_ref;
         let before = self.store.refs.resolve(&current)?;
-        // as git: `@` is `HEAD`
+        let (name, commit) = self.detached_at(rev, before)?;
+        let busy = self.operation_kind()?;
+        self.clear_cherry_pick()?;
+        if name == "HEAD" && !forced {
+            // as git: HEAD named is where it is, on a branch or not
+            if local != Local::Carried {
+                self.switch_to(&current, &current, None, local)?;
+            }
+            return self.stay(&current, commit, json, quiet, out);
+        }
+        let say = !quiet && !json;
+        if !on_branch && before == Some(commit) && local == Local::Carried {
+            // detached there already: nothing moves, and nothing is logged
+            say_left(&self.left_at(commit)?, json, out)?;
+        } else {
+            let head_ref = self.head_ref.clone();
+            let to = super::super::head::HeadTo::Detached(name.to_owned());
+            let switched = self.heading_to(to, |repo| {
+                repo.switch_to(&head_ref, &current, Some(commit), local)
+            });
+            say_left(&switched?, json, out)?;
+            if say && !on_branch {
+                self.say_left_behind(before, Some(commit))?;
+            }
+        }
+        if say {
+            let mut said = String::new();
+            if on_branch && !forced && self.advises("detachedhead")? {
+                said.push_str(&detach_advice(name));
+            }
+            said.push_str(&self.described("HEAD is now at", commit)?);
+            crate::diagnostics::emit(said.as_bytes())?;
+        }
+        if local == Local::Forced {
+            self.say_given_up(busy, !say)?;
+        }
+        if json {
+            self.say_detached(commit, out)?;
+        }
+        Ok(())
+    }
+
+    /// The name HEAD is detached by, `HEAD` where `rev` is none or `@`,
+    /// and the commit it names, `before` where none is named.
+    fn detached_at<'a>(
+        &self,
+        rev: Option<&'a str>,
+        before: Option<ObjectId>,
+    ) -> Res<(&'a str, ObjectId)> {
         let name = match rev {
             None | Some("@") => "HEAD",
             Some(rev) => rev,
@@ -41,37 +89,7 @@ impl NativeRepo<'_> {
                 None => return Err(settings::fatal(format!("invalid reference: {name}"))),
             },
         };
-        self.clear_cherry_pick()?;
-        if name == "HEAD" && !forced {
-            // as git: HEAD named is where it is, on a branch or not
-            return self.stay(&current, commit, json, quiet, out);
-        }
-        let say = !quiet && !json;
-        if !on_branch && before == Some(commit) {
-            // detached there already: nothing moves, and nothing is logged
-            say_left(&self.left_at(commit)?, json, out)?;
-        } else {
-            let head_ref = self.head_ref.clone();
-            let to = super::super::head::HeadTo::Detached(name.to_owned());
-            let switched =
-                self.heading_to(to, |repo| repo.switch_to(&head_ref, &current, Some(commit)));
-            say_left(&switched?, json, out)?;
-            if say && !on_branch {
-                self.say_left_behind(before, Some(commit))?;
-            }
-        }
-        if say {
-            let mut said = String::new();
-            if on_branch && !forced && self.advises("detachedhead")? {
-                said.push_str(&detach_advice(name));
-            }
-            said.push_str(&self.described("HEAD is now at", commit)?);
-            crate::diagnostics::emit(said.as_bytes())?;
-        }
-        if json {
-            self.say_detached(commit, out)?;
-        }
-        Ok(())
+        Ok((name, commit))
     }
 
     /// `checkout HEAD`: nothing moves; what is left that differs from

@@ -113,7 +113,7 @@ pub use stash::{StashPush, Stashing};
 pub mod status;
 mod switch;
 mod symbolic;
-pub use switch::Create;
+pub use switch::{Create, Local};
 mod task;
 mod tree_edit;
 mod unconfirmed;

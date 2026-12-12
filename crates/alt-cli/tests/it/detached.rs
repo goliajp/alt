@@ -7,6 +7,7 @@ use std::process::Output;
 use crate::like_git::{Pair, alt, git, ok, told};
 
 mod entered;
+mod forced;
 mod guarded;
 mod left;
 mod named;

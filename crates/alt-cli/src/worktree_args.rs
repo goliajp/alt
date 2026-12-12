@@ -75,6 +75,16 @@ pub struct Checkout {
     /// Leave HEAD at the commit named, on no branch
     #[arg(long)]
     pub detach: bool,
+    /// Throw away what is not committed, and files nothing tracks that
+    /// stand where the commit switched to has some
+    #[arg(short = 'f', long = "force", id = "checkout_force")]
+    pub force: bool,
+    /// Report progress; taken, and nothing is reported
+    #[arg(long)]
+    pub progress: bool,
+    /// Report no progress
+    #[arg(long)]
+    pub no_progress: bool,
     /// For a path in conflict, check out the file of the current branch
     #[arg(long, conflicts_with = "theirs")]
     pub ours: bool,

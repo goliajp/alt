@@ -5,7 +5,7 @@ use std::io::Write;
 
 use super::Res;
 use super::worktree::{fatal, report, side};
-use crate::native::{Create, NativeRepo, Restore, Said};
+use crate::native::{Create, Local, NativeRepo, Restore, Said};
 use crate::worktree_args;
 use alt_git_codec::ObjectKind;
 
@@ -65,7 +65,8 @@ fn checkout_new<W: Write>(
         return Err(fatal(&format!("'{start}' is not a commit and {whose}")));
     }
     let over = args.create_over;
-    repo.switch(name, Some(Create::by_checkout(start, over)), said, out)
+    let create = Some(Create::by_checkout(start, over));
+    repo.switch(name, create, local_of(args), said, out)
 }
 
 /// git's refusal of `--detach` beside a branch to make.
@@ -104,7 +105,15 @@ fn checkout_detached<W: Write>(
         let said = format!("git checkout: --detach does not take a path argument '{path}'");
         return Err(fatal(&said));
     }
-    repo.detach(rev, true, said.json, said.quiet, out)
+    repo.detach(rev, (true, local_of(args)), said.json, said.quiet, out)
+}
+
+/// What a checkout does with what is not committed.
+fn local_of(args: &worktree_args::Checkout) -> Local {
+    match args.force {
+        true => Local::Forced,
+        false => Local::Carried,
+    }
 }
 
 /// `alt checkout`: a branch switched to where one name is given that is a
@@ -135,38 +144,15 @@ pub(super) fn checkout<W: Write>(
     if args.detach {
         return checkout_detached(repo, args, said, out);
     }
-    if let ([name], None, true) = (&names[..], side, args.paths.is_empty()) {
-        // `-` is where HEAD was last; with nothing there it is a path
-        if let Some(left) = repo.branch_left()?.filter(|_| name == "-") {
-            return match repo.store_refs_get(&format!("refs/heads/{left}")) {
-                Some(_) => repo.switch(&left, None, said, out),
-                None => repo.detach(Some(&left), false, said.json, said.quiet, out),
-            };
-        }
-        if repo.store_refs_get(&format!("refs/heads/{name}")).is_some() {
-            return repo.switch(name, None, said, out);
-        }
-        // before `--` the name is no path: what is no branch is refused
-        if args.dashed && !repo.names_commit(name)? {
-            return Err(invalid_reference(name));
-        }
-        // a name that is a commit is never a path, though a file has it
-        let named = repo.object_named(name)?.map(|(_, kind)| kind);
-        if args.dashed || matches!(named, Some(ObjectKind::Commit | ObjectKind::Tree)) {
-            return repo.detach(Some(name), false, said.json, said.quiet, out);
-        }
-        if let Some(tracking) = repo.tracked_by_one_remote(name)? {
-            if repo.file_named(name)? {
-                let said = format!(
-                    "fatal: '{name}' could be both a local file and a tracking branch.\n\
-                     Please use -- (and optionally --no-guess) to disambiguate\n"
-                );
-                return Err(crate::native::said::refused(&said, 128));
-            }
-            let start = Some(tracking.as_str());
-            let create = Create::by_checkout(start, false);
-            return repo.switch(name, Some(create), said, out);
-        }
+    // as git: `-f` alone puts back what HEAD has
+    if args.force && names.is_empty() && args.paths.is_empty() {
+        let local = local_of(args);
+        return repo.detach(Some("HEAD"), (false, local), said.json, said.quiet, out);
+    }
+    if let ([name], None, true) = (&names[..], side, args.paths.is_empty())
+        && let Some(done) = checkout_one(repo, args, name, said, out)?
+    {
+        return Ok(done);
     }
     if names.is_empty() && args.paths.is_empty() {
         return Err(fatal("you must specify a branch or path(s) to check out"));
@@ -181,4 +167,54 @@ pub(super) fn checkout<W: Write>(
     };
     let touched = repo.restore(paths, &how)?;
     report(&touched, args.json, out)
+}
+
+/// `alt checkout <name>`, where one name is given and no path: a branch
+/// switched to, HEAD detached at a commit, or a branch made to follow
+/// the one branch of a remote of the name. `None` where the name is to
+/// be taken for a path.
+fn checkout_one<W: Write>(
+    repo: &mut NativeRepo,
+    args: &worktree_args::Checkout,
+    name: &str,
+    said: Said,
+    out: &mut W,
+) -> Res<Option<()>> {
+    let (local, json, quiet) = (local_of(args), said.json, said.quiet);
+    // `-` is where HEAD was last; with nothing there it is a path
+    if let Some(left) = repo.branch_left()?.filter(|_| name == "-") {
+        return match repo.store_refs_get(&format!("refs/heads/{left}")) {
+            Some(_) => repo.switch(&left, None, local, said, out).map(Some),
+            None => repo
+                .detach(Some(&left), (false, local), json, quiet, out)
+                .map(Some),
+        };
+    }
+    if repo.store_refs_get(&format!("refs/heads/{name}")).is_some() {
+        return repo.switch(name, None, local, said, out).map(Some);
+    }
+    // before `--` the name is no path: what is no branch is refused
+    if args.dashed && !repo.names_commit(name)? {
+        return Err(invalid_reference(name));
+    }
+    // a name that is a commit is never a path, though a file has it
+    let named = repo.object_named(name)?.map(|(_, kind)| kind);
+    if args.dashed || matches!(named, Some(ObjectKind::Commit | ObjectKind::Tree)) {
+        return repo
+            .detach(Some(name), (false, local), json, quiet, out)
+            .map(Some);
+    }
+    if let Some(tracking) = repo.tracked_by_one_remote(name)? {
+        if repo.file_named(name)? {
+            let said = format!(
+                "fatal: '{name}' could be both a local file and a tracking branch.\n\
+                 Please use -- (and optionally --no-guess) to disambiguate\n"
+            );
+            return Err(crate::native::said::refused(&said, 128));
+        }
+        let start = Some(tracking.as_str());
+        let create = Create::by_checkout(start, false);
+        return repo.switch(name, Some(create), local, said, out).map(Some);
+    }
+    Ok(None)
 }

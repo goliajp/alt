@@ -148,6 +148,28 @@ impl NativeRepo<'_> {
         Ok((kept, changes))
     }
 
+    /// The entries of the index, refused as git refuses a checkout where
+    /// one is in conflict.
+    pub(super) fn merged_index(&self) -> Res<Vec<WorkEntry>> {
+        let index = self.index()?;
+        if let Some(unmerged) = index.entries.iter().find(|e| e.stage() > 0) {
+            let said = format!(
+                "{}: needs merge\nerror: you need to resolve your current index first\n",
+                unmerged.path
+            );
+            return Err(said::refused(&said, 1));
+        }
+        Ok(index_entries(&index))
+    }
+
+    /// What is left that differs from `commit` where a checkout keeps
+    /// HEAD at it, as a switch there would say it.
+    pub(super) fn left_at(&self, commit: ObjectId) -> Res<Vec<(char, BString)>> {
+        let tree = self.commit_entries(commit)?;
+        let old = self.merged_index()?;
+        Ok(self.carry(&tree, &tree, &old, &SWITCH)?.1)
+    }
+
     /// [`carry`](Self::carry) for a move HEAD makes after another within
     /// one command: the files are still where the first move found them,
     /// so what stands in the way of this one is not looked for here.

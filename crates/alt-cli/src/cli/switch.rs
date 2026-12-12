@@ -7,7 +7,7 @@ use super::Res;
 use super::checkout::{detach_with_branch, invalid_reference};
 use super::worktree::fatal;
 use crate::branch_args;
-use crate::native::{Create, NativeRepo, Said};
+use crate::native::{Create, Local, NativeRepo, Said};
 
 /// `alt switch`: to a branch, made first with `-c`/`-C`, or with
 /// `--detach` to a commit, on no branch.
@@ -38,9 +38,14 @@ pub(super) fn switch<W: Write>(
         quiet: args.quiet && !args.json,
         json: args.json,
     };
+    let local = match (args.force, args.discard_changes) {
+        (true, _) => Local::Forced,
+        (false, true) => Local::Discarded,
+        (false, false) => Local::Carried,
+    };
     if args.detach {
         repo.ensure_may_switch()?;
-        return repo.detach(name, true, said.json, said.quiet, out);
+        return repo.detach(name, (true, local), said.json, said.quiet, out);
     }
     let Some(name) = name else {
         return Err(match create {
@@ -61,7 +66,7 @@ pub(super) fn switch<W: Write>(
             None => {}
         }
     }
-    repo.switch_command(name, create, said, out)
+    repo.switch_command(name, create, local, said, out)
 }
 
 /// git's refusal of a switch to `name`, which names a commit and no

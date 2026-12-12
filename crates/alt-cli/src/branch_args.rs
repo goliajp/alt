@@ -114,6 +114,19 @@ pub struct Switch {
     /// Leave HEAD at the commit named, on no branch
     #[arg(short = 'd', long)]
     pub detach: bool,
+    /// Throw away what is not committed, and files nothing tracks that
+    /// stand where the commit switched to has some
+    #[arg(short = 'f', long = "force", id = "checkout_force")]
+    pub force: bool,
+    /// Throw away what is not committed
+    #[arg(long)]
+    pub discard_changes: bool,
+    /// Report progress; taken, and nothing is reported
+    #[arg(long)]
+    pub progress: bool,
+    /// Report no progress
+    #[arg(long)]
+    pub no_progress: bool,
     /// Print nothing but errors and warnings
     #[arg(short = 'q', long)]
     pub quiet: bool,
