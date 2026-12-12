@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a switch while a merge, a rebase or a revert is under way, in git's words
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/switch.rs
+touched: crates/alt-cli/tests/it/switch_picking.rs
