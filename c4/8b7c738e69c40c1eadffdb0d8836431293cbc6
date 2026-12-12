@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: say what a bisect waits for and the first bad commit it finds as git says them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/bisect.rs
+touched: crates/alt-cli/src/native/bisect/found.rs
+touched: crates/alt-cli/src/native/diff/summary.rs
+touched: crates/alt-cli/src/native/merge/landed.rs
+touched: crates/alt-cli/tests/it/bisect.rs
+touched: crates/alt-cli/tests/it/bisect_like_git.rs
+touched: crates/alt-cli/tests/it/main.rs
