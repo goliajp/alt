@@ -4,7 +4,7 @@ use super::super::super::checkout_recovery::CheckoutIntent;
 use super::super::super::notes::notes_moved;
 use super::super::super::recovery::decode;
 use super::super::super::*;
-use super::{STATE_FILES, STEP, StepRecord, Tracked, read};
+use super::{MESSAGE, STATE_FILES, STEP, StepRecord, Tracked, read};
 
 fn refusal(why: &str) -> Box<dyn std::error::Error> {
     crate::machine::Failure::refusal("precondition_failed", why).into()
@@ -115,24 +115,21 @@ impl NativeRepo<'_> {
             ));
         }
         // each of the four as the step left it: one the step does not tell
-        // of is not there
-        for name in STATE_FILES {
+        // of is not there; the message, where the step tells of it
+        for name in STATE_FILES.into_iter().chain([MESSAGE]) {
             let told = step.state.iter().find(|file| file.name == name);
             let now = self.state_file(name)?;
             let as_left = match told {
                 Some(file) => now == file.after,
-                None => now.is_none(),
+                None => name == MESSAGE || now.is_none(),
             };
             if !as_left {
                 let why = "recovery precondition failed: operation state changed";
                 return Err(refusal(why));
             }
         }
-        if step
-            .state
-            .iter()
-            .any(|file| !STATE_FILES.contains(&file.name.as_str()))
-        {
+        let known = |name: &str| STATE_FILES.contains(&name) || name == MESSAGE;
+        if step.state.iter().any(|file| !known(&file.name)) {
             return Err("corrupt step record".into());
         }
         let (mut back, notes) = self.refs_to_undo(op, &step)?;
@@ -203,7 +200,8 @@ impl NativeRepo<'_> {
             return Err(refusal(why));
         }
         let (step, back, checkout) = self.step_to_undo(op, step)?;
-        let tracked = Tracked::undoing(self.state_files()?, op.id.to_string());
+        let message = self.state_file(MESSAGE)?;
+        let tracked = Tracked::undoing(self.state_files()?, message, op.id.to_string());
         *self.step.borrow_mut() = Some(tracked);
         let undone = self.put_back(op, &step, &back, checkout.as_ref());
         let ended = self.end_step();

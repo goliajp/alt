@@ -17,7 +17,7 @@ use super::super::super::recovery::{canonical_index, encode, hash};
 use super::super::super::*;
 use super::mark::{StateText, StepMark};
 use super::recover::Told;
-use super::{STEP_MARK, net_refs, read};
+use super::{MESSAGE, STEP_MARK, net_refs, read};
 
 mod lone;
 
@@ -205,6 +205,16 @@ impl NativeRepo<'_> {
         checkout: Option<CheckoutIntent>,
     ) -> Res<()> {
         let mut refs = self.refs_back(told)?;
+        // the message as a later mark may have told of it
+        let mut state = mark.before.clone();
+        if let Some(text) = &told.message {
+            state.retain(|file| file.name != MESSAGE);
+            let name = MESSAGE.to_owned();
+            state.push(StateText {
+                name,
+                text: text.clone(),
+            });
+        }
         let said = StepMark {
             version: 1,
             workspace: mark.workspace.clone(),
@@ -212,7 +222,7 @@ impl NativeRepo<'_> {
             begin: Some(begun.id.to_string()),
             inverse_of: None,
             before: Vec::new(),
-            state: mark.before.clone(),
+            state,
             with_effect: checkout.is_some() || !refs.is_empty(),
             gives_up: true,
         };

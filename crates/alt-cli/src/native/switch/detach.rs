@@ -77,11 +77,12 @@ impl NativeRepo<'_> {
     /// Ends, with the record the checkout comes to or at its end where it
     /// comes to none, a pick that waits for its commit, as git gives it up
     /// with the branch it was begun on, and the merge `busy` says is under
-    /// way, as any checkout of git's does.
+    /// way with the message kept for its commit, as any checkout of git's
+    /// does.
     pub(super) fn end_with_checkout(&self, busy: Option<in_progress::OperationKind>) -> Res<()> {
         self.clear_cherry_pick()?;
         match busy {
-            Some(in_progress::OperationKind::Merge) => self.finish_merge(),
+            Some(in_progress::OperationKind::Merge) => self.forget_merge(),
             _ => Ok(()),
         }
     }

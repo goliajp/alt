@@ -46,6 +46,11 @@ const STATE_FILES: [&str; 4] = [
     "REBASE_STATE",
 ];
 
+/// The message kept for the commit of a merge under way. A step tells of
+/// it only where it changes it, so that an older alt, which knows the four
+/// above alone, reads every other step as before.
+const MESSAGE: &str = "MERGE_MSG";
+
 #[derive(alt_json::ToJson, alt_json::FromJson)]
 #[json(deny_unknown_fields)]
 struct StateFile {
@@ -89,6 +94,10 @@ struct StepRecord {
 pub(in crate::native) struct Tracked {
     /// each of the state files when the command began
     before: Vec<Option<String>>,
+    /// the message when the command began
+    message: Option<String>,
+    /// a mark has told of the message as the command found it
+    message_told: bool,
     /// begun in the log before its first record, whatever it plans
     eager: bool,
     inverse_of: Option<String>,
@@ -110,18 +119,33 @@ pub(in crate::native) struct Tracked {
     unfinished: bool,
 }
 
-/// Each state file that was there `before` or is there now, as it was
-/// and as it is.
+/// Each state file with what it was `before` the step, the message too
+/// where that is known.
+fn told_before<'a>(
+    before: &'a [Option<String>],
+    message: Option<&'a Option<String>>,
+) -> impl Iterator<Item = (&'static str, &'a Option<String>)> {
+    let files = STATE_FILES.iter().copied().zip(before);
+    files.chain(message.map(|message| (MESSAGE, message)))
+}
+
+/// Each state file that was there `before` or is there now, and the
+/// message where it changed, as it was and as it is.
 fn state_changes(
     before: &[Option<String>],
+    message: Option<&Option<String>>,
     now: &BTreeMap<String, Option<String>>,
 ) -> Vec<StateFile> {
     let mut state = Vec::new();
-    for (name, before) in STATE_FILES.iter().zip(before) {
-        let after = now.get(*name).unwrap_or(before);
-        if before.is_some() || after.is_some() {
+    for (name, before) in told_before(before, message) {
+        let after = now.get(name).unwrap_or(before);
+        let told = match name {
+            MESSAGE => before != after,
+            _ => before.is_some() || after.is_some(),
+        };
+        if told {
             state.push(StateFile {
-                name: (*name).to_owned(),
+                name: name.to_owned(),
                 before: before.clone(),
                 after: after.clone(),
             });
@@ -220,6 +244,7 @@ impl NativeRepo<'_> {
         let tracked = Tracked {
             eager: eager || before.iter().any(Option::is_some),
             before,
+            message: self.state_file(MESSAGE)?,
             ..Default::default()
         };
         *self.step.borrow_mut() = Some(tracked);
@@ -292,7 +317,7 @@ impl NativeRepo<'_> {
                 abandoned: false,
                 refs: net_refs(&tracked.refs),
                 checkout: net_checkout(tracked.checkouts),
-                state: state_changes(&tracked.before, &tracked.now),
+                state: state_changes(&tracked.before, Some(&tracked.message), &tracked.now),
             },
         )
     }
@@ -369,6 +394,25 @@ mod tests {
             index_after: index.1.to_owned(),
             files: files.iter().map(file).collect(),
         }
+    }
+
+    #[test]
+    fn the_message_is_told_only_where_it_changes() {
+        let before = [Some("m".to_owned()), None, None, None];
+        let kept = Some("message".to_owned());
+        let names = |told: &[StateFile]| told.iter().map(|f| f.name.clone()).collect::<Vec<_>>();
+        let mut now = BTreeMap::new();
+        assert_eq!(
+            names(&state_changes(&before, Some(&kept), &now)),
+            ["MERGE_HEAD"]
+        );
+        now.insert("MERGE_HEAD".to_owned(), None);
+        now.insert(MESSAGE.to_owned(), None);
+        let told = state_changes(&before, Some(&kept), &now);
+        assert_eq!(names(&told), ["MERGE_HEAD", "MERGE_MSG"]);
+        assert_eq!((&told[1].before, &told[1].after), (&kept, &None));
+        // a step that knows nothing of it tells nothing of it
+        assert_eq!(names(&state_changes(&before, None, &now)), ["MERGE_HEAD"]);
     }
 
     #[test]

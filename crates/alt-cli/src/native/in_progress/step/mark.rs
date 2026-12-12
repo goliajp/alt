@@ -12,7 +12,7 @@
 
 use super::super::super::recovery::{WorkspaceIdentity, decode, durable_write, encode};
 use super::super::super::*;
-use super::{STATE_FILES, Tracked};
+use super::{MESSAGE, STATE_FILES, Tracked};
 
 pub(in crate::native) const STEP_MARK: u8 = 0x37;
 
@@ -35,7 +35,8 @@ pub(super) struct StepMark {
     pub(super) begin: Option<String>,
     /// the step an undo takes back, in the mark it begins with
     pub(super) inverse_of: Option<String>,
-    /// each state file as the step found it, in the mark it begins with
+    /// each state file as the step found it, in the mark it begins with;
+    /// the message, in the first mark that tells what it becomes
     pub(super) before: Vec<StateText>,
     /// what state files become
     pub(super) state: Vec<StateText>,
@@ -66,9 +67,14 @@ pub(in crate::native) fn mark_said(op: &alt_oplog::Op) -> Res<MarkSaid> {
 
 impl Tracked {
     /// A step that takes the step `inverse_of` back.
-    pub(super) fn undoing(before: Vec<Option<String>>, inverse_of: String) -> Self {
+    pub(super) fn undoing(
+        before: Vec<Option<String>>,
+        message: Option<String>,
+        inverse_of: String,
+    ) -> Self {
         Tracked {
             before,
+            message,
             eager: true,
             inverse_of: Some(inverse_of),
             ..Default::default()
@@ -81,8 +87,13 @@ impl Tracked {
         if let Some(planned) = planned.rev().find(|p| p.name == name) {
             return &planned.text;
         }
-        let at = STATE_FILES.iter().position(|known| *known == name);
-        let before = &self.before[at.expect("a state file")];
+        let before = match name {
+            MESSAGE => &self.message,
+            _ => {
+                let at = STATE_FILES.iter().position(|known| *known == name);
+                &self.before[at.expect("a state file")]
+            }
+        };
         self.now.get(name).unwrap_or(before)
     }
 
@@ -128,16 +139,26 @@ impl NativeRepo<'_> {
 
     fn write_mark(&mut self, state: Vec<StateText>, with_effect: bool) -> Res<()> {
         let (begin, inverse_of, before) = {
-            let step = self.step.borrow();
-            let tracked = step.as_ref().expect("a command kept track of");
+            let mut step = self.step.borrow_mut();
+            let tracked = step.as_mut().expect("a command kept track of");
             let before = STATE_FILES.iter().zip(&tracked.before);
             let before = before.map(|(name, text)| StateText {
                 name: (*name).to_owned(),
                 text: text.clone(),
             });
+            let tells = !tracked.message_told && state.iter().any(|file| file.name == MESSAGE);
+            tracked.message_told |= tells;
+            let message = tells.then(|| StateText {
+                name: MESSAGE.to_owned(),
+                text: tracked.message.clone(),
+            });
             match tracked.begin {
-                Some(begin) => (Some(begin.to_string()), None, Vec::new()),
-                None => (None, tracked.inverse_of.clone(), before.collect()),
+                Some(begin) => (Some(begin.to_string()), None, message.into_iter().collect()),
+                None => (
+                    None,
+                    tracked.inverse_of.clone(),
+                    before.chain(message).collect(),
+                ),
             }
         };
         let first = begin.is_none();

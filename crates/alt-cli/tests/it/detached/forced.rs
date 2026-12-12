@@ -37,6 +37,12 @@ fn dirty(pair: &Pair) {
     pair.write("u", "untracked\n");
 }
 
+/// Whether alt and git each keep the message of a merge.
+fn messages(pair: &Pair) -> [bool; 2] {
+    let alt = pair.alt.join(".alt/MERGE_MSG").exists();
+    [alt, pair.git.join(".git/MERGE_MSG").exists()]
+}
+
 /// The index, the files, the branches, the short status and the last
 /// line of HEAD's log are the same in both.
 fn same_after(pair: &Pair, args: &[&str]) {
@@ -164,6 +170,9 @@ fn a_forced_checkout_gives_up_a_merge_a_pick_or_a_revert() {
         pair.exact(args, 0);
         pair.assert_same_state();
         pair.same(&["status", "--short"]);
+        if stop[0] == "merge" {
+            assert_eq!(messages(&pair), [false; 2], "{args:?}");
+        }
         if args[2] != "main" {
             assert_eq!(last_logged(&pair.alt), last_logged(&pair.git), "{stop:?}");
         }
@@ -219,14 +228,18 @@ fn a_checkout_without_force_ends_a_merge_once_nothing_is_in_conflict() {
         let pair = stopped(&["merge", "side"]);
         assert_eq!(pair.exact(args, 1), "a: needs merge\n", "{args:?}");
         same_after(&pair, args);
+        assert_eq!(messages(&pair), [true; 2], "{args:?}");
     }
     // a resolved, the checkout is done and the merge is no longer under way
     for args in moves {
         let pair = stopped(&["merge", "side"]);
         pair.write("a", "2\n");
         pair.both(&["add", "a"]);
+        assert_eq!(messages(&pair), [true; 2], "{args:?}");
         pair.exact(args, 0);
         same_after(&pair, args);
+        // the message of the merge goes with it
+        assert_eq!(messages(&pair), [false; 2], "{args:?}");
         let (a, g) = pair.run(&["merge", "--abort"]);
         assert_eq!(a.status.code(), g.status.code(), "{args:?}");
     }
