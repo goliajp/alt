@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: a checkout that ends a merge is a step, so that an undo brings the merge back
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/prepare.rs
+touched: crates/alt-cli/src/native/switch.rs
+touched: crates/alt-cli/src/native/switch/detach.rs
+touched: crates/alt-cli/tests/it/step_undo.rs
