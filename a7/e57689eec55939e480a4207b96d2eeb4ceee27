@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: log the checkouts of a bisect as git does
+author-type: human
+author: doracawl
+touched: crates/alt-repo/src/reflog.rs
+touched: crates/alt-repo/src/reflog/bisected.rs
+touched: crates/alt-repo/src/reflog/derived.rs
