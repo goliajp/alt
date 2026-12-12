@@ -6,6 +6,34 @@ use super::super::*;
 use super::Picked;
 use super::state::{RebaseState, Step};
 
+/// The verbs the log of a rebase tells a commit `--continue` makes, and
+/// the move back to the branch of one given up, by.
+pub(super) const CONTINUED: &str = "rebase-continue";
+pub(super) const ABORTED: &str = "rebase-abort";
+
+/// What a commit the rebase makes is recorded as: dated afresh or not,
+/// and the verb its log tells it by.
+#[derive(Clone, Copy)]
+pub(super) struct Made {
+    pub(super) fresh_date: bool,
+    pub(super) verb: &'static str,
+}
+
+impl Made {
+    /// A commit of a step the rebase makes as it goes.
+    pub(super) fn step(fresh_date: bool) -> Made {
+        let verb = "rebase";
+        Made { fresh_date, verb }
+    }
+
+    /// The commit `--continue` makes of what is staged where the rebase
+    /// stopped, which git logs as `rebase (continue)`.
+    pub(super) fn continued(fresh_date: bool) -> Made {
+        let verb = CONTINUED;
+        Made { fresh_date, verb }
+    }
+}
+
 impl NativeRepo<'_> {
     /// Runs `step`, the first of those `state` had left. `Some` where the
     /// rebase stops at it, with whether it stopped on a conflict.
@@ -89,7 +117,7 @@ impl NativeRepo<'_> {
             Picked::Clean(tree) => {
                 // that the step is done holds with its commit
                 self.save_rebase_state(state)?;
-                self.apply_step(action, commit, tree, state.fresh_dates)?;
+                self.apply_step(action, commit, tree, Made::step(state.fresh_dates))?;
             }
         }
         Ok(None)
@@ -141,7 +169,7 @@ impl NativeRepo<'_> {
         let old = index_entries(&self.index()?);
         self.checkout(&old, &entries)?;
         self.save_rebase_state(state)?;
-        self.record_merge_again(commit, theirs, tree, state.fresh_dates)?;
+        self.record_merge_again(commit, theirs, tree, Made::step(state.fresh_dates))?;
         Ok(None)
     }
 
@@ -152,18 +180,11 @@ impl NativeRepo<'_> {
         commit: ObjectId,
         theirs: ObjectId,
         tree: ObjectId,
-        fresh_date: bool,
+        made: Made,
     ) -> Res<()> {
         let head = self.rebase_head()?;
         let merge = self.read_commit_parts(commit)?;
         let parents = [head, theirs];
-        self.record_replayed(
-            tree,
-            &parents,
-            &merge.author,
-            &merge.message,
-            commit,
-            fresh_date,
-        )
+        self.record_replayed(tree, &parents, &merge.author, &merge.message, commit, made)
     }
 }

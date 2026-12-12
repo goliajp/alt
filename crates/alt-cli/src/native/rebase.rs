@@ -21,6 +21,7 @@ mod state;
 mod steps;
 pub(super) use state::RebaseState;
 use state::Step;
+use steps::Made;
 
 enum Picked {
     Clean(ObjectId),
@@ -167,7 +168,7 @@ impl NativeRepo<'_> {
         action: Action,
         commit: ObjectId,
         tree: ObjectId,
-        fresh_date: bool,
+        made: Made,
     ) -> Res<()> {
         let head = self.rebase_head()?;
         let theirs = self.read_commit_parts(commit)?;
@@ -186,13 +187,13 @@ impl NativeRepo<'_> {
             (vec![head], theirs.author, message)
         };
         let from = if action.melds() { head } else { commit };
-        self.record_replayed(tree, &parents, &author_line, &message, from, fresh_date)
+        self.record_replayed(tree, &parents, &author_line, &message, from, made)
     }
 
-    /// Records a commit the rebase makes on the scratch ref: by the
-    /// author of `author_line`, as of now with `fresh_date`, committed by
-    /// whoever rebases. The note of `from`, the commit it stands for,
-    /// goes with it.
+    /// Records a commit the rebase makes on the scratch ref, as `made`
+    /// says: by the author of `author_line`, as of now where it is dated
+    /// afresh, committed by whoever rebases. The note of `from`, the
+    /// commit it stands for, goes with it.
     fn record_replayed(
         &mut self,
         tree: ObjectId,
@@ -200,12 +201,14 @@ impl NativeRepo<'_> {
         author_line: &str,
         message: &str,
         from: ObjectId,
-        fresh_date: bool,
+        made: Made,
     ) -> Res<()> {
         let head = self.rebase_head()?;
         let moment = self.moment();
         let mut author = parse_sig(author_line)?;
-        if fresh_date && let Some((when, tz)) = moment.split_once(' ') {
+        if made.fresh_date
+            && let Some((when, tz)) = moment.split_once(' ')
+        {
             (author.when, author.tz) = (when.parse()?, tz);
         }
         let me = self.committer()?;
@@ -221,7 +224,7 @@ impl NativeRepo<'_> {
             },
             &scratch,
             Some(head),
-            "rebase",
+            made.verb,
             &MetaInput {
                 carry_from: Some(from),
                 ..Default::default()

@@ -225,6 +225,7 @@ mod quiet_switch;
 mod read_json;
 mod readers;
 mod rebase;
+mod rebase_logged;
 mod rebase_merges;
 mod rebase_merges_base;
 mod recovery_checked;

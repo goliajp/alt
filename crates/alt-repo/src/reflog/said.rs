@@ -109,6 +109,11 @@ impl Repository {
                 let to = to.as_deref().unwrap_or_default();
                 format!("rebase (finish): returning to {to}")
             }
+            ("rebase-abort", _, Some(_)) => {
+                let to = to.as_deref().unwrap_or_default();
+                format!("rebase (abort): returning to {to}")
+            }
+            ("rebase-continue", ..) => return with_subject("rebase (continue)"),
             ("rebase", ..) => match onto {
                 Some(onto) => format!("rebase (finish): {name} onto {onto}"),
                 None => return with_subject("rebase (pick)"),

@@ -5,6 +5,7 @@ use super::super::in_progress::{Entry, Sequence, Stands};
 use super::super::sequence_editor::Action;
 use super::super::*;
 use super::RebaseState;
+use super::steps::{ABORTED, Made};
 
 impl NativeRepo<'_> {
     /// The rebase under way with what it remembers, once `entry` may go
@@ -50,19 +51,21 @@ impl NativeRepo<'_> {
             }
             state.current = None;
             self.save_rebase_state(&state)?;
-            self.apply_step(action, commit, tree, state.fresh_dates)?;
+            self.apply_step(action, commit, tree, Made::continued(state.fresh_dates))?;
         } else if let Some((commit, theirs)) = state.merging {
             let tree = self.staged_tree(Some(head_tree))?;
             state.merging = None;
             self.save_rebase_state(&state)?;
-            self.record_merge_again(commit, theirs, tree, state.fresh_dates)?;
+            let made = Made::continued(state.fresh_dates);
+            self.record_merge_again(commit, theirs, tree, made)?;
         } else if let Some((_, commit)) = state.concluded
             && staged
         {
             let tree = self.staged_tree(Some(head_tree))?;
             state.concluded = None;
             self.save_rebase_state(&state)?;
-            self.apply_step(Action::Pick, commit, tree, state.fresh_dates)?;
+            let made = Made::continued(state.fresh_dates);
+            self.apply_step(Action::Pick, commit, tree, made)?;
         }
         // what a step that follows stages is not taken for what was
         // staged after the commit of the user, should it be cut short
@@ -120,7 +123,7 @@ impl NativeRepo<'_> {
         };
         let still = "the rebase is still in progress: `alt rebase --quit` leaves it with the \
                      index and the files as they are";
-        let reset = self.reset_hard_with(state.orig, "rebase", &moved);
+        let reset = self.reset_hard_with(state.orig, ABORTED, &moved);
         reset.map_err(|refused| said::hinted(refused, still))?;
         self.settle_state()?;
         self.forget_step_refused()?;
