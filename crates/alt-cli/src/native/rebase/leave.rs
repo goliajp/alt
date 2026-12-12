@@ -94,8 +94,10 @@ impl NativeRepo<'_> {
             && state.concluded.is_none()
             && let Some(refused) = self.step_refused_here(&state)?
         {
-            // the steps before it that the state still lists made no commit
-            state.todo.remove(refused);
+            // the steps before it that the state still lists made no commit;
+            // git lists the one refused among those done
+            let refused = state.todo.remove(refused);
+            state.done.push(refused);
         }
         (state.current, state.merging, state.ran) = (None, None, false);
         state.concluded = None;

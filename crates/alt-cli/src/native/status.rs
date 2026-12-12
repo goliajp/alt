@@ -144,7 +144,8 @@ impl NativeRepo<'_> {
             View::Short => return self.status_porcelain(out, prefix, &st, &conflicts),
             View::Long | View::Json | View::Hinted | View::PorcelainV2 => {}
         }
-        self.say_head(detached, (branch.as_str(), view), out)?;
+        let unmerged = !conflicts.is_empty();
+        self.say_head(detached, (branch.as_str(), view, unmerged), out)?;
         let quote = settings.get_bool("core", None, "quotepath").transpose()?;
         let renamed = self.renamed_among(&st)?;
         let shown = Shown {

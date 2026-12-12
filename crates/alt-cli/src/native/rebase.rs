@@ -91,6 +91,7 @@ impl NativeRepo<'_> {
             onto,
             current: None,
             todo,
+            done: Vec::new(),
             fresh_dates: args.reset_author_date,
             ran: false,
             labels: Vec::new(),
@@ -115,6 +116,7 @@ impl NativeRepo<'_> {
         self.forget_step_refused()?;
         while !state.todo.is_empty() {
             let step = state.todo.remove(0);
+            state.done.push(step.clone());
             if let Some(stopped) = self.step(&mut state, step, json, out)? {
                 return Ok(stopped);
             }

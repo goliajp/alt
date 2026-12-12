@@ -1,7 +1,8 @@
-//! A rebase this build stopped on a conflict, of a detached HEAD, before
-//! an older build: the state names the detached HEAD in a line the older
-//! build does not know; it refuses to read the state, writes nothing of
-//! it, and this build goes on with the rebase.
+//! A rebase this build stopped on a conflict, of a branch and of a
+//! detached HEAD, before an older build: the state now lists the steps
+//! done, and names a detached HEAD, in lines the older build does not
+//! know; it refuses to read the state, writes nothing of it, and this
+//! build goes on with the rebase.
 
 use std::fs;
 
@@ -47,6 +48,22 @@ fn by_old(repo: &std::path::Path) -> Vec<(Option<i32>, String, Vec<String>)> {
         found.push((code, said, changed(&before, &stored(repo))));
     }
     found
+}
+
+#[test]
+#[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
+fn an_older_build_refuses_a_rebase_of_a_branch_this_build_stopped() {
+    let tmp = crate::scene::Scene::new();
+    let repo = tmp.path();
+    stopped(repo, false);
+    let read = read_by_new(repo);
+    let found = by_old(repo);
+    assert_eq!(found, Vec::new(), "{found:#?}");
+    assert_eq!(read_by_new(repo), read);
+    fs::write(repo.join("a"), "x\n").unwrap();
+    ok(run(&new_bin(), repo, &["add", "a"]));
+    ok(run(&new_bin(), repo, &["rebase", "--continue"]));
+    ok(run(&new_bin(), repo, &["verify"]));
 }
 
 #[test]

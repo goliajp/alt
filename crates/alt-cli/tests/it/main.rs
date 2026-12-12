@@ -229,6 +229,7 @@ mod rebase;
 mod rebase_logged;
 mod rebase_merges;
 mod rebase_merges_base;
+mod rebase_status;
 mod recovery_checked;
 mod reflog;
 mod reflog_kept;

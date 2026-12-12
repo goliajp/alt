@@ -24,6 +24,8 @@ pub(in crate::native) struct RebaseState {
     pub(in crate::native) current: Option<(Action, ObjectId)>,
     /// Steps still to run, in order.
     pub(in crate::native) todo: Vec<Step>,
+    /// The steps begun so far, in order, as git lists the commands done.
+    pub(in crate::native) done: Vec<Step>,
     /// Each commit replayed is authored at the moment it is replayed.
     pub(super) fresh_dates: bool,
     /// It stopped for a shell command to be run, and has not gone on.
@@ -77,6 +79,9 @@ impl RebaseState {
         }
         if let Some((commit, brought)) = self.merging {
             text.push_str(&format!("merging {commit} {brought}\n"));
+        }
+        for step in &self.done {
+            text.push_str(&format!("did {}\n", listed(step)));
         }
         for step in &self.todo {
             text.push_str(&format!("todo {}\n", listed(step)));
@@ -136,7 +141,7 @@ impl NativeRepo<'_> {
         let corrupt = || "corrupt REBASE_STATE";
         let oid = |v: &str| v.parse::<ObjectId>().map_err(|_| corrupt());
         let (mut branch, mut orig, mut onto, mut current) = (None, None, None, None);
-        let (mut todo, mut detached) = (Vec::new(), None);
+        let (mut todo, mut done, mut detached) = (Vec::new(), Vec::new(), None);
         let (mut recovery, mut fresh_dates, mut ran) = (None, false, false);
         let (mut labels, mut merging, mut concluded) = (Vec::new(), None, None);
         for line in text.lines() {
@@ -163,6 +168,7 @@ impl NativeRepo<'_> {
                     merging = Some((oid(commit)?, oid(brought)?));
                 }
                 "todo" => todo.push(parse_todo_line(value, &oid)?),
+                "did" => done.push(parse_todo_line(value, &oid)?),
                 _ => return Err(corrupt().into()),
             }
         }
@@ -174,6 +180,7 @@ impl NativeRepo<'_> {
             onto: onto.ok_or_else(corrupt)?,
             current,
             todo,
+            done,
             fresh_dates,
             ran,
             labels,

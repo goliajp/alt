@@ -171,7 +171,6 @@ fn sides() -> Pair {
 }
 
 #[test]
-#[ignore = "git's status names the steps a rebase has done, which the rebase state does not keep"]
 fn in_progress_reads_of_a_rebase() {
     let pair = sides();
     let (a, g) = pair.run(&["rebase", "main"]);
