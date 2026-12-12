@@ -11,6 +11,7 @@ mod left;
 mod named;
 mod ops;
 mod refused;
+mod sequences;
 mod served;
 mod tasks;
 mod workspaces;

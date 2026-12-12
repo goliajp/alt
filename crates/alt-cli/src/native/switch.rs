@@ -180,7 +180,12 @@ impl NativeRepo<'_> {
 
     /// git's lines of how the branch switched to, at `ours`, stands
     /// beside its `upstream`.
-    fn say_beside(&self, upstream: &str, ours: ObjectId, out: &mut impl Write) -> Res<()> {
+    pub(in crate::native) fn say_beside(
+        &self,
+        upstream: &str,
+        ours: ObjectId,
+        out: &mut impl Write,
+    ) -> Res<()> {
         let counted = super::branch::Counted {
             of_status: true,
             in_full: true,

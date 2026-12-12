@@ -163,3 +163,42 @@ fn an_older_build_neither_misreads_nor_writes_a_head_this_build_detached() {
     refused_by_old(repo, &["commit", "-m", "x"]);
     ok(run(&new, repo, &["verify"]));
 }
+
+/// A bisect this build began on a HEAD detached with no record of a
+/// name, as an import leaves one: the older build keeps it as the branch
+/// the bisect goes back to, which it cannot find, and refuses the reset
+/// before anything is written; this build then goes back to the commit.
+#[test]
+#[ignore = "run with ALT_OLD_BIN set to an alt built from the base branch"]
+fn an_older_build_does_not_end_a_bisect_this_build_began_on_a_detached_head() {
+    let tmp = crate::scene::Scene::new();
+    let (up, repo) = (tmp.path().join("up"), tmp.path().join("repo"));
+    let (old, new) = (old_bin(), new_bin());
+    fs::create_dir_all(&up).unwrap();
+    let git = |args: &[&str]| crate::like_git::ok(crate::like_git::git(&up, args));
+    git(&["init", "-q", "."]);
+    for i in 1..=4 {
+        fs::write(up.join("a"), format!("{i}\n")).unwrap();
+        git(&["add", "a"]);
+        git(&["commit", "-q", "-m", &format!("c{i}")]);
+    }
+    git(&["checkout", "-q", "HEAD~1"]);
+    let began = git(&["rev-parse", "HEAD"]);
+    ok(run(&new, &up, &["import", repo.to_str().unwrap()]));
+    ok(run(&new, &repo, &["bisect", "start", "main", "main~3"]));
+    let read = read_by_new(&repo);
+
+    let before = stored(&repo);
+    let (code, said, request) = ended(&old, &repo, &["bisect", "reset"]);
+    let gone = "fatal: bisect reset: the branch is gone\n";
+    assert_eq!((code, said.as_str()), (Some(75), gone));
+    let left = changed(&before, &stored(&repo));
+    assert_eq!(left, answered(&request.unwrap(), true));
+    assert_eq!(read_by_new(&repo), read);
+
+    ok(run(&new, &repo, &["bisect", "reset"]));
+    assert_eq!(ok(run(&new, &repo, &["rev-parse", "HEAD"])), began);
+    let status = ok(run(&new, &repo, &["status"]));
+    assert!(status.starts_with("HEAD detached at "), "{status}");
+    ok(run(&new, &repo, &["verify"]));
+}

@@ -129,7 +129,7 @@ impl NativeRepo<'_> {
 
     /// `<what> <short id> <subject>`, as git describes a commit HEAD is
     /// at or was at.
-    fn described(&self, what: &str, commit: ObjectId) -> Res<String> {
+    pub(in crate::native) fn described(&self, what: &str, commit: ObjectId) -> Res<String> {
         let short = self.store.odb.abbrev()?.of(&commit)?;
         let dots = match std::env::var("GIT_PRINT_SHA1_ELLIPSIS").as_deref() {
             Ok("yes") => "...",

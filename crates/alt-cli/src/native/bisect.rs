@@ -1,10 +1,11 @@
 //! `alt bisect`: binary search for the commit that introduced a change, as
 //! git does. While it runs, the workspace HEAD points at a scratch ref on the
-//! commit being tested; `reset` puts HEAD back on the branch.
+//! commit being tested; `reset` puts HEAD back where it was.
 
 use super::checkout_recovery::CheckoutIntent;
 use super::*;
 
+mod reset;
 mod run;
 mod state;
 pub(super) use state::BisectState;
@@ -33,16 +34,18 @@ impl NativeRepo<'_> {
         self.ensure_no_merge_in_progress("bisect start")?;
         self.ensure_clean("bisect start")?;
         let branch = self.head_branch()?;
-        if !branch.starts_with("refs/heads/") {
-            return Err("bisect start: HEAD is not on a branch".into());
-        }
         let tip = self
             .store
             .refs
             .resolve(&branch)?
             .ok_or("bisect start: the branch has no commits yet")?;
+        // a detached HEAD is kept by its commit, as git's BISECT_START has it
+        let detached = branch == self.head_ref;
         let state = BisectState {
-            branch: branch.clone(),
+            branch: match detached {
+                true => tip.to_string(),
+                false => branch.clone(),
+            },
             bad: bad.map(|r| self.rev(r)).transpose()?,
             good: good.iter().map(|g| self.rev(g)).collect::<Res<_>>()?,
             ..Default::default()
@@ -64,7 +67,10 @@ impl NativeRepo<'_> {
                 },
                 RefChange {
                     name: head_ref,
-                    old: Some(RefTarget::Symbolic(branch)),
+                    old: Some(match detached {
+                        true => RefTarget::Oid(tip),
+                        false => RefTarget::Symbolic(branch),
+                    }),
                     new: Some(RefTarget::Symbolic(scratch)),
                 },
             ],
@@ -121,47 +127,6 @@ impl NativeRepo<'_> {
         let looked = looked.map_err(|refused| said::hinted(refused, still))?;
         self.save_bisect_state(&state)?;
         self.bisect_step(&state, next, looked, out)
-    }
-
-    /// `alt bisect reset`: end the session and put HEAD back on the branch.
-    pub fn bisect_reset(&mut self, out: &mut impl Write) -> Res<()> {
-        let state = self
-            .bisect_state()?
-            .ok_or("bisect reset: no bisect in progress")?;
-        let at = self.bisect_head()?;
-        self.ensure_clean("bisect reset")?;
-        let tip = self
-            .store
-            .refs
-            .resolve(&state.branch)?
-            .ok_or("bisect reset: the branch is gone")?;
-        let old = self.commit_entries(at)?;
-        let target = self.commit_entries(tip)?;
-        self.checkout(&old, &target)?;
-        let scratch = self.bisect_ref();
-        let head_ref = self.head_ref.clone();
-        self.commit_refs(
-            "bisect",
-            &[
-                RefChange {
-                    name: head_ref,
-                    old: Some(RefTarget::Symbolic(scratch.clone())),
-                    new: Some(RefTarget::Symbolic(state.branch.clone())),
-                },
-                RefChange {
-                    name: scratch,
-                    old: Some(RefTarget::Oid(at)),
-                    new: None,
-                },
-            ],
-        )?;
-        crate::durable::remove_file(self.bisect_state_path())?;
-        let short = state
-            .branch
-            .strip_prefix("refs/heads/")
-            .unwrap_or(&state.branch);
-        writeln!(out, "Switched to branch '{short}'")?;
-        Ok(())
     }
 
     /// Makes the checkout `looked` of `commit`, which is to be tested,
