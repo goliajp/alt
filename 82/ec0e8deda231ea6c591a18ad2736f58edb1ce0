@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: name a detached head being rebased by where it was checked out, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/branch/head.rs
