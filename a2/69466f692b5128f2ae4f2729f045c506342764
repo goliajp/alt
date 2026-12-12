@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: log each step of a rebase by its word, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/rebase/run.rs
+touched: crates/alt-cli/src/native/rebase/steps.rs
+touched: crates/alt-cli/tests/it/rebase_logged.rs
+touched: crates/alt-repo/src/reflog/said.rs
