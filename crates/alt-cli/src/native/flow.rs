@@ -248,7 +248,7 @@ impl NativeRepo<'_> {
         ];
         let (topic, target) = (&flow.branch, &flow.target);
         let said = format!(
-            "Merged '{topic}' into '{target}' and back-merged into '{back_ref}', deleted '{topic}'"
+            "Merged '{topic}' into '{target}' and back-merged into '{back}', deleted '{topic}'"
         );
         tag::finished(out, json, fields, tag, &said)
     }

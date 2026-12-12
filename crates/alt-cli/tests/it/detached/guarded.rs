@@ -170,8 +170,8 @@ fn a_release_or_hotfix_finish_from_a_detached_head_says_what_it_leaves_as_git_do
             let git_said = theirs.2.strip_suffix(switched).unwrap();
             assert_eq!((code, said.as_str()), (theirs.0, git_said), "{at} {made}");
             let merged = format!(
-                "Merged '{topic}' into 'main' and back-merged into \
-                 'refs/heads/develop', deleted '{topic}'\n"
+                "Merged '{topic}' into 'main' and back-merged into 'develop', \
+                 deleted '{topic}'\n"
             );
             assert_eq!(out, merged);
             let head = ok(alt(&pair.alt, &["symbolic-ref", "HEAD"]));
