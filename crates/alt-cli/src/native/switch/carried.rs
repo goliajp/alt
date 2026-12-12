@@ -162,6 +162,36 @@ impl NativeRepo<'_> {
         Ok(index_entries(&index))
     }
 
+    /// Refuses, as git does, a checkout that carries what is not
+    /// committed from an index with paths in conflict, each of which it
+    /// names on stdout but in JSON.
+    pub(super) fn ensure_resolved(
+        &self,
+        local: Local,
+        json: bool,
+        out: &mut impl Write,
+    ) -> Res<()> {
+        if local != Local::Carried {
+            return Ok(());
+        }
+        let index = self.index()?;
+        let mut unmerged: Vec<&BString> = index
+            .entries
+            .iter()
+            .filter(|e| e.stage() > 0)
+            .map(|e| &e.path)
+            .collect();
+        if unmerged.is_empty() {
+            return Ok(());
+        }
+        unmerged.dedup();
+        for path in unmerged.iter().filter(|_| !json) {
+            writeln!(out, "{path}: needs merge")?;
+        }
+        let said = "error: you need to resolve your current index first\n";
+        Err(said::refused(said, 1))
+    }
+
     /// What is left that differs from `commit` where a checkout keeps
     /// HEAD at it, as a switch there would say it.
     pub(super) fn left_at(&self, commit: ObjectId) -> Res<Vec<(char, BString)>> {

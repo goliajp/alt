@@ -123,12 +123,14 @@ impl NativeRepo<'_> {
     ) -> Res<()> {
         let json = said.json;
         let full = format!("refs/heads/{name}");
-        // as git: what is under way is checked out of by force alone
-        if local != Local::Forced {
+        let busy = self.operation_kind()?;
+        // as git: what is under way is checked out of by force alone, but
+        // for a merge, which any checkout ends
+        if local != Local::Forced && busy != Some(in_progress::OperationKind::Merge) {
             self.ensure_no_merge_in_progress("switch")?;
         }
         self.ensure_may_switch_to(name, &full, create.is_some_and(|c| !c.over))?;
-        let busy = self.operation_kind()?;
+        self.ensure_resolved(local, json, out)?;
         // as git: a pick that waits for its commit is given up with the
         // branch it was begun on
         self.clear_cherry_pick()?;
@@ -139,6 +141,7 @@ impl NativeRepo<'_> {
         let upstream = self.upstream_ref(name)?.filter(|_| there);
         let at = (name, full.as_str(), current.as_str());
         let ((result, human), follows) = self.switch_moved(at, create, local, json, out)?;
+        self.end_merge(busy)?;
         if current == self.head_ref && !said.quiet && !json {
             self.say_left_behind(before, self.store.refs.resolve(&full)?)?;
         }

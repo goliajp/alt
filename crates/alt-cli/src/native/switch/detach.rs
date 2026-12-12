@@ -26,13 +26,15 @@ impl NativeRepo<'_> {
         let before = self.store.refs.resolve(&current)?;
         let (name, commit) = self.detached_at(rev, before)?;
         let busy = self.operation_kind()?;
+        self.ensure_resolved(local, json, out)?;
         self.clear_cherry_pick()?;
         if name == "HEAD" && !forced {
             // as git: HEAD named is where it is, on a branch or not
             if local != Local::Carried {
                 self.switch_to(&current, &current, None, local)?;
             }
-            return self.stay(&current, commit, json, quiet, out);
+            self.stay(&current, commit, json, quiet, out)?;
+            return self.end_merge(busy);
         }
         let say = !quiet && !json;
         if !on_branch && before == Some(commit) && local == Local::Carried {
@@ -50,12 +52,7 @@ impl NativeRepo<'_> {
             }
         }
         if say {
-            let mut said = String::new();
-            if on_branch && !forced && self.advises("detachedhead")? {
-                said.push_str(&detach_advice(name));
-            }
-            said.push_str(&self.described("HEAD is now at", commit)?);
-            crate::diagnostics::emit(said.as_bytes())?;
+            self.say_now_at(name, commit, on_branch && !forced)?;
         }
         if local == Local::Forced {
             self.say_given_up(busy, !say)?;
@@ -63,7 +60,27 @@ impl NativeRepo<'_> {
         if json {
             self.say_detached(commit, out)?;
         }
-        Ok(())
+        self.end_merge(busy)
+    }
+
+    /// git's `HEAD is now at`, after its advice on a detached HEAD where
+    /// `advised` and the advice is not turned off.
+    fn say_now_at(&self, name: &str, commit: ObjectId, advised: bool) -> Res<()> {
+        let mut said = String::new();
+        if advised && self.advises("detachedhead")? {
+            said.push_str(&detach_advice(name));
+        }
+        said.push_str(&self.described("HEAD is now at", commit)?);
+        Ok(crate::diagnostics::emit(said.as_bytes())?)
+    }
+
+    /// Ends the merge `busy` says is under way, as any checkout of git's
+    /// does; `-f` has ended it already.
+    pub(super) fn end_merge(&self, busy: Option<in_progress::OperationKind>) -> Res<()> {
+        match busy {
+            Some(in_progress::OperationKind::Merge) => self.finish_merge(),
+            _ => Ok(()),
+        }
     }
 
     /// The name HEAD is detached by, `HEAD` where `rev` is none or `@`,

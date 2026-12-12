@@ -1,6 +1,7 @@
 //! `checkout -f` and `switch -f` / `--discard-changes` beside git's: what
 //! is not committed is thrown away, to a branch or to a detached HEAD,
-//! and what a merge, a cherry-pick, a revert or a rebase stopped on.
+//! and what a merge, a cherry-pick, a revert or a rebase stopped on; and
+//! a checkout without it while a merge is under way.
 
 use super::last_logged;
 use crate::like_git::{Pair, alt, ok};
@@ -201,5 +202,32 @@ fn a_forced_switch_is_refused_while_anything_is_under_way() {
         let before = ok(alt(&pair.alt, &["status", "--short"]));
         pair.exact(args, 128);
         assert_eq!(ok(alt(&pair.alt, &["status", "--short"])), before);
+    }
+}
+
+#[test]
+fn a_checkout_without_force_ends_a_merge_once_nothing_is_in_conflict() {
+    // with a in conflict each is refused, and names it on stdout
+    let moves: [&[&str]; 5] = [
+        &["checkout", "side"],
+        &["checkout", "-q", "side"],
+        &["checkout", "--detach", "v1"],
+        &["checkout", "v1"],
+        &["checkout", "HEAD"],
+    ];
+    for args in moves {
+        let pair = stopped(&["merge", "side"]);
+        assert_eq!(pair.exact(args, 1), "a: needs merge\n", "{args:?}");
+        same_after(&pair, args);
+    }
+    // a resolved, the checkout is done and the merge is no longer under way
+    for args in moves {
+        let pair = stopped(&["merge", "side"]);
+        pair.write("a", "2\n");
+        pair.both(&["add", "a"]);
+        pair.exact(args, 0);
+        same_after(&pair, args);
+        let (a, g) = pair.run(&["merge", "--abort"]);
+        assert_eq!(a.status.code(), g.status.code(), "{args:?}");
     }
 }

@@ -9,14 +9,20 @@ use crate::rev_or_path::Words;
 use crate::worktree_args;
 
 pub(super) fn run<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<u8> {
-    // `-q` leaves out what a switch or a checkout says of itself
+    // `-q` leaves out what a switch or a checkout that is done says of itself
     let quiet = match cmd {
         Command::Switch(args) => args.quiet && !args.json,
         Command::Checkout(args) => args.quiet && !args.json,
         _ => false,
     };
     if quiet {
-        return run_on(repo, cmd, &mut std::io::sink());
+        // as git: the paths a refused one names are named all the same
+        let mut held = Vec::new();
+        let done = run_on(repo, cmd, &mut held);
+        if done.is_err() {
+            out.write_all(&held)?;
+        }
+        return done;
     }
     run_on(repo, cmd, out)
 }
