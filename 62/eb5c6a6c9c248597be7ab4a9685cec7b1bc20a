@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: compare rebases and bisects with git where alt reports a write or holds head apart
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/bisect_like_git.rs
+touched: crates/alt-cli/tests/it/detached/rebased.rs
+touched: crates/alt-cli/tests/it/like_git/state.rs
+touched: crates/alt-cli/tests/it/mixed_versions/detached.rs
+touched: crates/alt-cli/tests/it/mixed_versions/rebased.rs
+touched: crates/alt-cli/tests/it/rebase_status.rs
+touched: crates/alt-cli/tests/it/sequence_entries/quit.rs
