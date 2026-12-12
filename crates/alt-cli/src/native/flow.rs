@@ -174,6 +174,8 @@ impl NativeRepo<'_> {
             .resolve(back_ref)?
             .ok_or_else(|| format!("{back_ref} missing; run 'alt flow init' first"))?;
         let at_target = self.switched_to(target_oid)?;
+        // as git's `checkout <target>` from a detached HEAD: what is left behind
+        let detached_at = self.detached_commit()?;
 
         // Step 1: merge the topic into its target (main, typically). A
         // conflict here aborts without touching any ref.
@@ -209,19 +211,13 @@ impl NativeRepo<'_> {
         // Step 3: one atomic ref-tx — advance target + advance back-ref +
         // delete topic + move HEAD to back-ref. SIGKILL anywhere splits
         // into pre/post only.
-        let head_old = self.store.refs.get(&self.head_ref).cloned();
-        let head_ref = self.head_ref.clone();
         let mut changes = vec![
             RefChange {
                 name: topic_ref.clone(),
                 old: Some(RefTarget::Oid(topic_oid)),
                 new: None,
             },
-            RefChange {
-                name: head_ref,
-                old: head_old,
-                new: Some(RefTarget::Symbolic(back_ref.to_owned())),
-            },
+            self.head_moved_to(back_ref),
         ];
         // a branch is in the transaction only when it moved: a RefChange
         // with old == new is one the refs layer rejects
@@ -238,6 +234,9 @@ impl NativeRepo<'_> {
         }
         changes.extend(self.finish_tagged(tag.as_ref(), new_target)?);
         self.commit_refs_checkout("flow", &changes, &old, &back_entries)?;
+        if !json {
+            self.say_left_behind(detached_at, Some(target_oid))?;
+        }
         use crate::json::Json;
         let fields = vec![
             ("kind", Json::str(verb)),

@@ -59,10 +59,10 @@ fn a_protected_branch_moved_from_a_detached_head_is_refused_as_from_a_topic() {
     assert_eq!(seen[0], seen[1]);
 }
 
-/// c1 on `main` in both, `develop` at it, c2 on `develop`, where
-/// `featured` `feature/x` off c2 with f1, which adds b, and HEAD
+/// c1 on `main` in both, `develop` at it, c2 on `develop`, the `topic`
+/// there is off the base it names with f1, which adds b, and HEAD
 /// detached at `at` with `made` commits on it.
-fn detached_beside(at: &str, made: usize, featured: bool) -> Pair {
+fn detached_beside(at: &str, made: usize, topic: Option<[&str; 2]>) -> Pair {
     let pair = Pair::new();
     pair.write("a", "1\n");
     pair.commit_all("c1");
@@ -70,8 +70,8 @@ fn detached_beside(at: &str, made: usize, featured: bool) -> Pair {
     ok(git(&pair.git, &["switch", "-q", "-c", "develop"]));
     pair.write("a", "2\n");
     pair.commit_all_at("c2", 1_700_000_010);
-    if featured {
-        pair.both(&["switch", "-q", "-c", "feature/x"]);
+    if let Some([topic, base]) = topic {
+        pair.both(&["switch", "-q", "-c", topic, base]);
         pair.write("b", "f\n");
         pair.commit_all_at("f1", 1_700_000_015);
     }
@@ -87,7 +87,7 @@ fn detached_beside(at: &str, made: usize, featured: bool) -> Pair {
 #[test]
 fn a_flow_start_from_a_detached_head_says_what_it_leaves_as_git_does() {
     for (at, made) in [("develop", 1), ("develop", 0), ("main", 0), ("main", 2)] {
-        let pair = detached_beside(at, made, false);
+        let pair = detached_beside(at, made, None);
         let a = ended(&alt(&pair.alt, &["flow", "feature", "start", "x"]));
         let (code, out, said) = ended(&git(
             &pair.git,
@@ -110,10 +110,12 @@ fn a_flow_start_from_a_detached_head_says_what_it_leaves_as_git_does() {
         assert_eq!(rev(&pair.alt, "HEAD"), rev(&pair.alt, "develop"));
     }
     // in JSON nothing is said on stderr
-    let pair = detached_beside("develop", 1, false);
+    let pair = detached_beside("develop", 1, None);
     let said = alt(&pair.alt, &["flow", "feature", "start", "x", "--json"]);
     assert_eq!(ended(&said).2, "");
 }
+
+const FEATURE: Option<[&str; 2]> = Some(["feature/x", "develop"]);
 
 #[test]
 fn a_flow_finish_from_a_detached_head_says_what_it_leaves_as_git_does() {
@@ -126,7 +128,7 @@ fn a_flow_finish_from_a_detached_head_says_what_it_leaves_as_git_does() {
         ("feature/x", 1),
     ];
     for (at, made) in cases {
-        let pair = detached_beside(at, made, true);
+        let pair = detached_beside(at, made, FEATURE);
         let (code, out, said) = ended(&alt(&pair.alt, &["flow", "feature", "finish", "x"]));
         // git-flow's finish checks out develop before it merges
         let checkout = ["-c", "advice.detachedHead=true", "checkout", "develop"];
@@ -140,9 +142,46 @@ fn a_flow_finish_from_a_detached_head_says_what_it_leaves_as_git_does() {
         assert_eq!(head, "refs/heads/develop\n");
     }
     // in JSON nothing is said on stderr
-    let pair = detached_beside("develop", 1, true);
+    let pair = detached_beside("develop", 1, FEATURE);
     let said = alt(&pair.alt, &["flow", "feature", "finish", "x", "--json"]);
     assert_eq!(ended(&said).2, "");
+}
+
+#[test]
+fn a_release_or_hotfix_finish_from_a_detached_head_says_what_it_leaves_as_git_does() {
+    for (kind, base) in [("release", "develop"), ("hotfix", "main")] {
+        let topic = format!("{kind}/x");
+        let cases = [
+            ("develop", 1),
+            ("develop", 0),
+            ("main", 0),
+            ("main", 2),
+            (topic.as_str(), 0),
+            (topic.as_str(), 1),
+        ];
+        for (at, made) in cases {
+            let pair = detached_beside(at, made, Some([&topic, base]));
+            let finish = ["flow", kind, "finish", "--notag", "x"];
+            let (code, out, said) = ended(&alt(&pair.alt, &finish));
+            // git-flow's finish checks out the topic's target, main, first
+            let checkout = ["-c", "advice.detachedHead=true", "checkout", "main"];
+            let theirs = ended(&git(&pair.git, &checkout));
+            let switched = "Switched to branch 'main'\n";
+            let git_said = theirs.2.strip_suffix(switched).unwrap();
+            assert_eq!((code, said.as_str()), (theirs.0, git_said), "{at} {made}");
+            let merged = format!(
+                "Merged '{topic}' into 'main' and back-merged into \
+                 'refs/heads/develop', deleted '{topic}'\n"
+            );
+            assert_eq!(out, merged);
+            let head = ok(alt(&pair.alt, &["symbolic-ref", "HEAD"]));
+            assert_eq!(head, "refs/heads/develop\n");
+        }
+        // in JSON nothing is said on stderr
+        let pair = detached_beside("develop", 1, Some([&topic, base]));
+        let finish = ["flow", kind, "finish", "--notag", "x", "--json"];
+        assert_eq!(ended(&alt(&pair.alt, &finish)).2, "");
+    }
 }
 
 #[test]
