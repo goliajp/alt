@@ -40,6 +40,9 @@ impl NativeRepo<'_> {
             match self.mark(verdict, &[], out)? {
                 Next::Test(..) => continue,
                 Next::Found(_) => return Ok(()),
+                Next::Both(c) => {
+                    return Err(format!("bisect run: {c} was both 'good' and 'bad'").into());
+                }
                 Next::OnlySkipped(_) => {
                     return Err(
                         "bisect run: cannot bisect more, only skipped commits are left".into(),

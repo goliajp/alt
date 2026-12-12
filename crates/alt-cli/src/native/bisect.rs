@@ -5,6 +5,7 @@
 use super::checkout_recovery::CheckoutIntent;
 use super::*;
 
+mod midpoint;
 mod reset;
 mod run;
 mod state;
@@ -19,8 +20,22 @@ enum Next {
     Found(ObjectId),
     /// The first bad commit is among these, but they were all skipped.
     OnlySkipped(Vec<ObjectId>),
+    /// The bad commit was marked good as well.
+    Both(ObjectId),
     /// Still waiting for a good and a bad commit.
     Waiting,
+}
+
+impl Next {
+    /// The exit code git ends with where the search stands so: 2 where
+    /// only skipped commits are left, 1 where the bad one is good too.
+    fn code(&self) -> u8 {
+        match self {
+            Next::OnlySkipped(_) => 2,
+            Next::Both(_) => 1,
+            _ => 0,
+        }
+    }
 }
 
 impl NativeRepo<'_> {
@@ -30,7 +45,7 @@ impl NativeRepo<'_> {
         bad: Option<&str>,
         good: &[String],
         out: &mut impl Write,
-    ) -> Res<()> {
+    ) -> Res<u8> {
         self.ensure_no_merge_in_progress("bisect start")?;
         self.ensure_clean("bisect start")?;
         let branch = self.head_branch()?;
@@ -76,8 +91,7 @@ impl NativeRepo<'_> {
             ],
         )?;
         self.save_bisect_state(&state)?;
-        self.bisect_step(&state, next, looked, out)?;
-        Ok(())
+        Ok(self.bisect_step(&state, next, looked, out)?.code())
     }
 
     /// The checkout of the commit `next` has tested from `at`, looked
@@ -94,9 +108,8 @@ impl NativeRepo<'_> {
 
     /// `alt bisect good|bad|skip [<rev>...]`: record a verdict (on the
     /// commit being tested when no revision is given) and move on.
-    pub fn bisect_mark(&mut self, verdict: &str, revs: &[String], out: &mut impl Write) -> Res<()> {
-        self.mark(verdict, revs, out)?;
-        Ok(())
+    pub fn bisect_mark(&mut self, verdict: &str, revs: &[String], out: &mut impl Write) -> Res<u8> {
+        Ok(self.mark(verdict, revs, out)?.code())
     }
 
     fn mark(&mut self, verdict: &str, revs: &[String], out: &mut impl Write) -> Res<Next> {
@@ -176,6 +189,7 @@ impl NativeRepo<'_> {
                 }
                 writeln!(out, "We cannot bisect more!")?;
             }
+            Next::Both(c) => writeln!(out, "{c} was both 'good' and 'bad'")?,
             Next::Test(c, left, steps) => {
                 self.test(*c, looked.ok_or("bisect: a test that was not looked at")?)?;
                 let s = |n: usize| if n == 1 { "" } else { "s" };
@@ -192,8 +206,7 @@ impl NativeRepo<'_> {
     }
 
     /// git's bisection: among commits reachable from the bad one but from no
-    /// good one, test the one whose ancestors inside that set come closest
-    /// to half of it.
+    /// good one, the one [`midpoint`] picks.
     fn bisect_next(&self, state: &BisectState) -> Res<Next> {
         let Some(bad) = state.bad else {
             return Ok(Next::Waiting);
@@ -207,36 +220,45 @@ impl NativeRepo<'_> {
             .into_iter()
             .filter(|(c, _)| !good.contains_key(c))
             .collect();
+        if graph.is_empty() {
+            return Ok(Next::Both(bad));
+        }
+        let walked = self.walked_within(bad, &graph)?;
+        let candidates = midpoint::Candidates {
+            graph: &graph,
+            walked: &walked,
+        };
         let all = graph.len();
-        if all == 1 {
-            return Ok(Next::Found(bad));
-        }
-        let mut best: Option<(usize, i64, ObjectId, usize)> = None;
-        for &c in graph.keys() {
-            if c == bad || state.skip.contains(&c) {
-                continue;
+        Ok(match candidates.pick(bad, &state.skip) {
+            midpoint::Picked::Test(c, reaches) => {
+                Next::Test(c, all - reaches - 1, estimate_steps(all))
             }
-            let reach = reach_within(&graph, c);
-            let score = reach.min(all - reach);
-            let when = self.committer_date(c)?;
-            let key = (score, when, c, reach);
-            // highest score; on a tie, as git, the side reaching fewer
-            // candidates, then the newest, then the smallest oid
-            let rank = |k: &(usize, i64, ObjectId, usize)| {
-                (k.0, std::cmp::Reverse(k.3), k.1, std::cmp::Reverse(k.2))
-            };
-            if best.as_ref().is_none_or(|b| rank(&key) > rank(b)) {
-                best = Some(key);
+            midpoint::Picked::Bad(tried) if tried.is_empty() => Next::Found(bad),
+            midpoint::Picked::Bad(mut tried) => {
+                tried.push(bad);
+                Next::OnlySkipped(tried)
+            }
+        })
+    }
+
+    /// The commits of `graph` in the order git's walk from `bad` takes
+    /// them: by date, the newest first, those of one date as they came.
+    fn walked_within(
+        &self,
+        bad: ObjectId,
+        graph: &std::collections::HashMap<ObjectId, Vec<ObjectId>>,
+    ) -> Res<Vec<ObjectId>> {
+        let mut walked = Vec::with_capacity(graph.len());
+        for next in self.store.git_view()?.rev_walk(bad)? {
+            let (c, _) = next?;
+            if graph.contains_key(&c) {
+                walked.push(c);
+            }
+            if walked.len() == graph.len() {
+                break;
             }
         }
-        match best {
-            Some((_, _, c, reach)) => Ok(Next::Test(c, all - reach - 1, estimate_steps(all))),
-            None => {
-                let mut left: Vec<ObjectId> = graph.keys().copied().collect();
-                left.sort();
-                Ok(Next::OnlySkipped(left))
-            }
-        }
+        Ok(walked)
     }
 
     pub(super) fn rev(&self, r: &str) -> Res<ObjectId> {
@@ -255,29 +277,6 @@ impl NativeRepo<'_> {
             .unwrap_or("")
             .to_owned())
     }
-
-    fn committer_date(&self, c: ObjectId) -> Res<i64> {
-        let obj = self.store.odb.get(&c)?.ok_or("commit missing from store")?;
-        Ok(alt_git_codec::Commit::parse(&obj.data)?
-            .committer_date()
-            .unwrap_or(0))
-    }
-}
-
-/// How many commits of `graph` are reachable from `start`, itself included.
-fn reach_within(
-    graph: &std::collections::HashMap<ObjectId, Vec<ObjectId>>,
-    start: ObjectId,
-) -> usize {
-    let mut seen = std::collections::HashSet::new();
-    let mut stack = vec![start];
-    while let Some(c) = stack.pop() {
-        if !seen.insert(c) {
-            continue;
-        }
-        stack.extend(graph[&c].iter().filter(|p| graph.contains_key(*p)));
-    }
-    seen.len()
 }
 
 /// git's estimate of the steps left for `all` candidates.

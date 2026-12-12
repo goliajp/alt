@@ -210,17 +210,14 @@ fn flow<W: Write>(repo: &mut NativeRepo, op: &FlowOp, json: bool, out: &mut W) -
 /// conflict, which its exit code tells.
 fn run_sequence<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<u8> {
     match cmd {
-        Command::Bisect { op } => {
-            match op {
-                BisectOp::Start { bad, good } => repo.bisect_start(bad.as_deref(), good, out)?,
-                BisectOp::Bad { revs } => repo.bisect_mark("bad", revs, out)?,
-                BisectOp::Good { revs } => repo.bisect_mark("good", revs, out)?,
-                BisectOp::Skip { revs } => repo.bisect_mark("skip", revs, out)?,
-                BisectOp::Reset => repo.bisect_reset(out)?,
-                BisectOp::Run { cmd } => repo.bisect_run(cmd, out)?,
-            }
-            Ok(0)
-        }
+        Command::Bisect { op } => Ok(match op {
+            BisectOp::Start { bad, good } => repo.bisect_start(bad.as_deref(), good, out)?,
+            BisectOp::Bad { revs } => repo.bisect_mark("bad", revs, out)?,
+            BisectOp::Good { revs } => repo.bisect_mark("good", revs, out)?,
+            BisectOp::Skip { revs } => repo.bisect_mark("skip", revs, out)?,
+            BisectOp::Reset => repo.bisect_reset(out).map(|()| 0)?,
+            BisectOp::Run { cmd } => repo.bisect_run(cmd, out).map(|()| 0)?,
+        }),
         Command::Rebase(args) => sequence::rebase(repo, args, out),
         Command::Revert { args } => sequence::revert(repo, args, out),
         Command::CherryPick { args } => sequence::cherry_pick(repo, args, out),
