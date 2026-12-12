@@ -120,13 +120,14 @@ pub(crate) fn last_logged(repo: &Path) -> String {
     })
 }
 
-/// What each read of HEAD gives in both, where the two differ.
-fn reads_differ(pair: &Pair, state: &str) -> Vec<String> {
+/// What each read of HEAD gives in both, where the two differ: the
+/// first `lines` of `status`.
+fn reads_differ(pair: &Pair, state: &str, lines: usize) -> Vec<String> {
     let reads: [(&[&str], usize); 5] = [
         (&["rev-parse", "--abbrev-ref", "HEAD"], 0),
         (&["symbolic-ref", "HEAD"], 0),
         (&["symbolic-ref", "-q", "HEAD"], 0),
-        (&["status"], 3),
+        (&["status"], lines),
         (&["branch"], 1),
     ];
     let mut differ = Vec::new();
@@ -174,7 +175,16 @@ fn in_progress_reads_of_a_rebase() {
     let pair = sides();
     let (a, g) = pair.run(&["rebase", "main"]);
     assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
-    let differ = reads_differ(&pair, "rebase stopped on a conflict");
+    let differ = reads_differ(&pair, "rebase stopped on a conflict", 3);
+    assert!(differ.is_empty(), "{}", differ.join("\n"));
+}
+
+#[test]
+fn in_progress_reads_of_a_rebase_up_to_its_steps() {
+    let pair = sides();
+    let (a, g) = pair.run(&["rebase", "main"]);
+    assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
+    let differ = reads_differ(&pair, "rebase stopped on a conflict", 1);
     assert!(differ.is_empty(), "{}", differ.join("\n"));
 }
 
@@ -185,6 +195,6 @@ fn in_progress_reads_of_a_bisect() {
     pair.both(&["bisect", "start"]);
     pair.both(&["bisect", "bad"]);
     pair.both(&["bisect", "good", "HEAD~3"]);
-    let differ = reads_differ(&pair, "bisect in progress");
+    let differ = reads_differ(&pair, "bisect in progress", 3);
     assert!(differ.is_empty(), "{}", differ.join("\n"));
 }
