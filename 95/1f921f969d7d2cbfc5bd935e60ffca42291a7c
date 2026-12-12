@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: warn of the commits a flow release or hotfix finish leaves behind on a detached head, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/flow.rs
+touched: crates/alt-cli/tests/it/detached/guarded.rs
