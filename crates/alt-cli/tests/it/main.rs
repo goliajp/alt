@@ -59,6 +59,7 @@ mod amend;
 mod amend_empty;
 mod argument_bindings;
 mod bisect;
+mod bisect_like_git;
 mod blame;
 mod branch_delete;
 mod branch_moved;

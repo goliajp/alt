@@ -87,7 +87,7 @@ impl NativeRepo<'_> {
         writeln!(out, "{said}")?;
         if told.stat != Stat::Off {
             let compact = told.stat == Stat::Compact;
-            out.write_all(&self.merged_stat((ours, commit), compact)?)?;
+            out.write_all(&self.merged_stat((Some(ours), commit), compact)?)?;
         }
         Ok(())
     }

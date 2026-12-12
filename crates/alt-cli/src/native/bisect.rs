@@ -5,6 +5,7 @@
 use super::checkout_recovery::CheckoutIntent;
 use super::*;
 
+mod found;
 mod midpoint;
 mod reset;
 mod run;
@@ -167,22 +168,20 @@ impl NativeRepo<'_> {
     ) -> Res<Next> {
         match &next {
             Next::Waiting => {
-                let missing = match (state.bad, state.good.is_empty()) {
-                    (None, true) => "good and bad commits",
-                    (None, false) => "a bad commit, 1 good commit known",
-                    _ => "good commit(s), bad commit known",
+                let missing = match (state.bad, state.good.len()) {
+                    (None, 0) => "both 'good' and 'bad' commits".to_owned(),
+                    (None, 1) => "'bad' commit, 1 'good' commit known".to_owned(),
+                    (None, n) => format!("'bad' commit, {n} 'good' commits known"),
+                    _ => "'good' commit(s), 'bad' commit known".to_owned(),
                 };
                 writeln!(out, "status: waiting for {missing}")?;
             }
-            Next::Found(c) => {
-                writeln!(out, "{c} is the first bad commit")?;
-                writeln!(out, "[{c}] {}", self.subject(*c)?)?;
-            }
+            Next::Found(c) => self.say_first_bad(*c, out)?,
             Next::OnlySkipped(cs) => {
                 writeln!(
                     out,
                     "There are only 'skip'ped commits left to test.\n\
-                     The first bad commit could be any of:"
+                     The first 'bad' commit could be any of:"
                 )?;
                 for c in cs {
                     writeln!(out, "{c}")?;

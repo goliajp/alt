@@ -114,13 +114,17 @@ impl NativeRepo<'_> {
 
     /// What a merge from `old` to `new` tells of how much changed: git's
     /// `--stat` of the two trees with renames found, and its summary or
-    /// its compact summary.
+    /// its compact summary; from nothing where there is no `old`.
     pub(in crate::native) fn merged_stat(
         &self,
-        (old, new): (ObjectId, ObjectId),
+        (old, new): (Option<ObjectId>, ObjectId),
         compact: bool,
     ) -> Res<Vec<u8>> {
-        let (old, new) = (self.commit_entries(old)?, self.commit_entries(new)?);
+        let old = match old {
+            Some(old) => self.commit_entries(old)?,
+            None => Vec::new(),
+        };
+        let new = self.commit_entries(new)?;
         let changes = alt_worktree::changes(&old, &new);
         let pairs = self.pairs(&changes, true)?;
         let style = self.diff_style()?;

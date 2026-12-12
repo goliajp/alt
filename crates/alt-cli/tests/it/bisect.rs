@@ -52,15 +52,11 @@ fn history(root: &Path, run: &dyn Fn(&[&str]) -> Output) {
     }
 }
 
-/// The subject named in "<oid> is the first bad commit" output.
+/// The subject named in "<oid> is the first 'bad' commit" output.
 fn first_bad(out: &str, subject_of: &dyn Fn(&str) -> String) -> String {
     let oid = out
         .lines()
-        // git's `bisect run` quotes the term: "is the first 'bad' commit"
-        .find_map(|l| {
-            l.strip_suffix(" is the first bad commit")
-                .or_else(|| l.strip_suffix(" is the first 'bad' commit"))
-        })
+        .find_map(|l| l.strip_suffix(" is the first 'bad' commit"))
         .unwrap_or_else(|| panic!("no verdict in:\n{out}"));
     subject_of(oid)
 }
@@ -107,15 +103,18 @@ fn stepping_by_hand_narrows_to_the_first_bad_commit() {
     ok(alt(root, &["init", "."]));
     history(root, &|args| alt(root, args));
     let mut out = ok(alt(root, &["bisect", "start"]));
-    assert!(out.contains("waiting for good and bad commits"), "{out}");
+    assert!(
+        out.contains("waiting for both 'good' and 'bad' commits"),
+        "{out}"
+    );
     out = ok(alt(root, &["bisect", "bad"]));
     assert!(
-        out.contains("waiting for good commit(s), bad commit known"),
+        out.contains("waiting for 'good' commit(s), 'bad' commit known"),
         "{out}"
     );
     out = ok(alt(root, &["bisect", "good", "main~11"]));
     let mut steps = 0;
-    while !out.contains("is the first bad commit") {
+    while !out.contains("is the first 'bad' commit") {
         assert!(out.contains("Bisecting: "), "{out}");
         let verdict = if root.join("bug.txt").exists() {
             "bad"
