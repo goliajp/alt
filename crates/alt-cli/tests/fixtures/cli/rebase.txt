@@ -29,7 +29,7 @@ exit 1
 err| {"error":{"details":{"command_output":{"encoding":"utf-8","text":"{\"schema_version\":1,\"result\":\"conflicted\",\"commit\":null,\"conflicts\":[\"f.txt\"]}\n","truncated":false},"operation_ids":["<id64:0>","<id64:1>","<id64:2>","<id64:3>","<id64:4>","<id64:5>","<id64:6>","<id64:7>","<id64:8>"]},"kind":"conflict","message":"command reported a conflict or failed validation","next_action":"Inspect the reported condition before submitting a new request","operation_id":"<id64:8>","outcome":"partial","request_id":"<id32:9>","retryable":false},"schema_version":1}
 $ [repo] alt status --json
 exit 0
-out| {"schema_version":2,"branch":"rebase/default","principal":{"kind":"human","id":"json-test","session":null},"staged":[{"path":"only-feat.txt","change":"added"}],"unstaged":[],"untracked":[],"unmerged":["f.txt"],"operation":{"kind":"rebase","step":1,"steps":2},"clean":false}
+out| {"schema_version":2,"branch":null,"principal":{"kind":"human","id":"json-test","session":null},"staged":[{"path":"only-feat.txt","change":"added"}],"unstaged":[],"untracked":[],"unmerged":["f.txt"],"operation":{"kind":"rebase","step":1,"steps":2},"clean":false}
 $ [repo] alt rebase --continue --json
 exit 1
 err| {"error":{"details":{"operation_ids":[]},"kind":"precondition_failed","message":"You must edit all merge conflicts and then\nmark them as resolved using git add","next_action":"Inspect the reported condition before submitting a new request","operation_id":null,"outcome":"not_applied","request_id":"<id32:10>","retryable":false},"schema_version":1}
@@ -61,7 +61,7 @@ exit 0
 out| {"operation_ids":["<id64:50>","<id64:51>","<id64:52>","<id64:53>","<id64:54>","<id64:55>"],"request_id":"<id32:56>","schema_version":1,"undone":true}
 $ [repo] alt status --json
 exit 0
-out| {"schema_version":2,"branch":"rebase/default","principal":{"kind":"human","id":"json-test","session":null},"staged":[{"path":"f.txt","change":"modified"},{"path":"only-feat.txt","change":"added"}],"unstaged":[],"untracked":[],"unmerged":[],"operation":{"kind":"rebase","step":1,"steps":2},"clean":false}
+out| {"schema_version":2,"branch":null,"principal":{"kind":"human","id":"json-test","session":null},"staged":[{"path":"f.txt","change":"modified"},{"path":"only-feat.txt","change":"added"}],"unstaged":[],"untracked":[],"unmerged":[],"operation":{"kind":"rebase","step":1,"steps":2},"clean":false}
 $ [repo] alt rebase --abort
 exit 0
 $ [repo] alt switch main

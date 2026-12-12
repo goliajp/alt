@@ -29,7 +29,7 @@ exit 1
 err| {"error":{"details":{"command_output":{"encoding":"utf-8","text":"{\"schema_version\":1,\"result\":\"conflicted\",\"commit\":null,\"conflicts\":[\"f.txt\"]}\n","truncated":false},"operation_ids":["<id64:0>","<id64:1>","<id64:2>","<id64:3>","<id64:4>","<id64:5>","<id64:6>","<id64:7>","<id64:8>"]},"kind":"conflict","message":"command reported a conflict or failed validation","next_action":"Inspect the reported condition before submitting a new request","operation_id":"<id64:8>","outcome":"partial","request_id":"<id32:9>","retryable":false},"schema_version":1}
 $ [repo] alt status --json
 exit 0
-out| {"schema_version":2,"branch":"rebase/default","principal":{"kind":"human","id":"json-test","session":null},"staged":[{"path":"only-feat.txt","change":"added"}],"unstaged":[],"untracked":[],"unmerged":["f.txt"],"operation":{"kind":"rebase","step":1,"steps":2},"clean":false}
+out| {"schema_version":2,"branch":null,"principal":{"kind":"human","id":"json-test","session":null},"staged":[{"path":"only-feat.txt","change":"added"}],"unstaged":[],"untracked":[],"unmerged":["f.txt"],"operation":{"kind":"rebase","step":1,"steps":2},"clean":false}
 $ [repo] alt operation pending --json
 exit 0
 out| {"schema_version":1,"operations":[]}
