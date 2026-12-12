@@ -133,7 +133,7 @@ fn a_detached_head_left_by_force_says_what_it_leaves_behind() {
 }
 
 /// The pair with `args` stopped on a conflict in both.
-fn stopped(args: &[&str]) -> Pair {
+pub(super) fn stopped(args: &[&str]) -> Pair {
     let pair = apart();
     if args[0] == "revert" {
         // s1 is reverted on main, whose a is not s1's
