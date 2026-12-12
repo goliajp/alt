@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: ask the first daemon again before the repositories change places, as making the second can outlast its idle window
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/daemon_started/far.rs
