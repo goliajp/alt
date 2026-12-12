@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: keep the message and name the commit a rebase goes onto in the rebase log checks
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/rebase_logged.rs
