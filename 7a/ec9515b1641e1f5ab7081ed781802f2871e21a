@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: pick the commit a bisect tests as git picks it, and end as git where the bad one is good too
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/native.rs
+touched: crates/alt-cli/src/native/bisect.rs
+touched: crates/alt-cli/src/native/bisect/midpoint.rs
+touched: crates/alt-cli/src/native/bisect/run.rs
