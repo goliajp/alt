@@ -194,7 +194,7 @@ fn in_progress_reads_of_a_bisect() {
     pair.both(&["switch", "main"]);
     pair.both(&["bisect", "start"]);
     pair.both(&["bisect", "bad"]);
-    pair.both(&["bisect", "good", "HEAD~3"]);
+    pair.both(&["bisect", "good", "HEAD~2"]);
     let differ = reads_differ(&pair, "bisect in progress", 3);
     assert!(differ.is_empty(), "{}", differ.join("\n"));
 }
