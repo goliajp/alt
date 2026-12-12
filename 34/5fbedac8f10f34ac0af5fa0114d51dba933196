@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: an undo brings back a cherry-pick or a revert that a forced checkout gave up, and it goes on or is given up as git's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/detached.rs
+touched: crates/alt-cli/tests/it/detached/forced.rs
+touched: crates/alt-cli/tests/it/detached/forced_undone.rs
