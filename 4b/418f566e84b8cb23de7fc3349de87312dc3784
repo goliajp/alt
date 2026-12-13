@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: size zip reconstruction buffers from the archive length and available parts
+author-type: human
+author: doracawl
+touched: crates/alt-prism-zip/src/lib.rs
