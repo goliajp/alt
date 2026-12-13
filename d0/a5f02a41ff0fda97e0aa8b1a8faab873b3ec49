@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: write the repository id an older build can parse before it refuses the store
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/tests/it/store_format.rs
