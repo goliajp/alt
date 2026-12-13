@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: disambiguate the reflate write function link
+author-type: human
+author: doracawl
+touched: crates/alt-reflate/src/lib.rs
