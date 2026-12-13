@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: count an empty blob map by the header its first record writes
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/fsck.rs
+touched: crates/alt-cli/tests/it/power_cut/base.rs
+touched: crates/alt-cli/tests/it/staged_durability.rs
+touched: crates/alt-cli/tests/it/sync_order.rs
+touched: crates/alt-cli/tests/it/torn_index/states.rs
+touched: crates/alt-cli/tests/it/unconfirmed_tails.rs
