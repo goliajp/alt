@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: batch deflate symbols within the available output space
+author-type: human
+author: doracawl
+touched: crates/alt-deflate/src/bits.rs
+touched: crates/alt-deflate/src/block.rs
+touched: crates/alt-deflate/tests/it/mem_level.rs
