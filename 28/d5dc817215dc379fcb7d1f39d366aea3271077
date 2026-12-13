@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: ask a daemon what it is with a frame the last release rejects without reserving room
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta.rs
