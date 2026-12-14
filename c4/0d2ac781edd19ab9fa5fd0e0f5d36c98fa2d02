@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: bound what a frame of no stated size makes alt-zstd allocate
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/bulk.rs
+touched: crates/alt-store/src/check.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-store/src/past.rs
+touched: crates/alt-zstd/src/enc/mod.rs
+touched: crates/alt-zstd/src/frame.rs
+touched: crates/alt-zstd/src/lib.rs
+touched: crates/alt-zstd/tests/it/frames.rs
