@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: report the formatting of edited Word text only where it differs from what it replaces or adjoins
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word_format.rs
