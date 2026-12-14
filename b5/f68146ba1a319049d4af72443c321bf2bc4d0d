@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: say what the delta fuzz target expects of damaged input
+author-type: human
+author: doracawl
+touched: fuzz/fuzz_targets/store_delta_decode.rs
