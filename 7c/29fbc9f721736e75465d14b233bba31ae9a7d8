@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: parenthesize the fixed-point angle of an .xls chart gradient so lint passes
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/xls/chart_fill.rs
