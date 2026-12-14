@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: ask for no memory for a length the frames of zstd data cannot hold
+author-type: human
+author: doracawl
+touched: crates/alt-store/tests/it/no_memory.rs
+touched: crates/alt-zstd/src/enc/mod.rs
+touched: crates/alt-zstd/src/enc/split.rs
+touched: crates/alt-zstd/src/frame.rs
+touched: crates/alt-zstd/src/header.rs
+touched: crates/alt-zstd/src/lib.rs
+touched: crates/alt-zstd/tests/it/frames.rs
