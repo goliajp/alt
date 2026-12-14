@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: keep alt-zstd correct where usize has 32 bits
+author-type: human
+author: doracawl
+touched: crates/alt-zstd/src/enc/mod.rs
+touched: crates/alt-zstd/src/enc/params.rs
+touched: crates/alt-zstd/src/frame.rs
+touched: crates/alt-zstd/src/literals.rs
+touched: crates/alt-zstd/tests/it/frames.rs
+touched: crates/alt-zstd/tests/it/frames/literal-header-five-bytes.raw
+touched: crates/alt-zstd/tests/it/frames/literal-header-five-bytes.zst
