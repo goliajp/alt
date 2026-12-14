@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: spoil the signature of a receipt whatever its first byte is
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/native_client.rs
