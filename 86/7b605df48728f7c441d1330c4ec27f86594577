@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect the previous build to refuse a write with 75 after a switch given up
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mixed_versions/stuck_nested.rs
