@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: tell no memory from a wrong length and from damage
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/bulk.rs
+touched: crates/alt-store/src/check.rs
+touched: crates/alt-store/src/delta.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-store/src/passed.rs
+touched: crates/alt-store/src/past.rs
+touched: crates/alt-store/tests/it/main.rs
+touched: crates/alt-store/tests/it/no_memory.rs
+touched: crates/alt-zstd/src/frame.rs
+touched: crates/alt-zstd/src/lib.rs
+touched: crates/alt-zstd/src/literals.rs
+touched: crates/alt-zstd/tests/it/frames.rs
