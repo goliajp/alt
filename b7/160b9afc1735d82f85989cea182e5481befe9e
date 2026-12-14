@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: leave out the priority of a conditional format that has no other rule to be ordered against
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/listing.rs
+touched: crates/alt-office/src/tests/review_sheet.rs
