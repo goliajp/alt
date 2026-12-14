@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: keep a connection that ends between frames out of the daemon log
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta.rs
