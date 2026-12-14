@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: read the series of each .ods chart with their ranges, order, fill and outline
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods_chart.rs
+touched: crates/alt-office-odf/src/ods_objects.rs
