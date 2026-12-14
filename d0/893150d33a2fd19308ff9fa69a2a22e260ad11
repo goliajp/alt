@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: call a chart series paint the file leaves to the program automatic, not none
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/object.rs
+touched: crates/alt-office-sheet/tests/it/objects.rs
