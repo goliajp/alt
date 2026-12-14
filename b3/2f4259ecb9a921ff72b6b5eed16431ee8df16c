@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: set alt-zstd's limit on content of no stated size on its own
+author-type: human
+author: doracawl
+touched: crates/alt-zstd/src/enc/mod.rs
+touched: crates/alt-zstd/src/frame.rs
+touched: crates/alt-zstd/src/lib.rs
