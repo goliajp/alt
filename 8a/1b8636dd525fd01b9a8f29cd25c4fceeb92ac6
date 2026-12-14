@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: leave out the child frame of a binary slide table, which only lays out its cells
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shapes.rs
