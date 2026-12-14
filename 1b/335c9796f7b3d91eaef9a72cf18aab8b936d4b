@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: read the gradient fill of an .ods chart series from the chart's named gradients
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods_chart.rs
+touched: crates/alt-office-odf/src/ods_objects.rs
+touched: crates/alt-office-odf/src/pkg_objects.rs
