@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: give the errors of alt-store a file of their own
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/error.rs
+touched: crates/alt-store/src/lib.rs
