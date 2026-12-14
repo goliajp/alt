@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the directory of a daemon's socket from being cleared from under it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/address.rs
+touched: crates/alt-cli/src/daemon_meta/owned.rs
