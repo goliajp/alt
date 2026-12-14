@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: chore
+summary: describe what the office real-file test does without its corpus
+author-type: human
+author: doracawl
+touched: scripts/gate.sh
