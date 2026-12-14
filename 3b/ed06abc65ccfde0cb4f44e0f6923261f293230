@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: read the gradient, pattern and picture fills of an .xls chart series from its GelFrame instead of taking the one colour its AreaFormat gives
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing.rs
+touched: crates/alt-office-legacy/src/xls/chart_fill.rs
+touched: crates/alt-office-legacy/src/xls/charts.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-legacy/src/xls/objects.rs
+touched: crates/alt-office-legacy/src/xls/sheet.rs
