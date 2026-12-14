@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: read the raised position, character spacing and kerning of a .doc run, as a .docx run gives them
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/format.rs
