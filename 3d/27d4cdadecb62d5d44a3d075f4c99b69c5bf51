@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: say that decode_all does not limit a frame that states its size
+author-type: human
+author: doracawl
+touched: crates/alt-zstd/src/lib.rs
