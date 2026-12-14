@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: optimize alt-hash in the builds tests run
+author-type: human
+author: doracawl
+touched: Cargo.toml
