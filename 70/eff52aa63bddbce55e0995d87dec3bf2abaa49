@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: drop the binary-only lines the readers no longer give from the real-file comparison
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/review_legacy_real.rs
