@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect the declaration a log of version 2 begins with
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/tests/it/descriptors.rs
