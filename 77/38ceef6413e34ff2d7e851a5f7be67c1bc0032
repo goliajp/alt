@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: name a replaced slide image once, on the picture that shows it
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/render.rs
+touched: crates/alt-office-slides/src/tests/shapes.rs
