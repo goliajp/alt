@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: fail the office corpus comparison when ALT_OFFICE_CORPUS is unset instead of passing without comparing
+author-type: human
+author: doracawl
+touched: crates/alt-office/tests/it/corpus.rs
