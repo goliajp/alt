@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hash as fast as built in the servers tests run
+author-type: human
+author: doracawl
+touched: Cargo.toml
