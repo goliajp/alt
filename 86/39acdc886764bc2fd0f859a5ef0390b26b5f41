@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: feat
+summary: read the fill and outline of each .xls chart series
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/xls_objects.rs
+touched: crates/alt-office-legacy/src/xls/charts.rs
