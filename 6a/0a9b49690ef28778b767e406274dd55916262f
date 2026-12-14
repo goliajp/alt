@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: run the tests of alt-zstd where usize has 32 bits
+author-type: human
+author: doracawl
+touched: crates/alt-hash/Cargo.toml
+touched: crates/alt-hash/src/blake3/tree.rs
+touched: scripts/gate.sh
+touched: scripts/package-internal.py
+touched: scripts/test-gate.py
+touched: scripts/wasi.mjs
