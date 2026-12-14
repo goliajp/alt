@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: keep a daemon's socket from one of a repository gone from its path that ends
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/daemon_meta/address.rs
+touched: crates/alt-cli/src/daemon_meta/owned.rs
+touched: crates/alt-cli/src/daemon_meta/room.rs
+touched: crates/alt-cli/src/daemon_meta/room/tests.rs
