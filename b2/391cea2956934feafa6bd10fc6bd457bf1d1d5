@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: a connection that ends between frames asks the daemon nothing
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/tests/it/mixed_versions/undeclared.rs
