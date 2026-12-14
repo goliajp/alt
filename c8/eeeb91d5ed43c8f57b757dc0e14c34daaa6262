@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: skip, and say so, what needs root where the tests are not root's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/safe_directory.rs
+touched: crates/alt-testutil/src/lib.rs
+touched: crates/alt-testutil/src/root.rs
+touched: crates/alt-web/tests/it/owned.rs
