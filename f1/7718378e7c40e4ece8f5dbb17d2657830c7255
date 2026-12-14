@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: compare column widths in one unit, at two decimals unless that hides the change, and leave out an added sheet's default
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/xls/view.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_widths.rs
