@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect the series of an .ods chart among the sheet's objects
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/objects.rs
