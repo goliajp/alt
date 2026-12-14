@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: work out the abbreviation length once per log in every layout
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd/written.rs
+touched: crates/alt-cli/src/pretty.rs
+touched: crates/alt-cli/src/pretty/commit.rs
+touched: crates/alt-odb/src/abbrev.rs
