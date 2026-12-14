@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: chore
+summary: tell what is answered 503
+author-type: human
+author: doracawl
+touched: crates/alt-server/src/http/observation.rs
+touched: crates/alt-server/src/http/respond.rs
