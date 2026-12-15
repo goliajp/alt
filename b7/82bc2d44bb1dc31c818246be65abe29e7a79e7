@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: preserve automatic chart series paint in changed JSON
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/object.rs
+touched: crates/alt-office-sheet/tests/it/objects.rs
