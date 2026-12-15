@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: make the packaged alt-zstd tests independent of the workspace
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-zstd/Cargo.toml
+touched: crates/alt-zstd/src/enc/mod.rs
+touched: crates/alt-zstd/src/lib.rs
+touched: crates/alt-zstd/tests/it/corrupt.rs
+touched: crates/alt-zstd/tests/it/digests.rs
+touched: crates/alt-zstd/tests/it/fixture_hash.rs
+touched: crates/alt-zstd/tests/it/main.rs
+touched: crates/alt-zstd/tests/it/regenerate.rs
