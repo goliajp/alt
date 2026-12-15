@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: check name aliases against the destination volume
+author-type: human
+author: doracawl
+touched: crates/alt-delivery/src/tests.rs
