@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: keep preview-only slide changes out of existing diff output
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/tests/picture_opacity.rs
+touched: crates/alt-web/src/office/mod.rs
+touched: crates/alt-web/src/office/slides.rs
