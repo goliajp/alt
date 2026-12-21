@@ -269,7 +269,7 @@ fn connection(open: Open, taken: counted::Taken) {
                     for kept in kept.iter_mut() {
                         kept.beat(&watched, shared.limits.window, &way.out);
                         // the answer is made for nobody once it cannot go out
-                        if kept.broken {
+                        if kept.write_error.is_some() {
                             way.gone.store(true, Ordering::Relaxed);
                         }
                     }
@@ -278,7 +278,7 @@ fn connection(open: Open, taken: counted::Taken) {
             }
         };
         source = back;
-        if !answer.answered(&mut source, kept.as_ref(), &watched) {
+        if !answer.answered(&mut source, kept.as_mut(), &watched) {
             return source.close();
         }
     }

@@ -95,7 +95,7 @@ pub(super) struct Kept {
     /// its head went out
     pub(super) sent: bool,
     /// a write to the peer failed
-    pub(super) broken: bool,
+    pub(super) write_error: Option<io::Error>,
     /// the answer was handed back, and nothing more goes out ahead of it
     stopped: bool,
 }
@@ -107,7 +107,7 @@ impl Kept {
             begun,
             next,
             sent: false,
-            broken: false,
+            write_error: None,
             stopped: false,
         }
     }
@@ -115,7 +115,7 @@ impl Kept {
     /// When the next keepalive is due; never where the connection broke or
     /// the answer is there.
     pub(super) fn due(&self) -> Option<Instant> {
-        (!self.broken && !self.stopped).then_some(self.next)
+        (self.write_error.is_none() && !self.stopped).then_some(self.next)
     }
 
     /// The bytes of the body that went out with the head.
@@ -164,7 +164,7 @@ impl Kept {
             self.sent = true;
         }
         piece(&mut out, KEEPALIVE, self.begun.chunked);
-        self.broken = written_within(watched, &out, window).is_err();
+        self.write_error = written_within(watched, &out, window).err();
         self.next = Instant::now() + self.begun.every;
     }
 }
@@ -203,4 +203,29 @@ pub(super) fn chunk(out: &mut Vec<u8>, bytes: &[u8]) {
     out.extend_from_slice(format!("{:x}\r\n", bytes.len()).as_bytes());
     out.extend_from_slice(bytes);
     out.extend_from_slice(b"\r\n");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::{Shutdown, TcpListener};
+
+    #[test]
+    fn a_keepalive_keeps_the_error_of_a_connection_closed_for_writing() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let socket = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (_peer, _) = listener.accept().unwrap();
+        socket.set_nonblocking(true).unwrap();
+        socket.shutdown(Shutdown::Write).unwrap();
+        let mut kept = Kept::new(Box::new(Begun {
+            headers: Vec::new(),
+            body: Vec::new(),
+            every: Duration::from_secs(1),
+            chunked: true,
+            last: false,
+        }));
+        kept.beat(&socket, Duration::from_secs(1), &Mutex::new(Out::default()));
+        assert!(kept.due().is_none());
+        assert_eq!(kept.write_error.unwrap().kind(), io::ErrorKind::BrokenPipe);
+    }
 }

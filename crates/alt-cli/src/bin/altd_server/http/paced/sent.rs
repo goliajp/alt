@@ -1,6 +1,6 @@
 //! What was sent of one response, and what its peer took of it.
 
-use std::io;
+use std::io::{self, Write};
 use std::net::TcpStream;
 use std::time::{Duration, Instant};
 
@@ -42,7 +42,9 @@ impl Sent {
             self.pace.moved = taken.saturating_sub(self.taken);
             self.taken = taken;
         }
-        self.pace.wait_at(limits, now)
+        self.pace
+            .wait_at(limits, now)
+            .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, SlowResponse))
     }
 }
 
@@ -58,13 +60,37 @@ impl Source {
     }
 }
 
-/// Tells that the peer of `socket` is let go of, where `error` is that it
-/// took too little of what it was sent in a window.
+#[derive(Debug)]
+struct SlowResponse;
+
+impl std::fmt::Display for SlowResponse {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("peer took too little of its answer in a window")
+    }
+}
+
+impl std::error::Error for SlowResponse {}
+
+/// Reports a response abandoned by the pace check.
 pub(in super::super) fn let_go(socket: &TcpStream, error: &io::Error) {
-    if error.kind() == io::ErrorKind::TimedOut {
-        let peer = socket.peer_addr();
-        let peer = peer.map_or("a peer".into(), |at| at.to_string());
-        eprintln!("altd-server: let go of {peer}, which took too little of its answer in a window");
+    let peer = || {
+        socket
+            .peer_addr()
+            .map_or("a peer".into(), |at| at.to_string())
+    };
+    tell_slow_response(io::stderr().lock(), peer, error);
+}
+
+fn tell_slow_response(mut log: impl Write, peer: impl FnOnce() -> String, error: &io::Error) {
+    if error
+        .get_ref()
+        .is_some_and(|cause| cause.is::<SlowResponse>())
+    {
+        let _ = writeln!(
+            log,
+            "altd-server: let go of {}, which took too little of its answer in a window",
+            peer()
+        );
     }
 }
 
@@ -107,6 +133,29 @@ mod tests {
         let held = (5 << 20) - (2 * LIMITS.floor - 1);
         let over = ended(&mut sent, held).unwrap_err();
         assert_eq!(over.kind(), io::ErrorKind::TimedOut);
+    }
+
+    #[test]
+    fn only_the_pace_check_explains_a_slow_response() {
+        let mut sent = Sent {
+            pace: Pace::new(false),
+            written: 0,
+            taken: 0,
+        };
+        let timeout = ended(&mut sent, 0).unwrap_err();
+        let peer = || "test peer".to_owned();
+        let mut log = Vec::new();
+        for kind in [io::ErrorKind::BrokenPipe, io::ErrorKind::TimedOut] {
+            tell_slow_response(&mut log, peer, &kind.into());
+        }
+        assert!(log.is_empty());
+        tell_slow_response(&mut log, peer, &timeout);
+        assert_eq!(
+            log,
+            b"altd-server: let go of test peer, which took too little of its answer in a window\n"
+        );
+        let closed_to_writes = std::fs::File::open("/dev/null").unwrap();
+        tell_slow_response(closed_to_writes, peer, &timeout);
     }
 
     /// What the socket held unacknowledged when the response began went out

@@ -145,13 +145,15 @@ impl Outgoing {
     pub(super) fn answered(
         self,
         source: &mut Source,
-        kept: Option<&Kept>,
+        kept: Option<&mut Kept>,
         watched: &TcpStream,
     ) -> bool {
-        let last = self.last || kept.is_some_and(|kept| kept.sent && kept.last());
+        let last = self.last || kept.as_ref().is_some_and(|kept| kept.sent && kept.last());
         let sent = match kept {
-            Some(kept) if kept.broken => Err(io::ErrorKind::TimedOut.into()),
-            Some(kept) if kept.sent => self.send_rest(source, kept.begun(), kept.chunked()),
+            Some(kept) if kept.sent => match kept.write_error.take() {
+                Some(error) => Err(error),
+                None => self.send_rest(source, kept.begun(), kept.chunked()),
+            },
             _ => self.send(source),
         };
         if let Err(error) = &sent {
