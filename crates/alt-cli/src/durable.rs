@@ -23,7 +23,7 @@ pub fn sync_at(path: &Path) -> io::Result<()> {
     }
 }
 
-fn sync_parents(path: &Path) -> io::Result<()> {
+pub(crate) fn sync_parents(path: &Path) -> io::Result<()> {
     if alt_os::durability::unsynced() {
         return Ok(());
     }

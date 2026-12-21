@@ -264,9 +264,13 @@ impl NativeRepo<'_> {
         // would have done
         self.store.sink()?.fsync_all()?;
         for (name, before) in told_before(&before, &told.extra) {
-            let becomes = told.state.get(name).unwrap_or(before);
+            let changed = told.state.get(name);
+            let becomes = changed.unwrap_or(before);
             if self.state_file(name)? != *becomes {
                 self.set_state_file(name, becomes)?;
+            } else if changed.is_some() {
+                // The entry may be visible after its directory failed to sync.
+                crate::durable::sync_parents(&self.state_path(name))?;
             }
         }
         for op in &told.unfinished {
