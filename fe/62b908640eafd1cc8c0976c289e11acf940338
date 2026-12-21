@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: create the bisect workspace beside its repository
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/bisect/recovery.rs
