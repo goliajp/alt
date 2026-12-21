@@ -228,16 +228,22 @@ fn a_bisect_verdict_is_recoverable_when_syncing_its_mark_fails() {
 #[cfg(target_os = "linux")]
 fn recover_after_state_directory_sync_fails(args: &[&str]) {
     let dir = alt_os::temp::tempdir().unwrap();
-    let root = dir.path();
-    with_a_file_that_leaves(root);
-    let workspace = root.join("checkout");
+    let root = dir.path().join("repo");
+    fs::create_dir(&root).unwrap();
+    with_a_file_that_leaves(&root);
+    let workspace = dir.path().join("checkout");
     ok(alt(
-        root,
-        &["workspace", "add", "sync-state", workspace.to_str().unwrap()],
+        &root,
+        &[
+            "workspace",
+            "add",
+            "sync-state",
+            workspace.to_str().unwrap(),
+        ],
     ));
     let observe = || {
         observed_at(
-            root,
+            &root,
             &workspace,
             ".alt/workspaces/sync-state/BISECT_STATE",
             "workspaces/sync-state/HEAD",
@@ -252,7 +258,7 @@ fn recover_after_state_directory_sync_fails(args: &[&str]) {
     ok(alt(&workspace, &["undo"]));
     assert_eq!(observe(), before);
 
-    let library = crate::failed_sync::failing_once(root);
+    let library = crate::failed_sync::failing_once(dir.path());
     let armed = root.join("fail-state-sync");
     let failing = |args: &[&str]| {
         let mut command = bisect_command(&workspace, args);
