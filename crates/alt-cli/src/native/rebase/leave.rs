@@ -107,20 +107,39 @@ impl NativeRepo<'_> {
         self.run_rebase(state, json, out)
     }
 
-    /// `alt rebase --abort`: back to the branch as it was; the branch never
-    /// moved, so only HEAD, the index and the working tree change, as by
-    /// the hard reset of git: a change that is not committed is gone,
-    /// staged or not, and an undo brings it back.
+    /// `alt rebase --abort`: back to the commit the rebase began at. The
+    /// starting branch must still point to that commit. Uncommitted
+    /// tracked changes are reset and an undo brings them back.
     pub fn rebase_abort(&mut self, out: &mut impl Write) -> Res<()> {
         let Some((state, _)) = self.entered_rebase(Entry::Abort, out)? else {
             return Ok(());
         };
+        let expected = RefTarget::Oid(state.orig);
+        let check_origin = |target: Option<&RefTarget>| {
+            if state.detached.is_some() || target == Some(&expected) {
+                Ok(())
+            } else {
+                Err(format!(
+                    "rebase --abort: the starting branch '{}' no longer points to {}",
+                    state.branch, state.orig
+                ))
+            }
+        };
+        let still = "the rebase is still in progress: `alt rebase --quit` leaves it with the \
+                     index and the files as they are";
+        check_origin(self.store.refs.get(&state.branch)).map_err(|why| {
+            said::hinted(
+                crate::machine::Failure::refusal("precondition_failed", why).into(),
+                still,
+            )
+        })?;
         self.ensure_none_stands_back(state.orig)?;
         let moved = self.way_back(&state);
         self.clear_rebase_state()?;
-        let still = "the rebase is still in progress: `alt rebase --quit` leaves it with the \
-                     index and the files as they are";
-        let reset = self.reset_hard_with(state.orig, ABORTED, &moved);
+        let check = |refs: &std::collections::BTreeMap<_, _>, _: &[RefChange]| {
+            check_origin(refs.get(&state.branch))
+        };
+        let reset = self.reset_hard_with(state.orig, ABORTED, &moved, &check);
         reset.map_err(|refused| said::hinted(refused, still))?;
         self.settle_state()?;
         self.forget_step_refused()

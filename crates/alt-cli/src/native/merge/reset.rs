@@ -57,7 +57,9 @@ impl NativeRepo<'_> {
         commit: ObjectId,
         verb: &str,
         moved: &[RefChange],
+        check: &alt_refs::StateCheck<'_>,
     ) -> Res<()> {
+        self.ensure_writable(verb)?;
         let entries = self.commit_entries(commit)?;
         let wanted: std::collections::HashMap<&BString, &WorkEntry> =
             entries.iter().map(|entry| (&entry.path, entry)).collect();
@@ -69,7 +71,8 @@ impl NativeRepo<'_> {
         for path in self.paths_off(&self.index()?, &entries)? {
             edit.write(&path, wanted.get(&path).copied());
         }
-        self.apply_edit(verb, moved, edit)?;
+        let planned = self.edit_intent(edit)?;
+        self.apply_planned(verb, moved, planned, Some(check))?;
         Ok(())
     }
 

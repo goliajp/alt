@@ -6,6 +6,8 @@
 use super::last_logged;
 use crate::like_git::{Pair, alt, ok};
 
+mod rebase_exit;
+
 /// `main` with c1 (a and b) and c2 (a again), `v1` at c1, and `side` off
 /// c1 with s1, which changes a and adds c and u; HEAD on `main`.
 fn apart() -> Pair {
@@ -192,98 +194,6 @@ fn a_forced_checkout_leaves_a_rebase_under_way() {
     let (a, g) = pair.run(&["rebase", "--abort"]);
     assert_eq!((a.status.code(), g.status.code()), (Some(0), Some(0)));
     same_after(&pair, &["rebase", "--abort"]);
-}
-
-#[test]
-fn a_rebase_aborted_after_checking_out_its_start_can_start_again() {
-    for detached in [false, true] {
-        let pair = apart();
-        pair.both(&["checkout", "-q", "side"]);
-        if detached {
-            pair.both(&["checkout", "-q", "--detach", "side"]);
-        }
-        assert_rebase_stops(&pair);
-        let mut checkout = vec!["checkout", "-q", "-f"];
-        if detached {
-            checkout.push("--detach");
-        }
-        checkout.push("side");
-        pair.both(&checkout);
-        pair.both(&["rebase", "--abort"]);
-        pair.assert_same_state();
-        assert_rebase_stops(&pair);
-    }
-}
-
-fn assert_rebase_stops(pair: &Pair) {
-    let (alt, git) = pair.run(&["rebase", "main"]);
-    assert_eq!(git.status.code(), Some(1));
-    assert_eq!(
-        alt.status.code(),
-        Some(1),
-        "{}",
-        String::from_utf8_lossy(&alt.stderr)
-    );
-}
-
-#[test]
-fn quitting_a_rebase_after_a_forced_checkout_keeps_the_checkout() {
-    for target in ["main", "side", "v1"] {
-        let pair = stopped(&["rebase", "main"]);
-        pair.both(&["checkout", "-q", "-f", target]);
-        let state = std::fs::read(pair.alt.join(".alt/REBASE_STATE")).unwrap();
-        pair.both(&["rebase", "--quit"]);
-        pair.assert_same_state();
-        pair.same(&["rev-parse", "--abbrev-ref", "HEAD"]);
-        assert!(!pair.alt.join(".alt/REBASE_STATE").exists());
-        ok(alt(&pair.alt, &["undo"]));
-        assert_eq!(
-            std::fs::read(pair.alt.join(".alt/REBASE_STATE")).unwrap(),
-            state
-        );
-        ok(alt(&pair.alt, &["rebase", "--quit"]));
-    }
-}
-
-#[test]
-#[cfg(debug_assertions)]
-fn aborting_a_rebase_after_a_forced_checkout_can_be_recovered() {
-    let pair = stopped(&["rebase", "main"]);
-    pair.both(&["checkout", "-q", "-f", "side"]);
-    let state_file = pair.alt.join(".alt/REBASE_STATE");
-    let state = std::fs::read(&state_file).unwrap();
-    let listing = crate::scene::Scene::new();
-    let points = listing.path().join("points");
-    let abort = |at: &str| {
-        crate::alt_command()
-            .env("ALT_NO_DAEMON", "1")
-            .env("ALT_CRASH_POINT", at)
-            .current_dir(&pair.alt)
-            .args(["rebase", "--abort"])
-            .output()
-            .unwrap()
-    };
-    ok(abort(&format!("list:{}", points.display())));
-    ok(alt(&pair.alt, &["undo"]));
-    assert_eq!(std::fs::read(&state_file).unwrap(), state);
-    let point = std::fs::read_to_string(points)
-        .unwrap()
-        .lines()
-        .position(|name| name == "ref-transaction:after")
-        .unwrap()
-        + 1;
-    assert_eq!(abort(&point.to_string()).status.code(), None);
-    let pending = crate::step_stuck::pending(&pair.alt);
-    let step = pending.first().expect("the interrupted step is pending");
-    ok(alt(&pair.alt, &["operation", "recover", step]));
-    assert!(crate::step_stuck::pending(&pair.alt).is_empty());
-    assert!(!state_file.exists());
-    assert_eq!(
-        ok(alt(&pair.alt, &["rev-parse", "--abbrev-ref", "HEAD"])),
-        "side\n"
-    );
-    ok(alt(&pair.alt, &["undo"]));
-    assert_eq!(std::fs::read(&state_file).unwrap(), state);
 }
 
 #[test]

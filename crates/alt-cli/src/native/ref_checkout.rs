@@ -29,6 +29,17 @@ impl NativeRepo<'_> {
         self.commit_refs_gated(verb, changes, key, effects)
     }
 
+    pub(super) fn commit_refs_checked(
+        &mut self,
+        verb: &str,
+        changes: &[RefChange],
+        effects: recovery::RefEffects,
+        check: Option<&alt_refs::StateCheck<'_>>,
+    ) -> Res<OpId> {
+        self.ensure_writable(verb)?;
+        self.commit_refs_under_policy(verb, changes, None, effects, check)
+    }
+
     /// [`commit_refs_with`](Self::commit_refs_with) past the check that
     /// nothing waits to be recovered: for what recovers.
     pub(super) fn commit_refs_gated(
@@ -37,6 +48,17 @@ impl NativeRepo<'_> {
         changes: &[RefChange],
         key: Option<IdemKey>,
         effects: recovery::RefEffects,
+    ) -> Res<OpId> {
+        self.commit_refs_under_policy(verb, changes, key, effects, None)
+    }
+
+    fn commit_refs_under_policy(
+        &mut self,
+        verb: &str,
+        changes: &[RefChange],
+        key: Option<IdemKey>,
+        effects: recovery::RefEffects,
+        check: Option<&alt_refs::StateCheck<'_>>,
     ) -> Res<OpId> {
         self.lock_workspace()?;
         self.ensure_no_force(changes)?;
@@ -51,7 +73,10 @@ impl NativeRepo<'_> {
             allow.is_empty() || allow.iter().any(|g| g.matches(name))
         };
         let own_head = self.head_ref.clone();
-        let one_workspace_per_branch = move |refs: &_, changes: &[RefChange]| {
+        let state_check = move |refs: &_, changes: &[RefChange]| {
+            if let Some(check) = check {
+                check(refs, changes)?;
+            }
             workspace::one_workspace_per_branch(&own_head, refs, changes)
         };
         let policy = RefPolicy {
@@ -61,7 +86,7 @@ impl NativeRepo<'_> {
             } else {
                 None
             },
-            state_check: Some(&one_workspace_per_branch),
+            state_check: Some(&state_check),
         };
         // an older alt reads the context of every transaction before it
         // writes, and takes no field it does not know: the mark of the

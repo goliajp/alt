@@ -98,7 +98,7 @@ impl NativeRepo<'_> {
             // nothing is renamed before the edit is found free to be made
             let planned = self.edit_intent(edit)?;
             self.respell(&respelled)?;
-            self.apply_planned("mv", &[], planned)?;
+            self.apply_planned("mv", &[], planned, None)?;
         }
         renamed.extend(beneath);
         Ok(renamed)
