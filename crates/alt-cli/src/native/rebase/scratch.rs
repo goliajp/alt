@@ -51,35 +51,46 @@ impl NativeRepo<'_> {
         ])
     }
 
-    /// The way back where `state` began: HEAD on its branch again, or
-    /// detached at the commit it was detached at; none where HEAD is
-    /// there already, as an older alt cut short between leaving the
-    /// scratch ref and removing the state leaves it. HEAD that a forced
-    /// checkout took off the scratch ref goes back too, as by git.
-    pub(super) fn way_back(&self, state: &RebaseState) -> Res<Vec<RefChange>> {
+    fn leave_rebase_refs(&self, head: RefTarget) -> Vec<RefChange> {
+        let scratch = self.scratch_ref();
+        let old = self.store.refs.get(&self.head_ref).cloned();
+        let moved = (old.as_ref() != Some(&head)).then(|| RefChange {
+            name: self.head_ref.clone(),
+            old,
+            new: Some(head),
+        });
+        let dropped = self.store.refs.get(&scratch).cloned().map(|at| RefChange {
+            name: scratch,
+            old: Some(at),
+            new: None,
+        });
+        moved.into_iter().chain(dropped).collect()
+    }
+
+    /// HEAD goes back to where the rebase began; the scratch ref is dropped
+    /// even where a checkout has already taken HEAD back.
+    pub(super) fn way_back(&self, state: &RebaseState) -> Vec<RefChange> {
         let back = match state.detached {
             Some(at) => RefTarget::Oid(at),
             None => RefTarget::Symbolic(state.branch.clone()),
         };
-        let head = self.store.refs.get(&self.head_ref).cloned();
-        let scratch = self.scratch_ref();
-        match head {
-            Some(RefTarget::Symbolic(on)) if on == scratch => self.scratch_left_for(back),
-            head if head.as_ref() == Some(&back) => Ok(Vec::new()),
-            head => {
-                let moved = RefChange {
-                    name: self.head_ref.clone(),
-                    old: head,
-                    new: Some(back),
-                };
-                let at = self.store.refs.resolve(&scratch)?;
-                let dropped = at.map(|at| RefChange {
-                    name: scratch,
-                    old: Some(RefTarget::Oid(at)),
-                    new: None,
-                });
-                Ok([moved].into_iter().chain(dropped).collect())
+        self.leave_rebase_refs(back)
+    }
+
+    /// Quit leaves the actual checkout in place, detaching only where
+    /// HEAD still follows the scratch ref that is about to go away.
+    pub(super) fn quit_rebase_refs(&self) -> Res<Vec<RefChange>> {
+        let head = self
+            .store
+            .refs
+            .get(&self.head_ref)
+            .ok_or("HEAD is missing")?;
+        let kept = match head {
+            RefTarget::Symbolic(on) if on == &self.scratch_ref() => {
+                RefTarget::Oid(self.rebase_head()?)
             }
-        }
+            head => head.clone(),
+        };
+        Ok(self.leave_rebase_refs(kept))
     }
 }

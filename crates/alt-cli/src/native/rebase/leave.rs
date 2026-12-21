@@ -116,8 +116,8 @@ impl NativeRepo<'_> {
             return Ok(());
         };
         self.ensure_none_stands_back(state.orig)?;
+        let moved = self.way_back(&state);
         self.clear_rebase_state()?;
-        let moved = self.way_back(&state)?;
         let still = "the rebase is still in progress: `alt rebase --quit` leaves it with the \
                      index and the files as they are";
         let reset = self.reset_hard_with(state.orig, ABORTED, &moved);
@@ -158,10 +158,12 @@ impl NativeRepo<'_> {
         let Some(_) = self.entered_rebase(Entry::Quit, out)? else {
             return Ok(());
         };
-        let made = self.rebase_head()?;
-        let moved = self.scratch_left_for(RefTarget::Oid(made))?;
+        let moved = self.quit_rebase_refs()?;
         self.clear_rebase_state()?;
-        self.commit_refs(QUIT, &moved)?;
+        if !moved.is_empty() {
+            self.commit_refs(QUIT, &moved)?;
+        }
+        self.settle_state()?;
         self.forget_step_refused()?;
         Ok(())
     }
