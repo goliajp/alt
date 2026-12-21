@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: verify workspace ownership before repairing links
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/workspace/repair.rs
+touched: crates/alt-cli/tests/it/workspace_repair.rs
