@@ -7,8 +7,17 @@ impl NativeRepo<'_> {
     /// `alt bisect run <cmd> [<arg>...]`: let a command decide each step, with
     /// git's exit-code rules: 0 good, 125 skip, 1–127 bad, 128 or more stops.
     pub fn bisect_run(&mut self, cmd: &[String], out: &mut impl Write) -> Res<()> {
-        if self.bisect_state()?.is_none() {
-            return Err("bisect run: no bisect in progress; run `alt bisect start`".into());
+        let state = self
+            .bisect_state()?
+            .ok_or("bisect run: no bisect in progress; run `alt bisect start`")?;
+        let missing = || {
+            crate::machine::Failure::refusal(
+                "precondition_failed",
+                "bisect run: mark both a good and a bad commit before running a command",
+            )
+        };
+        if state.bad.is_none() || state.good.is_empty() {
+            return Err(missing().into());
         }
         let script = format!("{} \"$@\"", cmd[0]);
         loop {
@@ -48,7 +57,7 @@ impl NativeRepo<'_> {
                         "bisect run: cannot bisect more, only skipped commits are left".into(),
                     );
                 }
-                Next::Waiting => unreachable!("run marks the commit it tested"),
+                Next::Waiting => return Err(missing().into()),
             }
         }
     }

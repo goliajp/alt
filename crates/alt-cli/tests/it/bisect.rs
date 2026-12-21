@@ -4,6 +4,9 @@
 use std::path::Path;
 use std::process::Output;
 
+#[cfg(debug_assertions)]
+mod recovery;
+
 fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()
         .current_dir(repo)
@@ -13,6 +16,25 @@ fn alt(repo: &Path, args: &[&str]) -> Output {
         .args(args)
         .output()
         .unwrap()
+}
+
+#[test]
+fn bisect_run_waits_for_both_verdicts_before_running_the_command() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = dir.path();
+    with_a_file_that_leaves(root);
+    for start in [&["bisect", "start"][..], &["bisect", "start", "main"]] {
+        ok(alt(root, start));
+        let path = root.join(".alt/BISECT_STATE");
+        let before = std::fs::read(&path).unwrap();
+        let failed = alt(root, &["bisect", "run", "touch ran"]);
+        let said = String::from_utf8_lossy(&failed.stderr);
+        assert_eq!(failed.status.code(), Some(1), "{said}");
+        assert!(said.contains("mark both a good and a bad commit"), "{said}");
+        assert!(!root.join("ran").exists());
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+        ok(alt(root, &["bisect", "reset"]));
+    }
 }
 
 fn git(repo: &Path, args: &[&str]) -> Output {

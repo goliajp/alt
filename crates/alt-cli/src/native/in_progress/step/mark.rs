@@ -236,21 +236,17 @@ impl NativeRepo<'_> {
     /// Brings the state files to what the log says they have become.
     /// `sync` where the log is not known to be synced that far.
     pub(in crate::native) fn apply_state(&mut self, sync: bool) -> Res<()> {
-        let unapplied: Vec<(String, Option<String>)> = match self.step.borrow_mut().as_mut() {
-            Some(tracked) => {
-                let names = std::mem::take(&mut tracked.unapplied).into_iter();
-                names
-                    .map(|n| (n.clone(), tracked.now[&n].clone()))
-                    .collect()
-            }
-            None => return Ok(()),
+        let mut step = self.step.borrow_mut();
+        let Some(tracked) = step.as_mut() else {
+            return Ok(());
         };
-        if sync && !unapplied.is_empty() {
+        if sync && !tracked.unapplied.is_empty() {
             self.store.sink()?.fsync_all()?;
         }
-        for (name, text) in &unapplied {
-            self.set_state_file(name, text)?;
+        for name in &tracked.unapplied {
+            self.set_state_file(name, &tracked.now[name])?;
         }
+        tracked.unapplied.clear();
         Ok(())
     }
 }

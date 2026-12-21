@@ -186,7 +186,6 @@ impl NativeRepo<'_> {
         self.plan_bisect_state(state)?;
         if !matches!(next, Next::Test(..)) {
             self.settle_state()?;
-            self.apply_state(true)?;
         }
         match &next {
             Next::Waiting => {

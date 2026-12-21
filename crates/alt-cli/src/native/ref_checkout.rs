@@ -101,14 +101,18 @@ impl NativeRepo<'_> {
         let context = self.ref_context(effects)?;
         self.step_effect()?;
         crash_point!("ref-transaction:before");
-        let id = self.store.refs.commit_scoped(
+        let committed = self.store.refs.commit_scoped(
             &actor,
             now_ms(),
             changes,
             key,
             Some(&policy),
             Some(&context),
-        )?;
+        );
+        if matches!(committed, Err(alt_refs::RefError::Recorded { .. })) {
+            self.step_unfinished(true);
+        }
+        let id = committed?;
         crash_point!("ref-transaction:after");
         self.step_refs(changes);
         // opt-in op-level signing. Best-effort — a missing sec key

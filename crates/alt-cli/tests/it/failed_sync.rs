@@ -18,7 +18,7 @@ use crate::scan_daemon::daemon_pid;
 /// `ALT_TEST_FAIL_SYNC_OF` holds, once the file `ALT_TEST_FAIL_SYNC_ARMED`
 /// names is there, and takes that file away: every later fsync is made
 /// and answers as the kernel does.
-fn failing_once(root: &Path) -> PathBuf {
+pub(crate) fn failing_once(root: &Path) -> PathBuf {
     let source = root.join("fails-a-sync.c");
     let library = root.join("fails-a-sync.so");
     fs::write(
