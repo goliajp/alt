@@ -23,6 +23,7 @@ fn is_step(cmd: &Command) -> bool {
         Command::Merge { .. }
         | Command::CherryPick { .. }
         | Command::Revert { .. }
+        | Command::Bisect { .. }
         | Command::Rebase(_)
         | Command::Reset(_)
         | Command::Switch(_)

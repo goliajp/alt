@@ -23,7 +23,7 @@ impl NativeRepo<'_> {
             None => "is not there".to_owned(),
         };
         let (mut differ, mut how) = (Vec::new(), Vec::new());
-        for (name, before) in told_before(before, told.message.as_ref()) {
+        for (name, before) in told_before(before, &told.extra) {
             let (found, said) = (self.state_file(name)?, told.state.get(name));
             let said = said.unwrap_or(before);
             if found != *said {

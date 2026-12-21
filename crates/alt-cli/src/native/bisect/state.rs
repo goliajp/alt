@@ -42,12 +42,12 @@ impl NativeRepo<'_> {
         format!("bisect/{}", self.workspace)
     }
 
-    pub(super) fn bisect_head(&self) -> Res<ObjectId> {
+    pub(super) fn bisect_checkout(&self) -> Res<ObjectId> {
         Ok(self
             .store
             .refs
-            .resolve(&self.bisect_ref())?
-            .ok_or("bisect: the scratch ref is missing")?)
+            .resolve(&self.head_ref)?
+            .ok_or("bisect: HEAD has no commit")?)
     }
 
     pub(super) fn bisect_state_path(&self) -> PathBuf {
@@ -83,7 +83,7 @@ impl NativeRepo<'_> {
         Ok(Some(state))
     }
 
-    pub(super) fn save_bisect_state(&self, s: &BisectState) -> Res<()> {
+    pub(super) fn plan_bisect_state(&self, s: &BisectState) -> Res<()> {
         let mut text = format!("branch {}\n", s.branch);
         if let Some(b) = s.bad {
             text.push_str(&format!("bad {b}\n"));
@@ -94,7 +94,6 @@ impl NativeRepo<'_> {
         for k in &s.skip {
             text.push_str(&format!("skip {k}\n"));
         }
-        crate::durable::write(self.bisect_state_path(), text)?;
-        Ok(())
+        self.plan_state("BISECT_STATE", Some(text))
     }
 }

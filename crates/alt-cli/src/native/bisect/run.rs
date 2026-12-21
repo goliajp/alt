@@ -12,7 +12,7 @@ impl NativeRepo<'_> {
         }
         let script = format!("{} \"$@\"", cmd[0]);
         loop {
-            let at = self.bisect_head()?;
+            let at = self.bisect_checkout()?;
             writeln!(out, "running {}", cmd.join(" "))?;
             let output = alt_os::process::Command::new("sh")
                 .arg("-c")

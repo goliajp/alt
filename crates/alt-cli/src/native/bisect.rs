@@ -49,6 +49,9 @@ impl NativeRepo<'_> {
     ) -> Res<u8> {
         self.ensure_no_merge_in_progress("bisect start")?;
         self.ensure_clean("bisect start")?;
+        if self.bisect_in_progress() {
+            return Err("bisect start: a bisect is already in progress".into());
+        }
         let branch = self.head_branch()?;
         let tip = self
             .store
@@ -73,7 +76,15 @@ impl NativeRepo<'_> {
         let looked = self.looked_test(&next, tip)?;
         let scratch = self.bisect_ref();
         let head_ref = self.head_ref.clone();
-        self.commit_refs(
+        if looked.is_some() {
+            self.plan_bisect_state(&BisectState {
+                branch: state.branch.clone(),
+                ..Default::default()
+            })?;
+        } else {
+            self.plan_bisect_state(&state)?;
+        }
+        self.commit_refs_only(
             "bisect",
             &[
                 RefChange {
@@ -91,7 +102,6 @@ impl NativeRepo<'_> {
                 },
             ],
         )?;
-        self.save_bisect_state(&state)?;
         Ok(self.bisect_step(&state, next, looked, out)?.code())
     }
 
@@ -117,8 +127,9 @@ impl NativeRepo<'_> {
         let mut state = self.bisect_state()?.ok_or_else(|| {
             format!("bisect {verdict}: no bisect in progress; run `alt bisect start`")
         })?;
+        let at = self.bisect_checkout()?;
         let commits = if revs.is_empty() {
-            vec![self.bisect_head()?]
+            vec![at]
         } else {
             revs.iter().map(|r| self.rev(r)).collect::<Res<Vec<_>>>()?
         };
@@ -136,24 +147,30 @@ impl NativeRepo<'_> {
         let next = self.bisect_next(&state)?;
         let still = "the bisection is still in progress, and this verdict of it is not kept: \
                      `alt bisect reset` gives the bisection up";
-        let at = self.bisect_head()?;
         let looked = self.looked_test(&next, at);
         let looked = looked.map_err(|refused| said::hinted(refused, still))?;
-        self.save_bisect_state(&state)?;
         self.bisect_step(&state, next, looked, out)
     }
 
     /// Makes the checkout `looked` of `commit`, which is to be tested,
     /// and puts the scratch ref there.
     fn test(&mut self, commit: ObjectId, looked: CheckoutIntent) -> Res<()> {
-        let at = self.bisect_head()?;
-        self.record_and_checkout(looked)?;
+        let scratch = self.bisect_ref();
+        let head = self.store.refs.get(&self.head_ref).cloned();
+        let held = RefTarget::Symbolic(scratch.clone());
+        let at = self.store.refs.get(&scratch).cloned();
         let moved = RefChange {
-            name: self.bisect_ref(),
-            old: Some(RefTarget::Oid(at)),
+            name: scratch,
+            old: at,
             new: Some(RefTarget::Oid(commit)),
         };
-        self.commit_refs("bisect", &[moved])?;
+        let retargeted = (head.as_ref() != Some(&held)).then(|| RefChange {
+            name: self.head_ref.clone(),
+            old: head,
+            new: Some(held),
+        });
+        let refs: Vec<_> = std::iter::once(moved).chain(retargeted).collect();
+        self.commit_prepared_checkout("bisect", &refs, looked)?;
         Ok(())
     }
 
@@ -166,6 +183,11 @@ impl NativeRepo<'_> {
         looked: Option<CheckoutIntent>,
         out: &mut impl Write,
     ) -> Res<Next> {
+        self.plan_bisect_state(state)?;
+        if !matches!(next, Next::Test(..)) {
+            self.settle_state()?;
+            self.apply_state(true)?;
+        }
         match &next {
             Next::Waiting => {
                 let missing = match (state.bad, state.good.len()) {

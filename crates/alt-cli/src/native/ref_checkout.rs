@@ -1,6 +1,7 @@
 //! A ref transaction that a checkout goes with: the transaction carries
 //! the intent of the checkout, so that the two are done or not done as one.
 
+use super::checkout_recovery::CheckoutIntent;
 use super::*;
 
 impl NativeRepo<'_> {
@@ -119,6 +120,16 @@ impl NativeRepo<'_> {
     ) -> Res<OpId> {
         // whatever refuses the files refuses before the refs move
         let intent = self.looked_checkout(old, target)?;
+        self.commit_prepared_checkout(verb, changes, intent)
+    }
+
+    /// Publishes refs with a checkout already checked under the workspace lock.
+    pub(super) fn commit_prepared_checkout(
+        &mut self,
+        verb: &str,
+        changes: &[RefChange],
+        intent: CheckoutIntent,
+    ) -> Res<OpId> {
         self.checkout_intent = Some(intent.clone());
         let result = self.commit_refs(verb, changes);
         self.checkout_intent = None;

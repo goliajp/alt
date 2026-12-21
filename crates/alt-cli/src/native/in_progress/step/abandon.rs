@@ -17,7 +17,7 @@ use super::super::super::recovery::{canonical_index, encode, hash};
 use super::super::super::*;
 use super::mark::{StateText, StepMark};
 use super::recover::Told;
-use super::{MESSAGE, STEP_MARK, net_refs, read};
+use super::{STEP_MARK, net_refs, read};
 
 mod lone;
 
@@ -207,9 +207,9 @@ impl NativeRepo<'_> {
         let mut refs = self.refs_back(told)?;
         // the message as a later mark may have told of it
         let mut state = mark.before.clone();
-        if let Some(text) = &told.message {
-            state.retain(|file| file.name != MESSAGE);
-            let name = MESSAGE.to_owned();
+        for (&name, text) in &told.extra {
+            state.retain(|file| file.name != name);
+            let name = name.to_owned();
             state.push(StateText {
                 name,
                 text: text.clone(),

@@ -10,9 +10,11 @@
 //! else changes with them. The file itself is written or removed only
 //! after the log, synced, says so.
 
+use std::collections::BTreeMap;
+
 use super::super::super::recovery::{WorkspaceIdentity, decode, durable_write, encode};
 use super::super::super::*;
-use super::{MESSAGE, STATE_FILES, Tracked};
+use super::{OPTIONAL_STATE, STATE_FILES, Tracked};
 
 pub(in crate::native) const STEP_MARK: u8 = 0x37;
 
@@ -69,12 +71,12 @@ impl Tracked {
     /// A step that takes the step `inverse_of` back.
     pub(super) fn undoing(
         before: Vec<Option<String>>,
-        message: Option<String>,
+        extra: BTreeMap<&'static str, Option<String>>,
         inverse_of: String,
     ) -> Self {
         Tracked {
             before,
-            message,
+            extra,
             eager: true,
             inverse_of: Some(inverse_of),
             ..Default::default()
@@ -88,7 +90,7 @@ impl Tracked {
             return &planned.text;
         }
         let before = match name {
-            MESSAGE => &self.message,
+            name if OPTIONAL_STATE.contains(&name) => &self.extra[name],
             _ => {
                 let at = STATE_FILES.iter().position(|known| *known == name);
                 &self.before[at.expect("a state file")]
@@ -146,18 +148,22 @@ impl NativeRepo<'_> {
                 name: (*name).to_owned(),
                 text: text.clone(),
             });
-            let tells = !tracked.message_told && state.iter().any(|file| file.name == MESSAGE);
-            tracked.message_told |= tells;
-            let message = tells.then(|| StateText {
-                name: MESSAGE.to_owned(),
-                text: tracked.message.clone(),
+            let extra = OPTIONAL_STATE.into_iter().filter_map(|name| {
+                if state.iter().any(|file| file.name == name) && tracked.extra_told.insert(name) {
+                    Some(StateText {
+                        name: name.to_owned(),
+                        text: tracked.extra[name].clone(),
+                    })
+                } else {
+                    None
+                }
             });
             match tracked.begin {
-                Some(begin) => (Some(begin.to_string()), None, message.into_iter().collect()),
+                Some(begin) => (Some(begin.to_string()), None, extra.collect()),
                 None => (
                     None,
                     tracked.inverse_of.clone(),
-                    before.chain(message).collect(),
+                    before.chain(extra).collect(),
                 ),
             }
         };

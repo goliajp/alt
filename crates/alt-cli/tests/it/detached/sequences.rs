@@ -112,3 +112,84 @@ fn a_bisect_that_tests_the_commit_of_its_branch_switches_back_without_a_word_of_
     step(&both, &["bisect", "start", "main", "main~4"]);
     said_alike(&both, &["bisect", "reset"]);
 }
+
+#[test]
+fn a_bisect_marks_the_checkout_after_leaving_its_scratch_ref() {
+    for (verdict, args) in [
+        ("good", &["checkout", "-q", "-f", "test-here"][..]),
+        ("bad", &["checkout", "-q", "--detach", "test-here"][..]),
+    ] {
+        let both = five();
+        both.both(&["branch", "test-here", "main~3"]);
+        both.both(&["bisect", "start", "main", "main~4"]);
+        both.both(args);
+        let (a, g) = both.run(&["bisect", verdict]);
+        assert_eq!(ended(&a), ended(&g), "{verdict}");
+        for read in [&["rev-parse", "HEAD"][..], &["status", "--short"][..]] {
+            assert_eq!(
+                ended(&alt(&both.alt, read)),
+                ended(&git(&both.git, read)),
+                "{read:?}"
+            );
+        }
+        let (a, g) = both.run(&["bisect", "reset"]);
+        assert_eq!(a.status.code(), g.status.code());
+        assert_eq!(
+            ok(alt(&both.alt, &["rev-parse", "--abbrev-ref", "HEAD"])),
+            "main
+"
+        );
+        assert_eq!(
+            std::fs::read(both.alt.join("a")).unwrap(),
+            std::fs::read(both.git.join("a")).unwrap()
+        );
+    }
+}
+
+#[test]
+fn a_bisect_reset_after_another_checkout_is_refused_before_writing() {
+    let both = five();
+    both.both(&["bisect", "start", "main", "main~4"]);
+    both.both(&["checkout", "-q", "--detach", "main~3"]);
+    let scene = crate::scene::Scene::new();
+    let work = scene.path().join("elsewhere");
+    let held = alt(
+        &both.alt,
+        &[
+            "workspace",
+            "add",
+            "elsewhere",
+            work.to_str().unwrap(),
+            "main",
+        ],
+    );
+    assert!(
+        !held.status.success(),
+        "the starting branch is still in use"
+    );
+    let state_path = both.alt.join(".alt/BISECT_STATE");
+    let state = std::fs::read(&state_path).unwrap();
+    let index = ok(alt(&both.alt, &["ls-files", "--stage"]));
+    let head = ok(alt(&both.alt, &["rev-parse", "HEAD"]));
+    std::fs::write(
+        both.alt.join("a"),
+        b"local
+",
+    )
+    .unwrap();
+    assert!(!alt(&both.alt, &["bisect", "reset"]).status.success());
+    assert_eq!(std::fs::read(&state_path).unwrap(), state);
+    assert_eq!(ok(alt(&both.alt, &["ls-files", "--stage"])), index);
+    assert_eq!(ok(alt(&both.alt, &["rev-parse", "HEAD"])), head);
+    assert_eq!(
+        std::fs::read(both.alt.join("a")).unwrap(),
+        b"local
+"
+    );
+    ok(alt(&both.alt, &["checkout", "--", "a"]));
+    ok(alt(&both.alt, &["bisect", "reset"]));
+    assert!(!state_path.exists());
+    ok(alt(&both.alt, &["undo"]));
+    assert_eq!(std::fs::read(&state_path).unwrap(), state);
+    assert_eq!(ok(alt(&both.alt, &["rev-parse", "HEAD"])), head);
+}

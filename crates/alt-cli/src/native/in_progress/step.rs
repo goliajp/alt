@@ -17,7 +17,7 @@
 //! that writes: see `recover`. An older alt passes the mark and the record
 //! over, and refuses to undo either.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::checkout_recovery::{CheckoutIntent, FileChange, FileState};
 use super::super::recovery::{WorkspaceIdentity, decode, encode};
@@ -50,6 +50,7 @@ const STATE_FILES: [&str; 4] = [
 /// it only where it changes it, so that an older alt, which knows the four
 /// above alone, reads every other step as before.
 const MESSAGE: &str = "MERGE_MSG";
+const OPTIONAL_STATE: [&str; 2] = [MESSAGE, "BISECT_STATE"];
 
 #[derive(alt_json::ToJson, alt_json::FromJson)]
 #[json(deny_unknown_fields)]
@@ -94,10 +95,10 @@ struct StepRecord {
 pub(in crate::native) struct Tracked {
     /// each of the state files when the command began
     before: Vec<Option<String>>,
-    /// the message when the command began
-    message: Option<String>,
-    /// a mark has told of the message as the command found it
-    message_told: bool,
+    /// optional state as the command found it
+    extra: BTreeMap<&'static str, Option<String>>,
+    /// optional state already told by a mark
+    extra_told: BTreeSet<&'static str>,
     /// begun in the log before its first record, whatever it plans
     eager: bool,
     inverse_of: Option<String>,
@@ -123,24 +124,24 @@ pub(in crate::native) struct Tracked {
 /// where that is known.
 fn told_before<'a>(
     before: &'a [Option<String>],
-    message: Option<&'a Option<String>>,
+    extra: &'a BTreeMap<&'static str, Option<String>>,
 ) -> impl Iterator<Item = (&'static str, &'a Option<String>)> {
     let files = STATE_FILES.iter().copied().zip(before);
-    files.chain(message.map(|message| (MESSAGE, message)))
+    files.chain(extra.iter().map(|(&name, text)| (name, text)))
 }
 
 /// Each state file that was there `before` or is there now, and the
 /// message where it changed, as it was and as it is.
 fn state_changes(
     before: &[Option<String>],
-    message: Option<&Option<String>>,
+    extra: &BTreeMap<&'static str, Option<String>>,
     now: &BTreeMap<String, Option<String>>,
 ) -> Vec<StateFile> {
     let mut state = Vec::new();
-    for (name, before) in told_before(before, message) {
+    for (name, before) in told_before(before, extra) {
         let after = now.get(name).unwrap_or(before);
         let told = match name {
-            MESSAGE => before != after,
+            name if OPTIONAL_STATE.contains(&name) => before != after,
             _ => before.is_some() || after.is_some(),
         };
         if told {
@@ -235,6 +236,13 @@ impl NativeRepo<'_> {
             .collect()
     }
 
+    fn optional_state(&self) -> Res<BTreeMap<&'static str, Option<String>>> {
+        OPTIONAL_STATE
+            .into_iter()
+            .map(|name| Ok((name, self.state_file(name)?)))
+            .collect()
+    }
+
     /// From here to [`end_step`](Self::end_step), what the command does is
     /// kept track of. An `eager` one is a step from its first record on;
     /// so is one that finds an operation under way; any other becomes one
@@ -244,7 +252,7 @@ impl NativeRepo<'_> {
         let tracked = Tracked {
             eager: eager || before.iter().any(Option::is_some),
             before,
-            message: self.state_file(MESSAGE)?,
+            extra: self.optional_state()?,
             ..Default::default()
         };
         *self.step.borrow_mut() = Some(tracked);
@@ -317,7 +325,7 @@ impl NativeRepo<'_> {
                 abandoned: false,
                 refs: net_refs(&tracked.refs),
                 checkout: net_checkout(tracked.checkouts),
-                state: state_changes(&tracked.before, Some(&tracked.message), &tracked.now),
+                state: state_changes(&tracked.before, &tracked.extra, &tracked.now),
             },
         )
     }
@@ -403,16 +411,23 @@ mod tests {
         let names = |told: &[StateFile]| told.iter().map(|f| f.name.clone()).collect::<Vec<_>>();
         let mut now = BTreeMap::new();
         assert_eq!(
-            names(&state_changes(&before, Some(&kept), &now)),
+            names(&state_changes(
+                &before,
+                &BTreeMap::from([(MESSAGE, kept.clone())]),
+                &now
+            )),
             ["MERGE_HEAD"]
         );
         now.insert("MERGE_HEAD".to_owned(), None);
         now.insert(MESSAGE.to_owned(), None);
-        let told = state_changes(&before, Some(&kept), &now);
+        let told = state_changes(&before, &BTreeMap::from([(MESSAGE, kept.clone())]), &now);
         assert_eq!(names(&told), ["MERGE_HEAD", "MERGE_MSG"]);
         assert_eq!((&told[1].before, &told[1].after), (&kept, &None));
         // a step that knows nothing of it tells nothing of it
-        assert_eq!(names(&state_changes(&before, None, &now)), ["MERGE_HEAD"]);
+        assert_eq!(
+            names(&state_changes(&before, &BTreeMap::new(), &now)),
+            ["MERGE_HEAD"]
+        );
     }
 
     #[test]

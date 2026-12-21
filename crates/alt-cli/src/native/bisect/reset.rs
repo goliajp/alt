@@ -12,43 +12,32 @@ impl NativeRepo<'_> {
         let state = self
             .bisect_state()?
             .ok_or("bisect reset: no bisect in progress")?;
-        let at = self.bisect_head()?;
+        let at = self.bisect_checkout()?;
         self.ensure_clean("bisect reset")?;
-        let back = state.detached_at();
-        let tip = match back {
-            Some(commit) => commit,
-            None => self
-                .store
-                .refs
-                .resolve(&state.branch)?
-                .ok_or("bisect reset: the branch is gone")?,
-        };
-        // where git has HEAD now: on the branch until a commit was tested
         let held = self.head_at()?;
-        let old = self.commit_entries(at)?;
-        let target = self.commit_entries(tip)?;
-        self.checkout(&old, &target)?;
+        let (target, tip) = self.bisect_return(&state)?;
+        let (old, entries) = (self.commit_entries(at)?, self.commit_entries(tip)?);
+        let checkout = self.looked_checkout(&old, &entries)?;
         let scratch = self.bisect_ref();
-        let head_ref = self.head_ref.clone();
-        self.commit_refs(
-            "bisect",
-            &[
-                RefChange {
-                    name: head_ref,
-                    old: Some(RefTarget::Symbolic(scratch.clone())),
-                    new: Some(match back {
-                        Some(commit) => RefTarget::Oid(commit),
-                        None => RefTarget::Symbolic(state.branch.clone()),
-                    }),
-                },
-                RefChange {
-                    name: scratch,
-                    old: Some(RefTarget::Oid(at)),
-                    new: None,
-                },
-            ],
-        )?;
-        crate::durable::remove_file(self.bisect_state_path())?;
+        let head = self.store.refs.get(&self.head_ref).cloned();
+        let moved = (head.as_ref() != Some(&target)).then(|| RefChange {
+            name: self.head_ref.clone(),
+            old: head,
+            new: Some(target),
+        });
+        let dropped = self.store.refs.get(&scratch).cloned().map(|at| RefChange {
+            name: scratch,
+            old: Some(at),
+            new: None,
+        });
+        let refs: Vec<_> = moved.into_iter().chain(dropped).collect();
+        self.plan_state("BISECT_STATE", None)?;
+        if refs.is_empty() {
+            self.record_and_checkout(checkout)?;
+            self.settle_state()?;
+        } else {
+            self.commit_prepared_checkout("bisect", &refs, checkout)?;
+        }
         let mut said = match held {
             Some(HeadAt::Detached(was)) if was != tip => {
                 self.described("Previous HEAD position was", was)?
@@ -60,7 +49,9 @@ impl NativeRepo<'_> {
             return Ok(crate::diagnostics::emit(said.as_bytes())?);
         };
         said.push_str(&match held {
-            Some(HeadAt::Branch(_)) => format!("Already on '{short}'\n"),
+            Some(HeadAt::Branch(branch)) if branch == state.branch => {
+                format!("Already on '{short}'\n")
+            }
             _ => format!("Switched to branch '{short}'\n"),
         });
         crate::diagnostics::emit(said.as_bytes())?;
@@ -68,5 +59,17 @@ impl NativeRepo<'_> {
             Some(upstream) => self.say_beside(&upstream, tip, out),
             None => Ok(()),
         }
+    }
+
+    fn bisect_return(&self, state: &super::BisectState) -> Res<(RefTarget, ObjectId)> {
+        if let Some(commit) = state.detached_at() {
+            return Ok((RefTarget::Oid(commit), commit));
+        }
+        let tip = self
+            .store
+            .refs
+            .resolve(&state.branch)?
+            .ok_or("bisect reset: the branch is gone")?;
+        Ok((RefTarget::Symbolic(state.branch.clone()), tip))
     }
 }

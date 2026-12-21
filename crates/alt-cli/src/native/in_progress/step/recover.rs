@@ -31,8 +31,8 @@ use super::super::super::recovery::{RefContext, decode};
 use super::super::super::*;
 use super::mark::StepMark;
 use super::{
-    MESSAGE, STATE_FILES, STEP, STEP_MARK, StepRecord, net_checkout, net_refs, state_changes,
-    told_before,
+    OPTIONAL_STATE, STATE_FILES, STEP, STEP_MARK, StepRecord, net_checkout, net_refs,
+    state_changes, told_before,
 };
 
 /// What the log tells of a step after its mark.
@@ -51,8 +51,8 @@ pub(super) struct Told {
     pub(super) own: Option<usize>,
     /// what state files became
     pub(super) state: BTreeMap<String, Option<String>>,
-    /// the message as the step found it, where a mark tells of it
-    pub(super) message: Option<Option<String>>,
+    /// optional state as the step found it, where a mark tells of it
+    pub(super) extra: BTreeMap<&'static str, Option<String>>,
     /// the guard of the step, where no record closes it
     pub(super) guard: Option<OpId>,
     /// a record of the workspace that is not the step's own came after
@@ -68,8 +68,10 @@ impl Told {
     /// from then on no checkout from before it is unfinished.
     fn mark(&mut self, mark: StepMark, held: bool) {
         // as the step found it, whether what the mark tells holds or not
-        if let Some(found) = mark.before.iter().find(|file| file.name == MESSAGE) {
-            self.message.get_or_insert(found.text.clone());
+        for name in OPTIONAL_STATE {
+            if let Some(found) = mark.before.iter().find(|file| file.name == name) {
+                self.extra.entry(name).or_insert_with(|| found.text.clone());
+            }
         }
         if !held {
             return;
@@ -246,7 +248,10 @@ impl NativeRepo<'_> {
     fn end_open_step(&mut self, begun: &alt_oplog::Op, mark: &StepMark, asked: bool) -> Res<()> {
         let mut step = closing(begun, mark);
         let told = self.told_after(begun, mark)?;
-        let before = mark.before.iter().filter(|f| f.name != MESSAGE);
+        let before = mark
+            .before
+            .iter()
+            .filter(|f| !OPTIONAL_STATE.contains(&f.name.as_str()));
         let before: Vec<Option<String>> = before.map(|f| f.text.clone()).collect();
         if before.len() != STATE_FILES.len() {
             return Err("corrupt step mark".into());
@@ -258,7 +263,7 @@ impl NativeRepo<'_> {
         // files are put so before a checkout is finished, as the command
         // would have done
         self.store.sink()?.fsync_all()?;
-        for (name, before) in told_before(&before, told.message.as_ref()) {
+        for (name, before) in told_before(&before, &told.extra) {
             let becomes = told.state.get(name).unwrap_or(before);
             if self.state_file(name)? != *becomes {
                 self.set_state_file(name, becomes)?;
@@ -277,7 +282,7 @@ impl NativeRepo<'_> {
             step.refs = net_refs(&told.refs);
             step.checkout = net_checkout(told.checkouts);
         }
-        step.state = state_changes(&before, told.message.as_ref(), &told.state);
+        step.state = state_changes(&before, &told.extra, &told.state);
         if let Some(guard) = told.guard {
             self.close_guard(guard)?;
         }
@@ -287,7 +292,7 @@ impl NativeRepo<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::mark::StateText;
+    use super::super::{MESSAGE, mark::StateText};
     use super::*;
 
     fn file(name: &str, text: Option<&str>) -> Vec<StateText> {
@@ -339,12 +344,12 @@ mod tests {
         let mut first = mark(file("MERGE_MSG", None), true, false);
         first.before = file("MERGE_MSG", Some("kept"));
         told.mark(first, false);
-        assert_eq!(told.message, Some(Some("kept".to_owned())));
+        assert_eq!(told.extra.get(MESSAGE), Some(&Some("kept".to_owned())));
         assert!(told.state.is_empty());
         let mut later = mark(file("MERGE_MSG", Some("again")), false, false);
         later.before = file("MERGE_MSG", None);
         told.mark(later, true);
-        assert_eq!(told.message, Some(Some("kept".to_owned())));
+        assert_eq!(told.extra.get(MESSAGE), Some(&Some("kept".to_owned())));
         assert_eq!(told.state["MERGE_MSG"].as_deref(), Some("again"));
     }
 }
