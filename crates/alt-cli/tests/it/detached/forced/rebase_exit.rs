@@ -39,6 +39,42 @@ fn observed(root: &Path) -> Rebase {
 }
 
 #[test]
+fn a_rebase_refuses_to_resume_from_a_forced_checkout() {
+    for target in ["side", "main"] {
+        for exit in ["--abort", "--quit"] {
+            let pair = stopped(&["rebase", "main"]);
+            pair.both(&["checkout", "-q", "-f", target]);
+            let before = observed(&pair.alt);
+            let raw_head = || {
+                alt_refs::RefStore::open_read_only(pair.alt.join(".alt"))
+                    .unwrap()
+                    .get("HEAD")
+                    .unwrap()
+                    .clone()
+            };
+            let head = raw_head();
+            if target == "main" {
+                assert_eq!(Some(&before.head), before.scratch.as_ref());
+            }
+            for action in ["--continue", "--skip"] {
+                let failed = alt(&pair.alt, &["rebase", action]);
+                let said = String::from_utf8_lossy(&failed.stderr);
+                assert_eq!(failed.status.code(), Some(1), "{said}");
+                assert!(
+                    said.contains("HEAD no longer points to the rebase scratch ref"),
+                    "{said}"
+                );
+                assert_eq!(raw_head(), head);
+                assert_eq!(observed(&pair.alt), before);
+                assert!(crate::step_stuck::pending(&pair.alt).is_empty());
+            }
+            pair.both(&["rebase", exit]);
+            pair.assert_same_state();
+        }
+    }
+}
+
+#[test]
 fn a_rebase_refuses_to_resume_or_abort_after_its_starting_branch_advances() {
     for attached in [true, false] {
         let pair = stopped(&["rebase", "main"]);

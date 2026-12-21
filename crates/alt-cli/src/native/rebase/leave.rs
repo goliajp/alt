@@ -34,6 +34,16 @@ impl NativeRepo<'_> {
                         STILL,
                     )
                 })?;
+            if matches!(entry, Entry::Continue | Entry::Skip)
+                && self.store.refs.get(&self.head_ref)
+                    != Some(&RefTarget::Symbolic(self.scratch_ref()))
+            {
+                let why = format!("{verb}: HEAD no longer points to the rebase scratch ref");
+                return Err(said::hinted(
+                    crate::machine::Failure::refusal("precondition_failed", why).into(),
+                    STILL,
+                ));
+            }
         }
         let stands = match &state {
             None => Stands::Nowhere,
