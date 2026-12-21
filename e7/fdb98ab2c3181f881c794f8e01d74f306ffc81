@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: keep response write errors distinct from slow reads
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd_server/http/kept.rs
+touched: crates/alt-cli/src/bin/altd_server/http/mod.rs
+touched: crates/alt-cli/src/bin/altd_server/http/paced/sent.rs
+touched: crates/alt-cli/src/bin/altd_server/http/response.rs
