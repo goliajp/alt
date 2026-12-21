@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: cover visible bisect state after failed directory sync
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/bisect/recovery.rs
