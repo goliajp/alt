@@ -82,17 +82,21 @@ struct Bisect {
 }
 
 fn observed(root: &Path) -> Bisect {
-    let refs = RefStore::open_read_only(root.join(".alt")).unwrap();
-    let state = match fs::read(root.join(STATE)) {
+    observed_at(root, root, STATE, "HEAD", "bisect/default")
+}
+
+fn observed_at(repo: &Path, root: &Path, state: &str, head: &str, scratch: &str) -> Bisect {
+    let refs = RefStore::open_read_only(repo.join(".alt")).unwrap();
+    let state = match fs::read(repo.join(state)) {
         Ok(bytes) => Some(bytes),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
         Err(error) => panic!("could not read bisect state: {error}"),
     };
     Bisect {
         state,
-        head: refs.resolve("HEAD").unwrap().unwrap(),
-        target: refs.get("HEAD").unwrap().clone(),
-        scratch: refs.resolve("bisect/default").unwrap(),
+        head: refs.resolve(head).unwrap().unwrap(),
+        target: refs.get(head).unwrap().clone(),
+        scratch: refs.resolve(scratch).unwrap(),
         index: ok(alt(root, &["ls-files", "--stage"])),
         file: fs::read(root.join("n.txt")).unwrap(),
     }
@@ -219,4 +223,74 @@ fn a_bisect_verdict_is_recoverable_when_syncing_its_mark_fails() {
     assert_eq!(observed(root), after);
     ok(alt(root, &["undo"]));
     assert_eq!(observed(root), before);
+}
+
+#[cfg(target_os = "linux")]
+fn recover_after_state_directory_sync_fails(args: &[&str]) {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = dir.path();
+    with_a_file_that_leaves(root);
+    let workspace = root.join("checkout");
+    ok(alt(
+        root,
+        &["workspace", "add", "sync-state", workspace.to_str().unwrap()],
+    ));
+    let observe = || {
+        observed_at(
+            root,
+            &workspace,
+            ".alt/workspaces/sync-state/BISECT_STATE",
+            "workspaces/sync-state/HEAD",
+            "bisect/sync-state",
+        )
+    };
+    ok(alt(&workspace, &["bisect", "start"]));
+    let before = observe();
+    ok(alt(&workspace, args));
+    let after = observe();
+    assert_ne!(before.state, after.state);
+    ok(alt(&workspace, &["undo"]));
+    assert_eq!(observe(), before);
+
+    let library = crate::failed_sync::failing_once(root);
+    let armed = root.join("fail-state-sync");
+    let failing = |args: &[&str]| {
+        let mut command = bisect_command(&workspace, args);
+        command
+            .env("LD_PRELOAD", &library)
+            .env("ALT_TEST_FAIL_SYNC_OF", "/.alt/workspaces/sync-state")
+            .env("ALT_TEST_FAIL_SYNC_ARMED", &armed);
+        command
+    };
+    let point = list_point(&workspace, args, "state-file:before");
+    ok(alt(&workspace, &["undo"]));
+    let at = root.join("at-state-write");
+    let failed = run_at(failing(args), &at, point, || fs::write(&armed, []).unwrap());
+    assert_eq!(failed.status.code(), Some(75), "{failed:?}");
+    assert!(!armed.exists(), "the state directory sync did not fail");
+    assert_eq!(observe(), after);
+
+    let pending = crate::step_stuck::pending(&workspace);
+    let step = pending.first().expect("the bisect step should be open");
+    fs::write(&armed, []).unwrap();
+    let retry = failing(&["operation", "recover", step]).output().unwrap();
+    assert_eq!(retry.status.code(), Some(75), "{retry:?}");
+    assert!(!armed.exists(), "recovery did not sync the state directory");
+    assert_eq!(crate::step_stuck::pending(&workspace), pending);
+    recover(&workspace);
+    assert_eq!(observe(), after);
+    ok(alt(&workspace, &["undo"]));
+    assert_eq!(observe(), before);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_visible_bisect_verdict_still_needs_its_directory_synced() {
+    recover_after_state_directory_sync_fails(&["bisect", "bad"]);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_removed_bisect_state_still_needs_its_directory_synced() {
+    recover_after_state_directory_sync_fails(&["bisect", "reset"]);
 }
