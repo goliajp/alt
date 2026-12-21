@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: feat
+summary: create new local projects from the command line
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-cli/src/cli/classify.rs
+touched: crates/alt-cli/src/cli/command.rs
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/create.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/create.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: docs/shell.md
