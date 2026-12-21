@@ -47,6 +47,7 @@ option lists, and what the repository has for the word at the cursor:
 | `alt flow feature finish` (and `release`, `hotfix`) | the open topics |
 | `--workspace`, `alt workspace remove` | workspaces, with their directory and branch |
 | directories and files (`alt init`, `alt clone`, ...) | zsh's own file completion |
+| new project name (`alt create`) | enter an unused directory name |
 
 The candidates come in groups named `commands`, `options`, `values`,
 `branches`, `tags`, `remote-branches`, `commits`, `refs`, `remotes`,

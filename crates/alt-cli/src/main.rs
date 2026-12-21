@@ -116,6 +116,22 @@ fn attempt(mut args: Vec<OsString>, mut parsed: machine::Parsed) -> Response {
         return error.response(parsed.json, parsed.cli.request_id.as_deref());
     }
     let own: Option<(&str, alt_cli::execution::OwnRun)> = match &parsed.cli.command {
+        Command::Create { name, no_input } => Some((
+            "create does not accept repository request/workspace selectors",
+            &|out| {
+                use std::io::{IsTerminal, stderr, stdin};
+
+                let (input, prompt) = (stdin(), stderr());
+                let interactive = !no_input && input.is_terminal() && prompt.is_terminal();
+                native::create(
+                    &cwd,
+                    name.clone(),
+                    interactive.then(|| input.lock()),
+                    &mut prompt.lock(),
+                    out,
+                )
+            },
+        )),
         Command::Runner { op, .. } => Some((
             "runner uses its snapshot nonce; repository request/workspace selectors are not supported",
             &|out| alt_cli::runner::run(op, out),

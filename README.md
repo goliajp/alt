@@ -112,7 +112,7 @@ before using a new build with an existing repository.
 
 ```sh
 # fresh project
-alt init my-project
+alt create my-project
 cd my-project
 # who commits here; skipped where ~/.gitconfig already says
 alt config user.name "Your Name"
@@ -135,6 +135,13 @@ alt flow feature start newthing
 alt commit -am "wip"
 alt flow feature finish newthing
 ```
+
+Run `alt create` in a terminal to choose a project name. If the name is
+taken, enter a different one or press Enter to cancel. For scripts, use
+`alt create --no-input my-project`; it exits with an error if the name is
+missing or already in use. The command creates a child directory and leaves
+your shell in its current directory. Use `alt init <directory>` to initialize
+a repository in an existing directory or at another path.
 
 ## Machine results and retries
 
