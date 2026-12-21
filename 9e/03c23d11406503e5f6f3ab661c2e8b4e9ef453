@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: keep failed bisect state writes recoverable
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/bisect.rs
+touched: crates/alt-cli/src/native/bisect/run.rs
+touched: crates/alt-cli/src/native/in_progress/step/mark.rs
+touched: crates/alt-cli/src/native/ref_checkout.rs
+touched: crates/alt-cli/tests/it/bisect.rs
+touched: crates/alt-cli/tests/it/bisect/recovery.rs
