@@ -101,6 +101,10 @@ impl NativeRepo<'_> {
             said.failed(".alt file does not belong to this workspace", &marker);
             return Ok(());
         }
+        if Self::still_linked_elsewhere(ours, &name, &tree, &directory)? {
+            said.failed("workspace is still linked to its registered tree", &tree);
+            return Ok(());
+        }
         let meta = directory.join("meta");
         let why = match std::fs::read_to_string(&meta) {
             Err(_) => Some("meta unreadable"),
@@ -146,6 +150,26 @@ impl NativeRepo<'_> {
             }
             Err(error) => Err(error.into()),
         }
+    }
+
+    fn still_linked_elsewhere(ours: &Path, name: &str, tree: &Path, directory: &Path) -> Res<bool> {
+        let registered = match Self::recorded_tree(directory) {
+            Ok(registered) => registered,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+            Err(error) => return Err(error.into()),
+        };
+        if registered == tree {
+            return Ok(false);
+        }
+        let marker = registered.join(".alt");
+        match marker.symlink_metadata() {
+            Ok(metadata) if metadata.is_file() => {}
+            Ok(_) => return Ok(false),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+            Err(error) => return Err(error.into()),
+        }
+        let (root, linked) = parse_workspace_marker(&marker)?;
+        Ok(linked == name && !Self::owned_elsewhere(&root, ours, name, &registered, directory)?)
     }
 
     fn repair_trees(&self, ours: &Path, said: &mut Said) -> Res<()> {
