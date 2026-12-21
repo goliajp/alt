@@ -26,22 +26,20 @@ impl Said {
 }
 
 impl NativeRepo<'_> {
-    /// `alt workspace repair [<path>…]`: for each tree at `paths`, or
-    /// where the command runs, the place this repository keeps of it set
-    /// right; then the `.alt` file of each tree this repository keeps set
-    /// right. Fails where any tree could not be.
+    /// Repairs the named trees, or the current tree and this repository's
+    /// registered trees when no paths were given.
     pub fn workspace_repair(&mut self, paths: &[PathBuf]) -> Res<()> {
         self.ensure_writable("workspace repair")?;
         let mut said = Said::default();
-        let here = [PathBuf::from(".")];
-        let paths = match paths.is_empty() {
-            true => &here[..],
-            false => paths,
-        };
-        for path in paths {
-            self.repair_at(path, &mut said)?;
+        let ours = self.our_root()?;
+        if paths.is_empty() {
+            self.repair_at(Path::new("."), &ours, None, &mut said)?;
+            self.repair_trees(&ours, &mut said)?;
+        } else {
+            for path in paths {
+                self.repair_at(path, &ours, None, &mut said)?;
+            }
         }
-        self.repair_trees(&mut said)?;
         match said.failed {
             true => Err(said::refused(&said.text, 1)),
             false => Ok(crate::diagnostics::emit(said.text.as_bytes())?),
@@ -54,16 +52,22 @@ impl NativeRepo<'_> {
         Ok(std::fs::canonicalize(alt_dir.parent().unwrap_or(alt_dir))?)
     }
 
-    /// Whether `root` holds a repository that keeps a workspace `name`.
-    fn keeps_workspace(root: &Path, name: &str) -> bool {
-        root.join(".alt").join("workspaces").join(name).is_dir()
+    fn workspace_dir(root: &Path, name: &str) -> PathBuf {
+        root.join(".alt").join("workspaces").join(name)
     }
 
-    /// The place this repository keeps of the tree at `path` set right,
-    /// where the `.alt` file there names this repository, or names a
-    /// workspace this repository keeps and a repository that is gone.
-    fn repair_at(&mut self, path: &Path, said: &mut Said) -> Res<()> {
-        let ours = self.our_root()?;
+    fn recorded_tree(directory: &Path) -> std::io::Result<PathBuf> {
+        let meta = std::fs::read_to_string(directory.join("meta"))?;
+        std::fs::canonicalize(meta.trim())
+    }
+
+    fn repair_at(
+        &self,
+        path: &Path,
+        ours: &Path,
+        registered: Option<&str>,
+        said: &mut Said,
+    ) -> Res<()> {
         let Ok(tree) = std::fs::canonicalize(path) else {
             said.failed("not a valid path", path);
             return Ok(());
@@ -72,36 +76,32 @@ impl NativeRepo<'_> {
             return Ok(());
         }
         let marker = tree.join(".alt");
-        if marker.is_dir() {
-            said.failed("unable to locate repository; .alt is not a file", &marker);
-            return Ok(());
+        match marker.symlink_metadata() {
+            Ok(metadata) if metadata.is_file() => {}
+            Ok(_) => {
+                said.failed("unable to locate repository; .alt is not a file", &marker);
+                return Ok(());
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                said.failed("unable to locate repository; .alt file broken", &marker);
+                return Ok(());
+            }
+            Err(error) => return Err(error.into()),
         }
         let Ok((root, name)) = parse_workspace_marker(&marker) else {
             said.failed("unable to locate repository; .alt file broken", &marker);
             return Ok(());
         };
-        let inferred = Self::keeps_workspace(&ours, &name);
-        let names_ours = std::fs::canonicalize(&root).is_ok_and(|root| root == ours);
-        // a tree whose repository is gone, or a copy of a tree that still
-        // names the repository it was copied from, is this repository's
-        // where this one keeps a workspace of its name
-        match (Self::keeps_workspace(&root, &name), inferred) {
-            (_, true) => {}
-            (true, false) if names_ours => {}
-            // another repository's tree is set right from that repository
-            (true, false) => return Ok(()),
-            (false, false) => {
-                let why = "unable to locate repository; .alt file does not reference a repository";
-                said.failed(why, &marker);
-                return Ok(());
-            }
+        if check_workspace_name(&name).is_err() || registered.is_some_and(|kept| kept != name) {
+            said.failed(".alt file names a different workspace", &marker);
+            return Ok(());
         }
-        let meta = self
-            .store
-            .alt_dir
-            .join("workspaces")
-            .join(&name)
-            .join("meta");
+        let directory = Self::workspace_dir(ours, &name);
+        if !directory.is_dir() || Self::owned_elsewhere(&root, ours, &name, &tree, &directory)? {
+            said.failed(".alt file does not belong to this workspace", &marker);
+            return Ok(());
+        }
+        let meta = directory.join("meta");
         let why = match std::fs::read_to_string(&meta) {
             Err(_) => Some("meta unreadable"),
             Ok(kept) if Path::new(kept.trim()) != tree => Some("meta incorrect"),
@@ -109,15 +109,46 @@ impl NativeRepo<'_> {
         };
         if let Some(why) = why {
             said.repaired(why, &meta);
-            self.link_workspace(&name, &tree, &ours)?;
+        } else if root != ours {
+            said.repaired(".alt file broken", &tree);
+        } else {
+            return Ok(());
         }
+        self.link_workspace(&name, &tree, ours)?;
         Ok(())
     }
 
-    /// The `.alt` file of each tree this repository keeps set right where
-    /// it does not name this repository and the workspace.
-    fn repair_trees(&mut self, said: &mut Said) -> Res<()> {
-        let ours = self.our_root()?;
+    fn owned_elsewhere(
+        root: &Path,
+        ours: &Path,
+        name: &str,
+        tree: &Path,
+        directory: &Path,
+    ) -> Res<bool> {
+        let root = match std::fs::canonicalize(root) {
+            Ok(root) if root == ours => return Ok(false),
+            Ok(root) => root,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+            Err(error) => return Err(error.into()),
+        };
+        let former = Self::workspace_dir(&root, name);
+        match former.symlink_metadata() {
+            Ok(_) => {
+                // A recycled repository path may keep the same name at a different tree.
+                Ok(
+                    !(Self::recorded_tree(directory).is_ok_and(|here| here == tree)
+                        && Self::recorded_tree(&former).is_ok_and(|there| there != tree)),
+                )
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                Ok(root.join(".alt").exists()
+                    && !Self::recorded_tree(directory).is_ok_and(|here| here == tree))
+            }
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    fn repair_trees(&self, ours: &Path, said: &mut Said) -> Res<()> {
         for (name, tree, _) in self.list_workspaces()?.into_iter().skip(1) {
             // a tree that is gone is set right by naming where it went
             if tree.symlink_metadata().is_err() {
@@ -127,22 +158,7 @@ impl NativeRepo<'_> {
                 said.failed("not a directory", &tree);
                 continue;
             }
-            let marker = tree.join(".alt");
-            if marker.is_dir() {
-                said.failed(".alt is not a file", &tree);
-                continue;
-            }
-            let why = match parse_workspace_marker(&marker) {
-                Ok((root, named)) if Self::keeps_workspace(&root, &named) => {
-                    let names_ours = std::fs::canonicalize(&root).is_ok_and(|root| root == ours);
-                    (!names_ours || named != name).then_some(".alt file incorrect")
-                }
-                _ => Some(".alt file broken"),
-            };
-            if let Some(why) = why {
-                said.repaired(why, &tree);
-                self.link_workspace(&name, &tree, &ours)?;
-            }
+            self.repair_at(&tree, ours, Some(&name), said)?;
         }
         Ok(())
     }

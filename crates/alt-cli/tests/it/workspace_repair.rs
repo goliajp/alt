@@ -163,6 +163,45 @@ fn a_moved_tree_is_linked_again_where_it_is_named_as_git_links_it() {
 }
 
 #[test]
+fn repair_with_a_path_only_relinks_the_named_workspace() {
+    let pair = history();
+    let (selected, _) = second_tree(&pair);
+    let unselected = pair.alt.parent().unwrap().join("unselected");
+    ok(alt(
+        &pair.alt,
+        &[
+            "workspace",
+            "add",
+            "unselected",
+            unselected.to_str().unwrap(),
+        ],
+    ));
+    let selected_marker = selected.join(".alt");
+    let unselected_marker = unselected.join(".alt");
+    let selected_before = std::fs::read(&selected_marker).unwrap();
+    let unselected_before = std::fs::read(&unselected_marker).unwrap();
+    let roots = moved(&[pair.alt.as_path()], ".moved");
+    let root = &roots[0];
+
+    fails(
+        alt(root, &["workspace", "repair", selected.to_str().unwrap()]),
+        0,
+    );
+    assert_ne!(std::fs::read(&selected_marker).unwrap(), selected_before);
+    assert_eq!(
+        std::fs::read(&unselected_marker).unwrap(),
+        unselected_before
+    );
+    ok(alt(&selected, &["status"]));
+
+    fails(
+        alt(root, &["workspace", "repair", unselected.to_str().unwrap()]),
+        0,
+    );
+    ok(alt(&unselected, &["status"]));
+}
+
+#[test]
 fn what_is_no_tree_is_said_and_fails_the_repair_as_git_fails_it() {
     let pair = history();
     second_tree(&pair);
