@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: dispatch project creation with borrowed command arguments
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/main.rs
