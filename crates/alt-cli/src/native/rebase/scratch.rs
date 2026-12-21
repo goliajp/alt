@@ -3,6 +3,22 @@
 use super::super::*;
 use super::RebaseState;
 
+impl RebaseState {
+    pub(super) fn check_origin(
+        &self,
+        target: Option<&RefTarget>,
+        verb: &str,
+    ) -> Result<(), String> {
+        if self.detached.is_some() || target == Some(&RefTarget::Oid(self.orig)) {
+            return Ok(());
+        }
+        Err(format!(
+            "{verb}: the starting branch '{}' no longer points to {}",
+            self.branch, self.orig
+        ))
+    }
+}
+
 impl NativeRepo<'_> {
     /// The ref carrying the replayed commits while this workspace rebases.
     pub(in crate::native) fn scratch_ref(&self) -> String {
@@ -15,6 +31,27 @@ impl NativeRepo<'_> {
             .refs
             .resolve(&self.scratch_ref())?
             .ok_or("rebase: the scratch ref is missing")?)
+    }
+
+    /// Puts HEAD back and publishes the replayed commits. Even where the
+    /// replay leaves the same tip, the branch must still be there.
+    pub(super) fn finish_rebase_refs(&mut self, state: &RebaseState, new: ObjectId) -> Res<()> {
+        let advanced = (new != state.orig).then_some((state.orig, new));
+        let changes = match state.detached {
+            Some(_) => self.scratch_left_for(RefTarget::Oid(new))?,
+            None => self.scratch_left(&state.branch, advanced)?,
+        };
+        self.clear_rebase_state()?;
+        let check = |refs: &std::collections::BTreeMap<_, _>, _: &[RefChange]| {
+            state.check_origin(refs.get(&state.branch), "rebase")
+        };
+        self.commit_refs_checked(
+            "rebase",
+            &changes,
+            recovery::RefEffects::Unknown,
+            Some(&check),
+        )?;
+        Ok(())
     }
 
     /// The ref changes that point HEAD back at `branch` and drop the

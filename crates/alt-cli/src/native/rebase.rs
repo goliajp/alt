@@ -123,13 +123,7 @@ impl NativeRepo<'_> {
         }
         // HEAD goes back to the branch and the branch to the commits made
         let new = self.rebase_head()?;
-        let moved = (new != state.orig).then_some((state.orig, new));
-        let moved = match state.detached {
-            Some(_) => self.scratch_left_for(RefTarget::Oid(new))?,
-            None => self.scratch_left(&state.branch, moved)?,
-        };
-        self.clear_rebase_state()?;
-        self.commit_refs("rebase", &moved)?;
+        self.finish_rebase_refs(&state, new)?;
         if json {
             use crate::json::Json;
             let branch = &state.branch;

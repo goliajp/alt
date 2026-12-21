@@ -39,7 +39,7 @@ fn observed(root: &Path) -> Rebase {
 }
 
 #[test]
-fn abort_refuses_a_rebase_whose_starting_branch_has_advanced() {
+fn a_rebase_refuses_to_resume_or_abort_after_its_starting_branch_advances() {
     for attached in [true, false] {
         let pair = stopped(&["rebase", "main"]);
         let before = observed(&pair.alt);
@@ -53,13 +53,15 @@ fn abort_refuses_a_rebase_whose_starting_branch_has_advanced() {
         assert_ne!(advanced.side, before.side);
         assert_eq!(advanced.scratch, before.scratch);
         assert!(advanced.state.is_some());
-        let failed = alt(&pair.alt, &["rebase", "--abort"]);
-        let said = String::from_utf8_lossy(&failed.stderr);
-        assert_eq!(failed.status.code(), Some(1), "{said}");
-        assert!(said.contains("starting branch 'refs/heads/side'"), "{said}");
-        assert!(said.contains("alt rebase --quit"), "{said}");
-        assert!(crate::step_stuck::pending(&pair.alt).is_empty());
-        assert_eq!(observed(&pair.alt), advanced);
+        for action in ["--continue", "--skip", "--abort"] {
+            let failed = alt(&pair.alt, &["rebase", action]);
+            let said = String::from_utf8_lossy(&failed.stderr);
+            assert_eq!(failed.status.code(), Some(1), "{action}: {said}");
+            assert!(said.contains("starting branch 'refs/heads/side'"), "{said}");
+            assert!(said.contains("alt rebase --quit"), "{said}");
+            assert!(crate::step_stuck::pending(&pair.alt).is_empty());
+            assert_eq!(observed(&pair.alt), advanced, "{action}");
+        }
 
         pair.both(&["rebase", "--quit"]);
         pair.assert_same_state();

@@ -7,6 +7,9 @@ use super::super::*;
 use super::RebaseState;
 use super::steps::{ABORTED, Made, QUIT};
 
+const STILL: &str = "the rebase is still in progress: `alt rebase --quit` leaves it with the \
+                     index and the files as they are";
+
 impl NativeRepo<'_> {
     /// The rebase under way with what it remembers, once `entry` may go
     /// back into it; `None` where it has said why it may not.
@@ -16,6 +19,22 @@ impl NativeRepo<'_> {
         out: &mut impl Write,
     ) -> Res<Option<(RebaseState, bool)>> {
         let state = self.rebase_state()?;
+        let verb = match entry {
+            Entry::Continue => Some("rebase --continue"),
+            Entry::Skip => Some("rebase --skip"),
+            Entry::Abort => Some("rebase --abort"),
+            Entry::Quit => None,
+        };
+        if let (Some(state), Some(verb)) = (&state, verb) {
+            state
+                .check_origin(self.store.refs.get(&state.branch), verb)
+                .map_err(|why| {
+                    said::hinted(
+                        crate::machine::Failure::refusal("precondition_failed", why).into(),
+                        STILL,
+                    )
+                })?;
+        }
         let stands = match &state {
             None => Stands::Nowhere,
             Some(state) if state.current.is_some() || state.merging.is_some() => Stands::Open,
@@ -114,33 +133,14 @@ impl NativeRepo<'_> {
         let Some((state, _)) = self.entered_rebase(Entry::Abort, out)? else {
             return Ok(());
         };
-        let expected = RefTarget::Oid(state.orig);
-        let check_origin = |target: Option<&RefTarget>| {
-            if state.detached.is_some() || target == Some(&expected) {
-                Ok(())
-            } else {
-                Err(format!(
-                    "rebase --abort: the starting branch '{}' no longer points to {}",
-                    state.branch, state.orig
-                ))
-            }
-        };
-        let still = "the rebase is still in progress: `alt rebase --quit` leaves it with the \
-                     index and the files as they are";
-        check_origin(self.store.refs.get(&state.branch)).map_err(|why| {
-            said::hinted(
-                crate::machine::Failure::refusal("precondition_failed", why).into(),
-                still,
-            )
-        })?;
         self.ensure_none_stands_back(state.orig)?;
         let moved = self.way_back(&state);
         self.clear_rebase_state()?;
         let check = |refs: &std::collections::BTreeMap<_, _>, _: &[RefChange]| {
-            check_origin(refs.get(&state.branch))
+            state.check_origin(refs.get(&state.branch), "rebase --abort")
         };
         let reset = self.reset_hard_with(state.orig, ABORTED, &moved, &check);
-        reset.map_err(|refused| said::hinted(refused, still))?;
+        reset.map_err(|refused| said::hinted(refused, STILL))?;
         self.settle_state()?;
         self.forget_step_refused()
     }
@@ -171,8 +171,8 @@ impl NativeRepo<'_> {
     }
 
     /// `alt rebase --quit`: the rebase is forgotten, with the index and
-    /// the files as they are, and HEAD where it got to, detached, as git
-    /// leaves it; the branch never moved.
+    /// the files as they are, and HEAD where it got to, detached if it
+    /// was still on the scratch ref.
     pub fn rebase_quit(&mut self, out: &mut impl Write) -> Res<()> {
         let Some(_) = self.entered_rebase(Entry::Quit, out)? else {
             return Ok(());
