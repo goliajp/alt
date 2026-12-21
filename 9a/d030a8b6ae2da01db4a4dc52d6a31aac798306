@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: keep workspace repair from replacing an active link
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/workspace/repair.rs
