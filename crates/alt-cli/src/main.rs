@@ -115,14 +115,15 @@ fn attempt(mut args: Vec<OsString>, mut parsed: machine::Parsed) -> Response {
         *error.details = alt_json::json!({"path_bytes_hex": machine::hex(cwd.as_os_str().as_encoded_bytes()), "encoding":"os_bytes"});
         return error.response(parsed.json, parsed.cli.request_id.as_deref());
     }
-    let own: Option<(&str, alt_cli::execution::OwnRun)> = match &parsed.cli.command {
-        Command::Create { name, no_input } => Some((
+    if let Command::Create { name, no_input } = &parsed.cli.command {
+        return alt_cli::execution::outside_repository(
+            &parsed,
             "create does not accept repository request/workspace selectors",
             &|out| {
                 use std::io::{IsTerminal, stderr, stdin};
 
                 let (input, prompt) = (stdin(), stderr());
-                let interactive = !no_input && input.is_terminal() && prompt.is_terminal();
+                let interactive = !*no_input && input.is_terminal() && prompt.is_terminal();
                 native::create(
                     &cwd,
                     name.clone(),
@@ -131,7 +132,9 @@ fn attempt(mut args: Vec<OsString>, mut parsed: machine::Parsed) -> Response {
                     out,
                 )
             },
-        )),
+        );
+    }
+    let own: Option<(&str, alt_cli::execution::OwnRun)> = match &parsed.cli.command {
         Command::Runner { op, .. } => Some((
             "runner uses its snapshot nonce; repository request/workspace selectors are not supported",
             &|out| alt_cli::runner::run(op, out),
