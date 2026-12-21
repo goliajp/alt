@@ -123,7 +123,10 @@ fn state_write_can_be_recovered(root: &Path, args: &[&str]) {
 }
 
 fn list_point(root: &Path, args: &[&str], point: &str) -> usize {
-    let points = root.join(".alt/bisect-points");
+    list_point_at(root, args, point, &root.join(".alt/bisect-points"))
+}
+
+fn list_point_at(root: &Path, args: &[&str], point: &str, points: &Path) -> usize {
     ok(bisect_command(root, args)
         .env("ALT_CRASH_POINT", format!("list:{}", points.display()))
         .output()
@@ -252,7 +255,12 @@ fn recover_after_state_directory_sync_fails(args: &[&str]) {
     };
     ok(alt(&workspace, &["bisect", "start"]));
     let before = observe();
-    ok(alt(&workspace, args));
+    let point = list_point_at(
+        &workspace,
+        args,
+        "state-file:before",
+        &dir.path().join("bisect-points"),
+    );
     let after = observe();
     assert_ne!(before.state, after.state);
     ok(alt(&workspace, &["undo"]));
@@ -268,8 +276,6 @@ fn recover_after_state_directory_sync_fails(args: &[&str]) {
             .env("ALT_TEST_FAIL_SYNC_ARMED", &armed);
         command
     };
-    let point = list_point(&workspace, args, "state-file:before");
-    ok(alt(&workspace, &["undo"]));
     let at = root.join("at-state-write");
     let failed = run_at(failing(args), &at, point, || fs::write(&armed, []).unwrap());
     assert_eq!(failed.status.code(), Some(75), "{failed:?}");
