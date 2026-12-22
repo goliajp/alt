@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: drop an import the byte name tests do not use
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/byte_names/names.rs
