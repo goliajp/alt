@@ -67,7 +67,13 @@ fn native_transport_negotiates_resumes_and_verifies_authoritative_receipt_and_by
     other_intent.key.request_id = "other".into();
     assert!(verify_receipt(&receipt, &other_intent, &public_key, limits()).is_err());
     let mut corrupt = *receipt;
-    corrupt.signature.replace_range(..2, "00");
+    // a fixed replacement would sometimes equal what the signature already starts with
+    let other = if corrupt.signature.starts_with('0') {
+        "1"
+    } else {
+        "0"
+    };
+    corrupt.signature.replace_range(..1, other);
     assert!(verify_receipt(&corrupt, &payload.publication, &public_key, limits()).is_err());
     let mut bytes = Vec::new();
     let entry = &payload.manifest.entries[1];
