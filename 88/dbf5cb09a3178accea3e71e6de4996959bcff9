@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: always change the signature a receipt is refused for
+author-type: human
+author: doracawl
+touched: crates/alt-portable/tests/it/main.rs
+touched: crates/alt-server/tests/it/database/native_client.rs
