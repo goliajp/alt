@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: hold the socket and volume tests to what macOS tells
+author-type: human
+author: doracawl
+touched: crates/alt-delivery/src/tests.rs
+touched: crates/alt-server/src/http/paced.rs
+touched: crates/alt-server/tests/it/database/connections/slow_readers.rs
