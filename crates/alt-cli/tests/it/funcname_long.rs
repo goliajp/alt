@@ -22,6 +22,16 @@ const HEADS: [(&str, &str); 12] = [
     ("default", "run"),
 ];
 
+/// The drivers of [`HEADS`] whose heads git finds the same wherever it runs:
+/// what matches nothing without bound names a head by the C library, and this
+/// crate follows glibc.
+fn heads() -> impl Iterator<Item = (&'static str, &'static str)> {
+    let glibc = cfg!(all(target_os = "linux", target_env = "gnu"));
+    HEADS
+        .into_iter()
+        .filter(move |(driver, _)| glibc || *driver != "loop")
+}
+
 /// `head`, then statements up to a megabyte, all on one line.
 fn long(head: &str) -> Vec<u8> {
     let mut line = head.as_bytes().to_vec();
@@ -55,14 +65,13 @@ fn file(head: &str, mark: &str) -> Vec<u8> {
 #[test]
 fn lines_of_a_megabyte_are_named_as_git_names_them() {
     let write = |root: &Path, mark: &str| {
-        for (driver, head) in HEADS {
+        for (driver, head) in heads() {
             std::fs::write(root.join(format!("long.{driver}")), file(head, mark)).unwrap();
         }
     };
     let prepare = |root: &Path| {
         write(root, "");
-        let attributes: String = HEADS
-            .iter()
+        let attributes: String = heads()
             .filter(|(driver, _)| *driver != "default")
             .map(|(driver, _)| format!("*.{driver} diff={driver}\n"))
             .collect();
@@ -76,7 +85,7 @@ fn lines_of_a_megabyte_are_named_as_git_names_them() {
         ));
     };
     let dirs = pair(prepare, |root: &Path| write(root, " changed"));
-    let headers = same_headers(&dirs, &["diff"], 3 * HEADS.len());
+    let headers = same_headers(&dirs, &["diff"], 3 * heads().count());
     // a head is named, also the one with a megabyte behind it
     let named = headers.iter().filter(|h| h.contains("run")).count();
     assert!(named >= 2 * 8 * crate::funcname_drivers::locales().len());

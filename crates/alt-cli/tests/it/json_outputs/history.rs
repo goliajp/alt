@@ -133,11 +133,9 @@ fn a_detached_head() {
     s.finish();
 }
 
+// its tree has a name that is no UTF-8, which APFS takes for no file
+#[cfg(target_os = "linux")]
 #[test]
-#[cfg_attr(
-    target_os = "macos",
-    ignore = "its tree has a name that is no UTF-8, which APFS takes for no file"
-)]
 fn uncommitted_changes() {
     let mut s = base("uncommitted-changes");
     s.write("kept.txt", "kept\n");
