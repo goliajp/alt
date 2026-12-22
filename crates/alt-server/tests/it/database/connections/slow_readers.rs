@@ -133,10 +133,32 @@ fn a_response_whose_reader_stops_is_given_up_when_its_time_to_move_in_is_over() 
     assert!(began.elapsed() < Duration::from_secs(60));
 }
 
+/// Has the receive buffer of `socket` hold `size` bytes, not what the system
+/// makes of it.
+fn take_in(socket: &std::net::TcpStream, size: alt_os::sys::c_int) {
+    // SAFETY: the value pointer and its length describe `size`
+    let set = unsafe {
+        alt_os::sys::setsockopt(
+            std::os::fd::AsRawFd::as_raw_fd(socket),
+            alt_os::sys::SOL_SOCKET,
+            alt_os::sys::SO_RCVBUF,
+            (&raw const size).cast(),
+            size_of_val(&size) as alt_os::sys::socklen_t,
+        )
+    };
+    assert_eq!(set, 0, "{}", std::io::Error::last_os_error());
+}
+
 /// A clone read `piece` bytes at a time with `rest` between two pieces, evenly
 /// from the first of the response on, for `long`; then the rest of it at once.
 /// The sockets hold megabytes, of which a third has to be free before the socket
-/// tells that it can be written to: a write succeeds less than once in a window.
+/// tells that it can be written to: a write succeeds less than once in a window
+/// where the system tells so, as Linux does.
+///
+/// What the reader's socket takes in is held small. A server sees a reader only
+/// by the room the reader's side of TCP tells, and macOS tells none until a good
+/// part of the buffer is free: of a buffer it sized by itself, 128 KiB a second
+/// were read for over four seconds before it told of any.
 fn read_evenly(
     (window, connection): (Duration, Duration),
     (piece, rest): (usize, Duration),
@@ -153,6 +175,7 @@ fn read_evenly(
     let whole = read(&server, &request, (1 << 20, Duration::ZERO), none);
     assert!(whole >= FILES * FILE, "{whole}");
     let (mut socket, _) = connect(&server);
+    take_in(&socket, 128 << 10);
     socket.write_all(&request).unwrap();
     let mut begun = [0u8; 12];
     socket.read_exact(&mut begun).unwrap();
@@ -170,14 +193,14 @@ fn read_evenly(
 }
 
 /// A response has to move 1 KiB a second over each window of two seconds. A
-/// reader takes 128 KiB a second for eight windows. The server goes on though no
+/// reader takes 256 KiB a second for eight windows. The server goes on though no
 /// write succeeds in a window, and the rest comes whole.
 #[test]
 #[ignore = "requires isolated PostgreSQL, loopback HTTP and real Git; exercised by server acceptance and closing gate"]
 fn a_response_read_slowly_and_evenly_goes_on_though_no_write_succeeds_in_a_window() {
     let times = (Duration::from_secs(2), Duration::from_secs(120));
     let quarter = Duration::from_millis(250);
-    read_evenly(times, (32 << 10, quarter), Duration::from_secs(16));
+    read_evenly(times, (64 << 10, quarter), Duration::from_secs(16));
 }
 
 /// The same where a connection on which nothing moves is over after three seconds,
@@ -189,5 +212,5 @@ fn a_response_read_slowly_and_evenly_goes_on_though_no_write_succeeds_in_a_windo
 fn a_response_read_slowly_is_not_ended_as_a_connection_on_which_nothing_moves() {
     let times = (Duration::from_secs(2), Duration::from_secs(3));
     let quarter = Duration::from_millis(250);
-    read_evenly(times, (32 << 10, quarter), Duration::from_secs(30));
+    read_evenly(times, (64 << 10, quarter), Duration::from_secs(30));
 }

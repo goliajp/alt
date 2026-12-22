@@ -283,8 +283,17 @@ mod tests {
         sender.set_nonblocking(true).unwrap();
         let piece = [7u8; 64 << 10];
         let mut written = 0u64;
-        while let Ok(count) = sender.write(&piece) {
-            written += count as u64;
+        // a peer acknowledges a moment later, and there is room again: they are
+        // full where that makes none
+        loop {
+            let before = written;
+            while let Ok(count) = sender.write(&piece) {
+                written += count as u64;
+            }
+            if written == before {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
         }
         let held = alt_os::socket::unacknowledged(&sender).unwrap();
         assert!(held > 0 && held < written, "{held} of {written}");

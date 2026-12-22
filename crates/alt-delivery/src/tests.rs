@@ -214,10 +214,12 @@ fn destination_filesystem_detects_name_aliases_and_rejects_escaping_links() {
             })
             .collect();
         let result = preflight_paths(temp.path(), &entries, &odb);
-        #[cfg(target_os = "macos")]
-        assert!(result.is_err());
-        #[cfg(target_os = "linux")]
-        result.unwrap();
+        // a volume of macOS may tell case apart, and none tells the two é apart
+        let [one, other] = pair.map(|name| temp.path().join(name.replace("/file", "")));
+        fs::write(&one, "").unwrap();
+        let alike = other.exists();
+        fs::remove_file(&one).unwrap();
+        assert_eq!(result.is_err(), alike, "{pair:?}");
     }
     let bad = ObjectId::hash_object(HashAlgo::Sha1, ObjectKind::Blob, b"../outside");
     odb.put(bad, ObjectKind::Blob, b"../outside").unwrap();
