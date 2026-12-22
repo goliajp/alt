@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: test
+summary: build what only Linux can run on Linux alone
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/byte_names.rs
+touched: crates/alt-cli/tests/it/byte_names/names.rs
+touched: crates/alt-cli/tests/it/funcname_git.rs
+touched: crates/alt-cli/tests/it/funcname_long.rs
+touched: crates/alt-cli/tests/it/json_outputs/history.rs
+touched: crates/alt-cli/tests/it/safe_directory.rs
+touched: crates/alt-cli/tests/it/safe_directory/owned.rs
+touched: crates/alt-web/tests/it/main.rs
