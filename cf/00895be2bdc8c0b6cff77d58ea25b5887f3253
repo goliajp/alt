@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: lock mini installs against benchmarks
+author-type: human
+author: doracawl
+touched: scripts/sync-mini.sh
