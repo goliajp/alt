@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: fix
+summary: cut the long texts of a presentation's formats and read each element once
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_design.rs
+touched: crates/alt-office-odf/src/odp_faces.rs
+touched: crates/alt-office-odf/src/odp_format_label.rs
+touched: crates/alt-office-odf/src/odp_format_para.rs
+touched: crates/alt-office-odf/src/odp_format_text.rs
+touched: crates/alt-office-odf/src/odp_format_values.rs
+touched: crates/alt-office-odf/src/odp_measure.rs
+touched: crates/alt-office-odf/src/odp_style_refs.rs
+touched: crates/alt-office-odf/src/odp_text_formats.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_long_texts.rs
+touched: crates/alt-office-odf/src/tests/odp_read_once.rs
+touched: crates/alt-office-odf/src/tests/odp_text_work.rs
