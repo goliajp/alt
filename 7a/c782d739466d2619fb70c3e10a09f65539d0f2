@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: fix
+summary: compare what two OpenDocument decks fill and outline shapes with
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odf_gradient.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_paint.rs
+touched: crates/alt-office-odf/src/odp_paint_records.rs
+touched: crates/alt-office-odf/src/odp_source_values.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_line_changes.rs
+touched: crates/alt-office-odf/src/tests/odp_paint.rs
+touched: crates/alt-office-odf/src/tests/odp_paint_changes.rs
+touched: crates/alt-office-odf/src/tests/odp_source.rs
+touched: crates/alt-office-slides/src/odf_paint.rs
+touched: crates/alt-office-slides/src/odf_paint/changes.rs
+touched: crates/alt-office-slides/src/odf_paint/records.rs
+touched: crates/alt-office-slides/src/odf_paint/resources.rs
