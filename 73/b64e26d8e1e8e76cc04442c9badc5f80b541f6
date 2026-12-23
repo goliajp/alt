@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: name compound lines and line alignment among what is not compared
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/uniform_paint.rs
+touched: crates/alt-office/src/tests/mixed_sources.rs
