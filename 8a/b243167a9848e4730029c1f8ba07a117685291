@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: match vector pictures whose shapes have other ids
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/picture_bytes.rs
