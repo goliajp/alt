@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: tell that nothing is waited for by the shortest of a few runs
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_many_repos/room.rs
+touched: crates/alt-cli/tests/it/daemon_absent.rs
+touched: crates/alt-cli/tests/it/daemon_said.rs
+touched: crates/alt-cli/tests/it/harness.rs
+touched: crates/alt-server/tests/it/database/connections/slow_bodies.rs
+touched: crates/alt-server/tests/it/database/git/given_up.rs
