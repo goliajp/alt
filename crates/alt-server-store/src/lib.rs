@@ -7,6 +7,7 @@ mod database;
 mod earlier_requests;
 mod gc;
 mod jsonb;
+mod lost;
 pub use jsonb::Jsonb;
 mod portable;
 mod portable_import;

@@ -311,3 +311,87 @@ fn published_content_cut_short_is_refused_until_it_is_taken_away() {
     publish(&mut f, &second).unwrap();
     is_there(&f, &second);
 }
+
+/// `path` as a link to itself, which does not open, for root neither: the error the
+/// system gives.
+fn unopened(path: &std::path::Path) -> i32 {
+    std::os::unix::fs::symlink(path, path).unwrap();
+    let error = std::fs::File::open(path).unwrap_err();
+    assert_ne!(error.kind(), std::io::ErrorKind::NotFound);
+    error.raw_os_error().unwrap()
+}
+fn failed_with<T>(result: alt_server_store::Result<T>, error: i32) -> bool {
+    matches!(result, Err(alt_server_store::Error::Io(e)) if e.raw_os_error() == Some(error))
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL via scripts/with-test-postgres.sh"]
+fn published_content_that_does_not_open_is_not_asked_for_again() {
+    let mut f = Fixture::new();
+    let first = in_pieces("first");
+    begin(&mut f, &first);
+    send(&mut f, &first);
+    publish(&mut f, &first).unwrap();
+    let mut whole = task_payload("in-pieces");
+    whole.publication.key.request_id = "one-chunk-each".into();
+    // attachments made of other chunks, and ones that are their own only chunk
+    for (again, many) in [(in_pieces("second"), true), (whole, false)] {
+        let entry = attachments(&again)
+            .find(|entry| (entry.chunks.len() > 1) == many)
+            .unwrap();
+        let path = stored(&f, &entry.blake3);
+        let aside = path.with_extension("aside");
+        std::fs::rename(&path, &aside).unwrap();
+        let error = unopened(&path);
+        let begun = (f.store).begin(&f.credential, &again.publication, &again.manifest, 60_000);
+        assert!(failed_with(begun, error));
+        std::fs::remove_file(&path).unwrap();
+        std::fs::rename(&aside, &path).unwrap();
+        begin(&mut f, &again);
+        assert!(send(&mut f, &again) <= 1);
+        publish(&mut f, &again).unwrap();
+    }
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL via scripts/with-test-postgres.sh"]
+fn a_place_in_a_segment_that_does_not_open_is_kept() {
+    let places = |f: &Fixture| -> i64 {
+        let row = f
+            .client()
+            .query_one("SELECT count(*) FROM alt_blob_locations", &[]);
+        row.unwrap().get(0)
+    };
+    let mut f = Fixture::new();
+    let first = task_payload("in-pieces");
+    segments::upload(&mut f, &first);
+    publish(&mut f, &first).unwrap();
+    let directory = f.root.path().join("bytes/installation/repository");
+    let mut segments = files(&f).into_keys().filter(|n| n.starts_with("segment-"));
+    let segment = directory.join(segments.next().unwrap());
+    let aside = directory.join("aside");
+    let again = in_pieces("again");
+    std::fs::rename(&segment, &aside).unwrap();
+    begin(&mut f, &again);
+    let key = &again.publication.key;
+    let (entry, bytes) = (again.manifest.entries.iter().zip(&again.contents))
+        .find(|(entry, _)| entry.kind == ContentKind::Attachment && entry.chunks.len() > 1)
+        .unwrap();
+    for chunk in &entry.chunks {
+        let from = chunk.offset as usize;
+        let mut bytes = &bytes[from..from + chunk.bytes as usize];
+        f.store
+            .upload_chunk(&f.credential, key, &chunk.blake3, &mut bytes)
+            .unwrap();
+    }
+    let before = places(&f);
+    let error = unopened(&segment);
+    let stored = (f.store).assemble_content(&f.credential, key, &entry.blake3);
+    assert!(failed_with(stored, error));
+    assert_eq!(places(&f), before);
+    std::fs::remove_file(&segment).unwrap();
+    f.store
+        .assemble_content(&f.credential, key, &entry.blake3)
+        .unwrap();
+    assert_eq!(places(&f), before - 1);
+}

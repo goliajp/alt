@@ -9,6 +9,7 @@ use crate::database::git::moved::{
 mod database;
 mod gone;
 mod log;
+mod lost;
 use log::Log;
 
 const TOLD: &str = "server storage failure; tell the administrator of the server";

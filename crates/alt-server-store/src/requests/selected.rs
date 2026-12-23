@@ -1,5 +1,6 @@
 //! What a request selected, and which of it nobody has to send.
 use crate::database::Transaction;
+use crate::lost::{lost, tell};
 use crate::segments::locations;
 use crate::store::unsigned;
 use crate::{ByteStore, Error, Result};
@@ -23,10 +24,17 @@ pub(super) fn published_content(
     }
     let digests: Vec<_> = published.keys().map(String::as_str).collect();
     let locations = locations(tx, repository, &digests)?;
-    published.retain(|digest, size| {
-        (bytes.read_payload(scope, digest, *size, locations.get(digest))).is_ok()
-    });
-    Ok(published.into_keys().collect())
+    let mut there = BTreeSet::new();
+    for (digest, size) in &published {
+        let place = locations.get(digest);
+        match bytes.read_payload(scope, digest, *size, place) {
+            Ok(_) => {
+                there.insert(digest.clone());
+            }
+            Err(error) => tell(scope, digest, place, &lost(error)?),
+        }
+    }
+    Ok(there)
 }
 /// The entries made of other chunks than themselves whose content is published:
 /// the chunks went when it was assembled, and nobody has to send them again. What

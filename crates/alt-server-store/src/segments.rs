@@ -83,12 +83,15 @@ pub(crate) fn leave_lost(
     let Some(at) = location(tx, repository, &entry.blake3)? else {
         return Ok(());
     };
-    if (bytes.read_payload(scope, &entry.blake3, entry.bytes, Some(&at))).is_err() {
-        tx.execute(
-            "DELETE FROM alt_blob_locations WHERE repository=$1 AND blake3=$2",
-            &[repository, &entry.blake3],
-        )?;
-    }
+    let Err(error) = bytes.read_payload(scope, &entry.blake3, entry.bytes, Some(&at)) else {
+        return Ok(());
+    };
+    let why = crate::lost::lost(error)?;
+    crate::lost::tell(scope, &entry.blake3, Some(&at), &why);
+    tx.execute(
+        "DELETE FROM alt_blob_locations WHERE repository=$1 AND blake3=$2",
+        &[repository, &entry.blake3],
+    )?;
     Ok(())
 }
 fn upload_authority(
