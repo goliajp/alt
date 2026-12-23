@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: cover picture sizes and the previews of pictures and paint
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/picture_size.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/picture_preview.rs
+touched: frontend/src/components/SlidePictureOpacity.tsx
+touched: frontend/tests/slidePreviews.test.tsx
