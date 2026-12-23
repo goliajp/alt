@@ -1,0 +1,26 @@
+schema: alt-meta/1
+type: feat
+summary: compare the opacity and crop of ODP pictures
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/media.rs
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_picture.rs
+touched: crates/alt-office-odf/src/odp_shapes.rs
+touched: crates/alt-office-slides/src/json.rs
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/picture_crop.rs
+touched: crates/alt-office-slides/src/picture_diff.rs
+touched: crates/alt-office-slides/src/picture_size.rs
+touched: crates/alt-office-slides/src/render.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shape_paint.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/shapes/pictures.rs
+touched: crates/alt-office-slides/src/tests/picture_opacity.rs
+touched: crates/alt-web/src/api.rs
+touched: crates/alt-web/src/office/slides.rs
+touched: frontend/src/components/SlideDeckDiff.tsx
+touched: frontend/src/components/SlidePictureOpacity.tsx
+touched: frontend/src/lib/office.ts
