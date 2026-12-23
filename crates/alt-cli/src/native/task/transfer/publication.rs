@@ -134,23 +134,31 @@ impl NativeRepo<'_> {
                     .assemble(key, &entry.blake3)
                     .map_err(|e| remote_error(e, key))?;
             }
-            state = observed(
-                client.prepare(key).map_err(|e| remote_error(e, key))?,
-                publication,
-            )?;
-        }
-        if let Some(protocol::RequestState::Ready { .. }) = &state {
+            // to publish verifies and readies it as this does, in one request
             if prepare_only {
+                state = observed(
+                    client.prepare(key).map_err(|e| remote_error(e, key))?,
+                    publication,
+                )?;
+            }
+        }
+        match &state {
+            Some(protocol::RequestState::Ready { .. }) if prepare_only => {
                 return emit(
                     out,
                     json_mode,
                     json!({"publication_id":id,"state":"ready","request":key,"request_digest":publication.digest(limits())?}),
                 );
             }
-            state = observed(
-                client.publish(key).map_err(|e| remote_error(e, key))?,
-                publication,
-            )?;
+            Some(
+                protocol::RequestState::Receiving { .. } | protocol::RequestState::Ready { .. },
+            ) if !prepare_only => {
+                state = observed(
+                    client.publish(key).map_err(|e| remote_error(e, key))?,
+                    publication,
+                )?;
+            }
+            _ => {}
         }
         match state {
             Some(protocol::RequestState::Committed { receipt }) => {
