@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: say which C library the classes of alt-regex differ from
+author-type: human
+author: doracawl
+touched: crates/alt-regex/tests/it/regcomp.rs
+touched: crates/alt-regex/tests/it/regcomp/utf8.rs
