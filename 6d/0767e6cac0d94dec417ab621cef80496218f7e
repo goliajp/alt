@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: fix
+summary: tell long values of a list apart that are shown alike
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp_format_label.rs
+touched: crates/alt-office-odf/src/odp_format_para.rs
+touched: crates/alt-office-odf/src/odp_format_values.rs
+touched: crates/alt-office-odf/src/odp_list_chains.rs
+touched: crates/alt-office-odf/src/odp_list_ids.rs
+touched: crates/alt-office-odf/src/odp_list_levels.rs
+touched: crates/alt-office-odf/src/odp_lists.rs
+touched: crates/alt-office-odf/src/odp_text.rs
+touched: crates/alt-office-odf/src/odp_text_formats.rs
+touched: crates/alt-office-odf/src/odp_text_lists.rs
+touched: crates/alt-office-odf/src/odp_text_own.rs
+touched: crates/alt-office-odf/src/odp_text_walk.rs
+touched: crates/alt-office-odf/src/odp_told.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_list_alike.rs
+touched: crates/alt-office-slides/src/text/format.rs
+touched: crates/alt-office-slides/src/text/format_encoding.rs
+touched: crates/alt-office-slides/src/text/shared_formats.rs
