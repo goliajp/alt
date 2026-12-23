@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: follow the styles around nested lists once
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_format_para.rs
+touched: crates/alt-office-odf/src/odp_list_chains.rs
+touched: crates/alt-office-odf/src/odp_list_levels.rs
+touched: crates/alt-office-odf/src/odp_lists.rs
+touched: crates/alt-office-odf/src/odp_text_formats.rs
+touched: crates/alt-office-odf/src/odp_text_lists.rs
+touched: crates/alt-office-odf/src/odp_text_walk.rs
