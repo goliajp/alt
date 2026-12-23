@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell the guides of an unlisted preset by their names
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/form.rs
+touched: crates/alt-office/src/tests/mixed_forms.rs
