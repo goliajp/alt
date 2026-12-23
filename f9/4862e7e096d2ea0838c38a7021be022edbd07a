@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: store an object of one chunk once
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/bytes.rs
+touched: crates/alt-server-store/src/chunks.rs
