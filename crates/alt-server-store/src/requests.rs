@@ -9,8 +9,9 @@ use alt_remote_protocol::{
 use alt_repository_service::authorize_intent;
 use std::collections::BTreeMap;
 
+mod kept;
 mod selected;
-use selected::{published_content, published_whole, selected_contents};
+use selected::{published_whole, selected_contents};
 
 impl Store {
     /// Register an immutable intent and reserve its bounded upload space.
@@ -34,6 +35,7 @@ impl Store {
         let held: Vec<bool> = (manifest.entries.iter())
             .map(|entry| published.holds_entry(entry))
             .collect::<Result<_>>()?;
+        let mut kept = self.look_for(&publication.key.scope, manifest, &held)?;
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let snapshot = snapshot(
@@ -58,7 +60,7 @@ impl Store {
             .ok_or(Error::Limit("upload lifetime"))?;
         let repository = &publication.key.scope.repository_instance_id;
         let scope = &publication.key.scope;
-        let whole = published_whole(&mut tx, &self.bytes, scope, manifest)?;
+        let whole = published_whole(&mut tx, &self.bytes, scope, manifest, &mut kept)?;
         let contents = selected_contents(manifest, &held, &whole)?;
         let mut reservation = 0u64;
         let selected: Vec<_> = contents.iter().collect();
@@ -112,12 +114,12 @@ impl Store {
                 .filter(|(_, content)| !content.settled())
                 .map(|(digest, _)| digest.as_str())
                 .collect();
-            let published = published_content(&mut tx, &self.bytes, scope, &asked)?;
+            kept.ask(&mut tx, &self.bytes, scope, &asked)?;
             let mut verified = Vec::with_capacity(batch.len());
             let mut entries = Vec::with_capacity(batch.len());
             let mut chunk_sizes = Vec::with_capacity(batch.len());
             for (digest, content) in batch {
-                let present = published.contains(digest.as_str()) || content.settled();
+                let present = kept.has(digest) || content.settled();
                 if !present && !content.entries.is_empty() {
                     ingress_reservation = ingress_reservation
                         .checked_add(content.bytes)

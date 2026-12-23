@@ -1,41 +1,10 @@
 //! What a request selected, and which of it nobody has to send.
+use super::kept::Kept;
 use crate::database::Transaction;
-use crate::lost::{lost, tell};
-use crate::segments::locations;
-use crate::store::unsigned;
 use crate::{ByteStore, Error, Result};
 use alt_remote_protocol::{ContentEntry, Manifest, Scope};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Which of `digests` the repository keeps for what it published, where the bytes
-/// store still has them: what is lost there is sent again, and stored again. Bytes
-/// that are there and changed are found when the request is readied.
-pub(super) fn published_content(
-    tx: &mut Transaction<'_>,
-    bytes: &ByteStore,
-    scope: &Scope,
-    digests: &[&str],
-) -> Result<BTreeSet<String>> {
-    let repository = &scope.repository_instance_id;
-    let rows = tx.query("SELECT b.blake3,b.bytes FROM alt_blobs b WHERE b.repository=$1 AND b.blake3=ANY($2) AND b.state='stored' AND EXISTS(SELECT 1 FROM alt_pins p WHERE p.repository=b.repository AND p.blake3=b.blake3 AND p.expires_at IS NULL)", &[repository,&digests])?;
-    let mut published = BTreeMap::new();
-    for row in rows {
-        published.insert(row.get::<_, String>(0), unsigned(row.get(1))?);
-    }
-    let digests: Vec<_> = published.keys().map(String::as_str).collect();
-    let locations = locations(tx, repository, &digests)?;
-    let mut there = BTreeSet::new();
-    for (digest, size) in &published {
-        let place = locations.get(digest);
-        match bytes.read_payload(scope, digest, *size, place) {
-            Ok(_) => {
-                there.insert(digest.clone());
-            }
-            Err(error) => tell(scope, digest, place, &lost(error)?),
-        }
-    }
-    Ok(there)
-}
 /// The entries made of other chunks than themselves whose content is published:
 /// the chunks went when it was assembled, and nobody has to send them again. What
 /// this request says of them is checked against the content when it is readied.
@@ -44,6 +13,7 @@ pub(super) fn published_whole(
     bytes: &ByteStore,
     scope: &Scope,
     manifest: &Manifest,
+    kept: &mut Kept,
 ) -> Result<BTreeSet<String>> {
     let digests: Vec<_> = (manifest.entries.iter())
         .filter(|entry| entry.git_oid.is_none())
@@ -55,11 +25,11 @@ pub(super) fn published_whole(
         })
         .map(|entry| entry.blake3.as_str())
         .collect();
-    let mut whole = BTreeSet::new();
-    for batch in digests.chunks(crate::database::BATCH_ROWS) {
-        whole.append(&mut published_content(tx, bytes, scope, batch)?);
-    }
-    Ok(whole)
+    kept.ask(tx, bytes, scope, &digests)?;
+    Ok((digests.into_iter())
+        .filter(|digest| kept.has(digest))
+        .map(Into::into)
+        .collect())
 }
 /// This index is derived once from the validated immutable manifest. A digest
 /// can be a whole entry in several roles and a chunk at the same time.
