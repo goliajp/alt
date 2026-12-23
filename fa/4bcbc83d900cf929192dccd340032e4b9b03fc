@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: keep the output of reviews whose parts are stored out of order
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/data/part_order/document.txt
+touched: crates/alt-office/src/tests/data/part_order/embedded-new.txt
+touched: crates/alt-office/src/tests/data/part_order/embedded-old.txt
+touched: crates/alt-office/src/tests/data/part_order/sheet-both.txt
+touched: crates/alt-office/src/tests/data/part_order/sheet-one.txt
+touched: crates/alt-office/src/tests/part_order.rs
