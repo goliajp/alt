@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: report the image fill behind a picture
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/picture_crop.rs
+touched: crates/alt-office-slides/src/picture_diff.rs
+touched: crates/alt-office-slides/src/picture_fill.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/shapes/pictures.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/picture_fill.rs
