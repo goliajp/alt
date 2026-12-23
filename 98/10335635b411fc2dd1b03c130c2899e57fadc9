@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: refactor
+summary: share group names, layout names and animations between shapes and slides
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/paint.rs
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/shapes.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-legacy/src/tests/ppt.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_group.rs
+touched: crates/alt-office-odf/src/odp_page.rs
+touched: crates/alt-office-odf/src/odp_shapes.rs
+touched: crates/alt-office-odf/src/tests/odp_shared.rs
+touched: crates/alt-office-odf/src/tests/slides.rs
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/shapes/model.rs
+touched: crates/alt-office-slides/src/slide_text.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides/layout.rs
+touched: crates/alt-office-slides/src/tests/shapes.rs
