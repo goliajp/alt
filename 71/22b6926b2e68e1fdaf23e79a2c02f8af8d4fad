@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: go through an embedded opendocument object once for its member
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_media.rs
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-odf/src/pkg.rs
+touched: crates/alt-office-odf/src/pkg_objects.rs
+touched: crates/alt-office-odf/src/tests/objects.rs
+touched: crates/alt-office-odf/src/text.rs
