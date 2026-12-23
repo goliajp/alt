@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: keep no outline paths and list no master pages past the limits they are refused by
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_page.rs
+touched: crates/alt-office-slides/src/design/property_text.rs
+touched: crates/alt-office-slides/src/path.rs
+touched: crates/alt-office-slides/src/shapes/path.rs
+touched: crates/alt-office-slides/src/tests/freeform.rs
