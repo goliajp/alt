@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: digest recorded text, tables and charts with blake3
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/chart.rs
+touched: crates/alt-office-slides/src/recorded.rs
+touched: crates/alt-office-slides/src/recorded_display.rs
+touched: crates/alt-office-slides/src/text.rs
+touched: crates/alt-office-slides/src/text/shared_formats.rs
