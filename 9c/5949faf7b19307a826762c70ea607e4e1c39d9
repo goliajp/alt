@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: have no content sent that the server has published
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/chunks.rs
+touched: crates/alt-server-store/src/publication.rs
+touched: crates/alt-server-store/src/requests.rs
+touched: crates/alt-server-store/src/requests/selected.rs
+touched: crates/alt-server-store/tests/it/database/tasks.rs
+touched: crates/alt-server-store/tests/it/database/tasks/again.rs
