@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: pair repeated outlines that moved by an unchanged projection first
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_paths.rs
+touched: crates/alt-office-slides/src/path_diff.rs
+touched: crates/alt-office-slides/src/path_diff/sides.rs
+touched: crates/alt-office-slides/src/shape_pair.rs
+touched: crates/alt-office-slides/src/shape_pair/paths.rs
