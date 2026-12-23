@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: keep what a theme writes for its colors once for all shapes
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office-slides/src/shapes/paint/names.rs
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/theme_names.rs
