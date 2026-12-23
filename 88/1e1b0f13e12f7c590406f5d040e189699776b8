@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: fix
+summary: record what decides the paint of a pptx shape, and nothing else
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources.rs
+touched: crates/alt-office-odf/src/odp_source_projection.rs
+touched: crates/alt-office-slides/src/recorded.rs
+touched: crates/alt-office-slides/src/shapes/paint.rs
+touched: crates/alt-office-slides/src/shapes/sources.rs
+touched: crates/alt-office-slides/src/shapes/sources/identity.rs
+touched: crates/alt-office-slides/src/shapes/sources/inherit.rs
+touched: crates/alt-office-slides/src/shapes/sources/inherit_layers.rs
+touched: crates/alt-office-slides/src/shapes/sources/line.rs
+touched: crates/alt-office-slides/src/shapes/sources/node.rs
+touched: crates/alt-office-slides/src/shapes/sources/place.rs
+touched: crates/alt-office-slides/src/shapes/sources/resolve.rs
+touched: crates/alt-office-slides/src/shapes/sources/styles.rs
+touched: crates/alt-office-slides/src/uniform_paint.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/mixed_refs_pptx_override.rs
+touched: crates/alt-office/src/tests/mixed_refs_pptx_refs.rs
+touched: crates/alt-office/src/tests/mixed_refs_pptx_unread.rs
