@@ -178,6 +178,15 @@ impl Draft {
         *selected = entry.clone();
         Ok(())
     }
+    /// Puts what was captured in the order `manifest` has it in, which its
+    /// identity depends on.
+    pub fn order_as(&mut self, manifest: &Manifest) {
+        let at: BTreeMap<_, _> = (manifest.entries.iter().enumerate())
+            .map(|(at, entry)| ((entry.kind, entry.blake3.as_str()), at))
+            .collect();
+        self.entries
+            .sort_by_key(|entry| at.get(&(entry.kind, entry.blake3.as_str())).copied());
+    }
     pub fn manifest(&self) -> Result<Manifest> {
         let manifest = Manifest {
             protocol_version: 1,

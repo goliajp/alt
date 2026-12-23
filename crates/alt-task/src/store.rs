@@ -100,6 +100,14 @@ impl Store {
         }
         Ok(bytes)
     }
+    /// [`Self::blob`], `None` where the store does not have it
+    pub fn held_blob(&self, artifact: &Artifact) -> Result<Option<Vec<u8>>> {
+        match self.blob(artifact) {
+            Ok(bytes) => Ok(Some(bytes)),
+            Err(Error::Blob(alt_store::StoreError::BlobNotFound(_))) => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
     pub fn verify_blob(&self, artifact: &Artifact) -> Result<()> {
         self.blob(artifact).map(|_| ())
     }

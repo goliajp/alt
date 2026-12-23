@@ -261,12 +261,18 @@ impl NativeRepo<'_> {
             Received::verify_into(&existing, task_limits(), &held)?
         } else {
             let mut draft = alt_task_transfer::Draft::new(&parent, limits())?;
-            for entry in &selected.manifest.entries {
+            // the task store is locked while it is open: not across a download
+            let retained = self.retained(&selected.manifest, &mut draft)?;
+            for (at, entry) in selected.manifest.entries.iter().enumerate() {
+                if retained.contains(&at) {
+                    continue;
+                }
                 let mut file = alt_os::temp::tempfile_in(&parent)?;
                 client.download(&binding.scope, &entry.blake3, entry.bytes, &mut file)?;
                 file.rewind()?;
                 draft.capture_selected(entry, &mut file)?;
             }
+            draft.order_as(&selected.manifest);
             let publication = selected.publication.clone();
             sealed = draft.seal_into(publication, &directory, task_limits(), &held)?;
             Received::sealed(&sealed, task_limits())?
@@ -306,5 +312,34 @@ impl NativeRepo<'_> {
             json_mode,
             json!({"publication_digest":digest,"received":received.bundle().records,"omissions":received.bundle().omissions,"state":"received","execution":"none"}),
         )
+    }
+
+    /// Captures the attachments that earlier records left here, which need no
+    /// download: which entries of `manifest` they are.
+    fn retained(
+        &self,
+        manifest: &protocol::Manifest,
+        draft: &mut alt_task_transfer::Draft,
+    ) -> Res<std::collections::BTreeSet<usize>> {
+        let mut retained = std::collections::BTreeSet::new();
+        let directory = self.store.alt_dir.join("task-data");
+        if !directory.is_dir() {
+            return Ok(retained);
+        }
+        let tasks = alt_task::Store::open(&directory)?;
+        for (at, entry) in manifest.entries.iter().enumerate() {
+            if entry.kind != protocol::ContentKind::Attachment {
+                continue;
+            }
+            let artifact = Artifact {
+                blake3: entry.blake3.clone(),
+                bytes: entry.bytes,
+            };
+            if let Some(bytes) = tasks.held_blob(&artifact)? {
+                draft.capture_selected(entry, &mut &bytes[..])?;
+                retained.insert(at);
+            }
+        }
+        Ok(retained)
     }
 }
