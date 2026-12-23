@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: count each unread paint source once
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_source_summary.rs
+touched: crates/alt-office-odf/src/tests/odp_shared.rs
