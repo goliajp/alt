@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: share layout names with the comparison of two decks
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_shared.rs
+touched: crates/alt-office-slides/src/json.rs
+touched: crates/alt-office-slides/src/slides/layout.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office/src/tests/mixed_slides.rs
