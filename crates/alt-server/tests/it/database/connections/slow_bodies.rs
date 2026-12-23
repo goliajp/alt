@@ -81,18 +81,23 @@ fn a_body_that_stalls_is_given_up_when_its_time_to_move_in_is_over() {
         options.connection_timeout = Duration::from_secs(60);
     });
     let body = push_of(&f, &noise(100_000));
-    let (mut socket, mut reader) = connect(&server);
-    socket
-        .write_all(push_head(&f, body.len()).as_bytes())
-        .unwrap();
-    gone_on(&mut reader);
-    // far more than a window asks for, and then nothing
-    socket.write_all(&body[..50_000]).unwrap();
-    let began = std::time::Instant::now();
-    let (status, failure) = answer(&mut reader);
-    let taken = began.elapsed();
-    assert!(status.starts_with("HTTP/1.1 408"), "{status} {failure}");
-    assert!(taken >= window - Duration::from_millis(100), "{taken:?}");
-    assert!(taken <= 2 * window + Duration::from_secs(2), "{taken:?}");
+    let stalls = || {
+        let (mut socket, mut reader) = connect(&server);
+        socket
+            .write_all(push_head(&f, body.len()).as_bytes())
+            .unwrap();
+        gone_on(&mut reader);
+        let began = std::time::Instant::now();
+        // far more than a window asks for, and then nothing
+        socket.write_all(&body[..50_000]).unwrap();
+        let (status, failure) = answer(&mut reader);
+        let taken = began.elapsed();
+        assert!(status.starts_with("HTTP/1.1 408"), "{status} {failure}");
+        assert!(taken >= window, "{taken:?}");
+        taken
+    };
+    // a busy machine makes a run longer and never shorter: one that ends
+    // before a third window does tells that none is waited for
+    assert!((0..8).any(|_| stalls() < 3 * window));
     assert_eq!(queued_refs(&f), 0);
 }

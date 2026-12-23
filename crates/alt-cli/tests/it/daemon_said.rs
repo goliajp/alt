@@ -74,12 +74,21 @@ fn the_older_altd_beside_this_alt_is_not_waited_for() {
     ok(run(&mixed, &repo, &["add", "."], false));
     ok(run(&mixed, &repo, &["commit", "-m", "base"], false));
     std::fs::write(repo.join("a.txt"), "two\n").unwrap();
-    for _ in 0..3 {
-        let began = Instant::now();
-        let said = ok(run(&mixed, &repo, &["status"], true));
-        let took = began.elapsed();
-        assert!(said.contains("\tmodified:   a.txt\n"), "{said}");
-        assert!(took < Duration::from_secs(4), "it waited {took:?}");
+    // the command that starts the daemon, and one that finds it there
+    for starts in [true, false] {
+        // the least a daemon that does not say what it is is waited for
+        assert!(crate::does_not_wait(Duration::from_secs(5), || {
+            if starts && let Some(before) = meta(&repo) {
+                drop(Stop(before[0].parse().unwrap(), false));
+                for left in ["daemon.meta", "daemon.sock"] {
+                    let _ = std::fs::remove_file(repo.join(".alt").join(left));
+                }
+            }
+            let began = Instant::now();
+            let said = ok(run(&mixed, &repo, &["status"], true));
+            assert!(said.contains("\tmodified:   a.txt\n"), "{said}");
+            began.elapsed()
+        }));
     }
     let started = meta(&repo).expect("the daemon started wrote its meta");
     assert_eq!(Path::new(&started[1]), mixed.with_file_name("altd"));

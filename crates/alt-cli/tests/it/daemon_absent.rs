@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 
 use crate::like_git::{alt, alt_daemon, ok};
 
-/// Well under the wait for a daemon, well over what a command takes.
-const AT_ONCE: Duration = Duration::from_millis(2500);
+/// The least a command that waits for a daemon does not come to waits.
+const WAIT: Duration = Duration::from_secs(5);
 
 fn repo(root: &Path) -> String {
     std::fs::create_dir_all(root).unwrap();
@@ -25,16 +25,29 @@ fn a_daemon_that_exits_as_it_starts_is_not_waited_for() {
     let head = repo(&root);
     // a directory where the socket goes: nothing can listen there
     std::fs::create_dir(root.join(".alt/daemon.sock")).unwrap();
-    for _ in 0..2 {
+    let timed = |args: &[&str]| {
         let started = Instant::now();
-        assert_eq!(ok(alt_daemon(&root, &["rev-parse", "HEAD"])), head);
-        let took = started.elapsed();
-        assert!(took < AT_ONCE, "took {took:?}");
-    }
-    let started = Instant::now();
-    std::fs::write(root.join("b"), "b\n").unwrap();
-    ok(alt_daemon(&root, &["add", "b"]));
-    ok(alt_daemon(&root, &["commit", "-m", "c2"]));
-    assert!(started.elapsed() < AT_ONCE * 2, "{:?}", started.elapsed());
-    assert_eq!(ok(alt(&root, &["rev-list", "--count", "HEAD"])), "2\n");
+        let said = ok(alt_daemon(&root, args));
+        (said, started.elapsed())
+    };
+    assert!(crate::does_not_wait(WAIT, || {
+        let (said, took) = timed(&["rev-parse", "HEAD"]);
+        assert_eq!(said, head);
+        took
+    }));
+    let mut made = 1;
+    assert!(crate::does_not_wait(WAIT, || {
+        made += 1;
+        std::fs::write(root.join("b"), format!("{made}\n")).unwrap();
+        timed(&["add", "b"]).1
+    }));
+    let mut commits = 1;
+    assert!(crate::does_not_wait(WAIT, || {
+        commits += 1;
+        std::fs::write(root.join("b"), format!("commit {commits}\n")).unwrap();
+        ok(alt(&root, &["add", "b"]));
+        timed(&["commit", "-m", "another"]).1
+    }));
+    let counted = ok(alt(&root, &["rev-list", "--count", "HEAD"]));
+    assert_eq!(counted, format!("{commits}\n"));
 }

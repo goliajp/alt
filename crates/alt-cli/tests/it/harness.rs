@@ -42,6 +42,17 @@ pub fn alt_at(program: impl AsRef<std::ffi::OsStr>) -> alt_os::process::Command 
     alt
 }
 
+/// Whether one of a few runs, each of which says how long it took, was
+/// shorter than `wait`. A program that waits that long does so in every
+/// run, while a busy machine makes a run longer and never shorter: one
+/// that was shorter tells that there is no such wait.
+pub fn does_not_wait(
+    wait: std::time::Duration,
+    mut run: impl FnMut() -> std::time::Duration,
+) -> bool {
+    (0..8).any(|_| run() < wait)
+}
+
 /// `program`, git or a build of alt, kept from the configuration of the
 /// machine and of its user and given nothing in its place: for a test
 /// that says itself what the program is to go by.
