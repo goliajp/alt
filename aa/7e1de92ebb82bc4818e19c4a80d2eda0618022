@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: read an odp join, cap or fill rule once for the styles that inherit it
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_marks.rs
+touched: crates/alt-office-odf/src/odp_paint_records.rs
+touched: crates/alt-office-odf/src/tests/odp_paint_work.rs
