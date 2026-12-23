@@ -48,6 +48,18 @@ fn noted(scene: &Scene) -> Vec<u32> {
     notes.lines().map(|line| line.parse().unwrap()).collect()
 }
 
+/// A daemon that ends as soon as it has nothing to do still waits for the
+/// command that started it, however late that comes to speak to it.
+#[test]
+fn a_daemon_with_no_idle_time_serves_the_command_that_started_it() {
+    let dir = Scene::new();
+    let root = dir.path().join("r");
+    repo(&root);
+    for _ in 0..3 {
+        ok(crate::like_git::alt_served_idle(&root, &["status"], "0"));
+    }
+}
+
 /// A daemon that is seven seconds on the clock in coming, more than the
 /// time a daemon is given to start, and spends next to nothing of the
 /// processor in that time, is waited for and serves the command.

@@ -9,19 +9,28 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
+/// How long a daemon waits at least for the first word said to it: the
+/// client that started it may be given little of the processor, and runs
+/// its command itself where it finds the daemon gone.
+pub const FIRST_WORD: Duration = Duration::from_secs(30);
+
 /// The time a daemon has left to wait for its clients.
 pub struct Idle {
     window: Duration,
+    /// the window until anything was said
+    first: Duration,
     began: Instant,
     /// the nanoseconds after `began` at which a client last said anything
     heard: AtomicU64,
 }
 
 impl Idle {
-    /// A daemon that ends once nothing was said to it for `window`.
-    pub fn new(window: Duration) -> Self {
+    /// A daemon that ends once nothing was said to it for `window`, and
+    /// no sooner than after `first` where nothing was said at all.
+    pub fn new(window: Duration, first: Duration) -> Self {
         Idle {
             window,
+            first: first.max(window),
             began: Instant::now(),
             heard: AtomicU64::new(0),
         }
@@ -36,9 +45,13 @@ impl Idle {
 
     /// How much of the window is left since something was last said.
     fn left(&self) -> Duration {
-        let heard = Duration::from_nanos(self.heard.load(Ordering::Relaxed));
-        let since = self.began.elapsed().saturating_sub(heard);
-        self.window.saturating_sub(since)
+        let heard = self.heard.load(Ordering::Relaxed);
+        let window = if heard == 0 { self.first } else { self.window };
+        let since = self
+            .began
+            .elapsed()
+            .saturating_sub(Duration::from_nanos(heard));
+        window.saturating_sub(since)
     }
 
     /// `stream`, read through this, so that what is said on it counts.
@@ -154,10 +167,28 @@ mod tests {
         let tmp = alt_os::temp::tempdir().unwrap();
         let sock = tmp.path().join("s");
         let listener = UnixListener::bind(&sock).unwrap();
-        let idle = Idle::new(Duration::from_millis(300));
+        let idle = Idle::new(Duration::from_millis(300), Duration::ZERO);
         connecting(&sock, b"", Duration::from_secs(5));
         let lasted = served(&idle, &listener);
         assert!(lasted < Duration::from_secs(3), "{lasted:?}");
+    }
+
+    /// The first word is waited for longer than any that follows.
+    #[test]
+    fn a_daemon_waits_for_the_first_word_before_its_window_counts() {
+        let tmp = alt_os::temp::tempdir().unwrap();
+        let sock = tmp.path().join("s");
+        let listener = UnixListener::bind(&sock).unwrap();
+        let first = Duration::from_secs(1);
+        let idle = Idle::new(Duration::ZERO, first);
+        let lasted = served(&idle, &listener);
+        assert!(lasted >= first, "{lasted:?}");
+
+        let idle = Idle::new(Duration::ZERO, Duration::from_secs(600));
+        let asks = std::thread::spawn(move || UnixStream::connect(sock).unwrap().write_all(b"x"));
+        let lasted = served(&idle, &listener);
+        asks.join().unwrap().unwrap();
+        assert!(lasted < Duration::from_secs(300), "{lasted:?}");
     }
 
     #[test]
@@ -165,7 +196,7 @@ mod tests {
         let tmp = alt_os::temp::tempdir().unwrap();
         let sock = tmp.path().join("s");
         let listener = UnixListener::bind(&sock).unwrap();
-        let idle = Idle::new(Duration::from_secs(1));
+        let idle = Idle::new(Duration::from_secs(1), Duration::ZERO);
         connecting(&sock, b"x", Duration::from_secs(2));
         let lasted = served(&idle, &listener);
         assert!(lasted >= Duration::from_secs(2), "{lasted:?}");

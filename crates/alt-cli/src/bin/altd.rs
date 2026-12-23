@@ -50,7 +50,7 @@ mod unix {
     use std::sync::Arc;
 
     use alt_cli::daemon::{self, Request};
-    use alt_cli::daemon_idle::Idle;
+    use alt_cli::daemon_idle::{FIRST_WORD, Idle};
     use alt_cli::daemon_meta::{self, Place, Ready};
     use alt_cli::execution::Execution;
     use alt_cli::group_commit::GroupCommit;
@@ -99,7 +99,8 @@ mod unix {
         let (shared, sink) = held(alt_dir.clone())?;
         let group = Arc::new(GroupCommit::new());
 
-        let idle = Arc::new(Idle::new(std::time::Duration::from_millis(idle_ms())));
+        let window = std::time::Duration::from_millis(idle_ms());
+        let idle = Arc::new(Idle::new(window, FIRST_WORD));
         let heeds = Arc::clone(&idle);
 
         let mut workers = Workers::new(move |stream| {
