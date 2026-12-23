@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: put the comment on the diagram reader back on its function
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/smartart.rs
