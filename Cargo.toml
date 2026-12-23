@@ -100,6 +100,11 @@ debug = 1
 [profile.dev.package.alt-crypto]
 opt-level = 3
 
+# unoptimized vector code hashes under 1 MiB a second on aarch64: a test that
+# publishes a program hashes it many times, within the time of one request
+[profile.dev.package.alt-hash]
+opt-level = 3
+
 [profile.release]
 # optimized as one unit across crates
 lto = "fat"
