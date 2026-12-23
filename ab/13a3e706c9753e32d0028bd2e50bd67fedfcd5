@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: give up waiting for a worker or a question that does not come
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote/shown.rs
+touched: crates/alt-server/tests/it/database/git/given_up.rs
