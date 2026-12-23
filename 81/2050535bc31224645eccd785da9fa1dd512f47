@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: list a changed odp gradient in short form when the work budget is spent
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_paint_budget.rs
+touched: crates/alt-office-slides/src/odf_paint/changes.rs
