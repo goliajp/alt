@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: take newer git's advice wording and give a busy runner time to exit
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/add_modes.rs
+touched: crates/alt-cli/tests/it/branch_upstream.rs
+touched: crates/alt-cli/tests/it/like_git.rs
+touched: crates/alt-cli/tests/it/pathspec_git.rs
+touched: crates/alt-runner/src/tests.rs
