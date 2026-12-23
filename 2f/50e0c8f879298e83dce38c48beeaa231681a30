@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: decode members of known size through the fast loop
+author-type: human
+author: doracawl
+touched: crates/alt-inflate/src/bounded.rs
+touched: crates/alt-inflate/src/inflater.rs
+touched: crates/alt-inflate/src/inflater/decode.rs
+touched: crates/alt-inflate/src/lib.rs
