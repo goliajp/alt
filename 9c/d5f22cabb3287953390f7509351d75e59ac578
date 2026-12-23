@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: look up a style name once where a presentation writes it
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_format_label.rs
+touched: crates/alt-office-odf/src/odp_format_para.rs
+touched: crates/alt-office-odf/src/odp_style_refs.rs
+touched: crates/alt-office-odf/src/odp_text.rs
+touched: crates/alt-office-odf/src/odp_text_formats.rs
+touched: crates/alt-office-odf/src/styles.rs
+touched: crates/alt-office-odf/src/tests/odp_text_work.rs
