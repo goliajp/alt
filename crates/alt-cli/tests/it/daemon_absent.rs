@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 
 use crate::like_git::{alt, alt_daemon, ok};
 
-/// The least a command that waits for a daemon does not come to waits.
-const WAIT: Duration = Duration::from_secs(5);
+/// Well under the wait for a daemon.
+const AT_ONCE: Duration = Duration::from_millis(2500);
 
 fn repo(root: &Path) -> String {
     std::fs::create_dir_all(root).unwrap();
@@ -30,19 +30,19 @@ fn a_daemon_that_exits_as_it_starts_is_not_waited_for() {
         let said = ok(alt_daemon(&root, args));
         (said, started.elapsed())
     };
-    assert!(crate::does_not_wait(WAIT, || {
+    assert!(crate::does_not_wait(AT_ONCE, || {
         let (said, took) = timed(&["rev-parse", "HEAD"]);
         assert_eq!(said, head);
         took
     }));
     let mut made = 1;
-    assert!(crate::does_not_wait(WAIT, || {
+    assert!(crate::does_not_wait(AT_ONCE, || {
         made += 1;
         std::fs::write(root.join("b"), format!("{made}\n")).unwrap();
         timed(&["add", "b"]).1
     }));
     let mut commits = 1;
-    assert!(crate::does_not_wait(WAIT, || {
+    assert!(crate::does_not_wait(AT_ONCE, || {
         commits += 1;
         std::fs::write(root.join("b"), format!("commit {commits}\n")).unwrap();
         ok(alt(&root, &["add", "b"]));
