@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: fix
+summary: show an edited color of a theme override of a slide or a layout
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design/overrides.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office-slides/src/shapes/beside/color.rs
+touched: crates/alt-office-slides/src/shapes/beside/words.rs
+touched: crates/alt-office-slides/src/shapes/paint/names.rs
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/theme_overrides.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/theme_edits.rs
+touched: crates/alt-office/src/tests/theme_override.rs
