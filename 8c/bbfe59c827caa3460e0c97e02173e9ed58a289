@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: ask for published content again only where it is lost, and log what was
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server-store/src/lost.rs
+touched: crates/alt-server-store/src/requests/selected.rs
+touched: crates/alt-server-store/src/segments.rs
+touched: crates/alt-server-store/tests/it/database/again.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed/lost.rs
