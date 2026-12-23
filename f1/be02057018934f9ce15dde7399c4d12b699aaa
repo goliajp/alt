@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: count the steps of shapes that share a placeholder or a theme line
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/sources_shared.rs
+touched: crates/alt-office-slides/src/tests/sources_work.rs
