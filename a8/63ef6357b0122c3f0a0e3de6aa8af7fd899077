@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: tell each style once that defines levels which cannot be read
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_list_cases.rs
+touched: crates/alt-office-odf/src/tests/odp_list_styles.rs
+touched: crates/alt-office-odf/src/tests/odp_list_unread.rs
