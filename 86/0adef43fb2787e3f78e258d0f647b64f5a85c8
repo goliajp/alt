@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: fix
+summary: read the text and paragraph attributes of a presentation by what they mean
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp_design.rs
+touched: crates/alt-office-odf/src/odp_format.rs
+touched: crates/alt-office-odf/src/odp_format_label.rs
+touched: crates/alt-office-odf/src/odp_format_para.rs
+touched: crates/alt-office-odf/src/odp_format_text.rs
+touched: crates/alt-office-odf/src/odp_format_values.rs
+touched: crates/alt-office-odf/src/odp_measure.rs
+touched: crates/alt-office-odf/src/odp_text.rs
+touched: crates/alt-office-odf/src/odp_text_formats.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_lengths.rs
+touched: crates/alt-office-odf/src/tests/odp_text_cases.rs
+touched: crates/alt-office-odf/src/tests/odp_text_levels.rs
+touched: crates/alt-office-odf/src/tests/odp_text_options.rs
+touched: crates/alt-office-odf/src/tests/odp_text_scripts.rs
+touched: crates/alt-office-odf/src/tests/odp_text_values.rs
+touched: crates/alt-office-odf/src/tests/odp_text_words.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/mixed_text_values.rs
