@@ -102,11 +102,16 @@ impl Store {
     ) -> Result<()> {
         let (entries, verified) = self.selected_upload_state(credential, key, digest)?;
         if verified {
-            // Git objects the segments hold were granted when the request began:
-            // there are no chunks to assemble them from
+            // what was published was granted when the request began: there are no
+            // chunks to assemble it from. A Git object is held by the segments,
+            // other content is there as it is
+            let mut git = entries.iter().filter(|e| e.git_oid.is_some()).peekable();
+            if git.peek().is_none() {
+                return Ok(());
+            }
             let published = self.published(&key.scope.repository_instance_id)?;
             let mut held = true;
-            for entry in &entries {
+            for entry in git {
                 held &= published.holds_entry(entry)?;
             }
             if held {

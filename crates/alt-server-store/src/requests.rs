@@ -9,6 +9,9 @@ use alt_remote_protocol::{
 use alt_repository_service::authorize_intent;
 use std::collections::BTreeMap;
 
+mod selected;
+use selected::{published_content, published_whole, selected_contents};
+
 impl Store {
     /// Register an immutable intent and reserve its bounded upload space.
     /// Existing request identities are compared before any new reservation.
@@ -28,7 +31,9 @@ impl Store {
         // Git objects the segments give need no upload: told before the transaction,
         // where what the refs lead to is read.
         let published = self.published(&publication.key.scope.repository_instance_id)?;
-        let contents = selected_contents(manifest, &published)?;
+        let held: Vec<bool> = (manifest.entries.iter())
+            .map(|entry| published.holds_entry(entry))
+            .collect::<Result<_>>()?;
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let snapshot = snapshot(
@@ -52,6 +57,8 @@ impl Store {
             .checked_add(ttl_ms)
             .ok_or(Error::Limit("upload lifetime"))?;
         let repository = &publication.key.scope.repository_instance_id;
+        let whole = published_whole(&mut tx, repository, manifest)?;
+        let contents = selected_contents(manifest, &held, &whole)?;
         let mut reservation = 0u64;
         let selected: Vec<_> = contents.iter().collect();
         for batch in selected.chunks(crate::database::BATCH_ROWS) {
@@ -100,8 +107,7 @@ impl Store {
         let pin_id = upload_pin(&publication.key);
         for batch in selected.chunks(crate::database::BATCH_ROWS) {
             let digests: Vec<_> = batch.iter().map(|(digest, _)| digest.as_str()).collect();
-            let published: std::collections::BTreeSet<String> = tx.query("SELECT b.blake3 FROM alt_blobs b WHERE b.repository=$1 AND b.blake3=ANY($2) AND b.state='stored' AND EXISTS(SELECT 1 FROM alt_pins p WHERE p.repository=b.repository AND p.blake3=b.blake3 AND p.expires_at IS NULL)", &[repository,&digests])?
-                .into_iter().map(|row| row.get(0)).collect();
+            let published = published_content(&mut tx, repository, &digests)?;
             let mut verified = Vec::with_capacity(batch.len());
             let mut entries = Vec::with_capacity(batch.len());
             let mut chunk_sizes = Vec::with_capacity(batch.len());
@@ -391,57 +397,6 @@ pub(crate) fn check_request_attribution(
         }
     }
     Ok(())
-}
-
-/// This index is derived once from the validated immutable manifest. A digest
-/// can be a whole entry in several roles and a chunk at the same time.
-struct SelectedContent<'a> {
-    bytes: u64,
-    entries: Vec<&'a ContentEntry>,
-    chunk: bool,
-    /// some entry with these bytes, or made of this chunk, is not a Git object the
-    /// segments already give
-    needed: bool,
-}
-impl SelectedContent<'_> {
-    /// nothing has to be uploaded for these bytes
-    fn settled(&self) -> bool {
-        !self.needed
-    }
-}
-fn selected_contents<'a>(
-    manifest: &'a Manifest,
-    published: &crate::publication::Published,
-) -> Result<BTreeMap<String, SelectedContent<'a>>> {
-    let mut selected = BTreeMap::new();
-    let blank = |bytes| SelectedContent {
-        bytes,
-        entries: Vec::new(),
-        chunk: false,
-        needed: false,
-    };
-    for entry in &manifest.entries {
-        let needed = !published.holds_entry(entry)?;
-        let item = selected
-            .entry(entry.blake3.clone())
-            .or_insert_with(|| blank(entry.bytes));
-        if item.bytes != entry.bytes {
-            return Err(Error::Integrity("conflicting content sizes"));
-        }
-        item.entries.push(entry);
-        item.needed |= needed;
-        for chunk in &entry.chunks {
-            let item = selected
-                .entry(chunk.blake3.clone())
-                .or_insert_with(|| blank(chunk.bytes));
-            if item.bytes != chunk.bytes {
-                return Err(Error::Integrity("conflicting content sizes"));
-            }
-            item.chunk = true;
-            item.needed |= needed;
-        }
-    }
-    Ok(selected)
 }
 
 /// Lock current mutable request state without transferring its full manifest.
