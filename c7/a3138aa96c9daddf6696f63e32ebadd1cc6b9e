@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: feat
+summary: store again the parts of a blob that no longer read
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/blob.rs
+touched: crates/alt-store/src/blob/put.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-store/src/restore.rs
+touched: crates/alt-store/tests/it/blob_store.rs
+touched: crates/alt-store/tests/it/main.rs
+touched: crates/alt-store/tests/it/restore.rs
