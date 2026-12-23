@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: name the type of the odp value readers
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_measure.rs
+touched: crates/alt-office-odf/src/odp_paint_records.rs
