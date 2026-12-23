@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: have the server verify a published task once and not twice
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/task/transfer/publication.rs
