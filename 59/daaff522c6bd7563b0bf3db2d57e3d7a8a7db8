@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: leave the captured entries of a package in the order they came
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/task/transfer/publication.rs
+touched: crates/alt-task-transfer/src/package.rs
