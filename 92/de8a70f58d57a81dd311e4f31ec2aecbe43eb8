@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: head a shape without a name by its kind alone
+author-type: human
+author: doracawl
+touched: frontend/src/components/SlideDeckDiff.tsx
+touched: frontend/tests/OfficeComparison.test.tsx
