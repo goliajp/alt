@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: keep the explanations of unread sources in a set
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes/sources/explanations.rs
