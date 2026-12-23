@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: test
+summary: read the lists, numbering and sections of a presentation
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_headings.rs
+touched: crates/alt-office-odf/src/tests/odp_list_cases.rs
+touched: crates/alt-office-odf/src/tests/odp_list_labels.rs
+touched: crates/alt-office-odf/src/tests/odp_list_numbering.rs
+touched: crates/alt-office-odf/src/tests/odp_list_starts.rs
+touched: crates/alt-office-odf/src/tests/odp_list_styles.rs
+touched: crates/alt-office-odf/src/tests/odp_numbered.rs
+touched: crates/alt-office-odf/src/tests/odp_sections.rs
+touched: crates/alt-office/src/tests/mixed_text_values.rs
