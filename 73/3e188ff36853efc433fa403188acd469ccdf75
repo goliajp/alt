@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: name what shapes share of a theme entry
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes/beside.rs
+touched: crates/alt-office-slides/src/shapes/sources.rs
+touched: crates/alt-office-slides/src/shapes/sources/styles.rs
