@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: read every master shape a binary shape stands on
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources.rs
+touched: crates/alt-office-legacy/src/ppt/sources/paint.rs
+touched: crates/alt-office-legacy/src/ppt/sources/record.rs
+touched: crates/alt-office-legacy/src/ppt/sources_layer.rs
+touched: crates/alt-office-legacy/src/ppt/sources_page.rs
+touched: crates/alt-office-legacy/src/ppt/sources_page/projection.rs
+touched: crates/alt-office-legacy/src/ppt/sources_props.rs
+touched: crates/alt-office-legacy/src/ppt/sources_sum.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/mixed_refs_ppt_chain.rs
+touched: crates/alt-office/src/tests/mixed_refs_ppt_kit.rs
