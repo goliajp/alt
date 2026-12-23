@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: list the merged fill, outline, width and dash of ppt objects in an uncertain group
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_groups.rs
+touched: crates/alt-office/src/tests/uncertain_rows.rs
