@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: have content sent again that the server has lost from its volume
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/requests.rs
+touched: crates/alt-server-store/src/requests/selected.rs
+touched: crates/alt-server-store/src/segments.rs
+touched: crates/alt-server-store/tests/it/database/again.rs
