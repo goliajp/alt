@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: pay for joining a folder to relationships before it is done
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc/shared_rels.rs
+touched: crates/alt-office-core/src/opc/source_links.rs
+touched: crates/alt-office-core/src/opc/tests/relationships.rs
