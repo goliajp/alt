@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: say when both sides leave out the same of their masters
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/budget.rs
+touched: crates/alt-office-legacy/src/tests/ppt_parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_unread.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides/read_stop.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
