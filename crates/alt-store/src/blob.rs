@@ -13,6 +13,7 @@
 //! per-chunk re-hash the chunk store already does.
 
 mod open;
+mod put;
 mod settle;
 mod sync;
 pub use sync::BlobSink;
@@ -21,7 +22,7 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use crate::blobmap::BlobMap;
-use crate::node::{NodeEntry, encode_node, parse_node};
+use crate::node::parse_node;
 use crate::{
     BlobId, ChunkCheckpoint, ChunkId, ChunkStore, CompactReport, Counters, Options, StoreError,
 };
@@ -112,51 +113,6 @@ pub struct BlobStore {
 }
 
 impl BlobStore {
-    /// Stores a byte stream, deduplicating chunk-wise against everything
-    /// already in the store.
-    pub fn put(&mut self, data: &[u8]) -> Result<BlobId, StoreError> {
-        let id = BlobId::of(data);
-        if self.contains(id)? {
-            return Ok(id);
-        }
-
-        let pieces: Vec<&[u8]> = alt_cdc::chunks(data, self.opts.cdc).collect();
-        if pieces.len() <= 1 {
-            // empty or single-chunk: the chunk is the blob, no manifest
-            self.chunks.put(data)?;
-            return Ok(id);
-        }
-
-        let mut level: Vec<NodeEntry> = pieces
-            .iter()
-            .map(|piece| {
-                Ok(NodeEntry {
-                    id: self.chunks.put(piece)?,
-                    span: piece.len() as u64,
-                })
-            })
-            .collect::<Result<_, StoreError>>()?;
-
-        let mut depth = 0u8;
-        while level.len() > 1 {
-            let mut next = Vec::with_capacity(level.len().div_ceil(self.opts.fanout));
-            for group in level.chunks(self.opts.fanout) {
-                let node = encode_node(depth, group);
-                next.push(NodeEntry {
-                    id: self.chunks.put(&node)?,
-                    span: group.iter().map(|e| e.span).sum(),
-                });
-            }
-            depth = depth
-                .checked_add(1)
-                .ok_or(StoreError::Format("manifest tree too deep"))?;
-            level = next;
-        }
-
-        self.map_mut()?.append(id, level[0].id, data.len() as u64)?;
-        Ok(id)
-    }
-
     /// Materializes a blob. The chunks are read without per-chunk hashing
     /// and the assembled result is re-hashed once against the blob id, using
     /// the parallel BLAKE3 path — any corrupt chunk or manifest node changes

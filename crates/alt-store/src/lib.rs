@@ -38,6 +38,7 @@ mod packs;
 mod passed;
 mod past;
 pub mod reclog;
+mod restore;
 mod run_write;
 pub mod runs;
 mod settle;
@@ -429,25 +430,7 @@ impl ChunkStore {
             self.counters.dedup_hits += 1;
             return Ok(id);
         }
-        let orig_len = u32::try_from(data.len()).map_err(|_| StoreError::TooLarge(data.len()))?;
-
-        let compressed = if data.len() < self.opts.raw_threshold {
-            None
-        } else {
-            Some(alt_zstd::encode_all(data, self.opts.zstd_level))
-        };
-        let (encoding, payload): (u8, &[u8]) = match &compressed {
-            Some(z) if z.len() < data.len() => (ENC_ZSTD, z),
-            _ => (ENC_RAW, data),
-        };
-
-        let header = RecordHeader {
-            id,
-            encoding,
-            orig_len,
-            stored_len: payload.len() as u32,
-        };
-        self.append_record(&header, payload)?;
+        self.append_whole(id, data)?;
         Ok(id)
     }
 
