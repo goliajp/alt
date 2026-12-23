@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take an empty OpenDocument definition name for none
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_source_values.rs
+touched: crates/alt-office-odf/src/tests/odp_shared.rs
