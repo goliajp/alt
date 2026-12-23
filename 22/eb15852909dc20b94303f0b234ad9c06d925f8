@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: fix
+summary: show an odp length that cannot be read as it is written, never as 0
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_format.rs
+touched: crates/alt-office-odf/src/odp_frame.rs
+touched: crates/alt-office-odf/src/odp_shapes.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_lengths.rs
+touched: crates/alt-office-odf/src/tests/slides.rs
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/mixed_geometry.rs
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office-slides/src/picture_diff.rs
+touched: crates/alt-office-slides/src/shape_geometry.rs
+touched: crates/alt-office-slides/src/shape_pair.rs
+touched: crates/alt-office-slides/src/shape_pair/paths.rs
+touched: crates/alt-office/src/tests/mixed_turn.rs
