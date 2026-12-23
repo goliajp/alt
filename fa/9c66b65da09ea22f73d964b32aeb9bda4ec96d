@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: name the type of the long values of a presentation
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_long_texts.rs
