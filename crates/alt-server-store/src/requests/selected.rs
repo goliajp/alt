@@ -1,24 +1,40 @@
 //! What a request selected, and which of it nobody has to send.
 use crate::database::Transaction;
-use crate::{Error, Result};
-use alt_remote_protocol::{ContentEntry, Manifest};
+use crate::segments::locations;
+use crate::store::unsigned;
+use crate::{ByteStore, Error, Result};
+use alt_remote_protocol::{ContentEntry, Manifest, Scope};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Which of `digests` the repository keeps for what it published.
+/// Which of `digests` the repository keeps for what it published, where the bytes
+/// store still has them: what is lost there is sent again, and stored again. Bytes
+/// that are there and changed are found when the request is readied.
 pub(super) fn published_content(
     tx: &mut Transaction<'_>,
-    repository: &str,
+    bytes: &ByteStore,
+    scope: &Scope,
     digests: &[&str],
 ) -> Result<BTreeSet<String>> {
-    Ok(tx.query("SELECT b.blake3 FROM alt_blobs b WHERE b.repository=$1 AND b.blake3=ANY($2) AND b.state='stored' AND EXISTS(SELECT 1 FROM alt_pins p WHERE p.repository=b.repository AND p.blake3=b.blake3 AND p.expires_at IS NULL)", &[&repository,&digests])?
-        .into_iter().map(|row| row.get(0)).collect())
+    let repository = &scope.repository_instance_id;
+    let rows = tx.query("SELECT b.blake3,b.bytes FROM alt_blobs b WHERE b.repository=$1 AND b.blake3=ANY($2) AND b.state='stored' AND EXISTS(SELECT 1 FROM alt_pins p WHERE p.repository=b.repository AND p.blake3=b.blake3 AND p.expires_at IS NULL)", &[repository,&digests])?;
+    let mut published = BTreeMap::new();
+    for row in rows {
+        published.insert(row.get::<_, String>(0), unsigned(row.get(1))?);
+    }
+    let digests: Vec<_> = published.keys().map(String::as_str).collect();
+    let locations = locations(tx, repository, &digests)?;
+    published.retain(|digest, size| {
+        (bytes.read_payload(scope, digest, *size, locations.get(digest))).is_ok()
+    });
+    Ok(published.into_keys().collect())
 }
 /// The entries made of other chunks than themselves whose content is published:
 /// the chunks went when it was assembled, and nobody has to send them again. What
 /// this request says of them is checked against the content when it is readied.
 pub(super) fn published_whole(
     tx: &mut Transaction<'_>,
-    repository: &str,
+    bytes: &ByteStore,
+    scope: &Scope,
     manifest: &Manifest,
 ) -> Result<BTreeSet<String>> {
     let digests: Vec<_> = (manifest.entries.iter())
@@ -33,7 +49,7 @@ pub(super) fn published_whole(
         .collect();
     let mut whole = BTreeSet::new();
     for batch in digests.chunks(crate::database::BATCH_ROWS) {
-        whole.append(&mut published_content(tx, repository, batch)?);
+        whole.append(&mut published_content(tx, bytes, scope, batch)?);
     }
     Ok(whole)
 }

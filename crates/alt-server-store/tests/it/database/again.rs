@@ -204,3 +204,110 @@ fn published_content_that_is_no_longer_what_it_was_is_not_published_again() {
         .is_err()
     );
 }
+
+fn stored(f: &Fixture, name: &str) -> std::path::PathBuf {
+    (f.root.path())
+        .join("bytes/installation/repository")
+        .join(name)
+}
+/// that each attachment of `payload` is in a file of its own again, as it was sent
+fn is_there(f: &Fixture, payload: &Payload) {
+    for (entry, bytes) in payload.manifest.entries.iter().zip(&payload.contents) {
+        if entry.kind == ContentKind::Attachment {
+            assert_eq!(&std::fs::read(stored(f, &entry.blake3)).unwrap(), bytes);
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL via scripts/with-test-postgres.sh"]
+fn published_content_lost_from_the_volume_is_sent_and_stored_again() {
+    let mut f = Fixture::new();
+    let first = in_pieces("first");
+    begin(&mut f, &first);
+    send(&mut f, &first);
+    publish(&mut f, &first).unwrap();
+    f.store
+        .collect_orphans(&f.credential, "repository", 1000)
+        .unwrap();
+    let before = account(&f);
+    let mut one_each = task_payload("in-pieces");
+    one_each.publication.key.request_id = "one-chunk-each".into();
+    assert!(attachments(&one_each).all(|entry| entry.chunks.len() == 1));
+    for again in [one_each, in_pieces("again-in-pieces")] {
+        for entry in attachments(&again) {
+            std::fs::remove_file(stored(&f, &entry.blake3)).unwrap();
+        }
+        begin(&mut f, &again);
+        send(&mut f, &again);
+        publish(&mut f, &again).unwrap();
+        is_there(&f, &first);
+        f.store
+            .collect_orphans(&f.credential, "repository", 1000)
+            .unwrap();
+        assert_eq!(account(&f), before);
+    }
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL via scripts/with-test-postgres.sh"]
+fn published_content_whose_segment_is_lost_is_stored_again_on_its_own() {
+    let mut f = Fixture::new();
+    let first = task_payload("in-pieces");
+    segments::upload(&mut f, &first);
+    publish(&mut f, &first).unwrap();
+    let directory = f.root.path().join("bytes/installation/repository");
+    let mut lost = 0;
+    for entry in std::fs::read_dir(directory).unwrap() {
+        let entry = entry.unwrap();
+        if entry.file_name().to_str().unwrap().starts_with("segment-") {
+            std::fs::remove_file(entry.path()).unwrap();
+            lost += 1;
+        }
+    }
+    assert_eq!(lost, 1);
+    let again = in_pieces("again");
+    begin(&mut f, &again);
+    send(&mut f, &again);
+    publish(&mut f, &again).unwrap();
+    is_there(&f, &again);
+}
+
+/// Bytes that are there and are not those of their digest are kept as they are, and
+/// what is sent does not take their place until somebody has taken them away.
+#[test]
+#[ignore = "requires isolated PostgreSQL via scripts/with-test-postgres.sh"]
+fn published_content_cut_short_is_refused_until_it_is_taken_away() {
+    let mut f = Fixture::new();
+    let first = in_pieces("first");
+    begin(&mut f, &first);
+    send(&mut f, &first);
+    publish(&mut f, &first).unwrap();
+    let entry = attachments(&first)
+        .find(|entry| entry.chunks.len() > 1)
+        .unwrap();
+    let path = stored(&f, &entry.blake3);
+    let cut = std::fs::read(&path).unwrap()[..PIECE].to_vec();
+    std::fs::write(&path, &cut).unwrap();
+    let second = in_pieces("second");
+    begin(&mut f, &second);
+    let key = &second.publication.key;
+    let at = (second.manifest.entries.iter()).position(|e| e.blake3 == entry.blake3);
+    let mut bytes = &second.contents[at.unwrap()][..];
+    for chunk in &entry.chunks {
+        let (mut piece, rest) = bytes.split_at(chunk.bytes as usize);
+        f.store
+            .upload_chunk(&f.credential, key, &chunk.blake3, &mut piece)
+            .unwrap();
+        bytes = rest;
+    }
+    assert!(matches!(
+        f.store.assemble_content(&f.credential, key, &entry.blake3),
+        Err(alt_server_store::Error::Integrity(_))
+    ));
+    assert_eq!(std::fs::read(&path).unwrap(), cut);
+    std::fs::remove_file(&path).unwrap();
+    send(&mut f, &second);
+    publish(&mut f, &second).unwrap();
+    is_there(&f, &second);
+}

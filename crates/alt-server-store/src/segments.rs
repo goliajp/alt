@@ -9,7 +9,7 @@ use crate::{
     Store,
 };
 use alt_crypto::ed25519::SigningKey;
-use alt_remote_protocol::{ContentEntry, Limits, Publication, RequestKey};
+use alt_remote_protocol::{ContentEntry, Limits, Publication, RequestKey, Scope};
 use std::collections::BTreeMap;
 
 pub(crate) type Locations = BTreeMap<String, SegmentLocation>;
@@ -70,6 +70,26 @@ pub(crate) fn location(
     digest: &str,
 ) -> Result<Option<SegmentLocation>> {
     Ok(locations(tx, repository, &[digest])?.remove(digest))
+}
+/// Lets go of the place of `entry` in a segment that no longer gives it, once it is
+/// stored again on its own.
+pub(crate) fn leave_lost(
+    tx: &mut Transaction<'_>,
+    bytes: &ByteStore,
+    scope: &Scope,
+    entry: &ContentEntry,
+) -> Result<()> {
+    let repository = &scope.repository_instance_id;
+    let Some(at) = location(tx, repository, &entry.blake3)? else {
+        return Ok(());
+    };
+    if (bytes.read_payload(scope, &entry.blake3, entry.bytes, Some(&at))).is_err() {
+        tx.execute(
+            "DELETE FROM alt_blob_locations WHERE repository=$1 AND blake3=$2",
+            &[repository, &entry.blake3],
+        )?;
+    }
+    Ok(())
 }
 fn upload_authority(
     tx: &mut Transaction<'_>,

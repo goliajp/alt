@@ -57,7 +57,8 @@ impl Store {
             .checked_add(ttl_ms)
             .ok_or(Error::Limit("upload lifetime"))?;
         let repository = &publication.key.scope.repository_instance_id;
-        let whole = published_whole(&mut tx, repository, manifest)?;
+        let scope = &publication.key.scope;
+        let whole = published_whole(&mut tx, &self.bytes, scope, manifest)?;
         let contents = selected_contents(manifest, &held, &whole)?;
         let mut reservation = 0u64;
         let selected: Vec<_> = contents.iter().collect();
@@ -107,7 +108,11 @@ impl Store {
         let pin_id = upload_pin(&publication.key);
         for batch in selected.chunks(crate::database::BATCH_ROWS) {
             let digests: Vec<_> = batch.iter().map(|(digest, _)| digest.as_str()).collect();
-            let published = published_content(&mut tx, repository, &digests)?;
+            let asked: Vec<_> = (batch.iter())
+                .filter(|(_, content)| !content.settled())
+                .map(|(digest, _)| digest.as_str())
+                .collect();
+            let published = published_content(&mut tx, &self.bytes, scope, &asked)?;
             let mut verified = Vec::with_capacity(batch.len());
             let mut entries = Vec::with_capacity(batch.len());
             let mut chunk_sizes = Vec::with_capacity(batch.len());
@@ -272,7 +277,7 @@ impl Store {
         let repository = &key.scope.repository_instance_id;
         let blob = tx
             .query_opt(
-                "SELECT state,accounted,bytes FROM alt_blobs WHERE repository=$1 AND blake3=$2",
+                "SELECT state,accounted,bytes,EXISTS(SELECT 1 FROM alt_blob_locations l WHERE l.repository=b.repository AND l.blake3=b.blake3) FROM alt_blobs b WHERE repository=$1 AND blake3=$2",
                 &[repository, &entry.blake3],
             )?
             .ok_or(Error::Precondition("upload pin expired"))?;
@@ -280,6 +285,9 @@ impl Store {
             return Err(Error::Precondition("upload content fenced by GC"));
         }
         self.bytes.check_proof(proof)?;
+        if blob.get::<_, bool>(3) {
+            crate::segments::leave_lost(&mut tx, &self.bytes, &key.scope, entry)?;
+        }
         if !blob.get::<_, bool>(1) {
             let reservation = unsigned(row.get("reserved_bytes"))?;
             let release = reservation.min(entry.bytes);
