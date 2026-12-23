@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: tell the custom dash data of two ppt shapes apart
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/shape_paint.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_beside_groups.rs
+touched: crates/alt-office/src/tests/ppt_beside_stroke.rs
+touched: crates/alt-office/src/tests/ppt_beside_work.rs
+touched: crates/alt-office/src/tests/ppt_dash_data.rs
+touched: crates/alt-office/src/tests/ppt_groups.rs
