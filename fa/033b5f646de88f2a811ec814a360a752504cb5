@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: read master pages and long shared styles beside another format
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_text_cases.rs
+touched: crates/alt-office-odf/src/tests/odp_text_options.rs
+touched: crates/alt-office-odf/src/tests/odp_text_work.rs
+touched: crates/alt-office-slides/src/text/shared_formats.rs
