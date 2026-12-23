@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: store a blob again whose record in the blob map is damaged
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/blob/put.rs
+touched: crates/alt-store/tests/it/restore.rs
