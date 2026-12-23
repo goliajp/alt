@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: compare freeforms that cannot be read by their source
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-odf/src/tests/odp_paths.rs
+touched: crates/alt-office-slides/src/path.rs
+touched: crates/alt-office-slides/src/path_diff.rs
+touched: crates/alt-office-slides/src/path_diff/sides.rs
+touched: crates/alt-office-slides/src/shape_pair.rs
+touched: crates/alt-office-slides/src/shape_pair/paths.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/freeform_limits.rs
+touched: crates/alt-office-slides/src/tests/freeform_records.rs
+touched: crates/alt-office/src/tests/freeform_rows.rs
