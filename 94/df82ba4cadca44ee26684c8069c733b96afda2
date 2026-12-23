@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: read back what is received before it is sealed
+author-type: human
+author: doracawl
+touched: crates/alt-task-transfer/src/package.rs
+touched: crates/alt-task-transfer/tests/it/main.rs
