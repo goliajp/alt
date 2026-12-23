@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: docs
+summary: write the new comments of the slide readers in the usual form
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources_work.rs
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/shapes/main_parts.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/text/format_pairs.rs
