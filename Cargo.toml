@@ -100,8 +100,9 @@ debug = 1
 [profile.dev.package.alt-crypto]
 opt-level = 3
 
-# unoptimized vector code hashes under 1 MiB a second on aarch64: a test that
-# publishes a program hashes it many times, within the time of one request
+# unoptimized vector code hashes some 6 MiB a second on aarch64: what a task
+# publishes holds the program that validated it, 60 MiB of a debug build, and
+# the server hashes it within the time of one request
 [profile.dev.package.alt-hash]
 opt-level = 3
 
