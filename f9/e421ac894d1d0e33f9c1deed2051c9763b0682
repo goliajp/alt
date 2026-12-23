@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: show an edit of how a freeform path is painted
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/path.rs
+touched: crates/alt-office-odf/src/odp_path.rs
+touched: crates/alt-office-odf/src/tests/odp_paths.rs
+touched: crates/alt-office-slides/src/path.rs
+touched: crates/alt-office-slides/src/path/painted.rs
+touched: crates/alt-office-slides/src/path_diff.rs
+touched: crates/alt-office-slides/src/recorded.rs
+touched: crates/alt-office-slides/src/shapes/path.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/freeform_records.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/freeform_rows.rs
