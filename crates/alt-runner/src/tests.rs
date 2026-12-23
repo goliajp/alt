@@ -137,21 +137,28 @@ fn actual_disk_rewrites_and_new_files_cannot_reuse_the_old_input_identity() {
 
 #[test]
 fn nonzero_signal_and_timeout_keep_their_distinct_termination() {
-    for (script, expected) in [
-        ("printf failed; exit 9\n", Termination::Exit { code: 9 }),
+    // one that ends by itself is given all the time a busy machine takes
+    for (script, expected, timeout_ms) in [
+        (
+            "printf failed; exit 9\n",
+            Termination::Exit { code: 9 },
+            60_000,
+        ),
         (
             "printf signaled; kill -TERM $$\n",
             Termination::Signal {
                 number: alt_os::sys::SIGTERM,
             },
+            60_000,
         ),
         (
             "printf waiting; while :; do :; done\n",
             Termination::Timeout,
+            2_000,
         ),
     ] {
         let mut f = fixture(script);
-        f.spec.timeout_ms = 100;
+        f.spec.timeout_ms = timeout_ms;
         let report = execute(&f.root, &f.spec, &[7; 32]).unwrap();
         assert_eq!(report.evidence.termination, expected);
         assert!(report.evidence.stdout.as_ref().unwrap().bytes > 0);

@@ -2,11 +2,12 @@
 //! git: what a branch follows, set and taken away, and what is said.
 
 use crate::detached::{Both, ended};
-use crate::like_git::{Pair, alt, git};
+use crate::like_git::{Pair, advised, alt, git};
 
 /// git's words as alt says them: the commands it names are alt's.
 fn as_alt(said: &str) -> String {
-    said.replace("\"git config set ", "\"alt config ")
+    advised(said)
+        .replace("\"git config set ", "\"alt config ")
         .replace("git branch", "alt branch")
         .replace("\"git ", "\"alt ")
 }

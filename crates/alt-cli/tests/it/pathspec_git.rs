@@ -10,6 +10,7 @@ use std::path::Path;
 use std::process::Output;
 
 use crate::cwd_paths::{Trees, git, staged};
+use crate::like_git::advised;
 use crate::scan_daemon::{output, run, write};
 
 const TREES: [&str; 3] = ["direct", "served", "git"];
@@ -208,7 +209,7 @@ fn add_says_of_ignored_paths_what_the_settings_have_it_say() {
     };
     let by_git = |trees: &Trees| {
         let o = git(&trees.at("git").join("c0/sub"), &["add", "ign.log"]);
-        String::from_utf8_lossy(&o.stderr)
+        advised(&String::from_utf8_lossy(&o.stderr))
             .lines()
             .filter(|line| line.starts_with("hint:"))
             .map(str::to_owned)

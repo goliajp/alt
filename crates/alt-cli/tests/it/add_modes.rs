@@ -10,6 +10,7 @@ use alt_bytes::{BStr, ByteSlice};
 
 use crate::byte_names::{each, entries};
 use crate::cwd_paths::{Trees, git};
+use crate::like_git::advised;
 use crate::scan_daemon::{output, write};
 
 const CASES: &[&[&str]] = &[
@@ -151,7 +152,7 @@ fn add_without_a_path_and_with_update_or_all_does_what_git_does() {
 fn add_without_a_path_advises_as_the_settings_have_it() {
     let trees = Trees::new();
     let hints = |output: &Output, program: &str| -> Vec<String> {
-        let said = output.stderr.to_str_lossy().replace(program, "<program>");
+        let said = advised(&output.stderr.to_str_lossy()).replace(program, "<program>");
         let hints = said.lines().filter(|line| line.starts_with("hint:"));
         hints.map(str::to_owned).collect()
     };
