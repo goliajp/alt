@@ -93,8 +93,10 @@ impl NativeRepo<'_> {
         let parent = self.store.alt_dir.join("task-reviews");
         std::fs::create_dir_all(&parent)?;
         let directory = parent.join(&digest);
-        let package = if directory.exists() {
-            Package::open(&directory.join("sealed"), limits())?
+        let (existing, sealed);
+        let received = if directory.exists() {
+            existing = Package::open(&directory.join("sealed"), limits())?;
+            Received::verify(&existing, task_limits())?
         } else {
             let mut draft = alt_task_transfer::Draft::new(&parent, limits())?;
             for entry in &selection.manifest.entries {
@@ -103,12 +105,13 @@ impl NativeRepo<'_> {
                 file.rewind()?;
                 draft.capture_selected(entry, &mut file)?;
             }
-            draft.seal(selection.publication.clone(), &directory, task_limits())?
+            sealed = draft.seal(selection.publication.clone(), &directory, task_limits())?;
+            Received::sealed(&sealed, task_limits())?
         };
+        let package = received.package();
         if package.request().publication.digest(limits())? != digest {
             return Err(refused("stored review selection mismatch"));
         }
-        let received = Received::verify(&package, task_limits())?;
         let graph = received.verified().tasks.as_ref().expect("received tasks");
         let mut reviews = Vec::new();
         let mut display_bytes = limits().request_bytes as u64;

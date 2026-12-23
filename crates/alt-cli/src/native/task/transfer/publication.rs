@@ -51,7 +51,7 @@ impl NativeRepo<'_> {
         )?;
         let package = draft.seal(publication, &parent.join(&id), task_limits())?;
         write_json(&parent.join(&id).join("binding.json"), &binding)?;
-        let verified = Received::verify(&package, task_limits())?;
+        let verified = Received::sealed(&package, task_limits())?;
         emit(
             out,
             json_mode,
@@ -234,24 +234,6 @@ impl NativeRepo<'_> {
         let parent = self.store.alt_dir.join("received-tasks");
         std::fs::create_dir_all(&parent)?;
         let directory = parent.join(digest);
-        let package = if directory.exists() {
-            let package = Package::open(&directory.join("sealed"), limits())?;
-            if package.request().publication.digest(limits())? != digest {
-                return Err(refused(
-                    "existing received package has a different identity",
-                ));
-            }
-            package
-        } else {
-            let mut draft = alt_task_transfer::Draft::new(&parent, limits())?;
-            for entry in &selected.manifest.entries {
-                let mut file = alt_os::temp::tempfile_in(&parent)?;
-                client.download(&binding.scope, &entry.blake3, entry.bytes, &mut file)?;
-                file.rewind()?;
-                draft.capture_selected(entry, &mut file)?;
-            }
-            draft.seal(selected.publication.clone(), &directory, task_limits())?
-        };
         let odb = &self.store.odb;
         let unavailable = |_| alt_repository_service::Error::Integrity("local object unavailable");
         let held = |oid| {
@@ -260,7 +242,28 @@ impl NativeRepo<'_> {
                 .map_err(unavailable)?
                 .map(|entry| entry.kind))
         };
-        let received = Received::verify_into(&package, task_limits(), &held)?;
+        let (existing, sealed);
+        let received = if directory.exists() {
+            existing = Package::open(&directory.join("sealed"), limits())?;
+            if existing.request().publication.digest(limits())? != digest {
+                return Err(refused(
+                    "existing received package has a different identity",
+                ));
+            }
+            Received::verify_into(&existing, task_limits(), &held)?
+        } else {
+            let mut draft = alt_task_transfer::Draft::new(&parent, limits())?;
+            for entry in &selected.manifest.entries {
+                let mut file = alt_os::temp::tempfile_in(&parent)?;
+                client.download(&binding.scope, &entry.blake3, entry.bytes, &mut file)?;
+                file.rewind()?;
+                draft.capture_selected(entry, &mut file)?;
+            }
+            let publication = selected.publication.clone();
+            sealed = draft.seal_into(publication, &directory, task_limits(), &held)?;
+            Received::sealed(&sealed, task_limits())?
+        };
+        let package = received.package();
         let key = alt_task_transfer::root_key(&root);
         if !received.bundle().records.iter().any(|r| r.record == key) {
             return Err(refused("publication does not contain the requested record"));
@@ -268,7 +271,7 @@ impl NativeRepo<'_> {
         let mut tasks = alt_task::Store::open(&self.store.alt_dir.join("task-data"))?;
         received.retain_records(&mut tasks)?;
         for oid in received.verified().graph.objects() {
-            let object = alt_repository_service::ObjectSource::open(&package, oid)?
+            let object = alt_repository_service::ObjectSource::open(package, oid)?
                 .ok_or_else(|| refused("received object missing"))?;
             let mut bytes = Vec::new();
             object

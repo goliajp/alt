@@ -137,6 +137,41 @@ fn sealed_package_rejects_missing_closure_corruption_symlinks_and_existing_desti
     assert_eq!(std::fs::read(parent.join("sentinel")).unwrap(), b"keep");
 }
 
+#[test]
+fn an_inventory_of_other_chunks_than_the_receivers_is_kept_where_the_content_has_them() {
+    let root = alt_os::temp::tempdir().unwrap();
+    let content: Vec<u8> = (0..200).collect();
+    let blake3 = |bytes: &[u8]| alt_hash::blake3::hash(bytes).to_hex().to_string();
+    let chunk = |offset: usize, bytes: usize| Chunk {
+        offset: offset as u64,
+        bytes: bytes as u64,
+        blake3: blake3(&content[offset..offset + bytes]),
+    };
+    let entry = |chunks| ContentEntry {
+        kind: ContentKind::Attachment,
+        git_oid: None,
+        bytes: 200,
+        blake3: blake3(&content),
+        chunks,
+    };
+    let captured = |entry: &ContentEntry| {
+        let mut draft = Draft::new(root.path(), limits()).unwrap();
+        draft.capture_selected(entry, &mut &content[..])?;
+        Ok::<_, Error>(draft.entries().to_vec())
+    };
+    // a receiver cuts it after 128 bytes
+    for chunks in [
+        [chunk(0, 128), chunk(128, 72)],
+        [chunk(0, 90), chunk(90, 110)],
+    ] {
+        let selected = entry(chunks.to_vec());
+        assert_eq!(captured(&selected).unwrap(), [selected.clone()]);
+        let mut wrong = selected;
+        wrong.chunks[1].blake3 = blake3(b"other");
+        assert!(captured(&wrong).is_err());
+    }
+}
+
 struct Local {
     task: alt_task::Task,
     raw_record: Vec<u8>,
