@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: keep the regions still to compare on the heap in the line matcher
+author-type: human
+author: doracawl
+touched: crates/alt-diff/src/histogram.rs
