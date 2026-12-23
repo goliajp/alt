@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: a part of a deck that cannot be read is named beside every format
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/damaged_packages.rs
+touched: crates/alt-office/src/tests/part_order.rs
+touched: crates/alt-office/src/tests/unread_parts.rs
+touched: crates/alt-office/src/tests/unshared_links.rs
