@@ -329,11 +329,13 @@ fn failed_git_probe_retains_exit_and_raw_non_utf8_output() {
     // Another test forking at the moment the script was written holds its descriptor
     // until that child calls exec, and the kernel refuses to run a file open for
     // writing; the window is a few microseconds.
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
     let error = loop {
         let error = git_check(&verifier, temp.path()).unwrap_err().to_string();
         if !error.contains("Text file busy") {
             break error;
         }
+        assert!(std::time::Instant::now() < until, "{error}");
         std::thread::yield_now();
     };
     assert!(error.contains("exit=Some(9)"), "{error}");

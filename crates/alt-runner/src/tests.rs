@@ -332,10 +332,12 @@ fn a_tool_that_is_another_after_it_said_its_version_is_refused() {
         let path = BTreeMap::from([("PATH".into(), "/usr/bin:/bin".into())]);
         // a test that forks as the script is written holds it open for writing until
         // its child calls exec, and a file open for writing is not run
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
         loop {
             match probe(directory.path(), &binding, &path) {
                 Err(error) if error.to_string().contains("Text file busy") => {
-                    std::thread::yield_now()
+                    assert!(std::time::Instant::now() < until, "{error}");
+                    std::thread::yield_now();
                 }
                 said => break said,
             }
