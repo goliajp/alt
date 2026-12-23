@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: list the fill of a binary picture in an uncertain group
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office/src/tests/uncertain_rows.rs
