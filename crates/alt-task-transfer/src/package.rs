@@ -166,14 +166,10 @@ impl Draft {
         if captured.blake3 != entry.blake3 {
             return Err(Error::Invalid("received content hash"));
         }
-        // the chunks of the capture are of the bytes just read: only others
-        // are left to be checked
-        if captured.chunks != entry.chunks {
-            verify_file(
-                &self.directory.path().join("content").join(&entry.blake3),
-                entry,
-            )?;
-        }
+        verify_file(
+            &self.directory.path().join("content").join(&entry.blake3),
+            entry,
+        )?;
         let selected = self
             .entries
             .iter_mut()
