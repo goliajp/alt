@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: refactor
+summary: tell a package past what it may inflate to from a damaged one
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/macros.rs
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-core/src/zip/source.rs
+touched: crates/alt-office-legacy/src/ppt/metro.rs
+touched: crates/alt-office-odf/src/odp_source_media.rs
+touched: crates/alt-office-odf/src/pkg.rs
+touched: crates/alt-office-slides/src/shapes/sources/inherit.rs
