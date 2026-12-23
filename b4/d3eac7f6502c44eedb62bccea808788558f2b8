@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: charge a ppt shape the same memory on every platform
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/mem.rs
+touched: crates/alt-office-legacy/src/tests/limits.rs
+touched: crates/alt-office-slides/src/unread.rs
