@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: leave a pptx dash without its name to the style and the layers
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes/sources/facts.rs
+touched: crates/alt-office-slides/src/shapes/sources/line.rs
+touched: crates/alt-office/src/tests/mixed_refs_pptx_layers_parts.rs
