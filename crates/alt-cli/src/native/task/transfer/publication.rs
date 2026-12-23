@@ -272,7 +272,6 @@ impl NativeRepo<'_> {
                 file.rewind()?;
                 draft.capture_selected(entry, &mut file)?;
             }
-            draft.order_as(&selected.manifest);
             let publication = selected.publication.clone();
             sealed = draft.seal_into(publication, &directory, task_limits(), &held)?;
             Received::sealed(&sealed, task_limits())?
