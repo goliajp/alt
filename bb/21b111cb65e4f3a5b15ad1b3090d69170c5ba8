@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: look for published content before the repository is locked
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/requests.rs
+touched: crates/alt-server-store/src/requests/kept.rs
+touched: crates/alt-server-store/src/requests/selected.rs
