@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: compare a binary deck that was not read whole with every presentation format
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_group.rs
+touched: crates/alt-office-slides/src/tests/shapes.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/mixed_work.rs
