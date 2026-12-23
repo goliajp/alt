@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: fix
+summary: show what the theme writes for a color beside its name
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office-slides/src/shapes/beside/color.rs
+touched: crates/alt-office-slides/src/shapes/beside/text.rs
+touched: crates/alt-office-slides/src/shapes/beside/words.rs
+touched: crates/alt-office-slides/src/shapes/paint.rs
+touched: crates/alt-office-slides/src/shapes/paint/names.rs
+touched: crates/alt-office-slides/src/shapes/sources/inherit.rs
+touched: crates/alt-office-slides/src/shapes/sources/inherit_layers.rs
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_beside.rs
+touched: crates/alt-office/src/tests/ppt_beside_recorded.rs
+touched: crates/alt-office/src/tests/ppt_beside_work.rs
+touched: crates/alt-office/src/tests/theme_edits.rs
