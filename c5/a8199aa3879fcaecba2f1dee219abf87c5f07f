@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: keep the hash of a format that has no cut value
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/text/format.rs
