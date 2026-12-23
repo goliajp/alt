@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: tell records of a ppt shape that are not read apart by their bytes
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/paint.rs
+touched: crates/alt-office-legacy/src/ppt/path.rs
+touched: crates/alt-office-legacy/src/ppt/shape_options.rs
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-legacy/src/ppt/sources/record.rs
+touched: crates/alt-office-slides/src/path_diff.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_beside_work.rs
+touched: crates/alt-office/src/tests/ppt_unread_data.rs
