@@ -46,6 +46,21 @@ fn decode<T: Record>(bytes: &[u8]) -> Result<T> {
     envelope.record.validate()?;
     Ok(envelope.record)
 }
+/// The store of artifacts in `directory`: what does not open of it is named.
+fn opened(directory: PathBuf) -> Result<alt_store::BlobStore> {
+    let blobs = alt_store::BlobStore::open_deferred(
+        &directory,
+        alt_store::BlobOptions::default(),
+        None,
+        Default::default(),
+    )
+    .map_err(|error| Error::Unopened(directory, error))?;
+    // the blob map is opened by the first question it has to answer
+    if let Err(error) = blobs.appended_lens() {
+        return Err(Error::Unopened(blobs.map_path(), error));
+    }
+    Ok(blobs)
+}
 impl Store {
     pub fn open(directory: &Path) -> Result<Self> {
         fs::create_dir_all(directory)?;
@@ -64,7 +79,7 @@ impl Store {
         }
         let lock = Locked(lock);
         fs::create_dir_all(directory.join("records"))?;
-        let blobs = alt_store::BlobStore::open(directory.join("blobs"))?;
+        let blobs = opened(directory.join("blobs"))?;
         File::open(directory.join("blobs"))?.sync_all()?;
         File::open(directory)?.sync_all()?;
         if let Some(parent) = directory.parent() {
@@ -86,35 +101,39 @@ impl Store {
     /// Spool mutable input into a private file before mapping it. Never mmap a
     /// caller's live file, which could be truncated while CDC reads it.
     pub fn capture(&mut self, input: &mut dyn Read) -> Result<Artifact> {
-        self.spooled(input, alt_store::BlobStore::put)
+        let (bytes, id) = self.spooled(input, alt_store::BlobStore::put)?;
+        Ok(Artifact {
+            blake3: id.to_string(),
+            bytes,
+        })
     }
     /// [`Self::capture`] of what is held and damaged ([`Held::Damaged`]): the
-    /// parts of it that do not read are stored anew.
-    pub fn restore(&mut self, input: &mut dyn Read) -> Result<Artifact> {
-        self.spooled(input, alt_store::BlobStore::restore)
+    /// parts of it that do not read are stored anew, and are on the disk when this
+    /// returns. Says whether there were any.
+    pub fn restore(&mut self, input: &mut dyn Read) -> Result<bool> {
+        let (_, written) = self.spooled(input, alt_store::BlobStore::restore)?;
+        self.blobs.fsync()?;
+        Ok(written)
     }
-    fn spooled(
+    fn spooled<T>(
         &mut self,
         input: &mut dyn Read,
         store: impl Fn(
             &mut alt_store::BlobStore,
             &[u8],
-        ) -> std::result::Result<alt_store::BlobId, alt_store::StoreError>,
-    ) -> Result<Artifact> {
+        ) -> std::result::Result<T, alt_store::StoreError>,
+    ) -> Result<(u64, T)> {
         let mut temporary = alt_os::temp::tempfile_in(&self.directory)?;
         let bytes = std::io::copy(input, &mut temporary)?;
         temporary.flush()?;
         temporary.rewind()?;
-        let id = if bytes == 0 {
+        let stored = if bytes == 0 {
             store(&mut self.blobs, b"")?
         } else {
             let map = unsafe { alt_os::map::Mmap::map(&temporary)? };
             store(&mut self.blobs, &map)?
         };
-        Ok(Artifact {
-            blake3: id.to_string(),
-            bytes,
-        })
+        Ok((bytes, stored))
     }
     pub fn blob(&self, artifact: &Artifact) -> Result<Vec<u8>> {
         check_id(&artifact.blake3)?;
@@ -132,7 +151,7 @@ impl Store {
         match self.blob(artifact) {
             Ok(bytes) => Ok(Held::Whole(bytes)),
             Err(Error::Blob(alt_store::StoreError::BlobNotFound(_))) => Ok(Held::Absent),
-            Err(Error::Blob(error)) => Ok(Held::Damaged(error)),
+            Err(Error::Blob(error)) if error.is_damage() => Ok(Held::Damaged(error)),
             Err(error) => Err(error),
         }
     }

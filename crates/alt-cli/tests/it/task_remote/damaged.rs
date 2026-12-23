@@ -46,7 +46,16 @@ fn a_damaged_copy_of_an_attachment_is_downloaded_again_and_replaced() {
         let said = String::from_utf8(output.stderr).unwrap();
         if !json {
             assert!(said.lines().all(|line| line.starts_with("warning: ")));
-            return said.lines().count();
+            // first what was found, then what was done of it
+            let (found, done) = said
+                .lines()
+                .partition::<Vec<_>, _>(|l| l.contains(" is damaged ("));
+            assert_eq!(found.len(), done.len(), "{said}");
+            assert!(
+                done.iter()
+                    .all(|l| l.ends_with(" is replaced by the one received"))
+            );
+            return done.len();
         }
         assert_eq!(said, "");
         let received: Value = alt_json::from_slice(&output.stdout).unwrap();

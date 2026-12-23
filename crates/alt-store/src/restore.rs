@@ -3,12 +3,31 @@
 use crate::pack::{ENC_RAW, ENC_ZSTD, RecordHeader};
 use crate::{ChunkId, ChunkStore, StoreError};
 
+impl StoreError {
+    /// Whether this says that what is stored is not what was stored: not where the
+    /// system failed to read it, which may read the next time.
+    pub fn is_damage(&self) -> bool {
+        match self {
+            Self::Format(_) | Self::NotFound(_) | Self::Corrupt { .. } => true,
+            // a record that says it is longer than its file
+            Self::Io(error) => error.kind() == std::io::ErrorKind::UnexpectedEof,
+            Self::IndexWrite(_) | Self::BlobNotFound(_) | Self::TooLarge(_) => false,
+        }
+    }
+}
+
 impl ChunkStore {
     /// [`ChunkStore::put`] that takes nobody's word for a chunk that is stored: one
     /// that does not read as `data` is written again, and is read from there on.
     pub fn restore(&mut self, data: &[u8]) -> Result<ChunkId, StoreError> {
         let id = ChunkId::of(data);
-        if !self.stored(id)? || self.verify_chunk(id).is_err() {
+        let whole = self.stored(id)?
+            && match self.verify_chunk(id) {
+                Ok(()) => true,
+                Err(error) if error.is_damage() => false,
+                Err(error) => return Err(error),
+            };
+        if !whole {
             self.append_whole(id, data)?;
         }
         Ok(id)

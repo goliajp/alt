@@ -287,8 +287,15 @@ impl NativeRepo<'_> {
             return Err(refused("publication does not contain the requested record"));
         }
         let mut tasks = alt_task::Store::open(&self.store.alt_dir.join("task-data"))?;
-        for digest in &damaged {
-            tasks.restore(&mut package.content(digest)?)?;
+        let mut replaced = Vec::new();
+        for digest in damaged {
+            // somebody else may have replaced it since
+            if tasks.restore(&mut package.content(&digest)?)? {
+                let said =
+                    format!("warning: attachment {digest} is replaced by the one received\n");
+                crate::diagnostics::emit(said.as_bytes())?;
+                replaced.push(digest);
+            }
         }
         received.retain_records(&mut tasks)?;
         for oid in received.verified().graph.objects() {
@@ -317,7 +324,7 @@ impl NativeRepo<'_> {
         emit(
             out,
             json_mode,
-            json!({"publication_digest":digest,"received":received.bundle().records,"omissions":received.bundle().omissions,"replaced_attachments":damaged,"state":"received","execution":"none"}),
+            json!({"publication_digest":digest,"received":received.bundle().records,"omissions":received.bundle().omissions,"replaced_attachments":replaced,"state":"received","execution":"none"}),
         )
     }
 
@@ -352,7 +359,7 @@ impl NativeRepo<'_> {
                 alt_task::Held::Damaged(why) => {
                     let said = format!(
                         "warning: the copy of attachment {digest} in this repository is \
-                         damaged ({why}): it is replaced by the one received\n"
+                         damaged ({why})\n"
                     );
                     crate::diagnostics::emit(said.as_bytes())?;
                     retained.damaged.push(digest.clone());

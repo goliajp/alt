@@ -83,6 +83,11 @@ alt task remote adopt TASK_ID --publication REQUEST_DIGEST --json
 alt candidate create TASK_ID --parent ORIGINAL_CANDIDATE_ID --json
 ```
 
+Attachments the repository already has are not downloaded. A copy of one that is
+damaged is downloaded and stored again: it is told of on standard error, and
+`replaced_attachments` of the JSON result lists the digests of those that were
+stored again.
+
 Receiving installs verified objects and records, but leaves refs, index and
 worktree untouched. Apply the intended changes explicitly before making a new
 candidate. Adoption preserves the original task scope and records a new local

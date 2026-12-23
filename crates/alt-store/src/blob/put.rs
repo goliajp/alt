@@ -17,11 +17,11 @@ impl BlobStore {
 
     /// [`Self::put`] of a blob whose stored copy is damaged or lacks a part: every
     /// chunk and node that does not read as it is to is written again, and what
-    /// reads is left where it is.
-    pub fn restore(&mut self, data: &[u8]) -> Result<BlobId, StoreError> {
-        let id = BlobId::of(data);
-        self.write(id, data, ChunkStore::restore)?;
-        Ok(id)
+    /// reads is left where it is. Says whether anything was written.
+    pub fn restore(&mut self, data: &[u8]) -> Result<bool, StoreError> {
+        let before = self.appended_lens()?;
+        self.write(BlobId::of(data), data, ChunkStore::restore)?;
+        Ok(self.appended_lens()? != before)
     }
 
     fn write(
