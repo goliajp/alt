@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: word the elements of a drawingml paint in one place
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing.rs
+touched: crates/alt-office-core/src/drawing/describe.rs
+touched: crates/alt-office-core/src/drawing/paint.rs
