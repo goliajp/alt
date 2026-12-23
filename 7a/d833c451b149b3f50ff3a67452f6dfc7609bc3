@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: cover the charges of shapes and relationships that are walked past
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/metro.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_masters.rs
+touched: crates/alt-office-legacy/src/tests/ppt_passed.rs
+touched: crates/alt-office-legacy/src/tests/ppt_records.rs
