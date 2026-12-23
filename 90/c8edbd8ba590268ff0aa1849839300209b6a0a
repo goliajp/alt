@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: edit what two decks leave unread and look for the notice
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_unread.rs
