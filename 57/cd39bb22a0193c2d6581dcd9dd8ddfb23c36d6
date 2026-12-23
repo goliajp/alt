@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: read the parts of a deck in a file of their own
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes/sources/inherit.rs
+touched: crates/alt-office-slides/src/shapes/sources/inherit_parts.rs
