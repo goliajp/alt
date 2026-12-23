@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: bound the work and depth of aligning path segments
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/path_diff.rs
+touched: crates/alt-office-slides/src/path_diff/contour.rs
+touched: crates/alt-office-slides/src/path_diff/segments.rs
+touched: crates/alt-office-slides/src/tests/freeform_limits.rs
