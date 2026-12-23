@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: join only the relationship of the data part to its folder
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/lib.rs
+touched: crates/alt-office-legacy/src/ppt/metro.rs
