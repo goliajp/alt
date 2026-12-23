@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: tell every direction a shape of a presentation is written in
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_style_book.rs
+touched: crates/alt-office-odf/src/odp_styles.rs
+touched: crates/alt-office-odf/src/tests/odp_shared.rs
+touched: crates/alt-office-odf/src/tests/odp_text_options.rs
