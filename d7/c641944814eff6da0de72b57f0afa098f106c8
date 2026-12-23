@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: pay the records of a repeated ppt slide or master, and name an unread background
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/drawing.rs
+touched: crates/alt-office-legacy/src/ppt/shapes.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-legacy/src/ppt/sources_work.rs
+touched: crates/alt-office-legacy/src/tests/limits.rs
