@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: run a tool again that another test holds open as it is written
+author-type: human
+author: doracawl
+touched: crates/alt-runner/src/tests.rs
