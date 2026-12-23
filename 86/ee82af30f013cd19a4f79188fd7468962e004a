@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: tell by its bytes that a tool changed while it said its version
+author-type: human
+author: doracawl
+touched: crates/alt-runner/src/tests.rs
+touched: crates/alt-runner/src/tools.rs
