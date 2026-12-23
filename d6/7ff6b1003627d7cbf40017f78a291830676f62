@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: refactor
+summary: drop the ppt notes backgrounds and partial charges nothing uses
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/mem.rs
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/paragraphs.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/text.rs
+touched: crates/alt-office-legacy/src/ppt/sources_page.rs
+touched: crates/alt-office-legacy/src/ppt/sources_page/projection.rs
