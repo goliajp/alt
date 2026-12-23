@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: say that a pptx gradient beside a ppt one may give way to the slide
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office-slides/src/shapes/beside.rs
+touched: crates/alt-office/src/tests/ppt_beside_gradient.rs
