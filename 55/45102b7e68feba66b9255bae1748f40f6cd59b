@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: take the tests of content published before out of a file that is too long
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database.rs
+touched: crates/alt-server-store/tests/it/database/again.rs
+touched: crates/alt-server-store/tests/it/database/tasks.rs
+touched: crates/alt-server-store/tests/it/database/tasks/again.rs
