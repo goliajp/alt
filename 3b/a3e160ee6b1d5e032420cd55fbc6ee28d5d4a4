@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: fix
+summary: hold a footer and the name animations act on once
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shapes/text.rs
+touched: crates/alt-office-legacy/src/ppt/timing.rs
+touched: crates/alt-office-legacy/src/tests/ppt_timing.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_page.rs
+touched: crates/alt-office-odf/src/odp_transition.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_long_names.rs
+touched: crates/alt-office-odf/src/tests/odp_shared.rs
+touched: crates/alt-office-odf/src/tests/slides.rs
+touched: crates/alt-office-slides/src/anim_diff.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/text_detail.rs
+touched: crates/alt-office-slides/src/text_detail/entries.rs
+touched: crates/alt-office-slides/src/text_summary.rs
+touched: crates/alt-office-slides/src/text_summary/encoding.rs
+touched: crates/alt-office-slides/src/text_summary/tests.rs
+touched: crates/alt-office-slides/src/timing.rs
