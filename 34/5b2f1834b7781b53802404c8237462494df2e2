@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: call a package damaged only for a damaged member
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-core/src/opc/tests.rs
+touched: crates/alt-office/src/damage.rs
+touched: crates/alt-office/src/tests/damaged_packages.rs
