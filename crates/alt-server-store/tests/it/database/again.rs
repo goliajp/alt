@@ -1,6 +1,8 @@
 //! Content one publication left with the repository, selected by the next: it is not
 //! sent, reserved or stored again, and it is checked again.
+use super::tasks::{task_limits, task_payload, verified};
 use super::*;
+use alt_task_service::VerifiedTaskGraph;
 
 const PIECE: usize = 11;
 
