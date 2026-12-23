@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: list a fill that is the slide's in one wording for ppt and pptx
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office/src/tests/ppt_beside_groups.rs
+touched: crates/alt-office/src/tests/ppt_beside_listed.rs
