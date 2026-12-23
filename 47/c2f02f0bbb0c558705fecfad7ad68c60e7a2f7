@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: read an inherited transition and the ids of a page once
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_text_formats.rs
+touched: crates/alt-office-odf/src/tests/odp_long_names.rs
