@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: test
+summary: read nested lists in as many steps as there are items
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/limits.rs
+touched: crates/alt-office-odf/src/tests/odp_list_cases.rs
+touched: crates/alt-office-odf/src/tests/odp_list_depth.rs
+touched: crates/alt-office-odf/src/tests/odp_list_styles.rs
+touched: crates/alt-office-odf/src/tests/odp_list_work.rs
+touched: crates/alt-office-odf/src/tests/odp_numbered.rs
+touched: crates/alt-office-odf/src/tests/odp_sections.rs
