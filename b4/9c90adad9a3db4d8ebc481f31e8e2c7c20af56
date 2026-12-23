@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: receive no attachment the repository has
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/task/transfer/publication.rs
+touched: crates/alt-cli/tests/it/task_remote/unsafe_history.rs
+touched: crates/alt-task-transfer/src/package.rs
+touched: crates/alt-task/src/store.rs
