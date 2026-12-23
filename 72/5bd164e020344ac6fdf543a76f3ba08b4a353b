@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: compare two ppt fills and outlines by their merged records
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-legacy/src/ppt/sources.rs
+touched: crates/alt-office-legacy/src/ppt/sources/merged.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-legacy/src/ppt/sources/paint.rs
+touched: crates/alt-office-legacy/src/ppt/sources/record.rs
+touched: crates/alt-office-legacy/src/ppt/sources_sum.rs
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_merged.rs
+touched: crates/alt-office/src/tests/ppt_paint.rs
