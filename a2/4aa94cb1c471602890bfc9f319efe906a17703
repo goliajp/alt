@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell pictures of an uncertain group apart by their bytes alone
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office/src/tests/uncertain_rows.rs
