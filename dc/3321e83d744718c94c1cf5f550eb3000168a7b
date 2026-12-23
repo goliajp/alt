@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: charge a namespace prefix for the tree nodes it copies
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/counted.rs
+touched: crates/alt-office-core/src/lib.rs
+touched: crates/alt-office-core/src/markup/tests.rs
+touched: crates/alt-office-core/src/markup_replay.rs
+touched: crates/alt-xml/src/lib.rs
+touched: crates/alt-xml/src/scope.rs
