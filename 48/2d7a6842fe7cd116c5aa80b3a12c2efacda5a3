@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: mark odp fill and outline values that their attributes do not allow
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_measure.rs
+touched: crates/alt-office-odf/src/odp_paint_lines.rs
+touched: crates/alt-office-odf/src/odp_paint_records.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_backgrounds.rs
+touched: crates/alt-office-odf/src/tests/odp_cases.rs
+touched: crates/alt-office-odf/src/tests/odp_paint_spelling.rs
+touched: crates/alt-office-slides/src/odf_paint.rs
+touched: crates/alt-office-slides/src/odf_paint/backgrounds.rs
+touched: crates/alt-office-slides/src/odf_paint/records.rs
