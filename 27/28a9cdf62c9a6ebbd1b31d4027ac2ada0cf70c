@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: replace an attachment only where its copy is damaged, and say so once it is done
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/task/transfer/publication.rs
+touched: crates/alt-cli/tests/it/task_remote/damaged.rs
+touched: crates/alt-store/src/blob/put.rs
+touched: crates/alt-store/src/restore.rs
+touched: crates/alt-store/tests/it/restore.rs
+touched: crates/alt-task/src/lib.rs
+touched: crates/alt-task/src/store.rs
+touched: crates/alt-task/src/tests.rs
+touched: crates/alt-task/src/tests/held.rs
+touched: docs/task-remote.md
