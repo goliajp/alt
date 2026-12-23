@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell a paragraph's space and its margin for all sides in points
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_format_para.rs
+touched: crates/alt-office-odf/src/tests/odp_text_values.rs
