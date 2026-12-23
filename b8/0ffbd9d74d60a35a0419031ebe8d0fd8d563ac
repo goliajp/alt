@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: cover added, removed and opened path segments and the display limits
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/freeform_limits.rs
