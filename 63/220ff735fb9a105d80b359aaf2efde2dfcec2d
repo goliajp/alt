@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: compare the projection of a path whose paint changed too
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_paths.rs
+touched: crates/alt-office-slides/src/path_diff.rs
+touched: crates/alt-office-slides/src/tests/freeform_records.rs
