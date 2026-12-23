@@ -14,6 +14,10 @@ use std::time::{Duration, Instant};
 /// its command itself where it finds the daemon gone.
 pub const FIRST_WORD: Duration = Duration::from_secs(30);
 
+/// How often a daemon looks at least whether the first word was said: it
+/// is read in another thread than the one that waits for connections.
+const LOOKS: Duration = Duration::from_millis(100);
+
 /// The time a daemon has left to wait for its clients.
 pub struct Idle {
     window: Duration,
@@ -69,7 +73,7 @@ impl Idle {
     ) -> io::Result<Option<UnixStream>> {
         loop {
             let left = match self.left() {
-                left if !left.is_zero() => left,
+                left if !left.is_zero() => left.min(self.window.max(LOOKS)),
                 _ if busy() => self.window,
                 _ => return Ok(None),
             };
@@ -189,6 +193,28 @@ mod tests {
         let lasted = served(&idle, &listener);
         asks.join().unwrap().unwrap();
         assert!(lasted < Duration::from_secs(300), "{lasted:?}");
+    }
+
+    /// The window counts from the first word also where that is read once
+    /// the daemon waits for the next connection already.
+    #[test]
+    fn a_first_word_read_late_ends_the_wait_for_it() {
+        let tmp = alt_os::temp::tempdir().unwrap();
+        let sock = tmp.path().join("s");
+        let listener = UnixListener::bind(&sock).unwrap();
+        let idle = Idle::new(Duration::from_millis(10), Duration::from_secs(60));
+        UnixStream::connect(&sock).unwrap().write_all(b"x").unwrap();
+        let began = Instant::now();
+        std::thread::scope(|threads| {
+            let mut stream = idle.next(&listener, || false).unwrap().unwrap();
+            let heeds = &idle;
+            threads.spawn(move || {
+                std::thread::sleep(Duration::from_millis(300));
+                heeds.heeding(&mut stream).read_exact(&mut [0]).unwrap();
+            });
+            assert!(idle.next(&listener, || false).unwrap().is_none());
+        });
+        assert!(began.elapsed() < Duration::from_secs(30));
     }
 
     #[test]
