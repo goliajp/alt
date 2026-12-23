@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: pass one record as a slice without a copy
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_records.rs
