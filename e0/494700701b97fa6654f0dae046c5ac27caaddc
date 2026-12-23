@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: perf
+summary: share namespace names and open elements between xml events
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/markup.rs
+touched: crates/alt-office-core/src/markup/tests.rs
+touched: crates/alt-office-core/src/markup_replay.rs
+touched: crates/alt-office-odf/src/pkg.rs
+touched: crates/alt-xml/src/lib.rs
+touched: crates/alt-xml/src/namespace.rs
+touched: crates/alt-xml/src/parser.rs
+touched: crates/alt-xml/src/scope.rs
+touched: crates/alt-xml/src/shared.rs
+touched: crates/alt-xml/src/tag.rs
+touched: crates/alt-xml/src/tests.rs
+touched: crates/alt-xml/src/uri.rs
