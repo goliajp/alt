@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: feat
+summary: read each member of an Office package once
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing.rs
+touched: crates/alt-office-core/src/lib.rs
+touched: crates/alt-office-core/src/markup.rs
+touched: crates/alt-office-core/src/markup/tests.rs
+touched: crates/alt-office-core/src/markup_replay.rs
+touched: crates/alt-office-core/src/media.rs
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-core/src/opc/part_xml.rs
+touched: crates/alt-office-core/src/opc/source_links.rs
+touched: crates/alt-office-core/src/opc/tests.rs
+touched: crates/alt-office-core/src/seq.rs
+touched: crates/alt-office-core/src/source_budget.rs
+touched: crates/alt-office-core/src/xmltext.rs
+touched: crates/alt-office-core/src/xmltext/source.rs
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-core/src/zip/directory.rs
+touched: crates/alt-office-core/src/zip/source.rs
