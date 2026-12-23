@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: bound the property text of all masters and layouts of a file
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/Cargo.toml
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design/flatten.rs
+touched: crates/alt-office-slides/src/design/property_text.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/property_text.rs
