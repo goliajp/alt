@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: name a page background a binary fill needs and the file lacks
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-legacy/src/ppt/sources/paint.rs
+touched: crates/alt-office/src/tests/mixed_refs_ppt_chain.rs
+touched: crates/alt-office/src/tests/ppt_paint.rs
