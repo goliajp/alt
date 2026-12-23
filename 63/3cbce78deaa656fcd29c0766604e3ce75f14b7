@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: say why a package without readable content types cannot be opened
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-core/src/opc/tests.rs
+touched: crates/alt-office/src/damage.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/damaged_packages.rs
+touched: crates/alt-web/src/office/mod.rs
+touched: crates/alt-web/src/office/tests/slides.rs
