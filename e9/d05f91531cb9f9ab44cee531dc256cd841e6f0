@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: perf
+summary: verify a package once where it is sealed and read at once
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/task/transfer/current_review.rs
+touched: crates/alt-cli/src/native/task/transfer/publication.rs
+touched: crates/alt-task-transfer/src/package.rs
+touched: crates/alt-task-transfer/src/received.rs
+touched: crates/alt-task-transfer/tests/it/main.rs
