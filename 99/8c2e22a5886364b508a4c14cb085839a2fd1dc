@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: keep one place for each layout placeholder of a ppt
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/layout.rs
