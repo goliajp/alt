@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell by a late answer that the account of a commit is not waited for
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/task_remote/shown.rs
