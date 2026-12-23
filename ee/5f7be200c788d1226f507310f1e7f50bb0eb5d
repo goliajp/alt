@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: tell a guide, a missing length and a line that is off for what they are
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/form.rs
+touched: crates/alt-office-slides/src/shapes/position.rs
+touched: crates/alt-office-slides/src/shapes/sources/line.rs
+touched: crates/alt-office-slides/src/shapes/sources/place.rs
+touched: crates/alt-office/src/tests/mixed_forms.rs
+touched: crates/alt-office/src/tests/mixed_frames.rs
+touched: crates/alt-office/src/tests/mixed_refs_pptx_unread.rs
