@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: feat
+summary: compare ODP strokes, gradients, hatches and bitmap fills
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odf_gradient.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_paint.rs
+touched: crates/alt-office-odf/src/odp_picture.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_paint.rs
+touched: crates/alt-office-slides/src/json.rs
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/odf_paint.rs
+touched: crates/alt-office-slides/src/picture_crop.rs
+touched: crates/alt-office-slides/src/render.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shape_paint.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-web/src/office/slides.rs
+touched: frontend/src/components/SlideDeckDiff.tsx
+touched: frontend/src/components/SlidePaintPreview.tsx
+touched: frontend/src/lib/office.ts
