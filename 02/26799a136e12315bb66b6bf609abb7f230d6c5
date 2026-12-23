@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: match slides by text without an index of every byte
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/fragment_index.rs
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/page_keys.rs
+touched: crates/alt-office-slides/src/page_keys/fingerprint.rs
+touched: crates/alt-office-slides/src/page_keys/paragraph.rs
+touched: crates/alt-office-slides/src/slide_text.rs
+touched: crates/alt-office-slides/src/table.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/counted.rs
