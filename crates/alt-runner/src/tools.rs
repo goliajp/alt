@@ -130,8 +130,9 @@ pub fn probe(
         version: version(root, &path, binding, environment, &digest, None)?,
         binary_blake3: Some(digest.clone()),
     };
-    let current = fs::read(resolve(root, binding)?)?;
-    if alt_hash::blake3::hash(&current).to_hex().as_str() != digest {
+    // the version is of the program that was hashed only where that one is
+    // still there after it ran
+    if fs::read(resolve(root, binding)?)? != bytes {
         return Err(Error::Invalid("tool changed during version probe".into()));
     }
     Ok(identity)

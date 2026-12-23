@@ -315,3 +315,24 @@ fn failed_version_probe_preserves_original_streams_and_prevents_commands() {
             .contains_key("tool-probe:after:bash:termination")
     );
 }
+
+#[test]
+fn a_tool_that_is_another_after_it_said_its_version_is_refused() {
+    use std::os::unix::fs::PermissionsExt;
+    let directory = alt_os::temp::tempdir().unwrap();
+    let probed = |script: &str| {
+        let path = directory.path().join("tool");
+        fs::write(&path, script).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        let binding = ToolBinding {
+            name: "tool".into(),
+            path: "tool".into(),
+            version_args: vec!["--version".into()],
+        };
+        let path = BTreeMap::from([("PATH".into(), "/usr/bin:/bin".into())]);
+        probe(directory.path(), &binding, &path)
+    };
+    assert_eq!(probed("#!/bin/sh\necho one\n").unwrap().version, "one");
+    let changed = probed("#!/bin/sh\necho one\necho '#' >> \"$0\"\n");
+    assert!(changed.unwrap_err().to_string().contains("changed"));
+}
