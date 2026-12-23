@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: check the namespace alone of an element known by its name
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes/beside/color.rs
+touched: crates/alt-office-slides/src/shapes/sources/shared.rs
