@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: optimize the hashes in debug builds
+author-type: human
+author: doracawl
+touched: Cargo.toml
