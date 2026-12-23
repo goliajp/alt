@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: read picture bullets, bullet sizes in points and word underlines of a pptx
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/text.rs
