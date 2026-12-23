@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell the gradients of shapes from those of pictures in a group
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_groups.rs
