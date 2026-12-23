@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: say what is hashed in the tests that publish a task
+author-type: human
+author: doracawl
+touched: Cargo.toml
