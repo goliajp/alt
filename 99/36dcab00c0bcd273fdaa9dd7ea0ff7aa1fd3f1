@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: fix
+summary: compare the geometry flags and the painted parts of binary outlines
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/mod.rs
+touched: crates/alt-office-legacy/src/ppt/path.rs
+touched: crates/alt-office-legacy/src/ppt/path_paint.rs
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/shapes.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-legacy/src/ppt/sources.rs
+touched: crates/alt-office-odf/src/tests/odp_paths.rs
+touched: crates/alt-office-slides/src/path.rs
+touched: crates/alt-office-slides/src/path/parts.rs
+touched: crates/alt-office-slides/src/path_diff.rs
+touched: crates/alt-office-slides/src/path_diff/painted.rs
+touched: crates/alt-office-slides/src/path_diff/sides.rs
+touched: crates/alt-office-slides/src/recorded.rs
+touched: crates/alt-office/src/tests/freeform_rows.rs
