@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell once what many lists of a presentation go on from
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_list_ids.rs
+touched: crates/alt-office-odf/src/odp_text_lists.rs
