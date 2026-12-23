@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: perf
+summary: share a text format between its copies until one is changed
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_shapes.rs
+touched: crates/alt-office-odf/src/tests/odp_text_work.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/formats.rs
+touched: crates/alt-office-slides/src/text.rs
+touched: crates/alt-office-slides/src/text/format.rs
