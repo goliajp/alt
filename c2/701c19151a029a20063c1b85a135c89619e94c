@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: give up on a script that stays held open after a minute
+author-type: human
+author: doracawl
+touched: crates/alt-delivery/src/tests.rs
+touched: crates/alt-runner/src/tests.rs
