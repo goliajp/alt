@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: digest text summaries with blake3 and describe a shared list once
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/budget.rs
+touched: crates/alt-office-slides/src/text_detail.rs
+touched: crates/alt-office-slides/src/text_detail/tests.rs
+touched: crates/alt-office-slides/src/text_summary.rs
+touched: crates/alt-office-slides/src/text_summary/encoding.rs
+touched: crates/alt-office-slides/src/text_summary/tests.rs
