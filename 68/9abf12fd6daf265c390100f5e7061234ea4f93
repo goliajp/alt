@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: read whether a page shows its background from the page itself
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_page.rs
+touched: crates/alt-office-odf/src/odp_source_projection.rs
+touched: crates/alt-office/src/tests/mixed_refs_odp_shapes.rs
