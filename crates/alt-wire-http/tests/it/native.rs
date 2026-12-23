@@ -91,6 +91,31 @@ fn native_does_not_follow_redirects_or_report_missing_write_response_as_failure(
     });
 }
 #[test]
+fn native_says_what_the_server_refused_a_request_with() {
+    let said = |body: &str| {
+        let bytes = format!(
+            "HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        let mut said = String::new();
+        response(bytes.into_bytes(), |client| {
+            said = client.publish(&key()).unwrap_err().to_string();
+        });
+        said
+    };
+    assert_eq!(
+        said(
+            r#"{"code":"outcome_unknown","message":"Query the \u001b[2Joriginal request","request":null,"retry":"query_outcome"}"#
+        ),
+        "native HTTP request failed (503): outcome_unknown: Query the %1B[2Joriginal request"
+    );
+    // a proxy in between answers in no form of the protocol
+    assert_eq!(
+        said("<html>busy</html>"),
+        "native HTTP request failed (503)"
+    );
+}
+#[test]
 fn native_bounds_json_and_checks_response_scope() {
     response(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2048\r\nConnection: close\r\n\r\n".to_vec(), |client| {
         assert!(matches!(client.query(&key()), Err(Error::Limit(_))));

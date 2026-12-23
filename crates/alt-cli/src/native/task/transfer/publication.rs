@@ -168,8 +168,9 @@ impl NativeRepo<'_> {
                 )
             }
             Some(protocol::RequestState::Rejected { failure, .. }) => Err(refused(format!(
-                "publication rejected: {:?}; inspect its original request",
-                failure.code
+                "publication rejected: {:?}: {}; inspect its original request",
+                failure.code,
+                alt_wire_http::escaped(&failure.message)
             ))),
             Some(protocol::RequestState::Expired { .. }) => Err(refused(
                 "publication expired; inspect and create a new preview explicitly",
