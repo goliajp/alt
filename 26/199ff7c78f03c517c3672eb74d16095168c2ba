@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: fix
+summary: write what a layer, a group or the theme records of a paint beside a ppt file
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/shapes/beside.rs
+touched: crates/alt-office-slides/src/shapes/beside/text.rs
+touched: crates/alt-office-slides/src/shapes/beside/ways.rs
+touched: crates/alt-office-slides/src/shapes/beside/words.rs
+touched: crates/alt-office-slides/src/shapes/sources.rs
+touched: crates/alt-office-slides/src/shapes/sources/blip.rs
+touched: crates/alt-office-slides/src/shapes/sources/facts.rs
+touched: crates/alt-office-slides/src/shapes/sources/inherit.rs
+touched: crates/alt-office-slides/src/shapes/sources/line.rs
+touched: crates/alt-office-slides/src/shapes/sources/place.rs
+touched: crates/alt-office-slides/src/shapes/sources/shared.rs
+touched: crates/alt-office-slides/src/uniform_paint.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_beside.rs
+touched: crates/alt-office/src/tests/ppt_beside_gradient.rs
+touched: crates/alt-office/src/tests/ppt_beside_groups.rs
+touched: crates/alt-office/src/tests/ppt_beside_recorded.rs
+touched: crates/alt-office/src/tests/ppt_beside_work.rs
