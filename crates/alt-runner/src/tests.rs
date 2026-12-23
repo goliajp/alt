@@ -330,7 +330,16 @@ fn a_tool_that_is_another_after_it_said_its_version_is_refused() {
             version_args: vec!["--version".into()],
         };
         let path = BTreeMap::from([("PATH".into(), "/usr/bin:/bin".into())]);
-        probe(directory.path(), &binding, &path)
+        // a test that forks as the script is written holds it open for writing until
+        // its child calls exec, and a file open for writing is not run
+        loop {
+            match probe(directory.path(), &binding, &path) {
+                Err(error) if error.to_string().contains("Text file busy") => {
+                    std::thread::yield_now()
+                }
+                said => break said,
+            }
+        }
     };
     assert_eq!(probed("#!/bin/sh\necho one\n").unwrap().version, "one");
     let changed = probed("#!/bin/sh\necho one\necho '#' >> \"$0\"\n");
