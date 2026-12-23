@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: pass the totals of a shape reader as they are held
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/mem.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-legacy/src/tests/ppt_work.rs
