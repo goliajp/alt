@@ -12,6 +12,13 @@ pub struct Store {
     blobs: alt_store::BlobStore,
     _lock: Locked,
 }
+/// What a store has of an artifact.
+pub enum Held {
+    Whole(Vec<u8>),
+    Absent,
+    /// it was stored, and a part of it is damaged or gone
+    Damaged(alt_store::StoreError),
+}
 /// The lock file, locked: let go of by unlocking it wherever this is
 /// dropped. A close alone waits on any child made just now.
 struct Locked(File);
@@ -79,15 +86,35 @@ impl Store {
     /// Spool mutable input into a private file before mapping it. Never mmap a
     /// caller's live file, which could be truncated while CDC reads it.
     pub fn capture(&mut self, input: &mut dyn Read) -> Result<Artifact> {
+        self.spooled(input, alt_store::BlobStore::put)
+    }
+    /// [`Self::capture`] of what is held and damaged ([`Held::Damaged`]): the
+    /// parts of it that do not read are stored anew.
+    pub fn restore(&mut self, input: &mut dyn Read) -> Result<Artifact> {
+        self.spooled(input, alt_store::BlobStore::restore)
+    }
+    fn spooled(
+        &mut self,
+        input: &mut dyn Read,
+        store: impl Fn(
+            &mut alt_store::BlobStore,
+            &[u8],
+        ) -> std::result::Result<alt_store::BlobId, alt_store::StoreError>,
+    ) -> Result<Artifact> {
         let mut temporary = alt_os::temp::tempfile_in(&self.directory)?;
         let bytes = std::io::copy(input, &mut temporary)?;
         temporary.flush()?;
         temporary.rewind()?;
-        if bytes == 0 {
-            return self.put_blob(b"");
-        }
-        let map = unsafe { alt_os::map::Mmap::map(&temporary)? };
-        self.put_blob(&map)
+        let id = if bytes == 0 {
+            store(&mut self.blobs, b"")?
+        } else {
+            let map = unsafe { alt_os::map::Mmap::map(&temporary)? };
+            store(&mut self.blobs, &map)?
+        };
+        Ok(Artifact {
+            blake3: id.to_string(),
+            bytes,
+        })
     }
     pub fn blob(&self, artifact: &Artifact) -> Result<Vec<u8>> {
         check_id(&artifact.blake3)?;
@@ -100,11 +127,12 @@ impl Store {
         }
         Ok(bytes)
     }
-    /// [`Self::blob`], `None` where the store does not have it
-    pub fn held_blob(&self, artifact: &Artifact) -> Result<Option<Vec<u8>>> {
+    /// [`Self::blob`], and what there is of it where it does not read
+    pub fn held_blob(&self, artifact: &Artifact) -> Result<Held> {
         match self.blob(artifact) {
-            Ok(bytes) => Ok(Some(bytes)),
-            Err(Error::Blob(alt_store::StoreError::BlobNotFound(_))) => Ok(None),
+            Ok(bytes) => Ok(Held::Whole(bytes)),
+            Err(Error::Blob(alt_store::StoreError::BlobNotFound(_))) => Ok(Held::Absent),
+            Err(Error::Blob(error)) => Ok(Held::Damaged(error)),
             Err(error) => Err(error),
         }
     }

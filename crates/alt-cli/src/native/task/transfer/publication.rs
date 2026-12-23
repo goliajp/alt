@@ -251,6 +251,7 @@ impl NativeRepo<'_> {
                 .map(|entry| entry.kind))
         };
         let (existing, sealed);
+        let damaged;
         let received = if directory.exists() {
             existing = Package::open(&directory.join("sealed"), limits())?;
             if existing.request().publication.digest(limits())? != digest {
@@ -258,13 +259,17 @@ impl NativeRepo<'_> {
                     "existing received package has a different identity",
                 ));
             }
+            damaged = self.retained(&selected.manifest, |_, _| Ok(()))?.damaged;
             Received::verify_into(&existing, task_limits(), &held)?
         } else {
             let mut draft = alt_task_transfer::Draft::new(&parent, limits())?;
             // the task store is locked while it is open: not across a download
-            let retained = self.retained(&selected.manifest, &mut draft)?;
+            let retained = self.retained(&selected.manifest, |entry, mut bytes| {
+                Ok(draft.capture_selected(entry, &mut bytes)?)
+            })?;
+            damaged = retained.damaged;
             for (at, entry) in selected.manifest.entries.iter().enumerate() {
-                if retained.contains(&at) {
+                if retained.whole.contains(&at) {
                     continue;
                 }
                 let mut file = alt_os::temp::tempfile_in(&parent)?;
@@ -282,6 +287,9 @@ impl NativeRepo<'_> {
             return Err(refused("publication does not contain the requested record"));
         }
         let mut tasks = alt_task::Store::open(&self.store.alt_dir.join("task-data"))?;
+        for digest in &damaged {
+            tasks.restore(&mut package.content(digest)?)?;
+        }
         received.retain_records(&mut tasks)?;
         for oid in received.verified().graph.objects() {
             let object = alt_repository_service::ObjectSource::open(package, oid)?
@@ -309,18 +317,18 @@ impl NativeRepo<'_> {
         emit(
             out,
             json_mode,
-            json!({"publication_digest":digest,"received":received.bundle().records,"omissions":received.bundle().omissions,"state":"received","execution":"none"}),
+            json!({"publication_digest":digest,"received":received.bundle().records,"omissions":received.bundle().omissions,"replaced_attachments":damaged,"state":"received","execution":"none"}),
         )
     }
 
-    /// Captures the attachments that earlier records left here, which need no
-    /// download: which entries of `manifest` they are.
+    /// Gives `capture` the attachments of `manifest` that earlier records left here,
+    /// which need no download. A copy that is damaged is told of, and is not one.
     fn retained(
         &self,
         manifest: &protocol::Manifest,
-        draft: &mut alt_task_transfer::Draft,
-    ) -> Res<std::collections::BTreeSet<usize>> {
-        let mut retained = std::collections::BTreeSet::new();
+        mut capture: impl FnMut(&protocol::ContentEntry, &[u8]) -> Res<()>,
+    ) -> Res<Retained> {
+        let mut retained = Retained::default();
         let directory = self.store.alt_dir.join("task-data");
         if !directory.is_dir() {
             return Ok(retained);
@@ -330,15 +338,36 @@ impl NativeRepo<'_> {
             if entry.kind != protocol::ContentKind::Attachment {
                 continue;
             }
+            let digest = &entry.blake3;
             let artifact = Artifact {
-                blake3: entry.blake3.clone(),
+                blake3: digest.clone(),
                 bytes: entry.bytes,
             };
-            if let Some(bytes) = tasks.held_blob(&artifact)? {
-                draft.capture_selected(entry, &mut &bytes[..])?;
-                retained.insert(at);
+            match tasks.held_blob(&artifact)? {
+                alt_task::Held::Whole(bytes) => {
+                    capture(entry, &bytes)?;
+                    retained.whole.insert(at);
+                }
+                alt_task::Held::Absent => {}
+                alt_task::Held::Damaged(why) => {
+                    let said = format!(
+                        "warning: the copy of attachment {digest} in this repository is \
+                         damaged ({why}): it is replaced by the one received\n"
+                    );
+                    crate::diagnostics::emit(said.as_bytes())?;
+                    retained.damaged.push(digest.clone());
+                }
             }
         }
         Ok(retained)
     }
+}
+
+/// What this repository has of the attachments of a manifest.
+#[derive(Default)]
+struct Retained {
+    /// the entries that need no download
+    whole: std::collections::BTreeSet<usize>,
+    /// the digests of those whose copy does not read
+    damaged: Vec<String>,
 }

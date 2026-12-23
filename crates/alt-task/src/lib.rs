@@ -8,7 +8,7 @@ mod store;
 mod validity;
 pub use alt_input::reason;
 pub use model::*;
-pub use store::Store;
+pub use store::{Held, Store};
 pub use validity::{Validity, evaluate};
 
 #[derive(Debug)]
