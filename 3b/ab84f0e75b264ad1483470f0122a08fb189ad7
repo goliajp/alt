@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: fix
+summary: record of each layer of a pptx placeholder what the nearer ones leave open
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes/sources.rs
+touched: crates/alt-office-slides/src/shapes/sources/facts.rs
+touched: crates/alt-office-slides/src/shapes/sources/identity.rs
+touched: crates/alt-office-slides/src/shapes/sources/inherit.rs
+touched: crates/alt-office-slides/src/shapes/sources/line.rs
+touched: crates/alt-office-slides/src/shapes/sources/node.rs
+touched: crates/alt-office-slides/src/shapes/sources/place.rs
+touched: crates/alt-office-slides/src/shapes/sources/resolve.rs
+touched: crates/alt-office-slides/src/shapes/sources/styles.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/mixed_refs_layers_kit.rs
+touched: crates/alt-office/src/tests/mixed_refs_pptx_layers.rs
+touched: crates/alt-office/src/tests/mixed_refs_pptx_layers_fill.rs
+touched: crates/alt-office/src/tests/mixed_refs_pptx_layers_parts.rs
+touched: crates/alt-office/src/tests/mixed_refs_pptx_layers_shared.rs
