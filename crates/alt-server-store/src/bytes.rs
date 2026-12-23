@@ -222,6 +222,16 @@ impl ByteStore {
             Err(error) => return Err(error.error.into()),
         }
         File::open(parent)?.sync_all()?;
+        self.installed(scope, digest, bytes)
+    }
+    /// The proof of bytes a synchronized installation left here, as the record of
+    /// their registration says. Whoever registers them reads and hashes them.
+    pub(crate) fn installed(
+        &self,
+        scope: &Scope,
+        digest: &str,
+        bytes: u64,
+    ) -> Result<DurableBytes> {
         Ok(DurableBytes {
             file: DurableFile::Installed(Arc::new(self.read(scope, digest, bytes)?)),
             location: None,

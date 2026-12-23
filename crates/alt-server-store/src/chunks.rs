@@ -127,28 +127,27 @@ impl Store {
         {
             return Err(Error::Precondition("selected chunks incomplete"));
         }
-        let mut reader = ChunkReader {
-            bytes: self.bytes.clone(),
-            scope: key.scope.clone(),
-            chunks: entry.chunks.clone().into_iter(),
-            current: None,
-            locations: self.selected_locations(
-                credential,
-                key,
-                &entry
-                    .chunks
-                    .iter()
-                    .map(|chunk| chunk.blake3.as_str())
-                    .collect::<Vec<_>>(),
-            )?,
+        let digests: Vec<_> = entry.chunks.iter().map(|c| c.blake3.as_str()).collect();
+        let locations = self.selected_locations(credential, key, &digests)?;
+        let whole = matches!(entry.chunks.as_slice(), [only] if only.blake3 == entry.blake3);
+        let proof = if whole && !locations.contains_key(digest) {
+            self.bytes.installed(&key.scope, digest, entry.bytes)?
+        } else {
+            let mut reader = ChunkReader {
+                bytes: self.bytes.clone(),
+                scope: key.scope.clone(),
+                chunks: entry.chunks.clone().into_iter(),
+                current: None,
+                locations,
+            };
+            self.bytes.put(
+                &key.scope,
+                digest,
+                entry.bytes,
+                self.limits.object_bytes,
+                &mut reader,
+            )?
         };
-        let proof = self.bytes.put(
-            &key.scope,
-            digest,
-            entry.bytes,
-            self.limits.object_bytes,
-            &mut reader,
-        )?;
         for entry in entries {
             self.register_content(credential, key, &entry, &proof)?;
         }
