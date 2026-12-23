@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: show the frame attributes of a pptx shape that cannot be read
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/mixed_geometry.rs
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office-slides/src/picture_diff.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shape_geometry.rs
+touched: crates/alt-office-slides/src/shapes/paint.rs
+touched: crates/alt-office-slides/src/shapes/position.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/unread_frame.rs
+touched: crates/alt-office/src/tests/mixed_frames.rs
