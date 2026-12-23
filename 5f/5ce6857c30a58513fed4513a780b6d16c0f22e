@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: put nothing a presentation's styles share together twice
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom.rs
+touched: crates/alt-office-odf/src/odp_style_book.rs
+touched: crates/alt-office-odf/src/odp_text_formats.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_saved.rs
+touched: crates/alt-office-odf/src/tests/odp_text_work.rs
