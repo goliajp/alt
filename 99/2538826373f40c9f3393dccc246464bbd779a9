@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: keep relationships and count repeated reads by member
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/counted.rs
+touched: crates/alt-office-core/src/macros.rs
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-core/src/opc/passes.rs
+touched: crates/alt-office-core/src/opc/rel.rs
+touched: crates/alt-office-core/src/opc/shared_rels.rs
+touched: crates/alt-office-core/src/opc/source_links.rs
+touched: crates/alt-office-core/src/opc/tests.rs
+touched: crates/alt-office-core/src/opc/tests/passes.rs
+touched: crates/alt-office-core/src/opc/tests/relationships.rs
+touched: crates/alt-office-core/src/vector.rs
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-core/src/zip/overlaps.rs
