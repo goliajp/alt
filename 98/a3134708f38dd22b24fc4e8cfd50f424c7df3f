@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: leave a group alone when one of its members changed
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_group.rs
+touched: crates/alt-office-slides/src/odp_group.rs
