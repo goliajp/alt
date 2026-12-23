@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: build no more of a slide's text, a chart, a pivot table or the shared strings than their limits allow
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/mem.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/paragraphs.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/text.rs
+touched: crates/alt-office-legacy/src/ppt/style.rs
+touched: crates/alt-office-legacy/src/tests/held.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/xls_pivots.rs
+touched: crates/alt-office-legacy/src/xls/charts.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-legacy/src/xls/pivots.rs
+touched: crates/alt-office-legacy/src/xls/records.rs
