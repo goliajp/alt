@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: show summarized slide text on the review page
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/tests/slides.rs
+touched: frontend/tests/SlideDeckDiff.test.tsx
