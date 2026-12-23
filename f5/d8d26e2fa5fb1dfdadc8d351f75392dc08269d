@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: leave out of a list the paint its full comparison does not compare
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_beside_groups.rs
+touched: crates/alt-office/src/tests/ppt_beside_listed.rs
