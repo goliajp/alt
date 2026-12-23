@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: say it where a kernel holds a server to no number of tasks
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/altd_server_many_repos/room/tasks.rs
