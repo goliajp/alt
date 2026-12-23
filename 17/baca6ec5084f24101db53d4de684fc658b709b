@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: list what a pptx object of an uncertain group comes to beside a ppt file
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_beside_groups.rs
