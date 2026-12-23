@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: leave out the fill of shapes a ppt and a pptx file both fill as the slide
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office/src/tests/ppt_beside_groups.rs
+touched: crates/alt-office/src/tests/ppt_beside_page.rs
