@@ -64,7 +64,12 @@ impl BlobStore {
         }
 
         let (root, bytes) = (level[0].id, data.len() as u64);
-        if self.map()?.get(id)? != Some((root, bytes)) {
+        let held = match self.map()?.get(id) {
+            // a record that does not read says nothing of where the blob is
+            Err(StoreError::Format(_)) => None,
+            held => held?,
+        };
+        if held != Some((root, bytes)) {
             self.map_mut()?.append(id, root, bytes)?;
         }
         Ok(())

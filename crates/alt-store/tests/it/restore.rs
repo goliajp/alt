@@ -96,3 +96,46 @@ fn a_blob_that_is_not_stored_is_stored() {
         assert_eq!(store.get(id).unwrap(), data);
     }
 }
+
+#[test]
+fn a_blob_whose_place_is_damaged_is_given_another() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let options = || BlobOptions {
+        cdc: alt_cdc::Params {
+            min: 64,
+            avg: 256,
+            max: 1024,
+        },
+        ..BlobOptions::default()
+    };
+    let open = || BlobStore::open_with(dir.path(), options()).unwrap();
+    let blob = |n| random_bytes(4096, n);
+    let mut store = open();
+    let ids: Vec<_> = (0..300).map(|n| store.put(&blob(n)).unwrap()).collect();
+    store.flush().unwrap();
+    // records behind an index run are not looked at as the map is opened
+    store.index_tail().unwrap();
+    drop(store);
+    let map = dir.path().join("manifests/blobmap");
+    // the name of the blob, and the root of its nodes
+    for (n, field) in [(100, 0), (200, 32)] {
+        let at = 5 + n * 80 + field;
+        let was = std::fs::read(&map).unwrap()[at];
+        write_at(&map, &[was ^ 1], at);
+        let length = std::fs::metadata(&map).unwrap().len();
+
+        let mut store = open();
+        assert!(matches!(store.get(ids[n]), Err(StoreError::Format(_))));
+        assert_eq!(store.restore(&blob(n as u64)).unwrap(), ids[n]);
+        assert_eq!(store.get(ids[n]).unwrap(), blob(n as u64));
+        store.restore(&blob(n as u64)).unwrap();
+        store.flush().unwrap();
+        drop(store);
+        assert_eq!(std::fs::metadata(&map).unwrap().len(), length + 80);
+        let mut store = open();
+        store.index_tail().unwrap();
+        for (n, id) in ids.iter().enumerate() {
+            assert_eq!(store.get(*id).unwrap(), blob(n as u64), "{n}");
+        }
+    }
+}
