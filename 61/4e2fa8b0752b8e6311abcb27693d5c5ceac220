@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: feat
+summary: carry each side's source budget through the review
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/legacy.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/odf.rs
+touched: crates/alt-office/src/sources.rs
+touched: crates/alt-office/src/tests/mixed_sources.rs
+touched: crates/alt-office/src/tests/mixed_sources_late.rs
+touched: crates/alt-web/src/office/slides.rs
+touched: frontend/src/components/SlideDeckDiff.tsx
+touched: frontend/src/lib/office.ts
