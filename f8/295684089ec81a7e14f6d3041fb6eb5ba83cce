@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: put together once what the lists of a presentation share
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_list_work.rs
