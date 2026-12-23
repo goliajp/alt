@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count the steps the shapes and pictures of a group beside odp take
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/uncertain_rows.rs
