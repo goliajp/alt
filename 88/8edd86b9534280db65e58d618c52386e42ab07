@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: charge a macro source that ends in an error
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/macros.rs
+touched: crates/alt-office-core/src/ovba.rs
+touched: crates/alt-office-core/src/ovba/tests.rs
