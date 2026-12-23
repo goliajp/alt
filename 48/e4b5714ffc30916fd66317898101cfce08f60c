@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: resolve the paint of a pptx shape beside a ppt file
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/source_budget.rs
+touched: crates/alt-office-legacy/src/lib.rs
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/mod.rs
+touched: crates/alt-office-slides/src/shape_paint.rs
+touched: crates/alt-office/src/legacy.rs
+touched: crates/alt-office/src/sources.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_beside.rs
+touched: crates/alt-office/src/tests/ppt_paint.rs
