@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: read custom dash data of a ppt shape before the preset beside it
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office/src/tests/ppt_beside_groups.rs
+touched: crates/alt-office/src/tests/ppt_beside_stroke.rs
+touched: crates/alt-office/src/tests/ppt_groups.rs
