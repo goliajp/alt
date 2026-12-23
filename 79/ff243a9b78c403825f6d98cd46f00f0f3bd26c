@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: feat
+summary: compare any two office files of a commit
+author-type: human
+author: doracawl
+touched: frontend/src/components/OfficeComparison.tsx
+touched: frontend/src/lib/officeSelection.ts
+touched: frontend/tests/OfficeComparison.test.tsx
