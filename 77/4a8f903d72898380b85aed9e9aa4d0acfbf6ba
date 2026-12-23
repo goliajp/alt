@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: say the code and the message a server refused a task request with
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/task/transfer.rs
+touched: crates/alt-cli/src/native/task/transfer/publication.rs
+touched: crates/alt-wire-http/src/native/error.rs
+touched: crates/alt-wire-http/tests/it/native.rs
