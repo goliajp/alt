@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: drop the set of absent members of an archive
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-core/src/zip/source.rs
