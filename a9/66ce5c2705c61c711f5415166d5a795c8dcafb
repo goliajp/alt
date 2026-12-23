@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: feat
+summary: say what a reader left out of a shape, a table or a deck
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/lib.rs
+touched: crates/alt-office-legacy/src/ppt/table.rs
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-slides/src/anim_diff.rs
+touched: crates/alt-office-slides/src/path_diff.rs
+touched: crates/alt-office-slides/src/recorded.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/shapes/model.rs
+touched: crates/alt-office-slides/src/shapes/unread.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides/read_stop.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/text_tests.rs
+touched: crates/alt-office-slides/src/table.rs
+touched: crates/alt-office-slides/src/table_diff.rs
+touched: crates/alt-office-slides/src/table_diff/tests.rs
+touched: crates/alt-office-slides/src/timing.rs
+touched: crates/alt-office/src/tests/mixed_refs_rules.rs
