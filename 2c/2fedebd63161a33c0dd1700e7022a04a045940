@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: show every edit of an object in an uncertain group
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/recorded.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office-slides/src/shape_paint.rs
+touched: crates/alt-office-slides/src/shape_pair.rs
+touched: crates/alt-office-slides/src/shape_pair/paint.rs
+touched: crates/alt-office-slides/src/slides_diff/shape_rows.rs
+touched: crates/alt-office-slides/src/tests/pairing.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/uncertain_rows.rs
