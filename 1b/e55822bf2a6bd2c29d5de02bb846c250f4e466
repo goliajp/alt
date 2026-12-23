@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: bound the memory of the xml events a package keeps
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/markup.rs
+touched: crates/alt-office-core/src/markup/tests.rs
+touched: crates/alt-office-core/src/markup_replay.rs
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-core/src/opc/part_xml.rs
+touched: crates/alt-office-core/src/opc/source_links.rs
+touched: crates/alt-office-core/src/opc/tests.rs
