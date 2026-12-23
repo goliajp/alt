@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: follow a style chain without comparing every pair of its styles
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/styles.rs
