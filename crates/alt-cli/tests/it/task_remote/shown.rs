@@ -3,7 +3,9 @@
 //! to the service, by the credential the last login there saved. Where there
 //! is nothing to offer nothing is said, and nobody waits for a service.
 use super::*;
-use alt_remote_protocol::{PrincipalInfo, login::SavedCredential};
+use alt_remote_protocol::{
+    PrincipalInfo, PublicIdentity, PublicIdentityResponse, login::SavedCredential,
+};
 use alt_server_store::{AccountKind, Authority, NewAccount};
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -98,6 +100,58 @@ fn credential(
     std::fs::write(&file, alt_json::to_vec(&credential).unwrap()).unwrap();
     std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
     file
+}
+
+/// A service that takes one connection, and says `after` it was asked that the
+/// account of whoever asks shows the name `Slow User`.
+struct Slow {
+    origin: String,
+    serving: std::thread::JoinHandle<()>,
+}
+impl Slow {
+    fn new(after: Duration) -> Slow {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let serving = std::thread::spawn(move || {
+            let (mut asked, _) = listener.accept().unwrap();
+            let mut head = Vec::new();
+            while !head.ends_with(b"\r\n\r\n") {
+                let mut byte = [0];
+                asked.read_exact(&mut byte).unwrap();
+                head.push(byte[0]);
+            }
+            let head = String::from_utf8(head).unwrap();
+            assert!(head.starts_with("GET /v1/identity "), "{head}");
+            if !after.is_zero() {
+                asked.set_read_timeout(Some(after)).unwrap();
+                // a command that has ended is answered nothing
+                if matches!(asked.read(&mut [0]), Ok(0)) {
+                    return;
+                }
+            }
+            let identity = PublicIdentity {
+                login_name: Some("slow-user".into()),
+                name: "Slow User".into(),
+                email: None,
+            };
+            let shown = PublicIdentityResponse {
+                identity: Some(identity),
+            };
+            let body = alt_json::to_vec(&shown).unwrap();
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            // the command may end as this is written
+            let _ = asked.write_all(&[head.as_bytes(), &body].concat());
+        });
+        Slow { origin, serving }
+    }
+    /// that it was asked, and by a request as it is to be
+    fn asked(self) {
+        self.serving.join().unwrap();
+    }
 }
 
 impl Signed {
@@ -241,20 +295,25 @@ fn a_commit_nobody_is_named_for_is_offered_what_the_account_shows_at_the_service
     let (made, said) = unnamed(&work, None, &commit);
     assert!(!made && plain(&said), "{said}");
 
-    // A service that takes the connection and never answers is waited for two
-    // seconds and no longer, and nothing is said of it.
-    let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let origin = format!("http://{}", silent.local_addr().unwrap());
-    let unanswered = saved("silent.json", &server.token, "alice", &origin);
-    let asked = std::time::Instant::now();
-    let (made, said) = unnamed(&work, Some(&unanswered), &commit);
-    let waited = asked.elapsed();
-    assert!(!made && plain(&said), "{said}");
-    assert!(
-        waited >= std::time::Duration::from_secs(2) && waited < std::time::Duration::from_secs(6),
-        "{waited:?}"
-    );
-    drop(silent);
+    // A service that is slow to say it is waited for two seconds, and nothing
+    // is said of it. How long the whole command takes tells how busy the
+    // machine is: what tells that it waited no longer is that an answer which
+    // came later was not used, where the same one given at once is.
+    let late = Duration::from_secs(5);
+    for (after, used) in [(Duration::ZERO, true), (late, false)] {
+        let service = Slow::new(after);
+        let origin = service.origin.clone();
+        let unanswered = saved("slow.json", &server.token, "alice", &origin);
+        let asked = std::time::Instant::now();
+        let (made, said) = unnamed(&work, Some(&unanswered), &commit);
+        let waited = asked.elapsed();
+        service.asked();
+        assert!(!made, "{said}");
+        let offered = said.contains("alt config user.name 'Slow User'\n");
+        assert!(offered == used && plain(&said), "{said}");
+        assert_eq!(said.contains(&origin), used, "{said}");
+        assert!(used || waited >= Duration::from_secs(2), "{waited:?}");
+    }
 
     // the commands as they were offered name her, and the commit is made
     assert!(unnamed(&work, None, &["config", "user.name", "Example User"]).0);
