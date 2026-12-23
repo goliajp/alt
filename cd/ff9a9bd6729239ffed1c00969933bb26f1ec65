@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: cover the budget notes of a binary deck beside an opendocument one
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/legacy.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/mixed_sources_ppt.rs
