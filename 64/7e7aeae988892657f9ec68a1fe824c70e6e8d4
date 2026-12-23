@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: fix
+summary: tell the styles a presentation text names and those they switch to
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_design.rs
+touched: crates/alt-office-odf/src/odp_style_refs.rs
+touched: crates/alt-office-odf/src/odp_styles.rs
+touched: crates/alt-office-odf/src/odp_text.rs
+touched: crates/alt-office-odf/src/odp_text_formats.rs
+touched: crates/alt-office-odf/src/styles.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_text_refs.rs
+touched: crates/alt-office-odf/src/tests/odp_text_work.rs
+touched: crates/alt-office-slides/src/recorded.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shape_pair/paths.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/text/shared_formats.rs
+touched: crates/alt-office/src/tests/mixed_text_values.rs
