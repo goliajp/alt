@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: feat
+summary: follow the style, group and layout of a pptx shape to one color
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources.rs
+touched: crates/alt-office-odf/src/odp_source_projection.rs
+touched: crates/alt-office-slides/src/paint.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/shapes/color_mix.rs
+touched: crates/alt-office-slides/src/shapes/paint.rs
+touched: crates/alt-office-slides/src/shapes/read.rs
+touched: crates/alt-office-slides/src/shapes/sources.rs
+touched: crates/alt-office-slides/src/shapes/sources/beside.rs
+touched: crates/alt-office-slides/src/shapes/sources/inherit.rs
+touched: crates/alt-office-slides/src/shapes/sources/line.rs
+touched: crates/alt-office-slides/src/shapes/sources/place.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/uniform_paint.rs
