@@ -108,13 +108,32 @@ struct Slow {
     origin: String,
     serving: std::thread::JoinHandle<()>,
 }
+/// The first connection to `listener`, however busy the machine is: a command that
+/// asks nobody is not waited for without end.
+fn accepted(listener: &std::net::TcpListener) -> std::net::TcpStream {
+    let long = Duration::from_secs(300);
+    listener.set_nonblocking(true).unwrap();
+    let until = std::time::Instant::now() + long;
+    loop {
+        match listener.accept() {
+            Ok((asked, _)) => {
+                asked.set_nonblocking(false).unwrap();
+                asked.set_read_timeout(Some(long)).unwrap();
+                return asked;
+            }
+            Err(error) => assert_eq!(error.kind(), std::io::ErrorKind::WouldBlock, "{error}"),
+        }
+        assert!(std::time::Instant::now() < until, "nobody asked");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
 impl Slow {
     fn new(after: Duration) -> Slow {
         use std::io::{Read, Write};
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let origin = format!("http://{}", listener.local_addr().unwrap());
         let serving = std::thread::spawn(move || {
-            let (mut asked, _) = listener.accept().unwrap();
+            let mut asked = accepted(&listener);
             let mut head = Vec::new();
             while !head.ends_with(b"\r\n\r\n") {
                 let mut byte = [0];

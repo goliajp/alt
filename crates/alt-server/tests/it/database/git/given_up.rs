@@ -133,19 +133,28 @@ fn a_fetch_whose_time_is_over_chooses_no_further_and_gives_its_worker_back() {
     let url = format!("{}/git/repository", server.url);
     // a busy machine makes a run longer and never shorter: one that is short
     // tells that the walk is not gone on with
-    let given_up = (0..8).any(|_| {
+    let mut given_up = false;
+    for _ in 0..8 {
         let began = Instant::now();
         let (status, _) = fetched(&url, &f.token, &older);
         let answered = began.elapsed();
         assert_eq!(status, 503);
         assert!(answered >= time, "{answered:?} of {whole:?}");
         while !healthy(&server) {
+            if began.elapsed() > long {
+                // to stop the server waits for the worker as this does
+                std::mem::forget(server);
+                panic!("the worker is not given back");
+            }
             std::thread::sleep(Duration::from_millis(20));
         }
         let kept = began.elapsed() - answered;
         println!("answered after {answered:?}, the worker kept for {kept:?}, of {whole:?}");
-        answered < time + whole / 4 && kept < whole / 4
-    });
+        given_up = answered < time + whole / 4 && kept < whole / 4;
+        if given_up {
+            break;
+        }
+    }
     assert!(given_up, "the walk is gone on with, or its worker kept");
 }
 
