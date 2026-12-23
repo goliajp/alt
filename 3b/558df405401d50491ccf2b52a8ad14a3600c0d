@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: tell a change to the text of every script once
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/text.rs
+touched: crates/alt-office-slides/src/text/scripts.rs
+touched: crates/alt-office-slides/src/text/shared_formats.rs
