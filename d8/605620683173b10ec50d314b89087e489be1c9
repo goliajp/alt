@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: keep the stops of a pptx gradient beside what else may decide the part
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/shapes/beside.rs
+touched: crates/alt-office-slides/src/shapes/beside/text.rs
+touched: crates/alt-office-slides/src/shapes/beside/ways.rs
+touched: crates/alt-office-slides/src/shapes/paint.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_beside_gradient.rs
+touched: crates/alt-office/src/tests/ppt_beside_page.rs
