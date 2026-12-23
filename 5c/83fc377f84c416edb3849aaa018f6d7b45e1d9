@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: inflate a stream in bounded steps
+author-type: human
+author: doracawl
+touched: crates/alt-inflate/src/bounded.rs
+touched: crates/alt-inflate/src/inflater.rs
+touched: crates/alt-inflate/src/inflater/decode.rs
+touched: crates/alt-inflate/src/lib.rs
