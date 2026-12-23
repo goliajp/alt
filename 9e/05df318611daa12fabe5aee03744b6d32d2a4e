@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: cover all that is recorded of an outline that is not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/path.rs
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-odf/src/odp_path.rs
+touched: crates/alt-office-odf/src/tests/odp_paths.rs
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/path_diff.rs
+touched: crates/alt-office-slides/src/path_diff/painted.rs
+touched: crates/alt-office-slides/src/path_diff/sides.rs
+touched: crates/alt-office-slides/src/recorded.rs
+touched: crates/alt-office/src/tests/freeform_rows.rs
