@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: give the fuzz targets a limit of styles around nested lists
+author-type: human
+author: doracawl
+touched: fuzz/fuzz_targets/odf_common.rs
