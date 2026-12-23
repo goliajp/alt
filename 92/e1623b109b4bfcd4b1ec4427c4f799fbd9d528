@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: cover an undecided slide fill of a ppt shape that records a color
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_beside_page.rs
