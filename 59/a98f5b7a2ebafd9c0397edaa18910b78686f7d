@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: have a daemon notice a first word that is read late
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_idle.rs
