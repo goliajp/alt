@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: leave out a way to read a told text nothing uses
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_told.rs
