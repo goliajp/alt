@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: have a daemon wait for its first word before its idle window counts
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/bin/altd.rs
+touched: crates/alt-cli/src/daemon_idle.rs
+touched: crates/alt-cli/tests/it/daemon_started/slow.rs
