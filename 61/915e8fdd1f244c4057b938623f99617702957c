@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count the uses of property tables from each refused reading
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/property_text.rs
