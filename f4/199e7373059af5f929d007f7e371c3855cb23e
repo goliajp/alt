@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: fix
+summary: read the lists, numbering and sections around the text of a presentation
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_design.rs
+touched: crates/alt-office-odf/src/odp_format_label.rs
+touched: crates/alt-office-odf/src/odp_format_para.rs
+touched: crates/alt-office-odf/src/odp_group.rs
+touched: crates/alt-office-odf/src/odp_list_ids.rs
+touched: crates/alt-office-odf/src/odp_list_levels.rs
+touched: crates/alt-office-odf/src/odp_lists.rs
+touched: crates/alt-office-odf/src/odp_style_book.rs
+touched: crates/alt-office-odf/src/odp_style_refs.rs
+touched: crates/alt-office-odf/src/odp_styles.rs
+touched: crates/alt-office-odf/src/odp_text.rs
+touched: crates/alt-office-odf/src/odp_text_formats.rs
+touched: crates/alt-office-odf/src/odp_text_lists.rs
+touched: crates/alt-office-odf/src/odp_text_own.rs
+touched: crates/alt-office-odf/src/odp_text_walk.rs
