@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: perf
+summary: bound what the masters of a presentation inflate to and keep
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-legacy/Cargo.toml
+touched: crates/alt-office-legacy/src/mem.rs
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/master_style.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/budget.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_masters.rs
+touched: crates/alt-office-legacy/src/tests/ppt_parts.rs
