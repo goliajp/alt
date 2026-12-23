@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: receive a task past a damaged copy of its attachment, and replace the copy
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/task/transfer/publication.rs
+touched: crates/alt-cli/tests/it/task_remote.rs
+touched: crates/alt-cli/tests/it/task_remote/damaged.rs
+touched: crates/alt-task/src/lib.rs
+touched: crates/alt-task/src/store.rs
