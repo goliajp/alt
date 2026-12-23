@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: mark an odp outline beside none where a value of it cannot be read
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_paint_lines.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_line_changes.rs
+touched: crates/alt-office-odf/src/tests/odp_outline_sides.rs
+touched: crates/alt-office-odf/src/tests/odp_paint.rs
+touched: crates/alt-office-slides/src/odf_paint/changes.rs
+touched: crates/alt-office-slides/src/odf_paint/records.rs
