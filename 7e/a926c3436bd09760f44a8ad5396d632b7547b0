@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: docs
+summary: say what an unread_differs of false leaves out
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/verdict.rs
+touched: crates/alt-web/src/office/mod.rs
+touched: frontend/src/lib/office.ts
