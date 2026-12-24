@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: give one note for the tables of a slide that are compared as written
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_tables.rs
+touched: crates/alt-office-odf/src/odp_tables/unlaid.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides_diff/as_written.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/mixed_tables_notes.rs
