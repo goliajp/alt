@@ -120,10 +120,11 @@ fn a_page_that_takes_work_has_its_place_while_it_is_made() {
     let other = format!("{base}/commits?path={}", hex(b"f0"));
     let (made, refused) = std::thread::scope(|scope| {
         // refused itself where one of the others has the place first
+        let until = std::time::Instant::now() + Duration::from_secs(120);
         let making = scope.spawn(|| {
             loop {
                 let made = get(&server, &slow, &reader);
-                if made.0 != 503 {
+                if made.0 != 503 || std::time::Instant::now() >= until {
                     return made;
                 }
             }
