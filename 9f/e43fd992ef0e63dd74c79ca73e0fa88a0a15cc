@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: test
+summary: bound what a package costs in its whole life
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/counted.rs
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-core/src/zip/bounds.rs
+touched: crates/alt-office-core/src/zip/directory.rs
+touched: crates/alt-office-core/src/zip/fixture.rs
+touched: crates/alt-office-core/src/zip/members.rs
+touched: crates/alt-office-core/src/zip/overlaps.rs
