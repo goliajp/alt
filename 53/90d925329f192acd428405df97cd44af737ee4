@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: say when an intact member with a false entry is lost, with one damaged member or none
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-core/src/zip/false_entries.rs
+touched: crates/alt-office-core/src/zip/fixture.rs
+touched: crates/alt-office-core/src/zip/overlaps.rs
+touched: crates/alt-office/src/tests/refused_members.rs
