@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: tell one merge change of adjacent empty cells in one line
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/table_diff.rs
+touched: crates/alt-office-slides/src/table_diff/blocks.rs
+touched: crates/alt-office-slides/src/table_diff/lone.rs
+touched: crates/alt-office-slides/src/table_diff/run_tests.rs
+touched: crates/alt-office-slides/src/table_diff/runs.rs
+touched: crates/alt-office/src/tests/mixed_tables_runs.rs
