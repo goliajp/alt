@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: name a header by its part however it is written
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/shared_parts.rs
+touched: crates/alt-office-word/src/tests/unread_places.rs
+touched: crates/alt-office-word/src/word_sections.rs
