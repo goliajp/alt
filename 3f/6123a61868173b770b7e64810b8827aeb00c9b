@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: count apart what is read past the start of the next member
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-core/src/zip/directory.rs
+touched: crates/alt-office-core/src/zip/members.rs
+touched: crates/alt-office-core/src/zip/overlaps.rs
