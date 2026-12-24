@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: count the lookups of long names and the pictures read across formats
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_marks.rs
+touched: crates/alt-office-odf/src/odp_paint.rs
+touched: crates/alt-office-odf/src/tests/odp_paint_work.rs
