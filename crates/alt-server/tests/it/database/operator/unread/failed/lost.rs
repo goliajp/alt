@@ -128,6 +128,17 @@ fn an_attachment_lost_from_the_volume_is_logged_and_one_that_does_not_open_is_no
     assert_eq!(begin(&server, &token, &held), 200);
     assert!(verified(&db, &held));
 
+    // one that is there again by the time the row of the repository is had
+    let back = with_attachment("back", &config);
+    std::fs::rename(&file, &aside).unwrap();
+    let begun = held_while(
+        &db,
+        || begin(&server, &token, &back),
+        |_| std::fs::rename(&aside, &file).unwrap(),
+    );
+    assert_eq!(begun, 200);
+    assert!(verified(&db, &back));
+
     std::fs::remove_file(&file).unwrap();
     let gone = with_attachment("gone", &config);
     assert_eq!(begin(&server, &token, &gone), 200);

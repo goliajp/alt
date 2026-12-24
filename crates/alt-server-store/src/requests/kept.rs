@@ -12,17 +12,13 @@ use std::collections::{BTreeMap, BTreeSet};
 /// The size and the place the database has for a content.
 type Registered = (u64, Option<SegmentLocation>);
 
-/// What was found where a content is registered.
-struct Seen {
-    registered: Registered,
-    lost: Option<String>,
-}
-
 /// The contents that need not be sent. Their bytes are looked for before the row of
 /// the repository is locked, which every other change to it waits for: under the lock
-/// only those are looked for whose registration is another by then.
+/// only those are looked for that were not found, or whose registration is another by
+/// then.
 pub(super) struct Kept {
-    seen: BTreeMap<String, Seen>,
+    /// where the contents were found
+    seen: BTreeMap<String, Registered>,
     asked: BTreeSet<String>,
     kept: BTreeSet<String>,
 }
@@ -47,10 +43,9 @@ impl Store {
         }
         tx.commit()?;
         let mut seen = BTreeMap::new();
-        for (digest, looked) in look(&self.bytes, scope, found) {
-            // what does not read now is looked for again under the lock
-            if let Ok(looked) = looked {
-                seen.insert(digest, looked);
+        for (digest, registered, looked) in look(&self.bytes, scope, found) {
+            if looked.is_ok() {
+                seen.insert(digest, registered);
             }
         }
         Ok(Kept {
@@ -76,28 +71,24 @@ impl Kept {
             .filter(|digest| self.asked.insert((*digest).into()))
             .collect();
         for batch in new.chunks(crate::database::BATCH_ROWS) {
-            let mut changed = BTreeMap::new();
+            let mut unseen = BTreeMap::new();
             for (digest, registered) in registered(tx, scope, batch)? {
-                match self.seen.remove(&digest) {
-                    Some(seen) if seen.registered == registered => self.found(scope, digest, seen),
-                    _ => {
-                        changed.insert(digest, registered);
-                    }
+                if self.seen.get(&digest) == Some(&registered) {
+                    self.kept.insert(digest);
+                } else {
+                    unseen.insert(digest, registered);
                 }
             }
-            for (digest, seen) in look(bytes, scope, changed) {
-                self.found(scope, digest, seen?);
+            for (digest, (_, place), looked) in look(bytes, scope, unseen) {
+                match looked {
+                    Ok(()) => {
+                        self.kept.insert(digest);
+                    }
+                    Err(error) => tell(scope, &digest, place.as_ref(), &lost(bytes, error)?),
+                }
             }
         }
         Ok(())
-    }
-    fn found(&mut self, scope: &Scope, digest: String, seen: Seen) {
-        match seen.lost {
-            Some(why) => tell(scope, &digest, seen.registered.1.as_ref(), &why),
-            None => {
-                self.kept.insert(digest);
-            }
-        }
     }
     /// Whether `digest` was asked for and is kept.
     pub(super) fn has(&self, digest: &str) -> bool {
@@ -132,7 +123,7 @@ fn look(
     bytes: &ByteStore,
     scope: &Scope,
     registered: BTreeMap<String, Registered>,
-) -> Vec<(String, Result<Seen>)> {
+) -> Vec<(String, Registered, Result<()>)> {
     let mut registered: Vec<_> = registered.into_iter().collect();
     // the index of a segment is read once for all that is in it
     registered.sort_by(|(_, (_, a)), (_, (_, b))| {
@@ -143,12 +134,8 @@ fn look(
     let session = ReadSession::new(bytes, scope);
     (registered.into_iter())
         .map(|(digest, (size, place))| {
-            let lost = match session.read(&digest, size, place.as_ref()) {
-                Ok(_) => Ok(None),
-                Err(error) => lost(bytes, error).map(Some),
-            };
-            let registered = (size, place);
-            (digest, lost.map(|lost| Seen { registered, lost }))
+            let looked = session.read(&digest, size, place.as_ref()).map(|_| ());
+            (digest, (size, place), looked)
         })
         .collect()
 }

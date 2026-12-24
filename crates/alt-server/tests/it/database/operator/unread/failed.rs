@@ -51,24 +51,37 @@ fn push(server: &ObservedServer, token: &str, body: &[u8]) -> String {
 }
 
 /// [`push`] with the row of the repository held from before it: its pack is
-/// received and verified, and once it waits for the row `change` is done in
-/// the transaction that holds it, which then lets go.
+/// received and verified by when it waits for the row.
 fn push_while(
     (db, server): (&OperatorDb, &ObservedServer),
     token: &str,
     body: &[u8],
     change: impl FnOnce(&mut alt_pg::Transaction<'_>),
 ) -> String {
+    held_while(db, || push(server, token, body), change)
+}
+
+/// `request` with the row of the repository held from before it: once it waits
+/// for the row `change` is done in the transaction that holds it, which then
+/// lets go.
+fn held_while<T: Send>(
+    db: &OperatorDb,
+    request: impl FnOnce() -> T + Send,
+    change: impl FnOnce(&mut alt_pg::Transaction<'_>),
+) -> T {
     const WAITING: &str = "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'";
     let mut client = Client::connect(&db.dsn).unwrap();
     let mut holding = client.transaction().unwrap();
     holding.query_one(HELD, &[]).unwrap();
     std::thread::scope(|scope| {
-        let pushing = scope.spawn(|| push(server, token, body));
+        let pushing = scope.spawn(request);
         let mut other = Client::connect(&db.dsn).unwrap();
         let until = std::time::Instant::now() + Duration::from_secs(120);
         while other.query_one(WAITING, &[]).unwrap().get::<_, i64>(0) != 1 {
-            assert!(std::time::Instant::now() < until, "the push does not wait");
+            assert!(
+                std::time::Instant::now() < until,
+                "the request does not wait"
+            );
             std::thread::sleep(Duration::from_millis(20));
         }
         change(&mut holding);

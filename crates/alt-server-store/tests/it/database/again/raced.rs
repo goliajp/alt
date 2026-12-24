@@ -89,6 +89,30 @@ fn content_that_goes_while_the_request_waits_is_asked_for() {
 
 #[test]
 #[ignore = "requires isolated PostgreSQL via scripts/with-test-postgres.sh"]
+fn content_that_is_there_again_while_the_request_waits_is_not_asked_for() {
+    for many in [true, false] {
+        let mut f = Fixture::new();
+        let first = in_pieces("first");
+        begin(&mut f, &first);
+        send(&mut f, &first);
+        publish(&mut f, &first).unwrap();
+        let (second, entry) = again("second", many);
+        let file = stored(&f, &entry.blake3);
+        let aside = file.with_extension("aside");
+        std::fs::rename(&file, &aside).unwrap();
+        // its registration stays as it is
+        begin_while(&mut f, &second, |_| {
+            std::fs::rename(&aside, &file).unwrap();
+        });
+        for entry in attachments(&second) {
+            assert!(!asked(&f, &second, entry));
+        }
+        there_after(f, &second);
+    }
+}
+
+#[test]
+#[ignore = "requires isolated PostgreSQL via scripts/with-test-postgres.sh"]
 fn content_that_is_moved_while_the_request_waits_is_looked_for_where_it_is_then() {
     for many in [true, false] {
         // lost where it was and there where it is then, and the other way round
