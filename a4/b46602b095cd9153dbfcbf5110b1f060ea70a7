@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: say where images, embedded objects and tracked changes are listed that a part was not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/lib.rs
+touched: crates/alt-office-word/src/tests/shared_parts.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-office-word/src/word_render/metadata.rs
+touched: crates/alt-office-word/src/word_unread.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/tests/unread_stories.rs
+touched: crates/alt-web/src/office/tests/word.rs
+touched: crates/alt-web/src/office/word.rs
+touched: frontend/src/components/WordNotes.tsx
+touched: frontend/src/lib/office.ts
+touched: frontend/tests/WordNotes.test.tsx
