@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: list the cells of a moved column whose built-in format number changed
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/listing.rs
+touched: crates/alt-office-sheet/src/moved_rows.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-office-sheet/tests/it/moved_formats.rs
+touched: crates/alt-office-sheet/tests/it/review2_limits.rs
