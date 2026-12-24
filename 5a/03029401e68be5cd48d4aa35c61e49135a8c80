@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: say that the data workbook of a chart could not be read on either side, and pay for the name of a shape in front of each edit
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/chart_diff.rs
+touched: crates/alt-office-slides/src/shape_paint.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/charts.rs
+touched: crates/alt-office-slides/src/tests/picture_bytes.rs
