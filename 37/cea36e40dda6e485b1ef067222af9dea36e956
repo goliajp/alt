@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: write a reference of a spreadsheet that runs over two sheets with both names in one prefix
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods/cell_value.rs
+touched: crates/alt-office-odf/src/ods_chart.rs
+touched: crates/alt-office-odf/src/ods_formula.rs
+touched: crates/alt-office-odf/src/ods_objects.rs
+touched: crates/alt-office-odf/src/ods_refs.rs
+touched: crates/alt-office-odf/src/tests/objects.rs
+touched: crates/alt-office-odf/src/tests/sheet.rs
