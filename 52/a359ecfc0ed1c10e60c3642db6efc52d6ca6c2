@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: pay for the name of a part whose relationships are read again
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc/passes.rs
+touched: crates/alt-office-core/src/opc/tests/names.rs
+touched: crates/alt-office-core/src/opc/tests/passes.rs
