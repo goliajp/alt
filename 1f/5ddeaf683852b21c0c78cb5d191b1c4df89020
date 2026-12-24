@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: feat
+summary: show what a reader of either version left unread beside the content diff
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/damage.rs
+touched: crates/alt-office/src/legacy.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/odf.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/notices.rs
+touched: crates/alt-office/src/view.rs
+touched: crates/alt-web/src/office/mod.rs
+touched: crates/alt-web/src/office/tests.rs
+touched: frontend/src/components/DocumentDiff.tsx
+touched: frontend/src/components/OfficeComparison.tsx
+touched: frontend/src/lib/office.ts
+touched: frontend/tests/OfficeComparison.test.tsx
