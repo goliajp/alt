@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: test
+summary: tighten every limit of a presentation step by step and check what is told
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/across.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/allowed.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/case.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/corpus.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/counts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/decks.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/less.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/others.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/pictures.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/rows.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/tampered.rs
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/said.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/image_inventory.rs
+touched: crates/alt-office-slides/src/slides_diff/shape_rows.rs
+touched: crates/alt-office-slides/src/table.rs
