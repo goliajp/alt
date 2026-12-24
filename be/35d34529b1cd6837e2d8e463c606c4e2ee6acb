@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: leave an odp group out of the fill and outline compared across formats
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_shape_paint.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_group_paint.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/mixed_groups.rs
