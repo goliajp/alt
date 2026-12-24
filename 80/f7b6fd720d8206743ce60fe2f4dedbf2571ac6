@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: leave open which slides are new where only pictures that were not read tell
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_group.rs
+touched: crates/alt-office-slides/src/page_keys.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/keys.rs
+touched: crates/alt-office-slides/src/slides_diff/unsure.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/cut_pages.rs
