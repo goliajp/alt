@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: number the rows of a table by their runs and compare paired empty runs once
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/table_diff.rs
+touched: crates/alt-office-slides/src/table_diff/pairing.rs
+touched: crates/alt-office-slides/src/table_diff/pairing_tests.rs
+touched: crates/alt-office-slides/src/table_diff/run_tests.rs
+touched: crates/alt-office-slides/src/table_diff/run_tests/reference.rs
+touched: crates/alt-office-slides/src/table_diff/runs.rs
+touched: crates/alt-office-slides/src/table_diff/text.rs
