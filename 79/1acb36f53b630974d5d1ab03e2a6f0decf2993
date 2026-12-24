@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell two values apart in what a presentation says of numbers it does not know
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_unknown.rs
