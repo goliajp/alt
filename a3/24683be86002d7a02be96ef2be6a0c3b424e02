@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take no entry without a header for the start of a member
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/zip/directory.rs
+touched: crates/alt-office-core/src/zip/overlaps.rs
