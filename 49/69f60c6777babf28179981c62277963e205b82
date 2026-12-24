@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: move the lines and the json of object changes out of object
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/object.rs
+touched: crates/alt-office-sheet/src/object/print.rs
