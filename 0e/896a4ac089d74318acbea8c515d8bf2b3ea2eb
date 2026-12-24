@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell a zero with a minus sign as it is written
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_signs.rs
