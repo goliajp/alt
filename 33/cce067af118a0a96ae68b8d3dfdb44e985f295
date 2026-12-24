@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: pair slides by content only where their content was read
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/unsure.rs
+touched: crates/alt-office-slides/src/tests/cut.rs
