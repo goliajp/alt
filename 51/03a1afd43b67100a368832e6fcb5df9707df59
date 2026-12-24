@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: compute the angle of a gradient without a closure
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odf_gradient.rs
