@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: keep a chart range whole when the name of its sheet has a space
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods_parts.rs
+touched: crates/alt-office-odf/src/ods_refs.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/chart_ranges.rs
+touched: crates/alt-office-odf/src/tests/objects.rs
