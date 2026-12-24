@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the sheet prefixes of references in a file of their own
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/ods_prefix.rs
+touched: crates/alt-office-odf/src/ods_refs.rs
