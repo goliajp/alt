@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: say of what was read in part that nothing of it is added or removed
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_budget.rs
+touched: crates/alt-office-legacy/src/tests/ppt_records.rs
+touched: crates/alt-office-legacy/src/tests/ppt_unread.rs
+touched: crates/alt-office-legacy/src/tests/ppt_work.rs
