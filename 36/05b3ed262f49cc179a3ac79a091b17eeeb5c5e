@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: count the compressed bytes that were gone through, not those declared
+author-type: human
+author: doracawl
+touched: crates/alt-inflate/src/bounded.rs
+touched: crates/alt-inflate/src/inflater.rs
+touched: crates/alt-inflate/src/lib.rs
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-core/src/zip/directory.rs
+touched: crates/alt-office-core/src/zip/members.rs
+touched: crates/alt-office-core/src/zip/overlaps.rs
+touched: crates/alt-office-core/src/zip/source.rs
+touched: crates/alt-office/src/tests/damaged_packages.rs
