@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: compare text styles that both sides read from the same records
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_unread_parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_unread_styles.rs
+touched: crates/alt-office-slides/src/design_diff.rs
