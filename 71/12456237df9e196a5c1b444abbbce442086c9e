@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: count the tables in the cells of a slide table with it
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_tables.rs
+touched: crates/alt-office-odf/src/odp_text.rs
+touched: crates/alt-office-odf/src/tests/odp_tables.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/mixed_tables.rs
+touched: crates/alt-office/src/tests/mixed_tables_nested.rs
