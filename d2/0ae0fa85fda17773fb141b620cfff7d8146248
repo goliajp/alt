@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: feat
+summary: say in every comparison whether content was left unread
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/tests/data/part_order/document.txt
+touched: crates/alt-office/src/tests/data/part_order/embedded-new.txt
+touched: crates/alt-office/src/tests/data/part_order/embedded-old.txt
+touched: crates/alt-office/src/tests/data/part_order/sheet-both.txt
+touched: crates/alt-office/src/tests/data/part_order/sheet-one.txt
+touched: crates/alt-office/src/tests/notices.rs
+touched: crates/alt-office/src/tests/review_embedded.rs
+touched: crates/alt-office/src/verdict.rs
+touched: crates/alt-office/src/view.rs
+touched: crates/alt-web/src/office/mod.rs
+touched: crates/alt-web/src/office/tests.rs
+touched: frontend/src/components/DocumentDiff.tsx
+touched: frontend/src/components/OfficeComparison.tsx
+touched: frontend/src/lib/office.ts
+touched: frontend/tests/OfficeComparison.test.tsx
+touched: frontend/tests/SlideDeckDiff.test.tsx
