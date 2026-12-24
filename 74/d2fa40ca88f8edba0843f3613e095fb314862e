@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say what was not read of an outline that only one version has
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/odf_paint.rs
+touched: crates/alt-office/src/tests/unread_same.rs
