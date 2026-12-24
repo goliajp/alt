@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: name theme colors of like shapes that are not resolved
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office-slides/src/shapes/paint.rs
+touched: crates/alt-office-slides/src/shapes/paint/names.rs
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office/src/tests/theme_override.rs
