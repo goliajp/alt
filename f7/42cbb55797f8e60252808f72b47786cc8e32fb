@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: fix
+summary: nothing is written nor held for removed under a volume that is not there
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/bytes.rs
+touched: crates/alt-server-store/src/bytes/batch.rs
+touched: crates/alt-server-store/src/bytes/segments.rs
+touched: crates/alt-server-store/src/bytes/volume.rs
+touched: crates/alt-server-store/src/gc.rs
+touched: crates/alt-server-store/src/packs.rs
+touched: crates/alt-server-store/src/packs/opened.rs
+touched: crates/alt-server-store/src/packs/published.rs
+touched: crates/alt-server-store/src/schema_v19.rs
+touched: crates/alt-server-store/src/segments.rs
+touched: crates/alt-server-store/src/segments/gc.rs
+touched: crates/alt-server-store/tests/it/database/again.rs
+touched: crates/alt-server-store/tests/it/database/again/under.rs
+touched: crates/alt-server-store/tests/it/database/again/volume.rs
+touched: crates/alt-server-store/tests/it/database/segments.rs
