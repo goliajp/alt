@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: number slides as the presentation lists them
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/text_tests.rs
+touched: crates/alt-office-slides/src/slides_diff/unfound.rs
+touched: crates/alt-office/src/tests/mixed_refs_rules.rs
+touched: crates/alt-office/src/tests/unread_slides.rs
