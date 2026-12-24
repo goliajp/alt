@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: fix
+summary: call paint neither version could read the same only when all that defines it is
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/Cargo.toml
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odf_gradient.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_marks.rs
+touched: crates/alt-office-odf/src/odp_media.rs
+touched: crates/alt-office-odf/src/odp_paint.rs
+touched: crates/alt-office-odf/src/odp_paint_unread.rs
+touched: crates/alt-office-odf/src/odp_source_values.rs
+touched: crates/alt-office-odf/src/odp_styles.rs
+touched: crates/alt-office-odf/src/tests/odp_paint_work.rs
+touched: crates/alt-office-slides/src/odf_paint.rs
+touched: crates/alt-office-slides/src/text.rs
+touched: crates/alt-office-slides/src/text/preview.rs
+touched: crates/alt-office/Cargo.toml
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/unread_both.rs
+touched: crates/alt-office/src/tests/unread_same.rs
