@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: keep the place of a comment whose reference was read
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/unread_again.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_start.rs
