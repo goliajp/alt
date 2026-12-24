@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: go through fewer small tables at each run
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/table_diff/run_tests.rs
