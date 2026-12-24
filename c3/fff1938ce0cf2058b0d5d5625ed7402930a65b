@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: ask what decoding the name of a part costs before decoding it
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc/passes.rs
+touched: crates/alt-office-core/src/opc/shared_rels.rs
+touched: crates/alt-office-core/src/opc/tests/names.rs
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-core/src/zip/directory.rs
