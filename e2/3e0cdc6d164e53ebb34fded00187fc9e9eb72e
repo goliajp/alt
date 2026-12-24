@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: say where the masters were lost by the relationships they were looked for in
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/lost.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/tests/design.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/cut_masters.rs
+touched: crates/alt-office/src/tests/unread_slides.rs
