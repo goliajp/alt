@@ -107,14 +107,18 @@ struct Fixture {
 }
 /// a new volume at `path`, marked as the one of the instance
 fn volume(path: &std::path::Path, spec: &InstanceSpec, key: &SigningKey) -> ByteStore {
-    use std::os::unix::fs::OpenOptionsExt;
     ByteStore::open(path).unwrap();
+    mark(path, spec, key);
+    ByteStore::of(path, alt_server_store::volume_identity(spec, key)).unwrap()
+}
+/// says at the root of a volume whose it is
+fn mark(path: &std::path::Path, spec: &InstanceSpec, key: &SigningKey) {
+    use std::os::unix::fs::OpenOptionsExt;
     let identity = alt_server_store::volume_identity(spec, key);
     let mut options = std::fs::OpenOptions::new();
     let marker = options.write(true).create_new(true).mode(0o600);
     let mut marker = marker.open(path.join("instance.json")).unwrap();
     std::io::Write::write_all(&mut marker, &alt_json::to_vec(&identity).unwrap()).unwrap();
-    ByteStore::of(path, identity).unwrap()
 }
 impl Fixture {
     fn new() -> Self {
