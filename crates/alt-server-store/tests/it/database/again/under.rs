@@ -72,7 +72,7 @@ fn a_chunk_is_not_written_under_the_volume() {
     let digest = &payload.manifest.entries[1].blake3;
     // the directories of the repository are there from the first that was written
     let key = &payload.publication.key;
-    let mut upload = |f: &mut Fixture, at: usize| {
+    let upload = |f: &mut Fixture, at: usize| {
         let digest = &payload.manifest.entries[at].blake3;
         (f.store).upload_chunk(&f.credential, key, digest, &mut &payload.contents[at][..])
     };
