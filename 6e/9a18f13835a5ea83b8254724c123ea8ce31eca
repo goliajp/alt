@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: fix
+summary: tell a built-in number from the definition of another of its code
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods.rs
+touched: crates/alt-office-sheet/src/cell.rs
+touched: crates/alt-office-sheet/src/grid_rows.rs
+touched: crates/alt-office-sheet/src/sheet_formats.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/src/styles.rs
+touched: crates/alt-office-sheet/tests/it/builtin_formats.rs
+touched: crates/alt-office-sheet/tests/it/defined_formats.rs
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-office-sheet/tests/it/moved_formats.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/tests/builtin_numbers.rs
+touched: crates/alt-web/src/office/sheet/edit.rs
+touched: crates/alt-web/src/office/tests/sheet.rs
+touched: frontend/src/components/SheetCellDetails.tsx
+touched: frontend/src/lib/officeSheetCell.ts
+touched: frontend/tests/SheetCellDetails.test.tsx
