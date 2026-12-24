@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: fix
+summary: compare what was read of a sheet beside a part of it that was not
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-core/src/opc/shared_rels.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/listing.rs
+touched: crates/alt-office-sheet/src/object.rs
+touched: crates/alt-office-sheet/src/pivot.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_images.rs
+touched: crates/alt-office-sheet/src/sheet_objects.rs
+touched: crates/alt-office-sheet/src/sheet_objects/comments.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/src/sheet_unread.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/refused_members.rs
+touched: crates/alt-office/src/tests/unread_objects.rs
