@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: say of a layout that it is not read when its master is not
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_layouts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_slides.rs
+touched: crates/alt-office-legacy/src/tests/ppt_records.rs
