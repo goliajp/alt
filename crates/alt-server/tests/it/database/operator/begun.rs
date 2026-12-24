@@ -5,6 +5,13 @@ use std::path::Path;
 
 const AWAY: &str = "the volume is not there";
 
+/// a database with nothing in it, and the key an instance is begun with
+fn new() -> OperatorDb {
+    let db = OperatorDb::new();
+    let key = db.path("receipt.key");
+    db.ok(&["secret", "receipt-key", "--output", &key]);
+    db
+}
 fn private(directory: &Path) {
     std::fs::create_dir(directory).unwrap();
     std::fs::set_permissions(directory, PermissionsExt::from_mode(0o700)).unwrap();
@@ -39,7 +46,7 @@ fn cut_short(db: &OperatorDb, initialize: &mut Command) {
 #[test]
 #[ignore = "requires isolated PostgreSQL and the operator program"]
 fn an_instance_is_not_begun_again_on_an_empty_volume() {
-    let db = OperatorDb::new();
+    let db = new();
     db.ok(&["initialize"]);
     let bytes = db.root.path().join("bytes");
     let away = db.root.path().join("away");
@@ -58,7 +65,7 @@ fn an_instance_is_not_begun_again_on_an_empty_volume() {
 #[test]
 #[ignore = "requires isolated PostgreSQL and the operator program"]
 fn an_initialization_that_was_cut_short_goes_on() {
-    let db = OperatorDb::new();
+    let db = new();
     cut_short(&db, db.command().arg("initialize"));
     assert_eq!(entries(&db.root.path().join("bytes")), 1);
     db.ok(&["initialize", "--resume"]);
