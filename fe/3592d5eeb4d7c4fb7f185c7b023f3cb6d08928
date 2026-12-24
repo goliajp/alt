@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: note masters left out before the total they are noted under is spent
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/tests/ppt_broken_parts.rs
