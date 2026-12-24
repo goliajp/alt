@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: fix
+summary: read a repeat count that does not fit as one and say so
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/lib.rs
+touched: crates/alt-office-core/src/wide_count.rs
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/ods.rs
+touched: crates/alt-office-odf/src/ods_text.rs
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-odf/src/odt_pages.rs
+touched: crates/alt-office-odf/src/odt_table.rs
+touched: crates/alt-office-odf/src/tests/numbers.rs
+touched: crates/alt-office-odf/src/wide_counts.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office/src/legacy.rs
+touched: crates/alt-office/src/odf.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/repeat_counts.rs
