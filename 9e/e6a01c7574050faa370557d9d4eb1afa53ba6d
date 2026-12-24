@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: show an outline made whole or dashed between two binary files
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_opacity.rs
