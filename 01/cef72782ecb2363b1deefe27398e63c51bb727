@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: do not call what unread slide relationships name gone
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/slide_details.rs
+touched: crates/alt-office-slides/src/tests/charts.rs
+touched: crates/alt-office-slides/src/tests/one_side_unread.rs
