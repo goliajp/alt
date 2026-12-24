@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: find the first shape left of a kind and place by its key
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_pair.rs
+touched: crates/alt-office-slides/src/shape_pair/place.rs
+touched: crates/alt-office-slides/src/shape_pair/place/tests.rs
