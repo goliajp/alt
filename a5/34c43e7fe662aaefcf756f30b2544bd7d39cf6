@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: compare empty rows and cells as the lint asks
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/table/rows_tests.rs
+touched: crates/alt-office-slides/src/table_diff/run_tests/reference.rs
