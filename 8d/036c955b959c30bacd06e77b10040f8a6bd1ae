@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: compare fills and lines of a presentation whose values are not known
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_line_changes.rs
+touched: crates/alt-office-odf/src/tests/odp_paint_changes.rs
