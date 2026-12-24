@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: pin what the rows say of fills, cells and paths that were not compared
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/not_compared.rs
