@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a closure that changes nothing is not mutable
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database/again/under.rs
