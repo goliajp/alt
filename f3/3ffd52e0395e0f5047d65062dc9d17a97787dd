@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: compare notes beside a chart that was not found
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides_diff/unfound.rs
+touched: crates/alt-office/src/tests/unread_slides.rs
