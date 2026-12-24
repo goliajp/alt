@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: show unreadable places of like shapes as the file writes them
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/recorded.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office-slides/src/shape_geometry.rs
+touched: crates/alt-office/src/tests/uncertain_rows.rs
