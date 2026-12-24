@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: say that a paint without a digest is not comparable
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/paint.rs
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office/src/tests/ppt_nested.rs
