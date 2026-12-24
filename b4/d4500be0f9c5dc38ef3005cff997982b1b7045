@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: write the hash of general changes beside their equality
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design_diff.rs
