@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: tell of relationships of a document or workbook that were not read to the end
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-core/src/opc/passes.rs
+touched: crates/alt-office-core/src/opc/unread.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/unfound.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/cut_tables.rs
+touched: crates/alt-office/src/tests/refused_members.rs
