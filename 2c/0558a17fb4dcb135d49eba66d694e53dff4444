@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count nested table cells whose product is past any number
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/mixed_tables_nested.rs
