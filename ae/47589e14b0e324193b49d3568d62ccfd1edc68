@@ -1,0 +1,27 @@
+schema: alt-meta/1
+type: fix
+summary: keep the number of a value that stands for nothing known
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/bytes.rs
+touched: crates/alt-office-legacy/src/doc/format.rs
+touched: crates/alt-office-legacy/src/doc/lists.rs
+touched: crates/alt-office-legacy/src/doc/para_format.rs
+touched: crates/alt-office-legacy/src/ppt/layout.rs
+touched: crates/alt-office-legacy/src/ppt/master_style.rs
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/style.rs
+touched: crates/alt-office-legacy/src/ppt/timing.rs
+touched: crates/alt-office-legacy/src/ppt/transition.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_unknown.rs
+touched: crates/alt-office-legacy/src/tests/xls.rs
+touched: crates/alt-office-legacy/src/tests/xls_looks.rs
+touched: crates/alt-office-legacy/src/tests/xls_unknown.rs
+touched: crates/alt-office-legacy/src/xls/cf.rs
+touched: crates/alt-office-legacy/src/xls/chart_fill.rs
+touched: crates/alt-office-legacy/src/xls/links.rs
+touched: crates/alt-office-legacy/src/xls/looks.rs
+touched: crates/alt-office-legacy/src/xls/mod.rs
+touched: crates/alt-office-legacy/src/xls/pivots.rs
+touched: crates/alt-office-legacy/src/xls/sheet.rs
