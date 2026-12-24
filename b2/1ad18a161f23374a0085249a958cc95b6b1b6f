@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: read a quoted sheet prefix of any length
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/adjust.rs
+touched: crates/alt-office-sheet/src/ftok.rs
+touched: crates/alt-office-sheet/tests/it/moves.rs
