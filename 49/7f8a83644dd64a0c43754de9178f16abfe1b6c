@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: find equal changes of a design by their content in a map
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design_diff.rs
