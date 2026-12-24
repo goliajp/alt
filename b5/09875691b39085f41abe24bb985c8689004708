@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: the disk that is full is marked as the volume of the instance
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/tests/it/database.rs
+touched: crates/alt-server-store/tests/it/database/faults.rs
