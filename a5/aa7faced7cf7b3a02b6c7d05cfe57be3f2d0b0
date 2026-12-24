@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell a table cell that only one of two paired rows has
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/table_diff.rs
+touched: crates/alt-office-slides/src/table_diff/tests.rs
