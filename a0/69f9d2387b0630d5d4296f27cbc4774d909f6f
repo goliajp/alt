@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: fix
+summary: compare lists written as digits by the name of their format
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/lists.rs
+touched: crates/alt-office-legacy/src/tests/doc_list_formats.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-odf/src/odt_lists.rs
+touched: crates/alt-office-odf/src/tests/text.rs
+touched: crates/alt-office-word/src/tests/lists.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_number_format.rs
+touched: crates/alt-office-word/src/word_numbering.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-web/src/office/tests/word.rs
+touched: crates/alt-web/src/office/word.rs
