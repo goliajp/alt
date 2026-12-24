@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: tell a run of empty rows or columns added or removed in one line
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/table_diff.rs
+touched: crates/alt-office-slides/src/table_diff/run_tests.rs
+touched: crates/alt-office-slides/src/table_diff/runs.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/mixed_tables_runs.rs
