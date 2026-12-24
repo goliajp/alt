@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: perf
+summary: join what is said of the tables of slides alike while they are read
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_tables.rs
+touched: crates/alt-office-odf/src/tests/odp_tables.rs
+touched: crates/alt-office-odf/src/tests/odp_tables_runs.rs
+touched: crates/alt-office-slides/src/as_written.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides_diff/as_written.rs
