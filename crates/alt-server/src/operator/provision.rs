@@ -97,8 +97,12 @@ pub fn initialize(
             .check_restored_backup(&recovery.backup.manifest_digest)?;
         return Ok(config);
     }
-    let _initializing = Initializing::begin(&directory)?;
     let intent = directory.join("provision.json");
+    if intent.symlink_metadata().is_err() {
+        // before anything is written
+        configuration(&spec, &directory, assets, listen, database_environment)?.not_begun()?;
+    }
+    let _initializing = Initializing::begin(&directory)?;
     if intent.symlink_metadata().is_err() {
         for entry in std::fs::read_dir(&directory).map_err(|_| Error::File)? {
             if entry.map_err(|_| Error::File)?.file_name() != "initialize.lock" {

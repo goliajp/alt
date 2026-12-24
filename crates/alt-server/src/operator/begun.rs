@@ -4,14 +4,32 @@ use super::{Config, Error, Result, create_private, read_regular};
 use alt_server_store::{ByteStore, Store};
 use std::path::Path;
 
+/// The marker of a volume is written before the database is: one without the other
+/// is never an initialization that was cut short.
+const AWAY: Error = Error::Config(
+    "the database has an instance and the volume has nothing of it: the volume is not there; mount it, or restore a backup into an empty database",
+);
+
 impl Config {
+    /// Refuses a database that has an instance, for a volume that has nothing of one.
+    pub(super) fn not_begun(&self) -> Result<()> {
+        match begun(&mut self.client()?)? {
+            true => Err(AWAY),
+            false => Ok(()),
+        }
+    }
     pub fn initialize(&self, resume: bool) -> Result<Store> {
         self.validate()?;
         let cloud = self.cloud_runtime()?;
         let signing_key = self.signing_key()?;
-        ByteStore::open(&self.bytes_directory)?;
         let marker = self.bytes_directory.join("instance.json");
-        if marker.exists() {
+        let marked = marker.exists();
+        if !marked {
+            // before anything is written
+            self.not_begun()?;
+        }
+        ByteStore::open(&self.bytes_directory)?;
+        if marked {
             if !resume {
                 return Err(Error::Config(
                     "volume already initialized; explicit resume required",
@@ -34,11 +52,7 @@ impl Config {
         }
         let bytes = self.bytes()?;
         let mut client = self.client()?;
-        let exists: bool = client
-            .query_one("SELECT to_regclass('public.alt_instance') IS NOT NULL", &[])
-            .map_err(|_| Error::Database)?
-            .get(0);
-        if exists {
+        if begun(&mut client)? {
             if !resume {
                 return Err(Error::Config(
                     "database already initialized; explicit resume required",
@@ -133,4 +147,11 @@ impl Config {
             _ => Err(Error::Unknown),
         }
     }
+}
+
+/// whether the database has an instance: its tables and what it is are made at once
+fn begun(client: &mut alt_pg::Client) -> Result<bool> {
+    let made = "SELECT to_regclass('public.alt_instance') IS NOT NULL";
+    let row = client.query_one(made, &[]).map_err(|_| Error::Database)?;
+    Ok(row.get(0))
 }

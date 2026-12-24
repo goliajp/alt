@@ -58,7 +58,9 @@ are separate capabilities. A historical Review never grants current server
 approval. Local bootstrap/credential issuance is unavailable in Cloud mode.
 
 Initialization refuses existing data unless `--resume` is explicit. Resume checks
-the same persisted instance and receipt key. Runtime opening never initializes,
+the same persisted instance and receipt key. A database that has an instance and
+a volume without its marker are refused with or without `--resume`, and nothing
+is written: the volume is not mounted. Runtime opening never initializes,
 migrates or falls back to another identity mode. A volume marker binds the byte
 directory to its installation and key. Missing configuration, a different volume
 or a changed mode fails closed. `build-info` distinguishes development builds from

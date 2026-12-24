@@ -5,7 +5,7 @@ use golia_platform_contract::{
 };
 use std::os::unix::fs::PermissionsExt;
 
-fn input(db: &OperatorDb) -> ProvisionSpec {
+pub(super) fn input(db: &OperatorDb) -> ProvisionSpec {
     ProvisionSpec {
         version: 1,
         audience: Audience {
