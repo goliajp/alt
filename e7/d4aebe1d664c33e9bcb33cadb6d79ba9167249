@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: say which record holds a part of a master that cannot be read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_broken_parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_unread.rs
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/render.rs
