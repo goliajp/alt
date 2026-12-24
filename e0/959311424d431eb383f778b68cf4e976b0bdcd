@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: lay out the tables in text boxes, notes and groups and after the first of a frame
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_tables.rs
+touched: crates/alt-office-odf/src/odp_tables/unlaid.rs
+touched: crates/alt-office-odf/src/tests/odp_tables.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/mixed_tables_text.rs
