@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: keep the preset of an animation as its file writes it
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/mem.rs
+touched: crates/alt-office-legacy/src/ppt/timing.rs
+touched: crates/alt-office-legacy/src/tests/ppt_timing.rs
+touched: crates/alt-office-legacy/src/tests/ppt_unknown.rs
+touched: crates/alt-office-odf/src/odp_presets.rs
+touched: crates/alt-office-odf/src/odp_timing.rs
+touched: crates/alt-office-odf/src/tests/slides.rs
+touched: crates/alt-office-slides/src/tests/timing.rs
+touched: crates/alt-office-slides/src/timing.rs
