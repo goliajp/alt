@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: check the row of a changed fill opacity between two binary decks
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_paint.rs
