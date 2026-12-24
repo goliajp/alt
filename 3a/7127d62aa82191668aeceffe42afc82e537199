@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: hash the place of a member with what a file cannot know
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/zip/members.rs
