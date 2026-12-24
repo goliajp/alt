@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: fix
+summary: tell slides past the cap from slides that are gone
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/fixture/ppt_raw.rs
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/deck/list.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_slides.rs
+touched: crates/alt-office-legacy/src/tests/ppt_work.rs
+touched: crates/alt-office-slides/src/cut.rs
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides/read_stop.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/cut.rs
