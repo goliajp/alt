@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the time a page waits for its place is of the thread that waits
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/browser/stored.rs
