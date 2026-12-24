@@ -1,0 +1,27 @@
+schema: alt-meta/1
+type: fix
+summary: give each built-in number format the code its number stands for
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/xls.rs
+touched: crates/alt-office-odf/src/ods.rs
+touched: crates/alt-office-sheet/src/cell.rs
+touched: crates/alt-office-sheet/src/format_code.rs
+touched: crates/alt-office-sheet/src/intern.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/moved_rows.rs
+touched: crates/alt-office-sheet/src/numfmt.rs
+touched: crates/alt-office-sheet/src/sheet_cache.rs
+touched: crates/alt-office-sheet/src/sheet_cells.rs
+touched: crates/alt-office-sheet/src/sheet_formats.rs
+touched: crates/alt-office-sheet/src/sheet_json.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/src/styles.rs
+touched: crates/alt-office-sheet/tests/it/builtin_formats.rs
+touched: crates/alt-office-sheet/tests/it/data/openpyxl-builtin.xlsx
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-web/src/office/sheet/edit.rs
+touched: crates/alt-web/src/office/tests/sheet.rs
+touched: frontend/src/components/SheetCellDetails.tsx
+touched: frontend/src/lib/officeSheetCell.ts
+touched: frontend/tests/SheetCellDetails.test.tsx
