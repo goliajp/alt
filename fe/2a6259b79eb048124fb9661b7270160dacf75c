@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the notes of tables read as written in a file of their own
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/as_written.rs
