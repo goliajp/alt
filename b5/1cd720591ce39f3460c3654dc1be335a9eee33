@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: pad a number without a format width the file sets
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/numfmt.rs
