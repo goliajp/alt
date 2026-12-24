@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: write the start and a digest of a long sheet name that only the second end of a reference gives
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods_prefix.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/objects.rs
+touched: crates/alt-office-odf/src/tests/prefixes.rs
+touched: crates/alt-office-sheet/src/ftok.rs
