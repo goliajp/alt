@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: an instance is not begun again where its volume is not there
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
+touched: crates/alt-server/src/operator/begun.rs
+touched: crates/alt-server/src/operator/provision.rs
+touched: crates/alt-server/tests/it/database/operator.rs
+touched: crates/alt-server/tests/it/database/operator/begun.rs
+touched: crates/alt-server/tests/it/database/operator/provision.rs
