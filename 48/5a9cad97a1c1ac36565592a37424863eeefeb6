@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: write the names of a formula's second sheets short when they make it more than five times as long
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods_formula.rs
+touched: crates/alt-office-odf/src/ods_prefix.rs
+touched: crates/alt-office-odf/src/ods_refs.rs
+touched: crates/alt-office-odf/src/tests/prefixes.rs
+touched: crates/alt-office-sheet/src/ftok.rs
