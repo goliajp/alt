@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: do not call an unread fill image none or edited
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/picture_fill.rs
+touched: crates/alt-office-slides/src/shapes/pictures.rs
+touched: crates/alt-office-slides/src/tests/one_side_unread.rs
+touched: crates/alt-office-slides/src/tests/picture_fill.rs
