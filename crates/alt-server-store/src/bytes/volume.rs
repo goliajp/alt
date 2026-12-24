@@ -155,3 +155,87 @@ fn made(path: &Path) -> Result<()> {
         Err(error) => Err(error.into()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alt_byte_segment::Input;
+
+    /// Each way to write and to remove, with the directories of the volume there and
+    /// its marker not.
+    #[test]
+    fn nothing_is_written_nor_held_for_removed_where_the_volume_is_not_there() {
+        const ID: &str = "abcdefabcdefabcdefabcdefabcdefab";
+        let temp = alt_os::temp::tempdir().unwrap();
+        let root = temp.path().join("bytes");
+        ByteStore::open(&root).unwrap();
+        let identity = alt_json::json!({"version": 1});
+        let marker = root.join(MARKER);
+        let there = || {
+            let mut options = OpenOptions::new();
+            let mut file = (options
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(&marker))
+            .unwrap();
+            file.write_all(&alt_json::to_vec(&identity).unwrap())
+                .unwrap();
+        };
+        there();
+        let store = ByteStore::of(&root, identity.clone()).unwrap();
+        let scope = Scope {
+            installation_id: "installation".into(),
+            repository_instance_id: "repository".into(),
+            recovery_epoch: 1,
+        };
+        let hash = alt_hash::blake3::hash(b"original");
+        let digest = hash.to_hex().to_string();
+        let gone = |result: Result<()>| matches!(result, Err(Error::Unavailable(_)));
+        let one = || {
+            store
+                .put(&scope, &digest, 8, 8, &mut &b"original"[..])
+                .map(drop)
+        };
+        let batch = || {
+            let (digest, source) = (&*digest, &mut &b"original"[..]);
+            let bytes = 8;
+            let input = ByteInput {
+                digest,
+                bytes,
+                source,
+            };
+            store.put_batch(&scope, &mut [input], 8).map(drop)
+        };
+        let segment = || {
+            let (digest, source) = (*hash.as_bytes(), &mut &b"original"[..]);
+            let bytes = 8;
+            let input = Input {
+                digest,
+                bytes,
+                source,
+            };
+            store.put_segment(&scope, ID, &mut [input]).map(drop)
+        };
+        let directory = store.repository(&scope).unwrap();
+        let files = || fs::read_dir(&directory).unwrap().count();
+        fs::remove_file(&marker).unwrap();
+        assert!(gone(one()));
+        assert!(gone(batch()));
+        assert!(gone(segment()));
+        assert_eq!(files(), 0);
+        assert!(gone(store.remove(&scope, &digest)));
+        assert!(gone(store.remove_segment(&scope, ID)));
+        there();
+        one().unwrap();
+        batch().unwrap();
+        segment().unwrap();
+        assert_eq!(files(), 2);
+        store.remove(&scope, &digest).unwrap();
+        store.remove_segment(&scope, ID).unwrap();
+        assert_eq!(files(), 0);
+        // one that is gone already is removed
+        store.remove(&scope, &digest).unwrap();
+        store.remove_segment(&scope, ID).unwrap();
+    }
+}

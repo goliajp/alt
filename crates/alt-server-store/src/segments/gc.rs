@@ -9,6 +9,7 @@ impl Store {
         repository: &str,
         limit: u32,
     ) -> Result<usize> {
+        self.bytes.check_volume()?;
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let current = snapshot(&mut tx, &self.spec, repository)?;
@@ -54,6 +55,7 @@ impl Store {
         if limit == 0 || limit > 8 {
             return Err(Error::Limit("segment compaction batch"));
         }
+        self.bytes.check_volume()?;
         let mut completed = 0;
         for _ in 0..limit {
             let mut tx = self.client.transaction()?;

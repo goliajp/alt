@@ -167,6 +167,7 @@ impl Store {
                 return Err(Error::Limit("distinct bounded segment inputs"));
             }
         }
+        self.bytes.check_volume()?;
         let repository = &key.scope.repository_instance_id;
         let id = new_id()?;
         let mut tx = self.client.transaction()?;

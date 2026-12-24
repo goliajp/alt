@@ -12,7 +12,7 @@ fn published() -> (Fixture, Payload) {
     publish(&mut f, &first).unwrap();
     (f, first)
 }
-fn unavailable<T>(result: alt_server_store::Result<T>) -> bool {
+pub(super) fn unavailable<T>(result: alt_server_store::Result<T>) -> bool {
     matches!(result, Err(alt_server_store::Error::Unavailable(_)))
 }
 fn try_begin(f: &mut Fixture, payload: &Payload) -> alt_server_store::Result<RequestState> {

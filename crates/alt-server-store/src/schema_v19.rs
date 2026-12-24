@@ -273,6 +273,7 @@ pub(crate) fn live_segments(
         let path = segment_file(bytes.root(), repository, &id)?;
         // the file of an unsettled segment was never flushed; the row is the truth
         if let Some(inline) = row.get::<_, Option<Vec<u8>>>(1) {
+            bytes.check_volume()?;
             std::fs::create_dir_all(path.parent().expect("segment directory"))?;
             let staging = path.with_extension("restore");
             std::fs::write(&staging, &inline)?;

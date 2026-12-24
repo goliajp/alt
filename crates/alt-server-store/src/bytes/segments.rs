@@ -309,6 +309,7 @@ impl ByteStore {
         if digests.windows(2).any(|pair| pair[0] == pair[1]) {
             return Err(Error::Integrity("duplicate segment input"));
         }
+        self.check_volume()?;
         let path = self.segment_path(scope, id)?;
         let parent = path.parent().ok_or(Error::Integrity("segment parent"))?;
         let pending = path.with_extension("pending");
@@ -408,6 +409,7 @@ impl ByteStore {
     /// Coordinator-only operation: first commit a deleting marker and fence
     /// every writer/reader that could still acquire this physical segment.
     pub fn remove_segment(&self, scope: &Scope, id: &str) -> Result<()> {
+        self.check_volume()?;
         let path = self.segment_path(scope, id)?;
         for p in [path.clone(), path.with_extension("pending")] {
             match fs::remove_file(p) {

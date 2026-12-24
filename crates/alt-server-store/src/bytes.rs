@@ -125,6 +125,7 @@ impl ByteStore {
         if bytes > limit {
             return Err(Error::Limit("payload bytes"));
         }
+        self.check_volume()?;
         let destination = self.destination(scope, digest)?;
         let parent = destination
             .parent()
@@ -245,8 +246,10 @@ impl ByteStore {
     }
     /// Only the GC coordinator calls this after a committed deleting marker.
     /// The DB marker must remain until this directory sync succeeds. A missing
-    /// file is an idempotent retry, not permission to bypass the DB fence.
+    /// file is an idempotent retry, not permission to bypass the DB fence; where
+    /// the volume is not there it tells nothing of the file.
     pub(crate) fn remove(&self, scope: &Scope, digest: &str) -> Result<()> {
+        self.check_volume()?;
         let destination = self.destination(scope, digest)?;
         match fs::remove_file(&destination) {
             Ok(()) => (),
