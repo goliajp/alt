@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: correct the length a comment gives
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/objects.rs
