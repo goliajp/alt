@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: charge a binary shape the memory it was always charged
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/mem.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-legacy/src/tests/limits.rs
+touched: crates/alt-office-slides/src/uniform_paint.rs
