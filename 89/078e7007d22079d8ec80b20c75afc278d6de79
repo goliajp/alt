@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: read the charts of an ODF workbook as often as is paid for
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods_objects.rs
+touched: crates/alt-office-odf/src/pkg_objects.rs
+touched: crates/alt-office-odf/src/tests/objects.rs
