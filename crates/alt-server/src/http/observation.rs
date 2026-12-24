@@ -193,5 +193,12 @@ pub(crate) fn spawn_observed<T: Send + 'static>(
     phase: Phase,
     work: impl FnOnce() -> alt_server_store::Result<T> + Send + 'static,
 ) -> tokio::task::JoinHandle<alt_server_store::Result<T>> {
-    spawn_blocking(move || alt_server_store::telemetry::observe(phase, work))
+    spawn_blocking(move || {
+        let result = alt_server_store::telemetry::observe(phase, work);
+        if let Err(error @ Error::Unavailable(_)) = &result {
+            // the one who asked is told only that the server failed
+            alt_server_telemetry::storage_unavailable(error);
+        }
+        result
+    })
 }

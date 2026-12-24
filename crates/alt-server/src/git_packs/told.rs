@@ -108,12 +108,12 @@ pub(super) fn waited_out(error: &Error) -> bool {
 }
 
 /// Whether a push ended in `error` for what the server stores, with whoever
-/// runs the server yet to be told: the file system, the database, or an
-/// object of the segments that is not given back to the publication.
+/// runs the server yet to be told: the volume, the file system, the database,
+/// or an object of the segments that is not given back to the publication.
 pub(super) fn stored(error: &Error) -> bool {
     use alt_repository_service::Error as Graph;
     match error {
-        Error::Io(_) | Error::Database(_) => !waited_out(error),
+        Error::Io(_) | Error::Unavailable(_) | Error::Database(_) => !waited_out(error),
         Error::Integrity(what) | Error::Repository(Graph::Integrity(what)) => {
             alt_server_store::SEGMENT_READS.contains(what)
         }

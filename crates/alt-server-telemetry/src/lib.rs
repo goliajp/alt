@@ -9,6 +9,7 @@ mod snapshot;
 pub use body::{ObservedBody, ResponseObservation};
 pub use failures::{
     BackgroundLog, repositories_without_pages, segment_gone, sign_in_held, storage_failed,
+    storage_unavailable,
 };
 pub use phase::PhaseGuard;
 use prometheus::{
@@ -336,6 +337,10 @@ impl Trace {
         if let Some(value) = transaction {
             context.transaction = Some(value);
         }
+    }
+    pub(crate) fn repository(&self) -> Option<Id> {
+        let context = self.0.context.lock().unwrap_or_else(|p| p.into_inner());
+        context.repository.clone()
     }
     /// The durable signed event identity, distinct from a publication request.
     pub fn event_identity(&self, event: Id) {

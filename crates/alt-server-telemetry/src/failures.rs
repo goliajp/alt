@@ -19,6 +19,17 @@ impl BackgroundLog {
 /// failed with and the pack segment it was found in, where it was in one: the
 /// one who asked is told only that it is so.
 pub fn storage_failed(repository: &str, segment: Option<&str>, error: &dyn std::fmt::Display) {
+    failed(Some(repository), segment, error);
+}
+
+/// [`storage_failed`] of the request that is worked on, with the repository
+/// it is for where it is for one.
+pub fn storage_unavailable(error: &dyn std::fmt::Display) {
+    let repository = crate::Trace::current().and_then(|trace| trace.repository());
+    failed(repository.as_ref().map(crate::Id::as_str), None, error);
+}
+
+fn failed(repository: Option<&str>, segment: Option<&str>, error: &dyn std::fmt::Display) {
     let trace = crate::Trace::current();
     let trace_id = trace.as_ref().map(crate::Trace::id);
     tracing::error!(target: "alt_server_telemetry", event = "storage.failed", trace_id, repository, segment, error = %error);

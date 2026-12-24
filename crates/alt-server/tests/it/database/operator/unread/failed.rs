@@ -10,9 +10,25 @@ mod database;
 mod gone;
 mod log;
 mod lost;
+mod volume;
 use log::Log;
 
 const TOLD: &str = "server storage failure; tell the administrator of the server";
+
+const NOT_THERE: &str = "storage unavailable: the volume of the instance is not there";
+
+/// The volume of an instance without what says that it is that.
+struct Unmarked(PathBuf);
+fn unmarked(config: &Config) -> Unmarked {
+    let marker = config.bytes_directory.join("instance.json");
+    std::fs::rename(&marker, marker.with_extension("aside")).unwrap();
+    Unmarked(marker)
+}
+impl Unmarked {
+    fn back(self) {
+        std::fs::rename(self.0.with_extension("aside"), self.0).unwrap();
+    }
+}
 
 /// An instance with its repository, and the token that pushes to it.
 fn instance() -> (OperatorDb, String) {
