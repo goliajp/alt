@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: state that two built-in formats of one code have no row in an xls file yet
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/builtin_numbers.rs
