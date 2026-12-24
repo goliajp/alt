@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: read a whole number of a presentation with a plus sign
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_format_values.rs
+touched: crates/alt-office-odf/src/odp_text_own.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_signs.rs
+touched: crates/alt-office-odf/src/tests/odp_text_levels.rs
