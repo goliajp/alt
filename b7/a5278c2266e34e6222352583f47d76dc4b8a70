@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: say on one row what the unread parts of a sheet leave out
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/pivot.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_objects.rs
+touched: crates/alt-office-sheet/src/sheet_unread.rs
+touched: crates/alt-office/src/tests/unread_objects.rs
