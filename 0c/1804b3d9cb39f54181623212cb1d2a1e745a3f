@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: leave what is read of a master's parts out of what is not
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/design/package.rs
+touched: crates/alt-office-legacy/src/ppt/design/unread.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_masters.rs
+touched: crates/alt-office-legacy/src/tests/ppt_parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_unread_parts.rs
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/tests/design.rs
+touched: crates/alt-office-slides/src/tests/property_text.rs
