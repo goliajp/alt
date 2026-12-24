@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: refactor
+summary: keep what a comparison needs of lists that were not read whole
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/table.rs
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/shapes/unread.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/table.rs
