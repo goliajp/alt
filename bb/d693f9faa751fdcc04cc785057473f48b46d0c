@@ -1,0 +1,27 @@
+schema: alt-meta/1
+type: feat
+summary: say when no change was found in the content that was read
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/lib.rs
+touched: crates/alt-office-core/src/notice.rs
+touched: crates/alt-office-sheet/src/listing.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-office-sheet/tests/it/unlisted.rs
+touched: crates/alt-office-slides/src/chart_diff.rs
+touched: crates/alt-office-slides/src/tests/charts.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office/src/damage.rs
+touched: crates/alt-office/src/legacy.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/odf.rs
+touched: crates/alt-office/src/tests/notices.rs
+touched: crates/alt-office/src/verdict.rs
+touched: crates/alt-office/src/view.rs
+touched: crates/alt-web/src/office/mod.rs
+touched: crates/alt-web/src/office/tests.rs
+touched: frontend/src/components/DocumentDiff.tsx
+touched: frontend/src/components/OfficeComparison.tsx
+touched: frontend/src/lib/office.ts
+touched: frontend/tests/OfficeComparison.test.tsx
