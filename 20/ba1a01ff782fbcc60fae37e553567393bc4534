@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: chore
+summary: lay out a closure as the formatter does
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/zip/members.rs
