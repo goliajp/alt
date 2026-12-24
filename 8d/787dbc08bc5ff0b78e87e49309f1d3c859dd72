@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: fix
+summary: pair the parts of a master by what they hold and by their number
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/design/own.rs
+touched: crates/alt-office-legacy/src/ppt/master_style.rs
+touched: crates/alt-office-legacy/src/tests/ppt_broken_parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_unread_parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_work.rs
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/design_diff/alone.rs
+touched: crates/alt-office-slides/src/design_diff/pairs.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/tests/cut.rs
+touched: crates/alt-office-slides/src/tests/design.rs
+touched: crates/alt-office-slides/src/tests/property_text.rs
