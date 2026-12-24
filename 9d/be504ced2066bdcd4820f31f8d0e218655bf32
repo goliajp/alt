@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: compare the elements beside odp paint that was not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_paint.rs
+touched: crates/alt-office-odf/src/odp_paint_unread.rs
+touched: crates/alt-office-odf/src/odp_styles.rs
+touched: crates/alt-office-odf/src/tests/odp_paint_work.rs
+touched: crates/alt-office/src/tests/unread_same.rs
