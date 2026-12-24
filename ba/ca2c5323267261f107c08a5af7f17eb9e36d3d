@@ -1,0 +1,27 @@
+schema: alt-meta/1
+type: refactor
+summary: read the rows of a slide table through one type
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shapes/text.rs
+touched: crates/alt-office-legacy/src/ppt/table.rs
+touched: crates/alt-office-legacy/src/tests/ppt_budget.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_tables.rs
+touched: crates/alt-office-legacy/src/tests/ppt_passed.rs
+touched: crates/alt-office-legacy/src/tests/ppt_table.rs
+touched: crates/alt-office-legacy/src/tests/ppt_work.rs
+touched: crates/alt-office-odf/src/odp_tables.rs
+touched: crates/alt-office-odf/src/tests/odp_shared.rs
+touched: crates/alt-office-odf/src/tests/odp_tables.rs
+touched: crates/alt-office-odf/src/tests/slides.rs
+touched: crates/alt-office-slides/src/recorded.rs
+touched: crates/alt-office-slides/src/slide_text.rs
+touched: crates/alt-office-slides/src/slides_diff/text_tests.rs
+touched: crates/alt-office-slides/src/table.rs
+touched: crates/alt-office-slides/src/table/rows.rs
+touched: crates/alt-office-slides/src/table_diff.rs
+touched: crates/alt-office-slides/src/table_diff/pairing.rs
+touched: crates/alt-office-slides/src/table_diff/pairing_tests.rs
+touched: crates/alt-office-slides/src/table_diff/pairing_tests/examples.rs
+touched: crates/alt-office-slides/src/table_diff/tests.rs
+touched: crates/alt-office-slides/src/table_diff/unplaced.rs
