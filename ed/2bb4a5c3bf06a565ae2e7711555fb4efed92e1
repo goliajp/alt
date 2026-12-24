@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: do not tell table rows as added and removed that no work was left to match
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/table_diff.rs
+touched: crates/alt-office-slides/src/table_diff/pairing.rs
+touched: crates/alt-office-slides/src/table_diff/pairing_tests.rs
+touched: crates/alt-office-slides/src/table_diff/pairing_tests/examples.rs
+touched: crates/alt-office-slides/src/table_diff/tests.rs
+touched: crates/alt-office-slides/src/table_diff/text.rs
+touched: crates/alt-office-slides/src/tests/tables.rs
+touched: crates/alt-office-slides/src/tried.rs
