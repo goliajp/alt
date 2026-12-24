@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: check the new id of a linked vector image of a fill on its own
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/one_side_unread.rs
