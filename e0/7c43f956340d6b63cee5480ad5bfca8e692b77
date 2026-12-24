@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: find a member of an archive by where its entry stands
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-core/src/zip/members.rs
