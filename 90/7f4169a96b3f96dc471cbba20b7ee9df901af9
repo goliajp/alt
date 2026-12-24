@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: go through the members of a folder of an ODF document as often as is paid for
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-core/src/zip/source.rs
+touched: crates/alt-office-odf/src/dom.rs
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp_media.rs
+touched: crates/alt-office-odf/src/odp_picture.rs
+touched: crates/alt-office-odf/src/odp_source_media.rs
+touched: crates/alt-office-odf/src/pkg.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/member_passes.rs
