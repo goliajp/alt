@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: compare text styles of a master by the record each side read them from
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/design/own.rs
+touched: crates/alt-office-legacy/src/tests/ppt_unread_styles.rs
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design_diff.rs
