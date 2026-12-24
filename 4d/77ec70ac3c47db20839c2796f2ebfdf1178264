@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: fix
+summary: pair by their text the cells and notes whose places were not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/shapes.rs
+touched: crates/alt-office-legacy/src/ppt/table.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_budget.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_notes.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_shapes.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_tables.rs
+touched: crates/alt-office-legacy/src/tests/ppt_work.rs
+touched: crates/alt-office-slides/src/shapes/unread.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/image_inventory.rs
+touched: crates/alt-office-slides/src/slides_diff/notes.rs
+touched: crates/alt-office-slides/src/slides_diff/slide_details.rs
+touched: crates/alt-office-slides/src/table_diff.rs
+touched: crates/alt-office-slides/src/table_diff/unplaced.rs
+touched: crates/alt-office-slides/src/text_detail.rs
