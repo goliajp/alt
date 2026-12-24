@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: hold the last of the relationships that repeat an id, not all of them
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/counted.rs
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-core/src/opc/tests/passes.rs
