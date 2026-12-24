@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: give a row to the changed number of an effect without a name
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/anim_diff.rs
+touched: crates/alt-office-slides/src/tests/timing.rs
+touched: crates/alt-office-slides/src/timing.rs
