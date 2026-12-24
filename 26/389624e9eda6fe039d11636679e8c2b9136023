@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: take the two number codes of plain decimal for one
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/doc_list_formats.rs
