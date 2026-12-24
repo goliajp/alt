@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: fix
+summary: compare the opacities of two binary shapes by what is in effect
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/paint.rs
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-legacy/src/ppt/sources.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-legacy/src/ppt/sources/paint.rs
+touched: crates/alt-office-legacy/src/ppt/sources_layer.rs
+touched: crates/alt-office-legacy/src/ppt/sources_page.rs
+touched: crates/alt-office-legacy/src/ppt/sources_page/projection.rs
+touched: crates/alt-office-slides/src/binary_opacity.rs
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office-slides/src/shape_paint.rs
+touched: crates/alt-office-slides/src/uniform_paint.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_opacity.rs
+touched: crates/alt-office/src/tests/ppt_paint.rs
+touched: crates/alt-office/src/tests/ppt_undecided.rs
