@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: resolve no theme color where an override may not have been read
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes/sources.rs
+touched: crates/alt-office-slides/src/shapes/sources/identity.rs
+touched: crates/alt-office-slides/src/shapes/sources/inherit.rs
+touched: crates/alt-office-slides/src/shapes/sources/inherit_layers.rs
+touched: crates/alt-office-slides/src/shapes/sources/resolve.rs
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office/src/tests/unread_slides.rs
