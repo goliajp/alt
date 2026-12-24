@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: refactor
+summary: read the parts of one master in a file of its own
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/design/own.rs
+touched: crates/alt-office-legacy/src/ppt/design/package.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_slides.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/left_out.rs
