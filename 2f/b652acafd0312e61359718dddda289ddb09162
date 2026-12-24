@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: say that a binary deck's gradient neither version could read whole is not compared
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/paint.rs
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office/src/tests/unread_both.rs
