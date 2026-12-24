@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: fix
+summary: give no rows for what only edits that were not read hold
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/fixture/ppt_raw.rs
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/mod.rs
+touched: crates/alt-office-legacy/src/ppt/source_meter.rs
+touched: crates/alt-office-legacy/src/ppt/sources_page.rs
+touched: crates/alt-office-legacy/src/ppt/sources_page/projection.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_slides.rs
+touched: crates/alt-office-legacy/src/tests/ppt_work.rs
+touched: crates/alt-office-slides/src/cut.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides/read_stop.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/slide_details.rs
