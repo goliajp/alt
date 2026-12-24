@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: split diff_shape into its parts
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_diff.rs
