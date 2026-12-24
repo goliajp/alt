@@ -4,6 +4,8 @@ use super::tasks::{task_limits, task_payload, verified};
 use super::*;
 use alt_task_service::VerifiedTaskGraph;
 
+mod raced;
+
 const PIECE: usize = 11;
 
 /// `task_payload` under a request of its own, with every attachment in pieces
