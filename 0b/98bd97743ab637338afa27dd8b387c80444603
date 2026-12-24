@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: a push is told that the server failed where the volume is not there, and it is logged
+author-type: human
+author: doracawl
+touched: crates/alt-server-telemetry/src/failures.rs
+touched: crates/alt-server-telemetry/src/lib.rs
+touched: crates/alt-server/src/git_packs.rs
+touched: crates/alt-server/src/git_packs/told.rs
+touched: crates/alt-server/src/http/observation.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed/lost.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed/volume.rs
