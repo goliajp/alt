@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: keep the numbers of an entry as wide as the directory writes them
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-core/src/zip/directory.rs
+touched: crates/alt-office-core/src/zip/source.rs
