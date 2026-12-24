@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: take no shape without its name for new, and pair it across formats by text or placeholder alone
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_cut_smartart.rs
+touched: crates/alt-office-slides/src/shape_pair.rs
+touched: crates/alt-office-slides/src/shape_pair/nameless.rs
+touched: crates/alt-office-slides/src/shape_pair/paint.rs
+touched: crates/alt-office-slides/src/shape_pair/paths.rs
+touched: crates/alt-office-slides/src/shape_pair/smartart.rs
+touched: crates/alt-office-slides/src/slides_diff/shape_rows.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/cut.rs
+touched: crates/alt-office-slides/src/tests/cut_names.rs
+touched: crates/alt-office-slides/src/tests/shapes/pairing.rs
