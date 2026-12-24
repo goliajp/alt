@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell of notes read beside a lost diagram
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/slides_diff/unfound.rs
+touched: crates/alt-office/src/tests/unread_slides.rs
