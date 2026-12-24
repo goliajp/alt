@@ -228,14 +228,20 @@ from one the server did not take, and the server writes the last two to its log
   that comes again tells that something removes the files of pushes under way,
   such as a sweep another process runs while pushes take longer than the age it
   leaves files alone at.
-- `server storage failure; tell the administrator of the server`: the file
-  system, the database, or a segment of the repository that does not give back
-  what it holds. Pushing again finds the same until that is mended. The log has
+- `server storage failure; tell the administrator of the server`: the volume,
+  the file system, the database, or a segment of the repository that does not
+  give back what it holds. Pushing again finds the same until that is mended. The log has
   a line of level `ERROR` with the event `storage.failed` and the fields
   `repository`, `error` and `trace_id`, and `segment` where the failure was
-  found in one segment. `error` begins `storage I/O:` for the file system and
-  `database:` for the database, with its SQLSTATE; anything else is what
-  reading a segment ended in, for which `scrub` reads the repository through.
+  found in one segment. `error` begins `storage unavailable:` where the volume
+  of the instance is not there or a directory on it is not fit to be used:
+  nothing of what is stored is told to be lost by it, and `scrub` is not what to
+  run. See that the volume is mounted, that `instance.json` at its root is there
+  and readable, and that the directories below it belong to the user of the
+  server and nobody else can write in them. It begins `storage I/O:` for the
+  file system and `database:` for the database, with its SQLSTATE; anything else
+  is what reading a segment ended in, for which `scrub` reads the repository
+  through.
 
 `trace_id` is that of the `response.ended` line of the request. A statement of
 the server waits for a lock for `http.database_statement_timeout_ms` and may
