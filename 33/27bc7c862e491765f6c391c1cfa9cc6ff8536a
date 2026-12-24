@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: restore the tracked changes of a part read less often
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/unread_again.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_sections.rs
+touched: crates/alt-office-word/src/word_unread.rs
