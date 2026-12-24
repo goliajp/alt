@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: a member refused for what others read is told like any not read
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/refused_members.rs
