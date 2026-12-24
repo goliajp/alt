@@ -98,9 +98,10 @@ pub fn initialize(
         return Ok(config);
     }
     let intent = directory.join("provision.json");
-    if intent.symlink_metadata().is_err() {
+    if !begun::there(&intent)? {
         // before anything is written
-        configuration(&spec, &directory, assets, listen, database_environment)?.not_begun()?;
+        let config = configuration(&spec, &directory, assets, listen, database_environment)?;
+        config.not_begun(&intent)?;
     }
     let _initializing = Initializing::begin(&directory)?;
     if intent.symlink_metadata().is_err() {

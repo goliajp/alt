@@ -4,29 +4,45 @@ use super::{Config, Error, Result, create_private, read_regular};
 use alt_server_store::{ByteStore, Store};
 use std::path::Path;
 
-/// The marker of a volume is written before the database is: one without the other
-/// is never an initialization that was cut short.
-const AWAY: Error = Error::Config(
-    "the database has an instance and the volume has nothing of it: the volume is not there; mount it, or restore a backup into an empty database",
-);
+/// Whether there is a file at `path`. One that cannot be looked for is not one that
+/// is missing.
+pub(super) fn there(path: &Path) -> Result<bool> {
+    match path.symlink_metadata() {
+        Ok(_) => Ok(true),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => {
+            let name = named(path);
+            let told = format!("whether {name} is there cannot be read: {error}");
+            Err(Error::Refused(told))
+        }
+    }
+}
+fn named(path: &Path) -> std::borrow::Cow<'_, str> {
+    path.file_name().unwrap_or_default().to_string_lossy()
+}
 
 impl Config {
-    /// Refuses a database that has an instance, for a volume that has nothing of one.
-    pub(super) fn not_begun(&self) -> Result<()> {
-        match begun(&mut self.client()?)? {
-            true => Err(AWAY),
-            false => Ok(()),
+    /// Refuses a database that has an instance where `first` is missing, which was
+    /// written before the database was: one without the other is never an
+    /// initialization that was cut short.
+    pub(super) fn not_begun(&self, first: &Path) -> Result<()> {
+        if !begun(&mut self.client()?)? {
+            return Ok(());
         }
+        let name = named(first);
+        Err(Error::Refused(format!(
+            "the database has an instance, and {name} is missing where its volume is to be; see that the volume is mounted, that the path is the right one and what became of that file; only where the volume is lost restore a backup, into an empty database and a volume directory that does not exist yet"
+        )))
     }
     pub fn initialize(&self, resume: bool) -> Result<Store> {
         self.validate()?;
         let cloud = self.cloud_runtime()?;
         let signing_key = self.signing_key()?;
         let marker = self.bytes_directory.join("instance.json");
-        let marked = marker.exists();
+        let marked = there(&marker)?;
         if !marked {
             // before anything is written
-            self.not_begun()?;
+            self.not_begun(&marker)?;
         }
         ByteStore::open(&self.bytes_directory)?;
         if marked {

@@ -58,9 +58,17 @@ are separate capabilities. A historical Review never grants current server
 approval. Local bootstrap/credential issuance is unavailable in Cloud mode.
 
 Initialization refuses existing data unless `--resume` is explicit. Resume checks
-the same persisted instance and receipt key. A database that has an instance and
-a volume without its marker are refused with or without `--resume`, and nothing
-is written: the volume is not mounted. Runtime opening never initializes,
+the same persisted instance and receipt key. Where the database has an instance
+and the root of the volume has no `instance.json`, both are refused and nothing
+is written. The volume may not be mounted, `bytes_directory` may name another
+directory, or the file alone may be gone from a volume that is there: look for
+these in this order. Cloud initialization says the same of `provision.json` in
+its directory. Only where the volume is lost restore a backup, which takes an
+empty database and a volume directory that does not exist yet: what was
+published after the backup is not in it. Where the directory cannot be read the
+refusal says why. `instance.json` is a file of the user of the server that the
+group and others have no permission for (`0600`); with any other mode the volume
+is refused. Runtime opening never initializes,
 migrates or falls back to another identity mode. A volume marker binds the byte
 directory to its installation and key. Missing configuration, a different volume
 or a changed mode fails closed. `build-info` distinguishes development builds from
