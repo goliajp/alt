@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: number an animated paragraph of a slide table as its cells are laid out
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_timing.rs
+touched: crates/alt-office-odf/src/tests/odp_tables.rs
+touched: crates/alt-office/src/tests/mixed_tables_nested.rs
