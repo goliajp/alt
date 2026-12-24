@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: say that no slide was read instead of refusing the presentation
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/fixture/ppt_raw.rs
+touched: crates/alt-office-legacy/src/ppt/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_work.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides/read_stop.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office/src/tests/mixed_work.rs
