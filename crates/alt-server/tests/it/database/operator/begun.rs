@@ -84,7 +84,7 @@ fn a_marker_that_is_gone_is_told_apart_from_a_directory_that_does_not_read() {
         format!("whether instance.json is there cannot be read: {system}")
     };
     // root reads a directory whatever its mode is
-    if unsafe { alt_os::sys::geteuid() } != 0 {
+    if alt_os::sys::geteuid() != 0 {
         let mode = |mode| std::fs::set_permissions(&bytes, PermissionsExt::from_mode(mode));
         mode(0o000).unwrap();
         refused(resumed(), &unread(13));
