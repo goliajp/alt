@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare two spellings of one format in a sheet past the cell limit
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/tests/it/moved_formats.rs
