@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a long name is decoded no more often than is paid for in a deck
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/repeated_parts.rs
