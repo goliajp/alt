@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: show a number format on the page only where it changed
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/sheet/edit.rs
+touched: crates/alt-web/src/office/tests/sheet.rs
+touched: frontend/src/components/SheetCellDetails.tsx
+touched: frontend/src/lib/officeSheetCell.ts
+touched: frontend/tests/SheetCellDetails.test.tsx
