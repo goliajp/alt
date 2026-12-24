@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: say that a chart workbook neither version could read is not compared
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-slides/src/budget.rs
+touched: crates/alt-office-slides/src/chart.rs
+touched: crates/alt-office-slides/src/chart_diff.rs
+touched: crates/alt-office-slides/src/recorded.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/tests/charts.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/unread_both.rs
+touched: crates/alt-office/src/tests/unread_parts.rs
+touched: crates/alt-office/src/tests/unread_rows.rs
