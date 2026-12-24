@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: give one note for consecutive slides whose tables are compared as written
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_tables.rs
+touched: crates/alt-office-odf/src/odp_tables/unlaid.rs
+touched: crates/alt-office-odf/src/odp_tables/within.rs
+touched: crates/alt-office-odf/src/tests/odp_tables.rs
+touched: crates/alt-office-odf/src/tests/odp_tables_runs.rs
+touched: crates/alt-office-slides/src/as_written.rs
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides_diff/as_written.rs
+touched: crates/alt-office/src/tests/mixed_tables_notes.rs
+touched: crates/alt-office/src/tests/mixed_tables_text.rs
