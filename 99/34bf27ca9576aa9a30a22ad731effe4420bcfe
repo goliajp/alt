@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: leave the place of a placeholder open when its layout was not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/ppt/design/own.rs
+touched: crates/alt-office-legacy/src/ppt/layout.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_records.rs
