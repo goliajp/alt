@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: stop collecting the words of a style and the columns of a table where their description is full
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/looks.rs
+touched: crates/alt-office-sheet/src/sheet_objects.rs
