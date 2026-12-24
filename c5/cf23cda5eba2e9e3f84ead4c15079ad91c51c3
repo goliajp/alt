@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: read a repeat count that does not fit as the largest
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods.rs
+touched: crates/alt-office-odf/src/ods_text.rs
+touched: crates/alt-office-odf/src/odt_table.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/numbers.rs
+touched: crates/alt-office-word/src/word_table.rs
