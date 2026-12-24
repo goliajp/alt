@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: compare a story that was read beside unread comments
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/unread_places.rs
+touched: crates/alt-office-word/src/word_unread.rs
+touched: crates/alt-office/src/lib.rs
