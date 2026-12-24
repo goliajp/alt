@@ -15,7 +15,7 @@ use log::Log;
 
 const TOLD: &str = "server storage failure; tell the administrator of the server";
 
-const NOT_THERE: &str = "storage unavailable: the volume of the instance is not there";
+const NOT_THERE: &str = "storage unavailable: instance.json of the volume does not read: No such file or directory (os error 2)";
 
 /// The volume of an instance without what says that it is that.
 struct Unmarked(PathBuf);

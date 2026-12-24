@@ -80,7 +80,7 @@ pub enum Error {
     Precondition(&'static str),
     /// the volume of the bytes is not there or not fit to be used, which says
     /// nothing of the contents that are on it
-    Unavailable(&'static str),
+    Unavailable(String),
     /// what was written names two things, and which two
     Ambiguous(String),
     /// as many sign-ins or device codes were attempted in the minute as may be;

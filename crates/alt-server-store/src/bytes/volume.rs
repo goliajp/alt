@@ -4,7 +4,6 @@ use alt_crypto::ed25519::SigningKey;
 use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 
 const MARKER: &str = "instance.json";
-const GONE: Error = Error::Unavailable("the volume of the instance is not there");
 
 /// What the marker at the root of the volume of an instance says.
 pub fn volume_identity(spec: &crate::InstanceSpec, key: &SigningKey) -> alt_json::Value {
@@ -53,10 +52,12 @@ impl ByteStore {
         let Some(identity) = &self.identity else {
             return Ok(());
         };
-        match self.marker() {
-            Ok(marker) if marker == **identity => Ok(()),
-            _ => Err(GONE),
+        if self.marker().map_err(unread)? != **identity {
+            return Err(Error::Unavailable(format!(
+                "{MARKER} of the volume is that of another instance"
+            )));
         }
+        Ok(())
     }
     fn marker(&self) -> Result<alt_json::Value> {
         let mut marker = OpenOptions::new()
@@ -137,10 +138,20 @@ impl ByteStore {
             found => found,
         }?;
         if !found.is_dir() || found.permissions().mode() & 0o022 != 0 {
-            return Err(Error::Unavailable("storage directory type or permissions"));
+            let what = "storage directory type or permissions";
+            return Err(Error::Unavailable(what.into()));
         }
         Ok(())
     }
+}
+/// What the marker did not read for, with what the system says where it was the
+/// system: nothing there, no permission and no descriptor left are mended apart.
+fn unread(error: Error) -> Error {
+    let why = match error {
+        Error::Io(error) => error.to_string(),
+        error => error.to_string(),
+    };
+    Error::Unavailable(format!("{MARKER} of the volume does not read: {why}"))
 }
 fn made(path: &Path) -> Result<()> {
     match fs::DirBuilder::new().mode(0o700).create(path) {
@@ -160,6 +171,37 @@ fn made(path: &Path) -> Result<()> {
 mod tests {
     use super::*;
     use alt_byte_segment::Input;
+
+    #[test]
+    fn why_the_marker_does_not_read_is_told_without_its_path() {
+        let temp = alt_os::temp::tempdir().unwrap();
+        let root = temp.path().join("bytes");
+        ByteStore::open(&root).unwrap();
+        let mut store = ByteStore::open(&root).unwrap();
+        store.identity = Some(Arc::new(alt_json::json!({"version": 1})));
+        let marker = root.join(MARKER);
+        let told = || store.check_volume().unwrap_err().to_string();
+        let system = |system: std::io::Error| {
+            format!("storage unavailable: instance.json of the volume does not read: {system}")
+        };
+        assert_eq!(told(), system(File::open(&marker).unwrap_err()));
+        std::os::unix::fs::symlink(&marker, &marker).unwrap();
+        assert_eq!(told(), system(File::open(&marker).unwrap_err()));
+        fs::remove_file(&marker).unwrap();
+        // no permission, and no descriptor left
+        for code in [13, 24] {
+            let error = || std::io::Error::from_raw_os_error(code);
+            assert_eq!(unread(error().into()).to_string(), system(error()));
+        }
+        fs::write(&marker, "{}").unwrap();
+        let mode = |mode| fs::set_permissions(&marker, PermissionsExt::from_mode(mode));
+        mode(0o644).unwrap();
+        assert!(told().ends_with("volume identity file"), "{}", told());
+        mode(0o600).unwrap();
+        assert!(told().ends_with("that of another instance"), "{}", told());
+        fs::write(&marker, "{\"version\":1}").unwrap();
+        store.check_volume().unwrap();
+    }
 
     /// Each way to write and to remove, with the directories of the volume there and
     /// its marker not.
