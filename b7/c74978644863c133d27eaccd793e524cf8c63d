@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: count pictures without a counterpart after the paired ones are taken out
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_cut_shapes.rs
+touched: crates/alt-office-slides/src/slides_diff/image_inventory.rs
+touched: crates/alt-office-slides/src/slides_diff/slide_details.rs
