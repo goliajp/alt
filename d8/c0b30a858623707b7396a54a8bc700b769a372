@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: tell a cell on one side by the cell and not by its value
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/tests/sheet.rs
+touched: frontend/src/components/SheetCellDetails.tsx
+touched: frontend/tests/SheetCellDetails.test.tsx
