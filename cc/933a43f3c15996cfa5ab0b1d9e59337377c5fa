@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: tell relationships that are not read from a theme override not named
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-core/src/opc/tests.rs
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design/changes.rs
+touched: crates/alt-office-slides/src/design/overrides.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/shapes/read.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/relations_read.rs
