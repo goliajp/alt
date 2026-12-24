@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: refactor
+summary: move the shape style, the decoding of style names, the paint of one shape and the spelled definitions of odp paint to their own files
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_paint.rs
+touched: crates/alt-office-odf/src/odp_paint_lines.rs
+touched: crates/alt-office-odf/src/odp_paint_records.rs
+touched: crates/alt-office-odf/src/odp_paint_spelled.rs
+touched: crates/alt-office-odf/src/odp_shape_paint.rs
+touched: crates/alt-office-odf/src/odp_shape_style.rs
+touched: crates/alt-office-odf/src/odp_style_ref_texts.rs
+touched: crates/alt-office-odf/src/odp_style_refs.rs
+touched: crates/alt-office-odf/src/odp_styles.rs
+touched: crates/alt-office-odf/src/style_names.rs
+touched: crates/alt-office-odf/src/styles.rs
