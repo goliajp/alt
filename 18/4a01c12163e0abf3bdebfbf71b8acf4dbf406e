@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: leave the total of the slides out of reading their themes
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/shapes/main_parts.rs
+touched: crates/alt-office-slides/src/shapes/paint.rs
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/sources_once.rs
+touched: crates/alt-office-slides/src/tests/theme_reads.rs
