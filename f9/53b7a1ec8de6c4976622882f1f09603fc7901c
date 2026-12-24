@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: fix
+summary: read theme overrides after everything else of a deck
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design/changes.rs
+touched: crates/alt-office-slides/src/design/flatten.rs
+touched: crates/alt-office-slides/src/design/overrides.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/shapes/paint.rs
+touched: crates/alt-office-slides/src/shapes/read.rs
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/sources_once.rs
+touched: crates/alt-office-slides/src/tests/theme_overrides.rs
+touched: crates/alt-office-slides/src/tests/theme_overrides_read.rs
