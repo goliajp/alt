@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: say that a slide's gradient or line neither version could read is not compared
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odf_gradient.rs
+touched: crates/alt-office-odf/src/odp_paint.rs
+touched: crates/alt-office-odf/src/odp_paint_unread.rs
+touched: crates/alt-office-slides/src/odf_paint.rs
+touched: crates/alt-office/src/tests/unread_both.rs
