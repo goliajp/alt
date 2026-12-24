@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: show no change of an image that is not read when only its relationship has a new id
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/picture_fill.rs
+touched: crates/alt-office-slides/src/tests/one_side_unread.rs
