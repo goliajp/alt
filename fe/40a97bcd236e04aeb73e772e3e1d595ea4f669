@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: compare an image whose svg was not found
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/lost.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/shapes/pictures.rs
+touched: crates/alt-office/src/tests/unread_slides.rs
