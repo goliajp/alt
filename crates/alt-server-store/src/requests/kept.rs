@@ -145,7 +145,7 @@ fn look(
         .map(|(digest, (size, place))| {
             let lost = match session.read(&digest, size, place.as_ref()) {
                 Ok(_) => Ok(None),
-                Err(error) => lost(error).map(Some),
+                Err(error) => lost(bytes, error).map(Some),
             };
             let registered = (size, place);
             (digest, lost.map(|lost| Seen { registered, lost }))

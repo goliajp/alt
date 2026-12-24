@@ -1,5 +1,6 @@
 //! A publication whose attachment the repository has, and the volume does not give.
 use super::*;
+use std::os::unix::fs::PermissionsExt;
 
 fn with_attachment(request: &str, config: &Config) -> Payload {
     let mut payload = Payload::new(request, None);
@@ -109,6 +110,23 @@ fn an_attachment_lost_from_the_volume_is_logged_and_one_that_does_not_open_is_no
     std::fs::rename(&aside, &file).unwrap();
     assert_eq!(begin(&server, &token, &unread), 200);
     assert!(verified(&db, &unread));
+
+    // where the volume is not fit to be used, or not the one of the instance, a file
+    // that does not read tells nothing of the attachment
+    std::fs::rename(&file, &aside).unwrap();
+    let held = with_attachment("held", &config);
+    let directory = file.parent().unwrap();
+    let mode = |mode| std::fs::set_permissions(directory, PermissionsExt::from_mode(mode));
+    mode(0o770).unwrap();
+    assert_eq!(begin(&server, &token, &held), 503);
+    mode(0o700).unwrap();
+    let marker = config.bytes_directory.join("instance.json");
+    std::fs::rename(&marker, marker.with_extension("aside")).unwrap();
+    assert_eq!(begin(&server, &token, &held), 503);
+    std::fs::rename(marker.with_extension("aside"), &marker).unwrap();
+    std::fs::rename(&aside, &file).unwrap();
+    assert_eq!(begin(&server, &token, &held), 200);
+    assert!(verified(&db, &held));
 
     std::fs::remove_file(&file).unwrap();
     let gone = with_attachment("gone", &config);

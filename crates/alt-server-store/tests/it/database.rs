@@ -105,6 +105,17 @@ struct Fixture {
     token: String,
     credential: Credential,
 }
+/// a new volume at `path`, marked as the one of the instance
+fn volume(path: &std::path::Path, spec: &InstanceSpec, key: &SigningKey) -> ByteStore {
+    use std::os::unix::fs::OpenOptionsExt;
+    ByteStore::open(path).unwrap();
+    let identity = alt_server_store::volume_identity(spec, key);
+    let mut options = std::fs::OpenOptions::new();
+    let marker = options.write(true).create_new(true).mode(0o600);
+    let mut marker = marker.open(path.join("instance.json")).unwrap();
+    std::io::Write::write_all(&mut marker, &alt_json::to_vec(&identity).unwrap()).unwrap();
+    ByteStore::of(path, identity).unwrap()
+}
 impl Fixture {
     fn new() -> Self {
         Self::with_identity("installation", [7; 32])
@@ -135,11 +146,12 @@ impl Fixture {
         };
         let mut config: alt_pg::Config = admin_dsn.parse().unwrap();
         config.set_dbname(&database);
+        let key = SigningKey::from_bytes(&signing_seed);
         let mut store = Store::initialize(
             config.connect().unwrap(),
-            ByteStore::open(&root.path().join("bytes")).unwrap(),
+            volume(&root.path().join("bytes"), &spec, &key),
             spec.clone(),
-            SigningKey::from_bytes(&signing_seed),
+            key,
             limits(),
         )
         .unwrap();

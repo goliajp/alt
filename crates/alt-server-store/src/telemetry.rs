@@ -10,7 +10,9 @@ pub fn outcome(error: &Error) -> Outcome {
         | Error::Unconfirmed
         | Error::Repository(alt_repository_service::Error::Forbidden(_)) => Outcome::Denied,
         Error::OutcomeUnknown => Outcome::Unknown,
-        Error::AuthorityUnavailable | Error::Database(_) | Error::Io(_) => Outcome::Unavailable,
+        Error::AuthorityUnavailable | Error::Unavailable(_) | Error::Database(_) | Error::Io(_) => {
+            Outcome::Unavailable
+        }
         Error::Repository(alt_repository_service::Error::Precondition(_)) => Outcome::Conflict,
         Error::Precondition(_) | Error::Attempts(_) => Outcome::Precondition,
         Error::Limit(_)

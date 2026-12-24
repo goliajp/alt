@@ -93,12 +93,14 @@ pub(crate) fn pack_directory_named(root: &std::path::Path, repository: &str) -> 
 
 /// directory holding one repository's segments, created on first use
 pub(crate) fn pack_directory_at(
-    root: &std::path::Path,
+    bytes: &crate::ByteStore,
     repository: &str,
 ) -> Result<std::path::PathBuf> {
+    let root = bytes.root();
     let packs = root.join("packs");
     let path = pack_directory_named(root, repository);
     if !path.is_dir() {
+        bytes.check_volume()?;
         std::fs::create_dir_all(&path)?;
         std::fs::File::open(&packs)?.sync_all()?;
         std::fs::File::open(root)?.sync_all()?;

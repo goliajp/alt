@@ -3,7 +3,7 @@ use alt_remote_protocol::{ContentEntry, Scope};
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
-    os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt},
+    os::unix::fs::{MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -13,20 +13,18 @@ pub use batch::{ByteInput, MAX_PUT_BYTES, MAX_PUT_INPUTS};
 mod segments;
 pub(crate) use segments::ReadSession;
 pub use segments::{DurableSegment, SegmentLocation, StoredReader};
+mod volume;
+pub use volume::{VolumeCapacity, volume_identity};
 
 /// A dedicated, service-owned POSIX volume. The adapter never derives a path
 /// from a repository display name, ref, URL or arbitrary client filename.
 #[derive(Clone)]
 pub struct ByteStore {
     root: PathBuf,
+    /// what the marker of the volume says, where it is known
+    identity: Option<Arc<alt_json::Value>>,
     /// see `packing_with`
     pub(crate) pack_compress: Option<alt_pack_segment::Compress>,
-}
-/// Capacity of the byte-store filesystem, which can be shared with other data.
-#[derive(Clone, Copy, Debug)]
-pub struct VolumeCapacity {
-    pub total_bytes: u64,
-    pub available_bytes: u64,
 }
 /// Verified bytes backed by a synchronized installation, or an existing stored
 /// database record. Publication rechecks that record, current location and pin.
@@ -76,92 +74,15 @@ impl DurableBytes {
     }
 }
 impl ByteStore {
-    /// The parent is provisioned by the operator. New directories are private;
-    /// symlinks or non-directories at storage-owned components are rejected.
     pub(crate) fn root(&self) -> &Path {
         &self.root
-    }
-    pub fn open(root: &Path) -> Result<Self> {
-        directory(root)?;
-        Ok(Self {
-            root: root.to_path_buf(),
-            pack_compress: None,
-        })
-    }
-    /// Read through a directory descriptor so replacing the final component by
-    /// a symlink cannot redirect this observation to an unrelated volume.
-    pub fn capacity(&self) -> Result<VolumeCapacity> {
-        use std::os::fd::AsRawFd;
-        let directory = OpenOptions::new()
-            .read(true)
-            .custom_flags(
-                alt_os::sys::O_NOFOLLOW | alt_os::sys::O_DIRECTORY | alt_os::sys::O_CLOEXEC,
-            )
-            .open(&self.root)?;
-        let mut value = std::mem::MaybeUninit::<alt_os::sys::statvfs>::uninit();
-        // SAFETY: fstatvfs initializes the pointed-to structure on success; the
-        // descriptor is owned and remains open through this call.
-        if unsafe { alt_os::sys::fstatvfs(directory.as_raw_fd(), value.as_mut_ptr()) } != 0 {
-            return Err(std::io::Error::last_os_error().into());
-        }
-        // SAFETY: the successful call above initialized every output field.
-        let value = unsafe { value.assume_init() };
-        let scale = |blocks| {
-            u64::try_from((value.f_frsize as u128) * blocks)
-                .map_err(|_| Error::Limit("volume capacity"))
-        };
-        let total_bytes = scale(value.f_blocks as u128)?;
-        let available_bytes = scale(value.f_bavail as u128)?;
-        if available_bytes > total_bytes {
-            return Err(Error::Integrity("volume capacity"));
-        }
-        Ok(VolumeCapacity {
-            total_bytes,
-            available_bytes,
-        })
-    }
-    /// Probe only service-owned temporary data, after checking the mounted
-    /// volume marker. Missing or replaced volumes never become ready.
-    pub(crate) fn readiness(&self, spec: &crate::InstanceSpec, key_id: &str) -> Result<()> {
-        let mut marker = OpenOptions::new()
-            .read(true)
-            .custom_flags(alt_os::sys::O_NOFOLLOW | alt_os::sys::O_CLOEXEC)
-            .open(self.root.join("instance.json"))?;
-        let meta = marker.metadata()?;
-        if !meta.is_file() || meta.len() > 4096 || meta.permissions().mode() & 0o077 != 0 {
-            return Err(Error::Integrity("volume identity file"));
-        }
-        let mut bytes = Vec::new();
-        Read::by_ref(&mut marker)
-            .take(4097)
-            .read_to_end(&mut bytes)?;
-        let identity: alt_json::Value = alt_json::from_slice(&bytes)?;
-        if identity
-            != alt_json::json!({"version":1,"installation_id":spec.installation_id,
-            "workspace_id":spec.workspace_id,"deployment_mode":spec.deployment_mode,"receipt_key_id":key_id})
-        {
-            return Err(Error::Integrity("volume identity"));
-        }
-        let mut probe = alt_os::temp::NamedTempFile::new_in(&self.root)?;
-        let mut random = [0u8; 32];
-        alt_os::random::fill(&mut random)?;
-        probe.write_all(&random)?;
-        probe.as_file().sync_all()?;
-        File::open(&self.root)?.sync_all()?;
-        let actual = fs::read(probe.path())?;
-        if actual != random {
-            return Err(Error::Integrity("storage readiness"));
-        }
-        probe.close()?;
-        File::open(&self.root)?.sync_all()?;
-        Ok(())
     }
     fn repository(&self, scope: &Scope) -> Result<PathBuf> {
         scope.validate()?;
         let installation = self.root.join(&scope.installation_id);
-        directory(&installation)?;
+        self.directory(&installation)?;
         let repository = installation.join(&scope.repository_instance_id);
-        directory(&repository)?;
+        self.directory(&repository)?;
         Ok(repository)
     }
     fn destination(&self, scope: &Scope, digest: &str) -> Result<PathBuf> {
@@ -367,24 +288,6 @@ fn stage(
         return Err(Error::Integrity("payload hash"));
     }
     Ok(temp)
-}
-fn directory(path: &Path) -> Result<()> {
-    match fs::DirBuilder::new().mode(0o700).create(path) {
-        Ok(()) => {
-            File::open(path)?.sync_all()?;
-            if let Some(parent) = path.parent() {
-                File::open(parent)?.sync_all()?;
-            }
-        }
-        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-            let metadata = fs::symlink_metadata(path)?;
-            if !metadata.is_dir() || metadata.permissions().mode() & 0o022 != 0 {
-                return Err(Error::Integrity("storage directory type or permissions"));
-            }
-        }
-        Err(error) => return Err(error.into()),
-    }
-    Ok(())
 }
 pub(crate) fn check_digest(digest: &str) -> Result<()> {
     if digest.len() != 64

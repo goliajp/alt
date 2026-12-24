@@ -9,7 +9,7 @@ impl Config {
         self.validate()?;
         let cloud = self.cloud_runtime()?;
         let signing_key = self.signing_key()?;
-        let bytes = ByteStore::open(&self.bytes_directory)?;
+        ByteStore::open(&self.bytes_directory)?;
         let marker = self.bytes_directory.join("instance.json");
         if marker.exists() {
             if !resume {
@@ -32,6 +32,7 @@ impl Config {
                     .map_err(|_| Error::Config("volume identity"))?,
             )?;
         }
+        let bytes = self.bytes()?;
         let mut client = self.client()?;
         let exists: bool = client
             .query_one("SELECT to_regclass('public.alt_instance') IS NOT NULL", &[])
@@ -122,7 +123,7 @@ impl Config {
             create_private(output, &encoded)?;
         }
         let client = self.client()?;
-        let bytes = ByteStore::open(&self.bytes_directory)?;
+        let bytes = self.bytes()?;
         let key = self.signing_key()?;
         let migrated = Store::migrate(client, bytes, self.instance.clone(), key, self.limits, from);
         match migrated {

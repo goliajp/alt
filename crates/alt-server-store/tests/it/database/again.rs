@@ -5,6 +5,7 @@ use super::*;
 use alt_task_service::VerifiedTaskGraph;
 
 mod raced;
+mod volume;
 
 const PIECE: usize = 11;
 
@@ -322,6 +323,10 @@ fn unopened(path: &std::path::Path) -> i32 {
     assert_ne!(error.kind(), std::io::ErrorKind::NotFound);
     error.raw_os_error().unwrap()
 }
+fn places(f: &Fixture) -> i64 {
+    let count = "SELECT count(*) FROM alt_blob_locations";
+    f.client().query_one(count, &[]).unwrap().get(0)
+}
 fn failed_with<T>(result: alt_server_store::Result<T>, error: i32) -> bool {
     matches!(result, Err(alt_server_store::Error::Io(e)) if e.raw_os_error() == Some(error))
 }
@@ -358,12 +363,6 @@ fn published_content_that_does_not_open_is_not_asked_for_again() {
 #[test]
 #[ignore = "requires isolated PostgreSQL via scripts/with-test-postgres.sh"]
 fn a_place_in_a_segment_that_does_not_open_is_kept() {
-    let places = |f: &Fixture| -> i64 {
-        let row = f
-            .client()
-            .query_one("SELECT count(*) FROM alt_blob_locations", &[]);
-        row.unwrap().get(0)
-    };
     let mut f = Fixture::new();
     let first = task_payload("in-pieces");
     segments::upload(&mut f, &first);

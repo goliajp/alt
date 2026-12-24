@@ -1,6 +1,7 @@
 //! Bringing a verified backup into an empty installation.
 use super::unread::Unread;
 use super::*;
+use alt_server_store::ByteStore;
 
 /// Restore only into an empty, dedicated DB and absent volume/key paths. The
 /// target config already carries the operator-selected new runtime generation,
@@ -137,11 +138,12 @@ fn files(target: &Config, backup: &VerifiedBackup) -> Result<ByteStore> {
             &read_regular(&backup.path().join(EMAIL_KEY), 4096, true)?,
         )?;
     }
-    let bytes = ByteStore::open(&target.bytes_directory)?;
+    ByteStore::open(&target.bytes_directory)?;
     create_private(
         &target.bytes_directory.join("instance.json"),
         &alt_json::to_vec(&target.volume_identity()?).map_err(|_| Error::File)?,
     )?;
+    let bytes = target.bytes()?;
     for blob in &original.blobs {
         let scope = alt_remote_protocol::Scope {
             installation_id: original.instance.installation_id.clone(),
@@ -273,7 +275,7 @@ fn brought_in(
     let mut client = target.client()?;
     let snapshot = MaintenanceSnapshot::begin(
         &mut client,
-        ByteStore::open(&target.bytes_directory)?,
+        target.bytes()?,
         &target.instance,
         &target.signing_key()?,
         alt_server_store::SCHEMA_VERSION,

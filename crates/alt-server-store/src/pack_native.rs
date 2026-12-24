@@ -149,7 +149,7 @@ pub(crate) fn materialize_at<'a>(
     alt_os::random::fill(&mut nonce)?;
     let id: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
     let root = bytes.root();
-    crate::packs::pack_directory_at(root, repository)?;
+    crate::packs::pack_directory_at(bytes, repository)?;
     let path = crate::packs::segment_file(root, repository, &id)?;
     // read as well: the builder reads back what it wrote
     let file = std::fs::OpenOptions::new()

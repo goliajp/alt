@@ -241,7 +241,7 @@ impl Store {
     }
 
     pub fn pack_directory(&self, repository: &str) -> Result<PathBuf> {
-        pack_directory_at(self.bytes().root(), repository)
+        pack_directory_at(self.bytes(), repository)
     }
 
     /// [`Self::pack_directory`] by its name alone, for one who only reads
