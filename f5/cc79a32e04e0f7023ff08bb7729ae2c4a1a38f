@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: do not call the colors of an unread theme override gone
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design/changes.rs
+touched: crates/alt-office-slides/src/design/overrides.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/one_side_unread.rs
+touched: crates/alt-office-slides/src/tests/relations_read.rs
