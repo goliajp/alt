@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: keep what is read of a master whose text styles are not
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-legacy/src/tests/ppt_unread_parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_unread_styles.rs
