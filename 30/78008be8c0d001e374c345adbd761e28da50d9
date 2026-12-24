@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: name layouts that could not be matched instead of telling them as removed
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_beside.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/design_diff/alone.rs
+touched: crates/alt-office-slides/src/tests/cut_design.rs
