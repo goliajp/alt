@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: compare no table that only one file has laid out
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/table.rs
+touched: crates/alt-office-odf/src/odp_tables.rs
+touched: crates/alt-office-slides/src/budget.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/as_written.rs
+touched: crates/alt-office-slides/src/table.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/mixed_tables.rs
+touched: crates/alt-office/src/tests/mixed_tables_nested.rs
+touched: crates/alt-office/src/tests/mixed_tables_one_side.rs
