@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: fix
+summary: put the document's default style between an odp shape that names no parent or no style and the default style of the family
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_attached_style.rs
+touched: crates/alt-office-odf/src/odp_design.rs
+touched: crates/alt-office-odf/src/odp_lists.rs
+touched: crates/alt-office-odf/src/odp_shape_paint.rs
+touched: crates/alt-office-odf/src/odp_shape_style.rs
+touched: crates/alt-office-odf/src/odp_style_book.rs
+touched: crates/alt-office-odf/src/odp_style_refs.rs
+touched: crates/alt-office-odf/src/odp_styles.rs
+touched: crates/alt-office-odf/src/odp_text_lists.rs
+touched: crates/alt-office-odf/src/style_names.rs
+touched: crates/alt-office-odf/src/styles.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_attached_styles.rs
+touched: crates/alt-office-odf/src/tests/odp_list_cases.rs
+touched: crates/alt-office-odf/src/tests/odp_picture_styles.rs
+touched: crates/alt-office-odf/src/tests/odp_style_layer.rs
