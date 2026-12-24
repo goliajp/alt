@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the colors of the theme under an override without colors
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office/src/tests/theme_override.rs
