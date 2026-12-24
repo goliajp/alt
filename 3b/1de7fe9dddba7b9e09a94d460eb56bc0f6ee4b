@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: write a reference whose first sheet has an empty name apart from one that names no first sheet
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods_prefix.rs
+touched: crates/alt-office-odf/src/tests/sheet.rs
+touched: crates/alt-office-sheet/src/ftok.rs
