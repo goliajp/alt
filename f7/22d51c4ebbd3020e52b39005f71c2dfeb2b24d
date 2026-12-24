@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count the cells of a table whose places were not read
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/mixed_work.rs
