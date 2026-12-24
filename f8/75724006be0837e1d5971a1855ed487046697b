@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say how many pictures a slide not read whole leaves unpaired
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_cut_shapes.rs
+touched: crates/alt-office-slides/src/slides_diff/image_inventory.rs
