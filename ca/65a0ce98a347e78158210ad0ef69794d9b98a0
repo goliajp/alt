@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: go through the edits of a pair of vector pictures once, and say which were not compared
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/counted.rs
+touched: crates/alt-office-core/src/vector.rs
+touched: crates/alt-office-sheet/src/object.rs
+touched: crates/alt-office-word/src/tests/shared_parts.rs
+touched: crates/alt-office-word/src/word_picture_changes.rs
