@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: tell the filter of a named animation where it changed
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_timing.rs
+touched: crates/alt-office-slides/src/anim_diff.rs
+touched: crates/alt-office-slides/src/tests/timing.rs
+touched: crates/alt-office-slides/src/timing.rs
