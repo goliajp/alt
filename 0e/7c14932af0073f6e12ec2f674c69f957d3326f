@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: what the log says where the volume of an instance is not there
+author-type: human
+author: doracawl
+touched: crates/alt-server/README.md
