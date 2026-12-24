@@ -1,0 +1,26 @@
+schema: alt-meta/1
+type: fix
+summary: content is not taken for lost where the volume is not there or not fit to be used
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/bytes.rs
+touched: crates/alt-server-store/src/bytes/segments/session.rs
+touched: crates/alt-server-store/src/bytes/volume.rs
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server-store/src/lost.rs
+touched: crates/alt-server-store/src/pack_native.rs
+touched: crates/alt-server-store/src/packs.rs
+touched: crates/alt-server-store/src/packs/named_tests.rs
+touched: crates/alt-server-store/src/packs/opened.rs
+touched: crates/alt-server-store/src/requests/kept.rs
+touched: crates/alt-server-store/src/segments.rs
+touched: crates/alt-server-store/src/telemetry.rs
+touched: crates/alt-server-store/tests/it/database.rs
+touched: crates/alt-server-store/tests/it/database/again.rs
+touched: crates/alt-server-store/tests/it/database/again/volume.rs
+touched: crates/alt-server/src/http/respond.rs
+touched: crates/alt-server/src/operator.rs
+touched: crates/alt-server/src/operator/backup.rs
+touched: crates/alt-server/src/operator/backup/restore.rs
+touched: crates/alt-server/src/operator/begun.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed/lost.rs
