@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: why the marker of a volume does not read is told
+author-type: human
+author: doracawl
+touched: crates/alt-server-store/src/bytes/volume.rs
+touched: crates/alt-server-store/src/lib.rs
+touched: crates/alt-server/tests/it/database/operator/unread/failed.rs
