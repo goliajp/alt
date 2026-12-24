@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: asking who runs a test is no unsafe call
+author-type: human
+author: doracawl
+touched: crates/alt-server/tests/it/database/operator/begun.rs
