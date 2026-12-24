@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: compare no place across formats that comes from a group not read
+author-type: human
+author: doracawl
+touched: Cargo.lock
+touched: crates/alt-office-legacy/Cargo.toml
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_across.rs
+touched: crates/alt-office-slides/src/form_diff.rs
+touched: crates/alt-office-slides/src/mixed_geometry.rs
+touched: crates/alt-office-slides/src/shapes/unread.rs
+touched: crates/alt-office-slides/src/slides_diff/shape_rows.rs
