@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: compare the numberings of a text document that are written as digits
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odt_lists.rs
+touched: crates/alt-office-odf/src/tests/text.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_numbering.rs
