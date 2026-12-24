@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: perf
+summary: keep repeated rows and cells of a slide table once with a count
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_tables.rs
+touched: crates/alt-office-odf/src/odp_tables/count.rs
+touched: crates/alt-office-odf/src/odp_tables/lay_out.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_tables_runs.rs
+touched: crates/alt-office-slides/src/table.rs
+touched: crates/alt-office-slides/src/table/rows.rs
+touched: crates/alt-office-slides/src/table/rows_tests.rs
