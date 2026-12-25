@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: compare charts with as many and with more in the version with cut relationships
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/cut_objects.rs
+touched: crates/alt-office/src/tests/unread_objects.rs
