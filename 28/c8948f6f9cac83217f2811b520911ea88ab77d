@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: let go of the key of a definition before its text is copied
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_paint_spelled.rs
