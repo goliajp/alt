@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: tell the stories without text and the floating images of other formats as not compared
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/boxes.rs
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-odf/src/odt_parts.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_fields.rs
+touched: crates/alt-office-word/src/word_fields/stories.rs
+touched: crates/alt-office-word/src/word_lost/drawn.rs
+touched: crates/alt-office-word/src/word_lost/stories.rs
+touched: crates/alt-office/src/tests/cut_boxes.rs
