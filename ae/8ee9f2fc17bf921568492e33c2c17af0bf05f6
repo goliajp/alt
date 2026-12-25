@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: say that a placeholder holding an object is not compared with an object of another format
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_shape_paint.rs
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/slides_diff/shape_rows.rs
+touched: crates/alt-office/src/tests/mixed_objects.rs
