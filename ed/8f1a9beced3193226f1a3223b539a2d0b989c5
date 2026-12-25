@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: charge a repeated cell of a text document only for the text that is read
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-odf/src/odt_lists.rs
+touched: crates/alt-office-odf/src/odt_parts.rs
+touched: crates/alt-office-odf/src/odt_reads.rs
+touched: crates/alt-office-odf/src/odt_table.rs
+touched: crates/alt-office-odf/src/tests/copied.rs
+touched: crates/alt-office-odf/src/text.rs
