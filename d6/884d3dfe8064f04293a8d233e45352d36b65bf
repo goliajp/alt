@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: fail when an object to send is missing instead of leaving it out
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/push.rs
+touched: crates/alt-cli/src/native/push_pack.rs
+touched: crates/alt-cli/tests/it/altd_server_unstored.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/push_missing.rs
+touched: crates/alt-import/src/kept.rs
+touched: crates/alt-import/tests/it/import_flow.rs
+touched: crates/alt-repo/src/error.rs
+touched: crates/alt-repo/src/lib.rs
+touched: crates/alt-repo/src/reach.rs
+touched: crates/alt-repo/src/reach/absent.rs
+touched: crates/alt-repo/tests/it/reached.rs
