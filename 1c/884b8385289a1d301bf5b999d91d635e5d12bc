@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: match no shapes by size, place or order beside one of their kind that was not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/said.rs
+touched: crates/alt-office-slides/src/shape_pair.rs
+touched: crates/alt-office-slides/src/shape_pair/guess.rs
+touched: crates/alt-office-slides/src/shape_pair/paint.rs
+touched: crates/alt-office-slides/src/shape_pair/smartart.rs
+touched: crates/alt-office-slides/src/shape_pair/ways.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/shape_rows.rs
+touched: crates/alt-office-slides/src/slides_diff/unmatched.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/cut_kinds.rs
