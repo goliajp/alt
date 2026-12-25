@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: mark a text that was not read as not compared where there was no cell
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/sheet.rs
+touched: crates/alt-web/src/office/sheet/edit.rs
+touched: crates/alt-web/src/office/tests/sheet_unread.rs
