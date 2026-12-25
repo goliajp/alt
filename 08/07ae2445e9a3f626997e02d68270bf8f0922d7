@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell of no text that tracked changes of a row or column are not listed
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/tracked.rs
+touched: crates/alt-office-word/src/word_alone.rs
