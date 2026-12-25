@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: rows lose and gain a long column with short cells beside it
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/tables.rs
