@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell the formats of rules as not compared where the other version applies none
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_behind.rs
+touched: crates/alt-office/src/tests/cut_styles.rs
