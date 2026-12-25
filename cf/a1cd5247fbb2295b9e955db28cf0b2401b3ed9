@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: ask an id whether it is empty
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/slides_diff/objects.rs
