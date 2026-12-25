@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: diff a file kept by LFS as its pointer, and an empty one without the store
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/diff/worktree.rs
+touched: crates/alt-cli/tests/it/diff_between.rs
+touched: crates/alt-cli/tests/it/diff_between/as_stored.rs
