@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take only an opacity of exactly 100 % for none
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing/paint.rs
+touched: crates/alt-office-slides/src/tests/design_places.rs
