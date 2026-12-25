@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: pair shapes whose paint is not read for different reasons in the two files
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/binary_alike.rs
+touched: crates/alt-office-slides/src/shape_pair/paths.rs
+touched: crates/alt-office/src/tests/ppt_alike_left.rs
