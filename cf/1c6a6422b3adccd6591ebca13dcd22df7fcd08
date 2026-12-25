@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell no text formatting beside a cell that holds no text
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_behind.rs
+touched: crates/alt-office-sheet/tests/it/rich.rs
