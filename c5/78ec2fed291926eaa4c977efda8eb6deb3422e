@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: write three places of the tables of words the plain way
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/long_tables.rs
+touched: crates/alt-office-word/src/tests/table_rows.rs
+touched: crates/alt-office-word/src/word_table/headings.rs
