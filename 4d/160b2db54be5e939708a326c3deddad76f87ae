@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: take a tracked change for the same where two formats differ by the Z behind its date
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-legacy/src/doc/word95.rs
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office/src/tests/unread_across.rs
