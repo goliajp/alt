@@ -93,9 +93,10 @@ impl NativeRepo<'_> {
         }
         let ours =
             std::fs::canonicalize(self.store.alt_dir.parent().unwrap_or(&self.store.alt_dir))?;
-        // git names the store as it has it: from the default tree, by
+        // git names the store as it has it: run in the default tree, by
         // where it is in that tree
-        let ws_dir = match std::fs::canonicalize(&self.root).ok() == Some(ours.clone()) {
+        let run_in = std::env::current_dir().and_then(std::fs::canonicalize);
+        let ws_dir = match run_in.is_ok_and(|at| at.starts_with(&ours)) {
             true => Path::new(".alt/workspaces").join(name),
             false => std::fs::canonicalize(self.store.alt_dir.join("workspaces").join(name))?,
         };

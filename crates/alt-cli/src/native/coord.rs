@@ -33,8 +33,8 @@ impl Coord {
         &self.root
     }
 
-    /// Fails where the tree this workspace is registered at says that it
-    /// is another workspace's ([`ensure_own_tree`]).
+    /// Fails where the tree this workspace is registered at is another's
+    /// by now ([`ensure_own_tree`]).
     pub fn ensure_own_tree(&self, alt_dir: &Path) -> Res<()> {
         ensure_own_tree(alt_dir, &self.workspace, &self.root)
     }
@@ -127,35 +127,51 @@ pub fn resolve_own_tree(start: &Path, workspace: Option<&str>) -> Res<(PathBuf, 
 }
 
 /// Fails where the tree at `root`, registered for the workspace `name`
-/// of the repository whose control dir is `alt_dir`, says that it is
-/// another workspace's: what is there now is not to be read as this
-/// one's, nor written over. A tree that is gone or does not say whose it
-/// is is not refused here.
+/// of the repository whose control dir is `alt_dir`, is another's by now:
+/// what is there is not to be read as this one's, nor written over. It is
+/// where its `.alt` names another workspace, and where it has none but a
+/// `.git`, which no tree made for a workspace has. A tree that is gone or
+/// does not say whose it is is not refused here.
 pub(super) fn ensure_own_tree(alt_dir: &Path, name: &str, root: &Path) -> Res<()> {
     if name == DEFAULT_WORKSPACE {
         return Ok(());
     }
-    let marker = root.join(".alt");
-    let (repository, named) = if marker.is_dir() {
-        (root.to_owned(), DEFAULT_WORKSPACE.to_owned())
-    } else if let Ok(said) = parse_workspace_marker(&marker) {
-        said
-    } else {
-        return Ok(());
-    };
-    let theirs = repository.join(".alt");
-    let ours = theirs == alt_dir
-        || std::fs::canonicalize(&theirs).ok() == Some(std::fs::canonicalize(alt_dir)?);
-    if ours && named == name {
-        return Ok(());
-    }
     let quoted = |path: &Path| crate::prompt::quoted(&path.to_string_lossy());
+    let marker = root.join(".alt");
+    let said = match marker.is_dir() {
+        true => Some((root.to_owned(), DEFAULT_WORKSPACE.to_owned())),
+        false => parse_workspace_marker(&marker).ok(),
+    };
+    // whose it is, and how a removal of the workspace takes that
+    let refused = "run its removal, which refuses that tree and leaves it as it is";
+    let (whose, how) = match said {
+        Some((repository, named)) => {
+            let ours = is_same(&repository.join(".alt"), alt_dir);
+            if ours && named == name {
+                return Ok(());
+            }
+            let how = if !ours && registers(&repository, &named, root) {
+                "leave that tree as it is and run"
+            } else if named == name {
+                "move that tree away, then run"
+            } else {
+                refused
+            };
+            let repository = quoted(&repository);
+            let whose =
+                format!("it is the tree of workspace '{named}' of the repository at {repository}");
+            (whose, how)
+        }
+        None if root.join(".git").symlink_metadata().is_ok() => {
+            ("a git repository is there".to_owned(), refused)
+        }
+        None => return Ok(()),
+    };
     let why = format!(
-        "the tree at {} is not the tree of workspace '{name}' of this repository: it is the tree of workspace '{named}' of the repository at {}\n\
+        "the tree at {} is not the tree of workspace '{name}' of this repository: {whose}\n\
          hint: where the tree of '{name}' or this repository was moved, run: alt workspace repair <path of the tree now>\n\
-         hint: to drop the workspace instead, run: alt workspace remove '{name}'",
+         hint: to drop the workspace instead, {how}: alt workspace remove '{name}'",
         quoted(root),
-        quoted(&repository),
     );
     let refusal = crate::machine::Failure::refusal("workspace_unlinked", why);
     Err(crate::machine::Failure {
@@ -163,6 +179,21 @@ pub(super) fn ensure_own_tree(alt_dir: &Path, name: &str, root: &Path) -> Res<()
         ..refusal
     }
     .into())
+}
+
+/// Whether `a` and `b` are one directory, by whatever path each names it:
+/// a link, another mount of it, another spelling.
+fn is_same(a: &Path, b: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let at = |path: &Path| path.metadata().map(|m| (m.dev(), m.ino())).ok();
+    a == b || at(a).is_some_and(|a| at(b) == Some(a))
+}
+
+/// Whether the repository at `repository` keeps `tree` for its workspace
+/// `name`.
+fn registers(repository: &Path, name: &str, tree: &Path) -> bool {
+    let meta = repository.join(".alt/workspaces").join(name).join("meta");
+    std::fs::read_to_string(meta).is_ok_and(|kept| is_same(Path::new(kept.trim()), tree))
 }
 
 /// The branch checked out in the workspace a command run in `cwd` works

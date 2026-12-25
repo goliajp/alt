@@ -165,7 +165,10 @@ pub fn run_on_store<W: Write>(
         Command::Init(_) => Err("the daemon does not serve 'init'".into()),
         Command::Create { .. } => Err("the daemon does not serve 'create'".into()),
         Command::Fsck(args) => {
-            native::resolve_own_tree(cwd, cli.workspace.as_deref())?;
+            // the store is checked, wherever in the repository it is asked
+            if let Some(named) = cli.workspace.as_deref() {
+                native::resolve_own_tree(cwd, Some(named))?;
+            }
             crate::fsck::run(store, args, (cli, cwd, id), out)
         }
         c if is_native(c) => {
@@ -185,9 +188,9 @@ pub fn run_on_store<W: Write>(
 
 /// Where the native command `command` run in `cwd` works, refused where
 /// the tree of that workspace is another's. The commands that show or end
-/// such a registration run all the same: `list` reads no tree, and the two
-/// that write work from the default workspace, as a checkout cut short in
-/// this one would be finished in the tree of another.
+/// such a registration run all the same: `list` reads no tree, and the
+/// two that write work from the default workspace, as the lock of this
+/// one is refused.
 fn coord_for(command: &Command, cwd: &Path, named: Option<&str>) -> Res<native::Coord> {
     let (alt_dir, coord) = native::resolve_workspace(cwd, named)?;
     let own = coord.ensure_own_tree(&alt_dir);
