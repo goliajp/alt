@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: test
+summary: compare what a sheet has beside cut relationships, one condition at a time
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/moved_rows.rs
+touched: crates/alt-office-sheet/src/moved_rows/tests.rs
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-office-sheet/tests/it/unread_texts.rs
+touched: crates/alt-office/src/tests/cut_books.rs
+touched: crates/alt-office/src/tests/cut_books/kept.rs
+touched: crates/alt-office/src/tests/cut_objects.rs
+touched: crates/alt-office/src/tests/cut_objects/found.rs
