@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: refuse to export an object that is damaged in the store
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/damage_messages.rs
+touched: crates/alt-export/src/lib.rs
+touched: crates/alt-export/tests/it/damaged.rs
+touched: crates/alt-export/tests/it/main.rs
+touched: crates/alt-import/tests/it/corpus_bench.rs
+touched: crates/alt-odb/src/error.rs
+touched: crates/alt-odb/src/lib.rs
+touched: crates/alt-odb/src/odb/bulk.rs
+touched: crates/alt-store/src/blob.rs
+touched: crates/alt-store/src/bulk.rs
