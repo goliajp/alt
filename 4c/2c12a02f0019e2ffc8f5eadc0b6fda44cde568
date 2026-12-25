@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: compare no picture of a table that only one file has laid out
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_text.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/half_tables.rs
+touched: crates/alt-office-slides/src/slides_diff/image_inventory.rs
+touched: crates/alt-office-slides/src/slides_diff/shape_rows.rs
+touched: crates/alt-office-slides/src/slides_diff/slide_details.rs
+touched: crates/alt-office-slides/src/tests/picture_opacity.rs
+touched: crates/alt-office-slides/src/text_tables.rs
+touched: crates/alt-office/src/tests/mixed_tables_slide_apart.rs
