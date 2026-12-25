@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: compare the words of a long table column cell by cell
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/seq.rs
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/long_columns.rs
+touched: crates/alt-office-word/src/word_table.rs
+touched: crates/alt-office-word/src/word_table/columns.rs
+touched: crates/alt-office-word/src/word_table/long_columns.rs
