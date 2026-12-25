@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: list what a shape may be that was paired with another kind
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/left.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/left_lists.rs
