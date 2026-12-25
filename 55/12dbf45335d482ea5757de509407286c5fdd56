@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep both names of a side in a paragraph that has both
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/sides.rs
+touched: crates/alt-office-word/src/word_direction.rs
