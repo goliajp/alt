@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: tell the names of unknown vocabularies in an odp theme color or gradient apart
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom.rs
+touched: crates/alt-office-odf/src/dom/build.rs
+touched: crates/alt-office-odf/src/dom/items.rs
+touched: crates/alt-office-odf/src/dom/uris.rs
+touched: crates/alt-office-odf/src/odp_paint_spelled.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_parts.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_work.rs
