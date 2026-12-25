@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: say that colors are not resolved only of a part that one asks
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc/tests/relationships.rs
+touched: crates/alt-office-core/src/opc/unread.rs
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-slides/src/shapes/shared_themes.rs
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office-slides/src/shapes/themes.rs
+touched: crates/alt-office-slides/src/slides_diff/unfound.rs
+touched: crates/alt-office-slides/src/tests/late_colors.rs
