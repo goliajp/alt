@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: leave the outline out of a binary background that is not filled with its color
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/merged.rs
+touched: crates/alt-office/src/tests/ppt_cut_matrix.rs
