@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: copy a value once where it is short enough to be told whole
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/text/preview.rs
