@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: leave out the fields of an unread story beside a binary or OpenDocument text
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_fields/stories.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/unread_across.rs
