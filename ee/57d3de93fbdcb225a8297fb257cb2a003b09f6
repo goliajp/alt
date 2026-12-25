@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say which part the colors of an unused layout are not read from
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes/themes.rs
+touched: crates/alt-office-slides/src/tests/late_colors.rs
