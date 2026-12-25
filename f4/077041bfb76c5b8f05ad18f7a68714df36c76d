@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: find the last relationship of an id by halves wherever it is asked for
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc/beside.rs
+touched: crates/alt-office-core/src/opc/tests.rs
+touched: crates/alt-office-core/src/opc/tests/many_ids.rs
