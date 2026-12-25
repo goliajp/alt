@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: take an empty cell style for none only where all of it is the default
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/xls/looks.rs
+touched: crates/alt-office-odf/src/ods_look.rs
+touched: crates/alt-office-sheet/src/looks.rs
+touched: crates/alt-office-sheet/src/looks/plain.rs
+touched: crates/alt-office-sheet/src/sheet_cells.rs
+touched: crates/alt-office-sheet/src/sheet_formats.rs
+touched: crates/alt-office-sheet/tests/it/styles.rs
