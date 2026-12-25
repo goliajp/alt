@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: fix
+summary: do not compare the formats of a workbook whose styles may be behind cut relationships
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/cell.rs
+touched: crates/alt-office-sheet/src/grid.rs
+touched: crates/alt-office-sheet/src/grid_rows.rs
+touched: crates/alt-office-sheet/src/listing/conditional.rs
+touched: crates/alt-office-sheet/src/moved_rows.rs
+touched: crates/alt-office-sheet/src/rich_runs.rs
+touched: crates/alt-office-sheet/src/rich_runs/unstyled.rs
+touched: crates/alt-office-sheet/src/sheet/extract.rs
+touched: crates/alt-office-sheet/src/sheet_behind.rs
+touched: crates/alt-office-sheet/src/sheet_cells.rs
+touched: crates/alt-office-sheet/src/sheet_parts/conditional.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/src/sheet_read/cells.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/cut_styles.rs
+touched: crates/alt-office/src/tests/cut_tables.rs
