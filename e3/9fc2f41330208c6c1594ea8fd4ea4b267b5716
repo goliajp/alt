@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: keep the long vocabulary name with an entity that was used last beside short ones
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom/uris.rs
