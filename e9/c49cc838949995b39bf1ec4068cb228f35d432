@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: ask for a line for every change in the json of every format
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/said.rs
+touched: crates/alt-office/src/tests/said/marked.rs
+touched: crates/alt-office/src/tests/said/samples.rs
