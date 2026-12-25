@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: pair shapes without the color their fill comes to
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_pair/paint.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/paired_fills.rs
