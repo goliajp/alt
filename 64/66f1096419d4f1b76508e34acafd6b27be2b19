@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: give each condition of a field's value an input that shows it
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/fields.rs
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/field_conditions.rs
+touched: crates/alt-office-word/src/tests/field_results_nested.rs
+touched: crates/alt-office-word/src/tests/field_tables.rs
+touched: crates/alt-office/src/tests/review_fields.rs
