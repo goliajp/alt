@@ -55,11 +55,12 @@ fn a_tree_another_repository_has_now_is_left_and_the_others_are_repaired() {
         left(alt(&root, &one), "", not_ours);
         left(repair(&root), "", of_all);
 
-        // another tree was moved, and the repair runs in it
+        // another tree was moved, and is named
         let kept = &moved(&[kept.as_path()], "2")[0];
         let meta = root.join(".alt/workspaces/zz/meta");
         let repaired = format!("repair: meta incorrect: {}\n", meta.display());
-        left(repair(kept), &repaired, of_all);
+        let one = ["workspace", "repair", kept.to_str().unwrap()];
+        assert_eq!(fails(alt(&root, &one), 0), repaired);
         let listed = ok(alt(&root, &["workspace", "list", "--porcelain"]));
         let line = format!("worktree {}\n", kept.display());
         assert!(listed.contains(&line), "{listed}");

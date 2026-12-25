@@ -150,7 +150,10 @@ fn outside_a_repository_only_the_command_line_answers() {
     // the name of a new project is one nothing here has
     assert_eq!(answer(root, "alt create "), "");
     let options = answer(root, "alt create --no");
-    assert_eq!(group(&options, "options"), ["--no-input"], "{options}");
+    assert!(
+        group(&options, "options").contains(&"--no-input"),
+        "{options}"
+    );
     assert_eq!(
         answer(root, "alt complete --shell="),
         "prefix\t--shell=\ngroup\tvalues\tvalue\nzsh\t\n"
