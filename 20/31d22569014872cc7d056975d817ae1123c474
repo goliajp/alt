@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: read a name in the runs of a text box as in those of the body
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build/field_names.rs
+touched: crates/alt-office-word/src/tests/field_names.rs
+touched: crates/alt-office-word/src/word_end.rs
+touched: crates/alt-office-word/src/word_field_cases.rs
+touched: crates/alt-office-word/src/word_field_read.rs
+touched: crates/alt-office-word/src/word_parse.rs
+touched: crates/alt-office-word/src/word_start.rs
