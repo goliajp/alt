@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: ask a color map only for the colors that go through it
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design/colors.rs
+touched: crates/alt-office-slides/src/shapes/late.rs
+touched: crates/alt-office-slides/src/shapes/paint.rs
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office-slides/src/shapes/theme_parts.rs
+touched: crates/alt-office-slides/src/shapes/themes.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/late_colors.rs
+touched: crates/alt-office-slides/src/tests/late_maps.rs
+touched: crates/alt-office-slides/src/text/theme_colors.rs
