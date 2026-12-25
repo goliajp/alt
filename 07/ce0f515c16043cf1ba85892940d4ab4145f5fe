@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: who may not write the notes is told which rule allows it
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-cli/src/native/notes.rs
+touched: crates/alt-cli/src/policy.rs
+touched: crates/alt-cli/tests/it/made_notes/denied.rs
