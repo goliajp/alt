@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: keep paint a cut left uncertain from passing for that of an unread smartart
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_cut_smartart.rs
+touched: crates/alt-office-slides/src/shape_pair.rs
+touched: crates/alt-office-slides/src/shape_pair/smartart.rs
