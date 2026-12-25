@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: tell a changed theme override
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes/paint.rs
+touched: crates/alt-office-slides/src/shapes/sourced.rs
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office-slides/src/shapes/theme_parts.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/theme_overrides.rs
+touched: crates/alt-office-slides/src/tests/theme_slots.rs
