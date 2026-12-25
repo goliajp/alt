@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: name the rows that stay open beside an unread cell without work
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/table_diff/pairing_tests/examples.rs
