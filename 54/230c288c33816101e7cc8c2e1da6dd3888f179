@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: say that layouts of one name were not matched also when nothing of them was read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_cut_twins.rs
+touched: crates/alt-office-legacy/src/tests/ppt_unread_parts.rs
+touched: crates/alt-office-slides/src/design_diff.rs
