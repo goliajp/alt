@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: cover each space of xml in an odp theme color that can be read
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_theme_parts.rs
