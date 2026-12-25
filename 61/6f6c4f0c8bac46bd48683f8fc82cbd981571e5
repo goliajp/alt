@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell what the row of an odp object frame holds
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_object_paint.rs
