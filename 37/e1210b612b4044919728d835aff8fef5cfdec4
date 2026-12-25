@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: match no layouts or themes of one name by their order beside one that was not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_twins.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/counts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/parts.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/design_diff/alone.rs
+touched: crates/alt-office-slides/src/design_diff/pairs.rs
