@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell plain text colors the same beside a theme color
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/text_colors.rs
+touched: crates/alt-office-slides/src/text/theme_colors.rs
