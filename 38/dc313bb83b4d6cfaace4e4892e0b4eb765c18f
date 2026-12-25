@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: compare one row without a copy of it
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_cut_records.rs
+touched: crates/alt-office/src/tests/ppt_cut_runs.rs
