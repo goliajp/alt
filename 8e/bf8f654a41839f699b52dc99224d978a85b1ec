@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: an alt run by a filter or an editor is refused where it would wait for its caller
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/locked.rs
+touched: crates/alt-cli/src/native/bisect/run.rs
+touched: crates/alt-cli/src/native/convert/shell.rs
+touched: crates/alt-cli/src/native/rebase/plan.rs
+touched: crates/alt-cli/src/native/recovery/held.rs
+touched: crates/alt-cli/src/native/sequence_editor.rs
+touched: crates/alt-cli/tests/it/made_notes/filtered.rs
