@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: do not ask twice for the group of a painted shape
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_pair/paint.rs
