@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: ask a daemon of the last release what it is in a frame it can refuse
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta.rs
