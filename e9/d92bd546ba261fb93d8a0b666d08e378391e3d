@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell pictures that are not read by what else is, and order shapes in both directions
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_alike_ways/half_read.rs
