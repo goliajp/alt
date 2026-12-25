@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: name the two rows of a pair that a cell not read makes doubtful
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/lines.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/lines_left.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/rows_left.rs
