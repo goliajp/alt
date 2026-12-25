@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: compare the end of a long vocabulary name before the whole of it
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom/uris.rs
