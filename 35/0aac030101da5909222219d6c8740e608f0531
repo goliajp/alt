@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: read an odf file with more vocabularies than a name has room to number
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom.rs
+touched: crates/alt-office-odf/src/dom/build.rs
+touched: crates/alt-office-odf/src/dom/uris.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_parts.rs
