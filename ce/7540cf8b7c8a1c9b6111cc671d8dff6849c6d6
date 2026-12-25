@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: fix
+summary: say that an entry of the contents has no text, and what its page is
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-odf/src/tests/fields.rs
+touched: crates/alt-office-word/src/tests/contents_entries.rs
+touched: crates/alt-office-word/src/word_contents.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-web/src/office/tests.rs
+touched: crates/alt-web/src/office/tests/word_contents.rs
+touched: crates/alt-web/src/office/word_notes.rs
+touched: frontend/src/components/WordDocDiff.tsx
+touched: frontend/src/components/WordFieldChanges.tsx
+touched: frontend/src/components/contentsEntry.ts
+touched: frontend/src/lib/office.ts
+touched: frontend/tests/WordNotes.test.tsx
