@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: fix
+summary: tell why each version could not be read where neither could
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet/extract.rs
+touched: crates/alt-office/src/damage.rs
+touched: crates/alt-office/src/legacy.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/odf.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/both_unread.rs
+touched: crates/alt-office/src/tests/refused_members.rs
+touched: crates/alt-office/src/unread.rs
+touched: crates/alt-office/src/view.rs
+touched: crates/alt-web/src/office/mod.rs
+touched: crates/alt-web/src/office/tests/sheet.rs
+touched: crates/alt-web/src/office/tests/slides.rs
+touched: crates/alt-web/src/office/tests/word.rs
