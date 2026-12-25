@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: what a note hands on to another commit is a module of its own
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/meta.rs
+touched: crates/alt-cli/src/meta/carry.rs
