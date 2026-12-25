@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: refactor
+summary: share the tables of shapes that are painted alike and count each once
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/source_meter.rs
+touched: crates/alt-office-legacy/src/ppt/sources/table.rs
+touched: crates/alt-office-legacy/src/ppt/sources/table/shared.rs
+touched: crates/alt-office-legacy/src/ppt/sources/table/tests.rs
+touched: crates/alt-office-legacy/src/ppt/sources/table/tests/shared.rs
+touched: crates/alt-office-legacy/src/ppt/sources/table/value.rs
+touched: crates/alt-office-legacy/src/tests/limits.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_shared.rs
+touched: crates/alt-office-slides/src/paint_table.rs
+touched: crates/alt-office-slides/src/paint_table/held.rs
