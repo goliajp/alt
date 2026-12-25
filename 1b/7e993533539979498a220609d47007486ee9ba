@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: fix
+summary: read the colors of a deck without a second pass over what it needs
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/zip.rs
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design/colors.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/shapes/late.rs
+touched: crates/alt-office-slides/src/shapes/main_parts.rs
+touched: crates/alt-office-slides/src/shapes/paint.rs
+touched: crates/alt-office-slides/src/shapes/read.rs
+touched: crates/alt-office-slides/src/shapes/shared_themes.rs
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office-slides/src/shapes/theme_parts.rs
+touched: crates/alt-office-slides/src/shapes/themes.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides/notes.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/late_colors.rs
+touched: crates/alt-office-slides/src/tests/notes_colors.rs
+touched: crates/alt-office-slides/src/tests/sources_once.rs
+touched: crates/alt-office-slides/src/tests/theme_overrides.rs
