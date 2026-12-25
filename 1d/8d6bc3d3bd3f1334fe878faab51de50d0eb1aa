@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: say that a name and its vocabulary are not there twice
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_paint_spelled.rs
