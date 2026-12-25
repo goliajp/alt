@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: keep the last color of a theme slot written twice
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes/shared_themes.rs
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office-slides/src/shapes/theme_parts.rs
+touched: crates/alt-office-slides/src/tests/slot_kinds.rs
+touched: crates/alt-office-slides/src/tests/themes_across.rs
