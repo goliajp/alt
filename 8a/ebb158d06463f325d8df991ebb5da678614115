@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: keep freeforms without a place that say something else apart
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/freeform.rs
