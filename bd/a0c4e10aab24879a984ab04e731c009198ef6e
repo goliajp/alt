@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: name nothing as unknown of a binary fill that is switched off
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/merged.rs
+touched: crates/alt-office/src/tests/ppt_cut_table.rs
