@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: hold an animation in no more than its fee was
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/mem.rs
+touched: crates/alt-office-legacy/src/ppt/timing.rs
+touched: crates/alt-office-legacy/src/tests/ppt_timing.rs
+touched: crates/alt-office-odf/src/odp_timing.rs
+touched: crates/alt-office-odf/src/tests/slides.rs
+touched: crates/alt-office-slides/src/timing.rs
