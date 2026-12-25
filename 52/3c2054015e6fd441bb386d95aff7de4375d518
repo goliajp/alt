@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: list the widths and dashes of binary outlines that are cut off with what tells them apart
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/binary_alike.rs
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
