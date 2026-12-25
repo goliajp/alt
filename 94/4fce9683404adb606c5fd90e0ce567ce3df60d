@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: refactor
+summary: move the sources of paint into a file of their own
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/shapes/model.rs
+touched: crates/alt-office-slides/src/shapes/paint.rs
+touched: crates/alt-office-slides/src/shapes/sourced.rs
+touched: crates/alt-office-slides/src/shapes/sources/resolve.rs
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office-slides/src/shapes/theme_parts.rs
