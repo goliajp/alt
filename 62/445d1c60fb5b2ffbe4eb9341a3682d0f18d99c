@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the places of empty texts in a set, whatever order a sheet writes them in
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/blank_texts.rs
+touched: crates/alt-office-sheet/src/sheet_read/cells.rs
