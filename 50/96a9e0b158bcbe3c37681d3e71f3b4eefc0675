@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: add damaged parts and files again and check the store
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/gc_decomposed.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/readd_damaged.rs
+touched: crates/alt-store/tests/it/main.rs
+touched: crates/alt-store/tests/it/restore.rs
+touched: crates/alt-store/tests/it/restore_groups.rs
