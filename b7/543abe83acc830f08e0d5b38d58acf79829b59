@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: compare solid fills by their effective color
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_paint.rs
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office-slides/src/paint.rs
+touched: crates/alt-office-slides/src/shape_paint.rs
+touched: crates/alt-office-slides/src/shape_pair/paint.rs
+touched: crates/alt-office-slides/src/shape_pair/paths.rs
+touched: crates/alt-office-slides/src/shapes/model.rs
+touched: crates/alt-office-slides/src/shapes/paint.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/solid_fills.rs
+touched: crates/alt-office/src/tests/left_unread.rs
+touched: crates/alt-office/src/tests/mixed_refs_rules.rs
