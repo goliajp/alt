@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: apply the rule for field results to text documents
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_text.rs
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-odf/src/odt_fields.rs
+touched: crates/alt-office-odf/src/tests/fields.rs
+touched: crates/alt-office-odf/src/text.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_field_read.rs
+touched: crates/alt-office-word/src/word_field_settle.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/review_fields.rs
