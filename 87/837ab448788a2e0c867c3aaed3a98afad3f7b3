@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: list the other changes of a master beside many colors
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design/changes.rs
+touched: crates/alt-office-slides/src/design/flatten.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/tests/design_colors.rs
