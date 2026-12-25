@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: keep a sound record of a chunk when compacting
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/index/boot.rs
+touched: crates/alt-store/src/index/records.rs
+touched: crates/alt-store/src/kept.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-store/tests/it/compact_damaged.rs
+touched: crates/alt-store/tests/it/main.rs
