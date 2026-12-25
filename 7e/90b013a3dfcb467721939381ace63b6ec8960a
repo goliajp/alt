@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect a field that is no longer inside another to be two changes
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/field_alignment.rs
