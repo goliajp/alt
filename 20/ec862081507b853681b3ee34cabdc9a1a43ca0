@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the note on the kill points stands at the module it is of
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/main.rs
