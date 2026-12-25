@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: take a connector beside a shape with an inside for one that is not filled
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/paint_table/compare.rs
+touched: crates/alt-office-slides/src/paint_table/tests/compare.rs
+touched: crates/alt-office-slides/src/paint_table/tests/text.rs
+touched: crates/alt-office-slides/src/paint_table/tests/uses.rs
+touched: crates/alt-office-slides/src/paint_table/text.rs
