@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: tell the conditions an odp theme color is read and paired under
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_master_backgrounds.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_changes.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_conditions.rs
