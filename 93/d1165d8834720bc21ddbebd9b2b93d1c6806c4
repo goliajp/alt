@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: charge of a repeated comment only its author, date and paragraphs
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odt_parts.rs
+touched: crates/alt-office-odf/src/odt_reads.rs
+touched: crates/alt-office-odf/src/tests/copied.rs
