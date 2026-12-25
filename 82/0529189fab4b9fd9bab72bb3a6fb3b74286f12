@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fixup
+summary: fix: resolve theme colors
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/cut_colors.rs
