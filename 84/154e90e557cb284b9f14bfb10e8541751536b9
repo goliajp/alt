@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: ask nothing of the other part for one that is not drawn
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/past_cut.rs
+touched: crates/alt-office/src/tests/ppt_cut_wanted.rs
