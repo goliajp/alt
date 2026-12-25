@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: compare what is left of two cut decks alone where the opacity has a row of its own
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-legacy/src/ppt/sources_props.rs
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/uniform_paint.rs
+touched: crates/alt-office/src/tests/ppt_cut_parts.rs
+touched: crates/alt-office/src/tests/ppt_opaque_records.rs
+touched: crates/alt-office/src/tests/ppt_short_records.rs
