@@ -100,3 +100,22 @@ pub fn placed(pair: &Pair, said: &str) -> String {
         .replace(".alt", ".git")
         .replace("../alt", "../git")
 }
+
+/// The place of `tree`, a workspace of the alt repository of `pair`, given
+/// to the workspace `named` of another repository, with a new file staged
+/// in it; the other repository.
+pub fn given_to_another(pair: &Pair, tree: &std::path::Path, named: &str) -> std::path::PathBuf {
+    let scene = std::fs::canonicalize(pair.alt.parent().unwrap()).unwrap();
+    std::fs::remove_dir_all(tree).unwrap();
+    ok(crate::like_git::alt(
+        &scene,
+        &["clone", "-q", "alt", "other"],
+    ));
+    let other = scene.join("other");
+    ok(crate::like_git::alt(&other, &["branch", "x"]));
+    let add = ["workspace", "add", named, tree.to_str().unwrap(), "x"];
+    ok(crate::like_git::alt(&other, &add));
+    std::fs::write(tree.join("new"), "new\n").unwrap();
+    ok(crate::like_git::alt(tree, &["add", "new"]));
+    other
+}

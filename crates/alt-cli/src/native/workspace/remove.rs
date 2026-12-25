@@ -98,7 +98,14 @@ impl NativeRepo<'_> {
         match std::fs::canonicalize(&root) {
             Ok(root) if named == name && root == ours => Ok(None),
             Ok(root) if named == name && root.join(".alt/workspaces").join(name).is_dir() => {
-                kept(back())
+                let theirs = Self::recorded_tree(&root.join(".alt/workspaces").join(name));
+                match theirs
+                    .is_ok_and(|there| std::fs::canonicalize(tree).is_ok_and(|t| t == there))
+                {
+                    // the other repository has the tree for its own
+                    true => other(back()),
+                    false => kept(back()),
+                }
             }
             _ if named == name => kept(format!("'{shown}' is not a .alt file, error code 7")),
             _ => other(back()),

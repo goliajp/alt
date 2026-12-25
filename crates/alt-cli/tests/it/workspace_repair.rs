@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 use crate::like_git::{alt, fails, git, ok, told};
 use crate::twin::{history, second_tree};
 
+mod left;
+
 /// Each directory of `old` moved beside where it was, its name ending in
 /// `suffix`; the new places in full.
 fn moved(old: &[&Path], suffix: &str) -> Vec<PathBuf> {
@@ -199,69 +201,6 @@ fn repair_with_a_path_only_relinks_the_named_workspace() {
         0,
     );
     ok(alt(&unselected, &["status"]));
-}
-
-/// The path of a workspace was given to a workspace of another
-/// repository, of the same name or not: a repair leaves that tree as it
-/// is, says so and ends with 1, and sets the other workspaces right.
-#[test]
-fn a_tree_another_repository_has_now_is_left_and_the_others_are_repaired() {
-    for named in ["wt", "theirs"] {
-        let pair = history();
-        let (taken, _) = second_tree(&pair);
-        let scene = std::fs::canonicalize(pair.alt.parent().unwrap()).unwrap();
-        // named to come after the taken one where all are repaired
-        let kept = scene.join("zz");
-        let add = ["workspace", "add", "zz", kept.to_str().unwrap()];
-        ok(alt(&pair.alt, &add));
-        std::fs::remove_dir_all(&taken).unwrap();
-        ok(alt(&scene, &["clone", "-q", "alt", "other"]));
-        let other = scene.join("other");
-        ok(alt(&other, &["branch", "x"]));
-        let add = ["workspace", "add", named, taken.to_str().unwrap(), "x"];
-        ok(alt(&other, &add));
-        let taken = std::fs::canonicalize(&taken).unwrap();
-        std::fs::write(taken.join("new"), "new\n").unwrap();
-        ok(alt(&taken, &["add", "new"]));
-        let marker = taken.join(".alt");
-        let before = std::fs::read(&marker).unwrap();
-        let left = |said: String, repaired: &str, why: &str| {
-            let refused = format!("error: .alt file {why}: {}\n", marker.display());
-            let (said, mut lines) = (told(&said), [refused.as_str(), repaired]);
-            lines.sort_by_key(|line| said.find(line));
-            assert_eq!(said, lines.concat());
-            assert_eq!(std::fs::read(&marker).unwrap(), before);
-            assert_eq!(ok(alt(&taken, &["status", "-s"])), "A  new\n");
-            assert_eq!(ok(alt(&other, &["status", "-s"])), "");
-        };
-        let not_ours = "does not belong to this workspace";
-        let of_all = match named {
-            "wt" => not_ours,
-            _ => "names a different workspace",
-        };
-        let root = std::fs::canonicalize(&pair.alt).unwrap();
-        let repair = |at: &Path| fails(alt(at, &["workspace", "repair"]), 1);
-        let one = ["workspace", "repair", taken.to_str().unwrap()];
-        left(fails(alt(&root, &one), 1), "", not_ours);
-        left(repair(&root), "", of_all);
-
-        // another tree was moved, and the repair runs in it
-        let kept = &moved(&[kept.as_path()], "2")[0];
-        let meta = root.join(".alt/workspaces/zz/meta");
-        let repaired = format!("repair: meta incorrect: {}\n", meta.display());
-        left(repair(kept), &repaired, of_all);
-        let listed = ok(alt(&root, &["workspace", "list", "--porcelain"]));
-        let line = format!("worktree {}\n", kept.display());
-        assert!(listed.contains(&line), "{listed}");
-        ok(alt(kept, &["status"]));
-
-        // the repository was moved, and the repair runs there
-        let root = &moved(&[root.as_path()], ".moved")[0];
-        let repaired = format!("repair: .alt file broken: {}\n", kept.display());
-        left(repair(root), &repaired, of_all);
-        ok(alt(kept, &["status"]));
-        left(repair(root), "", of_all);
-    }
 }
 
 #[test]

@@ -241,6 +241,37 @@ fn what_stands_where_the_tree_was_is_never_removed() {
     }
 }
 
+/// The tree is a workspace of another repository now, of the same name
+/// or not: the workspace is let go, and the tree keeps every byte.
+#[test]
+fn a_tree_another_repository_has_now_is_kept_and_the_workspace_let_go() {
+    for (named, force) in [
+        ("wt", false),
+        ("wt", true),
+        ("theirs", false),
+        ("theirs", true),
+    ] {
+        let pair = history();
+        let (tree, _) = second_tree(&pair);
+        let other = crate::twin::given_to_another(&pair, &tree, named);
+        let marker = std::fs::read(tree.join(".alt")).unwrap();
+        let mut args = vec!["workspace", "remove"];
+        args.extend(force.then_some("--force"));
+        args.push("wt");
+        let said = fails(alt(&pair.alt, &args), 128);
+        assert!(told(&said).contains("does not point back to"), "{said}");
+        assert_eq!(std::fs::read(tree.join(".alt")).unwrap(), marker);
+        assert_eq!(std::fs::read(tree.join("new")).unwrap(), b"new\n");
+        assert_eq!(ok(alt(&tree, &["status", "-s"])), "A  new\n");
+        let listed = ok(alt(&other, &["workspace", "list"]));
+        assert_eq!(listed.lines().count(), 2, "{listed}");
+        let listed = ok(alt(&pair.alt, &["workspace", "list"]));
+        assert_eq!(listed.lines().count(), 1, "{listed}");
+        assert!(!pair.alt.join(".alt/workspaces/wt").exists());
+        assert_eq!(fails(alt(&pair.alt, &["workspace", "repair"]), 0), "");
+    }
+}
+
 /// Run in a tree that was removed under the shell, both fail to read
 /// where they are, in the same words; run in the tree itself, both
 /// remove it.
