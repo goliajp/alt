@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: leave empty paragraphs out of the entries of the table of contents
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-odf/src/tests/text.rs
+touched: crates/alt-office-word/src/tests/contents_entries.rs
+touched: crates/alt-office-word/src/tests/field_review.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_contents.rs
+touched: crates/alt-office-word/src/word_end.rs
