@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: look at a bounded number of tracked changes of a cell for each paragraph
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word_alone.rs
