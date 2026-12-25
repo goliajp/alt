@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: charge the name of a list only where a repeated cell copies it
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odt_lists.rs
+touched: crates/alt-office-odf/src/tests/copied.rs
