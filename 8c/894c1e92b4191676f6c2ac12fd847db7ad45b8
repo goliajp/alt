@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: chore
+summary: box the body told for a version that was not read, and tidy three tests
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/odf.rs
+touched: crates/alt-office/src/tests/cut_boxes.rs
+touched: crates/alt-office/src/tests/said/marked.rs
+touched: crates/alt-office/src/tests/unread_placeless.rs
+touched: crates/alt-office/src/unread.rs
