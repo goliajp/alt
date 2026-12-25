@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a chart whose workbook was not found may differ
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/cut_links.rs
