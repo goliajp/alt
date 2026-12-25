@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: tell a paragraph that left the only list and an empty row that was moved down
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/cut_books.rs
+touched: crates/alt-office/src/tests/cut_marks.rs
