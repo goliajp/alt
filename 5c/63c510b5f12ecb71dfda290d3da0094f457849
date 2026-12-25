@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: copy and charge the name of a character style once a span
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/copied.rs
+touched: crates/alt-office-odf/src/text.rs
