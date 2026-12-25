@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: keep the rows that are known in place between texts that were not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/grid.rs
+touched: crates/alt-office-sheet/src/grid_rows.rs
+touched: crates/alt-office/src/tests/cut_books.rs
