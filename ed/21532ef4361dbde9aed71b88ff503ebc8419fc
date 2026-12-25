@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: follow the master a short slide atom names where only its flags are not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources_page.rs
+touched: crates/alt-office-legacy/src/ppt/sources_page/projection.rs
+touched: crates/alt-office/src/tests/ppt_cut_layers.rs
+touched: crates/alt-office/src/tests/ppt_cut_masters.rs
