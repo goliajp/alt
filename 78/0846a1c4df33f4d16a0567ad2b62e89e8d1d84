@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: put the names of two vocabularies in order as they are told and as they are
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_paint_spelled.rs
+touched: crates/alt-office-odf/src/odp_paint_theme.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_parts.rs
