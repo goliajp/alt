@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: keep no room for more shapes in a slide that is read
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp.rs
