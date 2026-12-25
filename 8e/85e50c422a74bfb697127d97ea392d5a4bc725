@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: keep a comment on a part that was left out as damaged
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word_comments.rs
+touched: crates/alt-office-word/src/word_lost.rs
+touched: crates/alt-office-word/src/word_sections.rs
+touched: crates/alt-office/src/tests/cut_words/pages.rs
