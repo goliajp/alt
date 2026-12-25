@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: compare an opendocument gradient with a uniform opacity with those of the other formats
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_paint.rs
+touched: crates/alt-office-slides/src/odf_paint/resources.rs
+touched: crates/alt-office/src/tests/mixed_slides.rs
+touched: crates/alt-office/src/tests/ppt_beside_gradient.rs
