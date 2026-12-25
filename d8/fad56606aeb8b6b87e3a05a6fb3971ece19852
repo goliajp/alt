@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: hold what is asked once and drop what no file asks
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_pair/paint.rs
+touched: crates/alt-office-slides/src/shapes/paint.rs
+touched: crates/alt-office-slides/src/shapes/themes.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/notes_colors.rs
+touched: crates/alt-office-slides/src/tests/paired_fills.rs
+touched: crates/alt-office-slides/src/tests/shared_ways.rs
+touched: crates/alt-office-slides/src/tests/sources_once.rs
+touched: crates/alt-office-slides/src/tests/themes_across.rs
