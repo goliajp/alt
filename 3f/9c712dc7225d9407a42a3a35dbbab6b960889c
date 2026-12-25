@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: move the words for the parts of a cell style into a file of their own
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/looks.rs
+touched: crates/alt-office-sheet/src/looks/words.rs
