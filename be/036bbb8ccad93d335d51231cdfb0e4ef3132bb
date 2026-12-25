@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: say that list labels are not compared where one version alone is numbered
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word_lost.rs
