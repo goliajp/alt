@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: tell the pictures after a table that is not compared
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/slides_diff/half_tables.rs
+touched: crates/alt-office/src/tests/mixed_tables_slide_apart.rs
