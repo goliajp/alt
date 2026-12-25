@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: write the parts of a definition straight into its text and its key
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_paint_names.rs
+touched: crates/alt-office-odf/src/odp_paint_spelled.rs
