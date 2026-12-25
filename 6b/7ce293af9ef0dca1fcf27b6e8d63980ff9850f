@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: let a workspace go where another repository has its tree, and say what a repair changed in a tree
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/workspace/remove.rs
+touched: crates/alt-cli/src/native/workspace/repair.rs
+touched: crates/alt-cli/tests/it/workspace_remove.rs
+touched: crates/alt-cli/tests/it/workspace_repair.rs
+touched: crates/alt-cli/tests/it/workspace_repair/left.rs
