@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: fix
+summary: name the outline color, width and dash that no layer writes as the defaults
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-legacy/src/ppt/sources/paint.rs
+touched: crates/alt-office-legacy/src/ppt/sources/past_cut.rs
+touched: crates/alt-office-legacy/src/ppt/sources/stroke.rs
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office-slides/src/recorded/group/usual.rs
+touched: crates/alt-office-slides/src/uniform_paint.rs
+touched: crates/alt-office/src/tests/ppt_beside.rs
+touched: crates/alt-office/src/tests/ppt_beside_stroke.rs
+touched: crates/alt-office/src/tests/ppt_cut_chains.rs
+touched: crates/alt-office/src/tests/ppt_cut_matrix.rs
+touched: crates/alt-office/src/tests/ppt_cut_records.rs
+touched: crates/alt-office/src/tests/ppt_cut_strokes.rs
+touched: crates/alt-office/src/tests/ppt_dash_data.rs
+touched: crates/alt-office/src/tests/ppt_master_edits.rs
