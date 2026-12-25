@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: ask once whether a field shows its instruction, when it ends
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/build/fields.rs
+touched: crates/alt-office-legacy/src/doc/build/unclosed.rs
+touched: crates/alt-office-legacy/src/tests/doc_fields.rs
+touched: crates/alt-office-word/src/tests/field_conditions.rs
+touched: crates/alt-office-word/src/word_field_read.rs
+touched: crates/alt-office-word/src/word_field_value.rs
