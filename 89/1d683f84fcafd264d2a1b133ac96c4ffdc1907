@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: docs
+summary: the first write of an upgraded repository cannot be undone
+author-type: human
+author: doracawl
+touched: crates/alt-refs/src/format.rs
+touched: docs/internal-install.md
+touched: docs/recovery.md
