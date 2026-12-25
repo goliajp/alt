@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: tell a usual value in front of another cut of a binary deck from one that is left out
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/gradient.rs
+touched: crates/alt-office-legacy/src/ppt/sources/past_cut.rs
+touched: crates/alt-office/src/tests/ppt_cut_wanted.rs
