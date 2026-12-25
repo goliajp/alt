@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: read an alignment of a text document as it is written
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/fmt_para.rs
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-odf/src/tests/direction.rs
