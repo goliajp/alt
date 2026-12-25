@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell a width that is no length as it is written
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes/unread.rs
