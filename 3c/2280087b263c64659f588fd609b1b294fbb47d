@@ -1,0 +1,22 @@
+schema: alt-meta/1
+type: fix
+summary: name a field with its tracked changes accepted and rejected
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/Cargo.toml
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/build/field_names.rs
+touched: crates/alt-office-legacy/src/doc/build/fields.rs
+touched: crates/alt-office-legacy/src/doc/build/unclosed.rs
+touched: crates/alt-office-legacy/src/doc/build/value_cells.rs
+touched: crates/alt-office-legacy/src/doc/props.rs
+touched: crates/alt-office-word/Cargo.toml
+touched: crates/alt-office-word/src/lib.rs
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/field_conditions.rs
+touched: crates/alt-office-word/src/tests/field_names.rs
+touched: crates/alt-office-word/src/word_field_cases.rs
+touched: crates/alt-office-word/src/word_field_name.rs
+touched: crates/alt-office-word/src/word_field_read.rs
+touched: crates/alt-office-word/src/word_field_value.rs
+touched: crates/alt-office-word/src/word_start.rs
