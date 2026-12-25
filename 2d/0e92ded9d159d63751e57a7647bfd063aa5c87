@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: guard each condition on a record that is cut off
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_cut_masters.rs
+touched: crates/alt-office/src/tests/ppt_cut_parts.rs
+touched: crates/alt-office/src/tests/ppt_cut_pictures.rs
+touched: crates/alt-office/src/tests/ppt_cut_records.rs
+touched: crates/alt-office/src/tests/ppt_cut_text.rs
