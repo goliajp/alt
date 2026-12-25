@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: read a shape outside any paragraph, and leave out blocks among list items and in a frame
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/copied_text.rs
