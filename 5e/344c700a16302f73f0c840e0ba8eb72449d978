@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: read relationships that share an id by target, type and limit
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc/tests.rs
+touched: crates/alt-office-core/src/opc/tests/repeats.rs
