@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: let go of the store after a commit that a rebase finds nothing left of
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/rebase/steps.rs
