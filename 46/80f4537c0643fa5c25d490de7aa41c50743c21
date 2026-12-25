@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: do not take a picture for removed where its image was not found
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_embed.rs
+touched: crates/alt-office-word/src/word_lost.rs
+touched: crates/alt-office-word/src/word_parse.rs
+touched: crates/alt-office-word/src/word_picture_changes.rs
+touched: crates/alt-office-word/src/word_sections.rs
+touched: crates/alt-office/src/tests/cut_marks.rs
