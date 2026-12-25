@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: give the place of a vocabulary name without a closure
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom/uris.rs
