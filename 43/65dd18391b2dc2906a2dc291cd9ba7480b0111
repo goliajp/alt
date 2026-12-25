@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give the shared layout of two masters its own master
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/design.rs
