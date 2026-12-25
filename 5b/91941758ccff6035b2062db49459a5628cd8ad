@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: tell the date of a comment that differs in nothing else
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/threads.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-office-word/src/word_render/metadata.rs
