@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: feat
+summary: tell which field results are one number, numbering or date
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/lib.rs
+touched: crates/alt-office-word/src/word_field_value.rs
+touched: crates/alt-office-word/src/word_field_value/date.rs
+touched: crates/alt-office-word/src/word_field_value/tests.rs
