@@ -8,6 +8,7 @@ use crate::like_git::{alt, fails, git, ok, told};
 use crate::twin::{history, second_tree};
 
 mod left;
+mod whose;
 
 /// Each directory of `old` moved beside where it was, its name ending in
 /// `suffix`; the new places in full.

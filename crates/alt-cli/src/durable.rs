@@ -60,6 +60,20 @@ pub fn write(path: impl AsRef<Path>, bytes: impl AsRef<[u8]>) -> io::Result<()> 
     sync_parents(path)
 }
 
+/// [`write`] of a file that is not there: `false`, and nothing done, where
+/// something is at `path`.
+pub fn write_new(path: &Path, bytes: &[u8]) -> io::Result<bool> {
+    let parent = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
+    let mut tmp = alt_os::temp::NamedTempFile::new_in(parent)?;
+    tmp.write_all(bytes)?;
+    sync(tmp.as_file())?;
+    match tmp.persist_noclobber(path) {
+        Ok(_) => sync_parents(path).map(|()| true),
+        Err(e) if e.error.kind() == io::ErrorKind::AlreadyExists => Ok(false),
+        Err(e) => Err(e.error),
+    }
+}
+
 /// Puts `bytes` at `path` in one step, making the directory it is in where
 /// that is missing, and syncs the file, that directory and the two above
 /// it: state of a workspace or of the recovery of one, whose directories

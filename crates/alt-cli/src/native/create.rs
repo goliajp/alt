@@ -82,6 +82,12 @@ fn publish(parent: &Path, destination: &Path) -> Res<()> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
         Err(error) => return Err(error.into()),
     }
+    make(parent, destination)
+}
+
+/// Makes the project beside `destination` and moves it there whole, where
+/// nothing came there meanwhile.
+fn make(parent: &Path, destination: &Path) -> Res<()> {
     let staging = alt_os::temp::Builder::new()
         .prefix(".alt-create-")
         .owner_only()
@@ -118,6 +124,18 @@ mod tests {
                 .count(),
             0,
         );
+    }
+
+    #[test]
+    fn a_directory_that_came_meanwhile_is_not_replaced() {
+        let parent = alt_os::temp::tempdir().unwrap();
+        let taken = parent.path().join("taken");
+        std::fs::create_dir(&taken).unwrap();
+        let refused = make(parent.path(), &taken).unwrap_err();
+        let refused = refused.downcast_ref::<io::Error>().unwrap();
+        assert_eq!(refused.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read_dir(&taken).unwrap().count(), 0);
+        assert_eq!(std::fs::read_dir(parent.path()).unwrap().count(), 1);
     }
 
     #[test]

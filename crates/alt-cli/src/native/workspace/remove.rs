@@ -210,7 +210,11 @@ impl NativeRepo<'_> {
         let Removed { name, left } = self.remove_workspace(given, force)?;
         if json {
             use crate::json::Json;
-            crate::json::emit(out, vec![("removed", Json::str(&name))])?;
+            let mut said = vec![("removed", Json::str(&name))];
+            if let Some(tree) = left {
+                said.push(("left", Json::str(tree.to_string_lossy().as_bytes())));
+            }
+            crate::json::emit(out, said)?;
         } else if let Some(tree) = left {
             writeln!(
                 out,

@@ -9,7 +9,7 @@ use crate::like_git::{alt, fails, git, ok, told};
 use crate::twin::{given_to_another, history, second_tree};
 
 /// What a repair says there is to do about a tree that is another's.
-const LET_GO: &str = "hint: to drop the workspace, run its removal, which refuses this tree and leaves it as it is: alt workspace remove 'wt'\n";
+pub(super) const LET_GO: &str = "hint: to drop the workspace, run its removal, which refuses this tree and leaves it as it is: alt workspace remove 'wt'\n";
 /// The same where the other repository has the tree on record.
 const LET_GO_THEIRS: &str =
     "hint: to drop the workspace and leave this tree as it is, run: alt workspace remove 'wt'\n";

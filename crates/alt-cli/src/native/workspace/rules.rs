@@ -70,10 +70,14 @@ fn workspace_of(head: &str) -> &str {
 /// directory holding the real `.alt`), line 2 is the workspace name.
 pub(in crate::native) fn parse_workspace_marker(path: &Path) -> Res<(PathBuf, String)> {
     let content = std::fs::read_to_string(path)?;
+    marker_of(&content).ok_or_else(|| "malformed .alt workspace marker".into())
+}
+
+/// The repository and the workspace a marker with `content` names.
+pub(super) fn marker_of(content: &str) -> Option<(PathBuf, String)> {
     let mut lines = content.lines();
-    let repo_root = lines.next().ok_or("malformed .alt workspace marker")?;
-    let name = lines.next().ok_or("malformed .alt workspace marker")?;
-    Ok((PathBuf::from(repo_root), name.to_owned()))
+    let (root, name) = (lines.next()?, lines.next()?);
+    Some((PathBuf::from(root), name.to_owned()))
 }
 
 /// A workspace name: a single path segment (it becomes part of the ref name

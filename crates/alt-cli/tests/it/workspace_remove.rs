@@ -280,6 +280,26 @@ fn a_tree_another_repository_has_now_is_kept_and_the_workspace_let_go() {
     }
 }
 
+#[test]
+fn the_tree_left_to_another_repository_is_in_the_json_result() {
+    let pair = history();
+    let (tree, _) = second_tree(&pair);
+    crate::twin::given_to_another(&pair, &tree, "wt");
+    let at = std::fs::read_to_string(pair.alt.join(".alt/workspaces/wt/meta")).unwrap();
+    let removed = |name| {
+        let said = ok(alt(&pair.alt, &["workspace", "remove", name, "--json"]));
+        alt_json::from_slice::<alt_json::Value>(said.as_bytes()).unwrap()
+    };
+    let said = removed("wt");
+    assert_eq!(said["removed"], "wt");
+    assert_eq!(said["left"], at.trim());
+    let own = tree.with_file_name("own");
+    ok(alt(&pair.alt, &["workspace", "add", "own", text(&own)]));
+    let said = removed("own");
+    assert_eq!(said["removed"], "own");
+    assert!(said.get("left").is_none());
+}
+
 /// Run in a tree that was removed under the shell, both fail to read
 /// where they are, in the same words; run in the tree itself, both
 /// remove it.

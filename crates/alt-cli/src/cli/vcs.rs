@@ -147,8 +147,8 @@ pub enum WorkspaceOp {
     /// Link the repository and the trees of its workspaces again after
     /// either was moved
     Repair {
-        /// Trees of workspaces that were moved (default: where the
-        /// command runs)
+        /// Trees to repair, and no others (default: the tree the command
+        /// runs in and every tree registered for a workspace)
         #[arg(hint = dir)]
         paths: Vec<std::path::PathBuf>,
     },

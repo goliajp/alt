@@ -250,12 +250,21 @@ SHA-1/reftable. Within the [supported input scope](docs/recovery.md):
   Reviewed `task export` additionally checks the frozen delivery inventory
   independently with Git. Neither includes uncommitted or private task data.
 
-`alt workspace repair` differs from `git worktree repair` in what it leaves
-alone. A tree that another repository has now is never linked again: it is
-reported with what to do next, the other workspaces are repaired, and the
-command exits with 1. A tree without its `.alt` file is repaired only where its
-path is given and a workspace is registered there; Git makes a missing `.git`
-file again without being given the path.
+`alt workspace repair` repairs the trees whose paths are given and no others;
+without a path, the tree it runs in and every tree registered for a workspace.
+It differs from `git worktree repair` in what it leaves alone:
+
+- A tree whose `.alt` file names another workspace, or another repository that
+  is there and has a workspace of the same name. It is repaired all the same
+  where that workspace has a tree of its own elsewhere, as when a repository
+  was moved and another made in its place.
+- A copy of a tree, while the tree the workspace is registered at still names
+  the workspace.
+- A tree without its `.alt` file, unless its path is given and one workspace is
+  registered there. Git makes a missing `.git` file again without the path.
+
+Each is reported with what to do next, the other trees are repaired, and the
+command exits with 1.
 
 `alt` does not coexist with `.git` in the same working tree by design:
 running `alt init` in a `.git`-managed directory is rejected. Use

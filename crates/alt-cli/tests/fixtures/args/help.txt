@@ -2404,7 +2404,7 @@ Link the repository and the trees of its workspaces again after either was moved
 Usage: alt workspace repair [OPTIONS] [PATHS]...
 
 Arguments:
-  [PATHS]...  Trees of workspaces that were moved (default: where the command runs)
+  [PATHS]...  Trees to repair, and no others (default: the tree the command runs in and every tree registered for a workspace)
 
 Options:
       --json                   Emit a structured JSON result instead of the human view
