@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: cover the conditions on unmatched slides, tables, charts and layouts
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_cut_twins.rs
+touched: crates/alt-office-slides/src/tests/charts.rs
+touched: crates/alt-office-slides/src/tests/cut_pages.rs
+touched: crates/alt-office-slides/src/tests/tables.rs
+touched: crates/alt-office-slides/src/tests/told_apart.rs
