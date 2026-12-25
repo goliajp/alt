@@ -8,7 +8,7 @@ mod store;
 mod validity;
 pub use alt_input::reason;
 pub use model::*;
-pub use store::Store;
+pub use store::{Held, Store};
 pub use validity::{Validity, evaluate};
 
 #[derive(Debug)]
@@ -17,6 +17,8 @@ pub enum Error {
     Json(alt_json::Error),
     Input(alt_input::Error),
     Blob(alt_store::StoreError),
+    /// a file of the store of artifacts, or their directory, that does not open
+    Unopened(std::path::PathBuf, alt_store::StoreError),
     Invalid(String),
     Precondition(String),
 }
@@ -28,6 +30,7 @@ impl std::fmt::Display for Error {
             Self::Json(e) => write!(f, "task encoding: {e}"),
             Self::Input(e) => std::fmt::Display::fmt(e, f),
             Self::Blob(e) => std::fmt::Display::fmt(e, f),
+            Self::Unopened(file, e) => write!(f, "{} does not open: {e}", file.display()),
             Self::Invalid(v) => write!(f, "invalid task record: {v}"),
             Self::Precondition(v) => write!(f, "task precondition failed: {v}"),
         }
@@ -40,7 +43,7 @@ impl std::error::Error for Error {
             Self::Io(e) => Some(e),
             Self::Json(e) => Some(e),
             Self::Input(e) => e.source(),
-            Self::Blob(e) => e.source(),
+            Self::Blob(e) | Self::Unopened(_, e) => e.source(),
             _ => None,
         }
     }

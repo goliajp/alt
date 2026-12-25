@@ -52,10 +52,16 @@ pub(crate) fn code(at: &Path, args: &[&str]) -> Option<i32> {
 
 /// Runs `command`, takes it back, and finds the workspace as it was.
 fn taken_back(trees: &Trees, tree: &str, command: &[&str], exit: i32) {
+    taken_back_seeing(trees, tree, command, exit, &|| ());
+}
+
+/// [`taken_back`], `between` the command and the undo.
+fn taken_back_seeing(trees: &Trees, tree: &str, command: &[&str], exit: i32, between: &dyn Fn()) {
     let at = trees.at(tree);
     let before = seen(trees, tree);
     assert_eq!(code(&at, command), Some(exit), "{tree}: {command:?}");
     assert_ne!(seen(trees, tree), before, "{tree}: {command:?} did nothing");
+    between();
     let undone = output(&at, &["undo"], at.ends_with("served"));
     let said = String::from_utf8_lossy(&undone.stderr).into_owned();
     assert!(
@@ -96,6 +102,36 @@ fn a_merge_that_stopped_given_up_or_committed_comes_back_whole() {
         assert_eq!(code(&at, &["undo"]), Some(0));
         resolve(&at, &["f.txt", "both.txt"]);
         taken_back(&trees, tree, &["commit", "-m", "merged"], 0);
+        // the merge is still one: the commit that concludes it has both parents
+        assert_eq!(code(&at, &["commit", "-m", "merged"]), Some(0));
+        assert_eq!(parents(&at), 2, "{tree}");
+    }
+}
+
+#[test]
+fn a_checkout_that_ends_a_merge_comes_back_with_the_merge() {
+    let trees = diverged();
+    assert_eq!(every(&trees, &["branch", "other"]), [Some(0); 3]);
+    for tree in ["direct", "served"] {
+        let at = trees.at(tree);
+        assert_eq!(code(&at, &["merge", "side"]), Some(1));
+        resolve(&at, &["f.txt", "both.txt"]);
+        let message = || std::fs::read_to_string(at.join(".alt/MERGE_MSG")).ok();
+        let kept = message();
+        assert!(kept.is_some(), "{tree}");
+        // to another branch, to the one HEAD is on, and to no branch
+        for checkout in [
+            &["checkout", "other"][..],
+            &["checkout", "main"],
+            &["checkout", "HEAD"],
+            &["checkout", "--detach"],
+            &["checkout", "-q", "--detach", "other"],
+        ] {
+            // the message of the merge goes with it, and comes back
+            let gone = || assert_eq!(message(), None, "{tree}: {checkout:?}");
+            taken_back_seeing(&trees, tree, checkout, 0, &gone);
+            assert_eq!(message(), kept, "{tree}: undo of {checkout:?}");
+        }
         // the merge is still one: the commit that concludes it has both parents
         assert_eq!(code(&at, &["commit", "-m", "merged"]), Some(0));
         assert_eq!(parents(&at), 2, "{tree}");

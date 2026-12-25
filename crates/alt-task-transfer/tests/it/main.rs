@@ -137,6 +137,44 @@ fn sealed_package_rejects_missing_closure_corruption_symlinks_and_existing_desti
     assert_eq!(std::fs::read(parent.join("sentinel")).unwrap(), b"keep");
 }
 
+#[test]
+fn an_inventory_of_other_chunks_than_the_receivers_is_kept_where_the_content_has_them() {
+    let root = alt_os::temp::tempdir().unwrap();
+    let content: Vec<u8> = (0..200).collect();
+    let blake3 = |bytes: &[u8]| alt_hash::blake3::hash(bytes).to_hex().to_string();
+    let chunk = |offset: usize, bytes: usize| Chunk {
+        offset: offset as u64,
+        bytes: bytes as u64,
+        blake3: blake3(&content[offset..offset + bytes]),
+    };
+    let entry = |chunks| ContentEntry {
+        kind: ContentKind::Attachment,
+        git_oid: None,
+        bytes: 200,
+        blake3: blake3(&content),
+        chunks,
+    };
+    let captured = |entry: &ContentEntry| {
+        let mut draft = Draft::new(root.path(), limits()).unwrap();
+        draft.capture_selected(entry, &mut &content[..])?;
+        Ok::<_, Error>(draft.entries().to_vec())
+    };
+    // a receiver cuts it after 128 bytes
+    for chunks in [
+        [chunk(0, 128), chunk(128, 72)],
+        [chunk(0, 90), chunk(90, 110)],
+    ] {
+        let selected = entry(chunks.to_vec());
+        assert_eq!(
+            captured(&selected).unwrap(),
+            std::slice::from_ref(&selected)
+        );
+        let mut wrong = selected;
+        wrong.chunks[1].blake3 = blake3(b"other");
+        assert!(captured(&wrong).is_err());
+    }
+}
+
 struct Local {
     task: alt_task::Task,
     raw_record: Vec<u8>,
@@ -375,4 +413,50 @@ fn selection_preserves_exact_source_encoding_and_scope_without_local_execution_c
     let mut bad = source;
     bad.proof.origin.workspace = "different-origin".into();
     assert!(build(root.path(), &bad, selection, intent(), limits(), tasks()).is_err());
+}
+
+#[test]
+fn what_is_changed_in_a_package_after_its_seal_is_not_retained() {
+    let source = Local::new();
+    let root = alt_os::temp::tempdir().unwrap();
+    let selection = Selection {
+        roots: vec![RecordRoot {
+            kind: RecordKind::Task,
+            id: source.task.id().unwrap(),
+        }],
+        companions: vec![],
+        omissions: vec![],
+        attestations: vec![],
+    };
+    let (draft, publication) =
+        build(root.path(), &source, selection, intent(), limits(), tasks()).unwrap();
+    let sealed = draft
+        .seal(publication, &root.path().join("sealed"), tasks())
+        .unwrap();
+    // nothing is verified again as a whole between the seal and this
+    let retain = |name: &str| {
+        let mut store = alt_task::Store::open(&root.path().join(name)).unwrap();
+        alt_task_transfer::Received::sealed(&sealed, tasks())?.retain_records(&mut store)
+    };
+    retain("as-sealed").unwrap();
+    let mut changed = 0;
+    for entry in &sealed.request().manifest.entries {
+        // the identity of a Git object is checked where it is stored
+        if entry.git_oid.is_some() {
+            continue;
+        }
+        let path = sealed.directory().join("content").join(&entry.blake3);
+        let bytes = std::fs::read(&path).unwrap();
+        for at in [0, bytes.len() / 2] {
+            let mut other = bytes.clone();
+            other[at] ^= 1;
+            std::fs::write(&path, other).unwrap();
+            changed += 1;
+            assert!(retain(&format!("changed-{changed}")).is_err());
+        }
+        std::fs::write(&path, bytes).unwrap();
+    }
+    // the record, its three proofs and the bundle that names them
+    assert_eq!(changed, 2 * 5);
+    retain("as-it-was").unwrap();
 }

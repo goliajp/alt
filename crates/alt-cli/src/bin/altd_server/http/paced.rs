@@ -8,18 +8,32 @@
 //!   while they move: in each [`Limits::window`] that passes, no fewer
 //!   than [`Limits::floor`] bytes. A peer on a slow line is as slow as its
 //!   line and is not let go of for it; one that stalls, or lets through a
-//!   byte now and then, is, within two windows of when it began to.
+//!   byte now and then, is, within two windows of when its side of the
+//!   connection stops taking what is sent.
 //!
 //! What moves of a body is what the body has: the lines around the chunks
 //! of one sent in chunks are not it, and a peer that sends much of those
-//! around little else has moved little.
+//! around little else has moved little. What moves of a response is what
+//! the peer took: what was written less what the socket still holds
+//! unacknowledged. The buffer of the socket takes what is written whether
+//! the peer reads or not, and grows as the connection goes; going by the
+//! writes alone, the room it found after the peer stopped would keep a
+//! peer that takes nothing for a window longer. What the peer's side takes
+//! in after the peer stopped reading, its buffer being let grow, is
+//! acknowledged and counts: nothing tells it apart from reading.
 //!
 //! What a slow peer keeps is its connection and the thread of it, never
 //! a worker: see [`super`] for what bounds those.
+//!
+//! The socket of a connection does not block, and each wait on it is for
+//! the time left of the window: a read or a write with a timeout of the
+//! socket waits longer than that on macOS.
 
 use std::io::{self, Read, Write};
 use std::net::TcpStream;
 use std::time::{Duration, Instant};
+
+use alt_os::socket::{Ready, ready};
 
 /// What peers are given.
 #[derive(Debug, Clone, Copy)]
@@ -62,27 +76,35 @@ impl Pace {
     /// The longest the next read or write may wait: to the end of the
     /// window, where what moved in it is looked at.
     fn wait(&mut self, limits: &Limits) -> io::Result<Duration> {
+        self.wait_at(limits, Instant::now())
+    }
+
+    /// [`Pace::wait`] as at `now`.
+    fn wait_at(&mut self, limits: &Limits, now: Instant) -> io::Result<Duration> {
         let whole = if self.flat {
             limits.grace
         } else {
             limits.window
         };
-        if self.since.elapsed() >= whole {
+        if now.saturating_duration_since(self.since) >= whole {
             if self.flat || self.moved < limits.floor {
                 return Err(io::ErrorKind::TimedOut.into());
             }
-            *self = Pace::new(false);
+            *self = Pace {
+                since: now,
+                moved: 0,
+                flat: false,
+            };
         }
         Ok(whole
-            .saturating_sub(self.since.elapsed())
+            .saturating_sub(now.saturating_duration_since(self.since))
             .max(Duration::from_millis(1)))
     }
 }
 
-/// Whether `error` is that of a read or a write that is to be made again: one
-/// that waited its time out, or one a signal broke into. A read with a time to
-/// wait is not begun again by the system after a signal, whatever was asked
-/// for when the signal's handler was set, nor after a signal nothing handles.
+/// Whether `error` is that of a wait, a read or a write that is to be made
+/// again: a wait that took its time, one a signal broke into, or a read or a
+/// write that found nothing to do after all.
 fn again(error: &io::Error) -> bool {
     matches!(
         error.kind(),
@@ -110,8 +132,14 @@ pub(crate) struct Source {
 }
 
 impl Source {
-    pub(super) fn new(stream: TcpStream, limits: Limits, from: Option<std::net::IpAddr>) -> Self {
-        Source {
+    /// Reads and writes `stream`, which is made not to block.
+    pub(super) fn new(
+        stream: TcpStream,
+        limits: Limits,
+        from: Option<std::net::IpAddr>,
+    ) -> io::Result<Self> {
+        stream.set_nonblocking(true)?;
+        Ok(Source {
             counted: None,
             stream,
             held: Vec::new(),
@@ -121,7 +149,7 @@ impl Source {
             budget: u64::MAX,
             spent: 0,
             from,
-        }
+        })
     }
 
     /// What is read from here on is the head of a request.
@@ -171,10 +199,12 @@ impl Source {
         // moved in the window is looked at, and the next begins
         loop {
             let wait = self.pace.wait(&limits)?;
-            self.stream.set_read_timeout(Some(wait))?;
-            self.held.resize(had + 16 * 1024, 0);
-            let read = self.stream.read(&mut self.held[had..]);
-            self.held.truncate(had + *read.as_ref().unwrap_or(&0));
+            let read = ready(&self.stream, Ready::Read, wait).and_then(|()| {
+                self.held.resize(had + 16 * 1024, 0);
+                let read = self.stream.read(&mut self.held[had..]);
+                self.held.truncate(had + *read.as_ref().unwrap_or(&0));
+                read
+            });
             match read {
                 Err(error) if again(&error) => {}
                 read => return read,
@@ -196,16 +226,16 @@ impl Source {
     pub(super) fn send(&mut self, sent: &mut Sent, bytes: &[u8]) -> io::Result<()> {
         let mut rest = bytes;
         while !rest.is_empty() {
-            let wait = sent.0.wait(&self.limits)?;
-            self.stream.set_write_timeout(Some(wait))?;
-            let wrote = match self.stream.write(rest) {
+            let wait = sent.wait(&self.stream, &self.limits)?;
+            let wrote = ready(&self.stream, Ready::Write, wait);
+            let wrote = match wrote.and_then(|()| self.stream.write(rest)) {
                 Err(error) if again(&error) => continue,
                 wrote => wrote?,
             };
             if wrote == 0 {
                 return Err(io::ErrorKind::WriteZero.into());
             }
-            sent.0.moved += wrote as u64;
+            sent.wrote(wrote);
             rest = &rest[wrote..];
         }
         Ok(())
@@ -221,12 +251,17 @@ impl Source {
         let until = Instant::now() + self.limits.linger;
         let mut taken = [0u8; 16 * 1024];
         while let Some(left) = until.checked_duration_since(Instant::now()) {
-            if left.is_zero() || self.stream.set_read_timeout(Some(left)).is_err() {
+            if left.is_zero() {
                 break;
             }
-            match self.stream.read(&mut taken) {
+            let read = ready(&self.stream, Ready::Read, left);
+            match read.and_then(|()| self.stream.read(&mut taken)) {
                 Ok(read) if read > 0 => {}
-                Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        io::ErrorKind::Interrupted | io::ErrorKind::WouldBlock
+                    ) => {}
                 _ => break,
             }
         }
@@ -247,14 +282,8 @@ impl Read for Source {
     }
 }
 
-/// What was sent of one response, and since when.
-pub(super) struct Sent(Pace);
-
-impl Sent {
-    pub(super) fn new() -> Self {
-        Sent(Pace::new(false))
-    }
-}
+mod sent;
+pub(super) use sent::{Sent, let_go};
 
 #[cfg(test)]
 mod tests;

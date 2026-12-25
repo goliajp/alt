@@ -1,10 +1,9 @@
-//! A rebase forgotten leaves the index as the rebase had it, on a branch
-//! that did not move: where the two differ a commit made next would take
-//! out what the rebase had not replayed, which is said with the way back.
+//! A rebase forgotten, beside git's: HEAD stays where the rebase got
+//! to, on no branch, with the index and the files as they are, and the
+//! branch where it was; nothing is said, and HEAD's log keeps no line of
+//! it.
 
-use crate::like_git::{Pair, alt, fails, ok};
-
-const BACK: &str = "`alt reset` puts the index back to topic";
+use crate::like_git::{Pair, alt, git, ok};
 
 /// `topic` two commits past `base`, with `main` one past it.
 fn topic() -> Pair {
@@ -24,36 +23,47 @@ fn topic() -> Pair {
     pair
 }
 
-#[test]
-fn a_rebase_forgotten_midway_says_the_index_is_not_the_branch_and_how_to_put_it_back() {
-    let pair = topic();
-    let tip = ok(alt(&pair.alt, &["rev-parse", "topic"]));
-    fails(alt(&pair.alt, &["rebase", "-x", "test -f ok", "main"]), 1);
-    let told = ok(alt(&pair.alt, &["rebase", "--quit"]));
-    assert!(told.contains(BACK), "{told}");
-    assert_eq!(ok(alt(&pair.alt, &["rev-parse", "HEAD"])), tip);
-    // the index has `m` and has not what `t2` made of `other`
-    let status = ok(alt(&pair.alt, &["status"]));
-    assert!(status.contains("other") && status.contains("m"), "{status}");
-    ok(alt(&pair.alt, &["reset", "--hard"]));
-    let status = ok(alt(&pair.alt, &["status"]));
-    assert!(status.contains("nothing to commit"), "{status}");
-    assert_eq!(std::fs::read(pair.alt.join("other")).unwrap(), b"t2\n");
-    assert_eq!(ok(alt(&pair.alt, &["rev-parse", "HEAD"])), tip);
+/// The reads of HEAD after the rebase is forgotten are alike in both,
+/// HEAD's log among them where `logged`.
+fn forgotten_alike(pair: &Pair, logged: bool) {
+    let tip = ok(git(&pair.git, &["rev-parse", "topic"]));
+    pair.exact(&["rebase", "--quit"], 0);
+    let mut reads = vec![
+        &["status"][..],
+        &["branch"],
+        &["rev-parse", "HEAD"],
+        &["rev-parse", "--abbrev-ref", "HEAD"],
+    ];
+    if logged {
+        reads.push(&["reflog", "-n", "3"]);
+    }
+    for args in reads {
+        pair.same(args);
+    }
+    assert_eq!(ok(alt(&pair.alt, &["rev-parse", "topic"])), tip);
+    pair.assert_same_state();
 }
 
 #[test]
-fn a_rebase_forgotten_with_the_index_of_its_branch_says_nothing_of_the_index() {
+fn a_rebase_forgotten_midway_leaves_head_where_it_got_to() {
+    let pair = topic();
+    let (a, g) = pair.run(&["rebase", "-x", "test -f ok", "main"]);
+    assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
+    forgotten_alike(&pair, true);
+}
+
+#[test]
+fn a_rebase_forgotten_where_it_began_leaves_head_on_the_commit_of_its_branch() {
     // one commit, replayed onto the commit it was made on: stopped
-    // after it, the index is the branch
+    // after it, HEAD is at the branch, detached; git begins the rebase
+    // past the commit, where alt logs it replayed
     let pair = Pair::new();
     pair.write("f", "base\n");
     pair.commit_all("base");
     pair.both(&["switch", "-c", "topic"]);
     pair.write("f", "t1\n");
     pair.commit_all("t1");
-    fails(alt(&pair.alt, &["rebase", "-x", "test -f ok", "main"]), 1);
-    let told = ok(alt(&pair.alt, &["rebase", "--quit"]));
-    assert!(told.contains("The rebase is forgotten"), "{told}");
-    assert!(!told.contains(BACK), "{told}");
+    let (a, g) = pair.run(&["rebase", "-x", "test -f ok", "main"]);
+    assert_eq!((a.status.code(), g.status.code()), (Some(1), Some(1)));
+    forgotten_alike(&pair, false);
 }

@@ -61,7 +61,7 @@ fn strip_encoding_header(data: &[u8]) -> Vec<u8> {
 /// the message indented by four spaces. Entries separated by a blank line.
 pub(crate) fn write_raw(
     out: &mut impl Write,
-    oid: &ObjectId,
+    (oid, named): (&ObjectId, &str),
     payload: &[u8],
     first: &mut bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -78,7 +78,7 @@ pub(crate) fn write_raw(
         out.write_all(b"\n")?;
     }
     *first = false;
-    writeln!(out, "commit {oid}")?;
+    writeln!(out, "commit {oid}{named}")?;
     out.write_all(headers)?;
     // every message line: 4-space indent + the line with trailing
     // whitespace stripped; interior blank lines come out as "    \n" (the

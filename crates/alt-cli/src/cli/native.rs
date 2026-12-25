@@ -10,7 +10,7 @@ use crate::native::NativeRepo;
 /// code (1 when a merge stops in conflict, else 0).
 pub fn run_native<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<u8> {
     let done = prepare(repo, cmd).and_then(|given_up| match given_up {
-        Some(said) => Ok(writeln!(out, "{said}").map(|()| 0)?),
+        Some(said) => Ok(out.write_all(said.as_bytes()).map(|()| 0)?),
         None => dispatch(repo, cmd, out),
     });
     // what a command did before it failed is its step all the same, but
@@ -97,9 +97,12 @@ fn dispatch<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<
             }
         },
         Command::Workspace { op, json } => match op {
-            WorkspaceOp::Add { name, path, branch } => {
-                repo.workspace_add(name, path, branch.as_deref(), *json, out)?
-            }
+            WorkspaceOp::Add {
+                name,
+                path,
+                branch,
+                detach,
+            } => repo.workspace_add(name, path, branch.as_deref(), *detach, *json, out)?,
             WorkspaceOp::List { porcelain } => repo.workspace_list(*porcelain, *json, out)?,
             WorkspaceOp::Remove { name, force_remove } => {
                 repo.workspace_remove(name, *force_remove, *json, out)?
@@ -207,17 +210,14 @@ fn flow<W: Write>(repo: &mut NativeRepo, op: &FlowOp, json: bool, out: &mut W) -
 /// conflict, which its exit code tells.
 fn run_sequence<W: Write>(repo: &mut NativeRepo, cmd: &Command, out: &mut W) -> Res<u8> {
     match cmd {
-        Command::Bisect { op } => {
-            match op {
-                BisectOp::Start { bad, good } => repo.bisect_start(bad.as_deref(), good, out)?,
-                BisectOp::Bad { revs } => repo.bisect_mark("bad", revs, out)?,
-                BisectOp::Good { revs } => repo.bisect_mark("good", revs, out)?,
-                BisectOp::Skip { revs } => repo.bisect_mark("skip", revs, out)?,
-                BisectOp::Reset => repo.bisect_reset(out)?,
-                BisectOp::Run { cmd } => repo.bisect_run(cmd, out)?,
-            }
-            Ok(0)
-        }
+        Command::Bisect { op } => Ok(match op {
+            BisectOp::Start { bad, good } => repo.bisect_start(bad.as_deref(), good, out)?,
+            BisectOp::Bad { revs } => repo.bisect_mark("bad", revs, out)?,
+            BisectOp::Good { revs } => repo.bisect_mark("good", revs, out)?,
+            BisectOp::Skip { revs } => repo.bisect_mark("skip", revs, out)?,
+            BisectOp::Reset => repo.bisect_reset(out).map(|()| 0)?,
+            BisectOp::Run { cmd } => repo.bisect_run(cmd, out).map(|()| 0)?,
+        }),
         Command::Rebase(args) => sequence::rebase(repo, args, out),
         Command::Revert { args } => sequence::revert(repo, args, out),
         Command::CherryPick { args } => sequence::cherry_pick(repo, args, out),
@@ -232,6 +232,12 @@ fn commit(
     args: &crate::commit_args::Commit,
     out: &mut dyn Write,
 ) -> Res<()> {
+    // as git: the settings are read first, then the options checked
+    let set = repo.cleanup_set()?;
+    super::message::one_source(args)?;
+    let mut opts = crate::native::commit::CommitOptions::of(args);
+    opts.cleanup = repo.cleanup_mode(args.cleanup.as_deref(), set)?;
+    let given = super::message::given(args, repo)?;
     let mut quiet = std::io::sink();
     let mut out: &mut dyn Write = match args.quiet && !args.json {
         true => &mut quiet,
@@ -251,11 +257,11 @@ fn commit(
             };
             repo.add_paths(&tracked, &mut std::io::sink())?;
         }
-        let opts = crate::native::commit::CommitOptions::of(args);
+        let opts = opts.clone();
         if args.amend {
-            repo.amend(args.message.as_deref(), opts, args.json, &mut out)
+            repo.amend(given.as_deref(), opts, args.json, &mut out)
         } else {
-            let message = args.message.as_deref().unwrap_or_default();
+            let message = given.as_deref().unwrap_or_default();
             repo.commit(message, opts, args.json, &mut out)
         }
     })

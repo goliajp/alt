@@ -37,3 +37,19 @@ pub(crate) fn rename_section(repo: &Repository, section: &str, from: &str, to: &
         Ok(renamed.or(cleared))
     })
 }
+
+/// Takes every value of `<section>.<subsection>.<key>` out of the
+/// store's own file and out of the copy of git's.
+pub(crate) fn unset_everywhere(
+    repo: &Repository,
+    section: &str,
+    subsection: &str,
+    key: &str,
+) -> Res<()> {
+    let named = alt_git_config::Name {
+        section,
+        subsection: Some(subsection.as_bytes()),
+        key,
+    };
+    rewrite_both(repo, |file| Ok(alt_git_config::unset(file, named)?))
+}

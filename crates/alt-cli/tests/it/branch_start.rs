@@ -174,20 +174,24 @@ fn a_switch_to_a_new_branch_checks_out_where_it_starts() {
     for verb in [&["switch", "-c"][..], &["checkout", "-b"]] {
         let both = cloned();
         both.write("b", "mine\n");
+        // what each says, on stdout and on stderr, is git's
         let run = |name: &str, start: &str| {
             let args: Vec<&str> = verb.iter().copied().chain([name, start]).collect();
-            (ok(alt(&both.alt, &args)), ok(git(&both.git, &args)))
+            let (ours, theirs) = (alt(&both.alt, &args), git(&both.git, &args));
+            let told = format!("Switched to a new branch '{name}'\n");
+            assert_eq!(String::from_utf8_lossy(&theirs.stderr), told);
+            assert_eq!(ours.stderr, theirs.stderr);
+            (ok(ours), ok(theirs))
         };
         // what is not committed goes along where the commits agree
         let (said, git_said) = run("s1", "side");
         assert_eq!(git_said, "M\tb\n");
-        assert_eq!(said, "M\tb\nSwitched to a new branch 's1'\n");
+        assert_eq!(said, git_said);
         both.assert_same_state();
         assert_eq!(std::fs::read_to_string(both.alt.join("a")).unwrap(), "1\n");
         let (said, git_said) = run("s2", "origin/topic");
         assert_eq!(git_said, format!("M\tb\nbranch 's2' {TRACKS}"));
-        let tracks = format!("M\tb\nSwitched to a new branch 's2'\nbranch 's2' {TRACKS}");
-        assert_eq!(said, tracks);
+        assert_eq!(said, git_said);
         both.assert_same_state();
         assert_eq!(both.same_upstream("s2"), "origin/topic\n");
         let (_, _) = run("s3", "v2");

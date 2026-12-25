@@ -13,22 +13,23 @@ fn a_tree_goes_only_where_nothing_is_as_git_puts_one() {
     std::fs::write(above.join("full/kept"), "kept\n").unwrap();
     std::fs::write(above.join("file"), "file\n").unwrap();
     let (alt_root, git_root) = (pair.alt.to_str().unwrap(), pair.git.to_str().unwrap());
-    for (at, git_at) in [
-        ("../full", "../full"),
-        ("../file", "../file"),
-        ("..", ".."),
-        (".", "."),
-        (alt_root, git_root),
-    ] {
-        let said = fails(alt(&pair.alt, &["workspace", "add", "w", at, "side"]), 128);
-        let git_said = fails(git(&pair.git, &["worktree", "add", git_at, "side"]), 128);
-        let last = git_said.lines().last().unwrap();
-        assert_eq!(
-            placed(&pair, told(&said)),
-            placed(&pair, &format!("{last}\n"))
-        );
-        assert_eq!(told(&said), format!("fatal: '{at}' already exists\n"));
-        assert!(!pair.alt.join(".alt/workspaces/w").exists(), "{at}");
+    // `main` is checked out already: where the tree goes is said first
+    for branch in ["side", "main"] {
+        for (at, git_at) in [
+            ("../full", "../full"),
+            ("../file", "../file"),
+            ("..", ".."),
+            (".", "."),
+            (alt_root, git_root),
+        ] {
+            let said = fails(alt(&pair.alt, &["workspace", "add", "w", at, branch]), 128);
+            let git_said = fails(git(&pair.git, &["worktree", "add", git_at, branch]), 128);
+            assert_eq!(placed(&pair, told(&said)), placed(&pair, &git_said));
+            let preparing = format!("Preparing worktree (checking out '{branch}')\n");
+            let exists = format!("fatal: '{at}' already exists\n");
+            assert_eq!(told(&said), format!("{preparing}{exists}"));
+            assert!(!pair.alt.join(".alt/workspaces/w").exists(), "{at}");
+        }
     }
     assert_eq!(
         std::fs::read_to_string(above.join("full/kept")).unwrap(),

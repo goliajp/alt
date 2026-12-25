@@ -49,10 +49,9 @@ pub(crate) fn chunked(answer: &[u8]) -> (String, Vec<u8>) {
 /// The status and the bytes of the body the access log of `server` has for
 /// its one fetch.
 fn logged(server: &mut crate::altd_server::Server) -> (u64, u64) {
-    let log = server.drain_stderr();
-    let line = log
-        .lines()
-        .find(|l| l.contains("\"path\":\"/git-upload-pack\""));
+    let fetch = |l: &str| l.contains("\"path\":\"/git-upload-pack\"");
+    let log = server.log_until(|log| log.lines().any(fetch));
+    let line = log.lines().find(|l| fetch(l));
     let line = line.unwrap_or_else(|| panic!("no fetch in the log: {log}"));
     let field = |name: &str| {
         let after = line.split(&format!("\"{name}\":")).nth(1).unwrap();

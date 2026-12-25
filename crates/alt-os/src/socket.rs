@@ -1,6 +1,7 @@
-//! What a connected socket still holds of what was written to it, and whether
-//! its peer is still there to write; a connection that does not wait for
-//! room to be made for it; which processes hold a socket that listens.
+//! What a connected socket still holds of what was written to it, whether
+//! its peer is still there to write, and waits for it that last no longer
+//! than they are given; a connection that does not wait for room to be made
+//! for it; which processes hold a socket that listens.
 
 use crate::sys;
 use std::io;
@@ -8,6 +9,7 @@ use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::net::UnixStream;
 use std::path::Path;
+use std::time::Duration;
 
 mod held;
 pub use held::{Listener, holding, listeners, listening_of};
@@ -138,6 +140,46 @@ pub fn peer_process(socket: &impl AsRawFd) -> io::Result<u32> {
         0 if peer[0] > 0 => Ok(peer[0] as u32),
         0 => Err(io::ErrorKind::NotFound.into()),
         _ => Err(io::Error::last_os_error()),
+    }
+}
+
+/// What a socket is waited for to be able to do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ready {
+    /// to be read: there are bytes, or the end of them
+    Read,
+    /// to be written to: there is room for bytes, or the peer is gone
+    Write,
+}
+
+/// Waits `wait` at most for `socket` to be [`Ready`] to do `what`:
+/// [`io::ErrorKind::TimedOut`] where it is not by then. A signal that
+/// breaks in ends the wait as [`io::ErrorKind::Interrupted`].
+///
+/// The wait is all there is of it, as a read or a write with a timeout of
+/// the socket is not on macOS: there a write waits its timeout again from
+/// each time it is woken and finds too little room, so a peer that takes a
+/// few bytes now and then holds the writer for as long as it does so. The
+/// socket is to be one that does not block: one made ready may still find
+/// nothing to do, and say so as [`io::ErrorKind::WouldBlock`].
+pub fn ready(socket: &impl AsRawFd, what: Ready, wait: Duration) -> io::Result<()> {
+    let ms = wait
+        .as_nanos()
+        .div_ceil(1_000_000)
+        .min(sys::c_int::MAX as u128);
+    let mut polled = sys::pollfd {
+        fd: socket.as_raw_fd(),
+        events: match what {
+            Ready::Read => sys::POLLIN,
+            Ready::Write => sys::POLLOUT,
+        },
+        revents: 0,
+    };
+    // SAFETY: the one pollfd pointed to is `polled`, alive for the call
+    match unsafe { sys::poll(&raw mut polled, 1, ms as sys::c_int) } {
+        0 => Err(io::ErrorKind::TimedOut.into()),
+        polled if polled < 0 => Err(io::Error::last_os_error()),
+        _ => Ok(()),
     }
 }
 

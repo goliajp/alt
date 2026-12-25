@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use crate::altd_server::spawn_server_with_env;
 use crate::altd_server_fetch_time::of_many_files;
-use crate::altd_server_sending::{answer, asked_for, asked_waiting};
+use crate::altd_server_sending::{answer, asked_waiting};
 
 /// the bytes of an answer after its head
 fn body(answer: &[u8]) -> &[u8] {
@@ -33,7 +33,10 @@ fn a_fetch_put_off_for_its_turn_is_built_again_in_a_time_of_its_own() {
     let unbegun = ("ALT_SERVER_KEEPALIVE_MS", "3600000");
     let server = spawn_server_with_env(&[repo, unbegun]);
     let began = Instant::now();
-    let whole = answer(asked_for(&server.addr, &head, Some("203.0.113.8")));
+    // a machine with much to do builds the pack in minutes, and says nothing
+    let patient = Duration::from_secs(600);
+    let from = Some("203.0.113.8");
+    let whole = answer(asked_waiting(&server.addr, &head, from, patient));
     let alone = began.elapsed();
     assert!(
         whole.starts_with(b"HTTP/1.1 200"),
@@ -56,7 +59,8 @@ fn a_fetch_put_off_for_its_turn_is_built_again_in_a_time_of_its_own() {
         ("ALT_SERVER_MAX_SENDING_BYTES", &most),
         ("ALT_SERVER_MAX_FETCH_MS", &fetch),
     ]);
-    let mut kept = asked_for(&server.addr, &head, Some("203.0.113.9"));
+    let from = Some("203.0.113.9");
+    let mut kept = asked_waiting(&server.addr, &head, from, time + Duration::from_secs(60));
     let mut begun = [0u8; 12];
     kept.read_exact(&mut begun).unwrap();
     assert_eq!(&begun, b"HTTP/1.1 200");

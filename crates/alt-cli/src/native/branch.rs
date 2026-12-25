@@ -9,6 +9,8 @@ mod listed;
 mod moved;
 mod track;
 mod tracked;
+mod upstream;
+pub(in crate::native) use tracked::Counted;
 mod verbose;
 
 /// The branch of a remote that a local branch follows.
@@ -160,11 +162,19 @@ impl NativeRepo<'_> {
             format!("refs/tags/{start}"),
             format!("refs/heads/{start}"),
             format!("refs/remotes/{start}"),
+            format!("refs/remotes/{start}/HEAD"),
         ];
+        // a symbolic ref is taken for the ref it names, as git dwims one
         let found = tried
             .iter()
-            .find(|name| self.store.refs.get(name).is_some());
-        let Some(rest) = found.and_then(|name| name.strip_prefix("refs/remotes/")) else {
+            .find_map(|name| match self.store.refs.get(name)? {
+                RefTarget::Symbolic(to) => Some(to.clone()),
+                RefTarget::Oid(_) => Some(name.clone()),
+            });
+        let Some(rest) = found
+            .as_deref()
+            .and_then(|name| name.strip_prefix("refs/remotes/"))
+        else {
             return Ok(None);
         };
         let remotes = self.read_remotes()?;

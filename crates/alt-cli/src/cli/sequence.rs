@@ -22,13 +22,31 @@ pub(super) fn merge<W: Write>(repo: &mut NativeRepo, args: &Merge, out: &mut W) 
         return Ok(0);
     }
     repo.ensure_no_pick_to_conclude()?;
-    let branch = args.branch.as_deref().unwrap_or_default();
+    // as git: with no commit named, the branch the current one follows
+    let upstream = match &args.branch {
+        Some(_) => None,
+        None => Some(repo.merged_upstream()?),
+    };
+    let branch = args
+        .branch
+        .as_deref()
+        .or(upstream.as_deref())
+        .unwrap_or_default();
     let ff = match args.fast_forward() {
         Some(ff) => ff,
         None => repo.configured_ff()?,
     };
+    let stat = match args.stat() {
+        Some(stat) => stat,
+        None => repo.configured_stat()?,
+    };
+    let told = crate::native::Told {
+        json: args.json,
+        quiet: args.quiet,
+        stat,
+    };
     let said = (branch, args.message.as_deref());
-    Ok(u8::from(repo.merge(said, ff, args.json, out)?))
+    Ok(u8::from(repo.merge(said, ff, told, out)?))
 }
 
 /// git exits 1 when a cherry-pick stops, in conflict or with nothing to commit

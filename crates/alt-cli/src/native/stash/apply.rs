@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use super::super::checkout_recovery::FileState;
-use super::super::merge::Resolved;
+use super::super::merge::{Resolved, Said};
 use super::super::tree_edit::{self, Put, TreeEdit};
 use super::super::*;
 use super::{Entry, Stashing};
@@ -77,11 +77,8 @@ impl NativeRepo<'_> {
         let changed: Vec<&Resolved> = resolved.iter().filter(changes).collect();
         let blocked = self.ensure_applicable(&changed, &have, &loose, with_index)?;
 
-        let conflicts: Vec<BString> = resolved
-            .iter()
-            .filter(|r| r.conflicted)
-            .map(|r| r.path.clone())
-            .collect();
+        let merged = Said::of(&resolved);
+        let conflicts = &merged.conflicts;
         let mut edit = TreeEdit::of(index);
         if !conflicts.is_empty() {
             edit.index = as_merged(&resolved);
@@ -119,7 +116,7 @@ impl NativeRepo<'_> {
         self.apply_edit("stash", &refs, edit)?;
         let popped = pop.then_some((called.as_str(), entry));
         if blocked.is_empty() {
-            self.say_applied(&conflicts, popped, said, out)?;
+            self.say_applied(&merged, popped, said, out)?;
             return Ok(!conflicts.is_empty());
         }
         self.fail_blocked(&blocked, pop, said, out)
@@ -256,16 +253,18 @@ impl NativeRepo<'_> {
         Ok(blocked)
     }
 
-    /// What an apply says: the conflicts where there are any, else the
-    /// state of the tree as `alt status` shows it, and the entry a pop
+    /// What an apply says: how its paths were merged and the conflicts,
+    /// as `merged` tells, but where quiet; then where nothing conflicts
+    /// the state of the tree as `alt status` shows it, and the entry a pop
     /// took out of the stack.
     fn say_applied(
         &self,
-        conflicts: &[BString],
+        merged: &Said,
         popped: Option<(&str, Entry)>,
         said: Stashing,
         out: &mut impl Write,
     ) -> Res<()> {
+        let conflicts = &merged.conflicts;
         let dropped = popped.filter(|_| conflicts.is_empty());
         if said.json {
             use crate::json::Json;
@@ -275,8 +274,10 @@ impl NativeRepo<'_> {
             fields.extend(crate::json::paths("conflicts", "conflicts_bytes", paths));
             return Ok(crate::json::emit(out, fields)?);
         }
+        if !said.quiet {
+            out.write_all(&merged.text)?;
+        }
         if !conflicts.is_empty() {
-            cherry_pick::say_conflicts(out, "Merge", conflicts)?;
             if popped.is_some() {
                 writeln!(out, "The stash entry is kept in case you need it again.")?;
             }

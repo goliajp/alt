@@ -1,7 +1,6 @@
 //! How long the server goes on with a fetch: for as long as one may take,
 //! and no longer than its peer waits for it.
 
-use std::io::BufRead;
 use std::path::Path;
 
 use crate::altd_server::{alt, ok, spawn_server_with_env};
@@ -57,11 +56,7 @@ fn a_fetch_whose_peer_is_gone_is_gone_on_with_no_further() {
     let mut server = spawn_server_with_env(&[("ALT_SERVER_REPO", origin.to_str().unwrap())]);
     drop(asked(&server.addr, &head));
     // what the server says until it has logged the request
-    let mut said = String::new();
-    let mut log = server.stderr.take().unwrap();
-    while !said.contains("\"path\":\"/git-upload-pack\"") {
-        assert_ne!(log.read_line(&mut said).unwrap(), 0, "{said}");
-    }
+    let said = server.log_until(|log| log.contains("\"path\":\"/git-upload-pack\""));
     assert!(
         said.contains("handler error: the peer of the fetch is gone"),
         "{said}"

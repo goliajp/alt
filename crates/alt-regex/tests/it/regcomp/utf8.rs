@@ -2,7 +2,7 @@
 
 use alt_regex::{Options, Regex};
 
-use super::{Theirs, in_utf8_locale};
+use super::{Theirs, in_utf8_locale, library_version};
 
 fn encoded(c: char) -> Vec<u8> {
     c.to_string().into_bytes()
@@ -11,6 +11,19 @@ fn encoded(c: char) -> Vec<u8> {
 /// Both verdicts on whether `pattern` matches `text`, when they differ.
 fn differs(ours: &Regex, theirs: &Theirs, text: &[u8]) -> bool {
     ours.is_match(text) != theirs.spans(text).is_some()
+}
+
+/// Fails where anything differs, and says which library it differs from:
+/// the classes are those of one version, and another may follow another
+/// version of Unicode.
+fn assert_none(differ: &[String]) {
+    assert!(
+        differ.is_empty(),
+        "the C library here is {}, the classes compared with it are those of 2.41 (Unicode 16.0.0); \
+         a library that follows another version of Unicode puts other characters in them:\n{}",
+        library_version(),
+        differ.join("\n")
+    );
 }
 
 const CLASSES: [&[u8]; 20] = [
@@ -65,7 +78,7 @@ fn sweep(from: u32, step: usize, ignore_case: bool) -> Vec<String> {
 fn the_classes_hold_the_characters_the_c_library_puts_in_them() {
     for ignore_case in [false, true] {
         let differ = sweep(1, 23, ignore_case);
-        assert!(differ.is_empty(), "{}", differ.join("\n"));
+        assert_none(&differ);
     }
 }
 
@@ -74,7 +87,7 @@ fn the_classes_hold_the_characters_the_c_library_puts_in_them() {
 fn the_classes_hold_the_characters_the_c_library_puts_in_them_long() {
     for ignore_case in [false, true] {
         let differ = sweep(1, 1, ignore_case);
-        assert!(differ.is_empty(), "{}", differ.join("\n"));
+        assert_none(&differ);
     }
 }
 
@@ -119,7 +132,7 @@ fn case_is_ignored_for_the_characters_the_c_library_ignores_it_for() {
         }
     }
     assert!(compared > 20_000, "{compared}");
-    assert!(differ.is_empty(), "{}", differ.join("\n"));
+    assert_none(&differ);
 }
 
 const STRAY_PATTERNS: [&[u8]; 19] = [

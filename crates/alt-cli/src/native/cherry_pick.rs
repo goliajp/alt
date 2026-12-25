@@ -5,6 +5,10 @@ use super::*;
 mod resume;
 mod state;
 
+/// The verb of the commit that concludes a pick that stopped, which git
+/// logs as `commit (cherry-pick)`.
+pub(super) const CONCLUDED: &str = "commit-cherry-pick";
+
 impl NativeRepo<'_> {
     /// `alt cherry-pick <rev>`: take the changes introduced by commit
     /// `<rev>` (the diff between it and its first parent) and apply
@@ -51,19 +55,15 @@ impl NativeRepo<'_> {
         let resolved = self.merge_trees(&base_entries, &ours_entries, &theirs_entries, &theirs)?;
         self.ensure_resolved_free(&ours_entries, &resolved, "fatal: cherry-pick failed\n", 128)?;
         self.store.odb.flush()?;
+        let said = merge::Said::of(&resolved);
+        merge::say(&said.text, json, out)?;
 
-        if resolved.iter().any(|r| r.conflicted) {
+        if !said.conflicts.is_empty() {
             self.start_cherry_pick(target_oid, head_oid, noted)?;
             self.write_conflicted(&resolved)?;
-            let conflicts: Vec<BString> = resolved
-                .iter()
-                .filter(|r| r.conflicted)
-                .map(|r| r.path.clone())
-                .collect();
             if json {
-                self.report_merge(true, out, "conflicted", None, &conflicts, "")?;
+                self.report_merge(true, out, "conflicted", None, &said.conflicts, "")?;
             } else {
-                say_conflicts(out, "cherry-pick", &conflicts)?;
                 writeln!(
                     out,
                     "error: could not apply {label_short}; fix the conflicts, `alt add` them \
@@ -93,19 +93,12 @@ impl NativeRepo<'_> {
 
         let (author_sig, msg) = picked_identity(&target_commit, target_oid, noted)?;
 
-        let commit = write_commit(
-            &mut self.store.odb,
-            tree,
-            &[head_oid],
-            &author_sig,
-            &committer.sig(),
-            &msg,
-            algo,
-        )?;
+        let by = (&author_sig, &committer.sig());
+        let commit = self.write_encoded((tree, &[head_oid]), by, &msg)?;
         self.store.odb.flush()?;
         self.advance_branch_checkout("cherry-pick", &head_ref, head_oid, commit, &old, &entries)?;
 
-        report_picked(&target_commit, target_oid, commit, json, out)?;
+        self.report_picked(target_oid, commit, json, out)?;
         Ok(false)
     }
 }
@@ -122,30 +115,28 @@ fn picked_identity(
     Ok((author, picked_message(message.as_slice(), picked, noted)))
 }
 
-/// Says that `source`, the commit `picked`, was applied as `commit`.
-fn report_picked(
-    source: &alt_git_codec::Commit,
-    picked: ObjectId,
-    commit: ObjectId,
-    json: bool,
-    out: &mut impl Write,
-) -> Res<()> {
-    if json {
+impl NativeRepo<'_> {
+    /// Says that the commit `picked` was applied as `commit`, as git's
+    /// sequencer says it, with when the commit was first written.
+    fn report_picked(
+        &self,
+        picked: ObjectId,
+        commit: ObjectId,
+        json: bool,
+        out: &mut impl Write,
+    ) -> Res<()> {
+        if !json {
+            let said = self.committed_said(&self.head_branch()?, commit, (true, false))?;
+            return Ok(out.write_all(&said)?);
+        }
         use crate::json::Json;
-        crate::json::emit(
-            out,
-            vec![
-                ("result", Json::str("applied")),
-                ("source", Json::str(picked.to_string())),
-                ("commit", Json::str(commit.to_string())),
-            ],
-        )?;
-    } else {
-        let message = source.message().as_slice();
-        let subject = message.split(|&b| b == b'\n').next().unwrap_or_default();
-        writeln!(out, "[{commit}] {}", String::from_utf8_lossy(subject))?;
+        let fields = vec![
+            ("result", Json::str("applied")),
+            ("source", Json::str(picked.to_string())),
+            ("commit", Json::str(commit.to_string())),
+        ];
+        Ok(crate::json::emit(out, fields)?)
     }
-    Ok(())
 }
 
 /// The message a pick of `picked` is committed with, byte for byte as
@@ -255,15 +246,4 @@ fn parse_ident(raw: Vec<u8>) -> Res<Sig<'static>> {
         when,
         tz: Box::leak(tz.into_boxed_str()),
     })
-}
-
-/// git's line for each of the `conflicts` a `kind` of merge left, the path
-/// as its bytes are.
-pub(super) fn say_conflicts(out: &mut impl Write, kind: &str, conflicts: &[BString]) -> Res<()> {
-    for path in conflicts {
-        write!(out, "CONFLICT (content): {kind} conflict in ")?;
-        out.write_all(path)?;
-        out.write_all(b"\n")?;
-    }
-    Ok(())
 }

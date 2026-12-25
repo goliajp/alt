@@ -129,7 +129,10 @@ impl NativeRepo<'_> {
                 return Ok(writeln!(out, "{said}: {e}")?);
             }
         };
-        let branch = self.head_branch().unwrap_or_else(|_| "HEAD".to_string());
+        let branch = match self.detached_head() {
+            Some(_) => "HEAD".to_owned(),
+            None => self.head_branch()?,
+        };
         let short = branch.strip_prefix("refs/heads/").unwrap_or(&branch);
         writeln!(out, "materialized {short} into {}", target.display())?;
         self.say_collided(out, met)

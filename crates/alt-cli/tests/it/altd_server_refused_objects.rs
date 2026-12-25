@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use alt_wire::CommandStatus;
 
-use crate::altd_server::{Server, alt, ok, spawn_server};
+use crate::altd_server::{alt, ok, spawn_server};
 use crate::altd_server_no_new_objects::{creation, push, seeded, tip};
 use crate::altd_server_signed_commits::{commit_object, pack_of};
 
@@ -25,13 +25,6 @@ use crate::altd_server_signed_commits::{commit_object, pack_of};
 fn new_commit(parent: &str, round: usize) -> (String, Vec<u8>) {
     let (oid, commit) = commit_object(parent, 1_700_000_000, "", &format!("round {round}"));
     (oid.to_string(), pack_of(&[(oid, commit)]))
-}
-
-/// Reads the server's log to its end, so that the server never waits on a
-/// full pipe however many requests it logs.
-fn discard_log(server: &mut Server) {
-    let mut log = server.stderr.take().unwrap();
-    std::thread::spawn(move || std::io::copy(&mut log, &mut std::io::sink()));
 }
 
 /// Two clients that keep pushing `pack` with creations at `commit` and one
@@ -79,8 +72,7 @@ fn assert_served(origin: &std::path::Path, created: &[(String, String)]) {
 #[test]
 fn a_ref_created_without_objects_is_never_at_an_object_of_a_refused_push() {
     let (origin, seed) = seeded();
-    let mut server = spawn_server(origin.path());
-    discard_log(&mut server);
+    let server = spawn_server(origin.path());
     let url = format!("http://{}/", server.addr);
     for round in 0..4 {
         let (commit, pack) = new_commit(&seed, round);
@@ -103,8 +95,7 @@ fn a_ref_created_without_objects_is_never_at_an_object_of_a_refused_push() {
 #[test]
 fn a_refused_push_leaves_the_objects_an_accepted_push_brought_too() {
     let (origin, seed) = seeded();
-    let mut server = spawn_server(origin.path());
-    discard_log(&mut server);
+    let server = spawn_server(origin.path());
     let url = format!("http://{}/", server.addr);
     let mut created = Vec::new();
     for round in 0..20 {
@@ -147,8 +138,7 @@ fn a_refused_push_leaves_what_another_process_wrote_meanwhile() {
     use alt_git_codec::{HashAlgo, ObjectId, ObjectKind};
     let (origin, _) = seeded();
     let root = origin.path();
-    let mut server = spawn_server(root);
-    discard_log(&mut server);
+    let server = spawn_server(root);
     let url = format!("http://{}/", server.addr);
     let scratch = alt_os::temp::tempdir().unwrap();
     let mut writer = alt_git_pack::PackWriter::create(scratch.path(), HashAlgo::Sha1, 256).unwrap();

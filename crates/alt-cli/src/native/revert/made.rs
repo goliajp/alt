@@ -4,18 +4,19 @@ use super::super::commit::NewCommit;
 use super::super::*;
 
 impl NativeRepo<'_> {
-    /// What a revert of `target` says that stopped in `conflicts`.
+    /// What a revert of `target` says that stopped in conflict, as `said`
+    /// tells.
     pub(super) fn say_revert_stopped(
         &self,
         target: ObjectId,
-        conflicts: &[BString],
+        said: &merge::Said,
         json: bool,
         out: &mut impl Write,
     ) -> Res<()> {
         if json {
-            return self.report_merge(true, out, "conflicted", None, conflicts, "");
+            return self.report_merge(true, out, "conflicted", None, &said.conflicts, "");
         }
-        cherry_pick::say_conflicts(out, "Merge", conflicts)?;
+        out.write_all(&said.text)?;
         let short = &target.to_string()[..7];
         writeln!(
             out,
@@ -25,13 +26,14 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
-    /// Records a revert commit on top of `head`, refusing one that changes
-    /// nothing (git stops there too).
+    /// Records a revert commit on top of `head` as the command `verb`,
+    /// refusing one that changes nothing (git stops there too).
     pub(in crate::native) fn commit_revert(
         &mut self,
         head: ObjectId,
         tree: ObjectId,
         msg: &str,
+        verb: &str,
     ) -> Res<ObjectId> {
         let head_tree = self.commit_tree(head)?;
         if head_tree == tree {
@@ -50,34 +52,32 @@ impl NativeRepo<'_> {
             },
             &branch,
             Some(head),
-            "revert",
+            verb,
             &Default::default(),
         )
     }
 
+    /// Says that the revert `commit` was made, as git's sequencer says it,
+    /// when it was written with it where `dated`.
     pub(in crate::native) fn report_revert(
         &self,
         commit: ObjectId,
-        msg: &str,
+        dated: bool,
         json: bool,
         out: &mut impl Write,
     ) -> Res<()> {
         let branch = self.head_branch()?;
-        let short = branch.strip_prefix("refs/heads/").unwrap_or(&branch);
-        if json {
-            use crate::json::Json;
-            crate::json::emit(
-                out,
-                vec![
-                    ("branch", Json::str(short)),
-                    ("commit", Json::str(commit.to_string())),
-                ],
-            )?;
-        } else {
-            let title = msg.lines().next().unwrap_or("");
-            writeln!(out, "[{short} {}] {title}", &commit.to_string()[..7])?;
+        if !json {
+            let said = self.committed_said(&branch, commit, (dated, false))?;
+            return Ok(out.write_all(&said)?);
         }
-        Ok(())
+        use crate::json::Json;
+        // a detached HEAD is on no branch
+        let short = branch
+            .strip_prefix("refs/heads/")
+            .map_or(Json::Null, Json::str);
+        let fields = vec![("branch", short), ("commit", Json::str(commit.to_string()))];
+        Ok(crate::json::emit(out, fields)?)
     }
 
     /// Says, as git's commit does where a revert of `target` leaves the

@@ -18,39 +18,40 @@ pub(super) type Unopened = (String, alt_pack_segment::Error);
 /// The segments `ids` of a repository, opened. `inline` gives what the row of
 /// a segment holds of it.
 pub(crate) fn opened(
-    root: &std::path::Path,
+    bytes: &crate::ByteStore,
     repository: &str,
     ids: &[(String, bool)],
     inline: &mut dyn FnMut(&str) -> Result<Option<Vec<u8>>>,
 ) -> Result<SegmentSet> {
-    opened_or(root, repository, ids, inline)?
+    opened_or(bytes, repository, ids, inline)?
         .map_err(|_| Error::Integrity("pack segment unavailable"))
 }
 
 /// [`opened`], or the first of them that is not.
 pub(super) fn opened_or(
-    root: &std::path::Path,
+    bytes: &crate::ByteStore,
     repository: &str,
     ids: &[(String, bool)],
     inline: &mut dyn FnMut(&str) -> Result<Option<Vec<u8>>>,
 ) -> Result<std::result::Result<SegmentSet, Unopened>> {
     let mut segments = Vec::with_capacity(ids.len());
     for (id, held) in ids {
-        let path = super::segment_file(root, repository, id)?;
+        let path = super::segment_file(bytes.root(), repository, id)?;
         let cached = crate::open_segments::get(&path);
         let segment = match cached {
             Some(segment) => segment,
             None => {
                 if *held {
                     // the file of an unsettled segment was never flushed; the row is the truth
-                    let bytes = inline(id)?.ok_or(Error::Integrity("pack segment bytes"))?;
+                    let content = inline(id)?.ok_or(Error::Integrity("pack segment bytes"))?;
+                    bytes.check_volume()?;
                     // under a name of its own: another request, or a command of the
                     // operator, may be writing the same segment out
                     let mut nonce = [0u8; 8];
                     alt_os::random::fill(&mut nonce)?;
                     let staging =
                         path.with_extension(format!("{}.restore", u64::from_le_bytes(nonce)));
-                    std::fs::write(&staging, &bytes)?;
+                    std::fs::write(&staging, &content)?;
                     std::fs::rename(&staging, &path)?;
                 }
                 let segment = match Segment::open(&path) {
@@ -91,11 +92,14 @@ pub(crate) fn pack_directory_named(root: &std::path::Path, repository: &str) -> 
     root.join("packs").join(&name[..32])
 }
 
-/// directory holding one repository's segments, created on first use
+/// directory holding one repository's segments, created on first use; given
+/// only where the volume is there, for whoever writes in it
 pub(crate) fn pack_directory_at(
-    root: &std::path::Path,
+    bytes: &crate::ByteStore,
     repository: &str,
 ) -> Result<std::path::PathBuf> {
+    bytes.check_volume()?;
+    let root = bytes.root();
     let packs = root.join("packs");
     let path = pack_directory_named(root, repository);
     if !path.is_dir() {

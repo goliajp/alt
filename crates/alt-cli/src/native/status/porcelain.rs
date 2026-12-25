@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use super::*;
 
 /// The letters of a path in conflict, by the stages the index has for it.
-fn conflict_letters(stages: u8) -> [u8; 2] {
+pub(super) fn conflict_letters(stages: u8) -> [u8; 2] {
     *match stages {
         1 => b"DD",
         2 => b"AU",
@@ -19,7 +19,7 @@ fn conflict_letters(stages: u8) -> [u8; 2] {
     }
 }
 
-fn letter(kind: ChangeKind) -> u8 {
+pub(super) fn letter(kind: ChangeKind) -> u8 {
     match kind {
         ChangeKind::Added => b'A',
         ChangeKind::Modified => b'M',
@@ -67,7 +67,7 @@ impl NativeRepo<'_> {
         }
         let added = |kind: ChangeKind| st.staged.iter().any(|(_, staged)| *staged == kind);
         if added(ChangeKind::Added) && added(ChangeKind::Deleted) {
-            for (old, new) in self.staged_renames()? {
+            for (old, new, _) in self.staged_renames()? {
                 let (Some(_), Some((new, line))) = (lines.remove(&old), lines.get_key_value(&new))
                 else {
                     continue;

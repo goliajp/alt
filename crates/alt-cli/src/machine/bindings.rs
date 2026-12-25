@@ -15,6 +15,13 @@ impl Parsed {
 
 /// The flags that came after bindings were first recorded.
 const LATER: &[&str] = &[
+    "show_current",
+    "no_decorate",
+    "detach",
+    "checkout_force",
+    "discard_changes",
+    "progress",
+    "no_progress",
     "renormalize",
     "forced",
     "update",
@@ -89,6 +96,10 @@ const LATER: &[&str] = &[
     "prune",
     "no_prune",
     "tag_force",
+    "set_upstream_to",
+    "unset_upstream",
+    "compact_summary",
+    "allow_empty_message",
 ];
 
 /// The argument values a durable request is bound to. Stored bindings are

@@ -170,7 +170,7 @@ fn refused(error: Error, key: Option<RequestKey>) -> Response<ResponseBody> {
             key,
             Retry::NewIntent,
         ),
-        Error::Database(_) | Error::Io(_) => failure(
+        Error::Database(_) | Error::Io(_) | Error::Unavailable(_) => failure(
             503,
             ErrorCode::TemporarilyUnavailable,
             "Instance storage is temporarily unavailable",

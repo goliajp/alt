@@ -1,4 +1,4 @@
-use crate::{Error, Held, Package, Provenance, Result, Source};
+use crate::{Error, Held, Package, Provenance, Result, Sealed, Source};
 use alt_git_codec::ObjectId;
 use alt_repository_service::{ObjectReader, ObjectSource};
 use alt_task::Artifact;
@@ -12,21 +12,40 @@ use std::io::Read;
 /// destination. Neither construction nor retention authorizes task execution.
 pub struct Received<'a> {
     package: &'a Package,
-    verified: VerifiedPublication,
+    verified: Verified<'a>,
     bundle: TaskBundle,
     limits: TaskLimits,
 }
+enum Verified<'a> {
+    Here(Box<VerifiedPublication>),
+    Sealed(&'a VerifiedPublication),
+}
+impl Verified<'_> {
+    fn get(&self) -> &VerifiedPublication {
+        match self {
+            Self::Here(verified) => verified,
+            Self::Sealed(verified) => verified,
+        }
+    }
+}
 impl<'a> Received<'a> {
+    /// A package this process sealed, which verified it then.
+    pub fn sealed(sealed: &'a Sealed, limits: TaskLimits) -> Result<Self> {
+        Self::of(sealed, Verified::Sealed(&sealed.verified), limits)
+    }
     pub fn verify(package: &'a Package, limits: TaskLimits) -> Result<Self> {
-        Self::of(package, package.verify(limits)?, limits)
+        let verified = Verified::Here(Box::new(package.verify(limits)?));
+        Self::of(package, verified, limits)
     }
     /// [`Self::verify`] of a package received into a repository that holds
     /// the objects `held` tells the kind of (see [`Package::verify_into`])
     pub fn verify_into(package: &'a Package, limits: TaskLimits, held: &Held<'_>) -> Result<Self> {
-        Self::of(package, package.verify_into(limits, held)?, limits)
+        let verified = Verified::Here(Box::new(package.verify_into(limits, held)?));
+        Self::of(package, verified, limits)
     }
-    fn of(package: &'a Package, verified: VerifiedPublication, limits: TaskLimits) -> Result<Self> {
+    fn of(package: &'a Package, verified: Verified<'a>, limits: TaskLimits) -> Result<Self> {
         let tasks = verified
+            .get()
             .tasks
             .as_ref()
             .ok_or(Error::Invalid("package has no task history"))?;
@@ -42,8 +61,11 @@ impl<'a> Received<'a> {
     pub fn bundle(&self) -> &TaskBundle {
         &self.bundle
     }
+    pub fn package(&self) -> &'a Package {
+        self.package
+    }
     pub fn verified(&self) -> &VerifiedPublication {
-        &self.verified
+        self.verified.get()
     }
 
     /// Copy immutable task bytes only. A crash may leave harmless, incomplete

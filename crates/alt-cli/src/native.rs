@@ -15,8 +15,7 @@ use alt_refs::{IdemKey, OpId, RefChange, RefPolicy, RefStore, RefTarget};
 use crate::policy::{Capabilities, Policy};
 use alt_bytes::{BString, ByteSlice};
 use alt_worktree::{
-    ChangeKind, Sig, WorkEntry, build_commit_bytes, flatten_tree, index_entries, write_commit,
-    write_tree,
+    ChangeKind, Sig, WorkEntry, build_commit_bytes, flatten_tree, index_entries, write_tree,
 };
 use http_auth::{ANSWER, build_transport};
 
@@ -43,6 +42,7 @@ pub(crate) use remote_set_url::with_values;
 mod diff;
 pub use diff::{DiffRequest, Summary};
 mod flow;
+mod head;
 mod http_auth;
 mod identity;
 mod import_config;
@@ -66,7 +66,7 @@ mod fetch_source;
 mod fetched;
 mod merge;
 mod mv;
-pub use merge::FastForward;
+pub use merge::{FastForward, Stat, Told};
 pub use mv::{Mv, Renamed};
 mod op_log;
 mod operation;
@@ -113,7 +113,7 @@ pub use stash::{StashPush, Stashing};
 pub mod status;
 mod switch;
 mod symbolic;
-pub use switch::Create;
+pub use switch::{Create, Local};
 mod task;
 mod tree_edit;
 mod unconfirmed;
@@ -469,6 +469,8 @@ pub struct NativeRepo<'a> {
     request_id: Option<IdemKey>,
     write_lock: Option<crate::locked::Lock>,
     inverse_of: Option<String>,
+    /// the name typed for where HEAD goes, for its log
+    head_to: Option<head::HeadTo>,
     checkout_intent: Option<checkout_recovery::CheckoutIntent>,
     /// the files a checkout wrote, each with its stat right after
     written: std::cell::RefCell<Vec<(BString, alt_worktree::FileStat)>>,
@@ -512,6 +514,7 @@ impl<'a> NativeRepo<'a> {
             request_id,
             write_lock: None,
             inverse_of: None,
+            head_to: None,
             checkout_intent: None,
             written: std::cell::RefCell::default(),
             planned: std::cell::RefCell::default(),
@@ -762,31 +765,6 @@ impl<'a> NativeRepo<'a> {
         Ok(())
     }
 
-    /// Retarget HEAD to a symbolic ref (e.g. `refs/heads/develop`) — one
-    /// ref tx, no working-tree touch. Used by clone when the remote's
-    /// default branch isn't the init-default `main`.
-    pub fn point_head_at(&mut self, target: &str) -> Res<()> {
-        let head_ref = self.head_ref.clone();
-        let old = self.store.refs.get(&head_ref).cloned();
-        self.commit_refs(
-            "switch",
-            &[RefChange {
-                name: head_ref,
-                old,
-                new: Some(RefTarget::Symbolic(target.to_owned())),
-            }],
-        )?;
-        Ok(())
-    }
-
-    fn head_branch(&self) -> Res<String> {
-        match self.store.refs.get(&self.head_ref) {
-            Some(RefTarget::Symbolic(b)) => Ok(b.clone()),
-            Some(RefTarget::Oid(_)) => Err("detached HEAD is not supported yet".into()),
-            None => Ok("refs/heads/main".to_owned()),
-        }
-    }
-
     /// Materializes `target` into the working tree, removing tracked files in
     /// `old` that are absent from `target`, and rewrites the index to match.
     fn checkout(&mut self, old: &[WorkEntry], target: &[WorkEntry]) -> Res<()> {
@@ -795,21 +773,6 @@ impl<'a> NativeRepo<'a> {
 
     fn abs(&self, rel: &BString) -> Res<PathBuf> {
         Ok(self.root.join(rel.to_path().map_err(|_| "non-utf8 path")?))
-    }
-
-    /// Moves HEAD's symbolic target from `from` to `to` in one ref op.
-    fn move_head(&mut self, from: &str, to: &str) -> Res<()> {
-        let old = self.store.refs.get(&self.head_ref).cloned();
-        let head_ref = self.head_ref.clone();
-        self.commit_refs_only(
-            "switch",
-            &[RefChange {
-                name: head_ref,
-                old: old.or_else(|| Some(RefTarget::Symbolic(from.to_owned()))),
-                new: Some(RefTarget::Symbolic(to.to_owned())),
-            }],
-        )?;
-        Ok(())
     }
 
     /// `alt identity init [<principal>]`: generate a fresh Ed25519

@@ -1,11 +1,11 @@
-use crate::{Error, Result};
+use crate::{Error, Held, Result};
 use alt_git_codec::{ObjectId, ObjectKind};
 use alt_remote_protocol::{
     BeginRequest, Chunk, ContentEntry, ContentKind, Limits, Manifest, ObjectFormat, Publication,
 };
 use alt_repository_service::{ObjectReader, ObjectSource};
 use alt_task::Artifact;
-use alt_task_service::{ArtifactSource, TaskLimits};
+use alt_task_service::{ArtifactSource, TaskLimits, VerifiedPublication};
 use std::{
     collections::BTreeMap,
     fs::{File, OpenOptions},
@@ -194,7 +194,30 @@ impl Draft {
         publication: Publication,
         destination: &Path,
         task_limits: TaskLimits,
-    ) -> Result<Package> {
+    ) -> Result<Sealed> {
+        self.sealed(publication, destination, |package| {
+            package.verify(task_limits)
+        })
+    }
+    /// [`Self::seal`] of what is received into a repository that holds the
+    /// objects `held` tells the kind of (see [`Package::verify_into`])
+    pub fn seal_into(
+        self,
+        publication: Publication,
+        destination: &Path,
+        task_limits: TaskLimits,
+        held: &Held<'_>,
+    ) -> Result<Sealed> {
+        self.sealed(publication, destination, |package| {
+            package.verify_into(task_limits, held)
+        })
+    }
+    fn sealed(
+        self,
+        publication: Publication,
+        destination: &Path,
+        verify: impl FnOnce(&Package) -> Result<VerifiedPublication>,
+    ) -> Result<Sealed> {
         let request = BeginRequest {
             publication,
             manifest: self.manifest()?,
@@ -214,7 +237,7 @@ impl Draft {
         file.write_all(&bytes)?;
         file.sync_all()?;
         let package = Package::open(self.directory.path(), self.limits)?;
-        package.verify(task_limits)?;
+        let verified = verify(&package)?;
         File::open(self.directory.path().join("content"))?.sync_all()?;
         File::open(self.directory.path())?.sync_all()?;
         // Directory rename cannot atomically promise no-clobber portably.
@@ -230,7 +253,22 @@ impl Draft {
             Ok(())
         })();
         result?;
-        Package::open(&destination.join("sealed"), self.limits)
+        Ok(Sealed {
+            package: Package::open(&destination.join("sealed"), self.limits)?,
+            verified,
+        })
+    }
+}
+
+/// A package as it was sealed, with what its bytes were verified to be.
+pub struct Sealed {
+    package: Package,
+    pub(crate) verified: VerifiedPublication,
+}
+impl std::ops::Deref for Sealed {
+    type Target = Package;
+    fn deref(&self) -> &Package {
+        &self.package
     }
 }
 

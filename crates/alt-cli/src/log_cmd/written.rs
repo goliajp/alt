@@ -76,14 +76,18 @@ impl<'a> Written<'a> {
         let mut apart = true;
         match &self.layout {
             // raw shows the stored object as is
-            Layout::Raw => write_raw(out, oid, &payload, &mut self.first)?,
+            Layout::Raw => {
+                let named = self.named(oid)?;
+                write_raw(out, (oid, &named), &payload, &mut self.first)?
+            }
             Layout::Oneline => {
                 let notes = match &self.notes {
                     Some(notes) => notes,
                     None => self.notes.insert(crate::meta::Notes::of(repo)?),
                 };
                 let note = crate::meta::Notes::message(notes, repo, *oid)?;
-                args.write_line(out, repo, oid, note, &payload)?;
+                let named = self.named(oid)?;
+                args.write_line(out, (repo, oid), (note, &named), &payload)?;
                 apart = false;
             }
             Layout::User(format) => {
@@ -116,6 +120,19 @@ impl<'a> Written<'a> {
             write_patch(out, repo, args, oid, (self.head, header), &mut self.style)?;
         }
         Ok(())
+    }
+}
+
+impl Written<'_> {
+    /// The refs that name `commit`, as `--decorate` has them shown after
+    /// its id; nothing without it.
+    fn named(&self, commit: &ObjectId) -> Res<String> {
+        let Some(full) = self.args.decorated() else {
+            return Ok(String::new());
+        };
+        let mut named = Vec::new();
+        self.around.decorate(&mut named, commit, full)?;
+        Ok(String::from_utf8_lossy(&named).into_owned())
     }
 }
 

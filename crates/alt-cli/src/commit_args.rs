@@ -10,9 +10,20 @@ pub fn parse_key_value(s: &str) -> Result<(String, String), String> {
 
 #[derive(alt_args::Args)]
 pub struct Commit {
-    /// Commit message (with --amend, defaults to the amended commit's)
-    #[arg(short = 'm', required_unless_present_any = ["amend", "validate"], hint = none)]
-    pub message: Option<String>,
+    /// Commit message (with --amend, defaults to the amended commit's);
+    /// each one given more is a paragraph of it
+    #[arg(short = 'm', long = "message", value_name = "MESSAGE", required_unless_present_any = ["amend", "validate", "file"], hint = none)]
+    pub message: Vec<String>,
+    /// Take the commit message from a file, `-` for standard input
+    #[arg(short = 'F', long = "file", value_name = "FILE", conflicts_with = "validate", hint = path)]
+    pub file: Option<String>,
+    /// How the message is cleaned up: `strip`, `whitespace`, `verbatim`,
+    /// `scissors` or `default`
+    #[arg(long = "cleanup", value_name = "MODE", hint = none)]
+    pub cleanup: Option<String>,
+    /// Record the commit even when its message is nothing once cleaned up
+    #[arg(long)]
+    pub allow_empty_message: bool,
     /// Replace the current branch tip with a new commit made from the
     /// index, keeping its parents and author
     #[arg(long)]

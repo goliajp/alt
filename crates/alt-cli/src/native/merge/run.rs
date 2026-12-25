@@ -17,9 +17,10 @@ impl NativeRepo<'_> {
         &mut self,
         (branch_name, message): (&str, Option<&str>),
         ff: FastForward,
-        json: bool,
+        told: Told,
         out: &mut impl Write,
     ) -> Res<bool> {
+        let json = told.json;
         self.ensure_topic_branch_or_unborn("merge")?;
         self.ensure_merge_concluded()?;
         let mut brought = self.brought(branch_name)?;
@@ -30,24 +31,36 @@ impl NativeRepo<'_> {
             .refs
             .resolve(&cur)?
             .ok_or("cannot merge into an unborn branch")?;
-        let into = cur.strip_prefix("refs/heads/").unwrap_or(&cur).to_owned();
+        // a detached HEAD is merged into as `HEAD`, in any workspace
+        let into = cur.strip_prefix("refs/heads/").unwrap_or("HEAD").to_owned();
         let plan = self.plan_merge(ours, &brought, ff)?;
+        if let Plan::FastForward(theirs) = plan {
+            self.say_updating(told, (ours, theirs), out)?;
+        }
         let old = index_entries(&self.index()?);
         let Some(landing) = self.landing(&plan, ours, &old)? else {
-            self.report_merge(json, out, "up_to_date", None, &[], "Already up to date.")?;
+            if !told.quiet || json {
+                self.report_merge(json, out, "up_to_date", None, &[], "Already up to date.")?;
+            }
             return Ok(false);
         };
         match self.conclude_merge(plan, ours, &brought, &into)? {
             MergeOutcome::UpToDate => unreachable!("answered above"),
             MergeOutcome::FastForward(commit) => {
-                self.advance_branch_checkout("merge", &cur, ours, commit, &old, &landing)?;
-                let said = format!("Fast-forward to {commit}");
-                self.report_merge(json, out, "fast_forward", Some(commit), &[], &said)?;
+                self.land_merge(branch_name, (&cur, ours, commit), (&old, &landing))?;
+                let said = match message {
+                    Some(_) => "Fast-forward (no commit created; -m option ignored)",
+                    None => "Fast-forward",
+                };
+                self.say_landed(told, ("fast_forward", said), (ours, commit), out)?;
             }
-            MergeOutcome::Merged { commit, entries } => {
-                self.advance_branch_checkout("merge", &cur, ours, commit, &old, &entries)?;
-                let said = "Merge made by the 'ort' strategy.";
-                self.report_merge(json, out, "merged", Some(commit), &[], said)?;
+            MergeOutcome::Merged {
+                commit,
+                entries,
+                said,
+            } => {
+                self.land_merge(branch_name, (&cur, ours, commit), (&old, &entries))?;
+                self.say_merged(told, &said, (ours, commit), out)?;
             }
             MergeOutcome::Conflicted(resolved) => {
                 let theirs = brought.commit;
@@ -60,6 +73,20 @@ impl NativeRepo<'_> {
             }
         }
         Ok(false)
+    }
+
+    /// Moves `cur` from `ours` to `commit` and the files from `old` to
+    /// `new`, logged by the name `asked` the merge was asked with.
+    fn land_merge(
+        &mut self,
+        asked: &str,
+        (cur, ours, commit): (&str, ObjectId, ObjectId),
+        (old, new): (&[WorkEntry], &[WorkEntry]),
+    ) -> Res<()> {
+        let to = head::HeadTo::Moved(asked.to_owned());
+        self.heading_to(to, |repo| {
+            repo.advance_branch_checkout("merge", cur, ours, commit, old, new)
+        })
     }
 
     /// The index a fast-forward of `plan` leaves, with what is staged
@@ -87,47 +114,6 @@ impl NativeRepo<'_> {
                 Vec::new()
             }
         }))
-    }
-
-    /// What a merge says that stopped in conflict at paths of `resolved`.
-    fn say_stopped(&self, resolved: &[Resolved], json: bool, out: &mut impl Write) -> Res<()> {
-        let conflicted = resolved.iter().filter(|r| r.conflicted);
-        let conflicts: Vec<BString> = conflicted.map(|r| r.path.clone()).collect();
-        if json {
-            return self.report_merge(true, out, "conflicted", None, &conflicts, "");
-        }
-        cherry_pick::say_conflicts(out, "Merge", &conflicts)?;
-        let fix = "Automatic merge failed; fix conflicts and then commit the result.";
-        Ok(writeln!(out, "{fix}")?)
-    }
-
-    /// Emits one merge outcome: the human line, or `{schema_version, result,
-    /// commit?, conflicts}` for `--json`, with `conflicts_bytes` where a
-    /// conflicted path is not UTF-8.
-    pub(in crate::native) fn report_merge(
-        &self,
-        json: bool,
-        out: &mut impl Write,
-        result: &'static str,
-        commit: Option<ObjectId>,
-        conflicts: &[BString],
-        human: &str,
-    ) -> Res<()> {
-        if json {
-            use crate::json::Json;
-            let commit = commit.map_or(Json::Null, |c| Json::str(c.to_string()));
-            let mut fields = vec![("result", Json::str(result)), ("commit", commit)];
-            let conflicts = conflicts.iter().map(|path| path.as_slice());
-            fields.extend(crate::json::paths(
-                "conflicts",
-                "conflicts_bytes",
-                conflicts,
-            ));
-            crate::json::emit(out, fields)?;
-        } else {
-            writeln!(out, "{human}")?;
-        }
-        Ok(())
     }
 
     /// What merging `brought` into `ours` comes to, before any commit is
@@ -199,18 +185,25 @@ impl NativeRepo<'_> {
         brought: &Brought,
         into: &str,
     ) -> Res<MergeOutcome> {
-        let entries: Vec<WorkEntry> = match plan {
+        let (entries, said) = match plan {
             Plan::UpToDate => return Ok(MergeOutcome::UpToDate),
             Plan::FastForward(theirs) => return Ok(MergeOutcome::FastForward(theirs)),
-            Plan::Theirs(entries) => entries,
+            Plan::Theirs(entries) => (entries, Vec::new()),
             Plan::Resolved(resolved) if resolved.iter().any(|r| r.conflicted) => {
                 return Ok(MergeOutcome::Conflicted(resolved));
             }
-            Plan::Resolved(resolved) => resolved.into_iter().filter_map(|r| r.entry).collect(),
+            Plan::Resolved(resolved) => {
+                let said = Said::of(&resolved).text;
+                (resolved.into_iter().filter_map(|r| r.entry).collect(), said)
+            }
         };
         let message = self.merge_message(brought, ours, into)?;
         let commit = self.write_merge_commit(ours, brought.commit, &entries, &message)?;
-        Ok(MergeOutcome::Merged { commit, entries })
+        Ok(MergeOutcome::Merged {
+            commit,
+            entries,
+            said,
+        })
     }
 
     /// Stores the commit that merges `theirs` into `ours` with the tree of
@@ -225,15 +218,8 @@ impl NativeRepo<'_> {
         let (author, committer) = (self.author()?, self.committer()?);
         let algo = self.store.algo()?;
         let tree = write_tree(&mut self.store.odb, entries, algo)?;
-        let commit = write_commit(
-            &mut self.store.odb,
-            tree,
-            &[ours, theirs],
-            &author.sig(),
-            &committer.sig(),
-            msg.as_bytes(),
-            algo,
-        )?;
+        let by = (&author.sig(), &committer.sig());
+        let commit = self.write_encoded((tree, &[ours, theirs]), by, msg.as_bytes())?;
         self.store.odb.flush()?;
         Ok(commit)
     }
@@ -271,10 +257,12 @@ pub(in crate::native) enum MergeOutcome {
     UpToDate,
     /// `ours` is an ancestor of `theirs`; advance to this commit.
     FastForward(ObjectId),
-    /// A clean three-way merge: this merge commit and its flattened tree.
+    /// A clean three-way merge: this merge commit and its flattened tree,
+    /// and what git says of how its paths were merged.
     Merged {
         commit: ObjectId,
         entries: Vec<WorkEntry>,
+        said: Vec<u8>,
     },
     /// At least one path conflicts; the per-path resolutions to write out.
     Conflicted(Vec<Resolved>),

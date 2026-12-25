@@ -80,8 +80,7 @@ fn a_fetch_that_fails_once_its_head_went_out_is_told_why_in_the_side_band() {
     ]);
     let why = told(&failed(&server.addr, ("", None), &head, &gate));
     assert_eq!(why, FAILED);
-    let log = server.drain_stderr();
-    assert!(log.contains(gate.to_str().unwrap()), "{log}");
+    server.log_until(|log| log.contains(gate.to_str().unwrap()));
 }
 
 /// A peer that signed in is told the error itself.

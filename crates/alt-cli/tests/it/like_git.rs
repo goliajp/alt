@@ -309,3 +309,9 @@ impl Pair {
         assert_eq!(heads(&self.alt), heads(&self.git));
     }
 }
+
+/// What git said, with the advice on turning a hint off as git 2.56 words
+/// it: a newer git (seen in 2.98) names `--global` in that command.
+pub fn advised(said: &str) -> String {
+    said.replace("config set --global advice.", "config set advice.")
+}

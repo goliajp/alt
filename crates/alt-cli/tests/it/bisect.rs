@@ -4,6 +4,9 @@
 use std::path::Path;
 use std::process::Output;
 
+#[cfg(debug_assertions)]
+mod recovery;
+
 fn alt(repo: &Path, args: &[&str]) -> Output {
     crate::alt_command()
         .current_dir(repo)
@@ -13,6 +16,25 @@ fn alt(repo: &Path, args: &[&str]) -> Output {
         .args(args)
         .output()
         .unwrap()
+}
+
+#[test]
+fn bisect_run_waits_for_both_verdicts_before_running_the_command() {
+    let dir = alt_os::temp::tempdir().unwrap();
+    let root = dir.path();
+    with_a_file_that_leaves(root);
+    for start in [&["bisect", "start"][..], &["bisect", "start", "main"]] {
+        ok(alt(root, start));
+        let path = root.join(".alt/BISECT_STATE");
+        let before = std::fs::read(&path).unwrap();
+        let failed = alt(root, &["bisect", "run", "touch ran"]);
+        let said = String::from_utf8_lossy(&failed.stderr);
+        assert_eq!(failed.status.code(), Some(1), "{said}");
+        assert!(said.contains("mark both a good and a bad commit"), "{said}");
+        assert!(!root.join("ran").exists());
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+        ok(alt(root, &["bisect", "reset"]));
+    }
 }
 
 fn git(repo: &Path, args: &[&str]) -> Output {
@@ -52,15 +74,11 @@ fn history(root: &Path, run: &dyn Fn(&[&str]) -> Output) {
     }
 }
 
-/// The subject named in "<oid> is the first bad commit" output.
+/// The subject named in "<oid> is the first 'bad' commit" output.
 fn first_bad(out: &str, subject_of: &dyn Fn(&str) -> String) -> String {
     let oid = out
         .lines()
-        // git's `bisect run` quotes the term: "is the first 'bad' commit"
-        .find_map(|l| {
-            l.strip_suffix(" is the first bad commit")
-                .or_else(|| l.strip_suffix(" is the first 'bad' commit"))
-        })
+        .find_map(|l| l.strip_suffix(" is the first 'bad' commit"))
         .unwrap_or_else(|| panic!("no verdict in:\n{out}"));
     subject_of(oid)
 }
@@ -107,15 +125,18 @@ fn stepping_by_hand_narrows_to_the_first_bad_commit() {
     ok(alt(root, &["init", "."]));
     history(root, &|args| alt(root, args));
     let mut out = ok(alt(root, &["bisect", "start"]));
-    assert!(out.contains("waiting for good and bad commits"), "{out}");
+    assert!(
+        out.contains("waiting for both 'good' and 'bad' commits"),
+        "{out}"
+    );
     out = ok(alt(root, &["bisect", "bad"]));
     assert!(
-        out.contains("waiting for good commit(s), bad commit known"),
+        out.contains("waiting for 'good' commit(s), 'bad' commit known"),
         "{out}"
     );
     out = ok(alt(root, &["bisect", "good", "main~11"]));
     let mut steps = 0;
-    while !out.contains("is the first bad commit") {
+    while !out.contains("is the first 'bad' commit") {
         assert!(out.contains("Bisecting: "), "{out}");
         let verdict = if root.join("bug.txt").exists() {
             "bad"

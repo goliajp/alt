@@ -220,7 +220,15 @@ fn a_task_of_a_history_with_a_name_git_fsck_refuses_is_taken_and_received_where_
     let base = base.unwrap();
     let held = run(&bob, &server.bob, &["cat-file", "-t", base.trim()]);
     assert!(!held.status.success(), "{held:?}");
-    // the repository the history is from
+    // the repository the history is from, which has the attachments: the server
+    // is not asked for the largest, which it could not give
+    let entries = previewed["manifest"]["entries"].as_array().unwrap();
+    let largest = (entries.iter())
+        .filter(|entry| entry["kind"] == "attachment")
+        .max_by_key(|entry| string(entry, "bytes").parse::<u64>().unwrap())
+        .unwrap();
+    let content = server._root.path().join("bytes/installation/repository");
+    std::fs::remove_file(content.join(string(largest, "blake3"))).unwrap();
     let received = value(&aw, &server.token, &receive);
     assert_eq!(received["state"], "received", "{received}");
     // the repository holds the commit with the name, which is not checked out

@@ -66,6 +66,8 @@ fn real_disk_full_never_publishes_bytes_or_refs() {
         std::io::Error::last_os_error()
     );
     let _mount = Mount(directory);
+    let key = SigningKey::from_bytes(&f.signing_seed);
+    mark(&f.root.path().join("bytes"), &f.spec, &key);
     let mut p = Payload::new("first", None);
     let bytes = vec![19u8; 512_000];
     let digest = alt_hash::blake3::hash(&bytes).to_hex().to_string();

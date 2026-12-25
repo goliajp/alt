@@ -56,9 +56,33 @@ fn no_such_path(word: &str) -> Box<dyn std::error::Error> {
 }
 
 /// Whether `word` is a pattern, which names paths though no file has
-/// its name.
+/// its name, as git tells one: a wildcard not escaped with a backslash,
+/// or magic of the long form.
 fn is_pattern(word: &str) -> bool {
-    word.starts_with(':') || word.contains(['*', '?', '['])
+    let mut escaped = false;
+    for b in word.bytes() {
+        match (escaped, b) {
+            (true, _) => escaped = false,
+            (false, b'\\') => escaped = true,
+            (false, b'*' | b'?' | b'[') => return true,
+            _ => {}
+        }
+    }
+    word.starts_with(":(")
+}
+
+/// Whether `word` names a file that is there, as git reads short magic:
+/// the file `:!<name>` or `:^<name>` leaves out must be there, and one
+/// of them alone, which leaves out everything, passes.
+fn is_file<R, F>(word: &str, tells: &Tells<R, F>) -> Res<bool>
+where
+    F: Fn(&str) -> Res<bool>,
+{
+    match word.strip_prefix(":!").or_else(|| word.strip_prefix(":^")) {
+        Some("") => Ok(true),
+        Some(rest) => (tells.file)(rest),
+        None => (tells.file)(word),
+    }
 }
 
 impl<'a> Words<'a> {
@@ -84,14 +108,14 @@ impl<'a> Words<'a> {
             if !(tells.revision)(word)? {
                 break;
             }
-            if (tells.file)(word)? {
+            if is_file(word, tells)? {
                 return Err(both(word));
             }
             revisions += 1;
         }
         let (revisions, paths) = self.before.split_at(revisions);
         for (at, word) in paths.iter().enumerate() {
-            if is_pattern(word) || (tells.file)(word)? {
+            if is_pattern(word) || is_file(word, tells)? {
                 continue;
             }
             return Err(match at {
@@ -126,14 +150,29 @@ impl<'a> Words<'a> {
             return Ok((None, self.before));
         };
         if (tells.revision)(first)? {
-            if (tells.file)(first)? {
+            if is_file(first, tells)? {
                 return Err(both(first));
             }
             return Ok((Some(first), rest));
         }
-        if is_pattern(first) || (tells.file)(first)? {
+        if is_pattern(first) || is_file(first, tells)? {
             return Ok((None, self.before));
         }
         Err(neither(first))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_pattern;
+
+    #[test]
+    fn a_pattern_is_what_git_takes_for_one() {
+        for word in ["*.rs", "a?", "[ab]", ":(glob)x", ":(top)"] {
+            assert!(is_pattern(word), "{word}");
+        }
+        for word in [":/x", ":!x", ":^x", "a\\*", "plain"] {
+            assert!(!is_pattern(word), "{word}");
+        }
     }
 }

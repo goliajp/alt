@@ -129,13 +129,26 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
-    /// A switch to the branch `name`, `full`, may begin: nothing is under
-    /// way here, and no other workspace rebases or bisects the branch.
-    pub(in crate::native) fn ensure_may_switch_to(&self, name: &str, full: &str) -> Res<()> {
-        self.ensure_no_merge_in_progress("switch")?;
-        if let Some((at, _)) = self.busy_at(full, false)? {
+    /// A switch to the branch `name`, `full`, may begin: no other
+    /// workspace has the branch checked out, rebases or bisects it. A
+    /// branch the switch is to make is refused later for being there, as
+    /// by git.
+    pub(in crate::native) fn ensure_may_switch_to(
+        &self,
+        name: &str,
+        full: &str,
+        made: bool,
+    ) -> Res<()> {
+        if made {
+            return Ok(());
+        }
+        if let Some(at) = self.held_at(full, false)? {
             let said = format!("'{name}' is already used by worktree at '{}'", at.display());
-            return Err(settings::fatal(said));
+            let refusal = crate::machine::Failure::refusal("precondition_failed", said);
+            return Err(Box::new(crate::machine::Failure {
+                exit_code: 128,
+                ..refusal
+            }));
         }
         Ok(())
     }
@@ -191,13 +204,7 @@ impl NativeRepo<'_> {
     /// under another name, with what it follows, in every workspace
     /// that has it checked out. `-M` takes the place of a branch of the
     /// new name.
-    pub fn branch_rename(
-        &mut self,
-        old: Option<&str>,
-        new: &str,
-        over: bool,
-        out: &mut impl Write,
-    ) -> Res<()> {
+    pub fn branch_rename(&mut self, old: Option<&str>, new: &str, over: bool) -> Res<()> {
         check_branch_name(new)?;
         let (from, old, at) = self.renamed_from(old)?;
         if old == new {
@@ -236,7 +243,6 @@ impl NativeRepo<'_> {
         }));
         self.commit_refs_only("branch", &changes)?;
         crate::config_cmd::rename_section(&self.store.git_view()?, "branch", &old, new)?;
-        writeln!(out, "branch '{old}' renamed to '{new}'")?;
         Ok(())
     }
 }

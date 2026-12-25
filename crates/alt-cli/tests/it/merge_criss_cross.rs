@@ -204,7 +204,8 @@ fn a_resolved_conflict_commits_as_a_merge() {
     // the merge is still open: switching away would strand it
     let err = alt(root, &["switch", "y"]);
     assert!(!err.status.success());
-    assert!(String::from_utf8_lossy(&err.stderr).contains("a merge is in progress"));
+    assert_eq!(err.status.code(), Some(128));
+    assert!(String::from_utf8_lossy(&err.stderr).contains("cannot switch branch while merging"));
 
     v.commit_file("both\n", "resolve");
     let head = ok(alt(root, &["cat-file", "-p", "main"]));

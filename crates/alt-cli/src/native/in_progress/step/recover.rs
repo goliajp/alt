@@ -30,7 +30,10 @@ use super::super::super::checkout_recovery::{CheckoutIntent, PREPARE_CHECKOUT};
 use super::super::super::recovery::{RefContext, decode};
 use super::super::super::*;
 use super::mark::StepMark;
-use super::{STATE_FILES, STEP, STEP_MARK, StepRecord, net_checkout, net_refs, state_changes};
+use super::{
+    OPTIONAL_STATE, STATE_FILES, STEP, STEP_MARK, StepRecord, net_checkout, net_refs,
+    state_changes, told_before,
+};
 
 /// What the log tells of a step after its mark.
 #[derive(Default)]
@@ -48,6 +51,8 @@ pub(super) struct Told {
     pub(super) own: Option<usize>,
     /// what state files became
     pub(super) state: BTreeMap<String, Option<String>>,
+    /// optional state as the step found it, where a mark tells of it
+    pub(super) extra: BTreeMap<&'static str, Option<String>>,
     /// the guard of the step, where no record closes it
     pub(super) guard: Option<OpId>,
     /// a record of the workspace that is not the step's own came after
@@ -62,6 +67,12 @@ impl Told {
     /// nothing where it did not. One that gives the step up and holds:
     /// from then on no checkout from before it is unfinished.
     fn mark(&mut self, mark: StepMark, held: bool) {
+        // as the step found it, whether what the mark tells holds or not
+        for name in OPTIONAL_STATE {
+            if let Some(found) = mark.before.iter().find(|file| file.name == name) {
+                self.extra.entry(name).or_insert_with(|| found.text.clone());
+            }
+        }
         if !held {
             return;
         }
@@ -237,7 +248,11 @@ impl NativeRepo<'_> {
     fn end_open_step(&mut self, begun: &alt_oplog::Op, mark: &StepMark, asked: bool) -> Res<()> {
         let mut step = closing(begun, mark);
         let told = self.told_after(begun, mark)?;
-        let before: Vec<Option<String>> = mark.before.iter().map(|f| f.text.clone()).collect();
+        let before = mark
+            .before
+            .iter()
+            .filter(|f| !OPTIONAL_STATE.contains(&f.name.as_str()));
+        let before: Vec<Option<String>> = before.map(|f| f.text.clone()).collect();
         if before.len() != STATE_FILES.len() {
             return Err("corrupt step mark".into());
         }
@@ -248,10 +263,14 @@ impl NativeRepo<'_> {
         // files are put so before a checkout is finished, as the command
         // would have done
         self.store.sink()?.fsync_all()?;
-        for (name, before) in STATE_FILES.iter().zip(&before) {
-            let becomes = told.state.get(*name).unwrap_or(before);
+        for (name, before) in told_before(&before, &told.extra) {
+            let changed = told.state.get(name);
+            let becomes = changed.unwrap_or(before);
             if self.state_file(name)? != *becomes {
                 self.set_state_file(name, becomes)?;
+            } else if changed.is_some() {
+                // The entry may be visible after its directory failed to sync.
+                crate::durable::sync_parents(&self.state_path(name))?;
             }
         }
         for op in &told.unfinished {
@@ -267,7 +286,7 @@ impl NativeRepo<'_> {
             step.refs = net_refs(&told.refs);
             step.checkout = net_checkout(told.checkouts);
         }
-        step.state = state_changes(&before, &told.state);
+        step.state = state_changes(&before, &told.extra, &told.state);
         if let Some(guard) = told.guard {
             self.close_guard(guard)?;
         }
@@ -277,7 +296,7 @@ impl NativeRepo<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::mark::StateText;
+    use super::super::{MESSAGE, mark::StateText};
     use super::*;
 
     fn file(name: &str, text: Option<&str>) -> Vec<StateText> {
@@ -320,5 +339,21 @@ mod tests {
         assert!(!told.undone);
         told.mark(mark(Vec::new(), true, true), true);
         assert!(told.undone);
+    }
+
+    #[test]
+    fn the_message_is_as_the_first_mark_that_tells_of_it_found_it() {
+        let mut told = Told::default();
+        // whether what the mark tells holds or not
+        let mut first = mark(file("MERGE_MSG", None), true, false);
+        first.before = file("MERGE_MSG", Some("kept"));
+        told.mark(first, false);
+        assert_eq!(told.extra.get(MESSAGE), Some(&Some("kept".to_owned())));
+        assert!(told.state.is_empty());
+        let mut later = mark(file("MERGE_MSG", Some("again")), false, false);
+        later.before = file("MERGE_MSG", None);
+        told.mark(later, true);
+        assert_eq!(told.extra.get(MESSAGE), Some(&Some("kept".to_owned())));
+        assert_eq!(told.state["MERGE_MSG"].as_deref(), Some("again"));
     }
 }

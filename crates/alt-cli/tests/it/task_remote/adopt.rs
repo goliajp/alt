@@ -2,6 +2,7 @@ use super::*;
 use alt_os::process::Stdio;
 use std::{path::PathBuf, time::Instant};
 
+mod detached;
 mod interrupted;
 mod reconciled;
 

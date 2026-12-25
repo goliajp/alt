@@ -51,7 +51,7 @@ impl NativeRepo<'_> {
         )?;
         let package = draft.seal(publication, &parent.join(&id), task_limits())?;
         write_json(&parent.join(&id).join("binding.json"), &binding)?;
-        let verified = Received::verify(&package, task_limits())?;
+        let verified = Received::sealed(&package, task_limits())?;
         emit(
             out,
             json_mode,
@@ -134,23 +134,31 @@ impl NativeRepo<'_> {
                     .assemble(key, &entry.blake3)
                     .map_err(|e| remote_error(e, key))?;
             }
-            state = observed(
-                client.prepare(key).map_err(|e| remote_error(e, key))?,
-                publication,
-            )?;
-        }
-        if let Some(protocol::RequestState::Ready { .. }) = &state {
+            // to publish verifies and readies it as this does, in one request
             if prepare_only {
+                state = observed(
+                    client.prepare(key).map_err(|e| remote_error(e, key))?,
+                    publication,
+                )?;
+            }
+        }
+        match &state {
+            Some(protocol::RequestState::Ready { .. }) if prepare_only => {
                 return emit(
                     out,
                     json_mode,
                     json!({"publication_id":id,"state":"ready","request":key,"request_digest":publication.digest(limits())?}),
                 );
             }
-            state = observed(
-                client.publish(key).map_err(|e| remote_error(e, key))?,
-                publication,
-            )?;
+            Some(
+                protocol::RequestState::Receiving { .. } | protocol::RequestState::Ready { .. },
+            ) if !prepare_only => {
+                state = observed(
+                    client.publish(key).map_err(|e| remote_error(e, key))?,
+                    publication,
+                )?;
+            }
+            _ => {}
         }
         match state {
             Some(protocol::RequestState::Committed { receipt }) => {
@@ -168,8 +176,9 @@ impl NativeRepo<'_> {
                 )
             }
             Some(protocol::RequestState::Rejected { failure, .. }) => Err(refused(format!(
-                "publication rejected: {:?}; inspect its original request",
-                failure.code
+                "publication rejected: {:?}: {}; inspect its original request",
+                failure.code,
+                alt_wire_http::escaped(&failure.message)
             ))),
             Some(protocol::RequestState::Expired { .. }) => Err(refused(
                 "publication expired; inspect and create a new preview explicitly",
@@ -233,24 +242,6 @@ impl NativeRepo<'_> {
         let parent = self.store.alt_dir.join("received-tasks");
         std::fs::create_dir_all(&parent)?;
         let directory = parent.join(digest);
-        let package = if directory.exists() {
-            let package = Package::open(&directory.join("sealed"), limits())?;
-            if package.request().publication.digest(limits())? != digest {
-                return Err(refused(
-                    "existing received package has a different identity",
-                ));
-            }
-            package
-        } else {
-            let mut draft = alt_task_transfer::Draft::new(&parent, limits())?;
-            for entry in &selected.manifest.entries {
-                let mut file = alt_os::temp::tempfile_in(&parent)?;
-                client.download(&binding.scope, &entry.blake3, entry.bytes, &mut file)?;
-                file.rewind()?;
-                draft.capture_selected(entry, &mut file)?;
-            }
-            draft.seal(selected.publication.clone(), &directory, task_limits())?
-        };
         let odb = &self.store.odb;
         let unavailable = |_| alt_repository_service::Error::Integrity("local object unavailable");
         let held = |oid| {
@@ -259,15 +250,56 @@ impl NativeRepo<'_> {
                 .map_err(unavailable)?
                 .map(|entry| entry.kind))
         };
-        let received = Received::verify_into(&package, task_limits(), &held)?;
+        let (existing, sealed);
+        let damaged;
+        let received = if directory.exists() {
+            existing = Package::open(&directory.join("sealed"), limits())?;
+            if existing.request().publication.digest(limits())? != digest {
+                return Err(refused(
+                    "existing received package has a different identity",
+                ));
+            }
+            damaged = self.retained(&selected.manifest, |_, _| Ok(()))?.damaged;
+            Received::verify_into(&existing, task_limits(), &held)?
+        } else {
+            let mut draft = alt_task_transfer::Draft::new(&parent, limits())?;
+            // the task store is locked while it is open: not across a download
+            let retained = self.retained(&selected.manifest, |entry, mut bytes| {
+                Ok(draft.capture_selected(entry, &mut bytes)?)
+            })?;
+            damaged = retained.damaged;
+            for (at, entry) in selected.manifest.entries.iter().enumerate() {
+                if retained.whole.contains(&at) {
+                    continue;
+                }
+                let mut file = alt_os::temp::tempfile_in(&parent)?;
+                client.download(&binding.scope, &entry.blake3, entry.bytes, &mut file)?;
+                file.rewind()?;
+                draft.capture_selected(entry, &mut file)?;
+            }
+            let publication = selected.publication.clone();
+            sealed = draft.seal_into(publication, &directory, task_limits(), &held)?;
+            Received::sealed(&sealed, task_limits())?
+        };
+        let package = received.package();
         let key = alt_task_transfer::root_key(&root);
         if !received.bundle().records.iter().any(|r| r.record == key) {
             return Err(refused("publication does not contain the requested record"));
         }
         let mut tasks = alt_task::Store::open(&self.store.alt_dir.join("task-data"))?;
+        let mut replaced = Vec::new();
+        for digest in damaged {
+            // somebody else may have replaced it since
+            if tasks.restore(&mut package.content(&digest)?)? {
+                let said =
+                    format!("warning: attachment {digest} is replaced by the one received\n");
+                crate::diagnostics::emit(said.as_bytes())?;
+                replaced.push(digest);
+            }
+        }
         received.retain_records(&mut tasks)?;
         for oid in received.verified().graph.objects() {
-            let object = alt_repository_service::ObjectSource::open(&package, oid)?
+            let object = alt_repository_service::ObjectSource::open(package, oid)?
                 .ok_or_else(|| refused("received object missing"))?;
             let mut bytes = Vec::new();
             object
@@ -292,7 +324,57 @@ impl NativeRepo<'_> {
         emit(
             out,
             json_mode,
-            json!({"publication_digest":digest,"received":received.bundle().records,"omissions":received.bundle().omissions,"state":"received","execution":"none"}),
+            json!({"publication_digest":digest,"received":received.bundle().records,"omissions":received.bundle().omissions,"replaced_attachments":replaced,"state":"received","execution":"none"}),
         )
     }
+
+    /// Gives `capture` the attachments of `manifest` that earlier records left here,
+    /// which need no download. A copy that is damaged is told of, and is not one.
+    fn retained(
+        &self,
+        manifest: &protocol::Manifest,
+        mut capture: impl FnMut(&protocol::ContentEntry, &[u8]) -> Res<()>,
+    ) -> Res<Retained> {
+        let mut retained = Retained::default();
+        let directory = self.store.alt_dir.join("task-data");
+        if !directory.is_dir() {
+            return Ok(retained);
+        }
+        let tasks = alt_task::Store::open(&directory)?;
+        for (at, entry) in manifest.entries.iter().enumerate() {
+            if entry.kind != protocol::ContentKind::Attachment {
+                continue;
+            }
+            let digest = &entry.blake3;
+            let artifact = Artifact {
+                blake3: digest.clone(),
+                bytes: entry.bytes,
+            };
+            match tasks.held_blob(&artifact)? {
+                alt_task::Held::Whole(bytes) => {
+                    capture(entry, &bytes)?;
+                    retained.whole.insert(at);
+                }
+                alt_task::Held::Absent => {}
+                alt_task::Held::Damaged(why) => {
+                    let said = format!(
+                        "warning: the copy of attachment {digest} in this repository is \
+                         damaged ({why})\n"
+                    );
+                    crate::diagnostics::emit(said.as_bytes())?;
+                    retained.damaged.push(digest.clone());
+                }
+            }
+        }
+        Ok(retained)
+    }
+}
+
+/// What this repository has of the attachments of a manifest.
+#[derive(Default)]
+struct Retained {
+    /// the entries that need no download
+    whole: std::collections::BTreeSet<usize>,
+    /// the digests of those whose copy does not read
+    damaged: Vec<String>,
 }

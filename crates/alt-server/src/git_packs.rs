@@ -146,20 +146,30 @@ pub(crate) fn receive(
         .take(inline as u64 + 1)
         .read_to_end(&mut pack)?;
     let mut spooled = None;
+    let mut unwritten = None;
     if pack.len() > inline {
-        spooled = Some(spool(store, repository, &pack, source, limits.total_bytes)?);
+        match spool(store, repository, &pack, source, limits.total_bytes) {
+            Ok(written) => spooled = Some(written),
+            // told as where a smaller pack is not written
+            Err(error) if stored(&error) => unwritten = Some(error),
+            Err(error) => return Err(error),
+        }
         pack = Vec::new();
     }
     let mut created = spooled.as_ref().map(|spooled| spooled.path.clone());
     let mut published = false;
-    let result = match &mut spooled {
-        Some(Spooled {
-            id,
-            path,
-            file,
-            pack,
-            ..
-        }) => publish(
+    let result = match (&mut spooled, unwritten) {
+        (_, Some(error)) => Err(error),
+        (
+            Some(Spooled {
+                id,
+                path,
+                file,
+                pack,
+                ..
+            }),
+            None,
+        ) => publish(
             store,
             credential,
             repository,
@@ -170,7 +180,7 @@ pub(crate) fn receive(
             &mut created,
             &mut published,
         ),
-        None => publish(
+        (None, None) => publish(
             store,
             credential,
             repository,
@@ -194,15 +204,18 @@ pub(crate) fn receive(
         Ok(request) => (request, Ok(())),
         Err(error) => (None, Err(error)),
     };
+    let reported = head.capabilities.iter().any(|cap| cap == "report-status");
     if let Err(error) = &outcome
         && stored(error)
+        // the request that ends in this one tells of it
+        && (reported || !matches!(error, Error::Unavailable(_)))
     {
         // the one who pushes is sent to whoever runs the server, who finds it here
         let repository = &view.scope.repository_instance_id;
         alt_server_telemetry::storage_failed(repository, None, error);
     }
     let message = refused_for(&outcome);
-    if !head.capabilities.iter().any(|cap| cap == "report-status") {
+    if !reported {
         outcome?;
         return Ok(Output::Bytes {
             content_type: "application/x-git-receive-pack-result",

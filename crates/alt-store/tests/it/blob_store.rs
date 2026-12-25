@@ -7,7 +7,7 @@ use std::io::Write;
 use alt_store::{BlobId, BlobOptions, BlobStore, StoreError, Tail};
 
 /// Deterministic pseudo-random bytes (splitmix64 stream).
-fn random_bytes(len: usize, seed: u64) -> Vec<u8> {
+pub(super) fn random_bytes(len: usize, seed: u64) -> Vec<u8> {
     let mut out = Vec::with_capacity(len);
     let mut state = seed;
     while out.len() < len {

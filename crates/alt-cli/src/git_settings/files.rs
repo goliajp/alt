@@ -8,6 +8,25 @@ use alt_worktree::attributes::Layer;
 
 use super::{Res, fatal, home, user_dir};
 
+/// The failure of the setting `key` of `section`, both in lower case,
+/// written without a value where git wants one: an error that it has
+/// none, then the file and the line it is on.
+pub(crate) fn no_value(
+    settings: &Config,
+    section: &str,
+    key: &str,
+) -> Res<Box<dyn std::error::Error>> {
+    let missing = format!("error: missing value for '{section}.{key}'\n");
+    crate::diagnostics::emit(missing.as_bytes())?;
+    let origin = settings
+        .entry(section, None, key)
+        .and_then(|e| e.origin.as_ref());
+    let at = origin.map_or_else(String::new, |o| {
+        format!(" in file '{}' at line {}", o.file.display(), o.line)
+    });
+    Ok(fatal(format!("bad config variable '{section}.{key}'{at}")))
+}
+
 /// The file the setting `key` of the `core` section names, as git
 /// reads it: `None` when it is not set, no file when it is set to
 /// nothing. A key without a value is an error that names the file and
@@ -15,17 +34,7 @@ use super::{Res, fatal, home, user_dir};
 fn named_file(settings: &Config, key: &str) -> Res<Option<Option<PathBuf>>> {
     match settings.get("core", None, key) {
         None => Ok(None),
-        Some(None) => {
-            let missing = format!("error: missing value for 'core.{key}'\n");
-            crate::diagnostics::emit(missing.as_bytes())?;
-            let origin = settings
-                .entry("core", None, key)
-                .and_then(|e| e.origin.as_ref());
-            let at = origin.map_or_else(String::new, |o| {
-                format!(" in file '{}' at line {}", o.file.display(), o.line)
-            });
-            Err(fatal(format!("bad config variable 'core.{key}'{at}")))
-        }
+        Some(None) => Err(no_value(settings, "core", key)?),
         Some(Some(path)) if path.is_empty() => Ok(Some(None)),
         Some(Some(path)) => Ok(Some(Some(expand_user(path)?))),
     }

@@ -100,6 +100,7 @@ impl Store {
         if limit == 0 || limit > 1000 {
             return Err(Error::Limit("GC batch size"));
         }
+        self.bytes.check_volume()?;
         let mut tx = self.client.transaction()?;
         instance(&mut tx, &self.spec, &self.signing_key)?;
         let current = snapshot(&mut tx, &self.spec, repository)?;

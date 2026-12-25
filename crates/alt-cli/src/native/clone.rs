@@ -67,11 +67,7 @@ pub fn clone(
     }
     if let Picked::Detached(oid) = picked
         && !asked.json
-        && repo
-            .settings()?
-            .get_bool("advice", None, "detachedhead")
-            .transpose()?
-            != Some(false)
+        && repo.advises("detachedhead")?
     {
         crate::diagnostics::emit(detach_advice(oid).as_bytes())?;
     }

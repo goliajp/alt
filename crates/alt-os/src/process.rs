@@ -15,6 +15,8 @@ mod inherit;
 #[cfg(unix)]
 mod masks;
 mod start;
+#[cfg(all(test, target_os = "linux"))]
+mod taken;
 pub use command::{Child, Command, Stdio};
 #[cfg(unix)]
 pub use exit::Exit;
@@ -159,10 +161,22 @@ mod os {
 
 #[cfg(target_os = "linux")]
 mod over {
+    const ESRCH: i32 = 3;
+
     pub fn ended(id: u32) -> bool {
-        let stat = match std::fs::read(format!("/proc/{id}/stat")) {
+        told_ended(std::fs::read(format!("/proc/{id}/stat")))
+    }
+
+    /// What reading the stat of a process tells of whether it has ended.
+    /// One its parent asks about between the open and the read is gone
+    /// by the read, which then fails with `ESRCH`.
+    pub(super) fn told_ended(stat: std::io::Result<Vec<u8>>) -> bool {
+        let stat = match stat {
             Ok(stat) => stat,
-            Err(error) => return error.kind() == std::io::ErrorKind::NotFound,
+            Err(error) => {
+                return error.kind() == std::io::ErrorKind::NotFound
+                    || error.raw_os_error() == Some(ESRCH);
+            }
         };
         // the state is the first field behind the name, which is in
         // brackets and may hold any byte

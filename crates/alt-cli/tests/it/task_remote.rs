@@ -4,6 +4,7 @@ mod base;
 mod browser;
 mod calls;
 mod changes;
+mod damaged;
 mod delivery;
 mod handover;
 mod people;

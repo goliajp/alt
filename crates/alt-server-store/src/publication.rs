@@ -9,7 +9,6 @@ mod settled;
 mod source;
 
 pub(crate) use fence::{check_graph_pins, finish, worker};
-pub(crate) use reached::Published;
 pub(crate) use refs::replace as replace_refs;
 pub(crate) use source::PinnedSource;
 

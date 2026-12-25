@@ -50,9 +50,9 @@ impl NativeRepo<'_> {
             }
             return Ok(());
         }
-        let short = branch.strip_prefix("refs/heads/").unwrap_or(&branch);
+        let short = branch.strip_prefix("refs/heads/").unwrap_or("(no branch)");
         let at = self.store.odb.abbrev()?.of(&head)?;
-        let on = format!("{short}: {at} {}", self.subject_of(head)?);
+        let on = format!("{short}: {at} {}", self.title_of(head)?);
         let subject = match push.message {
             Some(message) => format!("On {short}: {message}"),
             None => format!("WIP on {on}"),
@@ -263,15 +263,7 @@ impl NativeRepo<'_> {
         message: &str,
     ) -> Res<ObjectId> {
         let (author, committer) = (self.author()?, self.committer()?);
-        let algo = self.store.algo()?;
-        Ok(write_commit(
-            &mut self.store.odb,
-            tree,
-            parents,
-            &author.sig(),
-            &committer.sig(),
-            message.as_bytes(),
-            algo,
-        )?)
+        let by = (&author.sig(), &committer.sig());
+        self.write_encoded((tree, parents), by, message.as_bytes())
     }
 }

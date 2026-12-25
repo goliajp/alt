@@ -1413,6 +1413,8 @@ Options:
   -p, --patch                  show a per-commit patch (unified diff for text, compact chunk + perceptual summary for binary so large-file history doesn't blow up the terminal). Ignored with --json
       --cc                     with -p, show for a merge commit the combined diff of what the merge itself changed (hunks that differ from every parent)
       --oneline                each commit as its abbreviated id and its subject
+      --decorate[=<STYLE>]     after the id of each commit, the refs that name it: by their short names (`short`, where no style is given), their full ones (`full`), or `short` where the log is shown on a terminal (`auto`); none with `no` [possible values: short, full, auto, no]
+      --no-decorate            name no refs after the ids, though --decorate is given
       --format <FORMAT>        each commit as FORMAT with git's placeholders filled in: `%H` and `%h` the id, `%T` the tree, `%P` the parents, `%an %ae %ad %at` the author, `%cn %ce %cd %ct` the committer, `%s` the subject, `%b` the body, `%B` the message, `%d` the refs, `%n` a newline, `%xNN` a byte, and the rest of them. The subject, the body and the message are those of the commit itself, also where `alt meta set -m` has put another in their place. A colour is printed only as `%C(always,...)`, and no signature is checked: `%G?` is `N`. The same as `--pretty=tformat:FORMAT`
       --first-parent           follow only the first parent of each commit
       --name-only              after each commit, the paths of the files it changes
@@ -1509,7 +1511,10 @@ Record staged changes as a new commit
 Usage: alt commit [OPTIONS]
 
 Options:
-  -m <MESSAGE>                 Commit message (with --amend, defaults to the amended commit's)
+  -m, --message <MESSAGE>      Commit message (with --amend, defaults to the amended commit's); each one given more is a paragraph of it
+  -F, --file <FILE>            Take the commit message from a file, `-` for standard input
+      --cleanup <MODE>         How the message is cleaned up: `strip`, `whitespace`, `verbatim`, `scissors` or `default`
+      --allow-empty-message    Record the commit even when its message is nothing once cleaned up
       --amend                  Replace the current branch tip with a new commit made from the index, keeping its parents and author
       --no-edit                Keep the amended commit's message (alt never opens an editor, so this is already the default without -m; accepted as in git)
   -a, --all                    Stage what changed in the files the index has first, deletions too, as `add -u` stages it; new files stay untracked
@@ -1560,7 +1565,7 @@ Arguments:
 Options:
   -u, --untracked-files[=<MODE>]  Which untracked files to show: `no`, `normal` (a directory with nothing tracked in it as one path) or `all`, or a boolean for `normal` or `no`; `all` when the option is given without a mode, and without the option what `status.showUntrackedFiles` sets
       --json                      Emit a stable JSON object instead of the human-readable view
-      --porcelain[=<VERSION>]     One line for each path, as git's porcelain format `v1` has it: two letters for the index and the files, then its name from the root [possible values: v1, 1]
+      --porcelain[=<VERSION>]     One line for each path, as git's porcelain format `v1` has it: two letters for the index and the files, then its name from the root; with `v2`, as git's second format has it, with the modes and object ids in HEAD, the index and the files [possible values: v1, 1, v2, 2]
   -s, --short                     One line for each path, as git's short format has it: two letters for the index and the files, then its name from where the command runs
       --no-stat                   Read every tracked file and compare what it holds, instead of taking a file for unchanged while its size and times are those last recorded for it; what is recorded is made anew from what is read
   -b, --branch                    With -s or --porcelain, a first line for the branch and how far it is from its upstream, as git gives it
@@ -1578,33 +1583,42 @@ Arguments:
   [NAME]...  With -d, -D or --list, the names or patterns past the second
 
 Options:
-  -d, --delete                 Delete the branches named, each only where it is merged into its upstream, or into HEAD where it has none
-  -D                           Delete the branches named, merged or not
-  -r, --remotes                With -d, the branches are remote-tracking ones (`<remote>/<branch>`); without, list the remote-tracking branches
-  -f, --force                  Put the branch at the start named, or at HEAD, though there is one of the name already; with -d, delete it though it is not merged
-  -m, --move                   Rename a branch: `-m [<old>] <new>`, the current one where one name is given
-  -M                           Rename as -m does, though there is a branch of the new name
-  -l, --list                   List the branches, those a pattern matches where patterns are given
-      --json                   Emit the branch list as a stable JSON object
-  -a, --all                    List the remote-tracking branches after the local ones
-  -v, --verbose                List each branch with its commit and the subject of it, and how far it is from its upstream; given twice, with the upstream's name and where another workspace has the branch
-  -t, --track[=<MODE>]         Have the new branch follow the branch it starts at, a local one as well (`direct`, where no mode is given), or follow what that one follows (`inherit`)
-      --no-track               Have the new branch follow nothing, though it starts at a branch of a remote
-      --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
-      --request-id <HEX>       Stable request identity for a write in an existing native repository
-  -h, --help                   Print help
+  -d, --delete                      Delete the branches named, each only where it is merged into its upstream, or into HEAD where it has none
+  -D                                Delete the branches named, merged or not
+  -r, --remotes                     With -d, the branches are remote-tracking ones (`<remote>/<branch>`); without, list the remote-tracking branches
+  -f, --force                       Put the branch at the start named, or at HEAD, though there is one of the name already; with -d, delete it though it is not merged
+  -m, --move                        Rename a branch: `-m [<old>] <new>`, the current one where one name is given
+  -M                                Rename as -m does, though there is a branch of the new name
+  -l, --list                        List the branches, those a pattern matches where patterns are given
+      --json                        Emit the branch list as a stable JSON object
+      --show-current                Print the name of the branch HEAD is on, nothing where HEAD is detached at a commit
+  -a, --all                         List the remote-tracking branches after the local ones
+  -v, --verbose                     List each branch with its commit and the subject of it, and how far it is from its upstream; given twice, with the upstream's name and where another workspace has the branch
+  -t, --track[=<MODE>]              Have the new branch follow the branch it starts at, a local one as well (`direct`, where no mode is given), or follow what that one follows (`inherit`)
+      --no-track                    Have the new branch follow nothing, though it starts at a branch of a remote
+  -u, --set-upstream-to <UPSTREAM>  Have the branch named, the current one where none is, follow the branch given
+      --unset-upstream              Have the branch named, the current one where none is, follow nothing
+  -q, --quiet                       Print nothing of what was done, only errors and warnings
+      --workspace <WORKSPACE>       Operate in the named parallel workspace instead of the default one
+      --request-id <HEX>            Stable request identity for a write in an existing native repository
+  -h, --help                        Print help
 ### alt switch
 Switch branches, materializing the target tree into the work tree
 
-Usage: alt switch [OPTIONS] <NAME> [START]
+Usage: alt switch [OPTIONS] [NAME] [START]
 
 Arguments:
-  <NAME>   Branch to switch to; `-` for the one left last
+  [NAME]   Branch to switch to; `-` for the one left last; with --detach, a commit (the current one where none is given)
   [START]  With -c, where the new branch starts: a branch, a tag or a commit (the current commit where none is given)
 
 Options:
   -c                           Create the branch before switching
   -C                           Create the branch before switching, or put the one of that name at the start named
+  -d, --detach                 Leave HEAD at the commit named, on no branch
+  -f, --force                  Throw away what is not committed, and files nothing tracks that stand where the commit switched to has some
+      --discard-changes        Throw away what is not committed
+      --progress               Report progress; taken, and nothing is reported
+      --no-progress            Report no progress
   -q, --quiet                  Print nothing but errors and warnings
       --json                   Emit a structured JSON result instead of the human line
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
@@ -1640,6 +1654,10 @@ Arguments:
 Options:
   -b                           Create the branch named before switching to it
   -B                           Create the branch named before switching to it, or put the one of that name at the start named
+      --detach                 Leave HEAD at the commit named, on no branch
+  -f, --force                  Throw away what is not committed, and files nothing tracks that stand where the commit switched to has some
+      --progress               Report progress; taken, and nothing is reported
+      --no-progress            Report no progress
       --ours                   For a path in conflict, check out the file of the current branch
       --theirs                 For a path in conflict, check out the file of the branch merged in
   -q, --quiet                  Print nothing but errors and warnings
@@ -2053,7 +2071,7 @@ Join another branch into the current one
 Usage: alt merge [OPTIONS] [BRANCH]
 
 Arguments:
-  [BRANCH]  Branch, or any other commit, to merge into the current branch
+  [BRANCH]  Branch, or any other commit, to merge into the current branch; the branch it follows where none is given
 
 Options:
       --abort                  Put the index and the files back as they were before the merge
@@ -2064,6 +2082,10 @@ Options:
       --ff                     Fast-forward where the branch is behind, whatever `merge.ff` says
       --no-edit                Take the message of the merge commit as it is (alt never opens an editor, so this is already the default; accepted as in git)
   -m, --message <MESSAGE>      The message of the merge commit, where one is made
+  -q, --quiet                  Print nothing of the merge but a conflict it stops in
+      --stat                   Tell how much the merge changed, whatever `merge.stat` says [aliases: --summary]
+  -n, --no-stat                Tell nothing of how much the merge changed
+      --compact-summary        Tell how much the merge changed, with what was made, deleted or changed in mode beside each name
       --json                   Emit a structured JSON result instead of the human lines
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository
@@ -2311,7 +2333,7 @@ Manage parallel workspaces (isolated HEAD/index/working tree)
 Usage: alt workspace [OPTIONS] <COMMAND>
 
 Commands:
-  add     Create a workspace with its own working tree, checked out on a branch
+  add     Create a workspace with its own working tree, checked out on a branch or at a commit
   list    List the workspaces
   remove  Remove a workspace and its working tree; the branch is kept
   repair  Link the repository and the trees of its workspaces again after either was moved
@@ -2322,16 +2344,17 @@ Options:
       --request-id <HEX>       Stable request identity for a write in an existing native repository
   -h, --help                   Print help
 ### alt workspace add
-Create a workspace with its own working tree, checked out on a branch
+Create a workspace with its own working tree, checked out on a branch or at a commit
 
 Usage: alt workspace add [OPTIONS] <NAME> <PATH> [BRANCH]
 
 Arguments:
   <NAME>    Workspace name
   <PATH>    Working-tree directory for the workspace
-  [BRANCH]  Branch to check out (defaults to a new branch named after the workspace, at the current commit)
+  [BRANCH]  Branch to check out, or a commit to leave the workspace's HEAD at (defaults to the branch named after the workspace, made at the current commit where there is none)
 
 Options:
+  -d, --detach                 Leave the workspace's HEAD at the commit, on no branch
       --json                   Emit a structured JSON result instead of the human view
       --workspace <WORKSPACE>  Operate in the named parallel workspace instead of the default one
       --request-id <HEX>       Stable request identity for a write in an existing native repository

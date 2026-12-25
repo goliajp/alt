@@ -558,10 +558,12 @@ dependencies = [
  "alt-git-refs",
  "alt-hash",
  "alt-import",
+ "alt-json",
  "alt-odb",
  "alt-oplog",
  "alt-os",
  "alt-refs",
+ "alt-regex",
  "alt-testutil",
 ]
 

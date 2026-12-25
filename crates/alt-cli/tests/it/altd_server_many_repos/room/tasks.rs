@@ -18,6 +18,17 @@ impl Started {
         threads.unwrap().trim().parse().unwrap()
     }
 
+    /// A kernel without the pids controller takes the bound of a scope
+    /// and holds nobody to it.
+    fn is_bound_to(&self, tasks: usize) {
+        let group = fs::read_to_string(format!("/proc/{}/cgroup", self.child.id())).unwrap();
+        let scope = group.lines().find_map(|line| line.strip_prefix("0::"));
+        let file = format!("/sys/fs/cgroup{}/pids.max", scope.unwrap_or_default());
+        let most = fs::read_to_string(&file)
+            .unwrap_or_else(|e| panic!("this kernel bounds no tasks: {file}: {e}"));
+        assert_eq!(most.trim(), tasks.to_string());
+    }
+
     fn has_threads(&self, threads: usize) {
         let until = Instant::now() + Duration::from_secs(30);
         while self.threads() != threads {
@@ -37,6 +48,7 @@ fn a_server_that_can_start_no_thread_tells_the_connection_so_and_takes_the_next(
     let scope = format!("exec systemd-run --scope --quiet -p TasksMax={TASKS}");
     // a connection that says nothing keeps its thread this long
     let server = started_as(&scope, &origin, &[("ALT_SERVER_IO_TIMEOUT_MS", "60000")]);
+    server.is_bound_to(TASKS);
     server.has_threads(REST);
     let free = TASKS - REST;
     let occupants: Vec<TcpStream> = (0..free)

@@ -146,11 +146,6 @@ fn a_server_whose_time_to_end_runs_out_removes_its_directory() {
     let pid = server.child.id() as i32;
     alt_os::sys::kill(pid, alt_os::sys::SIGTERM).unwrap();
     assert!(server.child.wait().unwrap().success());
-    let mut said = String::new();
-    let stderr = server.stderr.take().unwrap();
-    std::io::BufReader::new(stderr)
-        .read_to_string(&mut said)
-        .unwrap();
-    assert!(said.contains("graceful shutdown timed out"), "{said}");
+    server.log_until(|log| log.contains("graceful shutdown timed out"));
     assert_eq!(directories(&parent), Vec::<PathBuf>::new());
 }

@@ -49,7 +49,7 @@ impl NativeRepo<'_> {
     /// old commit is left untouched and stays reachable through the op log.
     pub fn amend(
         &mut self,
-        message: Option<&str>,
+        message: Option<&[u8]>,
         opts: CommitOptions,
         json: bool,
         out: &mut impl Write,
@@ -78,18 +78,15 @@ impl NativeRepo<'_> {
             .map_err(|_| "commit --amend: the author is not UTF-8")?
             .to_owned();
         let author = self.authored(&opts.by, Some(&parse_sig(&author_line)?))?;
-        let msg = match message {
-            Some(m) => with_newline(m),
-            None => prev
-                .message()
-                .to_str()
-                .map_err(|_| "commit --amend: the message is not UTF-8; pass -m")?
-                .to_owned(),
-        };
+        let msg = message.unwrap_or(prev.message());
 
         let tree = self.amended_tree(&parents, prev.tree(), opts.allow_empty)?;
         if !opts.no_verify {
             self.run_precommit()?;
+        }
+        let (msg, empty) = self.cleaned(msg, opts.cleanup)?;
+        if empty && !opts.allow_empty_message {
+            return Err(self.refuse_empty_message());
         }
         let commit = self.record_commit(
             NewCommit {
@@ -98,7 +95,7 @@ impl NativeRepo<'_> {
                 parents: &parents,
                 author: &author.sig(),
                 committer: &committer.sig(),
-                message: msg.as_bytes(),
+                message: &msg,
             },
             &branch,
             Some(old),
@@ -108,6 +105,6 @@ impl NativeRepo<'_> {
         // git names when an amended commit was written, unless it is
         // written anew by whoever amends it
         let dated = !opts.by.reset || opts.by.date.is_some();
-        self.report_commit((&branch, commit, tree), dated, json, out)
+        self.report_commit((&branch, commit, tree), (dated, false), json, out)
     }
 }

@@ -33,8 +33,7 @@ fn a_push_whose_pack_an_error_of_the_server_stops_is_told_no_file() {
     let said = said(tmp.path(), &format!("http://{}/", server.addr));
     assert!(said.contains("index-pack: entity not found"), "{said}");
     assert!(!said.contains(missing.to_str().unwrap()), "{said}");
-    let log = server.drain_stderr();
-    assert!(log.contains(missing.to_str().unwrap()), "{log}");
+    server.log_until(|log| log.contains(missing.to_str().unwrap()));
 }
 
 /// A peer that signed in is told the error itself.

@@ -44,6 +44,10 @@ pub struct Branch {
     /// Emit the branch list as a stable JSON object
     #[arg(long)]
     pub json: bool,
+    /// Print the name of the branch HEAD is on, nothing where HEAD is
+    /// detached at a commit
+    #[arg(long = "show-current", conflicts_with_all = ["delete", "delete_force", "rename", "rename_over", "list_branches"])]
+    pub show_current: bool,
     /// List the remote-tracking branches after the local ones
     #[arg(short = 'a', long = "all", id = "all_branches")]
     pub all: bool,
@@ -61,6 +65,17 @@ pub struct Branch {
     /// of a remote
     #[arg(long = "no-track")]
     pub no_track: bool,
+    /// Have the branch named, the current one where none is, follow the
+    /// branch given
+    #[arg(short = 'u', long = "set-upstream-to", value_name = "UPSTREAM", conflicts_with_all = ["delete", "delete_force", "rename", "rename_over", "list_branches", "show_current", "unset_upstream"], hint = "branch")]
+    pub set_upstream_to: Option<String>,
+    /// Have the branch named, the current one where none is, follow
+    /// nothing
+    #[arg(long = "unset-upstream", conflicts_with_all = ["delete", "delete_force", "rename", "rename_over", "list_branches", "show_current"])]
+    pub unset_upstream: bool,
+    /// Print nothing of what was done, only errors and warnings
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
 }
 
 impl Branch {
@@ -74,15 +89,17 @@ impl Branch {
     pub fn lists(&self) -> bool {
         let deletes = self.delete || self.delete_force;
         let renames = self.rename || self.rename_over;
-        !deletes && !renames && (self.list || self.verbose > 0 || self.name.is_none())
+        let upstream = self.set_upstream_to.is_some() || self.unset_upstream;
+        !deletes && !renames && !upstream && (self.list || self.verbose > 0 || self.name.is_none())
     }
 }
 
 #[derive(alt_args::Args)]
 pub struct Switch {
-    /// Branch to switch to; `-` for the one left last
+    /// Branch to switch to; `-` for the one left last; with --detach, a
+    /// commit (the current one where none is given)
     #[arg(hint = "branch")]
-    pub name: String,
+    pub name: Option<String>,
     /// With -c, where the new branch starts: a branch, a tag or a
     /// commit (the current commit where none is given)
     #[arg(hint = "rev")]
@@ -94,6 +111,22 @@ pub struct Switch {
     /// at the start named
     #[arg(short = 'C', conflicts_with = "create")]
     pub create_over: bool,
+    /// Leave HEAD at the commit named, on no branch
+    #[arg(short = 'd', long)]
+    pub detach: bool,
+    /// Throw away what is not committed, and files nothing tracks that
+    /// stand where the commit switched to has some
+    #[arg(short = 'f', long = "force", id = "checkout_force")]
+    pub force: bool,
+    /// Throw away what is not committed
+    #[arg(long)]
+    pub discard_changes: bool,
+    /// Report progress; taken, and nothing is reported
+    #[arg(long)]
+    pub progress: bool,
+    /// Report no progress
+    #[arg(long)]
+    pub no_progress: bool,
     /// Print nothing but errors and warnings
     #[arg(short = 'q', long)]
     pub quiet: bool,

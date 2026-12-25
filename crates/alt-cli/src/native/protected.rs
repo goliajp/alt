@@ -49,12 +49,9 @@ impl NativeRepo<'_> {
     /// doesn't end up in a help-page menu that AIs might be tempted
     /// to wander into.
     pub(super) fn ensure_topic_branch_or_unborn(&self, verb: &str) -> Res<()> {
-        let head_ref = match self.head_branch() {
-            Ok(head_ref) => head_ref,
-            Err(_) if self.id.protected_override => return Ok(()),
-            Err(unread) => return Err(unread),
-        };
-        // detached / non-branch HEAD: let the lower layers complain
+        let head_ref = self.head_branch()?;
+        // a detached HEAD moves no branch, and a non-branch HEAD is the
+        // lower layers' to refuse
         let Some(short) = head_ref.strip_prefix("refs/heads/") else {
             return Ok(());
         };

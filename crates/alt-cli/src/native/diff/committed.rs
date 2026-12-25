@@ -8,23 +8,28 @@ use crate::diffstat::{self, Change};
 
 impl NativeRepo<'_> {
     /// What a commit made says: its ids as JSON, or git's words for it,
-    /// `dated` where git names when it was written.
+    /// `dated` where git names when it was written, `first` where no
+    /// commit was there before it.
     pub(in crate::native) fn report_commit(
         &self,
         (branch, commit, tree): (&str, ObjectId, ObjectId),
-        dated: bool,
+        (dated, first): (bool, bool),
         json: bool,
         out: &mut impl Write,
     ) -> Res<()> {
         if !json {
-            return Ok(out.write_all(self.committed_said(branch, commit, dated)?.as_bytes())?);
+            let said = self.committed_said(branch, commit, (dated, first))?;
+            return Ok(out.write_all(&said)?);
         }
-        let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
         use crate::json::Json;
+        // a detached HEAD is on no branch
+        let short = branch
+            .strip_prefix("refs/heads/")
+            .map_or(Json::Null, Json::str);
         crate::json::emit(
             out,
             vec![
-                ("branch", Json::str(short)),
+                ("branch", short),
                 ("commit", Json::str(commit.to_string())),
                 ("tree", Json::str(tree.to_string())),
             ],
@@ -33,8 +38,16 @@ impl NativeRepo<'_> {
     }
 
     /// git's words for the commit `commit` just made on `branch`; with
-    /// `dated`, as for an amend or a date given, when it was written.
-    fn committed_said(&self, branch: &str, commit: ObjectId, dated: bool) -> Res<String> {
+    /// `dated`, as for an amend or a date given, when it was written, and
+    /// with `first` that it is a root commit, which an amended one is not
+    /// said to be. The subject is as its bytes are, as git writes it in
+    /// the encoding the commit has.
+    pub(in crate::native) fn committed_said(
+        &self,
+        branch: &str,
+        commit: ObjectId,
+        (dated, first): (bool, bool),
+    ) -> Res<Vec<u8>> {
         let object = self
             .store
             .odb
@@ -45,17 +58,12 @@ impl NativeRepo<'_> {
         let head = branch
             .strip_prefix("refs/heads/")
             .unwrap_or("detached HEAD");
-        let root = if parent.is_none() {
-            " (root-commit)"
-        } else {
-            ""
-        };
+        let root = if first { " (root-commit)" } else { "" };
         let short = self.store.odb.abbrev()?.of(&commit)?;
         let (subject, _) = crate::pretty::subject(parsed.message());
-        let mut said = format!(
-            "[{head}{root} {short}] {}\n",
-            String::from_utf8_lossy(&subject)
-        );
+        let mut said = format!("[{head}{root} {short}] ").into_bytes();
+        said.extend_from_slice(&subject);
+        said.push(b'\n');
         let ident =
             |name: &[u8]| alt_git_codec::Ident::line(&object.data, name).unwrap_or_default();
         let (author, committer) = (ident(b"author"), ident(b"committer"));
@@ -69,12 +77,12 @@ impl NativeRepo<'_> {
             String::from_utf8_lossy(&named).into_owned()
         };
         if who(author) != who(committer) {
-            said += &format!(" Author: {}\n", who(author));
+            said.extend_from_slice(format!(" Author: {}\n", who(author)).as_bytes());
         }
         if dated && let Some(date) = crate::pretty::Ident::of(author).date(b'd') {
-            said += &format!(" Date: {date}\n");
+            said.extend_from_slice(format!(" Date: {date}\n").as_bytes());
         }
-        said += &self.changed_said(parent, commit)?;
+        said.extend_from_slice(self.changed_said(parent, commit)?.as_bytes());
         Ok(said)
     }
 
@@ -99,7 +107,15 @@ impl NativeRepo<'_> {
             }
         }
         let mut said = diffstat::totals(pairs.len(), inserted, deleted);
-        for pair in &pairs {
+        said += &self.summary_said(&pairs, &style);
+        Ok(said)
+    }
+
+    /// git's `--summary` of `pairs`: each file made, deleted, renamed or
+    /// changed in mode, a line each.
+    pub(super) fn summary_said(&self, pairs: &[Pair<'_>], style: &Style<'_>) -> String {
+        let mut said = String::new();
+        for pair in pairs {
             let name = |path: &BString| String::from_utf8_lossy(&style.name("", path)).into_owned();
             match (pair.old, pair.new) {
                 (None, Some(new)) => {
@@ -130,6 +146,6 @@ impl NativeRepo<'_> {
                 _ => {}
             }
         }
-        Ok(said)
+        said
     }
 }

@@ -89,7 +89,7 @@ impl ReadSession {
                     .min_by_key(|(_, entry)| entry.used)
                     .map(|(id, _)| id.clone())
                     .ok_or(Error::Limit("segment read index budget"))?;
-                self.check(&id, &indexes.entries[&id])?;
+                self.check(&id, &indexes.entries[&id]).map_err(changed)?;
                 let old = indexes.entries.remove(&id).unwrap();
                 indexes.bytes -= old.allocation();
             }
@@ -129,6 +129,18 @@ impl ReadSession {
     }
 }
 
+/// A segment that read and does not any more: another than the one that is asked for,
+/// whose content is not lost for it.
+fn changed(error: Error) -> Error {
+    use io::ErrorKind::{NotFound, UnexpectedEof};
+    match error {
+        Error::Io(error) if !matches!(error.kind(), NotFound | UnexpectedEof) => error.into(),
+        Error::Io(_) | Error::Integrity(_) | Error::Limit(_) => {
+            Error::Precondition("selected segment changed")
+        }
+        error => error,
+    }
+}
 fn select(index: &Index, digest: &[u8; 32], bytes: u64, location: &SegmentLocation) -> Result<u64> {
     let member = index
         .find(digest)
@@ -261,6 +273,32 @@ mod tests {
             } else {
                 assert!(session.finish().is_err());
             }
+        }
+    }
+
+    #[test]
+    fn a_segment_that_goes_before_it_is_evicted_does_not_make_another_content_lost() {
+        for cut in [false, true] {
+            let temp = alt_os::temp::tempdir().unwrap();
+            let store = ByteStore::open(temp.path()).unwrap();
+            let session = ReadSession::new(&store, &scope());
+            let first = put(&store, 1);
+            assert_eq!(read(&session, &first).unwrap(), b"original");
+            for id in 2..=MAX_INDEX_FILES {
+                assert_eq!(read(&session, &put(&store, id)).unwrap(), b"original");
+            }
+            let path = store.segment_path(&scope(), first.id()).unwrap();
+            if cut {
+                fs::write(&path, b"short").unwrap();
+                let stamp = Stamp::read(&File::open(&path).unwrap()).unwrap();
+                let mut indexes = session.indexes.lock().unwrap();
+                indexes.entries.get_mut(first.id()).unwrap().stamp = stamp;
+            } else {
+                fs::remove_file(&path).unwrap();
+            }
+            let next = put(&store, MAX_INDEX_FILES + 1);
+            let error = read(&session, &next).unwrap_err();
+            assert!(crate::lost::lost(&store, error).is_err(), "cut: {cut}");
         }
     }
 

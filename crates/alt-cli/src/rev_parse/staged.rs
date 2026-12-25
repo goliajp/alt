@@ -40,6 +40,10 @@ pub(super) fn staged(repo: &Repository, at: &Place, spec: &str) -> Res<Option<Na
     let Some(rest) = spec.strip_prefix(':') else {
         return Ok(None);
     };
+    // `:/<text>` searches the messages of commits
+    if rest.len() > 1 && rest.starts_with('/') {
+        return Ok(None);
+    }
     let (stage, path) = match rest.split_once(':') {
         Some((stage @ ("0" | "1" | "2" | "3"), path)) => (stage.parse::<u8>()?, path),
         _ => (0, rest),

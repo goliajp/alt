@@ -3,7 +3,7 @@
 
 use super::super::super::*;
 use super::recover::Told;
-use super::{STATE_FILES, StepRecord};
+use super::{StepRecord, told_before};
 
 impl NativeRepo<'_> {
     /// Closes the mark `begun` of a step another program wrote after,
@@ -23,11 +23,11 @@ impl NativeRepo<'_> {
             None => "is not there".to_owned(),
         };
         let (mut differ, mut how) = (Vec::new(), Vec::new());
-        for (name, before) in STATE_FILES.iter().zip(before) {
-            let (found, said) = (self.state_file(name)?, told.state.get(*name));
+        for (name, before) in told_before(before, &told.extra) {
+            let (found, said) = (self.state_file(name)?, told.state.get(name));
             let said = said.unwrap_or(before);
             if found != *said {
-                differ.push(*name);
+                differ.push(name);
                 let (found, said) = (shown(&found), shown(said));
                 how.push(format!("{name} {found}, and the log says it {said}"));
             }

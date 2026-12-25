@@ -34,10 +34,8 @@ fn change_apart(pair: &Pair) {
 fn changes_on_paths_the_commits_agree_on_are_carried() {
     let pair = branches();
     change_apart(&pair);
-    let said = ok(alt(&pair.alt, &["switch", "other"]));
-    let git_said = ok(git(&pair.git, &["switch", "other"]));
-    assert_eq!(git_said, "M\tb\nM\tc\nA\te\n");
-    assert_eq!(said, format!("{git_said}Switched to branch 'other'\n"));
+    let said = pair.exact(&["switch", "other"], 0);
+    assert_eq!(said, "M\tb\nM\tc\nA\te\n");
     pair.assert_same_state();
     pair.same(&["diff", "--cached"]);
 
@@ -78,10 +76,8 @@ fn a_path_staged_as_the_target_has_it_keeps_its_file() {
     pair.write("a", "a2\n");
     pair.both(&["add", "a"]);
     pair.write("a", "a5\n");
-    let said = ok(alt(&pair.alt, &["switch", "other"]));
-    let git_said = ok(git(&pair.git, &["switch", "other"]));
-    assert_eq!(said, format!("{git_said}Switched to branch 'other'\n"));
-    assert_eq!(git_said, "M\ta\n");
+    let said = pair.exact(&["switch", "other"], 0);
+    assert_eq!(said, "M\ta\n");
     pair.assert_same_state();
 }
 
@@ -123,8 +119,10 @@ fn the_daemon_carries_changes_as_the_command_itself_does() {
     let (direct, served) = (branches(), branches());
     change_apart(&direct);
     change_apart(&served);
-    let said = ok(alt(&direct.alt, &["switch", "other"]));
-    assert_eq!(ok(alt_daemon(&served.alt, &["switch", "other"])), said);
+    let said = alt(&direct.alt, &["switch", "other"]);
+    let served_said = alt_daemon(&served.alt, &["switch", "other"]);
+    assert_eq!(served_said.stderr, said.stderr);
+    assert_eq!(ok(served_said), ok(said));
     assert_eq!(files(&served.alt), files(&direct.alt));
     assert_eq!(index(&served.alt), index(&direct.alt));
     assert_eq!(heads(&served.alt), heads(&direct.alt));
@@ -143,8 +141,12 @@ fn a_parallel_workspace_carries_its_own_changes() {
     std::fs::write(tree.join("b"), "b2\n").unwrap();
     std::fs::write(tree.join("c"), "c2\n").unwrap();
     ok(alt(&pair.alt, &["--workspace", "ws", "add", "c"]));
-    let said = ok(alt(&pair.alt, &["--workspace", "ws", "switch", "other"]));
-    assert_eq!(said, "M\tb\nM\tc\nSwitched to branch 'other'\n");
+    let said = alt(&pair.alt, &["--workspace", "ws", "switch", "other"]);
+    assert_eq!(
+        String::from_utf8_lossy(&said.stderr),
+        "Switched to branch 'other'\n"
+    );
+    assert_eq!(ok(said), "M\tb\nM\tc\n");
 
     // the same in git, in the repository's only tree
     std::fs::write(pair.git.join("b"), "b2\n").unwrap();

@@ -18,7 +18,7 @@ use crate::scan_daemon::daemon_pid;
 /// `ALT_TEST_FAIL_SYNC_OF` holds, once the file `ALT_TEST_FAIL_SYNC_ARMED`
 /// names is there, and takes that file away: every later fsync is made
 /// and answers as the kernel does.
-fn failing_once(root: &Path) -> PathBuf {
+pub(crate) fn failing_once(root: &Path) -> PathBuf {
     let source = root.join("fails-a-sync.c");
     let library = root.join("fails-a-sync.so");
     fs::write(
@@ -150,7 +150,7 @@ fn no_push_is_told_it_landed_after_the_sync_within_a_batch_failed() {
     writes_are_stopped(tmp.path(), &url);
 
     // the push that failed never came to the sync of the group
-    let log = server.drain_stderr();
+    let log = server.log_until(|log| crate::altd_server::pushed(log) == 3);
     let pushes = log
         .lines()
         .filter(|line| line.starts_with('{') && line.contains("\"path\":\"/git-receive-pack\""));

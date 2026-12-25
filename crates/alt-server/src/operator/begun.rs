@@ -4,14 +4,48 @@ use super::{Config, Error, Result, create_private, read_regular};
 use alt_server_store::{ByteStore, Store};
 use std::path::Path;
 
+/// Whether there is a file at `path`. One that cannot be looked for is not one that
+/// is missing.
+pub(super) fn there(path: &Path) -> Result<bool> {
+    match path.symlink_metadata() {
+        Ok(_) => Ok(true),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => {
+            let name = named(path);
+            let told = format!("whether {name} is there cannot be read: {error}");
+            Err(Error::Refused(told))
+        }
+    }
+}
+fn named(path: &Path) -> std::borrow::Cow<'_, str> {
+    path.file_name().unwrap_or_default().to_string_lossy()
+}
+
 impl Config {
+    /// Refuses a database that has an instance where `first` is missing, which was
+    /// written before the database was: one without the other is never an
+    /// initialization that was cut short.
+    pub(super) fn not_begun(&self, first: &Path) -> Result<()> {
+        if !begun(&mut self.client()?)? {
+            return Ok(());
+        }
+        let name = named(first);
+        Err(Error::Refused(format!(
+            "the database has an instance, and {name} is missing where its volume is to be; see that the volume is mounted, that the path is the right one and what became of that file; only where the volume is lost restore a backup, into an empty database and a volume directory that does not exist yet"
+        )))
+    }
     pub fn initialize(&self, resume: bool) -> Result<Store> {
         self.validate()?;
         let cloud = self.cloud_runtime()?;
         let signing_key = self.signing_key()?;
-        let bytes = ByteStore::open(&self.bytes_directory)?;
         let marker = self.bytes_directory.join("instance.json");
-        if marker.exists() {
+        let marked = there(&marker)?;
+        if !marked {
+            // before anything is written
+            self.not_begun(&marker)?;
+        }
+        ByteStore::open(&self.bytes_directory)?;
+        if marked {
             if !resume {
                 return Err(Error::Config(
                     "volume already initialized; explicit resume required",
@@ -32,12 +66,9 @@ impl Config {
                     .map_err(|_| Error::Config("volume identity"))?,
             )?;
         }
+        let bytes = self.bytes()?;
         let mut client = self.client()?;
-        let exists: bool = client
-            .query_one("SELECT to_regclass('public.alt_instance') IS NOT NULL", &[])
-            .map_err(|_| Error::Database)?
-            .get(0);
-        if exists {
+        if begun(&mut client)? {
             if !resume {
                 return Err(Error::Config(
                     "database already initialized; explicit resume required",
@@ -122,7 +153,7 @@ impl Config {
             create_private(output, &encoded)?;
         }
         let client = self.client()?;
-        let bytes = ByteStore::open(&self.bytes_directory)?;
+        let bytes = self.bytes()?;
         let key = self.signing_key()?;
         let migrated = Store::migrate(client, bytes, self.instance.clone(), key, self.limits, from);
         match migrated {
@@ -132,4 +163,11 @@ impl Config {
             _ => Err(Error::Unknown),
         }
     }
+}
+
+/// whether the database has an instance: its tables and what it is are made at once
+fn begun(client: &mut alt_pg::Client) -> Result<bool> {
+    let made = "SELECT to_regclass('public.alt_instance') IS NOT NULL";
+    let row = client.query_one(made, &[]).map_err(|_| Error::Database)?;
+    Ok(row.get(0))
 }

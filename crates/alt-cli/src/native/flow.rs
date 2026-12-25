@@ -5,6 +5,7 @@ use crate::flow_args::Finish;
 
 mod init;
 mod kept;
+mod start;
 mod tag;
 
 impl NativeRepo<'_> {
@@ -41,6 +42,8 @@ impl NativeRepo<'_> {
             .resolve(&dev_ref)?
             .ok_or("develop branch missing; run 'alt flow init' first")?;
         let at_dev = self.switched_to(dev)?;
+        // as git's `checkout develop` from a detached HEAD: what is left behind
+        let detached_at = self.detached_commit()?;
 
         // merge the feature into develop without yet touching refs/work tree
         let names = (flow.branch.as_str(), flow.target.as_str());
@@ -53,8 +56,6 @@ impl NativeRepo<'_> {
         })?;
 
         // one atomic op: advance develop, delete the feature, move HEAD
-        let head_old = self.store.refs.get(&self.head_ref).cloned();
-        let head_ref = self.head_ref.clone();
         let (new_dev, _, old, entries) = self.flow_landed((merge, feat), None, kept)?;
         let mut changes = vec![
             RefChange {
@@ -62,11 +63,7 @@ impl NativeRepo<'_> {
                 old: Some(RefTarget::Oid(feat)),
                 new: None,
             },
-            RefChange {
-                name: head_ref,
-                old: head_old,
-                new: Some(RefTarget::Symbolic(dev_ref.clone())),
-            },
+            self.head_moved_to(&dev_ref),
         ];
         // a feature without a commit of its own leaves develop where it is
         if new_dev != dev {
@@ -78,6 +75,9 @@ impl NativeRepo<'_> {
         }
         changes.extend(self.finish_tagged(tag.as_ref(), new_dev)?);
         self.commit_refs_checkout("flow", &changes, &old, &entries)?;
+        if !json {
+            self.say_left_behind(detached_at, Some(dev))?;
+        }
 
         use crate::json::Json;
         let fields = vec![
@@ -143,60 +143,6 @@ impl NativeRepo<'_> {
         self.flow_topic_finish_dual(&flow, tag, "hotfix", json, out)
     }
 
-    /// Shared start path for any flow whose start = "branch <topic> off
-    /// <base>, switch HEAD to topic". Single ref-tx, one op-log entry.
-    /// `missing` is what it says where the base branch is not there.
-    fn flow_topic_start(
-        &mut self,
-        flow: &alt_flow::Flow,
-        missing: &str,
-        json: bool,
-        out: &mut impl Write,
-    ) -> Res<()> {
-        let topic_ref = format!("refs/heads/{}", flow.branch);
-        let base_ref = format!("refs/heads/{}", flow.base);
-        self.ensure_flow_branch_free(&flow.branch)?;
-        let base = self.store.refs.resolve(&base_ref)?.ok_or(missing)?;
-        self.ensure_clean("flow start")?;
-
-        let target = self.commit_entries(base)?;
-        let old = index_entries(&self.index()?);
-
-        let head_old = self.store.refs.get(&self.head_ref).cloned();
-        let head_ref = self.head_ref.clone();
-        self.commit_refs_checkout(
-            "flow",
-            &[
-                RefChange {
-                    name: topic_ref.clone(),
-                    old: None,
-                    new: Some(RefTarget::Oid(base)),
-                },
-                RefChange {
-                    name: head_ref,
-                    old: head_old,
-                    new: Some(RefTarget::Symbolic(topic_ref.clone())),
-                },
-            ],
-            &old,
-            &target,
-        )?;
-        if json {
-            use crate::json::Json;
-            crate::json::emit(
-                out,
-                vec![
-                    ("branch", Json::str(&flow.branch)),
-                    ("base", Json::str(&flow.base)),
-                    ("commit", Json::str(base.to_string())),
-                ],
-            )?;
-        } else {
-            writeln!(out, "Switched to a new branch '{}'", flow.branch)?;
-        }
-        Ok(())
-    }
-
     /// Shared dual-target finish: merge `flow.branch` into `flow.target`
     /// AND back-merge `flow.target` into `back_ref` (develop, by
     /// convention), delete the topic, move HEAD to `back_ref`. All in
@@ -228,6 +174,8 @@ impl NativeRepo<'_> {
             .resolve(back_ref)?
             .ok_or_else(|| format!("{back_ref} missing; run 'alt flow init' first"))?;
         let at_target = self.switched_to(target_oid)?;
+        // as git's `checkout <target>` from a detached HEAD: what is left behind
+        let detached_at = self.detached_commit()?;
 
         // Step 1: merge the topic into its target (main, typically). A
         // conflict here aborts without touching any ref.
@@ -263,19 +211,13 @@ impl NativeRepo<'_> {
         // Step 3: one atomic ref-tx — advance target + advance back-ref +
         // delete topic + move HEAD to back-ref. SIGKILL anywhere splits
         // into pre/post only.
-        let head_old = self.store.refs.get(&self.head_ref).cloned();
-        let head_ref = self.head_ref.clone();
         let mut changes = vec![
             RefChange {
                 name: topic_ref.clone(),
                 old: Some(RefTarget::Oid(topic_oid)),
                 new: None,
             },
-            RefChange {
-                name: head_ref,
-                old: head_old,
-                new: Some(RefTarget::Symbolic(back_ref.to_owned())),
-            },
+            self.head_moved_to(back_ref),
         ];
         // a branch is in the transaction only when it moved: a RefChange
         // with old == new is one the refs layer rejects
@@ -292,6 +234,9 @@ impl NativeRepo<'_> {
         }
         changes.extend(self.finish_tagged(tag.as_ref(), new_target)?);
         self.commit_refs_checkout("flow", &changes, &old, &back_entries)?;
+        if !json {
+            self.say_left_behind(detached_at, Some(target_oid))?;
+        }
         use crate::json::Json;
         let fields = vec![
             ("kind", Json::str(verb)),
@@ -303,7 +248,7 @@ impl NativeRepo<'_> {
         ];
         let (topic, target) = (&flow.branch, &flow.target);
         let said = format!(
-            "Merged '{topic}' into '{target}' and back-merged into '{back_ref}', deleted '{topic}'"
+            "Merged '{topic}' into '{target}' and back-merged into '{back}', deleted '{topic}'"
         );
         tag::finished(out, json, fields, tag, &said)
     }

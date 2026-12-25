@@ -117,10 +117,25 @@ fn commits_branches_and_tags() {
 }
 
 #[test]
-#[cfg_attr(
-    target_os = "macos",
-    ignore = "its tree has a name that is no UTF-8, which APFS takes for no file"
-)]
+fn a_detached_head() {
+    let mut s = base("detached-head");
+    commit(&mut s, "a.txt", "1\n", "first");
+    commit(&mut s, "a.txt", "2\n", "second");
+    s.setup(&["tag", "v1", "HEAD~1"]);
+    s.json(&["checkout", "v1", "--json"]);
+    s.json(&["switch", "--detach", "--json"]);
+    s.json(&["switch", "main", "--json"]);
+    s.json(&["switch", "--detach", "HEAD~1", "--json"]);
+    s.json(&["checkout", "main", "--json"]);
+    s.json(&["switch", "v1", "--json"]);
+    s.json(&["switch", "--json"]);
+    s.json(&["checkout", "HEAD", "--json"]);
+    s.finish();
+}
+
+// its tree has a name that is no UTF-8, which APFS takes for no file
+#[cfg(target_os = "linux")]
+#[test]
 fn uncommitted_changes() {
     let mut s = base("uncommitted-changes");
     s.write("kept.txt", "kept\n");

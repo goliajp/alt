@@ -32,6 +32,16 @@ pub(super) struct Words {
     pub(super) tag: Option<Vec<u8>>,
 }
 
+impl super::Around<'_> {
+    /// Adds the refs that name `commit` as `--decorate` shows them, by
+    /// their `full` names or their short ones; nothing where it has none.
+    pub(crate) fn decorate(&self, out: &mut Vec<u8>, commit: &ObjectId, full: bool) -> Res<()> {
+        self.names()?
+            .write_named(out, commit, &Words::default(), full);
+        Ok(())
+    }
+}
+
 impl Names {
     /// Reads the refs git decorates a log with: the branches, those of
     /// the remotes, the tags, the stash, and the HEAD the command runs
@@ -79,14 +89,28 @@ impl Names {
     /// Adds the names of `commit` as `words` lay them out, git's ` (a,
     /// b)` where they set nothing; nothing where it has no name.
     pub(super) fn write(&self, out: &mut Vec<u8>, commit: &ObjectId, words: &Words) {
+        self.write_named(out, commit, words, false);
+    }
+
+    /// [`write`](Self::write), each ref by its `full` name where asked.
+    pub(super) fn write_named(
+        &self,
+        out: &mut Vec<u8>,
+        commit: &ObjectId,
+        words: &Words,
+        full: bool,
+    ) {
         let Some(names) = self.of.get(commit) else {
             return;
         };
         let or = |set: &Option<Vec<u8>>, default: &[u8]| set.clone().unwrap_or(default.to_vec());
-        let short = |full: &str| {
+        let short = |name: &str| {
             let kinds = ["refs/heads/", "refs/tags/", "refs/remotes/"];
-            let short = kinds.iter().find_map(|kind| full.strip_prefix(kind));
-            short.unwrap_or(full).to_owned()
+            let short = kinds.iter().find_map(|kind| name.strip_prefix(kind));
+            match full {
+                true => name.to_owned(),
+                false => short.unwrap_or(name).to_owned(),
+            }
         };
         // the branch HEAD is on is shown where HEAD is, after an arrow
         let head = names.iter().any(|name| name.full == "HEAD");

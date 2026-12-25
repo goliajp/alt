@@ -923,7 +923,13 @@ fn refs_only_import_receipts_remain_signed_history_without_current_grants() {
     check_migrated(catalog.clone(), &data, &target).unwrap();
     let receipt_blob = catalog.import_receipts[0].clone();
     let mut receipt: ImportReceipt = alt_json::from_slice(&data.0[&receipt_blob.blake3]).unwrap();
-    receipt.signature.replace_range(..2, "00");
+    // a fixed replacement would sometimes equal what the signature already starts with
+    let other = if receipt.signature.starts_with('0') {
+        "1"
+    } else {
+        "0"
+    };
+    receipt.signature.replace_range(..1, other);
     catalog.import_receipts = vec![data.put(alt_json::to_vec(&receipt).unwrap())];
     catalog.blobs = data.0.values().map(|v| alt_portable::Blob::of(v)).collect();
     assert!(check_migrated(catalog, &data, &target).is_err());

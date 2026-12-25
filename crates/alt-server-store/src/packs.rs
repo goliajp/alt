@@ -241,7 +241,7 @@ impl Store {
     }
 
     pub fn pack_directory(&self, repository: &str) -> Result<PathBuf> {
-        pack_directory_at(self.bytes().root(), repository)
+        pack_directory_at(self.bytes(), repository)
     }
 
     /// [`Self::pack_directory`] by its name alone, for one who only reads
@@ -256,7 +256,9 @@ impl Store {
 
     /// makes a segment this process just wrote available to later requests
     pub fn adopt_segment(&self, repository: &str, id: &str, segment: Arc<Segment>) -> Result<()> {
-        crate::open_segments::insert(self.pack_path(repository, id)?, segment);
+        // published by now: nothing of the volume is asked that could fail it
+        let path = segment_file(self.bytes().root(), repository, id)?;
+        crate::open_segments::insert(path, segment);
         Ok(())
     }
 
@@ -278,7 +280,7 @@ impl Store {
         ids: &[(String, bool)],
     ) -> Result<SegmentSet> {
         let client = &mut self.client;
-        opened(self.bytes.root(), repository, ids, &mut |id| {
+        opened(&self.bytes, repository, ids, &mut |id| {
             Ok(client.query_one(INLINE, &[&repository, &id])?.get(0))
         })
     }

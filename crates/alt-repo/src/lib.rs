@@ -12,13 +12,14 @@ pub mod kept_config;
 pub mod met;
 mod object_format;
 mod odb;
+mod oneline;
 pub mod owned;
 mod reach;
 pub mod reflog;
 mod revspec;
 mod revwalk;
 mod ssh_url;
-mod symbolic;
+pub mod symbolic;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -36,6 +37,7 @@ use object_format::object_format;
 use ssh_url::builtin_ssh_to_https;
 
 pub use reach::{Ends, Reached};
+pub use revspec::split_rev_path;
 pub use revwalk::RevWalk;
 
 /// Where objects and refs actually come from.

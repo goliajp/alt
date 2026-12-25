@@ -49,7 +49,13 @@ pub fn heads(repo: &Path) -> String {
             "refs/heads",
         ],
     ));
-    format!("{refs}{}", ok(git(&repo, &["symbolic-ref", "HEAD"])))
+    // a detached HEAD by the commit it is at
+    let on = git(&repo, &["symbolic-ref", "-q", "HEAD"]);
+    let head = match on.status.code() {
+        Some(1) => format!("detached {}", ok(git(&repo, &["rev-parse", "HEAD"]))),
+        _ => ok(on),
+    };
+    format!("{refs}{head}")
 }
 
 /// Every file of the working tree at `root` with its content and whether

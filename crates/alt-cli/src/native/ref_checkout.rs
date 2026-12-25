@@ -1,6 +1,7 @@
 //! A ref transaction that a checkout goes with: the transaction carries
 //! the intent of the checkout, so that the two are done or not done as one.
 
+use super::checkout_recovery::CheckoutIntent;
 use super::*;
 
 impl NativeRepo<'_> {
@@ -28,6 +29,17 @@ impl NativeRepo<'_> {
         self.commit_refs_gated(verb, changes, key, effects)
     }
 
+    pub(super) fn commit_refs_checked(
+        &mut self,
+        verb: &str,
+        changes: &[RefChange],
+        effects: recovery::RefEffects,
+        check: Option<&alt_refs::StateCheck<'_>>,
+    ) -> Res<OpId> {
+        self.ensure_writable(verb)?;
+        self.commit_refs_under_policy(verb, changes, None, effects, check)
+    }
+
     /// [`commit_refs_with`](Self::commit_refs_with) past the check that
     /// nothing waits to be recovered: for what recovers.
     pub(super) fn commit_refs_gated(
@@ -36,6 +48,17 @@ impl NativeRepo<'_> {
         changes: &[RefChange],
         key: Option<IdemKey>,
         effects: recovery::RefEffects,
+    ) -> Res<OpId> {
+        self.commit_refs_under_policy(verb, changes, key, effects, None)
+    }
+
+    fn commit_refs_under_policy(
+        &mut self,
+        verb: &str,
+        changes: &[RefChange],
+        key: Option<IdemKey>,
+        effects: recovery::RefEffects,
+        check: Option<&alt_refs::StateCheck<'_>>,
     ) -> Res<OpId> {
         self.lock_workspace()?;
         self.ensure_no_force(changes)?;
@@ -50,7 +73,10 @@ impl NativeRepo<'_> {
             allow.is_empty() || allow.iter().any(|g| g.matches(name))
         };
         let own_head = self.head_ref.clone();
-        let one_workspace_per_branch = move |refs: &_, changes: &[RefChange]| {
+        let state_check = move |refs: &_, changes: &[RefChange]| {
+            if let Some(check) = check {
+                check(refs, changes)?;
+            }
             workspace::one_workspace_per_branch(&own_head, refs, changes)
         };
         let policy = RefPolicy {
@@ -60,7 +86,7 @@ impl NativeRepo<'_> {
             } else {
                 None
             },
-            state_check: Some(&one_workspace_per_branch),
+            state_check: Some(&state_check),
         };
         // an older alt reads the context of every transaction before it
         // writes, and takes no field it does not know: the mark of the
@@ -69,17 +95,24 @@ impl NativeRepo<'_> {
         if self.passed_protection.get() {
             actor.push_str(identity::PASSED_PROTECTION);
         }
+        if let Some(to) = self.head_to.as_ref().and_then(head::HeadTo::of_actor) {
+            actor.push_str(&to);
+        }
         let context = self.ref_context(effects)?;
         self.step_effect()?;
         crash_point!("ref-transaction:before");
-        let id = self.store.refs.commit_scoped(
+        let committed = self.store.refs.commit_scoped(
             &actor,
             now_ms(),
             changes,
             key,
             Some(&policy),
             Some(&context),
-        )?;
+        );
+        if matches!(committed, Err(alt_refs::RefError::Recorded { .. })) {
+            self.step_unfinished(true);
+        }
+        let id = committed?;
         crash_point!("ref-transaction:after");
         self.step_refs(changes);
         // opt-in op-level signing. Best-effort — a missing sec key
@@ -103,7 +136,7 @@ impl NativeRepo<'_> {
             inverse_of: self.inverse_of.clone(),
             checkout: self.checkout_intent.clone(),
             request_id: self.request_id.map(|id| crate::machine::hex(&id)),
-            head_to: None,
+            head_to: self.head_to.as_ref().and_then(head::HeadTo::detached),
         })?)
     }
 
@@ -116,6 +149,16 @@ impl NativeRepo<'_> {
     ) -> Res<OpId> {
         // whatever refuses the files refuses before the refs move
         let intent = self.looked_checkout(old, target)?;
+        self.commit_prepared_checkout(verb, changes, intent)
+    }
+
+    /// Publishes refs with a checkout already checked under the workspace lock.
+    pub(super) fn commit_prepared_checkout(
+        &mut self,
+        verb: &str,
+        changes: &[RefChange],
+        intent: CheckoutIntent,
+    ) -> Res<OpId> {
         self.checkout_intent = Some(intent.clone());
         let result = self.commit_refs(verb, changes);
         self.checkout_intent = None;

@@ -23,8 +23,10 @@ pub struct Status {
     #[arg(long)]
     pub json: bool,
     /// One line for each path, as git's porcelain format `v1` has it: two
-    /// letters for the index and the files, then its name from the root
-    #[arg(long, value_name = "VERSION", default_missing_value = "v1", value_parser = ["v1", "1"], conflicts_with = "json", hint = none)]
+    /// letters for the index and the files, then its name from the root;
+    /// with `v2`, as git's second format has it, with the modes and object
+    /// ids in HEAD, the index and the files
+    #[arg(long, value_name = "VERSION", default_missing_value = "v1", value_parser = ["v1", "1", "v2", "2"], conflicts_with = "json", hint = none)]
     pub porcelain: Option<String>,
     /// One line for each path, as git's short format has it: two letters
     /// for the index and the files, then its name from where the command runs
@@ -51,6 +53,9 @@ impl Status {
         use crate::native::status::View;
         match (self.json, self.porcelain.is_some(), self.short) {
             (true, ..) => View::Json,
+            (_, true, _) if matches!(self.porcelain.as_deref(), Some("v2" | "2")) => {
+                View::PorcelainV2
+            }
             (_, true, _) => View::Porcelain,
             (_, _, true) => View::Short,
             _ => View::Long,

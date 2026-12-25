@@ -1,10 +1,13 @@
 //! `alt bisect`: binary search for the commit that introduced a change, as
 //! git does. While it runs, the workspace HEAD points at a scratch ref on the
-//! commit being tested; `reset` puts HEAD back on the branch.
+//! commit being tested; `reset` puts HEAD back where it was.
 
 use super::checkout_recovery::CheckoutIntent;
 use super::*;
 
+mod found;
+mod midpoint;
+mod reset;
 mod run;
 mod state;
 pub(super) use state::BisectState;
@@ -18,8 +21,22 @@ enum Next {
     Found(ObjectId),
     /// The first bad commit is among these, but they were all skipped.
     OnlySkipped(Vec<ObjectId>),
+    /// The bad commit was marked good as well.
+    Both(ObjectId),
     /// Still waiting for a good and a bad commit.
     Waiting,
+}
+
+impl Next {
+    /// The exit code git ends with where the search stands so: 2 where
+    /// only skipped commits are left, 1 where the bad one is good too.
+    fn code(&self) -> u8 {
+        match self {
+            Next::OnlySkipped(_) => 2,
+            Next::Both(_) => 1,
+            _ => 0,
+        }
+    }
 }
 
 impl NativeRepo<'_> {
@@ -29,20 +46,25 @@ impl NativeRepo<'_> {
         bad: Option<&str>,
         good: &[String],
         out: &mut impl Write,
-    ) -> Res<()> {
+    ) -> Res<u8> {
         self.ensure_no_merge_in_progress("bisect start")?;
         self.ensure_clean("bisect start")?;
-        let branch = self.head_branch()?;
-        if !branch.starts_with("refs/heads/") {
-            return Err("bisect start: HEAD is not on a branch".into());
+        if self.bisect_in_progress() {
+            return Err("bisect start: a bisect is already in progress".into());
         }
+        let branch = self.head_branch()?;
         let tip = self
             .store
             .refs
             .resolve(&branch)?
             .ok_or("bisect start: the branch has no commits yet")?;
+        // a detached HEAD is kept by its commit, as git's BISECT_START has it
+        let detached = branch == self.head_ref;
         let state = BisectState {
-            branch: branch.clone(),
+            branch: match detached {
+                true => tip.to_string(),
+                false => branch.clone(),
+            },
             bad: bad.map(|r| self.rev(r)).transpose()?,
             good: good.iter().map(|g| self.rev(g)).collect::<Res<_>>()?,
             ..Default::default()
@@ -54,7 +76,15 @@ impl NativeRepo<'_> {
         let looked = self.looked_test(&next, tip)?;
         let scratch = self.bisect_ref();
         let head_ref = self.head_ref.clone();
-        self.commit_refs(
+        if looked.is_some() {
+            self.plan_bisect_state(&BisectState {
+                branch: state.branch.clone(),
+                ..Default::default()
+            })?;
+        } else {
+            self.plan_bisect_state(&state)?;
+        }
+        self.commit_refs_only(
             "bisect",
             &[
                 RefChange {
@@ -64,14 +94,15 @@ impl NativeRepo<'_> {
                 },
                 RefChange {
                     name: head_ref,
-                    old: Some(RefTarget::Symbolic(branch)),
+                    old: Some(match detached {
+                        true => RefTarget::Oid(tip),
+                        false => RefTarget::Symbolic(branch),
+                    }),
                     new: Some(RefTarget::Symbolic(scratch)),
                 },
             ],
         )?;
-        self.save_bisect_state(&state)?;
-        self.bisect_step(&state, next, looked, out)?;
-        Ok(())
+        Ok(self.bisect_step(&state, next, looked, out)?.code())
     }
 
     /// The checkout of the commit `next` has tested from `at`, looked
@@ -88,17 +119,17 @@ impl NativeRepo<'_> {
 
     /// `alt bisect good|bad|skip [<rev>...]`: record a verdict (on the
     /// commit being tested when no revision is given) and move on.
-    pub fn bisect_mark(&mut self, verdict: &str, revs: &[String], out: &mut impl Write) -> Res<()> {
-        self.mark(verdict, revs, out)?;
-        Ok(())
+    pub fn bisect_mark(&mut self, verdict: &str, revs: &[String], out: &mut impl Write) -> Res<u8> {
+        Ok(self.mark(verdict, revs, out)?.code())
     }
 
     fn mark(&mut self, verdict: &str, revs: &[String], out: &mut impl Write) -> Res<Next> {
         let mut state = self.bisect_state()?.ok_or_else(|| {
             format!("bisect {verdict}: no bisect in progress; run `alt bisect start`")
         })?;
+        let at = self.bisect_checkout()?;
         let commits = if revs.is_empty() {
-            vec![self.bisect_head()?]
+            vec![at]
         } else {
             revs.iter().map(|r| self.rev(r)).collect::<Res<Vec<_>>>()?
         };
@@ -116,65 +147,30 @@ impl NativeRepo<'_> {
         let next = self.bisect_next(&state)?;
         let still = "the bisection is still in progress, and this verdict of it is not kept: \
                      `alt bisect reset` gives the bisection up";
-        let at = self.bisect_head()?;
         let looked = self.looked_test(&next, at);
         let looked = looked.map_err(|refused| said::hinted(refused, still))?;
-        self.save_bisect_state(&state)?;
         self.bisect_step(&state, next, looked, out)
-    }
-
-    /// `alt bisect reset`: end the session and put HEAD back on the branch.
-    pub fn bisect_reset(&mut self, out: &mut impl Write) -> Res<()> {
-        let state = self
-            .bisect_state()?
-            .ok_or("bisect reset: no bisect in progress")?;
-        let at = self.bisect_head()?;
-        self.ensure_clean("bisect reset")?;
-        let tip = self
-            .store
-            .refs
-            .resolve(&state.branch)?
-            .ok_or("bisect reset: the branch is gone")?;
-        let old = self.commit_entries(at)?;
-        let target = self.commit_entries(tip)?;
-        self.checkout(&old, &target)?;
-        let scratch = self.bisect_ref();
-        let head_ref = self.head_ref.clone();
-        self.commit_refs(
-            "bisect",
-            &[
-                RefChange {
-                    name: head_ref,
-                    old: Some(RefTarget::Symbolic(scratch.clone())),
-                    new: Some(RefTarget::Symbolic(state.branch.clone())),
-                },
-                RefChange {
-                    name: scratch,
-                    old: Some(RefTarget::Oid(at)),
-                    new: None,
-                },
-            ],
-        )?;
-        crate::durable::remove_file(self.bisect_state_path())?;
-        let short = state
-            .branch
-            .strip_prefix("refs/heads/")
-            .unwrap_or(&state.branch);
-        writeln!(out, "Switched to branch '{short}'")?;
-        Ok(())
     }
 
     /// Makes the checkout `looked` of `commit`, which is to be tested,
     /// and puts the scratch ref there.
     fn test(&mut self, commit: ObjectId, looked: CheckoutIntent) -> Res<()> {
-        let at = self.bisect_head()?;
-        self.record_and_checkout(looked)?;
+        let scratch = self.bisect_ref();
+        let head = self.store.refs.get(&self.head_ref).cloned();
+        let held = RefTarget::Symbolic(scratch.clone());
+        let at = self.store.refs.get(&scratch).cloned();
         let moved = RefChange {
-            name: self.bisect_ref(),
-            old: Some(RefTarget::Oid(at)),
+            name: scratch,
+            old: at,
             new: Some(RefTarget::Oid(commit)),
         };
-        self.commit_refs("bisect", &[moved])?;
+        let retargeted = (head.as_ref() != Some(&held)).then(|| RefChange {
+            name: self.head_ref.clone(),
+            old: head,
+            new: Some(held),
+        });
+        let refs: Vec<_> = std::iter::once(moved).chain(retargeted).collect();
+        self.commit_prepared_checkout("bisect", &refs, looked)?;
         Ok(())
     }
 
@@ -187,30 +183,33 @@ impl NativeRepo<'_> {
         looked: Option<CheckoutIntent>,
         out: &mut impl Write,
     ) -> Res<Next> {
+        self.plan_bisect_state(state)?;
+        if !matches!(next, Next::Test(..)) {
+            self.settle_state()?;
+        }
         match &next {
             Next::Waiting => {
-                let missing = match (state.bad, state.good.is_empty()) {
-                    (None, true) => "good and bad commits",
-                    (None, false) => "a bad commit, 1 good commit known",
-                    _ => "good commit(s), bad commit known",
+                let missing = match (state.bad, state.good.len()) {
+                    (None, 0) => "both 'good' and 'bad' commits".to_owned(),
+                    (None, 1) => "'bad' commit, 1 'good' commit known".to_owned(),
+                    (None, n) => format!("'bad' commit, {n} 'good' commits known"),
+                    _ => "'good' commit(s), 'bad' commit known".to_owned(),
                 };
                 writeln!(out, "status: waiting for {missing}")?;
             }
-            Next::Found(c) => {
-                writeln!(out, "{c} is the first bad commit")?;
-                writeln!(out, "[{c}] {}", self.subject(*c)?)?;
-            }
+            Next::Found(c) => self.say_first_bad(*c, out)?,
             Next::OnlySkipped(cs) => {
                 writeln!(
                     out,
                     "There are only 'skip'ped commits left to test.\n\
-                     The first bad commit could be any of:"
+                     The first 'bad' commit could be any of:"
                 )?;
                 for c in cs {
                     writeln!(out, "{c}")?;
                 }
                 writeln!(out, "We cannot bisect more!")?;
             }
+            Next::Both(c) => writeln!(out, "{c} was both 'good' and 'bad'")?,
             Next::Test(c, left, steps) => {
                 self.test(*c, looked.ok_or("bisect: a test that was not looked at")?)?;
                 let s = |n: usize| if n == 1 { "" } else { "s" };
@@ -227,8 +226,7 @@ impl NativeRepo<'_> {
     }
 
     /// git's bisection: among commits reachable from the bad one but from no
-    /// good one, test the one whose ancestors inside that set come closest
-    /// to half of it.
+    /// good one, the one [`midpoint`] picks.
     fn bisect_next(&self, state: &BisectState) -> Res<Next> {
         let Some(bad) = state.bad else {
             return Ok(Next::Waiting);
@@ -242,36 +240,45 @@ impl NativeRepo<'_> {
             .into_iter()
             .filter(|(c, _)| !good.contains_key(c))
             .collect();
+        if graph.is_empty() {
+            return Ok(Next::Both(bad));
+        }
+        let walked = self.walked_within(bad, &graph)?;
+        let candidates = midpoint::Candidates {
+            graph: &graph,
+            walked: &walked,
+        };
         let all = graph.len();
-        if all == 1 {
-            return Ok(Next::Found(bad));
-        }
-        let mut best: Option<(usize, i64, ObjectId, usize)> = None;
-        for &c in graph.keys() {
-            if c == bad || state.skip.contains(&c) {
-                continue;
+        Ok(match candidates.pick(bad, &state.skip) {
+            midpoint::Picked::Test(c, reaches) => {
+                Next::Test(c, all - reaches - 1, estimate_steps(all))
             }
-            let reach = reach_within(&graph, c);
-            let score = reach.min(all - reach);
-            let when = self.committer_date(c)?;
-            let key = (score, when, c, reach);
-            // highest score; on a tie, as git, the side reaching fewer
-            // candidates, then the newest, then the smallest oid
-            let rank = |k: &(usize, i64, ObjectId, usize)| {
-                (k.0, std::cmp::Reverse(k.3), k.1, std::cmp::Reverse(k.2))
-            };
-            if best.as_ref().is_none_or(|b| rank(&key) > rank(b)) {
-                best = Some(key);
+            midpoint::Picked::Bad(tried) if tried.is_empty() => Next::Found(bad),
+            midpoint::Picked::Bad(mut tried) => {
+                tried.push(bad);
+                Next::OnlySkipped(tried)
+            }
+        })
+    }
+
+    /// The commits of `graph` in the order git's walk from `bad` takes
+    /// them: by date, the newest first, those of one date as they came.
+    fn walked_within(
+        &self,
+        bad: ObjectId,
+        graph: &std::collections::HashMap<ObjectId, Vec<ObjectId>>,
+    ) -> Res<Vec<ObjectId>> {
+        let mut walked = Vec::with_capacity(graph.len());
+        for next in self.store.git_view()?.rev_walk(bad)? {
+            let (c, _) = next?;
+            if graph.contains_key(&c) {
+                walked.push(c);
+            }
+            if walked.len() == graph.len() {
+                break;
             }
         }
-        match best {
-            Some((_, _, c, reach)) => Ok(Next::Test(c, all - reach - 1, estimate_steps(all))),
-            None => {
-                let mut left: Vec<ObjectId> = graph.keys().copied().collect();
-                left.sort();
-                Ok(Next::OnlySkipped(left))
-            }
-        }
+        Ok(walked)
     }
 
     pub(super) fn rev(&self, r: &str) -> Res<ObjectId> {
@@ -290,29 +297,6 @@ impl NativeRepo<'_> {
             .unwrap_or("")
             .to_owned())
     }
-
-    fn committer_date(&self, c: ObjectId) -> Res<i64> {
-        let obj = self.store.odb.get(&c)?.ok_or("commit missing from store")?;
-        Ok(alt_git_codec::Commit::parse(&obj.data)?
-            .committer_date()
-            .unwrap_or(0))
-    }
-}
-
-/// How many commits of `graph` are reachable from `start`, itself included.
-fn reach_within(
-    graph: &std::collections::HashMap<ObjectId, Vec<ObjectId>>,
-    start: ObjectId,
-) -> usize {
-    let mut seen = std::collections::HashSet::new();
-    let mut stack = vec![start];
-    while let Some(c) = stack.pop() {
-        if !seen.insert(c) {
-            continue;
-        }
-        stack.extend(graph[&c].iter().filter(|p| graph.contains_key(*p)));
-    }
-    seen.len()
 }
 
 /// git's estimate of the steps left for `all` candidates.

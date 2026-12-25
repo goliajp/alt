@@ -98,7 +98,12 @@ fn a_branch_cannot_be_checked_out_twice_or_deleted_from_elsewhere() {
         root,
         &["workspace", "add", "ws3", ws3.to_str().unwrap(), "feat"],
     ));
-    assert!(err.contains("checked out in workspace 'ws2'"), "{err}");
+    let at = ws2.canonicalize().unwrap();
+    let used = format!(
+        "fatal: 'feat' is already used by worktree at '{}'\n",
+        at.display()
+    );
+    assert!(err.contains(&used), "{err}");
     assert!(
         !ws3.join(".alt").exists(),
         "no workspace marker may be left"
@@ -110,7 +115,7 @@ fn a_branch_cannot_be_checked_out_twice_or_deleted_from_elsewhere() {
 
     // the default workspace switching onto it
     let err = refused(alt(root, &["switch", "feat"]));
-    assert!(err.contains("checked out in workspace 'ws2'"), "{err}");
+    assert!(err.contains(&used), "{err}");
 
     // ws2 deleting the branch the default workspace is on
     let err = refused(alt(&ws2, &["branch", "-d", "main"]));
@@ -136,26 +141,46 @@ fn workspace_add_without_a_branch_makes_its_own() {
     seed(root);
     let main = tip(root, "main");
 
+    // said as `git worktree add` says it
     let ws = trees.path().join("side");
-    let out = ok(alt(
-        root,
-        &["workspace", "add", "side", ws.to_str().unwrap()],
-    ));
-    assert!(out.contains("on side"), "{out}");
+    let made = alt(root, &["workspace", "add", "side", ws.to_str().unwrap()]);
+    let said = String::from_utf8_lossy(&made.stderr).into_owned();
+    assert_eq!(said, "Preparing worktree (new branch 'side')\n");
+    let short = ok(alt(root, &["rev-parse", "--short", "main"]));
+    let out = ok(made);
+    assert_eq!(out, format!("HEAD is now at {} seed\n", short.trim_end()));
     assert_eq!(tip(root, "side"), main, "the new branch starts at HEAD");
     assert_eq!(std::fs::read_to_string(ws.join("a.txt")).unwrap(), "a\n");
 
-    // the name is taken now: a second workspace of that name has no branch to make
+    // the branch of that name is there now: a second workspace of the name
+    // checks it out, as git takes the branch a tree is named after
     ok(alt(root, &["workspace", "remove", "side"]));
     let again = trees.path().join("again");
+    let made = alt(root, &["workspace", "add", "side", again.to_str().unwrap()]);
+    let said = String::from_utf8_lossy(&made.stderr).into_owned();
+    assert_eq!(said, "Preparing worktree (checking out 'side')\n");
+    ok(made);
+    assert_eq!(tip(root, "side"), main);
+    let head = ok(alt(&again, &["symbolic-ref", "HEAD"]));
+    assert_eq!(head, "refs/heads/side\n");
+
+    // and one another workspace has is not taken from it
+    let third = trees.path().join("main");
     let err = refused(alt(
         root,
-        &["workspace", "add", "side", again.to_str().unwrap()],
+        &["workspace", "add", "main", third.to_str().unwrap()],
     ));
     assert!(
-        err.contains("a branch named 'side' already exists"),
+        err.starts_with("Preparing worktree (checking out 'main')\n"),
         "{err}"
     );
+    let at = root.canonicalize().unwrap();
+    let used = format!(
+        "fatal: 'main' is already used by worktree at '{}'\n",
+        at.display()
+    );
+    assert!(err.contains(&used), "{err}");
+    assert!(!third.exists());
 }
 
 /// A repository with the branches `side`, checked out in the workspace
@@ -185,22 +210,32 @@ fn a_workspace_that_is_refused_makes_no_directory() {
     let theirs = dir.path().join("theirs");
     std::fs::create_dir_all(theirs.join(".git")).unwrap();
     let within = root.join("within/it");
-    for (name, tree, branch, why) in [
+    // said to be prepared where git would say so before it refuses: past
+    // the commit it is to be at, and past what git has no word for
+    for (name, tree, branch, why, prepared) in [
         (
             "side",
             &deep,
             "other",
             "a workspace named 'side' already exists",
+            false,
         ),
         (
             "new",
             &deep,
             "side",
-            "branch 'side' is checked out in workspace 'side'",
+            "fatal: 'side' is already used by worktree at '",
+            true,
         ),
-        ("new", &deep, "absent", "invalid reference: absent"),
-        ("new", &within, "other", "must be outside the repository"),
-        ("new", &theirs, "other", "' already exists"),
+        ("new", &deep, "absent", "invalid reference: absent", false),
+        (
+            "new",
+            &within,
+            "other",
+            "must be outside the repository",
+            true,
+        ),
+        ("new", &theirs, "other", "' already exists", true),
     ] {
         let out = alt(
             &root,
@@ -208,6 +243,8 @@ fn a_workspace_that_is_refused_makes_no_directory() {
         );
         let said = refused(out);
         assert!(said.contains(why), "{why}: {said}");
+        let preparing = format!("Preparing worktree (checking out '{branch}')\n");
+        assert_eq!(said.starts_with(&preparing), prepared, "{why}: {said}");
         assert!(
             !dir.path().join("not").exists() && !root.join("within").exists(),
             "{why}"

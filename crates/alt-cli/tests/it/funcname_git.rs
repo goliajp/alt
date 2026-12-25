@@ -58,6 +58,9 @@ fn the_diff_attribute_decides_whether_the_default_pattern_is_used() {
     assert_eq!(found.len(), 4 * each);
 }
 
+// the regular expressions of the C library of macOS, which git uses there,
+// have no references
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
 #[test]
 fn a_reference_to_a_group_behind_the_first_names_nothing() {
     let lines = [("second", "*.txt diff=x")];

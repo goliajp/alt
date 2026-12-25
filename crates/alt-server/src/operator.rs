@@ -203,9 +203,10 @@ impl Config {
             .transpose()
     }
     fn volume_identity(&self) -> Result<alt_json::Value> {
-        Ok(
-            alt_json::json!({"version":1,"installation_id":self.instance.installation_id,"workspace_id":self.instance.workspace_id,"deployment_mode":self.instance.deployment_mode,"receipt_key_id":alt_hash::blake3::hash(self.signing_key()?.verifying_key().as_bytes()).to_hex().to_string()}),
-        )
+        Ok(alt_server_store::volume_identity(
+            &self.instance,
+            &self.signing_key()?,
+        ))
     }
     pub(super) fn check_volume(&self) -> Result<()> {
         let marker: alt_json::Value = alt_json::from_slice(&read_regular(
@@ -221,8 +222,16 @@ impl Config {
         }
         Ok(())
     }
-    pub fn factory(&self) -> Result<StoreFactory> {
+    /// The bytes of the instance, on the volume that is marked as its own.
+    pub(super) fn bytes(&self) -> Result<ByteStore> {
         self.check_volume()?;
+        Ok(ByteStore::of(
+            &self.bytes_directory,
+            self.volume_identity()?,
+        )?)
+    }
+    pub fn factory(&self) -> Result<StoreFactory> {
+        let bytes = self.bytes()?;
         Ok(StoreFactory {
             change_links: self
                 .change_links
@@ -232,7 +241,7 @@ impl Config {
                 .into(),
             cloud: self.cloud_runtime()?,
             database: self.database()?,
-            bytes: ByteStore::open(&self.bytes_directory)?,
+            bytes,
             instance: self.instance.clone(),
             signing_key: self.signing_key()?,
             limits: self.limits,

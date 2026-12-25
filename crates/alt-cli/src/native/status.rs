@@ -1,12 +1,15 @@
 //! `alt status`.
 
+use alt_repo::symbolic::HeadAt;
 use alt_worktree::Untracked;
 
 use super::*;
 
 mod header;
+mod heading;
 mod long;
 mod porcelain;
+mod porcelain_v2;
 mod within;
 
 use std::collections::BTreeMap;
@@ -25,6 +28,8 @@ pub enum View {
     Porcelain,
     /// the same, its names from where the command runs, as `git status -s`
     Short,
+    /// git's second porcelain format, with modes and object ids
+    PorcelainV2,
     /// the long view with git's hints, as `git commit` shows it where
     /// there is nothing to commit
     Hinted,
@@ -88,10 +93,10 @@ impl NativeRepo<'_> {
     ) -> Res<()> {
         let json = view == View::Json;
         let untracked = self.untracked_mode(untracked)?;
-        let detached = self.detached_head();
-        let branch = match detached {
-            Some(_) => String::new(),
-            None => self.head_branch()?,
+        let (detached, branch) = match self.head_at()? {
+            Some(HeadAt::Detached(head)) => (Some(head), String::new()),
+            Some(HeadAt::Branch(on)) => (None, on),
+            None => (None, self.head_branch()?),
         };
         let state = match reread {
             true => self.tree_state_reread(untracked)?,
@@ -127,15 +132,20 @@ impl NativeRepo<'_> {
             Some(Ok(false)) => "",
             _ => self.prefix.as_str(),
         };
+        if view == View::PorcelainV2 {
+            let branch = branch_line.then_some((short, detached.is_some()));
+            return self.status_porcelain_v2(out, (prefix, branch), &state, &st, &conflicts);
+        }
         if branch_line && matches!(view, View::Porcelain | View::Short) {
             self.branch_header(short, detached.is_some(), out)?;
         }
         match view {
             View::Porcelain => return self.status_porcelain(out, "", &st, &conflicts),
             View::Short => return self.status_porcelain(out, prefix, &st, &conflicts),
-            View::Long | View::Json | View::Hinted => {}
+            View::Long | View::Json | View::Hinted | View::PorcelainV2 => {}
         }
-        self.say_head(detached, (branch.as_str(), view), out)?;
+        let unmerged = !conflicts.is_empty();
+        self.say_head(detached, (branch.as_str(), view, unmerged), out)?;
         let quote = settings.get_bool("core", None, "quotepath").transpose()?;
         let renamed = self.renamed_among(&st)?;
         let shown = Shown {
@@ -144,33 +154,6 @@ impl NativeRepo<'_> {
             hinted: view == View::Hinted,
         };
         render_status(out, &shown, &st, &renamed, &conflicts)
-    }
-
-    /// The head of the long status: the branch HEAD is on, with how it
-    /// stands beside its upstream, or where HEAD is on no branch.
-    fn say_head(
-        &self,
-        detached: Option<ObjectId>,
-        (branch, view): (&str, View),
-        out: &mut impl Write,
-    ) -> Res<()> {
-        let Some(head) = detached else {
-            let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
-            writeln!(out, "On branch {short}")?;
-            let Some(ours) = self.store.refs.resolve(branch)? else {
-                return Ok(());
-            };
-            if let Some(said) = self.tracking_said(short, ours, view == View::Long)? {
-                writeln!(out, "{said}")?;
-            }
-            return Ok(());
-        };
-        match self.detached_from(head)? {
-            Some((from, true)) => writeln!(out, "HEAD detached at {from}")?,
-            Some((from, false)) => writeln!(out, "HEAD detached from {from}")?,
-            None => writeln!(out, "Not currently on any branch.")?,
-        }
-        Ok(())
     }
 
     /// The staged renames both of whose paths `st` holds, by the new path:
@@ -184,8 +167,8 @@ impl NativeRepo<'_> {
         let has = |path: &BString| st.staged.iter().any(|(staged, _)| staged == path);
         let renames = self.staged_renames()?.into_iter();
         Ok(renames
-            .filter(|(old, new)| has(old) && has(new))
-            .map(|(old, new)| (new, old))
+            .filter(|(old, new, _)| has(old) && has(new))
+            .map(|(old, new, _)| (new, old))
             .collect())
     }
 }

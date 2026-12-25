@@ -3,12 +3,20 @@
 
 use super::*;
 
+mod landed;
 mod local;
 mod named;
+mod paths_said;
 mod reset;
+mod resolved;
 mod run;
+pub use landed::{Stat, Told};
 pub(super) use named::Brought;
 mod state;
+mod upstream;
+pub(in crate::native) use paths_said::{Said, say};
+pub(in crate::native) use resolved::Resolved;
+use resolved::{make_conflict, merged_mode};
 pub use run::FastForward;
 pub(super) use run::{MergeOutcome, Plan};
 mod write;
@@ -176,25 +184,25 @@ impl NativeRepo<'_> {
                 let binary = alt_diff::is_binary(&base_bytes)
                     || alt_diff::is_binary(&ours_bytes)
                     || alt_diff::is_binary(&theirs_bytes);
+                let said = paths_said::merging(&path, (bo.as_ref(), a, t), binary, labels);
                 let (Some(mode), false) = (mode, binary) else {
                     // keep ours in the working tree, record all three stages
                     let mode = mode.unwrap_or(a.mode);
-                    return Ok(make_conflict(path, bo, ao, to, ours_bytes, mode));
+                    let conflict = make_conflict(path, bo, ao, to, ours_bytes, mode);
+                    return Ok(Resolved { said, ..conflict });
                 };
                 let labels = alt_merge::Labels {
                     ours: labels.0,
                     theirs: labels.1,
                 };
                 let m = alt_merge::merge(&base_bytes, &ours_bytes, &theirs_bytes, &labels);
-                if m.is_clean() {
+                let resolved = if m.is_clean() {
                     let oid = self.store.put_blob(&m.content)?;
-                    Ok(Resolved::clean(
-                        path.clone(),
-                        Some(WorkEntry { path, oid, mode }),
-                    ))
+                    Resolved::clean(path.clone(), Some(WorkEntry { path, oid, mode }))
                 } else {
-                    Ok(make_conflict(path, bo, ao, to, m.content, mode))
-                }
+                    make_conflict(path, bo, ao, to, m.content, mode)
+                };
+                Ok(Resolved { said, ..resolved })
             }
             // modify/delete: one side changed the file, the other removed it
             (Some(a), None) => {
@@ -207,83 +215,5 @@ impl NativeRepo<'_> {
             }
             (None, None) => unreachable!("same(ao, to) already handled both-None"),
         }
-    }
-}
-
-/// One path's merge resolution.
-pub(super) struct Resolved {
-    pub(super) path: BString,
-    /// The clean result entry (`None` = deleted); meaningless when conflicted.
-    pub(super) entry: Option<WorkEntry>,
-    pub(super) conflicted: bool,
-    /// Bytes to write to the working tree on conflict (markers or the kept
-    /// side); `None` for a clean resolution.
-    pub(super) worktree: Option<Vec<u8>>,
-    /// The mode of the file those bytes are written as.
-    pub(super) mode: u32,
-    /// Unmerged index entries `(stage, entry)` for a conflict.
-    pub(super) stages: Vec<(u8, WorkEntry)>,
-}
-
-impl Resolved {
-    pub(super) fn clean(path: BString, entry: Option<WorkEntry>) -> Self {
-        Resolved {
-            path,
-            entry,
-            conflicted: false,
-            worktree: None,
-            mode: 0,
-            stages: Vec::new(),
-        }
-    }
-}
-
-/// The mode of a file both sides have: the one they agree on, or the one a
-/// single side changed from the base. `None` when each side has its own.
-fn merged_mode(base: Option<u32>, ours: u32, theirs: u32) -> Option<u32> {
-    let regular = |mode: u32| mode & 0o170000 == 0o100000;
-    match base {
-        _ if ours == theirs => Some(ours),
-        Some(base) if regular(base) && regular(ours) && regular(theirs) => {
-            if ours == base {
-                Some(theirs)
-            } else if theirs == base {
-                Some(ours)
-            } else {
-                None
-            }
-        }
-        _ => None,
-    }
-}
-
-/// Builds a conflicted resolution: working-tree `bytes` written with `mode`,
-/// plus stage 1/2/3 index entries for whichever of base/ours/theirs are
-/// present.
-pub(super) fn make_conflict(
-    path: BString,
-    bo: Option<WorkEntry>,
-    ao: Option<WorkEntry>,
-    to: Option<WorkEntry>,
-    bytes: Vec<u8>,
-    mode: u32,
-) -> Resolved {
-    let mut stages = Vec::new();
-    if let Some(b) = bo {
-        stages.push((1u8, b));
-    }
-    if let Some(a) = ao {
-        stages.push((2u8, a));
-    }
-    if let Some(t) = to {
-        stages.push((3u8, t));
-    }
-    Resolved {
-        path,
-        entry: None,
-        conflicted: true,
-        worktree: Some(bytes),
-        mode,
-        stages,
     }
 }

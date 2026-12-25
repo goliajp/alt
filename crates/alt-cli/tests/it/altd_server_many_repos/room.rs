@@ -200,12 +200,15 @@ fn an_address_has_a_quarter_of_the_room_there_is() {
     assert!((10..15).contains(&part), "{part}");
     let occupants: Vec<TcpStream> = (0..part).map(|_| server.occupant()).collect();
     server.settles_at(1 + 2 * part);
-    let began = Instant::now();
+    // one that took a place in the line would wait there for all of the grace
     for _ in 0..5 {
-        let answer = answered(server.occupant());
-        assert!(answer.starts_with("HTTP/1.1 503 "), "{answer}");
+        assert!(crate::does_not_wait(GRACE, || {
+            let began = Instant::now();
+            let answer = answered(server.occupant());
+            assert!(answer.starts_with("HTTP/1.1 503 "), "{answer}");
+            began.elapsed()
+        }));
     }
-    assert!(began.elapsed() < GRACE, "{:?}", began.elapsed());
     server.settles_at(1 + 2 * part);
     drop(occupants);
 }

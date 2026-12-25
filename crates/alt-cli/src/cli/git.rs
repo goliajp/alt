@@ -38,14 +38,18 @@ fn show(repo: &Repository, show: &log_cmd::Show, at: &Place, out: &mut impl Writ
     // `<rev>:<path>` is the file at `path` as of commit `rev`
     let named = spec.clone();
     let directory = !show.json && crate::log_cmd::names_tree(repo, &spec);
-    let whole = !spec.contains(':') && crate::log_range::sides(&spec).is_none();
+    // `:/<text>` names the commit whose message says it, not a file
+    let searched = spec.len() > 2 && spec.starts_with(":/") || spec.contains("@{:/");
+    let path = alt_repo::split_rev_path(&spec);
+    let whole = (searched || path.is_none()) && crate::log_range::sides(&spec).is_none();
     if whole && repo.rev_parse(&spec)?.is_none() {
         return Err(match show.rev.as_deref() {
             None => crate::rev_parse::no_commits(repo, at)?,
             Some(given) => crate::rev_parse::unknown(given),
         });
     }
-    if let Some((rev_part, path_part)) = spec.split_once(':').filter(|_| !directory) {
+    let file = path.filter(|_| !directory && !searched);
+    if let Some((rev_part, path_part)) = file {
         if show.json {
             return Err("--json is not supported with <rev>:<path>".into());
         }
@@ -110,7 +114,7 @@ fn cat_file<W: Write>(repo: &Repository, args: &CatFileArgs, at: &Place, out: &m
             None => named_if_any(repo.rev_parse(&at.at_head(&args.object)))?,
         };
         let named = named.ok_or_else(|| {
-            let said = match args.object.split_once(':') {
+            let said = match alt_repo::split_rev_path(&args.object) {
                 Some((rev, path)) if matches!(repo.rev_parse(&at.at_head(rev)), Ok(Some(_))) => {
                     format!("path '{path}' does not exist in '{rev}'")
                 }

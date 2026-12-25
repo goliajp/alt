@@ -205,6 +205,16 @@ impl NativeRepo<'_> {
         checkout: Option<CheckoutIntent>,
     ) -> Res<()> {
         let mut refs = self.refs_back(told)?;
+        // the message as a later mark may have told of it
+        let mut state = mark.before.clone();
+        for (&name, text) in &told.extra {
+            state.retain(|file| file.name != name);
+            let name = name.to_owned();
+            state.push(StateText {
+                name,
+                text: text.clone(),
+            });
+        }
         let said = StepMark {
             version: 1,
             workspace: mark.workspace.clone(),
@@ -212,7 +222,7 @@ impl NativeRepo<'_> {
             begin: Some(begun.id.to_string()),
             inverse_of: None,
             before: Vec::new(),
-            state: mark.before.clone(),
+            state,
             with_effect: checkout.is_some() || !refs.is_empty(),
             gives_up: true,
         };

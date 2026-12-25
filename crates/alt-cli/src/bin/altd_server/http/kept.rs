@@ -17,7 +17,7 @@
 //! have answered with another status from then on is told in the side
 //! band of errors, as `upload-pack` tells what stopped it.
 
-use std::io::Write;
+use std::io::{self, Write};
 use std::net::TcpStream;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -95,7 +95,7 @@ pub(super) struct Kept {
     /// its head went out
     pub(super) sent: bool,
     /// a write to the peer failed
-    pub(super) broken: bool,
+    pub(super) write_error: Option<io::Error>,
     /// the answer was handed back, and nothing more goes out ahead of it
     stopped: bool,
 }
@@ -107,7 +107,7 @@ impl Kept {
             begun,
             next,
             sent: false,
-            broken: false,
+            write_error: None,
             stopped: false,
         }
     }
@@ -115,7 +115,7 @@ impl Kept {
     /// When the next keepalive is due; never where the connection broke or
     /// the answer is there.
     pub(super) fn due(&self) -> Option<Instant> {
-        (!self.broken && !self.stopped).then_some(self.next)
+        (self.write_error.is_none() && !self.stopped).then_some(self.next)
     }
 
     /// The bytes of the body that went out with the head.
@@ -164,11 +164,28 @@ impl Kept {
             self.sent = true;
         }
         piece(&mut out, KEEPALIVE, self.begun.chunked);
-        let mut to = watched;
-        let wrote = watched.set_write_timeout(Some(window));
-        self.broken = wrote.and_then(|()| to.write_all(&out)).is_err();
+        self.write_error = written_within(watched, &out, window).err();
         self.next = Instant::now() + self.begun.every;
     }
+}
+
+/// Writes all of `bytes` to `socket`, which does not block, each write
+/// within `window`.
+fn written_within(mut socket: &TcpStream, mut bytes: &[u8], window: Duration) -> io::Result<()> {
+    while !bytes.is_empty() {
+        let wrote = alt_os::socket::ready(socket, alt_os::socket::Ready::Write, window);
+        match wrote.and_then(|()| socket.write(bytes)) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(wrote) => bytes = &bytes[wrote..],
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::Interrupted | io::ErrorKind::WouldBlock
+                ) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
 }
 
 /// `bytes` as a piece of a body, a chunk where it is `chunked`. Nothing
@@ -186,4 +203,29 @@ pub(super) fn chunk(out: &mut Vec<u8>, bytes: &[u8]) {
     out.extend_from_slice(format!("{:x}\r\n", bytes.len()).as_bytes());
     out.extend_from_slice(bytes);
     out.extend_from_slice(b"\r\n");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::{Shutdown, TcpListener};
+
+    #[test]
+    fn a_keepalive_keeps_the_error_of_a_connection_closed_for_writing() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let socket = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (_peer, _) = listener.accept().unwrap();
+        socket.set_nonblocking(true).unwrap();
+        socket.shutdown(Shutdown::Write).unwrap();
+        let mut kept = Kept::new(Box::new(Begun {
+            headers: Vec::new(),
+            body: Vec::new(),
+            every: Duration::from_secs(1),
+            chunked: true,
+            last: false,
+        }));
+        kept.beat(&socket, Duration::from_secs(1), &Mutex::new(Out::default()));
+        assert!(kept.due().is_none());
+        assert_eq!(kept.write_error.unwrap().kind(), io::ErrorKind::BrokenPipe);
+    }
 }

@@ -58,39 +58,51 @@ impl NativeRepo<'_> {
         let Some(upstream) = self.upstream_ref(short)? else {
             return Ok(None);
         };
+        let counted = Counted {
+            of_status,
+            in_full: false,
+        };
+        self.said_beside(&upstream, ours, counted).map(Some)
+    }
+
+    /// git's lines of how `ours` stands beside the ref `upstream`, as
+    /// [`tracking_said`](Self::tracking_said) has them; `counted` in full
+    /// whatever `status.aheadBehind` is, as a switch to a branch has them.
+    pub(in crate::native) fn said_beside(
+        &self,
+        upstream: &str,
+        ours: ObjectId,
+        Counted { of_status, in_full }: Counted,
+    ) -> Res<String> {
         let settings = self.settings()?;
         let advised = settings
             .get_bool("advice", None, "statushints")
             .transpose()?
             != Some(false);
         let is_ref = |name: &str| Ok(self.store.refs.get(name).is_some());
-        let shown = crate::symbolic_ref::shortened_by(&upstream, is_ref)?;
+        let shown = crate::symbolic_ref::shortened_by(upstream, is_ref)?;
         let hint = |text: &str| match advised {
             true => format!("  (use \"{text}\n"),
             false => String::new(),
         };
-        let Some(theirs) = self.store.refs.resolve(&upstream)? else {
+        let Some(theirs) = self.store.refs.resolve(upstream)? else {
             let gone = format!("Your branch is based on '{shown}', but the upstream is gone.\n");
-            return Ok(Some(
-                gone + &hint("git branch --unset-upstream\" to fixup)"),
-            ));
+            return Ok(gone + &hint("git branch --unset-upstream\" to fixup)"));
         };
         if ours == theirs {
-            return Ok(Some(format!("Your branch is up to date with '{shown}'.\n")));
+            return Ok(format!("Your branch is up to date with '{shown}'.\n"));
         }
         let quick = settings
             .get_bool("status", None, "aheadbehind")
             .transpose()?
             == Some(false);
-        if quick {
+        if quick && !in_full {
             let said = format!("Your branch and '{shown}' refer to different commits.\n");
-            return Ok(Some(
-                said + &hint("git status --ahead-behind\" for details)"),
-            ));
+            return Ok(said + &hint("git status --ahead-behind\" for details)"));
         }
         let distance = self.ahead_behind(ours, theirs, usize::MAX)?;
         let commits = |n: usize| if n == 1 { "commit" } else { "commits" };
-        Ok(Some(match (distance.ahead, distance.behind) {
+        Ok(match (distance.ahead, distance.behind) {
             (ahead, 0) => {
                 format!(
                     "Your branch is ahead of '{shown}' by {ahead} {}.\n",
@@ -118,6 +130,15 @@ impl NativeRepo<'_> {
                     false => said,
                 }
             }
-        }))
+        })
     }
+}
+
+/// How [`said_beside`](NativeRepo::said_beside) counts: `of_status` for
+/// `status` and a switch, which advise a pull of diverged branches;
+/// `in_full` for a switch, which counts whatever `status.aheadBehind` is.
+#[derive(Clone, Copy)]
+pub(in crate::native) struct Counted {
+    pub(in crate::native) of_status: bool,
+    pub(in crate::native) in_full: bool,
 }

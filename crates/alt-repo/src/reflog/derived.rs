@@ -8,7 +8,8 @@ use alt_git_codec::ObjectId;
 use alt_oplog::OpId;
 use alt_refs::{RefStore, RefTarget};
 
-use super::{Move, Said};
+use super::rebased::{rebase_onto, unlogged};
+use super::{Move, Said, is_head};
 use crate::RepoError;
 
 /// The moves of `want` the log of the store holds.
@@ -62,7 +63,7 @@ fn verb_of(actor: &str) -> &str {
 }
 
 /// The ref a head ref is on, where it is on one, and the commit it is at.
-type At = (Option<String>, Option<ObjectId>);
+pub(super) type At = (Option<String>, Option<ObjectId>);
 
 fn at(state: &HashMap<String, RefTarget>, head: &str) -> At {
     let commit = |name: &str| match state.get(name) {
@@ -75,12 +76,20 @@ fn at(state: &HashMap<String, RefTarget>, head: &str) -> At {
     }
 }
 
-/// Whether `name` is the head ref of a workspace.
-fn is_head(name: &str) -> bool {
-    name == "HEAD" || (name.starts_with("workspaces/") && name.ends_with("/HEAD"))
+/// What the transaction `tx` says a checkout that detached HEAD was
+/// asked to go to, where it says so.
+fn head_to(tx: &alt_refs::ParsedTx) -> Option<String> {
+    let context: alt_json::Value = alt_json::from_slice(tx.context.as_deref()?).ok()?;
+    context.get("head_to")?.as_str().map(str::to_owned)
 }
 
-fn oid(target: &Option<RefTarget>) -> Option<ObjectId> {
+/// Whether `tx` is a reset that left the head ref `head` where it was,
+/// on a branch: git logs HEAD for it all the same, and not the branch.
+fn stayed(verb: &str, tx: &alt_refs::ParsedTx, head: &str, now: &At) -> bool {
+    verb == "reset" && now.0.is_some() && tx.changes.iter().any(|c| c.name == head)
+}
+
+pub(super) fn oid(target: &Option<RefTarget>) -> Option<ObjectId> {
     match target {
         Some(RefTarget::Oid(oid)) => Some(*oid),
         _ => None,
@@ -92,24 +101,6 @@ fn read_from(ops: &[alt_oplog::Op], after: Option<Option<OpId>>) -> usize {
     let Some(Some(last)) = after else { return 0 };
     let at = ops.iter().position(|op| op.id == last);
     at.map_or(0, |at| at + 1)
-}
-
-/// The new base of the rebase `changes` end, where they end one: it
-/// ends where its scratch ref goes. One they begin is kept in `bases`.
-fn rebase_onto(
-    bases: &mut HashMap<String, ObjectId>,
-    verb: &str,
-    changes: &[alt_refs::RefChange],
-) -> Option<ObjectId> {
-    let ended = changes.iter().filter(|c| c.new.is_none());
-    let onto = ended.fold(None, |onto, c| onto.or(bases.remove(&c.name)));
-    let begun = changes.iter().filter(|c| !c.name.starts_with("refs/"));
-    for c in begun.filter(|_| verb == "rebase") {
-        if let (None, Some(base)) = (&c.old, oid(&c.new)) {
-            bases.insert(c.name.clone(), base);
-        }
-    }
-    onto
 }
 
 /// Reads the moves of `want` from the ops after `after`, from all of them
@@ -124,6 +115,7 @@ pub(super) fn derived(
     let mut state: HashMap<String, RefTarget> = HashMap::new();
     // where each rebase under way began: its scratch ref and the new base
     let mut bases: HashMap<String, ObjectId> = HashMap::new();
+    let mut bisecting = super::bisected::Bisecting::default();
     let mut counting = !matches!(after, Some(Some(_)));
     let ops = refs.oplog().ops()?;
     let read = read_from(ops, after);
@@ -162,6 +154,9 @@ pub(super) fn derived(
             matches!(verb, "switch" | "checkout") && !tx.changes.iter().any(|c| is_head(&c.name));
         apply(&mut state, &tx.changes);
         let onto = rebase_onto(&mut bases, verb, &tx.changes);
+        // a detaching checkout keeps the name in its context, others in the actor
+        let head_to = head_to(&tx).filter(|_| head);
+        let head_to = head_to.or_else(|| super::typed::typed_to(&op.actor));
         if verb == "import" {
             continue;
         }
@@ -176,10 +171,21 @@ pub(super) fn derived(
                 to,
                 onto,
                 tip: tips.as_ref().and_then(|tips| only(tips, new)),
+                head_to: head_to.clone(),
             },
         };
         if head {
             let now = at(&state, want);
+            if verb == "bisect" {
+                let at_ms = op.timestamp_ms;
+                found
+                    .moves
+                    .extend(bisecting.logged(&tx.changes, (&before, &now), at_ms));
+                continue;
+            }
+            if unlogged(verb, &before, &now) {
+                continue;
+            }
             if let (true, Some(new)) = (before != now, now.1) {
                 // a branch that takes another name takes the head along:
                 // nothing was left, and git says what was renamed
@@ -197,6 +203,8 @@ pub(super) fn derived(
                 let on = (before.0 != now.0).then_some((before.0, now.0));
                 let (from, to) = on.unwrap_or_default();
                 found.moves.push(told(before.1, new, from, to));
+            } else if let (true, Some(at)) = (stayed(verb, &tx, want, &now), now.1) {
+                found.moves.push(told(Some(at), at, None, None));
             }
             continue;
         }

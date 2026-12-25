@@ -243,8 +243,7 @@ fn a_server_told_where_it_is_reached_takes_a_signed_push_for_that_address_only()
     let caps = certified("one", &main, &nonce, "http://other.example");
     let report = pushed_as(&url, dir, ("one", &main), &caps, Some("other.example"));
     assert!(report.contains("ok refs/heads/one"), "{report}");
-    let said = server.drain_stderr();
-    assert!(said.contains("ALT_SERVER_ORIGINS is not set"), "{said}");
+    server.log_until(|log| log.contains("ALT_SERVER_ORIGINS is not set"));
 }
 
 /// A client that signs nothing has no certificate a server could refuse: its

@@ -25,10 +25,11 @@ pub(super) fn guessed_branch(
     Ok(named.or_else(|| there.next()).map(str::to_owned))
 }
 
-/// git's advice where a clone leaves HEAD at `oid`, on no branch.
-pub(super) fn detach_advice(oid: ObjectId) -> String {
+/// git's advice where HEAD is left at the commit `name` names, on no
+/// branch: by a clone, a checkout or a switch.
+pub(super) fn detach_advice(name: impl std::fmt::Display) -> String {
     format!(
-        "Note: switching to '{oid}'.\n\n\
+        "Note: switching to '{name}'.\n\n\
          You are in 'detached HEAD' state. You can look around, make experimental\n\
          changes and commit them, and you can discard any commits you make in this\n\
          state without impacting any branches by switching back to a branch.\n\n\

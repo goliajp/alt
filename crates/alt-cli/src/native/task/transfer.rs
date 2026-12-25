@@ -214,7 +214,16 @@ fn remote_error(
     // an earlier attempt may already have committed. Only an authenticated
     // Recorded terminal state can establish rejection/expiry.
     let mut failure = crate::machine::Failure::unknown(error.to_string());
-    failure.details = Box::new(json!({"remote_request":key}));
+    let mut details = json!({"remote_request":key});
+    if let alt_wire_http::native::Error::Rejected {
+        status,
+        failure: Some(said),
+    } = &error
+    {
+        details["response"] =
+            json!({"status":status,"code":said.code,"message":said.message,"retry":said.retry});
+    }
+    failure.details = Box::new(details);
     failure.next_action =
         "Run `alt task remote status <publication-id>` before resuming the same publication";
     failure.into()
@@ -359,4 +368,50 @@ impl NativeRepo<'_> {
 mod json_tests {
     use super::*;
     alt_json_testkit::module_fixture_tests!("native-task-transfer"; Binding, PublishedOrigin);
+}
+
+#[cfg(test)]
+mod error_tests {
+    use super::*;
+
+    #[test]
+    fn a_refusal_carries_what_the_server_said_beside_the_request() {
+        let key = protocol::RequestKey {
+            scope: protocol::Scope {
+                installation_id: "installation".into(),
+                repository_instance_id: "repository".into(),
+                recovery_epoch: 1,
+            },
+            actor_id: "actor".into(),
+            request_id: "request".into(),
+        };
+        let refused = |failure| {
+            let said = remote_error(
+                alt_wire_http::native::Error::Rejected {
+                    status: 503,
+                    failure,
+                },
+                &key,
+            );
+            let failure = said.downcast::<crate::machine::Failure>().unwrap();
+            assert_eq!(failure.details["remote_request"], json!(key));
+            failure
+        };
+        let failure = refused(Some(Box::new(protocol::Failure {
+            code: protocol::ErrorCode::TemporarilyUnavailable,
+            message: "no worker is free".into(),
+            request: None,
+            retry: protocol::Retry::SameRequest,
+        })));
+        assert!(
+            failure
+                .message
+                .contains("temporarily_unavailable: no worker is free")
+        );
+        assert_eq!(
+            failure.details["response"],
+            json!({"status":503,"code":"temporarily_unavailable","message":"no worker is free","retry":"same_request"})
+        );
+        assert!(refused(None).details["response"].is_null());
+    }
 }

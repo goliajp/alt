@@ -9,8 +9,11 @@ mod abandoned_add;
 mod abort;
 mod cherry_pick;
 mod config_layers;
+mod detached;
+mod named;
 mod new_imports;
 mod overridden;
+mod rebased;
 mod scan_version;
 mod stuck_nested;
 // the points to be killed at are in a debug build only

@@ -69,6 +69,10 @@ mod imp {
     /// session — routing them through the daemon trades ~140 ms cold open per
     /// invocation for a ~2 ms warm hit.
     pub fn routes_through_daemon(cmd: &Cmd) -> bool {
+        // the daemon reads no file and no standard input of the client's
+        if let Cmd::Commit(commit) = cmd {
+            return commit.file.is_none();
+        }
         matches!(
             cmd,
             Cmd::Status { .. }
@@ -77,7 +81,6 @@ mod imp {
                 | Cmd::Log(_)
                 | Cmd::OpLog { .. }
                 | Cmd::Add { .. }
-                | Cmd::Commit(_)
                 | Cmd::Switch { .. }
                 | Cmd::Restore(_)
                 | Cmd::Checkout(_)

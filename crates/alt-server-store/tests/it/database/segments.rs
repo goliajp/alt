@@ -15,6 +15,13 @@ impl Uploaded {
     }
 }
 fn persist(store: &mut Store, credential: &Credential, p: &Payload) -> Uploaded {
+    Uploaded(try_persist(store, credential, p).unwrap())
+}
+pub(super) fn try_persist(
+    store: &mut Store,
+    credential: &Credential,
+    p: &Payload,
+) -> alt_server_store::Result<Vec<DurableBytes>> {
     let mut distinct = BTreeMap::new();
     for (entry, data) in p.manifest.entries.iter().zip(&p.contents) {
         distinct.insert(entry.blake3.as_str(), (entry.bytes, data));
@@ -32,11 +39,7 @@ fn persist(store: &mut Store, credential: &Credential, p: &Payload) -> Uploaded 
             source,
         })
         .collect();
-    Uploaded(
-        store
-            .persist_contents(credential, &p.publication.key, &mut inputs)
-            .unwrap(),
-    )
+    store.persist_contents(credential, &p.publication.key, &mut inputs)
 }
 fn register(
     store: &mut Store,
@@ -133,7 +136,7 @@ fn release(f: &Fixture) {
         .execute("DELETE FROM alt_pins WHERE pin_id='hold'", &[])
         .unwrap();
 }
-fn state(f: &Fixture) -> alt_json::Value {
+pub(super) fn state(f: &Fixture) -> alt_json::Value {
     f.client().query_one("SELECT jsonb_build_object('segments',(SELECT jsonb_agg(to_jsonb(s) ORDER BY segment_id) FROM alt_segments s),'locations',(SELECT jsonb_agg(to_jsonb(l) ORDER BY blake3) FROM alt_blob_locations l),'blobs',(SELECT jsonb_agg(to_jsonb(b) ORDER BY blake3) FROM alt_blobs b),'request',(SELECT jsonb_agg(to_jsonb(q) ORDER BY request_id) FROM alt_requests q),'repository',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM alt_repositories r),'objects',(SELECT jsonb_agg(to_jsonb(o) ORDER BY oid) FROM alt_objects o),'content',(SELECT jsonb_agg(to_jsonb(c) ORDER BY blake3) FROM alt_request_content c))", &[]).unwrap().get::<_, alt_server_store::Jsonb>(0).0
 }
 #[test]

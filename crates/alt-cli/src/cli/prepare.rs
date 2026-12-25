@@ -23,22 +23,25 @@ fn is_step(cmd: &Command) -> bool {
         Command::Merge { .. }
         | Command::CherryPick { .. }
         | Command::Revert { .. }
+        | Command::Bisect { .. }
         | Command::Rebase(_)
-        | Command::Reset(_) => true,
+        | Command::Reset(_)
+        | Command::Switch(_)
+        | Command::Checkout(_) => true,
         _ => false,
     }
 }
 
 /// The state file of the operation `cmd` gives up, and what it says once
-/// that is given up.
+/// that is given up: nothing for a rebase, as git.
 fn gives_up(cmd: &Command) -> Option<(&'static str, &'static str)> {
     match cmd {
-        Command::Merge { args } if args.abort_merge => Some(("MERGE_HEAD", "Merge aborted.")),
+        Command::Merge { args } if args.abort_merge => Some(("MERGE_HEAD", "Merge aborted.\n")),
         Command::CherryPick { args } if args.abort_pick => {
-            Some(("CHERRY_PICK_HEAD", "Cherry-pick aborted."))
+            Some(("CHERRY_PICK_HEAD", "Cherry-pick aborted.\n"))
         }
-        Command::Revert { args } if args.abort => Some(("REVERT_STATE", "Revert aborted.")),
-        Command::Rebase(args) if args.abort => Some(("REBASE_STATE", "Rebase aborted.")),
+        Command::Revert { args } if args.abort => Some(("REVERT_STATE", "Revert aborted.\n")),
+        Command::Rebase(args) if args.abort => Some(("REBASE_STATE", "")),
         _ => None,
     }
 }
@@ -68,8 +71,11 @@ pub(super) fn prepare(repo: &mut NativeRepo, cmd: &Command) -> Res<Option<&'stat
     match cmd {
         // one under way is ended or gone on with all the same
         Merge { args } => {
-            if let Some(branch) = &args.branch {
-                repo.ensure_exclude_files_to_merge(branch)?;
+            let ends = args.abort_merge || args.continue_merge || args.quit_merge;
+            match &args.branch {
+                Some(branch) => repo.ensure_exclude_files_to_merge(branch)?,
+                None if !ends => repo.ensure_exclude_files_to_merge(&repo.merged_upstream()?)?,
+                None => {}
             }
         }
         CherryPick { args } => {

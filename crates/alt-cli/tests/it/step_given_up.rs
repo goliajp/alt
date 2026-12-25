@@ -161,7 +161,8 @@ fn the_abort_of_a_rebase_does_not_give_up_an_undo_that_puts_the_rebase_back() {
     // under way again, for its abort to give up
     std::fs::rename(repo.join("d.txt"), repo.join("aside")).unwrap();
     let aborted = run(&repo, &["rebase", "--abort"], 0);
-    assert!(aborted.contains("Rebase aborted."), "{aborted}");
+    // as git, the abort prints nothing
+    assert_eq!(aborted, "");
     assert!(!repo.join(".alt/REBASE_STATE").exists());
     assert_ne!(run(&repo, &["rev-parse", "HEAD"], 0), rebased);
     assert_eq!(std::fs::read(repo.join("f.txt")).unwrap(), b"1\nside\n3\n");

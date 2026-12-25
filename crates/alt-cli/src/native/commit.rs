@@ -6,7 +6,12 @@ use crate::precommit::{self, Change, Severity};
 
 mod amend;
 mod authored;
+mod encoded;
+mod message;
+mod record;
 pub use authored::Authored;
+pub use message::Cleanup;
+pub(super) use record::NewCommit;
 
 /// How `alt commit` was asked to behave.
 #[derive(Debug, Default, Clone)]
@@ -21,6 +26,10 @@ pub struct CommitOptions {
     pub extra: Vec<(String, String)>,
     /// What the command line says of the author.
     pub by: Authored,
+    /// How the message is cleaned up.
+    pub cleanup: Cleanup,
+    /// Record the commit even when its message is nothing once cleaned up.
+    pub allow_empty_message: bool,
 }
 
 impl CommitOptions {
@@ -35,6 +44,8 @@ impl CommitOptions {
                 date: args.author_date.clone(),
                 reset: args.reset_author,
             },
+            cleanup: Cleanup::default(),
+            allow_empty_message: args.allow_empty_message,
         }
     }
 
@@ -52,7 +63,7 @@ impl NativeRepo<'_> {
     /// the current branch in one ref transaction.
     pub fn commit(
         &mut self,
-        message: &str,
+        message: impl AsRef<[u8]>,
         opts: CommitOptions,
         json: bool,
         out: &mut impl Write,
@@ -92,7 +103,10 @@ impl NativeRepo<'_> {
         let parents: Vec<ObjectId> = parent.into_iter().chain(merging).collect();
 
         let me = committer.sig();
-        let msg = with_newline(message);
+        let (msg, empty) = self.cleaned(message.as_ref(), opts.cleanup)?;
+        if empty && !opts.allow_empty_message {
+            return Err(self.refuse_empty_message());
+        }
         let picked = self.concluding()?;
         let by = self.authored(&opts.by, picked.as_ref())?;
         let commit = self.record_commit(
@@ -102,16 +116,16 @@ impl NativeRepo<'_> {
                 parents: &parents,
                 author: &by.sig(),
                 committer: &me,
-                message: msg.as_bytes(),
+                message: &msg,
             },
             &branch,
             parent,
-            "commit",
+            picked.as_ref().map_or("commit", |_| cherry_pick::CONCLUDED),
             &opts.meta(None),
         )?;
         self.settle_state()?;
-        let dated = opts.by.date.is_some();
-        self.report_commit((&branch, commit, tree), dated, json, out)
+        let told = (opts.by.date.is_some() || picked.is_some(), parent.is_none());
+        self.report_commit((&branch, commit, tree), told, json, out)
     }
 
     /// `alt commit --validate`: run the pre-commit checks on what is staged
@@ -207,59 +221,6 @@ impl NativeRepo<'_> {
             .into());
         }
         Ok(tree)
-    }
-
-    /// Stores a commit (signed when the sign policy asks for it) and moves
-    /// `branch` from `old` to it, together with the commit's metadata note,
-    /// in one ref transaction.
-    pub(super) fn record_commit(
-        &mut self,
-        c: NewCommit<'_>,
-        branch: &str,
-        old: Option<ObjectId>,
-        verb: &str,
-        meta: &MetaInput,
-    ) -> Res<ObjectId> {
-        self.ensure_commit_allowed(old, c.tree)?;
-        let mut bytes = build_commit_bytes(c.tree, c.parents, c.author, c.committer, c.message);
-        // when sign-policy is on and a sec key is on disk for
-        // the principal, splice an `alt-sig` header into the commit and
-        // rehash. The signed commit is the canonical commit from the
-        // store's POV — there is no second "unsigned" stored.
-        if let Some(signed) = self.maybe_sign_commit_bytes(&bytes)? {
-            bytes = signed;
-        }
-        let commit = ObjectId::hash_object(self.store.algo()?, ObjectKind::Commit, &bytes);
-        let note = self.meta_for(&String::from_utf8_lossy(c.message), c.tree, c.parents, meta)?;
-        let move_branch = RefChange {
-            name: branch.to_owned(),
-            old: old.map(RefTarget::Oid),
-            new: Some(RefTarget::Oid(commit)),
-        };
-        let of = (commit, Some(&bytes[..]));
-        let operation = self.commit_refs_with_note(verb, &[move_branch], of, &note, c.effects)?;
-        if let Some(intent) = self.checkout_intent.clone() {
-            self.apply_prepared_checkout(operation, &intent)?;
-        }
-        Ok(commit)
-    }
-}
-
-/// The content of a commit about to be written.
-pub(super) struct NewCommit<'a> {
-    pub(super) effects: recovery::RefEffects,
-    pub(super) tree: ObjectId,
-    pub(super) parents: &'a [ObjectId],
-    pub(super) author: &'a Sig<'a>,
-    pub(super) committer: &'a Sig<'a>,
-    pub(super) message: &'a [u8],
-}
-
-pub(super) fn with_newline(message: &str) -> String {
-    if message.ends_with('\n') {
-        message.to_owned()
-    } else {
-        format!("{message}\n")
     }
 }
 

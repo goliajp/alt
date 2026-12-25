@@ -264,7 +264,7 @@ impl NativeRepo<'_> {
     ) -> Res<Vec<BString>> {
         self.ensure_writable(verb)?;
         let planned = self.edit_intent(edit)?;
-        self.apply_planned(verb, refs, planned)
+        self.apply_planned(verb, refs, planned, None)
     }
 
     /// Makes an edit that [`edit_intent`](Self::edit_intent) found
@@ -274,19 +274,23 @@ impl NativeRepo<'_> {
         verb: &str,
         refs: &[RefChange],
         (intent, touched): Planned,
+        check: Option<&alt_refs::StateCheck<'_>>,
     ) -> Res<Vec<BString>> {
+        use recovery::RefEffects;
         match (refs.is_empty(), touched.is_empty()) {
             (true, true) => {}
             (true, false) => {
                 let prepared = self.record_checkout(verb, &intent)?;
                 self.apply_prepared_checkout(prepared, &intent)?;
             }
-            (false, true) => drop(self.commit_refs_only(verb, refs)?),
+            (false, true) => {
+                self.commit_refs_checked(verb, refs, RefEffects::RefsOnly, check)?;
+            }
             (false, false) => {
                 // whatever refuses the files refuses before the refs move
                 self.ensure_directories_replaceable(&intent)?;
                 self.checkout_intent = Some(intent.clone());
-                let result = self.commit_refs(verb, refs);
+                let result = self.commit_refs_checked(verb, refs, RefEffects::Checkout, check);
                 self.checkout_intent = None;
                 self.apply_prepared_checkout(result?, &intent)?;
             }

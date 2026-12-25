@@ -137,21 +137,28 @@ fn actual_disk_rewrites_and_new_files_cannot_reuse_the_old_input_identity() {
 
 #[test]
 fn nonzero_signal_and_timeout_keep_their_distinct_termination() {
-    for (script, expected) in [
-        ("printf failed; exit 9\n", Termination::Exit { code: 9 }),
+    // one that ends by itself is given all the time a busy machine takes
+    for (script, expected, timeout_ms) in [
+        (
+            "printf failed; exit 9\n",
+            Termination::Exit { code: 9 },
+            60_000,
+        ),
         (
             "printf signaled; kill -TERM $$\n",
             Termination::Signal {
                 number: alt_os::sys::SIGTERM,
             },
+            60_000,
         ),
         (
             "printf waiting; while :; do :; done\n",
             Termination::Timeout,
+            2_000,
         ),
     ] {
         let mut f = fixture(script);
-        f.spec.timeout_ms = 100;
+        f.spec.timeout_ms = timeout_ms;
         let report = execute(&f.root, &f.spec, &[7; 32]).unwrap();
         assert_eq!(report.evidence.termination, expected);
         assert!(report.evidence.stdout.as_ref().unwrap().bytes > 0);
@@ -307,4 +314,36 @@ fn failed_version_probe_preserves_original_streams_and_prevents_commands() {
             .artifacts
             .contains_key("tool-probe:after:bash:termination")
     );
+}
+
+#[test]
+fn a_tool_that_is_another_after_it_said_its_version_is_refused() {
+    use std::os::unix::fs::PermissionsExt;
+    let directory = alt_os::temp::tempdir().unwrap();
+    let probed = |script: &str| {
+        let path = directory.path().join("tool");
+        fs::write(&path, script).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        let binding = ToolBinding {
+            name: "tool".into(),
+            path: "tool".into(),
+            version_args: vec!["--version".into()],
+        };
+        let path = BTreeMap::from([("PATH".into(), "/usr/bin:/bin".into())]);
+        // a test that forks as the script is written holds it open for writing until
+        // its child calls exec, and a file open for writing is not run
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        loop {
+            match probe(directory.path(), &binding, &path) {
+                Err(error) if error.to_string().contains("Text file busy") => {
+                    assert!(std::time::Instant::now() < until, "{error}");
+                    std::thread::yield_now();
+                }
+                said => break said,
+            }
+        }
+    };
+    assert_eq!(probed("#!/bin/sh\necho one\n").unwrap().version, "one");
+    let changed = probed("#!/bin/sh\necho one\necho '#' >> \"$0\"\n");
+    assert!(changed.unwrap_err().to_string().contains("changed"));
 }

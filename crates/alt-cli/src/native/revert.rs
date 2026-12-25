@@ -25,13 +25,15 @@ fn waits_from(todo: &[ObjectId], from: usize, (mainline, orig): Begun) -> Revert
 type Begun = (Option<usize>, ObjectId);
 
 enum Reverted {
-    Committed(ObjectId),
-    Conflicted(Vec<BString>),
+    /// the commit made, and what git says of how its paths were merged
+    Committed(ObjectId, Vec<u8>),
+    Conflicted(merge::Said),
     /// it would write over a change that is not staged, or over a file
     /// nothing tracks
     Refused(Box<dyn std::error::Error>),
-    /// it leaves the tree as it is
-    Empty,
+    /// it leaves the tree as it is, which is said after how its paths
+    /// were merged
+    Empty(Vec<u8>),
 }
 
 impl NativeRepo<'_> {
@@ -75,15 +77,16 @@ impl NativeRepo<'_> {
             let waits = |from: usize| waits_from(&todo, from, (mainline, orig));
             let reverted = self.revert_one(target, waits(i + 1), dirty);
             match reverted.map_err(|refused| self.still_reverting(refused))? {
-                Reverted::Committed(commit) => {
-                    let msg = self.revert_message(target, mainline)?;
-                    self.report_revert(commit, &msg, json, out)?;
+                Reverted::Committed(commit, said) => {
+                    merge::say(&said, json, out)?;
+                    self.report_revert(commit, true, json, out)?;
                 }
-                Reverted::Conflicted(conflicts) => {
-                    self.say_revert_stopped(target, &conflicts, json, out)?;
+                Reverted::Conflicted(said) => {
+                    self.say_revert_stopped(target, &said, json, out)?;
                     return Ok(true);
                 }
-                Reverted::Empty => {
+                Reverted::Empty(said) => {
+                    merge::say(&said, json, out)?;
                     // git's commit finds nothing and says how the tree
                     // stands; what else was to be reverted waits behind it
                     match i + 1 < todo.len() {
@@ -149,21 +152,18 @@ impl NativeRepo<'_> {
             return Ok(Reverted::Refused(why));
         }
         self.store.odb.flush()?;
-        if resolved.iter().any(|r| r.conflicted) {
+        let said = merge::Said::of(&resolved);
+        if !said.conflicts.is_empty() {
             let current = Some(target);
             self.save_revert_state(&RevertState { current, ..rest })?;
             self.write_conflicted(&resolved)?;
-            let conflicts = resolved
-                .iter()
-                .filter(|r| r.conflicted)
-                .map(|r| r.path.clone())
-                .collect();
-            return Ok(Reverted::Conflicted(conflicts));
+            return Ok(Reverted::Conflicted(said));
         }
+        let said = said.text;
         let entries: Vec<WorkEntry> = resolved.into_iter().filter_map(|r| r.entry).collect();
         let tree = self.store_tree(&entries)?;
         if self.commit_tree(head)? == tree {
-            return Ok(Reverted::Empty);
+            return Ok(Reverted::Empty(said));
         }
         let old = index_entries(&self.index()?);
         let intent = match self.looked_revert(&old, &entries)? {
@@ -173,9 +173,9 @@ impl NativeRepo<'_> {
         let msg = self.revert_message(target, mainline)?;
         self.save_revert_rest(&rest)?;
         self.checkout_intent = Some(intent);
-        let result = self.commit_revert(head, tree, &msg);
+        let result = self.commit_revert(head, tree, &msg, "revert");
         self.checkout_intent = None;
-        Ok(Reverted::Committed(result?))
+        Ok(Reverted::Committed(result?, said))
     }
 
     /// The checkout a revert makes with its commit, looked at before

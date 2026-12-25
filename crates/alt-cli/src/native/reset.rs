@@ -39,8 +39,20 @@ pub struct Said {
 pub(super) use crate::rev_or_path::neither as not_a_revision;
 
 impl NativeRepo<'_> {
-    /// `alt reset [--soft | --mixed | --hard] [<commit>]`, as git has it.
+    /// `alt reset [--soft | --mixed | --hard] [<commit>]`, as git has it:
+    /// logged by the name typed for the commit, `HEAD` where none is.
     pub fn reset(
+        &mut self,
+        rev: Option<&str>,
+        mode: ResetMode,
+        said: Said,
+        out: &mut impl Write,
+    ) -> Res<()> {
+        let to = head::HeadTo::Moved(rev.unwrap_or("HEAD").to_owned());
+        self.heading_to(to, |repo| repo.reset_to(rev, mode, said, out))
+    }
+
+    fn reset_to(
         &mut self,
         rev: Option<&str>,
         mode: ResetMode,
@@ -89,9 +101,10 @@ impl NativeRepo<'_> {
         self.say_reset(target, mode, said, out)
     }
 
-    /// The change that brings `branch` from `head` to `target`: none
-    /// where it is there already, and a branch without a commit comes to
-    /// be at the commit.
+    /// The change that brings `branch` from `head` to `target`, and a
+    /// branch without a commit comes to be at the commit. Where it is
+    /// there already, HEAD on a branch is put where it is, which git logs
+    /// for HEAD all the same; a detached one is left alone.
     fn branch_move(
         &self,
         branch: String,
@@ -99,7 +112,14 @@ impl NativeRepo<'_> {
         target: Option<ObjectId>,
     ) -> Res<Vec<RefChange>> {
         let Some(new) = target.filter(|new| head != Some(*new)) else {
-            return Ok(Vec::new());
+            let at = self.store.refs.get(&self.head_ref).cloned();
+            let on_branch = matches!(at, Some(RefTarget::Symbolic(_))) && target.is_some();
+            let stay = RefChange {
+                name: self.head_ref.clone(),
+                old: at.clone(),
+                new: at,
+            };
+            return Ok(if on_branch { vec![stay] } else { Vec::new() });
         };
         if head.is_some() {
             self.ensure_topic_branch_or_unborn("reset")?;
@@ -223,17 +243,30 @@ impl NativeRepo<'_> {
         }
         if let (ResetMode::Hard, Some(commit)) = (mode, target) {
             let short = self.store.odb.abbrev()?.of(&commit)?;
-            writeln!(out, "HEAD is now at {short} {}", self.subject_of(commit)?)?;
+            writeln!(out, "HEAD is now at {short} {}", self.title_of(commit)?)?;
         }
         Ok(())
     }
 
     /// The first line of the message of `commit`.
     pub(super) fn subject_of(&self, commit: ObjectId) -> Res<String> {
+        let message = self.message_of(commit)?;
+        let message = String::from_utf8_lossy(&message);
+        Ok(message.lines().next().unwrap_or_default().to_owned())
+    }
+
+    /// The first paragraph of the message of `commit`, its lines joined
+    /// by spaces, as git titles a commit on one line.
+    pub(super) fn title_of(&self, commit: ObjectId) -> Res<String> {
+        let message = self.message_of(commit)?;
+        let (title, _) = crate::pretty::subject(&message);
+        Ok(String::from_utf8_lossy(&title).into_owned())
+    }
+
+    fn message_of(&self, commit: ObjectId) -> Res<Vec<u8>> {
         let object = self.store.odb.get(&commit)?;
         let object = object.ok_or("commit missing from store")?;
         let commit = alt_git_codec::Commit::parse(&object.data)?;
-        let message = String::from_utf8_lossy(commit.message());
-        Ok(message.lines().next().unwrap_or_default().to_owned())
+        Ok(commit.message().to_vec())
     }
 }

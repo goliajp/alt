@@ -36,6 +36,13 @@ impl NativeRepo<'_> {
         self.plan_state("MERGE_HEAD", None)
     }
 
+    /// Forgets the unfinished merge and the message kept for its commit,
+    /// as git's checkout does.
+    pub(in crate::native) fn forget_merge(&self) -> Res<()> {
+        self.finish_merge()?;
+        self.plan_state("MERGE_MSG", None)
+    }
+
     /// Refuses `verb` while a merge, bisect, rebase or revert waits to be
     /// finished.
     pub(in crate::native) fn ensure_no_merge_in_progress(&self, verb: &str) -> Res<()> {

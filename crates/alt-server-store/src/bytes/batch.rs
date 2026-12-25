@@ -97,6 +97,7 @@ impl ByteStore {
                 return Err(Error::Limit("byte batch size"));
             }
         }
+        self.check_volume()?;
         let parent = self.repository(scope)?;
         let staged = inputs
             .iter_mut()

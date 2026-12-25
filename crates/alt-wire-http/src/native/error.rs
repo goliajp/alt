@@ -26,7 +26,15 @@ impl std::fmt::Display for Error {
             Self::Protocol(e) => write!(f, "native protocol: {e}"),
             Self::Invalid(what) => write!(f, "invalid native connection or response: {what}"),
             Self::Limit(what) => write!(f, "native transfer limit: {what}"),
-            Self::Rejected { status, .. } => write!(f, "native HTTP request failed ({status})"),
+            Self::Rejected { status, failure } => {
+                write!(f, "native HTTP request failed ({status})")?;
+                let Some(failure) = failure else {
+                    return Ok(());
+                };
+                let code = alt_json::to_value(failure.code).map_err(|_| std::fmt::Error)?;
+                let code = code.as_str().unwrap_or_default();
+                write!(f, ": {code}: {}", crate::escaped(&failure.message))
+            }
             Self::Unavailable => f.write_str("native transport unavailable"),
             Self::OutcomeUnknown { .. } => {
                 f.write_str("native write outcome is unknown; query the original request")

@@ -119,7 +119,16 @@ fn a_page_that_takes_work_has_its_place_while_it_is_made() {
     let slow = format!("{base}/commits/{}/changes", commits[1]);
     let other = format!("{base}/commits?path={}", hex(b"f0"));
     let (made, refused) = std::thread::scope(|scope| {
-        let making = scope.spawn(|| get(&server, &slow, &reader));
+        // refused itself where one of the others has the place first
+        let making = scope.spawn(|| {
+            let until = std::time::Instant::now() + Duration::from_secs(120);
+            loop {
+                let made = get(&server, &slow, &reader);
+                if made.0 != 503 || std::time::Instant::now() >= until {
+                    return made;
+                }
+            }
+        });
         // asked again and again while the first is made, until one is refused
         let mut refused = None;
         while !making.is_finished() && refused.is_none() {

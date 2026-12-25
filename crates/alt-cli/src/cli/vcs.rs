@@ -107,7 +107,8 @@ pub enum CiOp {
 
 #[derive(Subcommand)]
 pub enum WorkspaceOp {
-    /// Create a workspace with its own working tree, checked out on a branch
+    /// Create a workspace with its own working tree, checked out on a
+    /// branch or at a commit
     Add {
         /// Workspace name
         #[arg(hint = none)]
@@ -115,10 +116,14 @@ pub enum WorkspaceOp {
         /// Working-tree directory for the workspace
         #[arg(hint = dir)]
         path: std::path::PathBuf,
-        /// Branch to check out (defaults to a new branch named after the
-        /// workspace, at the current commit)
+        /// Branch to check out, or a commit to leave the workspace's HEAD
+        /// at (defaults to the branch named after the workspace, made at
+        /// the current commit where there is none)
         #[arg(hint = "branch")]
         branch: Option<String>,
+        /// Leave the workspace's HEAD at the commit, on no branch
+        #[arg(short = 'd', long)]
+        detach: bool,
     },
     /// List the workspaces
     List {

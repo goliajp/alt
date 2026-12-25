@@ -6,6 +6,48 @@ use super::super::*;
 use super::Picked;
 use super::state::{RebaseState, Step};
 
+/// The verbs the log of a rebase tells a commit `--continue` makes, and
+/// the move back of one given up, by; one forgotten git does not log.
+pub(super) const CONTINUED: &str = "rebase-continue";
+pub(super) const ABORTED: &str = "rebase-abort";
+pub(super) const QUIT: &str = "rebase-quit";
+
+/// What a commit the rebase makes is recorded as: dated afresh or not,
+/// and the verb its log tells it by.
+#[derive(Clone, Copy)]
+pub(super) struct Made {
+    pub(super) fresh_date: bool,
+    pub(super) verb: &'static str,
+}
+
+impl Made {
+    /// A commit the rebase makes as it goes, for a step of `action`,
+    /// which git logs by its word.
+    pub(super) fn step(fresh_date: bool, action: Action) -> Made {
+        let verb = match action {
+            Action::Reword => "rebase-reword",
+            Action::Squash => "rebase-squash",
+            Action::Fixup => "rebase-fixup",
+            Action::Pick | Action::Drop => "rebase",
+        };
+        Made { fresh_date, verb }
+    }
+
+    /// A merge commit the rebase makes again, which git logs as
+    /// `rebase (merge)`.
+    pub(super) fn merged(fresh_date: bool) -> Made {
+        let verb = "rebase-merge";
+        Made { fresh_date, verb }
+    }
+
+    /// The commit `--continue` makes of what is staged where the rebase
+    /// stopped, which git logs as `rebase (continue)`.
+    pub(super) fn continued(fresh_date: bool) -> Made {
+        let verb = CONTINUED;
+        Made { fresh_date, verb }
+    }
+}
+
 impl NativeRepo<'_> {
     /// Runs `step`, the first of those `state` had left. `Some` where the
     /// rebase stops at it, with whether it stopped on a conflict.
@@ -32,11 +74,13 @@ impl NativeRepo<'_> {
                 state.labels.push((name, at));
                 Ok(None)
             }
-            Step::Reset(to) => {
-                let (head, to) = (self.rebase_head()?, self.named_in(state, &to)?);
+            Step::Reset(word) => {
+                let (head, to) = (self.rebase_head()?, self.named_in(state, &word)?);
                 if to != head {
                     self.save_rebase_state(state)?;
-                    self.step_onto(head, to)?;
+                    // git logs where it resets to by the label's name
+                    let label = head::HeadTo::Moved(word.clone());
+                    self.heading_to(label, |repo| repo.step_onto((head, to), "rebase-reset"))?;
                 }
                 Ok(None)
             }
@@ -69,7 +113,7 @@ impl NativeRepo<'_> {
         let head = self.rebase_head()?;
         if action == Action::Pick && !state.fresh_dates && self.stands_on(commit, head)? {
             self.save_rebase_state(state)?;
-            self.step_onto(head, commit)?;
+            self.step_onto((head, commit), "rebase")?;
             return Ok(None);
         }
         // that it stopped at this step holds with the conflict it writes
@@ -77,10 +121,10 @@ impl NativeRepo<'_> {
         let stopped = state.text();
         state.current = None;
         match self.pick(head, commit, stopped)? {
-            Picked::Conflicted(conflicts) => {
+            Picked::Conflicted(said) => {
                 let subject = self.read_commit_parts(commit)?.subject();
                 let what = format!("{} {subject}", &commit.to_string()[..7]);
-                self.report_rebase_stop(&what, &conflicts, json, out)?;
+                self.report_rebase_stop(&what, &said, json, out)?;
                 return Ok(Some(true));
             }
             Picked::Clean(tree) if tree == self.commit_tree(head)? && !action.melds() => {
@@ -89,7 +133,8 @@ impl NativeRepo<'_> {
             Picked::Clean(tree) => {
                 // that the step is done holds with its commit
                 self.save_rebase_state(state)?;
-                self.apply_step(action, commit, tree, state.fresh_dates)?;
+                let made = Made::step(state.fresh_dates, action);
+                self.apply_step(action, commit, tree, made)?;
             }
         }
         Ok(None)
@@ -111,7 +156,7 @@ impl NativeRepo<'_> {
         let (head, theirs) = (self.rebase_head()?, self.named_in(state, word)?);
         if !state.fresh_dates && self.commit_parents(commit)? == [head, theirs] {
             self.save_rebase_state(state)?;
-            self.step_onto(head, commit)?;
+            self.step_onto((head, commit), "rebase")?;
             return Ok(None);
         }
         let bases = self.merge_bases(&[head], &[theirs])?;
@@ -131,11 +176,9 @@ impl NativeRepo<'_> {
             state.merging = Some((commit, theirs));
             self.plan_state("REBASE_STATE", Some(state.text()))?;
             self.write_conflicted(&resolved)?;
-            let conflicted = resolved.iter().filter(|r| r.conflicted);
-            let conflicts: Vec<BString> = conflicted.map(|r| r.path.clone()).collect();
             let subject = self.read_commit_parts(commit)?.subject();
             let what = format!("{}... {word} # {subject}", &commit.to_string()[..7]);
-            self.report_rebase_stop(&what, &conflicts, json, out)?;
+            self.report_rebase_stop(&what, &merge::Said::of(&resolved), json, out)?;
             return Ok(Some(true));
         }
         let entries: Vec<WorkEntry> = resolved.into_iter().filter_map(|r| r.entry).collect();
@@ -143,7 +186,7 @@ impl NativeRepo<'_> {
         let old = index_entries(&self.index()?);
         self.checkout(&old, &entries)?;
         self.save_rebase_state(state)?;
-        self.record_merge_again(commit, theirs, tree, state.fresh_dates)?;
+        self.record_merge_again(commit, theirs, tree, Made::merged(state.fresh_dates))?;
         Ok(None)
     }
 
@@ -154,18 +197,11 @@ impl NativeRepo<'_> {
         commit: ObjectId,
         theirs: ObjectId,
         tree: ObjectId,
-        fresh_date: bool,
+        made: Made,
     ) -> Res<()> {
         let head = self.rebase_head()?;
         let merge = self.read_commit_parts(commit)?;
         let parents = [head, theirs];
-        self.record_replayed(
-            tree,
-            &parents,
-            &merge.author,
-            &merge.message,
-            commit,
-            fresh_date,
-        )
+        self.record_replayed(tree, &parents, &merge.author, &merge.message, commit, made)
     }
 }

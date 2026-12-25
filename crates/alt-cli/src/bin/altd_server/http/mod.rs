@@ -233,7 +233,9 @@ fn connection(open: Open, taken: counted::Taken) {
     let shared = &open.0;
     // declared after the handle, and so let go of before it is closed
     let _watched = counted::Held::of(shared, 1);
-    let mut source = paced::Source::new(stream, shared.limits, open.1);
+    let Ok(mut source) = paced::Source::new(stream, shared.limits, open.1) else {
+        return;
+    };
     source.counted = Some(Box::new(counted));
     loop {
         let head = match head::Head::read(&mut source) {
@@ -267,7 +269,7 @@ fn connection(open: Open, taken: counted::Taken) {
                     for kept in kept.iter_mut() {
                         kept.beat(&watched, shared.limits.window, &way.out);
                         // the answer is made for nobody once it cannot go out
-                        if kept.broken {
+                        if kept.write_error.is_some() {
                             way.gone.store(true, Ordering::Relaxed);
                         }
                     }
@@ -276,13 +278,7 @@ fn connection(open: Open, taken: counted::Taken) {
             }
         };
         source = back;
-        let last = answer.last || kept.as_ref().is_some_and(|kept| kept.sent && kept.last());
-        let sent = match &kept {
-            Some(kept) if kept.broken => return source.close(),
-            Some(kept) if kept.sent => answer.send_rest(&mut source, kept.begun(), kept.chunked()),
-            _ => answer.send(&mut source),
-        };
-        if sent.is_err() || last {
+        if !answer.answered(&mut source, kept.as_mut(), &watched) {
             return source.close();
         }
     }

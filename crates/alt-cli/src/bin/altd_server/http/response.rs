@@ -1,10 +1,11 @@
 //! The answer to a request: a status, headers and a body of known length.
 
 use std::io::{self, Cursor, Read};
+use std::net::TcpStream;
 
 use super::head::Header;
-use super::kept::piece;
-use super::paced::{Sent, Source};
+use super::kept::{Kept, piece};
+use super::paced::{Source, let_go};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct StatusCode(pub(crate) u16);
@@ -138,10 +139,33 @@ impl Outgoing {
         }
     }
 
+    /// Sends the response on `source`, the rest of it where the keepalives
+    /// of `kept` began it, and tells of a peer of `watched` it lets go of:
+    /// whether the connection goes on.
+    pub(super) fn answered(
+        self,
+        source: &mut Source,
+        kept: Option<&mut Kept>,
+        watched: &TcpStream,
+    ) -> bool {
+        let last = self.last || kept.as_ref().is_some_and(|kept| kept.sent && kept.last());
+        let sent = match kept {
+            Some(kept) if kept.sent => match kept.write_error.take() {
+                Some(error) => Err(error),
+                None => self.send_rest(source, kept.begun(), kept.chunked()),
+            },
+            _ => self.send(source),
+        };
+        if let Err(error) = &sent {
+            let_go(watched, error);
+        }
+        sent.is_ok() && !last
+    }
+
     /// Writes the response to `source`, within the time a response of
     /// its length has.
     pub(super) fn send(mut self, source: &mut Source) -> io::Result<()> {
-        let mut sent = Sent::new();
+        let mut sent = source.sent()?;
         source.send(&mut sent, &self.head)?;
         let mut piece = vec![0u8; 64 * 1024];
         let mut left = self.length;
@@ -167,7 +191,7 @@ impl Outgoing {
         begun: u64,
         chunked: bool,
     ) -> io::Result<()> {
-        let mut sent = Sent::new();
+        let mut sent = source.sent()?;
         let mut out = Vec::new();
         if self.status == 200 {
             // the bytes that went out are the ones the body begins with

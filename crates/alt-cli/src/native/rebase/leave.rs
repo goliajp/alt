@@ -5,6 +5,10 @@ use super::super::in_progress::{Entry, Sequence, Stands};
 use super::super::sequence_editor::Action;
 use super::super::*;
 use super::RebaseState;
+use super::steps::{ABORTED, Made, QUIT};
+
+const STILL: &str = "the rebase is still in progress: `alt rebase --quit` leaves it with the \
+                     index and the files as they are";
 
 impl NativeRepo<'_> {
     /// The rebase under way with what it remembers, once `entry` may go
@@ -15,6 +19,32 @@ impl NativeRepo<'_> {
         out: &mut impl Write,
     ) -> Res<Option<(RebaseState, bool)>> {
         let state = self.rebase_state()?;
+        let verb = match entry {
+            Entry::Continue => Some("rebase --continue"),
+            Entry::Skip => Some("rebase --skip"),
+            Entry::Abort => Some("rebase --abort"),
+            Entry::Quit => None,
+        };
+        if let (Some(state), Some(verb)) = (&state, verb) {
+            state
+                .check_origin(self.store.refs.get(&state.branch), verb)
+                .map_err(|why| {
+                    said::hinted(
+                        crate::machine::Failure::refusal("precondition_failed", why).into(),
+                        STILL,
+                    )
+                })?;
+            if matches!(entry, Entry::Continue | Entry::Skip)
+                && self.store.refs.get(&self.head_ref)
+                    != Some(&RefTarget::Symbolic(self.scratch_ref()))
+            {
+                let why = format!("{verb}: HEAD no longer points to the rebase scratch ref");
+                return Err(said::hinted(
+                    crate::machine::Failure::refusal("precondition_failed", why).into(),
+                    STILL,
+                ));
+            }
+        }
         let stands = match &state {
             None => Stands::Nowhere,
             Some(state) if state.current.is_some() || state.merging.is_some() => Stands::Open,
@@ -50,19 +80,21 @@ impl NativeRepo<'_> {
             }
             state.current = None;
             self.save_rebase_state(&state)?;
-            self.apply_step(action, commit, tree, state.fresh_dates)?;
+            self.apply_step(action, commit, tree, Made::continued(state.fresh_dates))?;
         } else if let Some((commit, theirs)) = state.merging {
             let tree = self.staged_tree(Some(head_tree))?;
             state.merging = None;
             self.save_rebase_state(&state)?;
-            self.record_merge_again(commit, theirs, tree, state.fresh_dates)?;
+            let made = Made::continued(state.fresh_dates);
+            self.record_merge_again(commit, theirs, tree, made)?;
         } else if let Some((_, commit)) = state.concluded
             && staged
         {
             let tree = self.staged_tree(Some(head_tree))?;
             state.concluded = None;
             self.save_rebase_state(&state)?;
-            self.apply_step(Action::Pick, commit, tree, state.fresh_dates)?;
+            let made = Made::continued(state.fresh_dates);
+            self.apply_step(Action::Pick, commit, tree, made)?;
         }
         // what a step that follows stages is not taken for what was
         // staged after the commit of the user, should it be cut short
@@ -91,8 +123,10 @@ impl NativeRepo<'_> {
             && state.concluded.is_none()
             && let Some(refused) = self.step_refused_here(&state)?
         {
-            // the steps before it that the state still lists made no commit
-            state.todo.remove(refused);
+            // the steps before it that the state still lists made no commit;
+            // git lists the one refused among those done
+            let refused = state.todo.remove(refused);
+            state.done.push(refused);
         }
         (state.current, state.merging, state.ran) = (None, None, false);
         state.concluded = None;
@@ -102,30 +136,23 @@ impl NativeRepo<'_> {
         self.run_rebase(state, json, out)
     }
 
-    /// `alt rebase --abort`: back to the branch as it was; the branch never
-    /// moved, so only HEAD, the index and the working tree change, as by
-    /// the hard reset of git: a change that is not committed is gone,
-    /// staged or not, and an undo brings it back.
+    /// `alt rebase --abort`: back to the commit the rebase began at. The
+    /// starting branch must still point to that commit. Uncommitted
+    /// tracked changes are reset and an undo brings them back.
     pub fn rebase_abort(&mut self, out: &mut impl Write) -> Res<()> {
         let Some((state, _)) = self.entered_rebase(Entry::Abort, out)? else {
             return Ok(());
         };
         self.ensure_none_stands_back(state.orig)?;
+        let moved = self.way_back(&state);
         self.clear_rebase_state()?;
-        // HEAD is on the branch already where an older alt was cut short
-        // between leaving the scratch ref and removing the state
-        let moved = match self.head_branch()? != state.branch {
-            true => self.scratch_left(&state.branch, None)?,
-            false => Vec::new(),
+        let check = |refs: &std::collections::BTreeMap<_, _>, _: &[RefChange]| {
+            state.check_origin(refs.get(&state.branch), "rebase --abort")
         };
-        let still = "the rebase is still in progress: `alt rebase --quit` leaves it with the \
-                     index and the files as they are";
-        let reset = self.reset_hard_with(state.orig, "rebase", &moved);
-        reset.map_err(|refused| said::hinted(refused, still))?;
+        let reset = self.reset_hard_with(state.orig, ABORTED, &moved, &check);
+        reset.map_err(|refused| said::hinted(refused, STILL))?;
         self.settle_state()?;
-        self.forget_step_refused()?;
-        writeln!(out, "Rebase aborted.")?;
-        Ok(())
+        self.forget_step_refused()
     }
 
     /// Refuses, as git does, to give a rebase up where a file nothing
@@ -154,46 +181,19 @@ impl NativeRepo<'_> {
     }
 
     /// `alt rebase --quit`: the rebase is forgotten, with the index and
-    /// the files as they are. Git leaves HEAD at the commits made so
-    /// far, on no branch; a store has no such HEAD, so HEAD goes back to
-    /// the branch, which never moved, and the commits made are named.
+    /// the files as they are, and HEAD where it got to, detached if it
+    /// was still on the scratch ref.
     pub fn rebase_quit(&mut self, out: &mut impl Write) -> Res<()> {
-        let Some((state, _)) = self.entered_rebase(Entry::Quit, out)? else {
+        let Some(_) = self.entered_rebase(Entry::Quit, out)? else {
             return Ok(());
         };
-        let made = self.rebase_head()?;
-        let moved = self.scratch_left(&state.branch, None)?;
+        let moved = self.quit_rebase_refs()?;
         self.clear_rebase_state()?;
-        self.commit_refs("rebase", &moved)?;
-        self.forget_step_refused()?;
-        let branch = &state.branch;
-        let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
-        writeln!(
-            out,
-            "The rebase is forgotten: HEAD is back on {short}, which did not move, and the \
-             index and the files are as the rebase left them.\nThe commits it made end at \
-             {made}; `alt branch <name> {made}` keeps them on a branch."
-        )?;
-        if self.index_apart_from(state.orig)? {
-            writeln!(
-                out,
-                "The index is not that of {short}: it holds what the rebase made of the commits \
-                 it went through and nothing of those it had yet to make, so a commit made now \
-                 takes what they changed out of {short} again.\n`alt reset` puts the index back \
-                 to {short} and leaves the files; `alt reset --hard` puts back the files as well."
-            )?;
+        if !moved.is_empty() {
+            self.commit_refs(QUIT, &moved)?;
         }
+        self.settle_state()?;
+        self.forget_step_refused()?;
         Ok(())
-    }
-
-    /// Whether the index holds anything but the files of `commit`.
-    fn index_apart_from(&self, commit: ObjectId) -> Res<bool> {
-        let held = self.commit_entries(commit)?;
-        let index = self.index()?;
-        let same = |(staged, held): (&IndexEntry, &WorkEntry)| {
-            staged.stage() == 0
-                && (&staged.path, staged.oid, staged.mode) == (&held.path, held.oid, held.mode)
-        };
-        Ok(index.entries.len() != held.len() || !index.entries.iter().zip(&held).all(same))
     }
 }

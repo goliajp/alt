@@ -17,14 +17,16 @@ mod merges;
 mod plan;
 mod refused;
 mod run;
+mod scratch;
 mod state;
 mod steps;
 pub(super) use state::RebaseState;
 use state::Step;
+use steps::Made;
 
 enum Picked {
     Clean(ObjectId),
-    Conflicted(Vec<BString>),
+    Conflicted(merge::Said),
 }
 
 impl NativeRepo<'_> {
@@ -39,7 +41,9 @@ impl NativeRepo<'_> {
         self.ensure_clean("rebase")?;
         self.committer()?;
         let branch = self.head_branch()?;
-        if !branch.starts_with("refs/heads/") {
+        // a detached HEAD is rebased as git rebases it, and stays detached
+        let detached = branch == self.head_ref;
+        if !detached && !branch.starts_with("refs/heads/") {
             return Err("rebase: HEAD is not on a branch".into());
         }
         let repo = self.store.git_view()?;
@@ -72,17 +76,22 @@ impl NativeRepo<'_> {
             },
             RefChange {
                 name: self.head_ref.clone(),
-                old: Some(RefTarget::Symbolic(branch.clone())),
+                old: Some(match detached {
+                    true => RefTarget::Oid(orig),
+                    false => RefTarget::Symbolic(branch.clone()),
+                }),
                 new: Some(RefTarget::Symbolic(scratch)),
             },
         ];
         let state = RebaseState {
             recovery,
             branch,
+            detached: detached.then_some(orig),
             orig,
             onto,
             current: None,
             todo,
+            done: Vec::new(),
             fresh_dates: args.reset_author_date,
             ran: false,
             labels: Vec::new(),
@@ -90,7 +99,11 @@ impl NativeRepo<'_> {
             concluded: None,
         };
         self.save_rebase_state(&state)?;
-        self.commit_refs_checkout("rebase", &moved, &old, &target)?;
+        // HEAD's log names the base as it was typed, as git's does
+        let typed = head::HeadTo::Moved(upstream.to_owned());
+        self.heading_to(typed, |repo| {
+            repo.commit_refs_checkout("rebase", &moved, &old, &target)
+        })?;
         self.run_rebase(state, json, out)
     }
 
@@ -103,30 +116,33 @@ impl NativeRepo<'_> {
         self.forget_step_refused()?;
         while !state.todo.is_empty() {
             let step = state.todo.remove(0);
+            state.done.push(step.clone());
             if let Some(stopped) = self.step(&mut state, step, json, out)? {
                 return Ok(stopped);
             }
         }
         // HEAD goes back to the branch and the branch to the commits made
         let new = self.rebase_head()?;
-        let moved = (new != state.orig).then_some((state.orig, new));
-        let moved = self.scratch_left(&state.branch, moved)?;
-        self.clear_rebase_state()?;
-        self.commit_refs("rebase", &moved)?;
+        self.finish_rebase_refs(&state, new)?;
         if json {
             use crate::json::Json;
             let branch = &state.branch;
             let short = branch.strip_prefix("refs/heads/").unwrap_or(branch);
+            let short = state.detached.map_or(Json::str(short), |_| Json::Null);
             crate::json::emit(
                 out,
                 vec![
-                    ("branch", Json::str(short)),
+                    ("branch", short),
                     ("commit", Json::str(new.to_string())),
                     ("onto", Json::str(state.onto.to_string())),
                 ],
             )?;
         } else {
-            writeln!(out, "Successfully rebased and updated {}.", state.branch)?;
+            let updated = match state.detached {
+                Some(_) => "detached HEAD",
+                None => &state.branch,
+            };
+            writeln!(out, "Successfully rebased and updated {updated}.")?;
         }
         Ok(false)
     }
@@ -151,13 +167,7 @@ impl NativeRepo<'_> {
         if resolved.iter().any(|r| r.conflicted) {
             self.plan_state("REBASE_STATE", Some(stopped))?;
             self.write_conflicted(&resolved)?;
-            return Ok(Picked::Conflicted(
-                resolved
-                    .iter()
-                    .filter(|r| r.conflicted)
-                    .map(|r| r.path.clone())
-                    .collect(),
-            ));
+            return Ok(Picked::Conflicted(merge::Said::of(&resolved)));
         }
         let entries: Vec<WorkEntry> = resolved.into_iter().filter_map(|r| r.entry).collect();
         let tree = self.store_tree(&entries)?;
@@ -173,7 +183,7 @@ impl NativeRepo<'_> {
         action: Action,
         commit: ObjectId,
         tree: ObjectId,
-        fresh_date: bool,
+        made: Made,
     ) -> Res<()> {
         let head = self.rebase_head()?;
         let theirs = self.read_commit_parts(commit)?;
@@ -192,13 +202,13 @@ impl NativeRepo<'_> {
             (vec![head], theirs.author, message)
         };
         let from = if action.melds() { head } else { commit };
-        self.record_replayed(tree, &parents, &author_line, &message, from, fresh_date)
+        self.record_replayed(tree, &parents, &author_line, &message, from, made)
     }
 
-    /// Records a commit the rebase makes on the scratch ref: by the
-    /// author of `author_line`, as of now with `fresh_date`, committed by
-    /// whoever rebases. The note of `from`, the commit it stands for,
-    /// goes with it.
+    /// Records a commit the rebase makes on the scratch ref, as `made`
+    /// says: by the author of `author_line`, as of now where it is dated
+    /// afresh, committed by whoever rebases. The note of `from`, the
+    /// commit it stands for, goes with it.
     fn record_replayed(
         &mut self,
         tree: ObjectId,
@@ -206,12 +216,14 @@ impl NativeRepo<'_> {
         author_line: &str,
         message: &str,
         from: ObjectId,
-        fresh_date: bool,
+        made: Made,
     ) -> Res<()> {
         let head = self.rebase_head()?;
         let moment = self.moment();
         let mut author = parse_sig(author_line)?;
-        if fresh_date && let Some((when, tz)) = moment.split_once(' ') {
+        if made.fresh_date
+            && let Some((when, tz)) = moment.split_once(' ')
+        {
             (author.when, author.tz) = (when.parse()?, tz);
         }
         let me = self.committer()?;
@@ -227,7 +239,7 @@ impl NativeRepo<'_> {
             },
             &scratch,
             Some(head),
-            "rebase",
+            made.verb,
             &MetaInput {
                 carry_from: Some(from),
                 ..Default::default()
@@ -236,65 +248,25 @@ impl NativeRepo<'_> {
         Ok(())
     }
 
-    /// Says that the rebase stopped on `conflicts` at the step `what`.
+    /// Says that the rebase stopped in conflict at the step `what`, with
+    /// how its paths were merged, as `said` tells; a step that did not
+    /// stop says nothing of that, as for git.
     fn report_rebase_stop(
         &self,
         what: &str,
-        conflicts: &[BString],
+        said: &merge::Said,
         json: bool,
         out: &mut impl Write,
     ) -> Res<()> {
         if json {
-            return self.report_merge(true, out, "conflicted", None, conflicts, "");
+            return self.report_merge(true, out, "conflicted", None, &said.conflicts, "");
         }
-        cherry_pick::say_conflicts(out, "Merge", conflicts)?;
+        out.write_all(&said.text)?;
         writeln!(
             out,
             "error: could not apply {what}\nResolve the conflicts, `alt add` them and run \
              `alt rebase --continue` (or `--skip`, `--abort`)."
         )?;
         Ok(())
-    }
-
-    /// The ref carrying the replayed commits while this workspace rebases.
-    pub(super) fn scratch_ref(&self) -> String {
-        format!("rebase/{}", self.workspace)
-    }
-
-    pub(super) fn rebase_head(&self) -> Res<ObjectId> {
-        Ok(self
-            .store
-            .refs
-            .resolve(&self.scratch_ref())?
-            .ok_or("rebase: the scratch ref is missing")?)
-    }
-
-    /// The ref changes that point HEAD back at `branch` and drop the
-    /// scratch ref, and move the branch where it is `moved`.
-    fn scratch_left(
-        &self,
-        branch: &str,
-        moved: Option<(ObjectId, ObjectId)>,
-    ) -> Res<Vec<RefChange>> {
-        let scratch = self.scratch_ref();
-        let at = self.store.refs.resolve(&scratch)?;
-        let mut changes = vec![
-            RefChange {
-                name: self.head_ref.clone(),
-                old: Some(RefTarget::Symbolic(scratch.clone())),
-                new: Some(RefTarget::Symbolic(branch.to_owned())),
-            },
-            RefChange {
-                name: scratch,
-                old: at.map(RefTarget::Oid),
-                new: None,
-            },
-        ];
-        changes.extend(moved.map(|(old, new)| RefChange {
-            name: branch.to_owned(),
-            old: Some(RefTarget::Oid(old)),
-            new: Some(RefTarget::Oid(new)),
-        }));
-        Ok(changes)
     }
 }

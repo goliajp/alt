@@ -3,7 +3,7 @@
 //! and report the same match. The GNU C library is the reference on
 //! every system, so these tests are built only where it is the C library.
 
-use std::ffi::{CString, c_char, c_int, c_void};
+use std::ffi::{CStr, CString, c_char, c_int, c_void};
 
 mod asked;
 mod groups;
@@ -37,6 +37,14 @@ unsafe extern "C" {
     fn regfree(compiled: *mut Compiled);
     fn newlocale(mask: c_int, locale: *const c_char, base: *mut c_void) -> *mut c_void;
     fn uselocale(locale: *mut c_void) -> *mut c_void;
+    fn gnu_get_libc_version() -> *const c_char;
+}
+
+/// The version of the C library here, as `2.41`.
+fn library_version() -> String {
+    // SAFETY: a string that is never freed
+    let version = unsafe { CStr::from_ptr(gnu_get_libc_version()) };
+    version.to_string_lossy().into_owned()
 }
 
 /// Puts the calling thread in a UTF-8 locale, where the C library

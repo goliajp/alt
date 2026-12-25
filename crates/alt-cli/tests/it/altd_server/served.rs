@@ -5,42 +5,77 @@
 use alt_os::process::{Child, Command, Stdio};
 use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
+use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
 
 pub(crate) struct Server {
     pub(crate) child: Child,
     pub(crate) addr: String,
-    pub(crate) stderr: Option<BufReader<std::process::ChildStderr>>,
+    /// its stderr after the bind line
+    log: Log,
     // what the server keeps while it takes a push, which a server killed
     // with a request just answered leaves behind
     _temporary: alt_os::temp::TempDir,
 }
 
-impl Server {
-    /// Kill the server, then drain everything it wrote to stderr since
-    /// the bind line. Reading must happen *after* kill since the child's
-    /// stderr fd stays open until the process exits, and a blocking
-    /// `read_to_string` would otherwise deadlock waiting for EOF.
-    pub(crate) fn drain_stderr(&mut self) -> String {
-        // tiny_http writes the response back from a worker thread; the
-        // access-log JSON line is emitted right after, but the OS may
-        // schedule the parent's drain in between the response and the
-        // log write. A short settle window lets the worker finish its
-        // stderr write before the SIGKILL closes the pipe.
-        std::thread::sleep(Duration::from_millis(100));
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-        let mut out = String::new();
-        if let Some(mut reader) = self.stderr.take() {
-            // Read from the BufReader, not the inner ChildStderr:
-            // the bind-line `read_line` may have buffered additional
-            // bytes (BufReader fills its 8 KiB buffer on the first
-            // syscall), and reading the inner stream directly would
-            // skip past whatever access-log JSON-lines landed in the
-            // same syscall as the bind line.
-            let _ = reader.read_to_string(&mut out);
+/// How long a test waits for a line it wants of a server's log.
+const WITHIN: Duration = Duration::from_secs(60);
+
+/// What a process writes, read a line at a time as it writes it by a
+/// thread of its own, which ends where the process closes it.
+pub(crate) struct Log {
+    lines: Receiver<String>,
+    /// what of them was read
+    read: String,
+}
+
+impl Log {
+    pub(crate) fn of(mut reader: impl BufRead + Send + 'static) -> Log {
+        let (send, lines) = channel();
+        std::thread::spawn(move || {
+            let mut line = String::new();
+            while reader.read_line(&mut line).is_ok_and(|n| n > 0) {
+                if send.send(std::mem::take(&mut line)).is_err() {
+                    return;
+                }
+            }
+        });
+        Log {
+            lines,
+            read: String::new(),
         }
-        out
+    }
+
+    /// What was written, read as it is written until `done` holds of it:
+    /// a line written late is waited for, not looked for within some time.
+    /// Fails, with what was read, where the writer ends or `WITHIN` passes
+    /// first.
+    pub(crate) fn until(&mut self, done: impl Fn(&str) -> bool) -> String {
+        let deadline = Instant::now() + WITHIN;
+        loop {
+            if done(&self.read) {
+                return self.read.clone();
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            match self.lines.recv_timeout(left) {
+                Ok(line) => self.read.push_str(&line),
+                Err(RecvTimeoutError::Timeout) => {
+                    panic!("no such line in {WITHIN:?}; written: {}", self.read)
+                }
+                Err(RecvTimeoutError::Disconnected) => {
+                    panic!("ended before such a line; written: {}", self.read)
+                }
+            }
+        }
+    }
+}
+
+impl Server {
+    /// What the server wrote to stderr since the bind line, read as it is
+    /// written until `done` holds of it ([`Log::until`]): a line the
+    /// server writes after an answer is waited for.
+    pub(crate) fn log_until(&mut self, done: impl Fn(&str) -> bool) -> String {
+        self.log.until(done)
     }
 }
 
@@ -94,7 +129,15 @@ pub(crate) fn listening(mut cmd: Command) -> Server {
     Server {
         child,
         addr,
-        stderr: Some(reader),
+        log: Log::of(reader),
         _temporary: temporary,
     }
+}
+
+/// How many pushes the access log `log` has a line of.
+pub(crate) fn pushed(log: &str) -> usize {
+    let lines = log.lines().filter(|l| l.starts_with('{'));
+    lines
+        .filter(|l| l.contains("\"path\":\"/git-receive-pack\""))
+        .count()
 }

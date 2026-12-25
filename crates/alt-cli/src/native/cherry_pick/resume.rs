@@ -3,7 +3,7 @@
 use super::super::commit::NewCommit;
 use super::super::in_progress::{Entry, Sequence, Stands};
 use super::super::*;
-use super::{picked_identity, report_picked};
+use super::picked_identity;
 
 /// What git says of a pick that left nothing to commit.
 const EMPTY: &str = "The previous cherry-pick is now empty, possibly due to conflict resolution.\n\
@@ -53,10 +53,10 @@ impl NativeRepo<'_> {
             },
             &branch,
             Some(head),
-            "cherry-pick",
+            super::CONCLUDED,
             &Default::default(),
         )?;
-        report_picked(&source, picked, commit, json, out)?;
+        self.report_picked(picked, commit, json, out)?;
         Ok(false)
     }
 

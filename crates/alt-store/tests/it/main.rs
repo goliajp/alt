@@ -8,6 +8,7 @@ mod damaged_log;
 mod index_gap;
 mod index_runs;
 mod index_stores;
+mod restore;
 mod stale_index;
 mod synced_tail;
 mod tail_basis;

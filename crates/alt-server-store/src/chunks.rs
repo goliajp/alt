@@ -102,11 +102,16 @@ impl Store {
     ) -> Result<()> {
         let (entries, verified) = self.selected_upload_state(credential, key, digest)?;
         if verified {
-            // Git objects the segments hold were granted when the request began:
-            // there are no chunks to assemble them from
+            // what was published was granted when the request began: there are no
+            // chunks to assemble it from. A Git object is held by the segments,
+            // other content is there as it is
+            let mut git = entries.iter().filter(|e| e.git_oid.is_some()).peekable();
+            if git.peek().is_none() {
+                return Ok(());
+            }
             let published = self.published(&key.scope.repository_instance_id)?;
             let mut held = true;
-            for entry in &entries {
+            for entry in git {
                 held &= published.holds_entry(entry)?;
             }
             if held {
@@ -122,28 +127,27 @@ impl Store {
         {
             return Err(Error::Precondition("selected chunks incomplete"));
         }
-        let mut reader = ChunkReader {
-            bytes: self.bytes.clone(),
-            scope: key.scope.clone(),
-            chunks: entry.chunks.clone().into_iter(),
-            current: None,
-            locations: self.selected_locations(
-                credential,
-                key,
-                &entry
-                    .chunks
-                    .iter()
-                    .map(|chunk| chunk.blake3.as_str())
-                    .collect::<Vec<_>>(),
-            )?,
+        let digests: Vec<_> = entry.chunks.iter().map(|c| c.blake3.as_str()).collect();
+        let locations = self.selected_locations(credential, key, &digests)?;
+        let whole = matches!(entry.chunks.as_slice(), [only] if only.blake3 == entry.blake3);
+        let proof = if whole && !locations.contains_key(digest) {
+            self.bytes.installed(&key.scope, digest, entry.bytes)?
+        } else {
+            let mut reader = ChunkReader {
+                bytes: self.bytes.clone(),
+                scope: key.scope.clone(),
+                chunks: entry.chunks.clone().into_iter(),
+                current: None,
+                locations,
+            };
+            self.bytes.put(
+                &key.scope,
+                digest,
+                entry.bytes,
+                self.limits.object_bytes,
+                &mut reader,
+            )?
         };
-        let proof = self.bytes.put(
-            &key.scope,
-            digest,
-            entry.bytes,
-            self.limits.object_bytes,
-            &mut reader,
-        )?;
         for entry in entries {
             self.register_content(credential, key, &entry, &proof)?;
         }

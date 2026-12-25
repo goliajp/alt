@@ -10,8 +10,11 @@
 
 mod again;
 mod asked;
+mod bisected;
 mod derived;
+mod rebased;
 mod said;
+pub mod typed;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -66,6 +69,8 @@ enum Said {
         onto: Option<ObjectId>,
         /// for a merge, the one branch that was at the commit moved to
         tip: Option<String>,
+        /// the name typed for where HEAD went, where the operation kept one
+        head_to: Option<String>,
     },
 }
 
@@ -123,7 +128,7 @@ fn op_id(hex: &str) -> Option<OpId> {
 }
 
 /// Whether `name` is the head of a workspace.
-fn is_head(name: &str) -> bool {
+pub(super) fn is_head(name: &str) -> bool {
     name == "HEAD" || (name.starts_with("workspaces/") && name.ends_with("/HEAD"))
 }
 
@@ -269,10 +274,29 @@ impl Repository {
                 from: Some(from),
                 to: Some(to),
                 ..
-            } => short(from).filter(|_| to.starts_with("refs/heads/")),
+            } if to.starts_with("refs/heads/") => short(from),
+            // a checkout that detached HEAD, or left it detached: git
+            // goes back to where HEAD was, a commit by its id
+            Said::Of {
+                verb,
+                from,
+                to,
+                head_to,
+                ..
+            } if matches!(verb.as_str(), "switch" | "checkout")
+                && (from.is_some() || to.is_some() || head_to.is_some()) =>
+            {
+                match from {
+                    Some(from) => short(from),
+                    None => moved.old.map(|old| old.to_string()),
+                }
+            }
             _ => None,
         };
         let moves = self.moves(head)?;
         Ok(moves.iter().rev().filter_map(left).nth(nth))
     }
 }
+
+#[cfg(test)]
+mod tests;

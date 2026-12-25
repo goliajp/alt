@@ -18,7 +18,7 @@ impl Store {
             tx.commit()?;
             self.pack_directory(repository)?;
             let client = &mut self.client;
-            let behind = opened_or(self.bytes.root(), repository, &live, &mut |id| {
+            let behind = opened_or(&self.bytes, repository, &live, &mut |id| {
                 Ok(client.query_one(INLINE, &[&repository, &id])?.get(0))
             })?;
             match behind {
@@ -101,7 +101,7 @@ impl Store {
         let live = Self::live_segment_ids(&mut tx, repository)?;
         let root = self.bytes.root();
         // the list is as it is with the row held: no merge retires a segment of it
-        let behind = opened_or(root, repository, &live, &mut |id| {
+        let behind = opened_or(&self.bytes, repository, &live, &mut |id| {
             Ok(tx.query_one(INLINE, &[&repository, &id])?.get(0))
         })?
         .map_err(|unopened| unread(repository, unopened))?;

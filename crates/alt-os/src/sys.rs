@@ -47,6 +47,7 @@ pub const SIGTERM: c_int = 15;
 pub const SIG_IGN: sighandler_t = 1;
 
 pub const POLLIN: c_short = 0x1;
+pub const POLLOUT: c_short = 0x4;
 /// `recv` leaves what it reads to be read again
 pub const MSG_PEEK: c_int = 0x2;
 
