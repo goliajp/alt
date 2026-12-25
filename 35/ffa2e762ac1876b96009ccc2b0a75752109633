@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say nothing of an odp object whose attached style tells that nothing is drawn
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_shape_paint.rs
+touched: crates/alt-office/src/tests/mixed_objects.rs
