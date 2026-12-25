@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: mv -n of a directory with an empty one in it writes nothing
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/mv.rs
+touched: crates/alt-cli/src/native/mv/along.rs
+touched: crates/alt-cli/tests/it/mixed_versions/admitted.rs
+touched: crates/alt-cli/tests/it/store_format.rs
+touched: crates/alt-cli/tests/it/store_format/undeclared.rs
