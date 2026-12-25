@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: show on the page that a slide that was added is hidden
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/slides.rs
+touched: crates/alt-web/src/office/tests/slides.rs
