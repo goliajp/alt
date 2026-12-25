@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: write the dash of a changed cell as the output escapes it
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/headed_columns.rs
