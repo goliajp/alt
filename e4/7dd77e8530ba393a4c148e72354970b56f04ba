@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: pay for each value of a repeated cell in an example of its own
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/copied.rs
+touched: crates/alt-office-odf/src/tests/copied_ranges.rs
+touched: crates/alt-office-odf/src/tests/numbers.rs
+touched: crates/alt-office-odf/src/tests/style_work.rs
