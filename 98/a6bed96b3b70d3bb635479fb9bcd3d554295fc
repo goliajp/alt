@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take a type in front of a cut behind the layers of a binary paint for one it may have
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/past_cut.rs
+touched: crates/alt-office/src/tests/ppt_cut_behind.rs
