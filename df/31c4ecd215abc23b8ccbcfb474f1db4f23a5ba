@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say that an odp object which may be drawn with a fill or a line is not compared
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_shape_paint.rs
+touched: crates/alt-office/src/tests/mixed_objects.rs
