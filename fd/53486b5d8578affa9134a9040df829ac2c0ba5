@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell that a slide that was added is hidden
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/render.rs
+touched: crates/alt-office/src/tests/review_text.rs
