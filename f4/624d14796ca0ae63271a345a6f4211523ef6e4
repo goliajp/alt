@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare macros of presentations, other formats and damaged projects beside cut relationships
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/cut_macros.rs
