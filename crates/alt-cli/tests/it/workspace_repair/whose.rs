@@ -114,35 +114,104 @@ fn a_moved_tree_is_linked_where_the_old_place_has_a_repository_without_its_works
 }
 
 /// A tree of another repository was moved to where a workspace of the same
-/// name was, and a plain directory is where that tree was: the repository
-/// it names does not know it is there, and yet it is not taken.
+/// name was. Where that tree was is a plain directory, the tree of another
+/// workspace, or one of a third repository: the repository it names does
+/// not have its workspace anywhere else, and the tree is not taken.
 #[test]
 fn a_tree_moved_here_from_another_repository_is_not_taken() {
+    for stands in ["plain", "other workspace", "other repository"] {
+        let pair = history();
+        let (tree, _) = second_tree(&pair);
+        let there = scene(&pair).join("there");
+        // the workspace of the other repository is made elsewhere, then moved
+        let other = given_to_another(&pair, &tree, "wt");
+        ok(alt(&other, &["workspace", "remove", "--force", "wt"]));
+        let add = ["workspace", "add", "wt", text(&there), "x"];
+        ok(alt(&other, &add));
+        std::fs::rename(&there, &tree).unwrap();
+        std::fs::create_dir(&there).unwrap();
+        let third = scene(&pair).join("third");
+        std::fs::create_dir(&third).unwrap();
+        let named = match stands {
+            "plain" => None,
+            "other workspace" => Some((&other, "else")),
+            _ => Some((&third, "wt")),
+        };
+        if let Some((root, name)) = named {
+            let named = format!("{}\n{name}\n", root.display());
+            std::fs::write(there.join(".alt"), named).unwrap();
+        }
+        let tree = std::fs::canonicalize(&tree).unwrap();
+        let marker = std::fs::read(tree.join(".alt")).unwrap();
+        both_leave(&pair.alt, &tree, &untold(&tree, &other));
+        // and the repository it names links it
+        if stands == "plain" {
+            fails(alt(&other, &["workspace", "repair", text(&tree)]), 0);
+            assert_eq!(std::fs::read(tree.join(".alt")).unwrap(), marker);
+            ok(alt(&tree, &["status"]));
+        }
+    }
+}
+
+/// What is said of `tree`, which names the repository at `root`, where it
+/// may be that one's and may be this one's.
+fn untold(tree: &Path, root: &Path) -> String {
+    let (tree, root) = (tree.display(), root.display());
+    format!(
+        "error: .alt file does not belong to this workspace: {tree}/.alt\n\
+         hint: it cannot be told whose tree this is; where it is this repository's, move the repository at '{root}' away, then run: alt workspace repair '{tree}'\n"
+    )
+}
+
+/// The repository and the tree were moved, and where the repository was
+/// is another with a whole workspace of the name: the tree is registered
+/// at its old path alone, so nothing here says that it is this one's until
+/// the other repository is out of the way.
+#[test]
+fn a_moved_tree_is_left_where_the_old_place_has_a_repository_with_its_workspace() {
     let pair = history();
     let (tree, _) = second_tree(&pair);
-    let there = scene(&pair).join("there");
-    // the workspace of the other repository is made elsewhere, then moved
-    let other = given_to_another(&pair, &tree, "wt");
-    ok(alt(&other, &["workspace", "remove", "--force", "wt"]));
-    let add = ["workspace", "add", "wt", text(&there), "x"];
-    ok(alt(&other, &add));
-    std::fs::rename(&there, &tree).unwrap();
-    std::fs::create_dir(&there).unwrap();
-    let tree = std::fs::canonicalize(&tree).unwrap();
+    let before = std::fs::canonicalize(&pair.alt).unwrap();
+    let places = moved(&[before.as_path(), tree.as_path()], ".moved");
+    let (root, tree) = (&places[0], &places[1]);
+    ok(alt(&scene(&pair), &["clone", "-q", text(root), "alt"]));
+    let its_own = scene(&pair).join("its-own");
+    ok(alt(&before, &["workspace", "add", "wt", text(&its_own)]));
     let marker = std::fs::read(tree.join(".alt")).unwrap();
-    let (shown, from) = (tree.display(), other.display());
-    both_leave(
-        &pair.alt,
-        &tree,
-        &format!(
-            "error: .alt file does not belong to this workspace: {shown}/.alt\n\
-             hint: it cannot be told whose tree this is; where it is this repository's, move the repository at '{from}' away, then run: alt workspace repair '{shown}'\n"
-        ),
-    );
-    // and the repository it names links it
-    fails(alt(&other, &["workspace", "repair", text(&tree)]), 0);
+    let one = ["workspace", "repair", text(tree)];
+    let ran = alt(root, &one);
     assert_eq!(std::fs::read(tree.join(".alt")).unwrap(), marker);
-    ok(alt(&tree, &["status"]));
+    assert_eq!(told(&fails(ran, 1)), untold(tree, &before));
+    // what the hint says links it
+    moved(&[before.as_path()], ".away");
+    fails(alt(root, &one), 0);
+    ok(alt(tree, &["status"]));
+}
+
+/// A tree that names a workspace this repository has none of is sent to
+/// the repository that has it, though that one does not know where it is.
+#[test]
+fn a_tree_of_a_workspace_not_kept_here_is_sent_to_its_repository() {
+    let pair = history();
+    let (tree, _) = second_tree(&pair);
+    let other = given_to_another(&pair, &tree, "theirs");
+    ok(alt(&pair.alt, &["workspace", "remove", "wt"]));
+    let tree = &moved(&[tree.as_path()], "2")[0];
+    let marker = std::fs::read(tree.join(".alt")).unwrap();
+    let ran = alt(&pair.alt, &["workspace", "repair", text(tree)]);
+    assert_eq!(std::fs::read(tree.join(".alt")).unwrap(), marker);
+    assert_eq!(told(&fails(ran, 1)), sent_to(tree, &other));
+    fails(alt(&other, &["workspace", "repair", text(tree)]), 0);
+    assert_eq!(ok(alt(tree, &["status", "-s"])), "A  new\n");
+}
+
+/// What is said of `tree` where the repository at `root` is to repair it.
+fn sent_to(tree: &Path, root: &Path) -> String {
+    let (tree, root) = (tree.display(), root.display());
+    format!(
+        "error: .alt file does not belong to this workspace: {tree}/.alt\n\
+         hint: repair it from its own repository: alt -C '{root}' workspace repair '{tree}'\n"
+    )
 }
 
 /// The tree of another repository that keeps it is sent back to that one
@@ -160,14 +229,7 @@ fn a_tree_another_repository_keeps_is_sent_to_that_one() {
     let marker = std::fs::read(far.join(".alt")).unwrap();
     let ran = alt(&pair.alt, &["workspace", "repair", text(&far)]);
     assert_eq!(std::fs::read(far.join(".alt")).unwrap(), marker);
-    let (far, other) = (far.display(), other.display());
-    assert_eq!(
-        told(&fails(ran, 1)),
-        format!(
-            "error: .alt file does not belong to this workspace: {far}/.alt\n\
-             hint: repair it from its own repository: alt -C '{other}' workspace repair '{far}'\n"
-        )
-    );
+    assert_eq!(told(&fails(ran, 1)), sent_to(&far, &other));
 }
 
 #[test]

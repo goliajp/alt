@@ -94,3 +94,25 @@ impl Said {
 pub(super) fn repair_command(tree: &Path) -> String {
     format!("alt workspace repair {}", quoted(&tree.to_string_lossy()))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::machine::Failure;
+
+    #[test]
+    fn a_write_that_failed_may_have_been_done_in_part() {
+        let ended = |written: Res<bool>| {
+            let mut said = Said::default();
+            let _ = said.after(written);
+            said.failed("no room", Path::new("/tree"));
+            let error = said.end().unwrap_err();
+            let failure = error.downcast_ref::<Failure>().unwrap();
+            (failure.outcome, failure.message.clone())
+        };
+        let message = "no room: /tree".to_owned();
+        let failed = ended(Err("no room".into()));
+        assert_eq!(failed, ("partial", message.clone()));
+        assert_eq!(ended(Ok(false)), ("not_applied", message));
+    }
+}

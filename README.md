@@ -256,7 +256,8 @@ It differs from `git worktree repair` in what it leaves alone:
 
 - A tree whose `.alt` file names another workspace, or another repository that
   is there and has a workspace of the same name. It is repaired all the same
-  where that workspace has a tree of its own elsewhere, as when a repository
+  where this repository still has it registered at that path and the workspace
+  of the other repository has a tree of its own elsewhere, as when a repository
   was moved and another made in its place.
 - A copy of a tree, while the tree the workspace is registered at still names
   the workspace.

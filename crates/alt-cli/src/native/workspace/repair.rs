@@ -114,7 +114,7 @@ impl NativeRepo<'_> {
             // the other repository does not say that the tree is its own
             if !names.is_empty() && (proven || !names.contains(&name)) {
                 said.let_go(&names, proven);
-            } else if proven {
+            } else if proven || !directory.is_dir() && Self::workspace_dir(&root, &name).is_dir() {
                 let root = quoted(&root.to_string_lossy());
                 let tree = quoted(&tree.to_string_lossy());
                 said.next(&format!(
@@ -158,6 +158,7 @@ impl NativeRepo<'_> {
         };
         if !said.after(link.write(&name, &tree))? {
             said.failed(CHANGED, &marker);
+            said.next(&format!("run it again: {}", repair_command(&tree)));
             return Ok(());
         }
         match kept {
@@ -197,6 +198,7 @@ impl NativeRepo<'_> {
                     said.marked(tree, None, ours, name);
                 } else {
                     said.failed(CHANGED, &marker);
+                    said.next(&format!("run it again: {}", repair_command(tree)));
                 }
             }
             [_, _, ..] => {
