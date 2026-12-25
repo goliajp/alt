@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: fix
+summary: fail where a required filter has no command, as git does
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/convert.rs
+touched: crates/alt-cli/src/native/convert/driver.rs
+touched: crates/alt-cli/src/native/convert/filter_process.rs
+touched: crates/alt-cli/src/native/convert/stored.rs
+touched: crates/alt-cli/src/native/diff.rs
+touched: crates/alt-cli/src/native/diff/worktree.rs
+touched: crates/alt-cli/src/native/tree_state/reconverted.rs
+touched: crates/alt-cli/src/native/tree_state/scanning.rs
+touched: crates/alt-cli/tests/it/filter_process.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/required_filter.rs
+touched: crates/alt-worktree/src/delta.rs
+touched: crates/alt-worktree/tests/it/delta_options.rs
+touched: crates/alt-worktree/tests/it/watch_gap.rs
+touched: crates/alt-worktree/tests/it/watch_inputs.rs
