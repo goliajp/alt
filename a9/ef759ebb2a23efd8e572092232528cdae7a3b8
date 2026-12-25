@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: look for a picture behind a cut only where the type may be there
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/past_cut.rs
+touched: crates/alt-office/src/tests/ppt_cut_table.rs
