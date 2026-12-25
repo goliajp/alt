@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: do not take a color of a scheme that is not read for one that is cut off
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/decided.rs
+touched: crates/alt-office/src/tests/ppt_short_records.rs
