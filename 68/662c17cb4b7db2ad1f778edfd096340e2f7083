@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: refactor
+summary: keep a text document behind a pointer among the contents of a binary file
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/lib.rs
+touched: crates/alt-office-legacy/src/tests/doc_values.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office/src/legacy.rs
+touched: crates/alt-office/src/tests/review_fields.rs
+touched: crates/alt-office/src/tests/unread_across.rs
