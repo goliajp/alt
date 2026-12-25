@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: keep the rows of a dash that say the same on both sides
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_paint.rs
