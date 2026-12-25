@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: compare what a style run sets before it is cut short
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/style.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_cut_runs.rs
+touched: crates/alt-office/src/tests/ppt_cut_text.rs
