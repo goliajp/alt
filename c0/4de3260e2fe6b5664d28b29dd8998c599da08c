@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: pair binary shapes by what is not read of them first
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/binary_alike.rs
+touched: crates/alt-office-slides/src/shape_pair.rs
+touched: crates/alt-office-slides/src/shape_pair/paint.rs
+touched: crates/alt-office-slides/src/shape_pair/paths.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_alike_ways.rs
