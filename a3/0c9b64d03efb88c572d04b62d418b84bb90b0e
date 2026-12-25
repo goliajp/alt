@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: fix
+summary: compare the colors of masters and layouts by their effective color
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing.rs
+touched: crates/alt-office-core/src/drawing/paint.rs
+touched: crates/alt-office-legacy/src/ppt/design.rs
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design/changes.rs
+touched: crates/alt-office-slides/src/design/colors.rs
+touched: crates/alt-office-slides/src/design/flatten.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/design.rs
+touched: crates/alt-office-slides/src/tests/design_colors.rs
