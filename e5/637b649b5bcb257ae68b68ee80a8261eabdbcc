@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: fix
+summary: start what a command runs in one place, and refuse beneath it by a mark of that command
+author-type: human
+author: doracawl
+touched: crates/alt-cli/Cargo.toml
+touched: crates/alt-cli/src/beneath.rs
+touched: crates/alt-cli/src/client.rs
+touched: crates/alt-cli/src/exec_step.rs
+touched: crates/alt-cli/src/lib.rs
+touched: crates/alt-cli/src/locked.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/bisect/run.rs
+touched: crates/alt-cli/src/native/convert.rs
+touched: crates/alt-cli/src/native/convert/cleaned.rs
+touched: crates/alt-cli/src/native/convert/filter_process.rs
+touched: crates/alt-cli/src/native/convert/shell.rs
+touched: crates/alt-cli/src/native/diff/worktree.rs
+touched: crates/alt-cli/src/native/http_auth/helper.rs
+touched: crates/alt-cli/src/native/rebase/plan.rs
+touched: crates/alt-cli/src/native/recovery/held.rs
+touched: crates/alt-cli/src/native/sequence_editor.rs
+touched: crates/alt-cli/src/native/task/run/transport.rs
+touched: crates/alt-cli/src/native/tree_state.rs
+touched: crates/alt-store/src/held.rs
