@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: guard the conditions on gradients beside other formats and on odd opacities
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_beside_gradient.rs
+touched: crates/alt-office/src/tests/ppt_odd_opacities.rs
+touched: crates/alt-office/src/tests/ppt_opacity_layers.rs
