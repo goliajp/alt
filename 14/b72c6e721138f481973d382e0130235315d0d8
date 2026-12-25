@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: call the reading of embedded storages by its own name
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/mod.rs
