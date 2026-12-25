@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: refuse a workspace whose registered tree is another's
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/git.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/coord.rs
+touched: crates/alt-cli/src/native/pathspec/place.rs
+touched: crates/alt-cli/src/native/recovery/held.rs
+touched: crates/alt-cli/tests/it/main.rs
+touched: crates/alt-cli/tests/it/workspace_foreign.rs
