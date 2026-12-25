@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: guard which strokes of a list what is cut off is said of
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office/src/tests/ppt_cut_chains.rs
