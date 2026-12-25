@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: take every colour element of an odp style into what is compared across formats
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odp_source_projection.rs
+touched: crates/alt-office-odf/src/odp_source_theme.rs
+touched: crates/alt-office-odf/src/odp_style_book.rs
+touched: crates/alt-office-odf/src/odp_style_theme.rs
+touched: crates/alt-office-odf/src/odp_styles.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_group_paint.rs
+touched: crates/alt-office-odf/src/tests/odp_shared.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_layers.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_work.rs
