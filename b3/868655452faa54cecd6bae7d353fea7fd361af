@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give the drawn outlines of an odp style test a view box and points
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_attached_kinds.rs
