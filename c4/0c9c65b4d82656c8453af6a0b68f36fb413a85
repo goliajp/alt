@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: want the word hidden in one stretch of text with what happened to the slide
+author-type: human
+author: doracawl
+touched: frontend/tests/SlideDeckDiff.test.tsx
