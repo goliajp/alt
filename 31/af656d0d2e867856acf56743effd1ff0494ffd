@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: tell the rows of shapes from those of the files of pictures
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/cut_guess_all.rs
+touched: crates/alt-office-slides/src/tests/cut_guesses.rs
