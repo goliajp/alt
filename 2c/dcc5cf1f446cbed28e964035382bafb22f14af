@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take what is left of a style run from where its first field is cut short
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/style.rs
+touched: crates/alt-office/src/tests/ppt_cut_runs.rs
