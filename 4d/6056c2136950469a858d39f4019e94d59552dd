@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the table of a shape in the pool of its file and bound what filling it takes
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-legacy/src/ppt/sources/table.rs
+touched: crates/alt-office-legacy/src/ppt/sources/table/shared.rs
+touched: crates/alt-office-legacy/src/ppt/sources/table/tests.rs
+touched: crates/alt-office-legacy/src/ppt/sources/table/tests/shared.rs
+touched: crates/alt-office-legacy/src/ppt/sources/table/value.rs
+touched: crates/alt-office-legacy/src/ppt/sources/table/walk.rs
+touched: crates/alt-office-legacy/src/tests/ppt_shared.rs
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office/src/tests/ppt_tables.rs
