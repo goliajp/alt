@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: match the layouts of a cut master when the work is spent
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/design_diff/cut_groups.rs
+touched: crates/alt-office-slides/src/tests/links.rs
