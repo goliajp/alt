@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say the color of a fill whose type is not known
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office/src/tests/ppt_undecided.rs
