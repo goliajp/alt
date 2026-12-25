@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: allow no more rows on layouts than have a number of their own in two files cut short
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/one_more.rs
