@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: feat
+summary: tell how the text of an added or removed table row is to be read
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/json.rs
+touched: crates/alt-office-slides/src/render.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/slide_alone.rs
+touched: crates/alt-office-slides/src/table_diff.rs
+touched: crates/alt-office-slides/src/tests/alone.rs
