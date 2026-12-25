@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: read an alpha of 100 % as no alpha
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing.rs
+touched: crates/alt-office-core/src/drawing/paint.rs
+touched: crates/alt-office-slides/src/design/flatten.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/alpha_written.rs
+touched: crates/alt-office-slides/src/tests/themed.rs
