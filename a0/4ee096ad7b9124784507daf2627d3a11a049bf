@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: see that a filter ran for each row, and clone and import among them
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/made_notes/filtered/each.rs
+touched: crates/alt-cli/tests/it/made_notes/filtered/held.rs
+touched: docs/recovery.md
