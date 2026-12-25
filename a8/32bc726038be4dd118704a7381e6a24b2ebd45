@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: tell the style of a cell that has one in one version alone
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/moved_rows.rs
+touched: crates/alt-office-sheet/src/sheet_cells.rs
+touched: crates/alt-office-sheet/src/sheet_formats.rs
+touched: crates/alt-office-sheet/tests/it/styles.rs
