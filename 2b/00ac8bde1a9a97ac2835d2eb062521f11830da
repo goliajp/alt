@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: tell the order of rotation and flip only of a shape that both versions turn and mirror
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shape_geometry.rs
+touched: crates/alt-office/src/tests/said.rs
+touched: crates/alt-office/src/tests/said/samples.rs
