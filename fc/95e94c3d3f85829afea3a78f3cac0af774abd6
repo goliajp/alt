@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: hold the limit of the uris and the wrap of their table
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom/build.rs
+touched: crates/alt-office-odf/src/dom/uris/find.rs
