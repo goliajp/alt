@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: say that a header of an id of two targets may have what is listed as removed
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc/behind.rs
+touched: crates/alt-office-word/src/word_lost.rs
+touched: crates/alt-office-word/src/word_lost/drawn.rs
+touched: crates/alt-office-word/src/word_sections.rs
+touched: crates/alt-office-word/src/word_unread.rs
+touched: crates/alt-office/src/tests/cut_words/pages.rs
