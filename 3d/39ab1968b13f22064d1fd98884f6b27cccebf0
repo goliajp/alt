@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fixup
+summary: fix: match the layouts
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design_diff/cut_groups.rs
+touched: crates/alt-office/src/tests/unread_parts.rs
