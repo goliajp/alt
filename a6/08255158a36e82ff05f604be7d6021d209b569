@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: tell what is read of a binary deck that is cut off for every reason its layers end
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources.rs
+touched: crates/alt-office-legacy/src/ppt/sources/past_cut.rs
+touched: crates/alt-office-legacy/src/ppt/sources_props.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_cut_chains.rs
+touched: crates/alt-office/src/tests/ppt_cut_records.rs
+touched: crates/alt-office/src/tests/ppt_cut_strokes.rs
+touched: crates/alt-office/src/tests/ppt_cut_table.rs
+touched: crates/alt-office/src/tests/ppt_cut_ways.rs
+touched: crates/alt-office/src/tests/ppt_paint.rs
