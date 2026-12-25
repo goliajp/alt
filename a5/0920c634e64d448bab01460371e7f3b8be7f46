@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: pair binary shapes whatever is cut off behind an opacity that is read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources_props.rs
+touched: crates/alt-office/src/tests/ppt_alike.rs
