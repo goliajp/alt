@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: take the name of a vocabulary as text and whether it is a copy
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom/build.rs
+touched: crates/alt-office-odf/src/dom/uris.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_defaults.rs
