@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: leave out a shape that stands among the rows of a table
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/copied_text.rs
