@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: feat
+summary: tell when an office document was saved as another file type
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/damage.rs
+touched: crates/alt-office/src/legacy.rs
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/odf.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/cut_macros.rs
+touched: crates/alt-office/src/tests/file_types.rs
+touched: crates/alt-office/src/tests/refused_members.rs
+touched: crates/alt-office/src/view.rs
+touched: crates/alt-web/src/office/mod.rs
+touched: crates/alt-web/src/office/tests.rs
+touched: crates/alt-web/src/office/tests/sheet.rs
+touched: crates/alt-web/src/office/tests/slides.rs
+touched: crates/alt-web/src/office/tests/word.rs
+touched: frontend/src/components/DocumentDiff.tsx
+touched: frontend/src/components/OfficeComparison.tsx
+touched: frontend/src/lib/office.ts
+touched: frontend/tests/OfficeComparison.test.tsx
