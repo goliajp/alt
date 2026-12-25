@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: tell an opacity of an odp fill or line that is added, changed or cannot be read
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_opacities.rs
