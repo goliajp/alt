@@ -102,6 +102,15 @@ pub enum Command {
     },
     /// Create an empty native .alt repository
     Init(crate::branch_args::Init),
+    /// Create a new project directory with an empty native .alt repository
+    Create {
+        /// Name of the new project directory
+        #[arg(hint = none)]
+        name: Option<String>,
+        /// Never prompt for input
+        #[arg(long)]
+        no_input: bool,
+    },
     /// Stage file contents into the index
     Add {
         #[command(flatten)]

@@ -3,7 +3,7 @@
 use super::*;
 
 /// Whether a command runs against the native `.alt` store (vs the git layer or
-/// repo creation). `init` is neither — it creates a fresh repo.
+/// repo creation). `init` and `create` make fresh repositories.
 pub fn is_native(cmd: &Command) -> bool {
     if let Command::SymbolicRef(args) = cmd {
         return args.writes();
@@ -121,6 +121,7 @@ pub fn mutates_command(cmd: &Command) -> bool {
         return matches!(
             cmd,
             Command::Init(_)
+                | Command::Create { .. }
                 | Command::Clone(_)
                 | Command::Import { .. }
                 | Command::Intake { .. }

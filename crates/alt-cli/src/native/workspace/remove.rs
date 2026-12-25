@@ -10,7 +10,22 @@ use crate::git_settings::fatal;
 /// is still that workspace's.
 struct Foreign {
     why: String,
-    ours: bool,
+    whose: Whose,
+}
+
+enum Whose {
+    /// the workspace's, to be linked again
+    Ours,
+    /// a workspace's of another repository, which has it on record
+    Theirs,
+    Unknown,
+}
+
+/// A workspace taken away.
+pub struct Removed {
+    pub name: String,
+    /// its tree, where that was left as another repository's
+    pub left: Option<PathBuf>,
 }
 
 impl NativeRepo<'_> {
@@ -66,7 +81,10 @@ impl NativeRepo<'_> {
         }
         let marker = tree.join(".alt");
         let shown = marker.display();
-        let other = |why: String| Ok(Some(Foreign { why, ours: false }));
+        let other = |why: String| {
+            let whose = Whose::Unknown;
+            Ok(Some(Foreign { why, whose }))
+        };
         let Ok(meta) = marker.symlink_metadata() else {
             return other(format!("'{shown}' does not exist"));
         };
@@ -91,10 +109,18 @@ impl NativeRepo<'_> {
         let Ok((root, named)) = parse_workspace_marker(&marker) else {
             return other(back());
         };
+        let here = std::fs::canonicalize(tree)?;
+        if Self::another_has(&root, &ours, &named, &here) {
+            let (why, whose) = (back(), Whose::Theirs);
+            return Ok(Some(Foreign { why, whose }));
+        }
         // the tree of this workspace once the repository was moved, with
         // its old place empty or another repository there now: it keeps
         // all it has, and `workspace repair` links it again
-        let kept = |why: String| Ok(Some(Foreign { why, ours: true }));
+        let kept = |why: String| {
+            let whose = Whose::Ours;
+            Ok(Some(Foreign { why, whose }))
+        };
         match std::fs::canonicalize(&root) {
             Ok(root) if named == name && root == ours => Ok(None),
             Ok(root) if named == name && root.join(".alt/workspaces").join(name).is_dir() => {
@@ -111,12 +137,16 @@ impl NativeRepo<'_> {
     /// tree that is no longer this workspace's is never touched: the
     /// workspace is let go and the removal refused, forced or not. A tree
     /// that names this workspace and a repository that is not there any
-    /// more keeps all it has, to be linked again. Returns the name of the
-    /// workspace.
-    pub fn remove_workspace(&mut self, given: &str, force: bool) -> Res<String> {
+    /// more keeps all it has, to be linked again. The removal succeeds
+    /// where another repository has the tree on record as its own.
+    pub fn remove_workspace(&mut self, given: &str, force: bool) -> Res<Removed> {
         let (name, tree) = self.workspace_named(given)?;
         let foreign = self.foreign_tree(&name, &tree)?;
-        if let Some(Foreign { why, ours: true }) = &foreign {
+        if let Some(Foreign {
+            why,
+            whose: Whose::Ours,
+        }) = &foreign
+        {
             return Err(fatal(format!(
                 "validation failed, cannot remove working tree: {why}"
             )));
@@ -154,10 +184,17 @@ impl NativeRepo<'_> {
             crate::durable::remove_dir_all(&ws_dir)?;
         }
         match foreign {
+            Some(Foreign {
+                whose: Whose::Theirs,
+                ..
+            }) => {
+                let left = Some(tree);
+                Ok(Removed { name, left })
+            }
             Some(Foreign { why, .. }) => Err(fatal(format!(
                 "validation failed, cannot remove working tree: {why}"
             ))),
-            None => Ok(name),
+            None => Ok(Removed { name, left: None }),
         }
     }
 
@@ -170,10 +207,20 @@ impl NativeRepo<'_> {
         json: bool,
         out: &mut impl Write,
     ) -> Res<()> {
-        let name = self.remove_workspace(given, force)?;
+        let Removed { name, left } = self.remove_workspace(given, force)?;
         if json {
             use crate::json::Json;
-            crate::json::emit(out, vec![("removed", Json::str(&name))])?;
+            let mut said = vec![("removed", Json::str(&name))];
+            if let Some(tree) = left {
+                said.push(("left", Json::str(tree.to_string_lossy().as_bytes())));
+            }
+            crate::json::emit(out, said)?;
+        } else if let Some(tree) = left {
+            writeln!(
+                out,
+                "Removed workspace '{name}'; '{}' is another repository's and is left as it is",
+                tree.display()
+            )?;
         } else {
             writeln!(out, "Removed workspace '{name}'")?;
         }

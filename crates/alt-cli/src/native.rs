@@ -48,6 +48,8 @@ mod identity;
 mod import_config;
 mod init;
 pub use init::init;
+mod create;
+pub use create::create;
 mod in_progress;
 mod index_file;
 use index_file::{empty_index, save_index};

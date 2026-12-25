@@ -42,7 +42,8 @@ pub struct State {
     pub lines: Vec<(&'static str, String)>,
 }
 
-fn quoted(text: &str) -> String {
+/// `text` as one word of a shell command.
+pub(crate) fn quoted(text: &str) -> String {
     format!("'{}'", text.replace('\'', "'\\''"))
 }
 

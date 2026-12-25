@@ -163,6 +163,7 @@ pub fn run_on_store<W: Write>(
 ) -> Res<u8> {
     match &cli.command {
         Command::Init(_) => Err("the daemon does not serve 'init'".into()),
+        Command::Create { .. } => Err("the daemon does not serve 'create'".into()),
         Command::Fsck(args) => crate::fsck::run(store, args, (cli, cwd, id), out),
         c if is_native(c) => {
             let (_alt_dir, coord) = native::resolve_workspace(cwd, cli.workspace.as_deref())?;

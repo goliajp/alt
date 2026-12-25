@@ -112,7 +112,7 @@ before using a new build with an existing repository.
 
 ```sh
 # fresh project
-alt init my-project
+alt create my-project
 cd my-project
 # who commits here; skipped where ~/.gitconfig already says
 alt config user.name "Your Name"
@@ -135,6 +135,13 @@ alt flow feature start newthing
 alt commit -am "wip"
 alt flow feature finish newthing
 ```
+
+Run `alt create` in a terminal to choose a project name. If the name is
+taken, enter a different one or press Enter to cancel. For scripts, use
+`alt create --no-input my-project`; it exits with an error if the name is
+missing or already in use. The command creates a child directory and leaves
+your shell in its current directory. Use `alt init <directory>` to initialize
+a repository in an existing directory or at another path.
 
 ## Machine results and retries
 
@@ -242,6 +249,23 @@ SHA-1/reftable. Within the [supported input scope](docs/recovery.md):
 - `alt export` produces a Git repository for committed repository state.
   Reviewed `task export` additionally checks the frozen delivery inventory
   independently with Git. Neither includes uncommitted or private task data.
+
+`alt workspace repair` repairs the trees whose paths are given and no others;
+without a path, the tree it runs in and every tree registered for a workspace.
+It differs from `git worktree repair` in what it leaves alone:
+
+- A tree whose `.alt` file names another workspace, or another repository that
+  is there and has a workspace of the same name. It is repaired all the same
+  where this repository still has it registered at that path and the workspace
+  of the other repository has a tree of its own elsewhere, as when a repository
+  was moved and another made in its place.
+- A copy of a tree, while the tree the workspace is registered at still names
+  the workspace.
+- A tree without its `.alt` file, unless its path is given and one workspace is
+  registered there. Git makes a missing `.git` file again without the path.
+
+Each is reported with what to do next, the other trees are repaired, and the
+command exits with 1.
 
 `alt` does not coexist with `.git` in the same working tree by design:
 running `alt init` in a `.git`-managed directory is rejected. Use
