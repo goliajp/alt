@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: perf
+summary: know the uri of a name by where it is and hash a long one once
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom.rs
+touched: crates/alt-office-odf/src/dom/build.rs
+touched: crates/alt-office-odf/src/dom/uris.rs
+touched: crates/alt-office-odf/src/dom/uris/find.rs
