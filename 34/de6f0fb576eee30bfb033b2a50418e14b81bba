@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: take no result for a value whose field holds other paragraphs or a text box
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/build/fields.rs
+touched: crates/alt-office-legacy/src/doc/build/unclosed.rs
+touched: crates/alt-office-legacy/src/doc/build/value_cells.rs
+touched: crates/alt-office-odf/src/odt_fields.rs
+touched: crates/alt-office-odf/src/tests/fields.rs
+touched: crates/alt-office-odf/src/text.rs
+touched: crates/alt-office-word/src/tests/field_results_nested.rs
+touched: crates/alt-office-word/src/word_end.rs
+touched: crates/alt-office-word/src/word_field_read.rs
+touched: crates/alt-office-word/src/word_field_settle.rs
+touched: crates/alt-office-word/src/word_parse.rs
