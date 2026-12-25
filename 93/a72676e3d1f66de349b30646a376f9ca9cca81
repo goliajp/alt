@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: take every writing of an opacity of 100 % for none
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing/paint.rs
+touched: crates/alt-office-slides/src/tests/slot_kinds.rs
+touched: crates/alt-office-word/src/tests/stories.rs
