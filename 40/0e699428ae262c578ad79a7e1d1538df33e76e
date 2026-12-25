@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: keep one copy of an odp theme color for all the styles that inherit it
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_paint_lines.rs
+touched: crates/alt-office-odf/src/odp_paint_records.rs
+touched: crates/alt-office-odf/src/odp_paint_spelled.rs
+touched: crates/alt-office-odf/src/odp_paint_theme.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_work.rs
+touched: crates/alt-office-slides/src/odf_paint/records.rs
+touched: crates/alt-office-slides/src/odf_paint/theme.rs
