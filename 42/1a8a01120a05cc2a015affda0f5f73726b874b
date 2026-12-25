@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: pair rows and columns beside texts not read by the most cells they share
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/grid.rs
+touched: crates/alt-office-sheet/src/grid_most.rs
+touched: crates/alt-office-sheet/src/grid_most/tests.rs
+touched: crates/alt-office-sheet/src/grid_rows.rs
+touched: crates/alt-office-sheet/src/grid_sure.rs
+touched: crates/alt-office-sheet/src/grid_sure/tests.rs
+touched: crates/alt-office-sheet/src/intern.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/listing.rs
+touched: crates/alt-office-sheet/tests/it/main.rs
+touched: crates/alt-office-sheet/tests/it/unread_places.rs
+touched: crates/alt-office/src/tests/cut_books/kept.rs
