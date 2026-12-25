@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: keep only the first pair of a shape that was not read where its kind is matched again
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_pair.rs
+touched: crates/alt-office-slides/src/shape_pair/guess.rs
+touched: crates/alt-office-slides/src/shape_pair/paint.rs
+touched: crates/alt-office-slides/src/shape_pair/ways.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/cut_guesses.rs
+touched: crates/alt-office-slides/src/tests/cut_kinds.rs
