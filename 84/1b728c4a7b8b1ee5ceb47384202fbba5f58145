@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: guard what an outline and a master shape that is not there say of a fill
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_past_cuts.rs
