@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: take away what is left of a store that could not be made
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/init.rs
+touched: crates/alt-cli/tests/it/made_failed.rs
+touched: crates/alt-cli/tests/it/main.rs
