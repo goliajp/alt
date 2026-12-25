@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: show on the page how the text of one version alone is to be read
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/slides.rs
+touched: crates/alt-web/src/office/tests/slides.rs
+touched: crates/alt-web/src/office/tests/word.rs
+touched: crates/alt-web/src/office/word.rs
+touched: frontend/src/components/OfficeBits.tsx
+touched: frontend/src/components/SlideDeckDiff.tsx
+touched: frontend/src/components/WordDocDiff.tsx
+touched: frontend/src/lib/office.ts
+touched: frontend/tests/SlideDeckDiff.test.tsx
+touched: frontend/tests/WordNotes.test.tsx
