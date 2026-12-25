@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count no part as alone that the other version may have
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/parts.rs
