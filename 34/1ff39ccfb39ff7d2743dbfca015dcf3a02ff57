@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: refactor
+summary: tell a property that is not known from one that is not written
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources.rs
+touched: crates/alt-office-legacy/src/ppt/sources/merged.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-legacy/src/ppt/sources/paint.rs
+touched: crates/alt-office-legacy/src/ppt/sources_props.rs
