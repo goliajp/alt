@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: move the reading of embedded storages into its own file
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-legacy/src/doc/objects.rs
