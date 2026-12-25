@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: hold the fees of a presentation above what its texts take
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/lib.rs
+touched: crates/alt-office-legacy/src/mem.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-legacy/src/tests/ppt_fees.rs
