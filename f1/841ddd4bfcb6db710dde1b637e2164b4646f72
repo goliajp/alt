@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell an empty cell style that stands on another than the default one
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/tests/it/styles.rs
