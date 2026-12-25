@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: pair rows that read alike in the shared columns by all of their cells
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/table_rows.rs
+touched: crates/alt-office-word/src/word_table.rs
+touched: crates/alt-office-word/src/word_table/rows.rs
