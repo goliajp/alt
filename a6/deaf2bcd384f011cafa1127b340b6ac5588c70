@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: read the name of a binary field once for the fields in its result
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build/fields.rs
+touched: crates/alt-office-legacy/src/tests/doc_fields.rs
