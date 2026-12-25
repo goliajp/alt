@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: do not expect a layout as added of which nothing was read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/part_counts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/parts.rs
