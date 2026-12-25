@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: name the types of comment threads and of kinds left out
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet/extract.rs
+touched: crates/alt-office-sheet/src/sheet_diff/charts.rs
+touched: crates/alt-office-sheet/src/sheet_diff/objects.rs
+touched: crates/alt-office-sheet/src/sheet_objects/comments.rs
