@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: do not ask twice whether a flag is written as one
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/past_cut.rs
