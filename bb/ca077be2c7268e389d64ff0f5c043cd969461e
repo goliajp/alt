@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: look at the slide that was added, and at what it lists without spending items
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/slides_diff/text_tests.rs
+touched: crates/alt-office-slides/src/tests/alone.rs
