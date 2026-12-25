@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: say where a tree of a workspace not kept here is repaired, and to run a repair again where the marker changed
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-cli/src/native/workspace/repair.rs
+touched: crates/alt-cli/src/native/workspace/repair/said.rs
+touched: crates/alt-cli/tests/it/workspace_repair/whose.rs
