@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: feat
+summary: tell what the styles of a document hide, strike or turn
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-legacy/src/doc/names.rs
+touched: crates/alt-office-legacy/src/doc/style_looks.rs
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-odf/src/odt_style_looks.rs
+touched: crates/alt-office-odf/src/styles.rs
+touched: crates/alt-office-odf/src/tests/text.rs
+touched: crates/alt-office-word/src/lib.rs
+touched: crates/alt-office-word/src/tests/alone.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_alone.rs
+touched: crates/alt-office-word/src/word_blocks.rs
+touched: crates/alt-office-word/src/word_parse.rs
+touched: crates/alt-office-word/src/word_parts.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-office-word/src/word_start.rs
+touched: crates/alt-office-word/src/word_style_looks.rs
