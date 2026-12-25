@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell a lost contents entry whose heading only changed its format
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/field_review.rs
+touched: crates/alt-office-word/src/word_contents.rs
