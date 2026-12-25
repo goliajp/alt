@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: fix
+summary: tell a change of the theme colour of an odp fill, outline or background
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_paint.rs
+touched: crates/alt-office-odf/src/odp_paint_lines.rs
+touched: crates/alt-office-odf/src/odp_paint_records.rs
+touched: crates/alt-office-odf/src/odp_paint_spelled.rs
+touched: crates/alt-office-odf/src/odp_paint_theme.rs
+touched: crates/alt-office-odf/src/odp_style_book.rs
+touched: crates/alt-office-odf/src/odp_style_theme.rs
+touched: crates/alt-office-odf/src/odp_styles.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_changes.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_layers.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_work.rs
+touched: crates/alt-office-slides/src/odf_paint.rs
+touched: crates/alt-office-slides/src/odf_paint/changes.rs
+touched: crates/alt-office-slides/src/odf_paint/records.rs
+touched: crates/alt-office-slides/src/odf_paint/theme.rs
