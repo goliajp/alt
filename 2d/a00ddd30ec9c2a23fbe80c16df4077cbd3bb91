@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: fix
+summary: what a power cut left is cut before a store is first declared or imported into
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/main.rs
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/import.rs
+touched: crates/alt-cli/src/native/reading.rs
+touched: crates/alt-cli/src/native/recovery/readable.rs
+touched: crates/alt-cli/src/native/unconfirmed.rs
+touched: crates/alt-cli/src/native/unconfirmed/discarded.rs
+touched: crates/alt-cli/src/on_store.rs
+touched: crates/alt-cli/tests/it/mixed_versions.rs
+touched: crates/alt-cli/tests/it/mixed_versions/never_confirmed.rs
+touched: crates/alt-cli/tests/it/unconfirmed.rs
+touched: crates/alt-cli/tests/it/unconfirmed/lost.rs
+touched: crates/alt-cli/tests/it/unconfirmed/undeclared.rs
+touched: crates/alt-cli/tests/it/unconfirmed/writes.rs
