@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: cut a style run short before two fields that are not looked at
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_cut_runs.rs
