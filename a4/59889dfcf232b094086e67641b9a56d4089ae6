@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: judge a result by what is collected of it, without the instructions in it
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build/fields.rs
+touched: crates/alt-office-word/src/tests/field_conditions.rs
+touched: crates/alt-office-word/src/word_end.rs
+touched: crates/alt-office-word/src/word_field_read.rs
+touched: crates/alt-office-word/src/word_field_settle.rs
+touched: crates/alt-office-word/src/word_fields/recalculated.rs
