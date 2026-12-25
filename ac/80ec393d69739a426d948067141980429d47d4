@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell long vocabulary names with an entity apart by turns
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom/uris.rs
