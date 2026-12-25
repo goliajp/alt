@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: show what a field that nothing ends adds to the result around it
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/field_conditions.rs
