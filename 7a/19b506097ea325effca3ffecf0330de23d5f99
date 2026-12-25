@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: join the notes of consecutive slides past those of the other kind
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/as_written.rs
+touched: crates/alt-office/src/tests/mixed_tables_text.rs
