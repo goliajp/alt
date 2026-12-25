@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: read a value that every reader of the layers comes to
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources.rs
+touched: crates/alt-office-legacy/src/ppt/sources/past_cut.rs
+touched: crates/alt-office-legacy/src/ppt/sources_props.rs
+touched: crates/alt-office/src/tests/ppt_master_edits.rs
+touched: crates/alt-office/src/tests/ppt_undecided.rs
