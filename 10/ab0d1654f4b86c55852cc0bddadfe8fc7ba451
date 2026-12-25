@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: count the layouts that only one side has where its list was not read whole
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/one_more.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/twins.rs
