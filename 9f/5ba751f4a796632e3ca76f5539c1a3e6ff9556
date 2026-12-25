@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: do not take the shape of a contents entry for a paragraph like its heading
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/contents_entries.rs
+touched: crates/alt-office-word/src/word_contents.rs
