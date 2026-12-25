@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: name the moved tree to the repair, and look for the option among those offered
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/complete.rs
+touched: crates/alt-cli/tests/it/workspace_repair/left.rs
