@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: leave a contents entry out only for a row of its own heading
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/contents_entries.rs
+touched: crates/alt-office-word/src/tests/field_review.rs
+touched: crates/alt-office-word/src/word_contents.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_story.rs
+touched: crates/alt-office-word/src/word_table.rs
