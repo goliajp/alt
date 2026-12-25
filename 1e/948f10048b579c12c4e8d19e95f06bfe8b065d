@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: charge the spaces a spreadsheet cell repeats
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods.rs
+touched: crates/alt-office-odf/src/ods/cell_value.rs
+touched: crates/alt-office-odf/src/ods_look.rs
+touched: crates/alt-office-odf/src/ods_text.rs
+touched: crates/alt-office-odf/src/tests/repeated.rs
