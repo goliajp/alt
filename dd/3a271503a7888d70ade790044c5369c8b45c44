@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: count recalculated values of a binary document like the others
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/build/ends.rs
+touched: crates/alt-office-legacy/src/doc/build/fields.rs
+touched: crates/alt-office-legacy/src/doc/build/unclosed.rs
+touched: crates/alt-office-legacy/src/doc/build/value_cells.rs
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-legacy/src/doc/notes.rs
+touched: crates/alt-office-legacy/src/mem.rs
+touched: crates/alt-office-legacy/src/tests/doc_fields.rs
+touched: crates/alt-office-legacy/src/tests/mod.rs
+touched: crates/alt-office-word/src/word_field_settle.rs
+touched: crates/alt-office/src/tests/review_fields.rs
