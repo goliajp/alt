@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the background fill of an odp master page where it was among its other rows
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_master_backgrounds.rs
+touched: crates/alt-office-slides/src/design_diff.rs
