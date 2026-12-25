@@ -129,9 +129,9 @@ pub fn resolve_own_tree(start: &Path, workspace: Option<&str>) -> Res<(PathBuf, 
 /// Fails where the tree at `root`, registered for the workspace `name`
 /// of the repository whose control dir is `alt_dir`, is another's by now:
 /// what is there is not to be read as this one's, nor written over. It is
-/// where its `.alt` names another workspace, and where it has none but a
-/// `.git`, which no tree made for a workspace has. A tree that is gone or
-/// does not say whose it is is not refused here.
+/// where its `.alt` names another workspace, and where it has no `.alt`
+/// that reads but a `.git`, which no tree made for a workspace has. A tree
+/// that is gone or does not say whose it is is not refused here.
 pub(super) fn ensure_own_tree(alt_dir: &Path, name: &str, root: &Path) -> Res<()> {
     if name == DEFAULT_WORKSPACE {
         return Ok(());
@@ -142,6 +142,7 @@ pub(super) fn ensure_own_tree(alt_dir: &Path, name: &str, root: &Path) -> Res<()
         true => Some((root.to_owned(), DEFAULT_WORKSPACE.to_owned())),
         false => parse_workspace_marker(&marker).ok(),
     };
+    let mut again = String::new();
     // whose it is, and how a removal of the workspace takes that
     let refused = "run its removal, which refuses that tree and leaves it as it is";
     let (whose, how) = match said {
@@ -163,6 +164,15 @@ pub(super) fn ensure_own_tree(alt_dir: &Path, name: &str, root: &Path) -> Res<()
             (whose, how)
         }
         None if root.join(".git").symlink_metadata().is_ok() => {
+            // a repair takes neither for the tree of the workspace
+            let mut stands = quoted(&root.join(".git"));
+            if marker.symlink_metadata().is_ok() {
+                stands += &format!(" and {}", quoted(&marker));
+            }
+            again = format!(
+                "hint: where it is the tree of '{name}' all the same, move {stands} away, then run: alt workspace repair {}\n",
+                quoted(root)
+            );
             ("a git repository is there".to_owned(), refused)
         }
         None => return Ok(()),
@@ -170,8 +180,10 @@ pub(super) fn ensure_own_tree(alt_dir: &Path, name: &str, root: &Path) -> Res<()
     let why = format!(
         "the tree at {} is not the tree of workspace '{name}' of this repository: {whose}\n\
          hint: where the tree of '{name}' or this repository was moved, run: alt workspace repair <path of the tree now>\n\
-         hint: to drop the workspace instead, {how}: alt workspace remove '{name}'",
+         {again}\
+         hint: to drop the workspace instead, {how}: alt -C {} workspace remove '{name}'",
         quoted(root),
+        quoted(alt_dir.parent().unwrap_or(alt_dir)),
     );
     let refusal = crate::machine::Failure::refusal("workspace_unlinked", why);
     Err(crate::machine::Failure {

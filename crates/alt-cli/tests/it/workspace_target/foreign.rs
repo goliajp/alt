@@ -7,8 +7,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Output;
 
-use crate::like_git::{Pair, alt, alt_daemon, alt_served, fails, git, ok, told};
+use crate::like_git::{Pair, alt, alt_daemon, alt_served, fails, ok, told};
 use crate::twin::{given_to_another, history, second_tree};
+
+mod told;
 
 type Run = fn(&Path, &[&str]) -> Output;
 
@@ -60,24 +62,27 @@ const LEAVES: &str = "leave that tree as it is and run";
 const AWAY: &str = "move that tree away, then run";
 const REFUSES: &str = "run its removal, which refuses that tree and leaves it as it is";
 
-/// What a command in `wt` is refused with where at `tree` is `what`, and
-/// `how` the workspace is dropped then.
-fn unlinked(tree: &Path, what: &str, how: &str) -> String {
-    let tree = tree.display();
+/// What a command in `wt` of the repository at `ours` is refused with
+/// where at `tree` is `what`, with the line `again` where it says how the
+/// tree is used all the same, and `how` the workspace is dropped then.
+fn unlinked(ours: &Path, tree: &Path, what: &str, again: &str, how: &str) -> String {
+    let (ours, tree) = (std::fs::canonicalize(ours).unwrap(), tree.display());
+    let ours = ours.display();
     format!(
         "fatal: the tree at '{tree}' is not the tree of workspace 'wt' of this repository: {what}\n\
          hint: where the tree of 'wt' or this repository was moved, run: \
          alt workspace repair <path of the tree now>\n\
-         hint: to drop the workspace instead, {how}: alt workspace remove 'wt'\n"
+         {again}\
+         hint: to drop the workspace instead, {how}: alt -C '{ours}' workspace remove 'wt'\n"
     )
 }
 
 /// [`unlinked`], for the tree of the workspace `named` of the repository
 /// at `root`.
-fn refusal(tree: &Path, named: &str, root: &Path, how: &str) -> String {
+fn refusal(ours: &Path, tree: &Path, named: &str, root: &Path, how: &str) -> String {
     let root = root.display();
     let what = format!("it is the tree of workspace '{named}' of the repository at '{root}'");
-    unlinked(tree, &what, how)
+    unlinked(ours, tree, &what, "", how)
 }
 
 /// Drops `wt`, which a removal refuses the tree there for and does.
@@ -96,7 +101,13 @@ fn the_tree_of_another_repository_is_neither_read_nor_written_through_a_name() {
             let before = (bytes(&tree), bytes(&registered));
             let listing = ["workspace", "list", "--porcelain"];
             let listed = ok(alt(&pair.alt, &listing));
-            let said = refusal(&tree, named, &tree.with_file_name("other"), LEAVES);
+            let said = refusal(
+                &pair.alt,
+                &tree,
+                named,
+                &tree.with_file_name("other"),
+                LEAVES,
+            );
             for args in [
                 &["reset", "--hard"][..],
                 &["switch", "free"],
@@ -128,7 +139,13 @@ fn the_tree_of_another_repository_is_neither_read_nor_written_through_a_name() {
 fn what_runs_by_itself_is_refused_too() {
     let (pair, tree) = foreign("theirs");
     let before = bytes(&tree);
-    let said = refusal(&tree, "theirs", &tree.with_file_name("other"), LEAVES);
+    let said = refusal(
+        &pair.alt,
+        &tree,
+        "theirs",
+        &tree.with_file_name("other"),
+        LEAVES,
+    );
     let beside = tree.with_file_name("beside");
     for args in [
         &["ls-files"][..],
@@ -158,88 +175,11 @@ fn a_repository_where_the_tree_was_is_left_as_it_is() {
         let ran = run(&pair.alt, &in_wt(&["reset", "--hard"]));
         assert_eq!(
             told(&fails(ran, 128)),
-            refusal(&tree, "default", &tree, REFUSES)
+            refusal(&pair.alt, &tree, "default", &tree, REFUSES)
         );
         dropped_and_refused(&pair.alt);
         assert_eq!(bytes(&tree), before);
     }
-}
-
-/// So is a git repository, which has no `.alt`: no tree made for a
-/// workspace has a `.git` alone.
-#[test]
-fn a_git_repository_where_the_tree_was_is_left_as_it_is() {
-    for run in RUNS {
-        let pair = history();
-        let (tree, _) = second_tree(&pair);
-        std::fs::remove_dir_all(&tree).unwrap();
-        ok(git(
-            pair.alt.parent().unwrap(),
-            &["init", "-q", text(&tree)],
-        ));
-        std::fs::write(tree.join("a"), "theirs\n").unwrap();
-        let tree = std::fs::canonicalize(tree).unwrap();
-        let said = unlinked(&tree, "a git repository is there", REFUSES);
-        for linked in [false, true] {
-            if linked {
-                // a worktree or a submodule has a file there
-                std::fs::remove_dir_all(tree.join(".git")).unwrap();
-                std::fs::write(tree.join(".git"), "gitdir: /elsewhere\n").unwrap();
-            }
-            let before = bytes(&tree);
-            for args in [&["reset", "--hard"][..], &["status"], &["log"]] {
-                let ran = run(&pair.alt, &in_wt(args));
-                assert_eq!(told(&fails(ran, 128)), said, "{args:?}");
-            }
-            assert_eq!(bytes(&tree), before);
-        }
-        let before = bytes(&tree);
-        dropped_and_refused(&pair.alt);
-        assert_eq!(bytes(&tree), before);
-    }
-}
-
-/// The repository was moved and the tree still names its old place: a
-/// repair, as told, has the workspace named as before.
-#[test]
-fn a_moved_repository_uses_the_tree_once_it_is_repaired() {
-    for run in RUNS {
-        let pair = history();
-        let (tree, _) = second_tree(&pair);
-        let tree = std::fs::canonicalize(tree).unwrap();
-        let before = std::fs::canonicalize(&pair.alt).unwrap();
-        let root = before.with_file_name("moved");
-        std::fs::rename(&before, &root).unwrap();
-        std::fs::write(tree.join("s"), "changed\n").unwrap();
-        let said = refusal(&tree, "wt", &before, AWAY);
-        for args in [&["status"][..], &["reset", "--hard"]] {
-            assert_eq!(told(&fails(run(&root, &in_wt(args)), 128)), said);
-        }
-        assert_eq!(std::fs::read(tree.join("s")).unwrap(), b"changed\n");
-        ok(alt(&root, &["workspace", "repair", text(&tree)]));
-        assert_eq!(ok(run(&root, &in_wt(&["status", "-s"]))), " M s\n");
-    }
-}
-
-/// The other repository is not where the tree says: a removal refuses
-/// the tree, which bears the name, until it is moved away, as told.
-#[test]
-fn a_tree_whose_repository_is_not_there_is_moved_away_before_a_removal() {
-    let (pair, tree) = foreign("wt");
-    let other = tree.with_file_name("other");
-    std::fs::rename(&other, tree.with_file_name("unplugged")).unwrap();
-    let before = bytes(&tree).into_values().collect::<Vec<_>>();
-    let ran = alt(&pair.alt, &in_wt(&["reset", "--hard"]));
-    let said = refusal(&tree, "wt", &other, AWAY);
-    assert_eq!(told(&fails(ran, 128)), said);
-    fails(alt(&pair.alt, &["workspace", "remove", "wt"]), 128);
-    assert!(pair.alt.join(".alt/workspaces/wt").exists());
-    let away = tree.with_file_name("away");
-    std::fs::rename(&tree, &away).unwrap();
-    ok(alt(&pair.alt, &["workspace", "remove", "wt"]));
-    assert!(!pair.alt.join(".alt/workspaces/wt").exists());
-    let kept = bytes(&away).into_values().collect::<Vec<_>>();
-    assert_eq!(kept, before);
 }
 
 /// A removal run in a moved tree names the store by its whole path: the
@@ -272,7 +212,7 @@ fn the_tree_of_another_workspace_of_the_repository_is_left_as_it_is() {
         let ran = run(&pair.alt, &in_wt(&["reset", "--hard"]));
         assert_eq!(
             told(&fails(ran, 128)),
-            refusal(&tree, "second", &root, REFUSES)
+            refusal(&pair.alt, &tree, "second", &root, REFUSES)
         );
         assert_eq!(bytes(&tree), before);
         let named = ["--workspace", "second", "status", "-s"];
@@ -293,7 +233,13 @@ fn a_moved_tree_does_not_write_what_stands_where_it_was() {
         given_to_another(&pair, &tree, "wt");
         let tree = std::fs::canonicalize(tree).unwrap();
         let before = bytes(&tree);
-        let said = refusal(&tree, "wt", &tree.with_file_name("other"), LEAVES);
+        let said = refusal(
+            &pair.alt,
+            &tree,
+            "wt",
+            &tree.with_file_name("other"),
+            LEAVES,
+        );
         let run = |args: &[&str]| match direct {
             true => alt(&moved, args),
             false => alt_daemon(&moved, args),
@@ -472,7 +418,7 @@ fn a_tree_replaced_while_the_lock_is_waited_for_is_not_written() {
         let other = tree.with_file_name("other");
         assert_eq!(
             told(&said),
-            refusal(&tree, "wt", &other, LEAVES),
+            refusal(&pair.alt, &tree, "wt", &other, LEAVES),
             "{direct}"
         );
         assert_eq!(bytes(&tree), before);
