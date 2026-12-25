@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: do not take a master shape whose id is cut off for another
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources_layer.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_cut_layers.rs
+touched: crates/alt-office/src/tests/ppt_cut_records.rs
