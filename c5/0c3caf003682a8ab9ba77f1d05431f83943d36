@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a flag of the path counts beside a color that is not resolved
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_past_cuts.rs
