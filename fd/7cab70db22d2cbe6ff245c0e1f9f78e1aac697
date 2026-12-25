@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: name what is not read of a background and of each part
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_cut_table.rs
+touched: crates/alt-office/src/tests/ppt_cut_text.rs
