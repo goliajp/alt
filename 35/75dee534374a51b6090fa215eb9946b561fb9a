@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: take a daemon that tells nobody it listens for listening once it takes a connection
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/client/imp/started.rs
+touched: crates/alt-cli/src/daemon_meta.rs
+touched: crates/alt-cli/src/daemon_meta/greet.rs
+touched: crates/alt-cli/tests/it/daemon_said.rs
+touched: crates/alt-cli/tests/it/old_release.rs
