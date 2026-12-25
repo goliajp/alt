@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: tell a change of the background of an odp master page once where both places say the same
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_page.rs
+touched: crates/alt-office-odf/src/odp_source_projection.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_backgrounds.rs
+touched: crates/alt-office-odf/src/tests/odp_master_backgrounds.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/odf_paint/backgrounds.rs
