@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: assert the exact rows of changed paint and drop a gradient check that decides nothing
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/binary_alike.rs
+touched: crates/alt-office-slides/src/tests/charts.rs
+touched: crates/alt-office/src/tests/ppt_alike_left.rs
+touched: crates/alt-office/src/tests/ppt_alike_ways.rs
+touched: crates/alt-office/src/tests/ppt_beside_gradient.rs
+touched: crates/alt-office/src/tests/ppt_gradient_layers.rs
