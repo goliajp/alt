@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: expect the fill without a theme and the macros behind relationships cut on both sides
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/cut_masters.rs
+touched: crates/alt-office/src/tests/cut_tables.rs
