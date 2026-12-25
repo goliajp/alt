@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: compare the whole of a long vocabulary name in an odp theme color or gradient
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_marks.rs
+touched: crates/alt-office-odf/src/odp_paint_names.rs
+touched: crates/alt-office-odf/src/odp_paint_spelled.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_parts.rs
+touched: crates/alt-office-slides/src/text.rs
+touched: crates/alt-office-slides/src/text/preview.rs
