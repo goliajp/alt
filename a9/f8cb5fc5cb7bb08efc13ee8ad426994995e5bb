@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: resolve a theme color whose opacity of 100 % is written
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office-slides/src/shapes/theme_parts.rs
+touched: crates/alt-office-slides/src/shapes/themes.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/slot_kinds.rs
+touched: crates/alt-office-slides/src/tests/themes_across.rs
