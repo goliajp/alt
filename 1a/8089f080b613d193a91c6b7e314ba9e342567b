@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: cover the largest number in a name and a long vocabulary name at two places
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom/uris.rs
