@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: an error repeats no more than 80 characters of a string it read
+author-type: human
+author: doracawl
+touched: crates/alt-json-testkit/src/reads.rs
+touched: crates/alt-json/src/de/impls.rs
+touched: crates/alt-json/src/de/text.rs
+touched: crates/alt-json/src/de/tree.rs
+touched: crates/alt-json/tests/it/strings.rs
