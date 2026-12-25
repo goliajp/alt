@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: say beside a pptx gradient which values of a ppt one are not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/uniform_paint.rs
+touched: crates/alt-office/src/tests/ppt_gradient_layers.rs
