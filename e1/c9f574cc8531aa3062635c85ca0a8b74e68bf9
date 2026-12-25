@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: find the vocabulary name used last without a hash when it is another copy
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom/uris.rs
