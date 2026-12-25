@@ -150,6 +150,7 @@ pub(super) const COMMANDS: &[&[&str]] = &[
     &["ci", "validate"],
     // the rest write
     &["init"],
+    &["create", "x"],
     &["import", "x"],
     &["intake", "x", "y"],
     &["clone", "x"],
