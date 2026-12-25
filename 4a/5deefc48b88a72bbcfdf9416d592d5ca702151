@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: feat
+summary: list what an added or removed slide holds
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/budget.rs
+touched: crates/alt-office-slides/src/chart_diff.rs
+touched: crates/alt-office-slides/src/json.rs
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/render.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/slide_alone.rs
+touched: crates/alt-office-slides/src/slide_removed.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/slide_details.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/alone.rs
+touched: crates/alt-office-slides/src/tests/pairing.rs
+touched: crates/alt-office-slides/src/text/shared_formats.rs
+touched: crates/alt-office-slides/src/text_detail.rs
+touched: crates/alt-office-slides/src/text_detail/entries.rs
+touched: crates/alt-office/src/tests/review_text.rs
+touched: crates/alt-office/src/tests/unread_slides.rs
