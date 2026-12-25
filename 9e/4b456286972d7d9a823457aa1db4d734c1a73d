@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: compare a large sheet as a whole without its empty texts
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/grid_rows.rs
+touched: crates/alt-office-sheet/src/grid_rows/tests.rs
