@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: count a table or an object in a placeholder as what it is
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_shapes.rs
+touched: crates/alt-office-odf/src/tests/slides.rs
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/slide_alone.rs
