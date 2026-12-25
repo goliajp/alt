@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: drop the repeats of the tables of a shape instead of clearing them
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_tables.rs
