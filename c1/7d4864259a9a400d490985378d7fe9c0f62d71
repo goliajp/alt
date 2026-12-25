@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: pair the rows of a long table with few differences in the best way
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/field_tables.rs
+touched: crates/alt-office-word/src/tests/long_tables.rs
+touched: crates/alt-office-word/src/tests/table_rows.rs
+touched: crates/alt-office-word/src/word_table.rs
+touched: crates/alt-office-word/src/word_table/band.rs
+touched: crates/alt-office-word/src/word_table/best.rs
+touched: crates/alt-office-word/src/word_table/columns.rs
+touched: crates/alt-office-word/src/word_table/every_way.rs
+touched: crates/alt-office-word/src/word_table/read.rs
+touched: crates/alt-office-word/src/word_table/rows.rs
+touched: crates/alt-office-word/src/word_table/small_tables.rs
