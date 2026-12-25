@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: read the instruction of a field that shows it as text of the page
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build/fields.rs
+touched: crates/alt-office-legacy/src/doc/build/unclosed.rs
+touched: crates/alt-office-legacy/src/tests/doc_fields.rs
+touched: crates/alt-office-word/src/tests/field_results_nested.rs
+touched: crates/alt-office-word/src/word_field_read.rs
+touched: crates/alt-office-word/src/word_field_value.rs
