@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: name with a kind that was not matched what its shapes may be instead
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_pair/guess.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/cut_guess_all.rs
+touched: crates/alt-office-slides/src/tests/cut_guess_kept.rs
+touched: crates/alt-office-slides/src/tests/cut_guess_rules.rs
