@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell a change in the second of two odp theme colors that cannot be read
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_theme_written.rs
