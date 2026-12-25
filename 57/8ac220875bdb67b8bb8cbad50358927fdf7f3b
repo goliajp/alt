@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: leave slides that were not matched out of the count of those left over
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/unsure.rs
+touched: crates/alt-office-slides/src/slides_diff/work_tests.rs
