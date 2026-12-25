@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: tell a paragraph that left its list where the labels of others are not known
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_lost.rs
+touched: crates/alt-office-word/src/word_story.rs
+touched: crates/alt-office/src/tests/cut_marks.rs
