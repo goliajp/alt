@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: tell the text that is lost under a new merge
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/contents_entries.rs
+touched: crates/alt-office-word/src/tests/tables.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_table.rs
