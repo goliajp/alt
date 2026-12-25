@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: leave the format open behind a style run that is cut short
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/style.rs
+touched: crates/alt-office-slides/src/text.rs
+touched: crates/alt-office/src/tests/ppt_cut_text.rs
