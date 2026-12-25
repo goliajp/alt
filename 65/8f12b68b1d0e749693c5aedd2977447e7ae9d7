@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the intake within its length, and the test of two that declare short
+author-type: human
+author: doracawl
+touched: crates/alt-delivery/src/git.rs
+touched: crates/alt-format/src/tests.rs
