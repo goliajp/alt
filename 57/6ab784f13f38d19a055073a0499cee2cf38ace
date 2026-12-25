@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: compare a long vocabulary by its length and digest
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_paint_names.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_parts.rs
