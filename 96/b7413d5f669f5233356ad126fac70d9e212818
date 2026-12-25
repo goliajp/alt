@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: pass what is left of a layer as it is borrowed
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources_props.rs
