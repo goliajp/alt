@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: fix
+summary: list the text of every cell of a merge or a split
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/build/merged_cells.rs
+touched: crates/alt-office-legacy/src/doc/build/value_cells.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/cell_merges.rs
+touched: crates/alt-office-odf/src/tests/fields.rs
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/cell_merges.rs
+touched: crates/alt-office-word/src/tests/contents_entries.rs
+touched: crates/alt-office-word/src/tests/tables.rs
+touched: crates/alt-office-word/src/word_contents.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_story.rs
+touched: crates/alt-office-word/src/word_table.rs
+touched: crates/alt-office-word/src/word_table/cells.rs
+touched: crates/alt-office-word/src/word_table/merges.rs
