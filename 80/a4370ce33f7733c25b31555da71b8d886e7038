@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: show no change of a ppt paint whose whole opacity is only written out
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/merged.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-slides/src/binary_opacity.rs
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office-slides/src/shape_pair/paths.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_opaque_records.rs
