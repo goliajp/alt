@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: cells of a binary document that are one page number
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/build/unclosed.rs
+touched: crates/alt-office-legacy/src/doc/build/value_cells.rs
+touched: crates/alt-office-legacy/src/doc/field_locks.rs
