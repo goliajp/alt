@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: look for the names a deck of another format holds where it keeps them
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_shared.rs
