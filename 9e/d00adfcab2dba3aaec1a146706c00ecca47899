@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: fix
+summary: number an animated paragraph outside a table only one file has laid out
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_tables.rs
+touched: crates/alt-office-odf/src/odp_text.rs
+touched: crates/alt-office-odf/src/odp_timing.rs
+touched: crates/alt-office-slides/src/anim_diff.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/half_tables.rs
+touched: crates/alt-office-slides/src/slides_diff/slide_details.rs
+touched: crates/alt-office-slides/src/text_tables.rs
+touched: crates/alt-office-slides/src/timing.rs
+touched: crates/alt-office/src/tests/mixed_tables_slide_apart.rs
+touched: crates/alt-office/src/tests/mixed_tables_text.rs
