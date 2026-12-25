@@ -1,0 +1,19 @@
+schema: alt-meta/1
+type: fix
+summary: take a tree in a repair only where nothing says it is another repository's, and write nothing over a marker that changed
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-cli/src/cli/vcs.rs
+touched: crates/alt-cli/src/durable.rs
+touched: crates/alt-cli/src/native/create.rs
+touched: crates/alt-cli/src/native/workspace/remove.rs
+touched: crates/alt-cli/src/native/workspace/repair.rs
+touched: crates/alt-cli/src/native/workspace/repair/said.rs
+touched: crates/alt-cli/src/native/workspace/repair/whose.rs
+touched: crates/alt-cli/src/native/workspace/rules.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/workspace_remove.rs
+touched: crates/alt-cli/tests/it/workspace_repair.rs
+touched: crates/alt-cli/tests/it/workspace_repair/left.rs
+touched: crates/alt-cli/tests/it/workspace_repair/whose.rs
