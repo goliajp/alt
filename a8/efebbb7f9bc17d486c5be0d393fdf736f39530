@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: ask for no shape by name whose text has a line
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/said.rs
+touched: crates/alt-office/src/tests/said/marked.rs
