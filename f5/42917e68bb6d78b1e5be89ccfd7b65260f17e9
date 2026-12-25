@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: fix
+summary: do not take what a cut off record of a ppt shape may write for not written
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/paint.rs
+touched: crates/alt-office-legacy/src/ppt/shape_options.rs
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-legacy/src/ppt/sources.rs
+touched: crates/alt-office-legacy/src/ppt/sources/merged.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-legacy/src/ppt/sources/paint.rs
+touched: crates/alt-office-legacy/src/ppt/sources/record.rs
+touched: crates/alt-office-legacy/src/ppt/sources_layer.rs
+touched: crates/alt-office-legacy/src/ppt/sources_page.rs
+touched: crates/alt-office-legacy/src/ppt/sources_page/projection.rs
+touched: crates/alt-office-legacy/src/ppt/sources_props.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_cut_records.rs
