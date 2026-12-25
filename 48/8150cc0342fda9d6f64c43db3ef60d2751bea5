@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: tell long values apart that start the same
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/chart_diff.rs
+touched: crates/alt-office-slides/src/mixed_geometry.rs
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office-slides/src/tests/charts.rs
+touched: crates/alt-office-slides/src/tests/text.rs
+touched: crates/alt-office-slides/src/text_detail.rs
+touched: crates/alt-office-slides/src/uniform_paint.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_cut_labels.rs
+touched: crates/alt-office/src/tests/ppt_gradient_layers.rs
