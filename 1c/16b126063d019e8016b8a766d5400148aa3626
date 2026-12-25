@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: tell objects of one name apart in what is said of them
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/budget.rs
+touched: crates/alt-office-slides/src/chart_diff.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/slides_diff/objects.rs
+touched: crates/alt-office-slides/src/slides_diff/shape_rows.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/charts.rs
+touched: crates/alt-office-slides/src/tests/tables.rs
+touched: crates/alt-office-slides/src/tests/told_apart.rs
