@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say which version of a damaged workbook could not be read
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-office/src/tests/review_sheet.rs
