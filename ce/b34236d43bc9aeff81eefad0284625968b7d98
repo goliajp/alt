@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take a part that writes no type for one of one color where every layer is read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office/src/tests/ppt_master_edits.rs
