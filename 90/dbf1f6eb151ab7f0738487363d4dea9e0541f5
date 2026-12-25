@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: keep the rows and columns whose texts were read in their places beside texts that were not
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/grid.rs
+touched: crates/alt-office-sheet/src/grid_rows.rs
+touched: crates/alt-office-sheet/src/grid_sure.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/tests/it/unread_texts.rs
+touched: crates/alt-office/src/tests/cut_books/kept.rs
