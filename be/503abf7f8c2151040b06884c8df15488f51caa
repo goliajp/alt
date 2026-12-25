@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: do not tell as emptied a sheet that cut relationships may lead to
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet/extract.rs
+touched: crates/alt-office-sheet/src/sheet_behind.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_diff/sheets.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/cut_books.rs
