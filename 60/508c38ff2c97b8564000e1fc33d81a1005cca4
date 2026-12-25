@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: compare what a document has beside cut relationships, one condition at a time
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/unread_boxes.rs
+touched: crates/alt-office/src/tests/cut_boxes.rs
+touched: crates/alt-office/src/tests/cut_words.rs
+touched: crates/alt-office/src/tests/cut_words/needs.rs
+touched: crates/alt-office/src/tests/cut_words/pages.rs
