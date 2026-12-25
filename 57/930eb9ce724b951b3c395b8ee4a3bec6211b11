@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold what the first of two colors of one path says
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/design_places.rs
