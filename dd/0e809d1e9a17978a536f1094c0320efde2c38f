@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep a paragraph of an OpenDocument story that has only a field
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odt_parts.rs
+touched: crates/alt-office/src/tests/unread_across.rs
