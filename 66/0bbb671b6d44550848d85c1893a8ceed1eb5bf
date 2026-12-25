@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: a clone that fails removes only the store it made itself
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native.rs
+touched: crates/alt-cli/src/native/clone.rs
+touched: crates/alt-cli/src/native/clone_place.rs
+touched: crates/alt-cli/src/native/init.rs
