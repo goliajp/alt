@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: show the macros that changed in a file without a view on the page
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/mod.rs
+touched: crates/alt-web/src/office/tests.rs
