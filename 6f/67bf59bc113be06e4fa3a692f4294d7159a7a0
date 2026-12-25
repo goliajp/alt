@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep the opacity gradient in the digest of an object without work
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/odf_paint/resources.rs
+touched: crates/alt-office-slides/src/tests/spent.rs
