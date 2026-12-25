@@ -4,8 +4,17 @@ use std::path::{Path, PathBuf};
 
 use alt_repo::Repository;
 
-use super::super::Res;
+use super::super::{Coord, Res, resolve_own_tree, resolve_workspace};
 use super::{absolute, at_head, from_root, plain, prefix_of};
+
+/// The workspace a command run in `cwd` works in. One that is `named` is
+/// refused where its tree is another's.
+fn resolved(cwd: &Path, named: Option<&str>) -> Res<(PathBuf, Coord)> {
+    match named {
+        Some(_) => resolve_own_tree(cwd, named),
+        None => resolve_workspace(cwd, None),
+    }
+}
 
 /// What a command of the git layer goes by besides the repository: the
 /// ref `HEAD` stands for, and where in which tree it was run.
@@ -27,7 +36,7 @@ impl Place {
         workspace: Option<&str>,
         tz: Option<String>,
     ) -> Res<Place> {
-        match super::super::resolve_workspace(cwd, workspace) {
+        match resolved(cwd, workspace) {
             Ok((_, coord)) => Ok(Place::at(coord, tz)),
             Err(e) if workspace.is_some() => Err(e),
             Err(_) => Place::in_git(repo, cwd, tz),
@@ -35,7 +44,7 @@ impl Place {
     }
 
     /// The workspace at `coord`, for a caller whose `TZ` is `tz`.
-    pub fn at(coord: super::super::Coord, tz: Option<String>) -> Place {
+    pub fn at(coord: Coord, tz: Option<String>) -> Place {
         Place {
             head: coord.head_ref,
             root: coord.root,
@@ -62,7 +71,7 @@ impl Place {
     /// [`opened`](Self::opened), for an alt repository alone: inside a
     /// git one, as anywhere else, there is none.
     pub fn of_alt(cwd: &Path, named: Option<&str>, tz: Option<String>) -> Res<(Repository, Place)> {
-        let (dir, coord) = super::super::resolve_workspace(cwd, named)?;
+        let (dir, coord) = resolved(cwd, named)?;
         let repo = Repository::open_alt(dir, Some(coord.root().to_owned()))?;
         Ok((repo, Place::at(coord, tz)))
     }

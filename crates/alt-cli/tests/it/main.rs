@@ -338,6 +338,7 @@ mod wire_corpus;
 mod wire_test_server;
 mod workspace;
 mod workspace_branch_guard;
+mod workspace_foreign;
 mod workspace_head;
 mod workspace_remove;
 mod workspace_repair;

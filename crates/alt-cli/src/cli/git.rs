@@ -164,9 +164,12 @@ pub fn run_on_store<W: Write>(
     match &cli.command {
         Command::Init(_) => Err("the daemon does not serve 'init'".into()),
         Command::Create { .. } => Err("the daemon does not serve 'create'".into()),
-        Command::Fsck(args) => crate::fsck::run(store, args, (cli, cwd, id), out),
+        Command::Fsck(args) => {
+            native::resolve_own_tree(cwd, cli.workspace.as_deref())?;
+            crate::fsck::run(store, args, (cli, cwd, id), out)
+        }
         c if is_native(c) => {
-            let (_alt_dir, coord) = native::resolve_workspace(cwd, cli.workspace.as_deref())?;
+            let coord = coord_for(c, cwd, cli.workspace.as_deref())?;
             // Execution has already claimed the whole request. The id here
             // attributes each operation; it is not a ref transaction dedup key.
             let mut repo = NativeRepo::attach(store, coord, id.clone(), request_id);
@@ -177,6 +180,27 @@ pub fn run_on_store<W: Write>(
             run_git(repo, c, &at, out)?;
             Ok(0)
         }
+    }
+}
+
+/// Where the native command `command` run in `cwd` works, refused where
+/// the tree of that workspace is another's. The commands that show or end
+/// such a registration run all the same: `list` reads no tree, and the two
+/// that write work from the default workspace, as a checkout cut short in
+/// this one would be finished in the tree of another.
+fn coord_for(command: &Command, cwd: &Path, named: Option<&str>) -> Res<native::Coord> {
+    let (alt_dir, coord) = native::resolve_workspace(cwd, named)?;
+    let own = coord.ensure_own_tree(&alt_dir);
+    let op = match command {
+        Command::Workspace { op, .. } => Some(op),
+        _ => None,
+    };
+    match op {
+        Some(WorkspaceOp::List { .. }) => Ok(coord),
+        Some(WorkspaceOp::Remove { .. } | WorkspaceOp::Repair { .. }) if own.is_err() => {
+            Ok(native::resolve_workspace(cwd, Some("default"))?.1)
+        }
+        _ => own.map(|()| coord),
     }
 }
 

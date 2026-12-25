@@ -35,7 +35,7 @@ mod convert;
 mod coord;
 pub use branch::Track;
 pub use clone::clone;
-pub use coord::{Coord, branch_at, discover_owned, owned, resolve_workspace};
+pub use coord::{Coord, branch_at, discover_owned, owned, resolve_own_tree, resolve_workspace};
 pub use fetch::Fetching;
 pub use remote_set_url::SetUrl;
 pub(crate) use remote_set_url::with_values;

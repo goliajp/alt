@@ -33,6 +33,12 @@ impl Coord {
         &self.root
     }
 
+    /// Fails where the tree this workspace is registered at says that it
+    /// is another workspace's ([`ensure_own_tree`]).
+    pub fn ensure_own_tree(&self, alt_dir: &Path) -> Res<()> {
+        ensure_own_tree(alt_dir, &self.workspace, &self.root)
+    }
+
     /// The default workspace's coordinates for the repo rooted at `repo_root`
     /// (its HEAD stays the bare `HEAD` ref and its index `.alt/index`, so
     /// existing repos are unchanged).
@@ -110,6 +116,53 @@ pub fn resolve_workspace(start: &Path, workspace: Option<&str>) -> Res<(PathBuf,
             .parent()
             .ok_or(alt_repo::RepoError::NotARepository(start.to_owned()))?;
     }
+}
+
+/// [`resolve_workspace`], refused where the tree of the workspace is
+/// another's ([`Coord::ensure_own_tree`]).
+pub fn resolve_own_tree(start: &Path, workspace: Option<&str>) -> Res<(PathBuf, Coord)> {
+    let (alt_dir, coord) = resolve_workspace(start, workspace)?;
+    coord.ensure_own_tree(&alt_dir)?;
+    Ok((alt_dir, coord))
+}
+
+/// Fails where the tree at `root`, registered for the workspace `name`
+/// of the repository whose control dir is `alt_dir`, says that it is
+/// another workspace's: what is there now is not to be read as this
+/// one's, nor written over. A tree that is gone or does not say whose it
+/// is is not refused here.
+pub(super) fn ensure_own_tree(alt_dir: &Path, name: &str, root: &Path) -> Res<()> {
+    if name == DEFAULT_WORKSPACE {
+        return Ok(());
+    }
+    let marker = root.join(".alt");
+    let (repository, named) = if marker.is_dir() {
+        (root.to_owned(), DEFAULT_WORKSPACE.to_owned())
+    } else if let Ok(said) = parse_workspace_marker(&marker) {
+        said
+    } else {
+        return Ok(());
+    };
+    let theirs = repository.join(".alt");
+    let ours = theirs == alt_dir
+        || std::fs::canonicalize(&theirs).ok() == Some(std::fs::canonicalize(alt_dir)?);
+    if ours && named == name {
+        return Ok(());
+    }
+    let quoted = |path: &Path| crate::prompt::quoted(&path.to_string_lossy());
+    let why = format!(
+        "the tree at {} is not the tree of workspace '{name}' of this repository: it is the tree of workspace '{named}' of the repository at {}\n\
+         hint: where the tree of '{name}' or this repository was moved, run: alt workspace repair <path of the tree now>\n\
+         hint: to drop the workspace instead, run: alt workspace remove '{name}'",
+        quoted(root),
+        quoted(&repository),
+    );
+    let refusal = crate::machine::Failure::refusal("workspace_unlinked", why);
+    Err(crate::machine::Failure {
+        exit_code: 128,
+        ..refusal
+    }
+    .into())
 }
 
 /// The branch checked out in the workspace a command run in `cwd` works
