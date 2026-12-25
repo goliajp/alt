@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: list what tells two outlines apart only where outlines that are drawn differ
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/binary_alike.rs
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office/src/tests/ppt_beside_groups.rs
+touched: crates/alt-office/src/tests/ppt_cut_chains.rs
+touched: crates/alt-office/src/tests/ppt_cut_ways.rs
