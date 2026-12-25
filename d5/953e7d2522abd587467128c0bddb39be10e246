@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: fix
+summary: do not compare the header text boxes of a binary document beside a header not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-word/src/tests/unread_names.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_comments.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_lost.rs
+touched: crates/alt-office-word/src/word_lost/drawn.rs
+touched: crates/alt-office-word/src/word_lost/stories.rs
+touched: crates/alt-office-word/src/word_sections.rs
+touched: crates/alt-office-word/src/word_unread.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/cut_boxes.rs
