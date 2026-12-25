@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: keep which cells hold an empty text, and align with them where the other version did not find its texts
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/blank_texts.rs
+touched: crates/alt-office-sheet/src/grid.rs
+touched: crates/alt-office-sheet/src/lib.rs
+touched: crates/alt-office-sheet/src/moved_rows.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet_behind.rs
+touched: crates/alt-office-sheet/src/sheet_cells.rs
+touched: crates/alt-office-sheet/src/sheet_read/cells.rs
+touched: crates/alt-office/src/tests/cut_books.rs
