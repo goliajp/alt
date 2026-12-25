@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: refactor
+summary: read the look of pictures and the places of comments in files of their own
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_comments.rs
+touched: crates/alt-office-word/src/word_embed.rs
+touched: crates/alt-office-word/src/word_embed/look.rs
+touched: crates/alt-office-word/src/word_embed/objects.rs
