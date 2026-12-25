@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: write two assertions of binary paint as clippy asks
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_master_edits.rs
+touched: crates/alt-office/src/tests/ppt_paint_unused.rs
