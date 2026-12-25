@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: more cells, entries and sides
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/direction.rs
+touched: crates/alt-office-word/src/tests/cell_merges.rs
+touched: crates/alt-office-word/src/tests/contents_entries.rs
+touched: crates/alt-office-word/src/tests/sides.rs
