@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: docs
+summary: links that name one thing, and the tests of the index at its end
+author-type: human
+author: doracawl
+touched: crates/alt-args/src/complete.rs
+touched: crates/alt-args/src/lib.rs
+touched: crates/alt-cli/src/durable.rs
+touched: crates/alt-format/src/lib.rs
+touched: crates/alt-git-index/src/lib.rs
+touched: crates/alt-os/src/lib.rs
+touched: crates/alt-worktree/src/watch.rs
