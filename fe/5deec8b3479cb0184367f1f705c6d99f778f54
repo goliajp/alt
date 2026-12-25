@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: name a stopped shape with whatever may be it, and only with that
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/left.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/left_lists.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/lines.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/lines_left.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/part_counts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/rows_left.rs
+touched: crates/alt-office-slides/src/shape_pair/guess.rs
+touched: crates/alt-office-slides/src/tests/cut_guess_all.rs
