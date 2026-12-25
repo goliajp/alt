@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: compare a chart with the one of its part where others were not found
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/object.rs
+touched: crates/alt-office-sheet/src/pivot/charts.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_diff/charts.rs
+touched: crates/alt-office-sheet/src/sheet_diff/objects.rs
+touched: crates/alt-office-sheet/src/sheet_unread.rs
+touched: crates/alt-office/src/tests/cut_objects.rs
