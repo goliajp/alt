@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect the row of an outline before that of a fill
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_past_cuts.rs
