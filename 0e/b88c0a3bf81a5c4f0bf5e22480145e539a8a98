@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: keep a color map that is not understood apart from a part read too often
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/late_maps.rs
