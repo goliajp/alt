@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: hold what a changed field result gives today
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/field_results.rs
