@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: keep the files changed for format declarations within their length
+author-type: human
+author: doracawl
+touched: crates/alt-import/src/lib.rs
+touched: scripts/package-internal.py
+touched: scripts/test-gate-env.py
+touched: scripts/test-gate.py
