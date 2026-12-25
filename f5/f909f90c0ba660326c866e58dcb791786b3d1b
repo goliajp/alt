@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: perf
+summary: keep one theme color for the styles that have it
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_paint_lines.rs
+touched: crates/alt-office-odf/src/odp_paint_records.rs
+touched: crates/alt-office-odf/src/odp_paint_theme.rs
+touched: crates/alt-office-odf/src/odp_shape_paint.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_work.rs
+touched: crates/alt-office-slides/src/odf_paint/fills.rs
+touched: crates/alt-office-slides/src/odf_paint/records.rs
+touched: crates/alt-office-slides/src/odf_paint/theme.rs
