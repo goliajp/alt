@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: hold the conditions of directions, merges and empty paragraphs
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/direction.rs
+touched: crates/alt-office-word/src/tests/cell_merges.rs
+touched: crates/alt-office-word/src/tests/sides.rs
