@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take text in a binary field without an instruction as part of the result around it
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build/fields.rs
+touched: crates/alt-office-legacy/src/doc/build/value_cells.rs
