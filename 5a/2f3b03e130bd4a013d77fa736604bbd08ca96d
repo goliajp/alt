@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: compare a ppt gradient beside an opendocument one with the opacities it inherits
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office/src/tests/ppt_beside_gradient.rs
