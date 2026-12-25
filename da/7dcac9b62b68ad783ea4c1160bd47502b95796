@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: count the paragraphs of notes left over by their whole texts
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/slides_diff/notes.rs
+touched: crates/alt-office-slides/src/slides_diff/work_tests.rs
+touched: crates/alt-office-slides/src/text_detail.rs
+touched: crates/alt-office-slides/src/text_detail/entries.rs
