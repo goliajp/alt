@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: say nothing of a cut scheme where no color takes anything from it
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/decided.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office/src/tests/ppt_cut_masters.rs
+touched: crates/alt-office/src/tests/ppt_short_records.rs
