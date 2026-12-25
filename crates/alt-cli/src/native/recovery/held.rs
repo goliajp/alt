@@ -21,11 +21,17 @@ pub(super) fn locked(index_path: &Path) -> Res<crate::locked::Lock> {
 impl NativeRepo<'_> {
     /// One OS lock per workspace, retained for this view's lifetime. Separate
     /// workspaces continue independently; shared refs still use their CAS lock.
-    /// Under it, what a command cut short left in the tree to ask the
-    /// file system in is cleared away.
+    /// Refused where the tree is another workspace's by then. Under the
+    /// lock, what a command cut short left in the tree to ask the file
+    /// system in is cleared away.
     pub(in crate::native) fn lock_workspace(&mut self) -> Res<()> {
         if self.write_lock.is_none() {
-            self.write_lock = Some(locked(&self.index_path)?);
+            let lock = locked(&self.index_path)?;
+            #[cfg(debug_assertions)]
+            crate::crash::held("workspace-locked");
+            // the tree may have been replaced while this waited
+            coord::ensure_own_tree(&self.store.alt_dir, &self.workspace, &self.root)?;
+            self.write_lock = Some(lock);
             self.store.refresh()?;
             self.caps = self.store.capabilities_for(&self.id.principal);
             if let Some(own) = self.index_path.parent() {

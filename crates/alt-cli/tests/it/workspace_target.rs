@@ -5,6 +5,8 @@
 use crate::like_git::{alt, fails, git, ok, told};
 use crate::twin::{history, placed};
 
+mod foreign;
+
 #[test]
 fn a_tree_goes_only_where_nothing_is_as_git_puts_one() {
     let pair = history();
