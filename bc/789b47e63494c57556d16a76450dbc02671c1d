@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: read what only colors need apart from the macros of a presentation
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/shapes/themes.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/tests/late_colors.rs
+touched: crates/alt-office-slides/src/tests/notes_colors.rs
+touched: crates/alt-office-slides/src/tests/slot_kinds.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/late_parts.rs
