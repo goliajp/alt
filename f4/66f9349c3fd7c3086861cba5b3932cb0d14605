@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: fix
+summary: compare a field result as text unless it is a recalculated value
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/seq.rs
+touched: crates/alt-office-word/src/lib.rs
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/field_results.rs
+touched: crates/alt-office-word/src/tests/field_results_listed.rs
+touched: crates/alt-office-word/src/tests/field_results_nested.rs
+touched: crates/alt-office-word/src/tests/field_review.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_end.rs
+touched: crates/alt-office-word/src/word_field_mask.rs
+touched: crates/alt-office-word/src/word_field_read.rs
+touched: crates/alt-office-word/src/word_field_settle.rs
+touched: crates/alt-office-word/src/word_fields.rs
+touched: crates/alt-office-word/src/word_fields/recalculated.rs
+touched: crates/alt-office-word/src/word_fields/render.rs
+touched: crates/alt-office-word/src/word_parse.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-office-word/src/word_story.rs
+touched: crates/alt-office-word/src/word_table.rs
