@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: say what to do about a tree a repair leaves, and make a lost marker again where it is named
+author-type: human
+author: doracawl
+touched: README.md
+touched: crates/alt-cli/src/native/workspace/remove.rs
+touched: crates/alt-cli/src/native/workspace/repair.rs
+touched: crates/alt-cli/src/prompt.rs
+touched: crates/alt-cli/tests/it/twin.rs
+touched: crates/alt-cli/tests/it/workspace_remove.rs
+touched: crates/alt-cli/tests/it/workspace_repair.rs
+touched: crates/alt-cli/tests/it/workspace_repair/left.rs
