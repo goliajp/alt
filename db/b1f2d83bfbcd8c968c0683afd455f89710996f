@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a level of a master style that is cut short writes nothing
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/master_style.rs
