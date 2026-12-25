@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: list a color of a master written differently in one place of the others
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design/changes.rs
+touched: crates/alt-office-slides/src/design/colors.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/tests/design_colors.rs
