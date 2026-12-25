@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: pair the columns of a table by their headings and those of numbers
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/cell_merges.rs
+touched: crates/alt-office-word/src/tests/headed_columns.rs
+touched: crates/alt-office-word/src/tests/table_rows.rs
+touched: crates/alt-office-word/src/word_table.rs
+touched: crates/alt-office-word/src/word_table/columns.rs
+touched: crates/alt-office-word/src/word_table/headings.rs
