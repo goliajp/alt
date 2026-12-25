@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count the members of a group in a group that was not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_cut_shapes.rs
