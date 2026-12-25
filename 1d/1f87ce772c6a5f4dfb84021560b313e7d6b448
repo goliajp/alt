@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: a refusal repeats nothing of a store that does not print as itself
+author-type: human
+author: doracawl
+touched: crates/alt-format/src/lib.rs
+touched: crates/alt-format/src/recorded.rs
+touched: crates/alt-format/src/stored.rs
+touched: crates/alt-format/src/tests.rs
