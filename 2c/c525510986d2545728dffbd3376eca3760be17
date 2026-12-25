@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: fix
+summary: take an opacity into a digest as the one in effect
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-legacy/src/ppt/sources.rs
+touched: crates/alt-office-legacy/src/ppt/sources/decided.rs
+touched: crates/alt-office-legacy/src/ppt/sources/merged.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-legacy/src/ppt/sources/record.rs
+touched: crates/alt-office-legacy/src/ppt/sources_props.rs
+touched: crates/alt-office-slides/src/binary_alike.rs
+touched: crates/alt-office-slides/src/binary_opacity.rs
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office-slides/src/shape_pair/paint.rs
+touched: crates/alt-office-slides/src/shape_pair/paths.rs
+touched: crates/alt-office-slides/src/uniform_paint.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_alike.rs
+touched: crates/alt-office/src/tests/ppt_opacity_layers.rs
+touched: crates/alt-office/src/tests/ppt_opaque_records.rs
