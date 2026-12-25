@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: what is read of tables and parts inside a repeated cell
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/copied.rs
