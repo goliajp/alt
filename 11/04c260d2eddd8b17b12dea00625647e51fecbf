@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: check how many lines the work left alone and with which they begin
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/lines.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/one_more.rs
