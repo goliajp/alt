@@ -1,0 +1,17 @@
+schema: alt-meta/1
+type: refactor
+summary: read a sheet's cells, rules, charts and the workbook part in files of their own
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/listing.rs
+touched: crates/alt-office-sheet/src/listing/conditional.rs
+touched: crates/alt-office-sheet/src/pivot.rs
+touched: crates/alt-office-sheet/src/pivot/charts.rs
+touched: crates/alt-office-sheet/src/sheet.rs
+touched: crates/alt-office-sheet/src/sheet/extract.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_diff/sheets.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office-sheet/src/sheet_parts/conditional.rs
+touched: crates/alt-office-sheet/src/sheet_read.rs
+touched: crates/alt-office-sheet/src/sheet_read/cells.rs
