@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: count no layout as alone beside a list that was not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/part_counts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/parts.rs
