@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: tell a header without paragraphs alike in every format
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/unread_again.rs
+touched: crates/alt-office/src/tests/unread_across.rs
+touched: crates/alt-office/src/tests/unread_placeless.rs
+touched: crates/alt-web/src/office/tests/word.rs
+touched: frontend/tests/WordNotes.test.tsx
