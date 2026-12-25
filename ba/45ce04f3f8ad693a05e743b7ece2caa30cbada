@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: give the page's test of unread sheets its own file
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/tests.rs
+touched: crates/alt-web/src/office/tests/sheet.rs
+touched: crates/alt-web/src/office/tests/unread_sheets.rs
