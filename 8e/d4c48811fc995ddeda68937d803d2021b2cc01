@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: tell one change of both places of an odp master background once whatever the budget
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_master_backgrounds.rs
+touched: crates/alt-office-odf/src/tests/odp_paint_budget.rs
+touched: crates/alt-office-slides/src/odf_paint.rs
+touched: crates/alt-office-slides/src/odf_paint/backgrounds.rs
+touched: crates/alt-office-slides/src/odf_paint/changes.rs
+touched: crates/alt-office-slides/src/odf_paint/fills.rs
+touched: crates/alt-office-slides/src/odf_paint/rows.rs
+touched: crates/alt-office-slides/src/odf_paint/theme.rs
