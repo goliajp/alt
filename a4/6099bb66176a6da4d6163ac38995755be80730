@@ -1,0 +1,20 @@
+schema: alt-meta/1
+type: fix
+summary: compare no table in a text that only one file has laid out
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp.rs
+touched: crates/alt-office-odf/src/odp_tables.rs
+touched: crates/alt-office-odf/src/odp_text.rs
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/shapes/model.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/slides_diff/as_written.rs
+touched: crates/alt-office-slides/src/slides_diff/notes.rs
+touched: crates/alt-office-slides/src/text_detail.rs
+touched: crates/alt-office-slides/src/text_tables.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/mixed_tables_text.rs
+touched: crates/alt-office/src/tests/mixed_tables_text_apart.rs
