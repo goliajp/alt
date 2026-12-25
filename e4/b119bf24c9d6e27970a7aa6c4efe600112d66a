@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: put short copied names between two uses of a long one
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom/uris.rs
