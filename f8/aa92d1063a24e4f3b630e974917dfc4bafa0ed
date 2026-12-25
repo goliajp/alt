@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: list no shape of the kind that nothing may be
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/left_lists.rs
