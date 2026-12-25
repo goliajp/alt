@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell apart what only some readers take beside a cut of a binary deck
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_cut_wanted.rs
