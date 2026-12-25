@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a heading that is there twice tells no column
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/headed_columns.rs
