@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: feat
+summary: tell the style and hidden text of paragraphs added and removed
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/lib.rs
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/alone.rs
+touched: crates/alt-office-word/src/tests/shared_parts.rs
+touched: crates/alt-office-word/src/word_alone.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_fields/stories.rs
+touched: crates/alt-office-word/src/word_render.rs
+touched: crates/alt-office-word/src/word_story.rs
+touched: crates/alt-office-word/src/word_table.rs
