@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: allow for the older builds in the gate environment and for the first record of a log
+author-type: human
+author: doracawl
+touched: crates/alt-oplog/tests/it/descriptors.rs
+touched: scripts/test-gate-env.py
