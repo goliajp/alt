@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold what the late reading of colors spares
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/late_colors.rs
