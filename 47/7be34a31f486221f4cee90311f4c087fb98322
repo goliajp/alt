@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: the modules of the it binary stand as they did
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/main.rs
