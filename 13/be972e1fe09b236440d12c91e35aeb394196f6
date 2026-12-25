@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say that text styles were read only where they were reached
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_unread_styles.rs
+touched: crates/alt-office-slides/src/design_diff/known.rs
