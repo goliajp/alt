@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: tell the reason of a table without places against one compared as written
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_diff.rs
+touched: crates/alt-office-slides/src/table.rs
+touched: crates/alt-office-slides/src/table_diff.rs
+touched: crates/alt-office-slides/src/tests.rs
+touched: crates/alt-office-slides/src/tests/tables_apart.rs
