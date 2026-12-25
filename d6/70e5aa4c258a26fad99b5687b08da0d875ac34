@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: fix
+summary: do not tell as removed what a document may have behind cut relationships
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/lib.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_comments.rs
+touched: crates/alt-office-word/src/word_diff.rs
+touched: crates/alt-office-word/src/word_embed.rs
+touched: crates/alt-office-word/src/word_fields/stories.rs
+touched: crates/alt-office-word/src/word_lost.rs
+touched: crates/alt-office-word/src/word_lost/drawn.rs
+touched: crates/alt-office-word/src/word_lost/stories.rs
+touched: crates/alt-office-word/src/word_parse.rs
+touched: crates/alt-office-word/src/word_sections.rs
+touched: crates/alt-office-word/src/word_theme.rs
+touched: crates/alt-office-word/src/word_unread.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/cut_tables.rs
+touched: crates/alt-office/src/tests/cut_words.rs
+touched: crates/alt-office/src/tests/refused_members.rs
+touched: crates/alt-office/src/tests/unread_parts.rs
