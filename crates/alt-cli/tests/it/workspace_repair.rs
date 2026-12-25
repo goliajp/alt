@@ -34,6 +34,19 @@ fn alike(said: &str, places: &[(&Path, &str)]) -> String {
     said.replace(".alt", ".git")
 }
 
+/// What a repair adds to git's words where it writes the `.alt` file of
+/// the workspace `name` that named the repository `before`.
+fn changed(tree: &Path, before: Option<&Path>, now: &Path, name: &str) -> String {
+    let before = before.map_or("was not there".to_owned(), |root| {
+        format!("named '{}', workspace '{name}'", root.display())
+    });
+    format!(
+        "changed: {}/.alt {before}; it names '{}', workspace '{name}' now\n",
+        tree.display(),
+        now.display()
+    )
+}
+
 #[test]
 fn a_tree_whose_repository_was_moved_is_kept_and_repaired_as_git_has_it() {
     let pair = history();
@@ -43,6 +56,7 @@ fn a_tree_whose_repository_was_moved_is_kept_and_repaired_as_git_has_it() {
     }
     ok(alt(&tree, &["add", "new"]));
     ok(git(&git_tree, &["add", "new"]));
+    let before = std::fs::canonicalize(&pair.alt).unwrap();
     let roots = moved(&[pair.alt.as_path(), pair.git.as_path()], ".moved");
     let (root, git_root) = (&roots[0], &roots[1]);
     let (tree, git_tree) = (
@@ -88,7 +102,9 @@ fn a_tree_whose_repository_was_moved_is_kept_and_repaired_as_git_has_it() {
         ),
     );
     let (said, git_said) = (fails(said, 0), fails(git_said, 0));
-    assert_eq!(alike(&said, &names), alike(&git_said, &names));
+    let changed = changed(&tree, Some(&before), root, "wt");
+    let said = said.strip_suffix(&changed).expect(&said);
+    assert_eq!(alike(said, &names), alike(&git_said, &names));
     assert_eq!(
         said,
         format!("repair: .alt file broken: {}\n", tree.display())
@@ -149,6 +165,7 @@ fn a_moved_tree_is_linked_again_where_it_is_named_as_git_links_it() {
 
     // the repository and the tree both moved: the tree names the place
     // the repository was, and a workspace of its name is kept here
+    let before = root.clone();
     let moved_both = moved(&[root.as_path(), tree.as_path()], "-b");
     let (root, tree) = (&moved_both[0], &moved_both[1]);
     let said = fails(
@@ -158,7 +175,11 @@ fn a_moved_tree_is_linked_again_where_it_is_named_as_git_links_it() {
     let meta = root.join(".alt/workspaces/wt/meta");
     assert_eq!(
         said,
-        format!("repair: meta incorrect: {}\n", meta.display())
+        format!(
+            "repair: meta incorrect: {}\n{}",
+            meta.display(),
+            changed(tree, Some(&before), root, "wt")
+        )
     );
     ok(alt(tree, &["status"]));
     assert_eq!(fails(alt(tree, &["workspace", "repair"]), 0), "");

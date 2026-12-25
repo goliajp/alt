@@ -30,18 +30,37 @@ impl Said {
         self.text += &format!("hint: {next}\n");
     }
 
-    /// The removal of the workspaces `names`, whose tree is another's now.
-    fn let_go(&mut self, names: &[String]) {
+    /// What a `.alt` file named before it was written, `None` where there
+    /// was none, so that it can be put back by hand.
+    fn marked(&mut self, tree: &Path, before: Option<&Path>, now: &Path, name: &str) {
+        let named = |root: &Path| format!("'{}', workspace '{name}'", root.display());
+        let before = before.map_or("was not there".to_owned(), |root| {
+            format!("named {}", named(root))
+        });
+        self.text += &format!(
+            "changed: {} {before}; it names {} now\n",
+            tree.join(".alt").display(),
+            named(now)
+        );
+    }
+
+    /// The removal of the workspaces `names`, whose tree is something else
+    /// now: a removal refuses it but where `theirs`, the tree of another
+    /// repository by that one's own record.
+    fn let_go(&mut self, names: &[String], theirs: bool) {
         if names.is_empty() {
             return;
         }
         let each = names
             .iter()
             .map(|name| format!("alt workspace remove {}", quoted(name)));
-        self.next(&format!(
-            "to drop the workspace, run its removal, which refuses this tree and leaves it as it is: {}",
-            each.collect::<Vec<_>>().join(" or ")
-        ));
+        let how = match theirs {
+            true => "to drop the workspace and leave this tree as it is, run",
+            false => {
+                "to drop the workspace, run its removal, which refuses this tree and leaves it as it is"
+            }
+        };
+        self.next(&format!("{how}: {}", each.collect::<Vec<_>>().join(" or ")));
     }
 }
 
@@ -92,9 +111,19 @@ impl NativeRepo<'_> {
     }
 
     /// Where the store keeps the tree of a workspace to be.
-    pub(super) fn recorded_tree(directory: &Path) -> std::io::Result<PathBuf> {
+    fn recorded_tree(directory: &Path) -> std::io::Result<PathBuf> {
         let meta = std::fs::read_to_string(directory.join("meta"))?;
         std::fs::canonicalize(meta.trim())
+    }
+
+    /// Whether the repository at `root` is not the one at `ours` and keeps
+    /// `tree` for its workspace `name`.
+    pub(super) fn another_has(root: &Path, ours: &Path, name: &str, tree: &Path) -> bool {
+        std::fs::canonicalize(root).is_ok_and(|root| {
+            root != ours
+                && Self::recorded_tree(&Self::workspace_dir(&root, name))
+                    .is_ok_and(|there| there == tree)
+        })
     }
 
     /// The workspaces registered with their tree at `tree`.
@@ -129,7 +158,7 @@ impl NativeRepo<'_> {
             Ok(metadata) if metadata.is_file() => {}
             Ok(_) => {
                 said.failed("unable to locate repository; .alt is not a file", &marker);
-                said.let_go(&names);
+                said.let_go(&names, false);
                 return Ok(());
             }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -141,7 +170,7 @@ impl NativeRepo<'_> {
         let Some((root, name)) = read.filter(|(_, name)| check_workspace_name(name).is_ok()) else {
             said.failed("unable to locate repository; .alt file broken", &marker);
             if tree.join(".git").symlink_metadata().is_ok() {
-                said.let_go(&names);
+                said.let_go(&names, false);
             } else if !names.is_empty() {
                 let again = repair_command(&tree);
                 said.next(&format!("move that file away, then run: {again}"));
@@ -150,7 +179,7 @@ impl NativeRepo<'_> {
         };
         if matches!(asked, Asked::Registered(kept) if kept != name) {
             said.failed(".alt file names a different workspace", &marker);
-            said.let_go(&names);
+            said.let_go(&names, Self::another_has(&root, ours, &name, &tree));
             return Ok(());
         }
         let directory = Self::workspace_dir(ours, &name);
@@ -159,10 +188,9 @@ impl NativeRepo<'_> {
             let theirs = Self::workspace_dir(&root, &name);
             // a removal keeps a workspace whose name the tree bears where
             // the other repository does not say that the tree is its own
-            let unsure = names.contains(&name)
-                && !Self::recorded_tree(&theirs).is_ok_and(|there| there == tree);
-            if !names.is_empty() && !unsure {
-                said.let_go(&names);
+            let proven = Self::another_has(&root, ours, &name, &tree);
+            if !names.is_empty() && (proven || !names.contains(&name)) {
+                said.let_go(&names, proven);
             } else if theirs.is_dir() {
                 let root = quoted(&root.to_string_lossy());
                 let tree = quoted(&tree.to_string_lossy());
@@ -191,6 +219,9 @@ impl NativeRepo<'_> {
         };
         self.link_workspace(&name, &tree, ours)?;
         said.repaired(why, wrong);
+        if root != ours {
+            said.marked(&tree, Some(&root), ours, &name);
+        }
         Ok(())
     }
 
@@ -208,17 +239,18 @@ impl NativeRepo<'_> {
         let git = tree.join(".git");
         if !names.is_empty() && git.symlink_metadata().is_ok() {
             said.failed("a git repository is in the tree", &git);
-            said.let_go(names);
+            said.let_go(names, false);
             return Ok(());
         }
         match names {
             [name] if matches!(asked, Asked::Named) => {
                 self.link_workspace(name, tree, ours)?;
                 said.repaired(".alt file broken", tree);
+                said.marked(tree, None, ours, name);
             }
             [_, _, ..] => {
                 said.failed("more than one workspace is registered here", tree);
-                said.let_go(names);
+                said.let_go(names, false);
             }
             _ => {
                 let why = "unable to locate repository; .alt file broken";
@@ -303,7 +335,7 @@ impl NativeRepo<'_> {
             }
             if !tree.is_dir() {
                 said.failed("not a directory", &tree);
-                said.let_go(&[name]);
+                said.let_go(&[name], false);
                 continue;
             }
             self.repair_at(&tree, ours, Asked::Registered(&name), said);

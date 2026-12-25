@@ -2,17 +2,17 @@
 //! do, and the workspaces it repairs all the same.
 
 use std::path::Path;
+use std::process::Output;
 
-use super::moved;
+use super::{changed, moved};
 use crate::like_git::{alt, fails, git, ok, told};
 use crate::twin::{given_to_another, history, second_tree};
 
 /// What a repair says there is to do about a tree that is another's.
-fn let_go(name: &str) -> String {
-    format!(
-        "hint: to drop the workspace, run its removal, which refuses this tree and leaves it as it is: alt workspace remove '{name}'\n"
-    )
-}
+const LET_GO: &str = "hint: to drop the workspace, run its removal, which refuses this tree and leaves it as it is: alt workspace remove 'wt'\n";
+/// The same where the other repository has the tree on record.
+const LET_GO_THEIRS: &str =
+    "hint: to drop the workspace and leave this tree as it is, run: alt workspace remove 'wt'\n";
 
 /// The path of a workspace was given to a workspace of another
 /// repository, of the same name or not: a repair leaves that tree as it
@@ -30,17 +30,17 @@ fn a_tree_another_repository_has_now_is_left_and_the_others_are_repaired() {
         let other = given_to_another(&pair, &taken, named);
         let taken = std::fs::canonicalize(&taken).unwrap();
         let marker = taken.join(".alt");
-        let before = std::fs::read(&marker).unwrap();
-        let left = |said: String, repaired: &str, why: &str| {
+        let before = std::fs::read_to_string(&marker).unwrap();
+        let left = |ran: Output, repaired: &str, why: &str| {
+            assert_eq!(std::fs::read_to_string(&marker).unwrap(), before);
+            let said = fails(ran, 1);
             let refused = format!(
-                "error: .alt file {why}: {}\n{}",
-                marker.display(),
-                let_go("wt")
+                "error: .alt file {why}: {}\n{LET_GO_THEIRS}",
+                marker.display()
             );
             let (said, mut lines) = (told(&said), [refused.as_str(), repaired]);
             lines.sort_by_key(|line| said.find(line));
             assert_eq!(said, lines.concat());
-            assert_eq!(std::fs::read(&marker).unwrap(), before);
             assert_eq!(ok(alt(&taken, &["status", "-s"])), "A  new\n");
             assert_eq!(ok(alt(&other, &["status", "-s"])), "");
         };
@@ -50,9 +50,9 @@ fn a_tree_another_repository_has_now_is_left_and_the_others_are_repaired() {
             _ => "names a different workspace",
         };
         let root = std::fs::canonicalize(&pair.alt).unwrap();
-        let repair = |at: &Path| fails(alt(at, &["workspace", "repair"]), 1);
+        let repair = |at: &Path| alt(at, &["workspace", "repair"]);
         let one = ["workspace", "repair", taken.to_str().unwrap()];
-        left(fails(alt(&root, &one), 1), "", not_ours);
+        left(alt(&root, &one), "", not_ours);
         left(repair(&root), "", of_all);
 
         // another tree was moved, and the repair runs in it
@@ -66,8 +66,13 @@ fn a_tree_another_repository_has_now_is_left_and_the_others_are_repaired() {
         ok(alt(kept, &["status"]));
 
         // the repository was moved, and the repair runs there
-        let root = &moved(&[root.as_path()], ".moved")[0];
-        let repaired = format!("repair: .alt file broken: {}\n", kept.display());
+        let before = root;
+        let root = &moved(&[before.as_path()], ".moved")[0];
+        let repaired = format!(
+            "repair: .alt file broken: {}\n{}",
+            kept.display(),
+            changed(kept, Some(&before), root, "zz")
+        );
         left(repair(root), &repaired, of_all);
         ok(alt(kept, &["status"]));
         left(repair(root), "", of_all);
@@ -109,7 +114,12 @@ fn a_lost_marker_is_made_again_where_the_tree_is_named() {
     assert_eq!(told(&said), format!("{broken}{next}"));
     assert!(!marker.exists());
     let said = fails(alt(&pair.alt, &one), 0);
-    let repaired = format!("repair: .alt file broken: {}\n", tree.display());
+    let root = std::fs::canonicalize(&pair.alt).unwrap();
+    let repaired = format!(
+        "repair: .alt file broken: {}\n{}",
+        tree.display(),
+        changed(&tree, None, &root, "wt")
+    );
     assert_eq!(said, repaired);
     assert_eq!(std::fs::read(&marker).unwrap(), whole);
     assert_eq!(ok(alt(&tree, &["status", "-s"])), "A  new\n");
@@ -144,7 +154,7 @@ fn a_repository_where_the_tree_was_is_left_by_the_repair() {
             &["workspace", "repair"],
         ] {
             let said = fails(alt(&pair.alt, args), 1);
-            assert_eq!(told(&said), format!("error: {why}\n{}", let_go("wt")));
+            assert_eq!(told(&said), format!("error: {why}\n{LET_GO}"));
             assert_eq!(tree.join(".alt").is_dir(), !of_git);
             assert_eq!(tree.join(".alt").exists(), !of_git);
         }
@@ -190,9 +200,14 @@ fn a_marker_that_does_not_read_stops_the_repair_of_its_tree_alone() {
     ok(alt(good_now, &["status"]));
 
     // the repository was moved, and every tree it keeps is looked at
-    let root = &moved(&[root.as_path()], ".moved")[0];
+    let before = root;
+    let root = &moved(&[before.as_path()], ".moved")[0];
     let said = fails(alt(root, &["workspace", "repair"]), 1);
-    let repaired = format!("repair: .alt file broken: {}\n", good_now.display());
+    let repaired = format!(
+        "repair: .alt file broken: {}\n{}",
+        good_now.display(),
+        changed(good_now, Some(&before), root, "zz")
+    );
     assert!(told(&said).starts_with("error: "), "{said}");
     assert!(told(&said).ends_with(&repaired), "{said}");
     ok(alt(good_now, &["status"]));

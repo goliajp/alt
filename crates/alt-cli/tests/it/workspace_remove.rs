@@ -258,8 +258,16 @@ fn a_tree_another_repository_has_now_is_kept_and_the_workspace_let_go() {
         let mut args = vec!["workspace", "remove"];
         args.extend(force.then_some("--force"));
         args.push("wt");
-        let said = fails(alt(&pair.alt, &args), 128);
-        assert!(told(&said).contains("does not point back to"), "{said}");
+        let at = std::fs::read_to_string(pair.alt.join(".alt/workspaces/wt/meta")).unwrap();
+        let removed = alt(&pair.alt, &args);
+        assert_eq!(String::from_utf8_lossy(&removed.stderr), "");
+        assert_eq!(
+            ok(removed),
+            format!(
+                "Removed workspace 'wt'; '{}' is another repository's and is left as it is\n",
+                at.trim()
+            )
+        );
         assert_eq!(std::fs::read(tree.join(".alt")).unwrap(), marker);
         assert_eq!(std::fs::read(tree.join("new")).unwrap(), b"new\n");
         assert_eq!(ok(alt(&tree, &["status", "-s"])), "A  new\n");
