@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: take the text of an odp theme color or gradient as one however it is parted
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odf_gradient.rs
+touched: crates/alt-office-odf/src/odp_paint_spelled.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_gradient_stops.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_parts.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_written.rs
