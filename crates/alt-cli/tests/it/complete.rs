@@ -131,6 +131,7 @@ fn outside_a_repository_only_the_command_line_answers() {
     assert_eq!(groups(&commands), ["commands"]);
     let names = group(&commands, "commands");
     assert!(names.contains(&"status") && names.contains(&"switch"));
+    assert!(names.contains(&"init") && names.contains(&"create"));
     assert!(!names.contains(&"complete"), "{commands}");
     assert!(
         commands.contains("status\tShow the working tree status\n"),
@@ -146,6 +147,10 @@ fn outside_a_repository_only_the_command_line_answers() {
     assert!(offered.contains(&"--abort"), "{options}");
     assert_eq!(answer(root, "alt switch "), "");
     assert_eq!(answer(root, "alt init "), "files\tdir\n");
+    // the name of a new project is one nothing here has
+    assert_eq!(answer(root, "alt create "), "");
+    let options = answer(root, "alt create --no");
+    assert_eq!(group(&options, "options"), ["--no-input"], "{options}");
     assert_eq!(
         answer(root, "alt complete --shell="),
         "prefix\t--shell=\ngroup\tvalues\tvalue\nzsh\t\n"
