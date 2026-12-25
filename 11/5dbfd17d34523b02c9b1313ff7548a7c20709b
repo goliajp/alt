@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: count empty text boxes and placeholders of a removed slide and tell the animations of an added one
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/render.rs
+touched: crates/alt-office-slides/src/slide_alone.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/tests/alone.rs
+touched: crates/alt-office-slides/src/tests/pairing.rs
+touched: crates/alt-office-slides/src/tests/timing.rs
