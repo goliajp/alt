@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: test
+summary: hold each condition that a value and its memory depend on
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/build/unclosed.rs
+touched: crates/alt-office-legacy/src/doc/build/value_cells.rs
+touched: crates/alt-office-legacy/src/doc/field_locks.rs
+touched: crates/alt-office-legacy/src/tests/doc_fields.rs
+touched: crates/alt-office-legacy/src/tests/doc_values.rs
+touched: crates/alt-office-odf/src/tests/fields.rs
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/field_conditions.rs
+touched: crates/alt-office-word/src/tests/field_results_listed.rs
+touched: crates/alt-office-word/src/word_field_value.rs
+touched: crates/alt-office-word/src/word_field_value/date.rs
+touched: crates/alt-office-word/src/word_field_value/tests.rs
