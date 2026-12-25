@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say of the macros of a repeated id what was read of them
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc/repeated_ids.rs
+touched: crates/alt-office-core/src/opc/tests/tables.rs
