@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: leave deleted characters out of whether a binary field shows its instruction
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build/fields.rs
+touched: crates/alt-office-legacy/src/doc/build/value_cells.rs
+touched: crates/alt-office-word/src/tests/field_conditions.rs
