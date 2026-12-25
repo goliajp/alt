@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: tell how much a slide that was removed held
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/render.rs
+touched: crates/alt-office-slides/src/slide_removed.rs
+touched: crates/alt-office-slides/src/slides_diff.rs
+touched: crates/alt-office-slides/src/tests/pairing.rs
+touched: crates/alt-office/src/tests/review_corpus.rs
+touched: crates/alt-office/src/tests/review_text.rs
