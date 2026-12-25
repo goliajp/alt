@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: refactor
+summary: write the tables of paint in few bytes and each part of them once
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-slides/src/paint_table.rs
+touched: crates/alt-office-slides/src/paint_table/pack.rs
+touched: crates/alt-office-slides/src/paint_table/pack/reason.rs
+touched: crates/alt-office-slides/src/paint_table/pack/value.rs
+touched: crates/alt-office-slides/src/paint_table/pool.rs
+touched: crates/alt-office-slides/src/paint_table/tests.rs
+touched: crates/alt-office-slides/src/paint_table/tests/pool.rs
