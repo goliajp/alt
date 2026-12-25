@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: name the fill color that no layer writes as the default instead of as not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-legacy/src/ppt/sources/paint.rs
+touched: crates/alt-office-legacy/src/ppt/sources/past_cut.rs
+touched: crates/alt-office-legacy/src/ppt/sources_props.rs
+touched: crates/alt-office-slides/src/binary_paint.rs
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office-slides/src/recorded/group.rs
+touched: crates/alt-office-slides/src/uniform_paint.rs
+touched: crates/alt-office/src/tests/ppt_cut_chains.rs
+touched: crates/alt-office/src/tests/ppt_master_edits.rs
