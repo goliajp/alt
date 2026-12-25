@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: tell what only some readers take of a binary deck that is cut off
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shape_options.rs
+touched: crates/alt-office-legacy/src/ppt/sources.rs
+touched: crates/alt-office-legacy/src/ppt/sources/gradient.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-legacy/src/ppt/sources/past_cut.rs
+touched: crates/alt-office-legacy/src/ppt/sources_props.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_alike.rs
+touched: crates/alt-office/src/tests/ppt_cut_matrix.rs
+touched: crates/alt-office/src/tests/ppt_cut_table.rs
+touched: crates/alt-office/src/tests/ppt_cut_wanted.rs
