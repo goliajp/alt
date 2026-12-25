@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: take the opacities of a ppt gradient beside another format as near as they are stored
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/native_paint_diff.rs
+touched: crates/alt-office-slides/src/paint.rs
+touched: crates/alt-office/src/tests/ppt_beside_gradient.rs
