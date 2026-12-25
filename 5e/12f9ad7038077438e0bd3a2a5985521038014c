@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: pair none again that keeps its pair, and tell a layout beside a list without numbers
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/part_counts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/parts.rs
+touched: crates/alt-office-slides/src/tests/cut_guess_kept.rs
