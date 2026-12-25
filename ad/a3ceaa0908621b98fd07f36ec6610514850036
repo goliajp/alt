@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: leave out a condition on header names that changes nothing
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word_fields/stories.rs
