@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: perf
+summary: write what cannot be read of an odp theme color or gradient once at any depth
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_paint_spelled.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_written.rs
