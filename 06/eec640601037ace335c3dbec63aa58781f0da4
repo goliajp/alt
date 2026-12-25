@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: refactor
+summary: drop conditions that decide nothing, and guard what pairs shapes behind a cut
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/gradient.rs
+touched: crates/alt-office-legacy/src/ppt/sources_props.rs
+touched: crates/alt-office-slides/src/binary_alike.rs
+touched: crates/alt-office/src/tests/ppt_alike.rs
