@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: fix
+summary: charge the formatting of a .doc once for all the text that has it
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build.rs
+touched: crates/alt-office-legacy/src/doc/build/runs.rs
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-legacy/src/mem.rs
+touched: crates/alt-office-legacy/src/tests/doc_values.rs
+touched: crates/alt-office-word/src/word_lost.rs
+touched: crates/alt-office-word/src/word_run_format.rs
+touched: crates/alt-office-word/src/word_style_looks.rs
+touched: crates/alt-office-word/src/word_style_settle.rs
