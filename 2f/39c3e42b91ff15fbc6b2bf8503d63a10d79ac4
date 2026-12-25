@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: name a shape with the kind it was paired with where nothing is said of its own
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_pair/guess.rs
+touched: crates/alt-office-slides/src/tests/cut_guess_kept.rs
+touched: crates/alt-office-slides/src/tests/cut_guess_rules.rs
