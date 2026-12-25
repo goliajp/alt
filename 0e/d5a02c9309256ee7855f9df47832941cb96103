@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: docs
+summary: say which version of the diff has the unread revisions
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/lib.rs
+touched: crates/alt-web/src/office/word.rs
