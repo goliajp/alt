@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: charge a repeated table cell for what it lays out again
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-odf/src/odt_table.rs
+touched: crates/alt-office-odf/src/tests/repeated.rs
