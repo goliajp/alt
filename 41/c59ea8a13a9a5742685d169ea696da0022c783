@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: hold the rows of a workbook that was not read to their own mark in the tests
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/object.rs
+touched: crates/alt-office-slides/src/chart_diff.rs
+touched: crates/alt-office/src/tests/cut_links.rs
