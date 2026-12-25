@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: take a dash for an empty cell in a column of numbers, and groups of two digits between commas alone
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/headed_columns.rs
+touched: crates/alt-office-word/src/word_table/headings.rs
