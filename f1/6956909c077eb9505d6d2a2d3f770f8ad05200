@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: tell a filter with no clean side from one that fails for now
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/convert.rs
+touched: crates/alt-cli/src/native/convert/driver.rs
+touched: crates/alt-cli/src/native/convert/filter_process.rs
+touched: crates/alt-cli/src/native/convert/stored.rs
+touched: crates/alt-cli/src/native/diff/worktree.rs
+touched: crates/alt-cli/src/native/tree_state/reconverted.rs
+touched: crates/alt-cli/src/native/tree_state/scanning.rs
+touched: crates/alt-cli/tests/it/required_filter.rs
