@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: tell what is cut off behind the layers of a binary paint that is not one color
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/past_cut.rs
+touched: crates/alt-office-legacy/src/ppt/sources/record.rs
+touched: crates/alt-office-legacy/src/ppt/sources_props.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_cut_behind.rs
+touched: crates/alt-office/src/tests/ppt_opacity_layers.rs
