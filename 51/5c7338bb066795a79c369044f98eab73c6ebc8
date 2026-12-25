@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: test
+summary: work out in the sweep which shapes were left unmatched
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/across.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/counts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/left.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/tampered.rs
