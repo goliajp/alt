@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: say in full what is told of texts not read and in what order
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/blank_texts.rs
+touched: crates/alt-office/src/tests/cut_books.rs
+touched: crates/alt-office/src/tests/cut_books/kept.rs
+touched: crates/alt-office/src/tests/cut_words/pages.rs
