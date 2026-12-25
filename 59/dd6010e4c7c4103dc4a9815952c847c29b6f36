@@ -1,0 +1,23 @@
+schema: alt-meta/1
+type: fix
+summary: take start and end for left and right in text known to read left to right
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build/ends.rs
+touched: crates/alt-office-legacy/src/doc/right_indent.rs
+touched: crates/alt-office-odf/src/fmt_para.rs
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-odf/src/odt_direction.rs
+touched: crates/alt-office-odf/src/styles.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/direction.rs
+touched: crates/alt-office-word/src/lib.rs
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/sides.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_blocks.rs
+touched: crates/alt-office-word/src/word_direction.rs
+touched: crates/alt-office-word/src/word_numbering.rs
+touched: crates/alt-office-word/src/word_parts.rs
+touched: crates/alt-office-word/src/word_story.rs
