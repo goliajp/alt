@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: move the pairing of columns and of cells into their own files
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word_table.rs
+touched: crates/alt-office-word/src/word_table/cells.rs
+touched: crates/alt-office-word/src/word_table/columns.rs
