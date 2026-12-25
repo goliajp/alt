@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: charge a picture of a table cell no more than it holds
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/mem.rs
+touched: crates/alt-office-legacy/src/tests/ppt_budget.rs
