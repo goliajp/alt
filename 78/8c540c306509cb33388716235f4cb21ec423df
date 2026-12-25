@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell a shape of a third kind as alone beside one of the kind with its name
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/cut_guess_all.rs
