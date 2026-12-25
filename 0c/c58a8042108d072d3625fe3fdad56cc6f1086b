@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: expect the images of a removed sheet below its line
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_removed/tests.rs
