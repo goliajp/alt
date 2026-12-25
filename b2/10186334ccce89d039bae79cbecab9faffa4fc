@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: take shapes for others where all of their paint is read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-legacy/src/ppt/sources/decided.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-slides/src/binary_alike.rs
+touched: crates/alt-office-slides/src/uniform_paint.rs
+touched: crates/alt-office/src/tests/ppt_alike_left.rs
+touched: crates/alt-office/src/tests/ppt_alike_ways.rs
