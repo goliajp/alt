@@ -1,0 +1,15 @@
+schema: alt-meta/1
+type: fix
+summary: leave out an unread header by the name the other version has for it
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/unread_again.rs
+touched: crates/alt-office-word/src/tests/unread_names.rs
+touched: crates/alt-office-word/src/word_fields.rs
+touched: crates/alt-office-word/src/word_fields/stories.rs
+touched: crates/alt-office-word/src/word_sections.rs
+touched: crates/alt-office-word/src/word_unread.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/unread_across.rs
+touched: crates/alt-office/src/tests/unread_sections.rs
