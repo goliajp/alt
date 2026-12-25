@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: a declaration written while it is looked for is no link that leads nowhere
+author-type: human
+author: doracawl
+touched: crates/alt-format/src/lib.rs
