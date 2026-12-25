@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: tell a shape of a master whose name reads as a path
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design/colors.rs
+touched: crates/alt-office-slides/src/design/flatten.rs
+touched: crates/alt-office-slides/src/tests/design_places.rs
