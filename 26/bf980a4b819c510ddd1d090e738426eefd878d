@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: compare the fill and outline of an odp object frame
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_shape_paint.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/odp_object_paint.rs
+touched: crates/alt-office-slides/src/across.rs
+touched: crates/alt-office-slides/src/budget.rs
+touched: crates/alt-office-slides/src/slides_diff/shape_rows.rs
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/mixed_objects.rs
