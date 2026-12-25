@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: do not ask twice what is cut off of a binary part
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/binary_alike.rs
