@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: name the masters of a deck where their relationships repeat an id
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/repeated_kinds.rs
