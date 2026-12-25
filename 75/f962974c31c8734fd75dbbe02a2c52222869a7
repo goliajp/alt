@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: test
+summary: hold which colors of a master take a place and what cut relationships cost
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design/colors.rs
+touched: crates/alt-office-slides/src/shapes/theme_parts.rs
+touched: crates/alt-office-slides/src/tests/design_colors.rs
+touched: crates/alt-office/src/tests/late_parts.rs
