@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: match the layouts of a cut master by content only
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/design_diff.rs
+touched: crates/alt-office-slides/src/design_diff/cut_groups.rs
+touched: crates/alt-office-slides/src/tests/links.rs
+touched: crates/alt-office/src/tests/cut_masters.rs
+touched: crates/alt-office/src/tests/unread_parts.rs
