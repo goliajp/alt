@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: name a master shape behind a cut only for a part it may write something of
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/decided.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-legacy/src/ppt/sources/record.rs
+touched: crates/alt-office/src/tests/ppt_cut_masters.rs
