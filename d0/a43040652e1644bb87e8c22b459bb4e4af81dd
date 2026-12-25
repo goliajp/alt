@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: show on the web that a removed sheet was hidden and that a format has no view
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/mod.rs
+touched: crates/alt-web/src/office/sheet_head.rs
+touched: crates/alt-web/src/office/tests.rs
+touched: crates/alt-web/src/office/tests/sheet.rs
+touched: frontend/src/components/DocumentDiff.tsx
+touched: frontend/src/components/XlsxGridDiff.tsx
+touched: frontend/src/lib/office.ts
+touched: frontend/tests/documentHeads.test.tsx
