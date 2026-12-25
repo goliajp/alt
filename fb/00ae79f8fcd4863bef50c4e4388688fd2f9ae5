@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: test
+summary: hold the conditions on theme colors one by one
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/drawing/paint.rs
+touched: crates/alt-office-slides/src/tests/alpha_written.rs
+touched: crates/alt-office-slides/src/tests/no_master.rs
+touched: crates/alt-office-slides/src/tests/notes_colors.rs
+touched: crates/alt-office-slides/src/tests/picture_bytes.rs
+touched: crates/alt-office-slides/src/tests/theme_overrides.rs
