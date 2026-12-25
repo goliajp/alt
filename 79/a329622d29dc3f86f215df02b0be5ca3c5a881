@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: compare every property of a part in every place it may have beside a cut
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_cut_matrix.rs
