@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: refactor
+summary: ask of every paint alike whether it is read
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-slides/src/binary_alike.rs
