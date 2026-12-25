@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fixup
+summary: fix: restore the tracked changes
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_fields/stories.rs
+touched: crates/alt-office-word/src/word_sections.rs
+touched: crates/alt-office-word/src/word_unread.rs
