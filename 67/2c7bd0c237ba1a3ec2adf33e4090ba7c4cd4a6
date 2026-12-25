@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: tell a shape alone beside a kind that is not matched
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/rows_left.rs
+touched: crates/alt-office-slides/src/shape_pair/guess.rs
+touched: crates/alt-office-slides/src/tests/cut_guess_all.rs
