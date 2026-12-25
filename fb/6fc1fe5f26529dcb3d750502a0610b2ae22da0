@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: charge the names and descriptions a repeated table cell copies
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-odf/src/odt_fields.rs
+touched: crates/alt-office-odf/src/odt_lists.rs
+touched: crates/alt-office-odf/src/odt_parts.rs
+touched: crates/alt-office-odf/src/odt_table.rs
+touched: crates/alt-office-odf/src/tests/numbers.rs
+touched: crates/alt-office-odf/src/text.rs
