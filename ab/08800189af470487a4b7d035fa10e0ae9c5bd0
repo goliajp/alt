@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: keep the eight long vocabulary names with an entity that were used last
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom/uris.rs
