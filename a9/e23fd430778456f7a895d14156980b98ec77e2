@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: ask nothing of a binary background that is not filled
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/paint.rs
