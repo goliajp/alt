@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: tell two decks apart by what is left where an unvouched master shape may be
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources.rs
+touched: crates/alt-office-legacy/src/ppt/sources/record.rs
+touched: crates/alt-office/src/tests/ppt_cut_masters.rs
