@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: list labels are not told where no list is without its definitions
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/cut_words/needs.rs
