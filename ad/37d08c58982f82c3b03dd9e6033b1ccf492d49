@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: refactor
+summary: add the table of what is read of a paint
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/lib.rs
+touched: crates/alt-office-slides/src/paint_table.rs
+touched: crates/alt-office-slides/src/paint_table/compare.rs
+touched: crates/alt-office-slides/src/paint_table/item.rs
+touched: crates/alt-office-slides/src/paint_table/tests.rs
+touched: crates/alt-office-slides/src/paint_table/tests/compare.rs
+touched: crates/alt-office-slides/src/paint_table/tests/text.rs
+touched: crates/alt-office-slides/src/paint_table/tests/uses.rs
+touched: crates/alt-office-slides/src/paint_table/text.rs
+touched: crates/alt-office-slides/src/paint_table/uses.rs
+touched: crates/alt-office-slides/src/paint_table/usual.rs
