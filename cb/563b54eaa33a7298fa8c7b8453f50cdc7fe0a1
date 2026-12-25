@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count another flag of the path that is left out beside a cut
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_cut_matrix.rs
