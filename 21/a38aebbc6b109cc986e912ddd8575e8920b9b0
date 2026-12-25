@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep an opacity that is read behind a cut in the digest
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/merged.rs
+touched: crates/alt-office/src/tests/ppt_opacity_layers.rs
