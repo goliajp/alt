@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: expect the rows a gradient has where its opacities are or are not known
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_beside_gradient.rs
+touched: crates/alt-office/src/tests/ppt_gradient_layers.rs
+touched: crates/alt-office/src/tests/ppt_opacity_layers.rs
