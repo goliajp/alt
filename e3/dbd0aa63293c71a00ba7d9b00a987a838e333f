@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: count the text of an unread smartart whose cell lost its properties too
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shapes/paragraphs.rs
+touched: crates/alt-office-legacy/src/ppt/table.rs
+touched: crates/alt-office-legacy/src/tests/ppt_cut_tables.rs
