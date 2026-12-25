@@ -1,0 +1,24 @@
+schema: alt-meta/1
+type: fix
+summary: say that what is in a part that was not read cannot be compared where only a repeated id leads to it
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/macros.rs
+touched: crates/alt-office-core/src/opc/beside.rs
+touched: crates/alt-office-core/src/opc/repeated_ids.rs
+touched: crates/alt-office-sheet/src/pivot.rs
+touched: crates/alt-office-sheet/src/pivot/charts.rs
+touched: crates/alt-office-sheet/src/sheet/extract.rs
+touched: crates/alt-office-sheet/src/sheet_objects.rs
+touched: crates/alt-office-sheet/src/sheet_parts.rs
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/lost.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_lost.rs
+touched: crates/alt-office-word/src/word_lost/drawn.rs
+touched: crates/alt-office-word/src/word_lost/stories.rs
+touched: crates/alt-office-word/src/word_sections.rs
+touched: crates/alt-office-word/src/word_theme.rs
+touched: crates/alt-office/src/tests/cut_words.rs
+touched: crates/alt-office/src/tests/cut_words/lacking.rs
