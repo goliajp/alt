@@ -1,0 +1,16 @@
+schema: alt-meta/1
+type: fix
+summary: pay for the names and ranges that repeated cells of a text document still copied free
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/fmt_text.rs
+touched: crates/alt-office-odf/src/laid_again.rs
+touched: crates/alt-office-odf/src/lib.rs
+touched: crates/alt-office-odf/src/odt.rs
+touched: crates/alt-office-odf/src/odt_fields.rs
+touched: crates/alt-office-odf/src/odt_lists.rs
+touched: crates/alt-office-odf/src/odt_parts.rs
+touched: crates/alt-office-odf/src/odt_table.rs
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/copied.rs
+touched: crates/alt-office-odf/src/text.rs
