@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: the message written for a squash is the one told of it, and many decisions leave meta set its other fields
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/cli/vcs.rs
+touched: crates/alt-cli/src/native/notes.rs
+touched: crates/alt-cli/src/native/rebase.rs
+touched: crates/alt-cli/src/native/rebase/plan.rs
+touched: crates/alt-cli/tests/fixtures/args/help.txt
+touched: crates/alt-cli/tests/it/made_notes/melded.rs
