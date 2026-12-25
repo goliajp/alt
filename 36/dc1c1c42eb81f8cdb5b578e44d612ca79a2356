@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: cover each kind that the line of a removed sheet counts
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_removed.rs
+touched: crates/alt-office-sheet/src/sheet_removed/tests.rs
