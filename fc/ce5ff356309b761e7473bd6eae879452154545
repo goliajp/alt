@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: read what was read before the colors no more for them
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc.rs
+touched: crates/alt-office-core/src/opc/shared_rels.rs
+touched: crates/alt-office-slides/src/design.rs
+touched: crates/alt-office-slides/src/shapes.rs
+touched: crates/alt-office-slides/src/shapes/themes.rs
+touched: crates/alt-office-slides/src/slides.rs
+touched: crates/alt-office-slides/src/tests/late_colors.rs
+touched: crates/alt-office-slides/src/tests/shared_ways.rs
