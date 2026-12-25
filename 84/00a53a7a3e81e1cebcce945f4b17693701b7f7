@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: do not take a row with a text that was not read for one that was moved
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/blocks.rs
+touched: crates/alt-office/src/tests/cut_objects.rs
