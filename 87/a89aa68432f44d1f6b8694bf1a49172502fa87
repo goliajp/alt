@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: leave a tree another repository has now where a workspace was to it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/workspace_repair.rs
