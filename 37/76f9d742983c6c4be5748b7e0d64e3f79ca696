@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: read and leave out each kind of element of a text document
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests.rs
+touched: crates/alt-office-odf/src/tests/copied.rs
+touched: crates/alt-office-odf/src/tests/copied_text.rs
