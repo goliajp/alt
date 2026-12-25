@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: read the second options record of a ppt shape
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/shape_props.rs
+touched: crates/alt-office-legacy/src/ppt/shapes/shape.rs
+touched: crates/alt-office-legacy/src/ppt/sources_layer.rs
+touched: crates/alt-office/src/tests/ppt_cut_records.rs
