@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: count the steps of loops a file sets the length of
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/counted.rs
