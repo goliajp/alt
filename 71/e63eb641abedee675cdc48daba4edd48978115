@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: leave out a story without fields beside one that starts at the same field
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests/unread_again.rs
+touched: crates/alt-office-word/src/word_fields/stories.rs
