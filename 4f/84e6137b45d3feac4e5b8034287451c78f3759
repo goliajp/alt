@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: take two shapes for the same only where their keys are
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/paint_table/compare.rs
+touched: crates/alt-office-slides/src/paint_table/tests.rs
+touched: crates/alt-office-slides/src/paint_table/tests/compare.rs
+touched: crates/alt-office-slides/src/paint_table/tests/connectors.rs
+touched: crates/alt-office-slides/src/paint_table/text.rs
+touched: crates/alt-office/src/tests/ppt_tables.rs
