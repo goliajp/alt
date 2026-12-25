@@ -1,0 +1,13 @@
+schema: alt-meta/1
+type: fix
+summary: tell what is written behind a cut in one place for every property of a part
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/sources/decided.rs
+touched: crates/alt-office-legacy/src/ppt/sources/gradient.rs
+touched: crates/alt-office-legacy/src/ppt/sources/merged.rs
+touched: crates/alt-office-legacy/src/ppt/sources/native.rs
+touched: crates/alt-office-legacy/src/ppt/sources/past_cut.rs
+touched: crates/alt-office-legacy/src/ppt/sources/record.rs
+touched: crates/alt-office-legacy/src/ppt/sources_props.rs
+touched: crates/alt-office/src/tests/ppt_past_cuts.rs
