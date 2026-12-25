@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: perf
+summary: an add runs the filter of a file once, however much the files hold
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/add.rs
+touched: crates/alt-cli/src/native/add/filtered.rs
+touched: crates/alt-cli/src/native/add/find.rs
+touched: crates/alt-cli/src/native/add/store.rs
+touched: crates/alt-cli/src/native/convert.rs
+touched: crates/alt-cli/src/native/convert/cleaned.rs
+touched: crates/alt-cli/src/native/diff/worktree.rs
+touched: crates/alt-cli/src/native/stash/save.rs
+touched: crates/alt-cli/src/native/tree_state.rs
+touched: crates/alt-cli/src/native/tree_state/scanning.rs
+touched: crates/alt-cli/tests/it/made_notes/filtered.rs
+touched: crates/alt-cli/tests/it/made_notes/filtered/once.rs
+touched: crates/alt-worktree/src/delta.rs
+touched: crates/alt-worktree/tests/it/delta_options.rs
+touched: crates/alt-worktree/tests/it/watch_gap.rs
+touched: crates/alt-worktree/tests/it/watch_inputs.rs
