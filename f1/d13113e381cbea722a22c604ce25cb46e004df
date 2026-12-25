@@ -1,0 +1,21 @@
+schema: alt-meta/1
+type: fix
+summary: survey a store with a sector the disk does not give back
+author-type: human
+author: doracawl
+touched: crates/alt-store/src/bytes.rs
+touched: crates/alt-store/src/fresh.rs
+touched: crates/alt-store/src/indexing.rs
+touched: crates/alt-store/src/lib.rs
+touched: crates/alt-store/src/past.rs
+touched: crates/alt-store/src/past/align.rs
+touched: crates/alt-store/src/runs/verify.rs
+touched: crates/alt-store/src/survey.rs
+touched: crates/alt-store/src/survey/beside.rs
+touched: crates/alt-store/src/survey/blobs.rs
+touched: crates/alt-store/src/survey/judge.rs
+touched: crates/alt-store/src/survey/pack.rs
+touched: crates/alt-store/src/survey/stretch.rs
+touched: crates/alt-store/src/survey/unread.rs
+touched: crates/alt-store/tests/it/main.rs
+touched: crates/alt-store/tests/it/survey_files.rs
