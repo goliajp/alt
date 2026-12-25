@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: write the type of the part beside the one that is cut off
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_master_edits.rs
