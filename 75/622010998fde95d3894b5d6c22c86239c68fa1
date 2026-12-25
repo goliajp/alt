@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: tell where the parts of an odp theme color or gradient that cannot be read begin and end
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_paint_spelled.rs
+touched: crates/alt-office-odf/src/odp_paint_theme.rs
+touched: crates/alt-office-odf/src/tests/odp_fill_kinds.rs
+touched: crates/alt-office-odf/src/tests/odp_gradient_stops.rs
+touched: crates/alt-office-odf/src/tests/odp_paint_changes.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_written.rs
