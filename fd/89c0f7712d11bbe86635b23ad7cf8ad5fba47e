@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: refactor
+summary: give the types of what a shape is called
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_pair/guess.rs
