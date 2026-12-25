@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: drop the values of a text box that no shape anchors with the others
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/mod.rs
+touched: crates/alt-office-legacy/src/tests/doc_values.rs
