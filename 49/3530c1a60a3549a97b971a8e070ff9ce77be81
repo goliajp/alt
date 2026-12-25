@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: wrap the comment of what a daemon answers
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/daemon_meta/hello.rs
