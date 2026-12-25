@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: refactor
+summary: hold what fields account for in a paragraph apart from it
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word.rs
+touched: crates/alt-office-word/src/word_field_mask.rs
+touched: crates/alt-office-word/src/word_field_settle.rs
+touched: crates/alt-office-word/src/word_fields/recalculated.rs
+touched: crates/alt-office-word/src/word_story.rs
+touched: crates/alt-office-word/src/word_story/moves.rs
