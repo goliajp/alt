@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: a rebase on an imported detached HEAD, and a tree read again by each older build
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mixed_versions/scan_version.rs
+touched: crates/alt-cli/tests/it/mixed_versions/states.rs
