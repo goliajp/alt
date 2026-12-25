@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say that comment threads of one version are not listed
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_unread.rs
+touched: crates/alt-office/src/tests/unread_objects.rs
