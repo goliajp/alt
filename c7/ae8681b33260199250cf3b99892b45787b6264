@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: keep one copy of a font that many pairs of styles share
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/ods_look.rs
+touched: crates/alt-office-odf/src/tests/style_work.rs
