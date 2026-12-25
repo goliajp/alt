@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: name a shape of another kind with those it was paired with where no other of its side is there
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/left.rs
+touched: crates/alt-office-slides/src/shape_pair/guess.rs
+touched: crates/alt-office-slides/src/tests/cut_guess_kept.rs
