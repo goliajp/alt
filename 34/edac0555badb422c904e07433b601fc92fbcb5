@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell the macros that changed in a file that is not shown
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/cut_macros.rs
+touched: crates/alt-office/src/view.rs
