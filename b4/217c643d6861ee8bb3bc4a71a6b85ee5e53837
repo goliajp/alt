@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: hold what of a color of a master is told once
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/design_places.rs
