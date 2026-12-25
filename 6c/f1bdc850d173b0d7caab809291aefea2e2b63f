@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: name a text box that may be the shape of its name
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/tests/cut_guess_rules.rs
