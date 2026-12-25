@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: give the document of which the header shows an image that image
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/unread_across.rs
