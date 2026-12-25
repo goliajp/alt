@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: tell which of several equal fields was replaced by another
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/fields.rs
+touched: crates/alt-office-word/src/word_fields.rs
