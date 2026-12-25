@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: fix
+summary: tell the formatting within a cell also where its text changed
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/moved_rows.rs
+touched: crates/alt-office-sheet/src/moved_rows/tests.rs
+touched: crates/alt-office-sheet/src/sheet_cells.rs
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_render/cell_lines.rs
+touched: crates/alt-office-sheet/tests/it/rich.rs
