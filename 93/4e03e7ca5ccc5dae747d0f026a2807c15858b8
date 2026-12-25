@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: compare presentations with layouts of one name, some without their content
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_cut_twins.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/across.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/allowed.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/case.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/decks.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/parts.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/tampered.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/twins.rs
