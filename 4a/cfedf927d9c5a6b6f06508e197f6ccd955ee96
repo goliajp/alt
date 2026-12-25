@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: say that the color map of a page without a layout is not understood
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shapes/theme.rs
+touched: crates/alt-office-slides/src/tests/late_maps.rs
