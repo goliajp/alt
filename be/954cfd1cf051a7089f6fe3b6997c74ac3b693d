@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: tell apart the settings that decide on a plain fill and the others
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_paint_unused.rs
