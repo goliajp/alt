@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: name the charts that are not compared in the json
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_diff.rs
+touched: crates/alt-office-sheet/src/sheet_diff/charts.rs
+touched: crates/alt-office-sheet/src/sheet_diff/objects.rs
+touched: crates/alt-office-sheet/src/sheet_json.rs
