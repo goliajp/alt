@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: leave two rows at the end so that only one reading has their number
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/rows_left.rs
