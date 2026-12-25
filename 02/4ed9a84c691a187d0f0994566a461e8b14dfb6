@@ -1,0 +1,18 @@
+schema: alt-meta/1
+type: fix
+summary: list a file staged beside one in conflict, and name the files of a log as the user has it
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/log_cmd/written.rs
+touched: crates/alt-cli/src/log_names.rs
+touched: crates/alt-cli/src/native/diff/committed.rs
+touched: crates/alt-cli/src/native/diff/listed.rs
+touched: crates/alt-cli/src/native/diff/summary.rs
+touched: crates/alt-cli/src/native/status.rs
+touched: crates/alt-cli/src/native/status/porcelain.rs
+touched: crates/alt-cli/src/native/status/porcelain_v2.rs
+touched: crates/alt-cli/src/renames.rs
+touched: crates/alt-cli/src/tree_changes.rs
+touched: crates/alt-cli/tests/it/diff_between/renames.rs
+touched: crates/alt-cli/tests/it/git_settings.rs
+touched: crates/alt-cli/tests/it/git_settings/listed.rs
