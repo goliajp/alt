@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: an undone merge names the ref of the notes among those it takes back
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/fixtures/cli/merge-three-way.txt
