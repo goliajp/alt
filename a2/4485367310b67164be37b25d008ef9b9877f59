@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: cover which lists of unmatched shapes are taken for right
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/tests/ppt_sweep.rs
+touched: crates/alt-office-legacy/src/tests/ppt_sweep/left_lists.rs
