@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: find the styles rules name by one list of the shown names
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/dom.rs
+touched: crates/alt-office-odf/src/styles.rs
+touched: crates/alt-office-odf/src/tests/style_work.rs
