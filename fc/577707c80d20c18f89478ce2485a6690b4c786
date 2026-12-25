@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: say that two gradients differ where no work was left to show them
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/budget.rs
+touched: crates/alt-office-slides/src/odf_paint.rs
+touched: crates/alt-office-slides/src/path_diff.rs
+touched: crates/alt-office-slides/src/tests/spent.rs
