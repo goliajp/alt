@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: say which unread parts the JSON still takes as absent
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/lib.rs
