@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: fix
+summary: tell a way out that works wherever a foreign tree is met
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/native/coord.rs
+touched: crates/alt-cli/tests/it/workspace_target/foreign.rs
+touched: crates/alt-cli/tests/it/workspace_target/foreign/told.rs
