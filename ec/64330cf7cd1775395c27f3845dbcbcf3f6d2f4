@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: cover notes and comments in a part that was not read
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/cut_words/lacking.rs
