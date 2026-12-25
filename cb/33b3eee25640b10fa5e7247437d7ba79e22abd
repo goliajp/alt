@@ -1,0 +1,12 @@
+schema: alt-meta/1
+type: fix
+summary: tell how alike two columns are by the words that both have
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/seq.rs
+touched: crates/alt-office-word/src/tests/long_columns.rs
+touched: crates/alt-office-word/src/word_table.rs
+touched: crates/alt-office-word/src/word_table/column_words.rs
+touched: crates/alt-office-word/src/word_table/columns.rs
+touched: crates/alt-office-word/src/word_table/long_columns.rs
+touched: crates/alt-office-word/src/word_table/rows.rs
