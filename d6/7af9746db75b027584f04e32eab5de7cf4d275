@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: perf
+summary: compare no fields of stories that are the same
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/tests.rs
+touched: crates/alt-office-word/src/tests/field_same_stories.rs
+touched: crates/alt-office-word/src/word_fields/stories.rs
