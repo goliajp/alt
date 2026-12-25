@@ -1,0 +1,14 @@
+schema: alt-meta/1
+type: test
+summary: expect the rows binary decks have had since their layers are compared
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/mixed_refs_ppt_own.rs
+touched: crates/alt-office/src/tests/ppt_cut_parts.rs
+touched: crates/alt-office/src/tests/ppt_cut_pictures.rs
+touched: crates/alt-office/src/tests/ppt_cut_text.rs
+touched: crates/alt-office/src/tests/ppt_gradient_layers.rs
+touched: crates/alt-office/src/tests/ppt_groups.rs
+touched: crates/alt-office/src/tests/ppt_merged.rs
+touched: crates/alt-office/src/tests/ppt_opacity_layers.rs
+touched: crates/alt-office/src/tests/ppt_opaque_records.rs
