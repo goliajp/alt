@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: pass over the text between the field marks of a binary document
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/doc/build/unclosed.rs
