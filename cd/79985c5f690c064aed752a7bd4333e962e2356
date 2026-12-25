@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: check that styles inheriting an odp theme color share its text
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/tests/odp_theme_work.rs
+touched: crates/alt-office-slides/src/odf_paint/records.rs
