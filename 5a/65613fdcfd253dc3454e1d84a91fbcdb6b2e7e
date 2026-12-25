@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: guard each half of what is looked for behind a cut
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_cut_wanted.rs
