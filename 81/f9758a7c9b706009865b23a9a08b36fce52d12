@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: group the objects of a sheet by part before its charts are compared
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/src/sheet_diff/charts.rs
