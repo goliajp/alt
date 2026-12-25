@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: perf
+summary: read only the rows of a stretch of a long table
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word_table/rows.rs
