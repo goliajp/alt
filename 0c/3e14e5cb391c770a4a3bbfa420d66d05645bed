@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: fix
+summary: list objects without an outline that is not compared
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/recorded/group/usual.rs
+touched: crates/alt-office/src/tests/ppt_beside_listed.rs
