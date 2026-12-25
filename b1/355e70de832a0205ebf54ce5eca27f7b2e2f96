@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: a changed width or dash of an outline that is switched off has a row
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_paint.rs
