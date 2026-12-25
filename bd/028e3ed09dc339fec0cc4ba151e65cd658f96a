@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: tell which odp frames and which shapes beside them leave the paint of an object out
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_shape_paint.rs
+touched: crates/alt-office-odf/src/tests/odp_object_paint.rs
+touched: crates/alt-office/src/tests/mixed_objects.rs
