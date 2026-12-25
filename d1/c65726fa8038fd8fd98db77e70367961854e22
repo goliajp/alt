@@ -1,0 +1,10 @@
+schema: alt-meta/1
+type: fix
+summary: cut and digest the name of an unknown vocabulary once for a whole odp file
+author-type: human
+author: doracawl
+touched: crates/alt-office-odf/src/odp_paint_names.rs
+touched: crates/alt-office-odf/src/odp_paint_records.rs
+touched: crates/alt-office-odf/src/odp_paint_spelled.rs
+touched: crates/alt-office-odf/src/odp_paint_theme.rs
+touched: crates/alt-office-odf/src/tests/odp_theme_work.rs
