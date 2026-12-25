@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: keep how alike two texts are for all small tables
+author-type: human
+author: doracawl
+touched: crates/alt-office-word/src/word_table/every_way.rs
+touched: crates/alt-office-word/src/word_table/small_tables.rs
