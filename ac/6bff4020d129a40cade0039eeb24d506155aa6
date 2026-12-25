@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: tell in which order each version turns and mirrors a shape
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/shape_diff.rs
