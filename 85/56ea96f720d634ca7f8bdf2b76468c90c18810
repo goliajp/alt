@@ -1,0 +1,7 @@
+schema: alt-meta/1
+type: test
+summary: take three shapes for themselves in any order
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests/ppt_alike_ways.rs
+touched: crates/alt-office/src/tests/ppt_cut_labels.rs
