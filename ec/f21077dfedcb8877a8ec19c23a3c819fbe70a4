@@ -1,0 +1,11 @@
+schema: alt-meta/1
+type: refactor
+summary: drop the conditions on a cut deck that never decide anything
+author-type: human
+author: doracawl
+touched: crates/alt-office-legacy/src/ppt/deck.rs
+touched: crates/alt-office-legacy/src/ppt/sources/gradient.rs
+touched: crates/alt-office-legacy/src/ppt/sources_layer.rs
+touched: crates/alt-office-legacy/src/ppt/sources_page.rs
+touched: crates/alt-office-slides/src/binary_alike.rs
+touched: crates/alt-office-slides/src/native_paint_diff.rs
