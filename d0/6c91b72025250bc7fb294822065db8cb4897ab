@@ -1,0 +1,25 @@
+schema: alt-meta/1
+type: test
+summary: tell what the older builds leave and are refused for each state a store is in
+author-type: human
+author: doracawl
+touched: crates/alt-cli/tests/it/mixed_versions.rs
+touched: crates/alt-cli/tests/it/mixed_versions/completed_late.rs
+touched: crates/alt-cli/tests/it/mixed_versions/config_layers.rs
+touched: crates/alt-cli/tests/it/mixed_versions/declared.rs
+touched: crates/alt-cli/tests/it/mixed_versions/killed.rs
+touched: crates/alt-cli/tests/it/mixed_versions/scan_version.rs
+touched: crates/alt-cli/tests/it/mixed_versions/states.rs
+touched: crates/alt-cli/tests/it/mixed_versions/step_mark.rs
+touched: crates/alt-cli/tests/it/mixed_versions/stopped.rs
+touched: crates/alt-cli/tests/it/mixed_versions/turns.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/cut_short.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/first_add.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/head_lost.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/held.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/synced_first.rs
+touched: crates/alt-cli/tests/it/power_cut/mixed_versions/tree_lost.rs
+touched: crates/alt-cli/tests/it/torn_index.rs
+touched: crates/alt-cli/tests/it/torn_index/mixed_versions.rs
+touched: scripts/gate.sh
