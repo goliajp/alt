@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: compare texts not read in either version in files of other bytes
+author-type: human
+author: doracawl
+touched: crates/alt-web/src/office/tests/sheet_unread.rs
