@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: test
+summary: name the example of a text changed with its formatting by what it tells
+author-type: human
+author: doracawl
+touched: crates/alt-office-sheet/tests/it/rich.rs
