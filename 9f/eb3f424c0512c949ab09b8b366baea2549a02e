@@ -1,0 +1,9 @@
+schema: alt-meta/1
+type: fix
+summary: say in which version a part behind a repeated id was not read
+author-type: human
+author: doracawl
+touched: crates/alt-office-core/src/opc/beside.rs
+touched: crates/alt-office-core/src/opc/repeated_ids.rs
+touched: crates/alt-office-core/src/opc/tests/repeats.rs
+touched: crates/alt-office-core/src/opc/unread.rs
