@@ -1,0 +1,8 @@
+schema: alt-meta/1
+type: test
+summary: tell two slide atoms apart by what there is of the master id
+author-type: human
+author: doracawl
+touched: crates/alt-office/src/tests.rs
+touched: crates/alt-office/src/tests/ppt_cut_layers.rs
+touched: crates/alt-office/src/tests/ppt_cut_masters.rs
