@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: fix
+summary: pass the look for further pictures without a closure
+author-type: human
+author: doracawl
+touched: crates/alt-office-slides/src/slides_diff/image_inventory.rs
