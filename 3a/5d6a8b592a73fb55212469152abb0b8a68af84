@@ -1,0 +1,6 @@
+schema: alt-meta/1
+type: docs
+summary: a link in the notes of durable names the function, not the macro
+author-type: human
+author: doracawl
+touched: crates/alt-cli/src/durable.rs
